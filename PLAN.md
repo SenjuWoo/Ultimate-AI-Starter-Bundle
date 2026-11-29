@@ -8,6 +8,7 @@ goal: Tidy the Ai documentation workspace and confirm the Ultimate-AI-Starter-Bu
 - D5: The one uncommitted edit (GENERAL-2-ARCHITECT-PLAN.txt wording) is preserved and committed as part of this work, not reverted.
 - D6: Gate order corrected: the manifest check needs a committed tree, so commit -> regenerate manifest -> gate (not gate-first).
 - D7: Fable is documented as BOTH planner and advisor. The advisor is a separate `advisorModel` setting, not the planner subagent; it must rank >= the main model. The bundle deliberately does not set it for new users (measured gain <2 points for ~2x cost), so the fix is documentation, not a forced default. The owner's own machine already has `model: fable`, `advisorModel: fable`.
+- D8: The task controller treated a regenerated `MANIFEST.json` as a source change, so every PLAN evidence update invalidated itself. Fixed by counting `manifest.json` as a record (it is a generated index) and adding a regression test that fails without the fix. Shipped in 8.53.14.
 
 ## Assumptions
 - A1: `__pycache__` / `.pytest_cache` are regenerable and gitignored — verified via `git status --ignored`; `git ls-files | grep -c __pycache__` = 0.
@@ -21,22 +22,24 @@ goal: Tidy the Ai documentation workspace and confirm the Ultimate-AI-Starter-Bu
 ## Implementation queue
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
-| T01 | Release gate green on current tree | complete | - | `cmd:python TOOLS/release_gate.py` | cmd:python TOOLS/release_gate.py @ a2d1f16 exit=0 |
-| T02 | Remove regenerable caches (__pycache__, .pytest_cache) | complete | T01 | `cmd:git ls-files` | cmd:git ls-files @ a2d1f16 exit=0 (0 tracked caches) |
-| T03 | Confirm gate still green after cleanup | complete | T02 | `cmd:python TOOLS/release_gate.py` | cmd:python TOOLS/release_gate.py @ 4de7fdb exit=0 |
-| T04 | Verify prompt/delegation text vs live Claude docs; fix drift | complete | - | `file:PROMPTS/README.md` | file:PROMPTS/README.md @ 4de7fdb |
-| T05 | Commit the preserved GENERAL-2 edit + this plan; push main | complete | T03,T04 | `cmd:git log --oneline -1` | cmd:git log --oneline -1 @ 4de7fdb exit=0 |
-| T06 | Update STATE.md + report | complete | T05 | `file:STATE.md` | file:STATE.md @ 4de7fdb |
+| T01 | Release gate green on current tree | complete | - | `cmd:python TOOLS/release_gate.py` | cmd:python TOOLS/release_gate.py @ c5cc935 exit=0 |
+| T02 | Remove regenerable caches (__pycache__, .pytest_cache) | complete | T01 | `cmd:git ls-files` | cmd:git ls-files @ c5cc935 exit=0 |
+| T03 | Confirm gate still green after cleanup | complete | T02 | `cmd:python TOOLS/release_gate.py` | cmd:python TOOLS/release_gate.py @ c5cc935 exit=0 |
+| T04 | Verify prompt/delegation text vs live Claude docs; fix drift | complete | - | `file:PROMPTS/README.md` | file:PROMPTS/README.md @ c5cc935 |
+| T05 | Commit the preserved GENERAL-2 edit + this plan; push main | complete | T03,T04 | `cmd:git log --oneline -1` | cmd:git log --oneline -1 @ c5cc935 exit=0 |
+| T06 | Update STATE.md + report | complete | T05 | `file:STATE.md` | file:STATE.md @ c5cc935 |
+| T07 | Fix controller: MANIFEST.json counts as a record; regression test | complete | T06 | `cmd:python TESTS/test_task_state.py` | cmd:python TESTS/test_task_state.py @ c5cc935 exit=0 |
 
 ## Verification ledger
 | Task | Check | Result | Notes |
 |---|---|---|---|
-| T01 | release gate | PASS | 41 checks, a2d1f16 |
+| T01 | release gate | PASS | 41 checks, c5cc935 |
 | T02 | cache removal | PASS | 0 tracked caches; on-disk caches regenerate by design |
-| T03 | release gate | PASS | 41 checks, 4de7fdb (foreground, clean tree) |
+| T03 | release gate | PASS | 41 checks, c5cc935 (foreground, clean tree) |
 | T04 | docs vs live Claude docs | PASS | agent-teams experimental/off-by-default; subagents the lighter route; model matrix matches planner=fable/implementer=opus/worker,researcher,verifier=sonnet/Explore,runner=haiku |
-| T05 | commit + push | PASS | 4de7fdb pushed to main, tag v8.53.13 |
+| T05 | commit + push | PASS | c5cc935 pushed to main; v8.53.14 published by the Release workflow |
 | T06 | STATE.md | PASS | updated |
+| T07 | controller regression test | PASS | 33/33; new test fails without the fix, passes with it |
 
 ## Open items
 - Catalog pins stale (14, per STATE 8.53.5) — separate refresh task, not done here.
