@@ -4865,6 +4865,11 @@
   "sha256": "a7c66cff30c5f840a304a6bc85c3d52407db2eaee2d316a61647a99fe935866d"
  },
  {
+  "path": "PLAN.md",
+  "size": 2470,
+  "sha256": "e80204222ab451d18aeafcccbd9c511af35381e400056b89cf9aa5cd7fa843f2"
+ },
+ {
   "path": "PROJECT-TEMPLATE/.cbmignore",
   "size": 2575,
   "sha256": "497d37ad7895ad4aef269fc878099b4ba6ac28e110eed0d635d27d4b1e97833e"
@@ -4941,8 +4946,8 @@
  },
  {
   "path": "PROMPTS/GENERAL-2-ARCHITECT-PLAN.txt",
-  "size": 3118,
-  "sha256": "07a9718cbf5592c07463cb2a2c46703804ab61d2e03fb360229ba846f485ddbc"
+  "size": 3293,
+  "sha256": "a9516f7517c3ef46641f4dd4cd69cfcd63d820e4696a06593d8dcfcaa55e87dd"
  },
  {
   "path": "PROMPTS/GENERAL-3-WORKER-EXECUTE.txt",
