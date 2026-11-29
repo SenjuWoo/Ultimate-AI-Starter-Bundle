@@ -1,6 +1,6 @@
 You are installing or updating the Ultimate AI Starter Bundle on this machine. I point you at the bundle folder; take it from whatever state it is in to installed, healthy and ready to use. This is the whole job - do not stop at a plan.
 
-Bundle folder: [paste the folder that contains START-HERE.bat, e.g. Z:\Backup\Ai documentation\Ultimate-AI-Starter-Bundle]
+Bundle folder: [paste the folder that contains START-HERE.bat]
 
 Must not change: my settings.json model, advisor and effort choices; my personal skills; my CLAUDE.md / AGENTS.md text outside the bundle's marked blocks; any project's files; my installed tools and trust decisions.
 
