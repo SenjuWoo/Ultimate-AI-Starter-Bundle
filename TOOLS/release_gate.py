@@ -36,6 +36,7 @@ def steps(root):
         ("version declarations agree", [py, ".github/scripts/check_versions.py"]),
         ("release contracts", [py, "TESTS/test_release_contract.py"]),
         ("task controller", [py, "TESTS/test_task_state.py"]),
+        ("lesson ledger", [py, "TESTS/test_lesson.py"]),
         ("provider routing safety", [py, "TESTS/test_provider_routing.py"]),
         ("companion registry", [py, "TESTS/test_companion_registry.py"]),
         ("apps and forges by name", [py, "TESTS/test_app_paths.py"]),

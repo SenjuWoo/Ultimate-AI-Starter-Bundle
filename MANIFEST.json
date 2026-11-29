@@ -81,8 +81,8 @@
  },
  {
   "path": "0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md",
-  "size": 21979,
-  "sha256": "1e912eb12cd803e4402ad10f7fb41431ebb1ea1a7f3d64d5bac4aaaef0801731"
+  "size": 21474,
+  "sha256": "c1c4289bacc2e7bbf3205793550b747e1c6a92ddb1f2eed0c1f13415e74e243e"
  },
  {
   "path": "0-UNRESTRAINT-PACKS/CLAUDE-CODE-ADDENDUM.md",
@@ -181,8 +181,8 @@
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Antigravity/COPY-TO-PROVIDER-HOME/AGENTS.md",
-  "size": 1208,
-  "sha256": "3bb38360ab474e1e310c6ec2b554f46972fc99c4b9bf2d2642774a85dd9e12dc"
+  "size": 933,
+  "sha256": "225c1774ca07181a1914724ca0e3f035a010de44b970feb3e0491d8b26faaa98"
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Claude/COPY-TO-PROVIDER-HOME/CLAUDE.md",
@@ -327,7 +327,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1370,
-  "sha256": "1c62abe9cf47f5abd5884cacce06b1511c092950d4b6096d33c469312cfef620"
+  "sha256": "6e28af762c7dc6347d599a1efdcd28c95090b061cb31736fcbea78b3651463e2"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -352,7 +352,7 @@
  {
   "path": "BUNDLED-TOOLS/RETIRED-SKILLS.json",
   "size": 13599,
-  "sha256": "8bc51fcb640ebe4d515f240cad0dca7180f4fde90330c703688edebeccc1702c"
+  "sha256": "2d053be0da1ea498937b4c46ca198185e3a3fe7907836d254070be7de6d66d2e"
  },
  {
   "path": "BUNDLED-TOOLS/SKILL-SCOPE.json",
@@ -491,8 +491,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/offline/uabs_toolbox-1.0.4-py3-none-any.whl",
-  "size": 16328,
-  "sha256": "e04e1d46c16432d21e4e5229675099312c9fc72844bb0ca85ced6443336db3c7"
+  "size": 16327,
+  "sha256": "a77d310d60a375e552d1e123be4f35eab29283f1b5c1a6674e22e24b7b19bda7"
  },
  {
   "path": "BUNDLED-TOOLS/offline/universal_modder-0.2.0+uabs.3c4ac6c-py3-none-any.whl",
@@ -2762,7 +2762,7 @@
  {
   "path": "BUNDLED-TOOLS/uabs-toolbox/uabs_toolbox/__init__.py",
   "size": 419,
-  "sha256": "24fca8e12bb565e6a6adf092091c92b32ebe17858e1ade3949a577c7e76f742e"
+  "sha256": "93b489dc1280a4bf3dd162db98abdad1d46900e1aadfb633a49635016abf560c"
  },
  {
   "path": "BUNDLED-TOOLS/uabs-toolbox/uabs_toolbox/__main__.py",
@@ -4821,8 +4821,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 398966,
-  "sha256": "46c929285b0f8efa1bcc8aab3affac3649711ac5448c3622e465dfe3db80a314"
+  "size": 398951,
+  "sha256": "7406de91ac90c3701c471a785061f61981655413a3b51ce1a3589d004f6868c2"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4856,8 +4856,8 @@
  },
  {
   "path": "LESSONS.md",
-  "size": 1231,
-  "sha256": "1d65647857757a64ae971a78da1c1aab56a6d25252cac931d0abc127aab47026"
+  "size": 1244,
+  "sha256": "685d23013678ac0b299c2f0c7313c3069be1979cf4e1220dbe787cdb51443452"
  },
  {
   "path": "LICENSE",
@@ -4982,7 +4982,7 @@
  {
   "path": "README.md",
   "size": 19201,
-  "sha256": "a3b99c9f1036f3ecad2975f9efb019e47404685577f17439ff1acc038747dab4"
+  "sha256": "c3d462b1d99813d0899b19763c9ba20b0b7d42726ffc8a173d24b5b4a5e7c588"
  },
  {
   "path": "START-HERE.bat",
@@ -5522,7 +5522,7 @@
  {
   "path": "TESTS/test_release_contract.py",
   "size": 387362,
-  "sha256": "9d77cc9284a4a615f972af3424aaad561044fb51a7ee3bc54f07bfbe7e379625"
+  "sha256": "dbb07dce87a983d8469993737e93f105cd50a1498be4e3e9b6ebfa49725131bc"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6041,8 +6041,8 @@
  },
  {
   "path": "TOOLS/release_gate.py",
-  "size": 7896,
-  "sha256": "1ffb873d75f4b8bf2638943969b46d91e7478096b4b8d44642afbddfb32c4db1"
+  "size": 7954,
+  "sha256": "99f09bde66b78267e7b1bb23a5174e92b77efa5e42303b6a6c6aad3420477518"
  },
  {
   "path": "TOOLS/release_provenance.py",
@@ -6126,8 +6126,8 @@
  },
  {
   "path": "VALIDATION.json",
-  "size": 2550,
-  "sha256": "ea12390368a448e3cf6a6cad04fba4953a6fcb0b858a87228537358cd9bdd0e4"
+  "size": 2329,
+  "sha256": "b6e4754d7f42369df1b7a412a92c52a2bd11188d13766054e101c316106d4971"
  },
  {
   "path": "VERSION.txt",
@@ -6356,13 +6356,18 @@
  },
  {
   "path": "_CANONICAL-SKILLS/ci-convergence/SKILL.md",
-  "size": 3838,
-  "sha256": "3d4d834d0f2cbcec2a66b38178b40af3aae28a5faa2d7b003d030cd6d4404a25"
+  "size": 3611,
+  "sha256": "a7f3a5e33843af4f0907b55b8163baa9bbd911824a7217c91f128ff4ae2ae2c5"
  },
  {
   "path": "_CANONICAL-SKILLS/ci-convergence/references/github-alerts.md",
   "size": 1938,
   "sha256": "11ac89756a7c7cec917f53ad3759a1b374f952b839aa761ed86e559a351ed77c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/ci-convergence/references/learned.md",
+  "size": 403,
+  "sha256": "743995ce331d3445c7ef673be282b9d52cf3e6f472d26d4d5c9debc819c98d90"
  },
  {
   "path": "_CANONICAL-SKILLS/code-review-skill/.gitignore",
