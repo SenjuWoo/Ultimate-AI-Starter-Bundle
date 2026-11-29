@@ -48,6 +48,11 @@
 
 ## History
 
+8.53.15 (2026-11-29): verification-discipline gains a test-type selector: the 12 types with trigger, cost and
+default, a change-class matrix, and the rule to run the cheapest type that proves the claim and record skipped
+ones with a reason. It loads only when verification is relevant, so nothing runs by habit. Verified: gate 41/41;
+CI and CodeQL on the release SHA; Release workflow publishes v8.53.15.
+
 8.53.14 (2026-11-29): The task controller counts MANIFEST.json as a record, so a PLAN/STATE evidence commit that
 regenerates the manifest no longer reports the evidence stale. Regression test added (fails without the fix).
 Verified: 33 task-controller tests; gate 41/41; CI and CodeQL on the release SHA; Release workflow publishes

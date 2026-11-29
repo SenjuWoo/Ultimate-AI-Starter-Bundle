@@ -1,3 +1,12 @@
+## 8.53.15 (2026-11-29)
+
+- **The twelve test types have one selector.** `verification-discipline` now
+  carries `references/test-type-selection.md`: each type with its trigger, cost
+  and default, a change-class matrix, and the rule to run the cheapest type that
+  proves the claim and record the skipped ones with a reason. It loads only when
+  verification is the task, so nothing runs by habit.
+  81 canonical skills ship in this release.
+
 ## 8.53.14 (2026-11-29)
 
 - **A PLAN evidence update no longer invalidates itself.** Regenerating

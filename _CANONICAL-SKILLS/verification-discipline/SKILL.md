@@ -1,6 +1,6 @@
 ---
 name: verification-discipline
-description: Verification that proves a change or release works - test oracles, real boundaries, edge cases, reproducers, regressions, fresh-install and upgrade proof, CI parity, artifacts, provenance, reproducible builds, versions, performance, numbers.
+description: Verification that proves a change or release works - test-type selection, test oracles, real boundaries, edge cases, reproducers, regressions, fresh-install and upgrade proof, CI parity, artifacts, provenance, reproducible builds, versions, performance, numbers.
 ---
 
 # Verification discipline
@@ -9,6 +9,7 @@ A green run proves only what it actually exercised. Pick the row that matches wh
 
 | When | Read |
 |---|---|
+| Deciding which test types a change needs, or a suite that runs everything and proves little | `references/test-type-selection.md` |
 | A test passes but may be checking the wrong signal, mocks its own assumption, snapshots unstable output, or cannot distinguish correct behavior from a broken implementation | `references/test-oracle-quality.md` |
 | Tests mock subprocesses, filesystems, parsers, databases, networks, CLIs, serialization, or OS/provider integration | `references/real-boundary-testing.md` |
 | Changing parsers, installers, APIs, inputs, file handling, state machines, or code with many boundary conditions | `references/edge-case-matrix.md` |
