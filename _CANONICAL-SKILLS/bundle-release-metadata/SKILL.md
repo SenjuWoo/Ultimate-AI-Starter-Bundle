@@ -73,3 +73,9 @@ path. The pack gate runs it, so a new hard duplicate fails CI.
 `.\TOOLS\Install-GitHooks.ps1` writes `.git/hooks/pre-push`: it refreshes the
 metadata and refuses the push when `MANIFEST.json` changed, so the commit that
 would have been red never leaves the machine.
+
+## Learned
+
+- Stage new files before `python TOOLS/generate_manifest.py`. The manifest is
+  built from `git ls-files`, so an untracked file is silently absent and the
+  gate's count is wrong even though the file exists on disk. (Lesson L002.)

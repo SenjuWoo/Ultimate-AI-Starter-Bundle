@@ -64,3 +64,10 @@ Run `TOOLS/Get-GitHubFlags.ps1 -Repo OWNER/REPO`, otherwise `gh api` per
 and secret-scanning must be clean. `flags=unknown` is not zero; fix the cause,
 push, reconverge and query again. Do not dismiss alerts. Do not print secrets.
 `code_quality=unavailable` stays off. Do not add OSV-Scanner, Gitleaks, or zizmor.
+
+## Learned
+
+- The Release workflow owns tag creation: push main and let it tag. A pre-pushed
+  tag with no release is a manual-decision stop - delete it and rerun the
+  workflow; do not force a release onto a tag the workflow did not create.
+  (Lesson L001.)

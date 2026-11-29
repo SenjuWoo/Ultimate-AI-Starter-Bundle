@@ -188,3 +188,10 @@ After the GitHub release is proven, hand the user what they paste and upload:
   rebuilt after the tag was force-moved to green.
 - SkyrimForge v5.1.7: manifest hashed CRLF working-tree bytes while CI
   verifies LF — same class of failure (CI-only trap), same fix discipline.
+
+## Learned
+
+- The installer defers live Hermes plugin/profile wiring while the Hermes
+  gateway runs. A skills-only pass then leaves the active profile's skill copy
+  stale; rerun with Hermes closed or sync that profile explicitly, and say which
+  happened. (Lesson L003.)

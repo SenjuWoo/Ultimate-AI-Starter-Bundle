@@ -81,8 +81,8 @@
  },
  {
   "path": "0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md",
-  "size": 21241,
-  "sha256": "9ac56c2d57b569b40022d07c20c35fc5d17c5f8a06339b018e7689dde2e6eab7"
+  "size": 21979,
+  "sha256": "1e912eb12cd803e4402ad10f7fb41431ebb1ea1a7f3d64d5bac4aaaef0801731"
  },
  {
   "path": "0-UNRESTRAINT-PACKS/CLAUDE-CODE-ADDENDUM.md",
@@ -317,7 +317,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 66591,
-  "sha256": "9a6993b1b1222cbe3defb0880a6c4b5261b4958e2ff5301e709d4af822af819b"
+  "sha256": "28b1753dee1a8686cbb23bc7b1a7c6c30bbf8c64ff0be97c92f00e3c5a8d94fd"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -327,7 +327,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1370,
-  "sha256": "367cbcd64ce897e84725c98a210396861ba1f452fafa11a4fb7406dee676a796"
+  "sha256": "1c62abe9cf47f5abd5884cacce06b1511c092950d4b6096d33c469312cfef620"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -336,8 +336,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
-  "size": 41337,
-  "sha256": "1e8b48eb6b8f284eb3e748f824d61be7ead3e7a8bdf8654d4da7f57b6be8bc02"
+  "size": 42935,
+  "sha256": "60675bf5654624e003a6e28c42451c19ddf31e602c3407a7e72497460b4740b9"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -421,8 +421,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-team/AGENT-TEAM.md",
-  "size": 3666,
-  "sha256": "171e0b91152e29ce2ad70e37d296398faa2e8c07bd7c0c53e5e1959d2432c243"
+  "size": 3959,
+  "sha256": "aa23ec26f8bcf19d9ca3bec7353fec52077297ffd5fc1ed9c4a46245c7cbb10e"
  },
  {
   "path": "BUNDLED-TOOLS/lm-studio/Get-KvBudget.ps1",
@@ -490,9 +490,9 @@
   "sha256": "d105aaaa55822252f04ac28989e9069c1ea61755ca561940d887cb0b89c785fc"
  },
  {
-  "path": "BUNDLED-TOOLS/offline/uabs_toolbox-1.0.3-py3-none-any.whl",
-  "size": 16240,
-  "sha256": "ad48cea7318ef1c79b33a7d2a208cdb02d45c27a1d0f3ee92ef4049caed20083"
+  "path": "BUNDLED-TOOLS/offline/uabs_toolbox-1.0.4-py3-none-any.whl",
+  "size": 16328,
+  "sha256": "e04e1d46c16432d21e4e5229675099312c9fc72844bb0ca85ced6443336db3c7"
  },
  {
   "path": "BUNDLED-TOOLS/offline/universal_modder-0.2.0+uabs.3c4ac6c-py3-none-any.whl",
@@ -2752,7 +2752,7 @@
  {
   "path": "BUNDLED-TOOLS/uabs-toolbox/pyproject.toml",
   "size": 682,
-  "sha256": "aee0c75f245896c9ab17ce83b60715314d5444a2deaa721a2c22ecd448ed5f31"
+  "sha256": "eaad72e6595dfea1ae09928bbb9b500e10b093f734aaa13ae00747720c9b26b5"
  },
  {
   "path": "BUNDLED-TOOLS/uabs-toolbox/tests/fake_server.py",
@@ -2771,13 +2771,13 @@
  },
  {
   "path": "BUNDLED-TOOLS/uabs-toolbox/uabs_toolbox/catalog.py",
-  "size": 17429,
-  "sha256": "29202d5b1fccc77abd8873af78decb07762f83b1132639412097586b73ad653f"
+  "size": 17691,
+  "sha256": "46c0557500002ad77751999ce00ca888e34367b5564e861a3cd3585630928fcc"
  },
  {
   "path": "BUNDLED-TOOLS/uabs-toolbox/uabs_toolbox/server.py",
-  "size": 19662,
-  "sha256": "04d15d9320ce0131a547ed7b58f2133aabf9b8928106ba745dd40a7160adb081"
+  "size": 19884,
+  "sha256": "bf35339bd31b154f1ce6a8971dc26f212b587e6cd66a092de2a0022e7d01e260"
  },
  {
   "path": "BUNDLED-TOOLS/universal-modder/LICENSE",
@@ -4821,8 +4821,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 397697,
-  "sha256": "dd4c4e3bf12a412a9f05718a98be58241319be8f1593b59a9eafbb748a0e7d93"
+  "size": 398966,
+  "sha256": "46c929285b0f8efa1bcc8aab3affac3649711ac5448c3622e465dfe3db80a314"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4855,14 +4855,19 @@
   "sha256": "667f29412ac7db76586d0f39f5d97484f0742d6b5ce101d9f3e0090a534687ab"
  },
  {
+  "path": "LESSONS.md",
+  "size": 1231,
+  "sha256": "1d65647857757a64ae971a78da1c1aab56a6d25252cac931d0abc127aab47026"
+ },
+ {
   "path": "LICENSE",
   "size": 1065,
   "sha256": "7129faa6d1f36b8a602d64e31b9120c6eb413c169f475ddaf279607be2ff96c5"
  },
  {
   "path": "MEMORY.md",
-  "size": 65109,
-  "sha256": "dfe1518efbff5b447ec0a7020cbf60f8bdaad22f4eb2090726ce8fdf27f9d11e"
+  "size": 65630,
+  "sha256": "a7dd0d85853d895f6533407367d5347385d51922788320f90b4bb08346d37c61"
  },
  {
   "path": "PLAN.md",
@@ -4965,29 +4970,34 @@
   "sha256": "b9b7a23375c0bbea445c78a2c671f11d033a1036f38243fb40c6c038fcaedb4d"
  },
  {
+  "path": "PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt",
+  "size": 3359,
+  "sha256": "370a0a40234b1d71c28c50024168113c918d3f77f559aaa0a06c7be1009cfaad"
+ },
+ {
   "path": "PROMPTS/README.md",
-  "size": 4130,
-  "sha256": "4c48423447f7bd723dcccb4fb5c2427f57864632b45a54636c04a7366f8a934b"
+  "size": 4315,
+  "sha256": "3f3996b4c7154709c4ca16146915c88a9cbf778c8f2b40ddab3f7b2f536649e9"
  },
  {
   "path": "README.md",
   "size": 19201,
-  "sha256": "91940f07ed024673040044b59c0260efb1aa1d341941c2faca1f55cee0d112fc"
+  "sha256": "a3b99c9f1036f3ecad2975f9efb019e47404685577f17439ff1acc038747dab4"
  },
  {
   "path": "START-HERE.bat",
   "size": 1244,
-  "sha256": "6de1913d9b9755981cc935125b9ecf4492c18272129cf73cb0579601d908f95d"
+  "sha256": "56a7bfe3da7b279de5e07111786564d532138c7d7d026d89ef2c58580c63dd42"
  },
  {
   "path": "START-HERE.txt",
   "size": 4026,
-  "sha256": "56f963fc01aef48f44de0b60b08cb32842710a9efdadf609f1310bd01a676a2d"
+  "sha256": "b8cd4cd2fadd95cd81a81e210741eb5de3f1f727540d9f1639fe33f73f161292"
  },
  {
   "path": "STATE.md",
-  "size": 12786,
-  "sha256": "f10671571daaf0c4373d266126717597b5387f752478d93f1d28371f8a7ce5eb"
+  "size": 13682,
+  "sha256": "44d6c2f169e85ce8079a95d89a79ac9182af62d304bb6b15961ced4f738365e2"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5450,6 +5460,11 @@
   "sha256": "7c077ac43c37ce609742af7d4dde8f29e0ca904656bc0812737368cae29de899"
  },
  {
+  "path": "TESTS/test_lesson.py",
+  "size": 4666,
+  "sha256": "6321642eb96960628880982b00d15f430087fe059cf88aa785412312cd07048e"
+ },
+ {
   "path": "TESTS/test_line_endings.py",
   "size": 3662,
   "sha256": "3acf2697bb75eeea4e744f244591b4e82685acf317495ac615289b634ed12340"
@@ -5566,8 +5581,8 @@
  },
  {
   "path": "TESTS/test_toolbox.py",
-  "size": 15467,
-  "sha256": "62bf9522d06f62de8a6ea65f64892e492ce434bdce05f5ebeb9bcb1bdf418ef8"
+  "size": 15738,
+  "sha256": "518efd0f016362cdf743a733e7fbcc40515ac51fd0929399afae81abfffcce8b"
  },
  {
   "path": "TESTS/test_universal_modder.py",
@@ -5975,6 +5990,11 @@
   "sha256": "cf7e6290c3b74e34c5134e8cdddf787ca0bc84f351f4a391e26bd40aabb39feb"
  },
  {
+  "path": "TOOLS/lesson.py",
+  "size": 7509,
+  "sha256": "c383d078bd1872586148bcca2911a6514f6952577f9ca4ea0408587d97f81be7"
+ },
+ {
   "path": "TOOLS/mcp_handshake.py",
   "size": 8022,
   "sha256": "4a4f9e9c47db909985050e398aed5ffad7f7b445ecc271451c5393274e9de636"
@@ -6107,12 +6127,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2550,
-  "sha256": "05825cf893474dac33745f15d10e524cccc03e03b763738cd235c63d2057a37c"
+  "sha256": "ea12390368a448e3cf6a6cad04fba4953a6fcb0b858a87228537358cd9bdd0e4"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "6f138a933b1d1a9258be29deeea3549f6a4ab777ece4d016f7d6a9bf0299d95e"
+  "sha256": "e5184efa47a45ce511fc0f152be21d7b64e1854e07bf6dc1ac860fa849cd5d5d"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6301,8 +6321,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/bundle-release-metadata/SKILL.md",
-  "size": 2853,
-  "sha256": "8dd448de0c6dc61312a7241847de860e835895f4d8930125344b8e10d1840b03"
+  "size": 3097,
+  "sha256": "3f0a0842eea4c229251e10b89425a61d5f600ac732a19b9fa6efe08b23ffc9c7"
  },
  {
   "path": "_CANONICAL-SKILLS/c-game-regression-testing/SKILL.md",
@@ -6336,8 +6356,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/ci-convergence/SKILL.md",
-  "size": 3571,
-  "sha256": "5b23d30e7eaba8950db57b9c4264b819aeae180b2b5972d82b46a87aae75911f"
+  "size": 3838,
+  "sha256": "3d4d834d0f2cbcec2a66b38178b40af3aae28a5faa2d7b003d030cd6d4404a25"
  },
  {
   "path": "_CANONICAL-SKILLS/ci-convergence/references/github-alerts.md",
@@ -8186,8 +8206,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/release-checklist/SKILL.md",
-  "size": 10746,
-  "sha256": "5ef060f16d87d1cf316a284491bce0d98aae30257c0270a2cb4dba9f89736cb9"
+  "size": 11020,
+  "sha256": "af0eb1cd57322fc44cde5662e37af205f37b970eefe267cbeab08d913ee74060"
  },
  {
   "path": "_CANONICAL-SKILLS/release-checklist/references/docs-heavy-repo-sweep.md",
@@ -8328,6 +8348,11 @@
   "path": "_CANONICAL-SKILLS/scratch-hygiene/SKILL.md",
   "size": 2091,
   "sha256": "d86f7a1d0e11d41731f64a3a1ead39585591f32e3267be27e5ebd58d8333ec3f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/self-improvement/SKILL.md",
+  "size": 3203,
+  "sha256": "61e5abe4ee21ce273480566b80ca9143128b86088f1ca9c7c2bf26243d08f0e7"
  },
  {
   "path": "_CANONICAL-SKILLS/skill-creator/LICENSE.txt",

@@ -1,6 +1,6 @@
 {
   "generated": "2026-10-28",
-  "pack_version": "8.53.15",
+  "pack_version": "8.53.16",
   "assets": [
     {
       "file": "codebase-memory-mcp-windows-amd64.zip",
@@ -28,9 +28,9 @@
       "sha256": "d105aaaa55822252f04ac28989e9069c1ea61755ca561940d887cb0b89c785fc"
     },
     {
-      "file": "uabs_toolbox-1.0.3-py3-none-any.whl",
-      "size": 16240,
-      "sha256": "ad48cea7318ef1c79b33a7d2a208cdb02d45c27a1d0f3ee92ef4049caed20083"
+      "file": "uabs_toolbox-1.0.4-py3-none-any.whl",
+      "size": 16328,
+      "sha256": "e04e1d46c16432d21e4e5229675099312c9fc72844bb0ca85ced6443336db3c7"
     },
     {
       "file": "universal_modder-0.2.0+uabs.3c4ac6c-py3-none-any.whl",

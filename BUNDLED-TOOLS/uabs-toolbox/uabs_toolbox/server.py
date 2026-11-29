@@ -271,7 +271,8 @@ async def do_find(mgr: Manager, query: str, project: str | None) -> str:
         lines = [f"{len(catalog.toolsets)} tool sets (a ready set starts on first use):"]
         for ts in catalog.toolsets:
             reason = ts.status(project)
-            lines.append(f"- {ts.id}: {ts.title}" + (f" [not available: {reason}]" if reason else " [ready]"))
+            use = f" - {ts.use_when}" if ts.use_when else ""
+            lines.append(f"- {ts.id}: {ts.title}{use}" + (f" [not available: {reason}]" if reason else " [ready]"))
         lines.append("Next: find with your task to list a set's tools.")
         return "\n".join(lines)
     ranked = catalog.rank(query)
@@ -285,25 +286,28 @@ async def do_find(mgr: Manager, query: str, project: str | None) -> str:
     ranked = [(score, ts) for score, ts in ranked if score * 2 >= top]
     for score, ts in ranked[:5]:
         reason = ts.status(project)
+        use = f" - {ts.use_when}" if ts.use_when else ""
         if reason:
-            lines.append(f"- {ts.id}: {ts.title} [not available: {reason}]")
+            lines.append(f"- {ts.id}: {ts.title}{use} [not available: {reason}]")
             continue
         # Start only the best match (and exact ties): a weaker match that shares
         # a word like "build" would otherwise spawn a server nobody asked for.
         if ts.on_request:
-            lines.append(f"- {ts.id}: {ts.title} [controls this PC; starts only when you describe or call "
+            lines.append(f"- {ts.id}: {ts.title}{use} [controls this PC; starts only when you describe or call "
                          f"one of its tools for something the user asked]")
             continue
         if score < top or started == 3:
-            lines.append(f"- {ts.id}: {ts.title} [ready; find '{ts.id}' lists its tools]")
+            lines.append(f"- {ts.id}: {ts.title}{use} [ready; find '{ts.id}' lists its tools]")
             continue
         try:
             child = await mgr.child(ts, project)
         except ToolboxError as exc:
-            lines.append(f"- {ts.id}: {ts.title} [could not start: {exc}]")
+            lines.append(f"- {ts.id}: {ts.title}{use} [could not start: {exc}]")
             continue
         started += 1
         lines.append(f"- {ts.id}: {ts.title} ({len(child.tools)} tools)")
+        if ts.use_when:
+            lines.append(f"  use when: {ts.use_when}")
         for tool in _rank_tools(child.tools, query)[:LIST_LIMIT]:
             lines.append(f"  {ts.id}.{tool.name}: {_first_sentence(tool.description)}{_hints(tool)}")
         if len(child.tools) > LIST_LIMIT:

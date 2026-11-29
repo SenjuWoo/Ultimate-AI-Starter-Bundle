@@ -1,0 +1,218 @@
+"""Record, verify and promote durable lessons from real work.
+
+A lesson is an observation, not a skill. `add` records it as `observed`; only a
+machine-checkable evidence record can make it `verified`; only `verified` can be
+`promoted` into the bundle. That order is the guard against a weaker model's
+guess steering a stronger one.
+
+    python TOOLS/lesson.py add --title "..." [--scope bundle|forge:<owner>] [--evidence "..."]
+    python TOOLS/lesson.py verify L001 --evidence "cmd:<command> @ <sha> exit=0"
+    python TOOLS/lesson.py promote L001 --to _CANONICAL-SKILLS/<skill>/SKILL.md
+    python TOOLS/lesson.py reject L001 --why "..."
+    python TOOLS/lesson.py list [--status observed|verified|promoted|rejected]
+
+Evidence forms (the tool never runs the command):
+    file:<path>                         the path exists under the root
+    cmd:<command> @ <sha> exit=0        <sha> is an ancestor of HEAD
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LEDGER = "LESSONS.md"
+HEADER = """# Lessons
+
+Durable, evidence-backed lessons from real work. A promoted lesson also lives in
+the skill or reference it names; an unverified guess never does.
+
+Status: `observed` (seen once, not reproduced) -> `verified` (evidence recorded)
+-> `promoted` (merged into the bundle) or `rejected` (tried, wrong - keep the
+reason so it is not retried).
+
+| ID | Date | Scope | Lesson | Evidence | Status | Promoted to |
+|---|---|---|---|---|---|---|
+"""
+STATUSES = ("observed", "verified", "promoted", "rejected")
+ROW = re.compile(r"^\|\s*(L\d+)\s*\|(.*)\|\s*$")
+
+
+class LessonError(Exception):
+    pass
+
+
+def _root(arg: str | None) -> Path:
+    return Path(arg).resolve() if arg else ROOT
+
+
+def _clean(text: str) -> str:
+    return str(text or "").replace("|", "/").replace("\r", " ").replace("\n", " ").strip()
+
+
+def load(root: Path) -> list[dict]:
+    path = root / LEDGER
+    if not path.is_file():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        m = ROW.match(line)
+        if not m:
+            continue
+        cells = [c.strip() for c in m.group(2).split("|")]
+        if len(cells) < 6:
+            continue
+        rows.append({"id": m.group(1), "date": cells[0], "scope": cells[1], "lesson": cells[2],
+                     "evidence": cells[3], "status": cells[4], "to": cells[5]})
+    return rows
+
+
+def save(root: Path, rows: list[dict]) -> None:
+    body = "".join(
+        f"| {r['id']} | {r['date']} | {r['scope']} | {r['lesson']} | {r['evidence']} | {r['status']} | {r['to']} |\n"
+        for r in rows)
+    (root / LEDGER).write_text(HEADER + body, encoding="utf-8", newline="\n")
+
+
+def next_id(rows: list[dict]) -> str:
+    n = max((int(r["id"][1:]) for r in rows), default=0) + 1
+    return f"L{n:03d}"
+
+
+def evidence_ok(evidence: str, root: Path) -> tuple[bool, str]:
+    ev = evidence.strip()
+    if ev.startswith("file:"):
+        rel = ev[5:].strip()
+        return ((root / rel).exists(), f"artifact {rel} exists" if (root / rel).exists() else f"missing {rel}")
+    m = re.match(r"^cmd:(.+) @ ([0-9a-fA-F]{7,40}) exit=0$", ev)
+    if not m:
+        return False, "expected file:<path> or cmd:<command> @ <sha> exit=0"
+    sha = m.group(2)
+    try:
+        out = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", sha, "HEAD"],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, f"git unavailable: {exc}"
+    if out.returncode != 0:
+        return False, f"{sha} is not an ancestor of HEAD"
+    return True, f"command recorded at {sha[:12]}"
+
+
+def find(rows: list[dict], lid: str) -> dict:
+    for r in rows:
+        if r["id"].lower() == lid.lower():
+            return r
+    raise LessonError(f"no lesson {lid}")
+
+
+def cmd_add(a) -> int:
+    root = _root(a.root)
+    scope = a.scope.strip() or "bundle"
+    if scope.startswith("forge:"):
+        owner = scope.split(":", 1)[1]
+        report = root / "TOOLS" / "field_report.py"
+        args = [sys.executable, str(report), owner, "--title", a.title]
+        if a.evidence and a.evidence != "-":
+            args += ["--actual", a.evidence]
+        done = subprocess.run(args, capture_output=True, text=True)
+        sys.stdout.write(done.stdout + done.stderr)
+        return done.returncode
+    rows = load(root)
+    lid = next_id(rows)
+    rows.append({"id": lid, "date": datetime.date.today().isoformat(), "scope": scope,
+                 "lesson": _clean(a.title), "evidence": _clean(a.evidence or "-"),
+                 "status": "observed", "to": "-"})
+    save(root, rows)
+    print(f"{lid} observed: {a.title}")
+    print("next: reproduce it, then verify with file:<path> or cmd:<command> @ <sha> exit=0")
+    return 0
+
+
+def cmd_verify(a) -> int:
+    root = _root(a.root)
+    rows = load(root)
+    row = find(rows, a.id)
+    if row["status"] in ("promoted", "rejected"):
+        raise LessonError(f"{row['id']} is {row['status']}; it cannot be re-verified")
+    ok, note = evidence_ok(a.evidence, root)
+    if not ok:
+        raise LessonError(f"evidence rejected: {note}")
+    row["evidence"] = _clean(a.evidence)
+    row["status"] = "verified"
+    save(root, rows)
+    print(f"{row['id']} verified ({note})")
+    return 0
+
+
+def cmd_promote(a) -> int:
+    root = _root(a.root)
+    rows = load(root)
+    row = find(rows, a.id)
+    if row["status"] != "verified":
+        raise LessonError(f"{row['id']} is {row['status']}; only a verified lesson can be promoted")
+    row["status"] = "promoted"
+    row["to"] = _clean(a.to)
+    save(root, rows)
+    print(f"{row['id']} promoted -> {a.to}")
+    return 0
+
+
+def cmd_reject(a) -> int:
+    root = _root(a.root)
+    rows = load(root)
+    row = find(rows, a.id)
+    row["status"] = "rejected"
+    row["to"] = "rejected: " + _clean(a.why)
+    save(root, rows)
+    print(f"{row['id']} rejected: {a.why}")
+    return 0
+
+
+def cmd_list(a) -> int:
+    rows = load(_root(a.root))
+    if a.status:
+        rows = [r for r in rows if r["status"] == a.status]
+    if not rows:
+        print("no lessons")
+        return 0
+    for r in rows:
+        print(f"{r['id']}  {r['status']:<9} {r['scope']:<14} {r['lesson']}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Record, verify and promote durable lessons")
+    ap.add_argument("--root", default=None, help="bundle root (default: this checkout)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("add"); p.add_argument("--title", required=True)
+    p.add_argument("--scope", default="bundle"); p.add_argument("--evidence", default="-")
+    p.set_defaults(fn=cmd_add)
+
+    p = sub.add_parser("verify"); p.add_argument("id"); p.add_argument("--evidence", required=True)
+    p.set_defaults(fn=cmd_verify)
+
+    p = sub.add_parser("promote"); p.add_argument("id"); p.add_argument("--to", required=True)
+    p.set_defaults(fn=cmd_promote)
+
+    p = sub.add_parser("reject"); p.add_argument("id"); p.add_argument("--why", required=True)
+    p.set_defaults(fn=cmd_reject)
+
+    p = sub.add_parser("list"); p.add_argument("--status", choices=STATUSES)
+    p.set_defaults(fn=cmd_list)
+
+    a = ap.parse_args()
+    try:
+        return a.fn(a)
+    except LessonError as exc:
+        print(f"lesson: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

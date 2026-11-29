@@ -1,3 +1,23 @@
+## 8.53.16 (2026-11-29)
+
+- **The toolbelt says when to use each tool, not just that it exists.** Every
+  tool set in `PROFILES.json` carries a `use_when` line, and the toolbox `find`
+  prints it: the empty listing is now a map of what exists and when to reach for
+  it, and a matching find shows the set's use case before its tools. That is the
+  orientation cost a fresh chat was paying every time.
+- **A paste-and-go install prompt.** `PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt`
+  takes a fresh or outdated machine to installed and verified: it reads the
+  bundle's own state, installs or verifies, runs the doctor and the gate, fixes
+  what it can, and ends with one restart line or one blocker.
+- **The bundle learns from real work, with an evidence bar.** `LESSONS.md` and
+  `TOOLS/lesson.py` record a fix or discovery as `observed`, require a
+  reproducible check before `verified`, and only then allow `promoted` into a
+  skill, reference or tool use case. A smaller model can capture but cannot
+  promote an unverified guess, so it cannot steer a stronger model wrong. Forge
+  defects still route through `field_report.py`, and the `self-improvement`
+  skill carries the loop and the curator pass.
+  82 canonical skills ship in this release.
+
 ## 8.53.15 (2026-11-29)
 
 - **The twelve test types have one selector.** `verification-discipline` now

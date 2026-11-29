@@ -64,6 +64,7 @@ def write_state(state: Path) -> None:
         ]},
         "profiles": [
             {"id": "fixture-profile", "title": "Echo fixture tools", "why": "echo things back",
+             "use_when": "echo a thing back when testing",
              "keywords": ["echothing"],
              "servers": [{"id": "fake", "command": py, "args": [fake], "note": "echo fixture"}]},
             {"id": "project-profile", "title": "Project fixture", "keywords": ["projthing"],
@@ -113,10 +114,12 @@ async def run_gate(state: Path, project: Path) -> None:
                 check(f"- {set_id}:" in listing, f"{set_id} missing from the listing:\n{listing}")
             check("dupfake" not in listing, "a parked copy of a profiled server is listed twice")
             check("missingfake: Missing editor [not available" in listing, "a missing host app is not reported")
+            check("echo a thing back when testing" in listing, "find did not show a set's use case")
 
             found = text_of(await session.call_tool("find", {"query": "echothing"}))
             seen_text.append(found)
             check("fake.echo:" in found and "[read-only]" in found, f"find did not start and list fake:\n{found}")
+            check("use when: echo a thing back when testing" in found, f"find dropped the use case:\n{found}")
 
             described = json.loads(text_of(await session.call_tool("describe", {"tools": ["fake.echo", "fake.nope"]})))
             check(described["tools"]["fake.echo"]["inputSchema"]["required"] == ["text"], "describe lost the schema")

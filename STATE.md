@@ -48,6 +48,16 @@
 
 ## History
 
+8.53.16 (2026-11-29): the toolbox now carries a use case per tool set (`use_when` in PROFILES.json, printed by
+`find` in both the empty map and a matching result), so a fresh chat learns what exists and when to use it
+without searching. Added `PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt`: paste it, point at the bundle folder, and
+the AI installs or verifies, runs doctor + gate, fixes what it can, and ends with one restart line or one
+blocker. Added the learning loop: `LESSONS.md` + `TOOLS/lesson.py` capture observed lessons, require
+machine-checkable evidence for `verified`, and only then allow `promoted` into a skill, reference or
+`use_when`; `self-improvement` is the 82nd canonical skill, and the contract tells every agent to record
+what it fixed and what it learned. Toolbox rebuilt as 1.0.4. Verified: lesson tests 8/8, toolbox gate,
+gate 41/41, CI/CodeQL, release v8.53.16.
+
 8.53.15 (2026-11-29): verification-discipline gains a test-type selector: the 12 types with trigger, cost and
 default, a change-class matrix, and the rule to run the cheapest type that proves the claim and record skipped
 ones with a reason. It loads only when verification is relevant, so nothing runs by habit. Verified: gate 41/41;

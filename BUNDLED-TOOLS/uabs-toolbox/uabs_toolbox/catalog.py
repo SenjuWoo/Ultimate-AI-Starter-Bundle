@@ -199,6 +199,7 @@ class Toolset:
     note: str
     server: dict
     source: str
+    use_when: str = ""
     search_text: str = ""
     requires: dict = field(default_factory=dict)
     # "toolbox": "on-request" in its profile: find lists it but never starts it
@@ -366,11 +367,14 @@ class Catalog:
                 if not sid or sid in sets or not (srv.get("command") or srv.get("url")):
                     continue
                 text = " ".join(str(x) for x in (
-                    sid, prof.get("id"), prof.get("title"), prof.get("why"), srv.get("note"),
+                    sid, prof.get("id"), prof.get("title"), prof.get("why"), prof.get("use_when"),
+                    srv.get("note"), srv.get("use_when"),
                     " ".join(prof.get("keywords") or []), " ".join(srv.get("keywords") or [])))
                 sets[sid] = Toolset(
                     id=sid, title=str(prof.get("title") or sid), note=str(srv.get("note") or ""),
-                    server=srv, source="profile:" + str(prof.get("id")), search_text=text.lower(),
+                    server=srv, source="profile:" + str(prof.get("id")),
+                    use_when=str(srv.get("use_when") or prof.get("use_when") or ""),
+                    search_text=text.lower(),
                     requires=dict(srv.get("requires") or {}),
                     on_request=prof.get("toolbox") == "on-request")
         parked = _read_json(self.root / PARKED_FILE) or {}
@@ -387,11 +391,12 @@ class Catalog:
             rule = rules.get(rule_id) or {}
             ts = Toolset(
                 id=rule_id, title=str(rule.get("title") or rule_id), note=str(rule.get("note") or ""),
-                server=definition, source="parked:" + str(entry.get("provider")))
+                server=definition, source="parked:" + str(entry.get("provider")),
+                use_when=str(rule.get("use_when") or ""))
             if ts.identity() in identities:
                 continue
             ts.search_text = " ".join(str(x) for x in (
-                rule_id, ts.title, ts.note, " ".join(rule.get("keywords") or []),
+                rule_id, ts.title, ts.note, ts.use_when, " ".join(rule.get("keywords") or []),
                 " ".join(rule.get("match") or []))).lower()
             sets[rule_id] = ts
             identities.add(ts.identity())
