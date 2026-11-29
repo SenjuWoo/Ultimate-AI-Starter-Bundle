@@ -166,7 +166,7 @@ def git_sha(root):
 
 # Progress records, never product: a commit touching only these cannot change
 # what a recorded command verified.
-RECORD_FILES = {"plan.md", "state.md", "changelog.md", "workspace_ownership.md"}
+RECORD_FILES = {"plan.md", "state.md", "changelog.md", "workspace_ownership.md", "manifest.json"}
 
 
 def records_only_since(root, sha):

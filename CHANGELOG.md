@@ -1,3 +1,13 @@
+## 8.53.14 (2026-11-29)
+
+- **A PLAN evidence update no longer invalidates itself.** Regenerating
+  `MANIFEST.json` in the same commit as a `PLAN.md`/`STATE.md` row made the task
+  controller treat the commit as a source change and report the recorded
+  evidence as stale. The manifest is a generated index, not source, so it now
+  counts as a record; a regression test covers the records-plus-manifest commit
+  and fails without the fix.
+  81 canonical skills ship in this release.
+
 ## 8.53.13 (2026-11-29)
 
 - **Fable is named as the advisor tier, not only the planner.** The installed

@@ -207,6 +207,21 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(code, 1, out)
             self.assertIn("stale evidence", out)
 
+    def test_record_survives_a_generated_manifest_change(self):
+        """A record commit regenerates MANIFEST.json; that index is not source."""
+        commit = ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "x"]
+        with tempfile.TemporaryDirectory() as d:
+            root = write(d, "| T1 | a | complete | - | file:a.txt | - |\n",
+                         files=("MANIFEST.json",))
+            head = git_repo(root)
+            plan = ("| T1 | build | complete | - | cmd:cmake --build . |"
+                    " cmd:cmake --build . @ %s exit=0 |\n" % head[:7])
+            write(d, plan)
+            (root / "MANIFEST.json").write_text('{"files": []}', encoding="utf-8")
+            subprocess.run(["git", "-C", str(root)] + commit, check=True, capture_output=True)
+            code, out = run("status", root)
+            self.assertEqual(code, 0, out)
+
     def test_bare_verify_with_spaces_is_ambiguous_not_a_path(self):
         with tempfile.TemporaryDirectory() as d:
             code, out = run("status", write(d, "| T1 | b | complete | - | python -m pytest | - |\n"))
