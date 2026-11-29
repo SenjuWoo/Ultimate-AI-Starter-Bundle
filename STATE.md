@@ -48,6 +48,11 @@
 
 ## History
 
+8.53.14 (2026-11-29): The task controller counts MANIFEST.json as a record, so a PLAN/STATE evidence commit that
+regenerates the manifest no longer reports the evidence stale. Regression test added (fails without the fix).
+Verified: 33 task-controller tests; gate 41/41; CI and CodeQL on the release SHA; Release workflow publishes
+v8.53.14.
+
 8.53.13 (2026-11-29): Fable is named as the advisor tier too, not only the planner: the installed agent-team
 block says `planner/advisor (Fable)` and explains that `advisorModel` pays when the main chat is Opus or lower
 and adds little on a Fable main chat. The architect prompt now says explaining the work in PLAN.md is preferred
