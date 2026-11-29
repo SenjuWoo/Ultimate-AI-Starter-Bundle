@@ -16,7 +16,7 @@
   promote an unverified guess, so it cannot steer a stronger model wrong. Forge
   defects still route through `field_report.py`, and the `self-improvement`
   skill carries the loop and the curator pass.
-  82 canonical skills ship in this release.
+  82 canonical skills total.
 
 ## 8.53.15 (2026-11-29)
 
