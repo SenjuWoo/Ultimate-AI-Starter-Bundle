@@ -58,6 +58,13 @@ machine-checkable evidence for `verified`, and only then allow `promoted` into a
 what it fixed and what it learned. Toolbox rebuilt as 1.0.4. Verified: lesson tests 8/8, toolbox gate,
 gate 41/41, CI/CodeQL, release v8.53.16.
 
+Post-release (2026-11-29): external prompt set synced to the shipped contract - the private AIO copy
+regenerated from the current contract (learning loop included), a private install/update prompt added, and
+the mob prompt set backed up beside the rest; eight Hermes profile SOULs and the root CLAUDE.md regenerated
+from SOUL + AIO; the Hermes pm workspace `.py` files synced from the checkout after an interrupted update
+left `hermes_platform.resolver.git` missing (CLI startup fixed, the strict_client warning gone);
+installed-state doctor PASS.
+
 8.53.15 (2026-11-29): verification-discipline gains a test-type selector: the 12 types with trigger, cost and
 default, a change-class matrix, and the rule to run the cheapest type that proves the claim and record skipped
 ones with a reason. It loads only when verification is relevant, so nothing runs by habit. Verified: gate 41/41;

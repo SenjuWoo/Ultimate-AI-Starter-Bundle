@@ -4856,8 +4856,8 @@
  },
  {
   "path": "LESSONS.md",
-  "size": 1244,
-  "sha256": "685d23013678ac0b299c2f0c7313c3069be1979cf4e1220dbe787cdb51443452"
+  "size": 1546,
+  "sha256": "211b2985aa046ddbc870ff9256352571d8c195ebd1b20cf3ec4c41ad2fbc2ea0"
  },
  {
   "path": "LICENSE",
@@ -4996,8 +4996,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 13682,
-  "sha256": "44d6c2f169e85ce8079a95d89a79ac9182af62d304bb6b15961ced4f738365e2"
+  "size": 14238,
+  "sha256": "b0a36f2c799a145f03e1ea0298eb416da86c8aaf5cc388ec838cf566f6a0fcd7"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
