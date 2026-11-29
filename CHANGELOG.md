@@ -1,3 +1,21 @@
+## 8.53.13 (2026-11-29)
+
+- **Fable is named as the advisor tier, not only the planner.** The installed
+  agent-team block now says Fable fills both roles: the `planner` subagent for
+  decisions and PLAN.md, and the `advisorModel` consult when the main chat is
+  Opus or lower. On a Fable main chat the advisor re-reads the whole chat for
+  little gain, which the doctor already warns about.
+- **The architect prompt says what the plan is for.** The planner now states
+  that explaining the work in PLAN.md is preferred over building it inline,
+  because the build chat does all the work after the plan is final — the plan
+  exists to save tokens, so only work the planner does not trust the builder
+  with is done up front.
+- **Workspace tidy: no source paths moved.** The regenerable caches
+  (`__pycache__`, `.pytest_cache`) are cleared and remain gitignored; the
+  owner's private prompt originals and their zip snapshot stay where the
+  handoff docs reference them. Release manifest regenerated.
+  81 canonical skills ship in this release.
+
 ## 8.53.12 (2026-11-26)
 
 - **Which model to start a chat on is spelled out.** The install summary and

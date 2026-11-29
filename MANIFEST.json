@@ -317,7 +317,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 66591,
-  "sha256": "1eb873c92d20dce75bdce0df3a8e8bc2528de084ab9b7912a68a8452e087ca32"
+  "sha256": "cd1492d1ab2a3e18358befe2abb1c02397e3baed837c099d7fe29cdcf0880ba2"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -327,7 +327,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1370,
-  "sha256": "1c5305d7e58a56fbf4b66cf9fb2ef0690c81ab33f09f68d4e8c7951cff834f29"
+  "sha256": "614824fe203b9b2882b8a27373fcfb22da8ac63258aece03227212eddd0d4eef"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -337,7 +337,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 41337,
-  "sha256": "634a01f161571082aeeaf1080380403d55f6e281c0e2ed967317c1eeb90e9ca4"
+  "sha256": "4fae09d04c66cdf6d609540c38bc7e0f1c5401ef4749efd2bd8ddf61647e20f9"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -421,8 +421,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-team/AGENT-TEAM.md",
-  "size": 3418,
-  "sha256": "891231bb9e0a0d5caadbc0c4bac962b2695e71e1ff2559327eae0bdc0d2d6170"
+  "size": 3666,
+  "sha256": "171e0b91152e29ce2ad70e37d296398faa2e8c07bd7c0c53e5e1959d2432c243"
  },
  {
   "path": "BUNDLED-TOOLS/lm-studio/Get-KvBudget.ps1",
@@ -4821,8 +4821,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 395687,
-  "sha256": "f06f9e2b8a4c06cd86584655662561e0c0387925de0f3fbc261966ff859021e5"
+  "size": 396752,
+  "sha256": "68949f9440adeaadfc593688c6cd2bc0ee86586e7558da33127031c045eaf28a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4972,17 +4972,17 @@
  {
   "path": "README.md",
   "size": 19201,
-  "sha256": "4d2597e4d09aab50fd06aab8d7119b09894162af6d2b4bdd085753eb352df1a8"
+  "sha256": "8ca7dde254607acc936767780e75481c32a6413910b886a2dfe0fc6e70efcfe1"
  },
  {
   "path": "START-HERE.bat",
   "size": 1244,
-  "sha256": "34e262530942fe3e14c800377673429c1b5094efbeb831e7a96e26fce893c373"
+  "sha256": "48624dbcba97055590f3f7ce219e5ec6cf795a84ee18f09223d309d8279b8389"
  },
  {
   "path": "START-HERE.txt",
   "size": 4026,
-  "sha256": "fddbf4f71426f763a59c2d68af0c59e364f7b4000b800d490c6225f54e54f86f"
+  "sha256": "5ec31f0a1163bed7598a9878b08e908e6f3be18f50b1276796c9d61a62d82f17"
  },
  {
   "path": "STATE.md",
@@ -6107,12 +6107,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2550,
-  "sha256": "7af4c0de4fdac971bcded1527e9028331bb3bb3cf4e131fed1b723a991778dc8"
+  "sha256": "c1c9ac7716e53c672c0294048a6a6d5eadc8be8484ac48dfd616478c7e31d464"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "295656cfa315c5d122a3f1737c295a8877ca55e2145c8cb5a6f425a7f5919196"
+  "sha256": "a0c1b90dc3cd001497a7b550515b12d16d2e68f826d3bdeb51d30d22749bc0cf"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
