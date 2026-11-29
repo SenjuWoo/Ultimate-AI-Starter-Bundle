@@ -12,6 +12,7 @@ packs live in Skyrim Forge (`docs/prompts`).
 | Build a finished plan, or continue unfinished work | [GENERAL-3-WORKER-EXECUTE.txt](GENERAL-3-WORKER-EXECUTE.txt) |
 | A usage limit cut the last chat short | [GENERAL-4-USAGE-LIMIT-RESUME.txt](GENERAL-4-USAGE-LIMIT-RESUME.txt) |
 | A newer model takes over, or a project went unchecked: audit and upgrade | [GENERAL-5-UPGRADE.txt](GENERAL-5-UPGRADE.txt) |
+| A fresh or updated install: point the AI at the bundle folder and let it install, verify and report the restart | [GENERAL-6-INSTALL-OR-UPDATE.txt](GENERAL-6-INSTALL-OR-UPDATE.txt) |
 
 They are short on purpose: the installed instructions carry the detailed rules,
 so a prompt only says what this chat is for, in what order to work and what

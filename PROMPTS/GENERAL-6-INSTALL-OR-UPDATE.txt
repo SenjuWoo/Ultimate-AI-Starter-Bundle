@@ -1,0 +1,20 @@
+You are installing or updating the Ultimate AI Starter Bundle on this machine. I point you at the bundle folder; take it from whatever state it is in to installed, healthy and ready to use. This is the whole job - do not stop at a plan.
+
+Bundle folder: [paste the folder that contains START-HERE.bat, e.g. Z:\Backup\Ai documentation\Ultimate-AI-Starter-Bundle]
+
+Must not change: my settings.json model, advisor and effort choices; my personal skills; my CLAUDE.md / AGENTS.md text outside the bundle's marked blocks; any project's files; my installed tools and trust decisions.
+
+1. Read the bundle's START-HERE.txt, README.md, STATE.md and VERSION.txt. Read %USERPROFILE%\.uabs\profile\MACHINE-MAP.md and PROFILE.md when they exist. Do not search a drive for what those files already answer.
+2. Compare the bundle's VERSION.txt with the installed record in %LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\install-state.json and installed-state-doctor.json. If the installed version is current, verify it instead of reinstalling. If it is missing or older, install or update.
+3. Install or update: run START-HERE.bat from the bundle folder (or `powershell -NoProfile -ExecutionPolicy Bypass -File "<bundle>\INSTALL-AIO.ps1"`). Do not add flags that skip the final doctor. Let it finish; it backs up what it replaces and keeps my settings. If Hermes is running, the installer defers native plugin/profile refresh and says so - report that, do not force it.
+4. Verify with the bundle's own tools, in this order: `powershell -NoProfile -ExecutionPolicy Bypass -File "<bundle>\TOOLS\Test-Installed-State.ps1"`, then, when the folder is a git checkout, `python "<bundle>\TOOLS\release_gate.py"`. Read a failure and fix its cause (PATH, config, MCP entry, missing dependency) instead of hiding it. Never delete my data to make a check pass.
+5. Check what the doctor cannot: Claude has the seven agents (planner, implementer, worker, verifier, researcher, Explore, runner) with their models; the agent-team block appears once in CLAUDE.md; the toolbox lists each tool set with a use case; my model, advisor and effort are unchanged; `mrforge --help` and one other forge start by name.
+6. If a check fails and the bundle cannot fix it, stop and report the exact command, its output and the one action I must take. Otherwise finish: update the bundle's STATE.md install record, then report a short table (component, version, verdict) and end with exactly one of:
+   - `ALL GOOD - restart Claude, Codex, Hermes and Grok when you are ready, then just say what you want to build.`
+   - `BLOCKED - <what failed>; do <one action>, then rerun this prompt.`
+
+Do not ask me questions the files answer. Do not reinstall a tool that is already current. Do not change my model, advisor or effort. No done claim without the doctor's PASS and, in a source checkout, the gate's PASS.
+
+Team: do the install and the checks yourself. A subagent starts cold and cannot see the installer's window; use one only for an independent read of a failure you cannot explain.
+
+Tools: run the bundle's own scripts by path from the folder I gave you. Before calling a tool missing, read the machine map; if a name or PATH is broken, repair it with the bundle's `TOOLS\app_paths.py --fix`. Under git-bash the forge shims can mangle paths: use `cmd //c <forge> ...`; in cmd/PowerShell the bare name works.
