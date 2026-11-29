@@ -42,8 +42,22 @@
   backup first. Verify its current root and a source query afterward.
 - Next action: use the full gate and exact-SHA CI for maintenance; retain private
   deployment evidence locally and published receipts with the release assets.
+- Open: catalog pins stale=14 (8.53.5) - refresh with handshake/payload verification
+  per pin; runtime delegation behaviour in new chats not measured. Never pre-push a
+  release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.53.13 (2026-11-29): Fable is named as the advisor tier too, not only the planner: the installed agent-team
+block says `planner/advisor (Fable)` and explains that `advisorModel` pays when the main chat is Opus or lower
+and adds little on a Fable main chat. The architect prompt now says explaining the work in PLAN.md is preferred
+over building it inline. Regenerable caches (`__pycache__`, `.pytest_cache`) cleared; release manifest refreshed.
+Verified: gate 41/41 on 4de7fdb; CI and CodeQL success on 4de7fdb; Release workflow published v8.53.13 from
+4de7fdb with verified bytes (Core and Full-Offline zips, SBOM, checksums, receipt); doctor PASS, 7 tiers
+current, one routing block, `fable at high, advisor fable` reported. Lesson: the Release workflow owns tag
+creation - a pre-pushed tag (annotated or not) with no release is a manual-decision stop, so push main only.
+Not verified: runtime delegation behaviour in new chats (count subagent_type in session logs newer than this
+install); catalog pins still stale=14 (8.53.5 open item).
 
 8.53.12 (2026-11-26): model guide in the install summary and PROMPTS/README (Fable High hard/planning, Opus
 High builds, Sonnet/Haiku helpers); doctor reports main model/effort/advisor and warns on an advisor ranked
