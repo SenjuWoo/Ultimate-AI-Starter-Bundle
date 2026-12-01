@@ -1,3 +1,22 @@
+## 8.53.17 (2026-11-30)
+
+- **The img2threejs pointer names v2.0.1, and Windows gets a way in.** The pointer
+  skill pinned tag v1.5.1 and told a user to clone by hand. Upstream now ships its
+  own installer, so the pointer names v2.0.1
+  (`0c0c49bc168e648dbaf9c8c080474de0b3a941b6`) and the `npx img2threejs install`
+  flow. Its link step needs a directory symlink, which Windows refuses without
+  Developer Mode; a directory junction is accepted by Node as a symlink, so
+  `doctor` reports `managed` and the forge runs unchanged. Verified with 10 host
+  entries resolving to one shared checkout and four `forge/` entry points
+  executing through the link. The forge tree stays upstream, and the contract test
+  still asserts it is not vendored here.
+- **One lesson in the ledger.** `L005` records that a global `hermes mcp add` writes
+  into the active profile, so a stale `GHIDRA_INSTALL_DIR` there points `rea` at a
+  folder that does not exist while the real install sits elsewhere. Fixed in
+  `profiles/code/config.yaml` with a backup; `hermes mcp list` shows `rea` enabled.
+  It stays `observed` until a later pass promotes it.
+  82 canonical skills total.
+
 ## 8.53.16 (2026-11-29)
 
 - **The toolbelt says when to use each tool, not just that it exists.** Every

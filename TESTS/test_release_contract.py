@@ -6120,7 +6120,7 @@ def test_new_creative_skills_are_pinned_and_single_writer() -> None:
     installer = ps_code(ROOT / "INSTALL-AIO.ps1")
     notices = read(CANON / "THIRD-PARTY-NOTICES.md")
     img_skill = read(CANON / "img2threejs" / "SKILL.md")
-    assert re.search(r"(?m)^version:\s*1\.5\.1\s*$", img_skill)
+    assert re.search(r"(?m)^version:\s*2\.0\.1\s*$", img_skill)
     assert "github.com/img2threejs/img2threejs" in img_skill
     assert not (CANON / "img2threejs" / "forge").exists(), (
         "the vendored forge tree is back; it belongs to the img2threejs repo")

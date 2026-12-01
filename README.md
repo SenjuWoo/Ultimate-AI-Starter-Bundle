@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.53.16 -->
-# Ultimate AI Starter Bundle v8.53.16
+<!-- Ultimate AI Starter Bundle v8.53.17 -->
+# Ultimate AI Starter Bundle v8.53.17
 
 <div align="center">
 
@@ -214,7 +214,7 @@ Additional canonical payloads without separate tool-catalog entries:
 
 | Payload | Upstream | Integration |
 |---|---|---|
-| `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Pinned pointer skill (v1.5.1); the tool tree lives in its own repo |
+| `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Pinned pointer skill (v2.0.1); the tool tree lives in its own repo |
 | AssetForge | [SenjuWoo/AssetForge](https://github.com/SenjuWoo/AssetForge) | Owns 2D/3D asset production, validation and engine export (MIT). Detected by the companion registry; optional providers (Blender, glTF-Transform, comfy-forge) are discovered, never installed by the bundle |
 | Ponytail | off by default through its own `defaultMode`; `python TOOLS/ponytail_mode.py lite|full|ultra|auto|off --apply` | no minimalism imposed on creative work; plugin and `/ponytail` stay available |
 | `mattpocock/skills`, `addyosmani/agent-skills` | curated, namespaced subset installed on request: `python TOOLS/recommended_skills.py install pocock|addy --provider <name> --apply` | no 64 always-on descriptions; MIT, pinned, removable |
