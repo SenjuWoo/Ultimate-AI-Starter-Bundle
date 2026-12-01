@@ -24,12 +24,14 @@
 
 ## Current verified state
 
+
 | | |
 |---|---|
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt`. no literal version is kept here on purpose |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
+| Released | v8.53.17 at `2c60822`; CI 8/8 green on that SHA, 9 assets re-downloaded and byte-compared |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
