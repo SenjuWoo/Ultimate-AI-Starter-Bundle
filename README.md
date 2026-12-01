@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.53.17 -->
-# Ultimate AI Starter Bundle v8.53.17
+<!-- Ultimate AI Starter Bundle v8.53.18 -->
+# Ultimate AI Starter Bundle v8.53.18
 
 <div align="center">
 
@@ -63,7 +63,7 @@ same skills and instructions in its own format; apps you do not have are skipped
 
 | | |
 |---|---|
-| **82 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
+| **81 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
 | **Base MCPs** | `context7`, `headroom`, `toolbox` everywhere; code-intel in the code profile |
 | **Compilers** | Go, Rust, GCC, .NET, CMake/Ninja, Xmake, MSVC and the Windows SDK |
 | **Verification** | pack gate, installed-state doctor, RTK routing, evidence rules |
@@ -214,7 +214,7 @@ Additional canonical payloads without separate tool-catalog entries:
 
 | Payload | Upstream | Integration |
 |---|---|---|
-| `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Pinned pointer skill (v2.0.1); the tool tree lives in its own repo |
+| `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Installed by its own CLI (`npx img2threejs install`); owned by AssetForge, not shipped in this bundle |
 | AssetForge | [SenjuWoo/AssetForge](https://github.com/SenjuWoo/AssetForge) | Owns 2D/3D asset production, validation and engine export (MIT). Detected by the companion registry; optional providers (Blender, glTF-Transform, comfy-forge) are discovered, never installed by the bundle |
 | Ponytail | off by default through its own `defaultMode`; `python TOOLS/ponytail_mode.py lite|full|ultra|auto|off --apply` | no minimalism imposed on creative work; plugin and `/ponytail` stay available |
 | `mattpocock/skills`, `addyosmani/agent-skills` | curated, namespaced subset installed on request: `python TOOLS/recommended_skills.py install pocock|addy --provider <name> --apply` | no 64 always-on descriptions; MIT, pinned, removable |

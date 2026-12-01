@@ -20,7 +20,7 @@ proof that a tool is installed, enabled or healthy. Preserve models, reasoning, 
 | Context and token management | `headroom`, `token-efficiency`; measure real usage, not schema bytes as billed tokens |
 | Coding, tests, releases | `coding-discipline`, `check-work`, `release-checklist`, authenticated `gh` |
 | Compilers, shared Python/Node | the bundle's prerequisite installer; reuse current tools, keep project pins |
-| Free procedural assets: 3D, textures, images, music, sound, games | `game-dev-starter` (`references/free-creative-tools.md`), `img2threejs`; AssetForge and comfy-forge when installed |
+| Free procedural assets: 3D, textures, images, music, sound, games | `game-dev-starter` (`references/free-creative-tools.md`), img2threejs (AssetForge-owned; installs itself with `npx img2threejs install`); AssetForge and comfy-forge when installed |
 | Unknown game: engine recon, sprites, gameplay video | `universal-modder` (`um`), then the engine skill (`unity-`/`unreal-mod-frameworks`, `game-modding`) |
 
 ## Specialist forges (separate public repositories)

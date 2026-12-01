@@ -34,17 +34,6 @@ The three `mcp-server-dev` skills are kept as a **set**: `build-mcp-server`
 explicitly hands off to the other two, so taking one alone leaves a dangling
 reference.
 
-## img2threejs — `img2threejs/img2threejs`, Apache-2.0
-
-`img2threejs` was vendored from tag **v1.5.1**, commit
-`dede5909be4e494b228c801a55dda47439143932`; the pointer now names tag **v2.0.1**,
-commit `0c0c49bc168e648dbaf9c8c080474de0b3a941b6`. CI metadata, sponsor assets and the
-upstream provider-specific `CLAUDE.md` are excluded; the skill, stdlib Python
-forge, documentation, fixtures and license are retained. UABS adds one Windows
-Python/UTF-8 resolver and replaces upstream's provider symlink instructions with
-one canonical copy per provider. The full tree now lives in its own repository; this bundle ships
-a pointer skill that names the same tag and commit.
-
 ## Impeccable — `pbakaus/impeccable`, Apache-2.0
 
 `impeccable` is the `.agents/skills/impeccable` payload from the official

@@ -88,7 +88,6 @@
       ],
       "skills": [
         "coding-discipline",
-        "img2threejs",
         "visual-verification",
         "verification-discipline",
         "observability-first",
@@ -103,7 +102,7 @@
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [
-        "Use img2threejs only for an image-to-scene phase; desktop engine bridges are unrelated"
+        "For an image-to-scene phase use img2threejs (AssetForge-owned, installed by `npx img2threejs install`); desktop engine bridges are unrelated"
       ]
     },
     {

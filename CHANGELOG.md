@@ -1,3 +1,20 @@
+## 8.53.18 (2026-12-01)
+
+- **The install no longer stops on a linked skill folder.** 8.53.17 told
+  Windows users to junction img2threejs into each app's skills folder, and the
+  next install refused that link and aborted at "Installing provider skills".
+  A skill folder that is a junction or symlink now belongs to whatever made
+  the link: the installer keeps it, never writes through it, never records it
+  as its own and never retires it. The stale-state cleaner skips links too.
+- **The img2threejs pointer skill is retired.** AssetForge owns img2threejs,
+  and its own installer (`npx img2threejs install`) links the real skill under
+  that name into every app, so a bundle pointer of the same name only
+  collided with it. `ai-tooling-stack`, `game-dev-starter` and the web-game
+  recipe name the tool and its installer instead. Old pointer copies are
+  removed on the next install only where the bundle's receipt proves they are
+  unmodified; a linked install is left alone.
+  81 canonical skills total.
+
 ## 8.53.17 (2026-11-30)
 
 - **The img2threejs pointer names v2.0.1, and Windows gets a way in.** The pointer

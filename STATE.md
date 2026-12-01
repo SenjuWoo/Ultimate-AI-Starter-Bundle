@@ -50,6 +50,12 @@
 
 ## History
 
+8.53.18 (2026-12-01): install failed at provider skills on a junctioned img2threejs (8.53.17 told users to
+make that junction). Sync-UabsProviderSkills keeps linked skill folders as their link owner's (no stage, swap,
+ledger or retire); Clean-StaleState skips links; regression case in Test-ProviderSkillSync (fails without the
+fix). img2threejs pointer retired (AssetForge owns it); routes updated; the misplaced img2threejs field report
+moved to that tool's own folder.
+
 8.53.17 (2026-11-30): the img2threejs pointer moved from v1.5.1 to v2.0.1
 (`0c0c49bc168e648dbaf9c8c080474de0b3a941b6`) and now documents the upstream `npx
 img2threejs install` flow instead of a hand clone. Windows: the CLI's directory

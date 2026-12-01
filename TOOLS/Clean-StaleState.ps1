@@ -210,6 +210,12 @@ if (-not $SkipSkills -and $retired.Count) {
       }
       $target = Join-Path $dir $name
       if (-not (Test-Path -LiteralPath $target -PathType Container)) { continue }
+      # A linked folder belongs to whatever made the link (img2threejs links its
+      # own checkout under its retired pointer's name); never delete through it.
+      if ((Get-Item -LiteralPath $target -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        [void]$script:Reported.Add("$provider/$name is a link owned by its own installer - left alone")
+        continue
+      }
       # It must look like a skill this pack copied, not a coincidence.
       if (-not (Test-Path -LiteralPath (Join-Path $target 'SKILL.md') -PathType Leaf)) {
         [void]$script:Reported.Add("$provider/$name has no SKILL.md - not recognizably ours, left alone")

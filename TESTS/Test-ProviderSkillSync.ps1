@@ -183,6 +183,24 @@ try {
         if (Test-Path -LiteralPath (Join-Path $PackRoot ('_CANONICAL-SKILLS\' + $opt.Name))) { throw ('Optional skill is canonical: ' + $opt.Name) }
       }
     }
+    # 8.53.17 told users to junction img2threejs into every skills folder; the
+    # next install threw on that reparse point and stopped. A linked skill of a
+    # bundled name belongs to the link's owner: kept, target untouched, no throw.
+    $linkSrc = Join-Path $srcRoot 'linked-tool'
+    New-Item -ItemType Directory -Force -Path $linkSrc | Out-Null
+    [IO.File]::WriteAllText((Join-Path $linkSrc 'SKILL.md'), "---`nname: linked-tool`ndescription: bundle pointer`n---`n")
+    $linkTarget = Join-Path $tempRoot 'owner checkout\linked-tool'
+    New-Item -ItemType Directory -Force -Path $linkTarget | Out-Null
+    [IO.File]::WriteAllText((Join-Path $linkTarget 'SKILL.md'), "---`nname: linked-tool`ndescription: the real tool`n---`n")
+    $linkDst = Join-Path $dstRoot 'linked-tool'
+    New-Item -ItemType Junction -Path $linkDst -Target $linkTarget | Out-Null
+    Sync-UabsProviderSkills -From $srcRoot -To $dstRoot -Provider Test
+    $linkItem = Get-Item -LiteralPath $linkDst -Force
+    if (-not ($linkItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'A linked skill was replaced by the bundle copy.' }
+    if ([IO.File]::ReadAllText((Join-Path $linkTarget 'SKILL.md')) -notmatch 'the real tool') { throw 'The link target was written through.' }
+    $ledgerText = [IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\managed-skills\test.json'))
+    if ($ledgerText -match '"linked-tool"') { throw 'A linked skill was recorded as bundle-owned.' }
+    [IO.Directory]::Delete($linkDst)
     Write-Host 'PROVIDER SKILL SYNC: PASS' -ForegroundColor Green
     exit 0
 }

@@ -6119,11 +6119,11 @@ def test_new_creative_skills_are_pinned_and_single_writer() -> None:
     impeccable = next(c for c in catalog["components"] if c["id"] == "impeccable")
     installer = ps_code(ROOT / "INSTALL-AIO.ps1")
     notices = read(CANON / "THIRD-PARTY-NOTICES.md")
-    img_skill = read(CANON / "img2threejs" / "SKILL.md")
-    assert re.search(r"(?m)^version:\s*2\.0\.1\s*$", img_skill)
-    assert "github.com/img2threejs/img2threejs" in img_skill
-    assert not (CANON / "img2threejs" / "forge").exists(), (
-        "the vendored forge tree is back; it belongs to the img2threejs repo")
+    # 2026-12-01: AssetForge owns img2threejs and its own installer links the
+    # real skill as `img2threejs` into every app. A bundle pointer of the same
+    # name collided with that link and aborted the install, so it is retired.
+    assert not (CANON / "img2threejs").exists(), "the img2threejs pointer is back; AssetForge owns the skill"
+    assert "npx img2threejs install" in read(CANON / "ai-tooling-stack" / "SKILL.md")
     ui_skill = read(CANON / "impeccable" / "SKILL.md")
     assert impeccable["version"] == "3.6.1" and impeccable["skill_version"] == "4.1.3"
     assert impeccable["skill_asset_sha256"] == "fdcb41a24ddfb613786e3141bc7bb8466a406ffbd437a2e302f4ca70181bed9f"
