@@ -1593,8 +1593,21 @@ function Sync-UabsProviderSkills(
     throw ('provider skill source missing: ' + $From)
   }
   $preserved = @(Get-UabsPreservedSkillNames -Provider $Provider -SkillsDir $To)
-  $ExcludeNames = @($ExcludeNames) + $preserved + @($ExternalNames)
+  # A skill folder that is a junction or symlink belongs to whatever made the
+  # link - img2threejs's own installer links one shared checkout into every
+  # app. Replacing it would put the bundle's pointer over the real tool, and a
+  # recursive delete through a junction can empty its target, so a linked
+  # name is the link owner's: never staged, swapped, ledgered or retired here.
+  $linked = @()
+  if (Test-Path -LiteralPath $To -PathType Container) {
+    $linked = @(Get-ChildItem -LiteralPath $To -Directory -Force -ErrorAction SilentlyContinue |
+      Where-Object { ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 } |
+      Where-Object { Test-Path -LiteralPath (Join-Path $From $_.Name) -PathType Container } |
+      Select-Object -ExpandProperty Name)
+  }
+  $ExcludeNames = @($ExcludeNames) + $preserved + @($ExternalNames) + $linked
   foreach ($name in $preserved) { Write-UabsOk ($Provider + ': verified local skill override preserved: ' + $name) }
+  foreach ($name in $linked) { Write-UabsOk ($Provider + ': linked skill kept (installed by its own tool): ' + $name) }
   New-Item -ItemType Directory -Force -Path $To | Out-Null
 
   $currentNames = @(Get-ChildItem -LiteralPath $From -Directory -Force |
@@ -1613,9 +1626,11 @@ function Sync-UabsProviderSkills(
           # Forge has already adopted these names; dropping our ledger entry is the ownership transfer.
           if ($ExternalNames -contains [string]$entry.name) { continue }
           if ($preserved -contains [string]$entry.name) { continue }
+          if ($linked -contains [string]$entry.name) { continue }
           if ($currentNames -contains [string]$entry.name) { continue }
           $retired = Join-Path $To ([string]$entry.name)
           if (-not (Test-Path -LiteralPath $retired -PathType Container)) { continue }
+          if ((Get-Item -LiteralPath $retired -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
           if ((Get-UabsTreeDigest $retired) -ceq [string]$entry.digest) {
             Remove-Item -LiteralPath $retired -Recurse -Force
             Write-UabsOk ('retired managed skill removed: ' + $entry.name)

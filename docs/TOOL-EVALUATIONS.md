@@ -1,5 +1,12 @@
 # Tool evaluations
 
+## 2026-12-01 — img2threejs pointer retired (v8.53.18)
+
+AssetForge owns img2threejs, and its installer links the real skill as `img2threejs` into every
+app it finds. The bundle's pointer of the same name then collided with that link, and the 8.53.17
+junction advice made every later install abort. Nothing of the tool ships here any more; the
+routing skills name it and its installer. Linked skill folders are now always the link owner's.
+
 ## 2026-11-30 — img2threejs pointer moved to v2.0.1 (v8.53.17)
 
 The pointer skill named tag v1.5.1. Upstream is now v2.0.1
