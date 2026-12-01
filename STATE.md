@@ -55,6 +55,10 @@ make that junction). Sync-UabsProviderSkills keeps linked skill folders as their
 ledger or retire); Clean-StaleState skips links; regression case in Test-ProviderSkillSync (fails without the
 fix). img2threejs pointer retired (AssetForge owns it); routes updated; the misplaced img2threejs field report
 moved to that tool's own folder.
+Verified: gate 42/42; regression case fails without the fix and passes with it; real install COMPLETE
+(old pointer copies retired in 4 apps, Claude and Hermes img2threejs links kept); doctor PASS after Reverse THIS!
+finished its REA 6.9.0 -> 7.0.0 rebuild (the two doctor errors in between were that transient gap); CI 12/12 on
+436c504; v8.53.18 Core zip SHA-256 matches and ships no img2threejs pointer; alerts clean.
 
 8.53.17 (2026-11-30): the img2threejs pointer moved from v1.5.1 to v2.0.1
 (`0c0c49bc168e648dbaf9c8c080474de0b3a941b6`) and now documents the upstream `npx
