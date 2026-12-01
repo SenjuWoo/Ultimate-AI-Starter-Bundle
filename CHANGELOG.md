@@ -1,3 +1,24 @@
+## 8.53.19 (2026-12-01)
+
+- **The doctor shows which subagents your chats actually spawn.** A new
+  `TOOLS/agent_spawn_audit.py` reads the last 7 days of Claude Code session
+  logs, counts every Agent/Task spawn by the model of the turn that made it,
+  and names same-tier spawns (an Opus turn spawning `implementer`, a Fable turn
+  spawning `planner`) and untiered ones (`general-purpose`, which inherits the
+  caller's model). Each one re-reads every file on the caller's tier. The
+  doctor prints the counts, warns with the top projects, and reports spawns
+  older than the installed routing text as history instead of a current
+  habit. The window applies to each spawn's own timestamp: a resumed log
+  otherwise carries last week's spawns into today.
+- **A spawn-time nudge instead of an after-the-fact count.** A Claude
+  PreToolUse hook on `Agent`/`Task` reads the main model from the transcript
+  and, on a same-tier or untiered spawn, adds one line for the model and a
+  visible note ("Opus builds inline; implementer only for 2+ independent
+  packages that share no files"). It never blocks the spawn. The installer
+  self-tests it, backs up `settings.json`, replaces only its own entry and
+  removes it on uninstall.
+  81 canonical skills total.
+
 ## 8.53.18 (2026-12-01)
 
 - **The install no longer stops on a linked skill folder.** 8.53.17 told

@@ -318,6 +318,13 @@ if ($Uninstall) {
   }
   if (-not $CheckOnly) {
     foreach ($provider in @($Providers | Where-Object { $_ -in @('Claude','Hermes') })) {
+      if ($provider -eq 'Claude') {
+        $routeScript = Join-Path $installRoot 'agent_route_hook.py'
+        if (Test-Path -LiteralPath $routeScript) {
+          & $python $routeScript wire claude --remove
+          if ($LASTEXITCODE -ne 0) { throw 'Claude agent route hook removal failed.' }
+        }
+      }
       foreach ($name in @('ponytail_auto.py','task_router_hook.py')) {
         $script = Join-Path $installRoot $name
         if (-not (Test-Path -LiteralPath $script)) { continue }
@@ -405,6 +412,21 @@ if (-not $CheckOnly -and (Test-Path -LiteralPath $routerSrc)) {
   } else {
     throw "Task router hook self-check failed: $routerCheck"
   }
+}
+
+# Agent route: a Claude-only PreToolUse note on a same-tier or untiered subagent
+# spawn. It warns and never blocks; its own wire step backs up settings.json and
+# replaces only its own entry.
+$routeSrc = Join-Path $hooksSrc 'agent_route_hook.py'
+$routeDest = Join-Path $installRoot 'agent_route_hook.py'
+if (-not $CheckOnly -and ($Providers -contains 'Claude') -and (Test-Path -LiteralPath $routeSrc)) {
+  Copy-Item -LiteralPath $routeSrc -Destination $routeDest -Force
+  $routeEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try { $routeCheck = & $python $routeDest --selftest 2>&1 | Out-String; $routeCode = $LASTEXITCODE } finally { $ErrorActionPreference = $routeEap }
+  if ($routeCode -ne 0 -or $routeCheck.Trim() -notmatch '\bPASS$') { throw "Agent route hook self-test failed: $routeCheck" }
+  $routeOut = & $python $routeDest wire claude
+  if ($LASTEXITCODE -ne 0) { throw 'Claude agent route hook wiring failed.' }
+  Write-Host ('agent route: ' + (@($routeOut) -join ' '))
 }
 
 $block = New-HookBlock -Py $python -Root $installRoot

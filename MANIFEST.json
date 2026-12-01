@@ -317,7 +317,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 66591,
-  "sha256": "9e5440773edf6ada99f675889e77d3179e8a192912c61279f2cfc58d0494a63a"
+  "sha256": "f8bd746f0909b0428bb61c6e2313b0bc9c9182381094c2edd5c89cfa4863ca90"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -327,7 +327,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1370,
-  "sha256": "5ee8993865d32bfb715d94e6a79f05c96bfef9aa4a8a5bb03e4811c9c9fea992"
+  "sha256": "302ae37205d8b3531aa84c7c6f213e0fd9505a5d2da15d489488dd90c8684940"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -337,7 +337,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 42935,
-  "sha256": "3c1faf1f2581e0454bd0e2a044399e198ddb460811eb6b03fe1f750ee7a95d43"
+  "sha256": "21d145f0b6fbed98327ef8e7b83e9ff64a2fe551ac42a3f4cda2ecc4e9320d05"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4821,8 +4821,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 401165,
-  "sha256": "5b371fb5979f797a3027de43741fe1ed4efcbe7e1c4897335d1d68884882a250"
+  "size": 402443,
+  "sha256": "806b6a95b82b5d4104781631b91fc56e2ee55fb9a4fb30358d5a9a962ac1342f"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4856,8 +4856,8 @@
  },
  {
   "path": "LESSONS.md",
-  "size": 3115,
-  "sha256": "2efbb3fe39afd86b16a73a0357264d8be4acc5de7864f49a9d89e8145e24067b"
+  "size": 4328,
+  "sha256": "0aef86e162ebb302f3f8a3a65babac56db834d5ca8e9df56e239730842ba4a53"
  },
  {
   "path": "LICENSE",
@@ -4866,8 +4866,8 @@
  },
  {
   "path": "MEMORY.md",
-  "size": 65234,
-  "sha256": "ac17a515aa02a18e2a718fadc6e570178e6e22ffbf19305f87657d23e8783ed9"
+  "size": 65714,
+  "sha256": "83e77bf5b38f97438f2a8b1994fb0cf8f2bf47b6779968f5a1d3fbe655cd8fca"
  },
  {
   "path": "PLAN.md",
@@ -4941,8 +4941,8 @@
  },
  {
   "path": "PROMPTS/GENERAL-0-AGENT-TEAM.txt",
-  "size": 2590,
-  "sha256": "eaa158d74bd35eec2b7f2a3b33cea21e11b8f54c352f75567e91e1843ef7eb85"
+  "size": 2719,
+  "sha256": "0febcd7ae7530874ef5d528688125ef070a57815595696a2c15fcd591211e6cb"
  },
  {
   "path": "PROMPTS/GENERAL-1-START-AND-FINISH.txt",
@@ -4982,22 +4982,22 @@
  {
   "path": "README.md",
   "size": 19236,
-  "sha256": "f2cce02fbde6119a34b870a51157ebc02ff3185620e1012d0ae85374004b432b"
+  "sha256": "3ba25f273b42a4eaa58b5dd78c5403d8524c186369b6741a75e35ad7bb04eb6f"
  },
  {
   "path": "START-HERE.bat",
   "size": 1244,
-  "sha256": "59350e05cf617b2d82c5b3c96e89106894740ef65b545e6423f32218e45c6d02"
+  "sha256": "794adee6e924d4f475456773803b4941633ffbbd2af32d8d76d66c9e2afcc410"
  },
  {
   "path": "START-HERE.txt",
   "size": 4026,
-  "sha256": "3eea5f4fb52e2777c2cee215923799b627b31beaa6f96168e9145a658606109b"
+  "sha256": "1f947dbfa57298039435ffc12b1022c6f7833178e6823ddfe889735163d055f9"
  },
  {
   "path": "STATE.md",
-  "size": 16179,
-  "sha256": "f381556139531d63bb6a166595af392b649f658a7c128d2afab0d2f30dce647d"
+  "size": 16609,
+  "sha256": "821a8756d30aa6411da0908f68923b19eda49b779083f1c7febf19170c10d9b4"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5171,8 +5171,8 @@
  },
  {
   "path": "TESTS/Test-ProviderHookScope.ps1",
-  "size": 13469,
-  "sha256": "c9a3ff2be389fcc6b4743a2f5592f6b6a04b3fcb96188b8fc14c6b603ba36e96"
+  "size": 13523,
+  "sha256": "2e6df46471d9394ba9a74aed93ff17b8a0764dea50feb995563a8cc19c69d2be"
  },
  {
   "path": "TESTS/Test-ProviderSkillSync.ps1",
@@ -5521,8 +5521,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 387471,
-  "sha256": "b98292d95f7fcc28bd3ca1fde018a9783c881234515bda93b3cc1b4a67b40bd0"
+  "size": 390740,
+  "sha256": "4cc6346ee9a3b40e9421b4c38c0389c26f9af8ba9aa16a89d7cbb3b6ca2bb499"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5696,8 +5696,8 @@
  },
  {
   "path": "TOOLS/Install-Completeness-Gate.ps1",
-  "size": 29334,
-  "sha256": "387b4bf290a26ba0aaee8b7bc57578ea355966058fe09d24a74f551437362138"
+  "size": 30676,
+  "sha256": "71675d74f852dfd7ef5831c9d122dc5d632d3d2574d5c1ee35b92200619ec416"
  },
  {
   "path": "TOOLS/Install-GitHooks.ps1",
@@ -5796,8 +5796,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 85545,
-  "sha256": "05e2a5c121203b34e0974973ab2939dcdd05352ee66147f6e895c9866ce5d50d"
+  "size": 87910,
+  "sha256": "e2f13066d5987b38d019a048c0d6e19ecc57e5c385d4427845d98e68879aae58"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -5848,6 +5848,11 @@
   "path": "TOOLS/Wait-External.ps1",
   "size": 16341,
   "sha256": "6f4ca0c997819b076983a69824352220a96da4a26fe472756c1b1deab8b88ba6"
+ },
+ {
+  "path": "TOOLS/agent_spawn_audit.py",
+  "size": 5917,
+  "sha256": "019a3d1a98fd1eee003e6993760623ef5b1a3f02c9815b9ded68f24e890c1e7c"
  },
  {
   "path": "TOOLS/app_paths.py",
@@ -5933,6 +5938,11 @@
   "path": "TOOLS/hermes_memory.py",
   "size": 8055,
   "sha256": "05eaedaca74f4cd4f266a507442488b17ab0bf7e98f04e301fa256d0f14a6c3e"
+ },
+ {
+  "path": "TOOLS/hooks/agent_route_hook.py",
+  "size": 9798,
+  "sha256": "e499ba6dd696e3318d35d07ea1dc04ea72eb64647d5ba199ec4e92383a159804"
  },
  {
   "path": "TOOLS/hooks/assumption_gate.py",
@@ -6127,12 +6137,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2329,
-  "sha256": "91115db235fd0423c9fe7d91ff55baa50be8a5d290303d38541497869062171e"
+  "sha256": "16344693861aef0175d48d6ec311758d019deaa541c9e8f210c85fb564abc9ab"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "9bdcd7bdd58adf99fbe919099fa8246a4ea1619376addc48cd8fa7a7d5a9ad06"
+  "sha256": "df71e2906fba5bdb284084d023e984d9369479e40b26953c2f810296fde0695b"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
