@@ -50,6 +50,11 @@
 
 ## History
 
+8.53.19 (2026-12-01): agent_spawn_audit.py (per-spawn timestamps, per-turn model) + doctor counts/warning;
+agent_route_hook.py (Claude PreToolUse Agent|Task, warn-only, self-tested, wired by Install-Completeness-Gate).
+Audit finding: all 52 opus->implementer spawns in the last 7 days predate the 8.53.10 routing text; 0 since.
+The planner "[cyber]" refusals are a server-side safeguard; no bundle text is changed for them.
+
 8.53.18 (2026-12-01): install failed at provider skills on a junctioned img2threejs (8.53.17 told users to
 make that junction). Sync-UabsProviderSkills keeps linked skill folders as their link owner's (no stage, swap,
 ledger or retire); Clean-StaleState skips links; regression case in Test-ProviderSkillSync (fails without the

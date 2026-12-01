@@ -1358,6 +1358,38 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
   }
   if ($agentIssues.Count) { Warn ('Claude agent team: ' + ($agentIssues -join '; ') + '. Run the installer again (any mode except -ToolsOnly) to refresh it.') }
   else { Write-UabsOk ('Claude agent team: ' + @(Get-ChildItem -LiteralPath $agentSrcDir -Filter '*.md' -File).Count + ' tiers current, one routing block') }
+  # The routing text is only advice; the session logs show whether chats follow
+  # it. Same-tier (Opus->implementer, Fable->planner) and untiered spawns cost a
+  # cold context each, so they warn - never fail, since 2+ independent packages
+  # are a legitimate same-tier case. Spawns older than the installed routing
+  # text are reported as history, not as a current habit.
+  $spawnAudit = Join-Path $PSScriptRoot 'agent_spawn_audit.py'
+  if ($appNamePython -and (Test-Path -LiteralPath $spawnAudit -PathType Leaf)) {
+    $prevEapS = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $spawnJson = @(& $appNamePython $spawnAudit '--json' '--days' '7' '--max' '40' 2>$null) -join "`n"
+    $ErrorActionPreference = $prevEapS
+    try { $spawn = $spawnJson | ConvertFrom-Json } catch { $spawn = $null }
+    if ($spawn) {
+      $famText = @($spawn.spawns.PSObject.Properties | ForEach-Object {
+        $_.Name + ' (' + (@($_.Value.PSObject.Properties | ForEach-Object { $_.Name + ' ' + $_.Value }) -join ', ') + ')' }) -join '; '
+      if (-not $famText) { $famText = 'no subagent spawns' }
+      Write-UabsInfo ('Claude subagent spawns, last 7 days over ' + $spawn.files_read + ' session log(s): ' + $famText)
+      if ([int]$spawn.violation_total -gt 0) {
+        $vText = @($spawn.violations.PSObject.Properties | ForEach-Object { $_.Name + ' ' + $_.Value }) -join ', '
+        $topText = @($spawn.top_offenders | ForEach-Object { $_.project + ' (' + $_.count + ')' }) -join ', '
+        $routingSince = 0
+        $implLive = Join-Path $claudeHome 'agents\implementer.md'
+        if (Test-Path -LiteralPath $implLive -PathType Leaf) {
+          $routingSince = ([DateTimeOffset](Get-Item -LiteralPath $implLive).LastWriteTimeUtc).ToUnixTimeSeconds()
+        }
+        if ($routingSince -and [double]$spawn.last_violation_epoch -lt $routingSince) {
+          Write-UabsInfo ('Same-tier spawns ' + $vText + ' all predate the installed routing text (newest ' + $spawn.last_violation + '); none since.')
+        } else {
+          Warn ('Same-tier or untiered subagent spawns: ' + $vText + ' (newest ' + $spawn.last_violation + '; top: ' + $topText + '). Each re-reads every file on your own model: an Opus chat builds inline, a Fable chat plans inline, and every spawn names a tier. The agent-route hook warns at spawn time.')
+        }
+      }
+    }
+  }
   # The main model and advisor are the user's choice and are never written
   # here. Claude Code silently ignores an advisor ranked below the main model,
   # so say so instead of letting a setting look active.

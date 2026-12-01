@@ -3328,6 +3328,7 @@ def main() -> int:
         test_manifest_gate_fails_on_new_untracked_files,
         test_ci_runs_every_pack_gate_section_once_per_push,
         test_claude_subagent_tiers_match_model_to_work,
+        test_agent_route_hook_warns_and_spawn_audit_counts,
         # v7.9.8 -- the starter template is not a place to register MCP servers,
         # and the routing decision has to be measurable.
         test_starter_templates_declare_no_mcp_servers,
@@ -6927,6 +6928,47 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     assert "if ($SkipClaudeAgents -or" in step, "-SkipClaudeAgents leaves the routing block behind"
 
 
+def test_agent_route_hook_warns_and_spawn_audit_counts() -> None:
+    """Same-tier spawns are measured from session logs and warned at spawn time, never blocked."""
+    import tempfile
+    hook = ROOT / "TOOLS" / "hooks" / "agent_route_hook.py"
+    result = subprocess.run([sys.executable, str(hook), "--selftest"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0 and result.stdout.strip().endswith("PASS"), result.stdout + result.stderr
+    src = read(hook)
+    assert "permissionDecision" not in src and "sys.exit(2)" not in src, "the agent-route hook can block a spawn"
+    with tempfile.TemporaryDirectory() as tmp:
+        transcript = Path(tmp) / "t.jsonl"
+        transcript.write_text(json.dumps({"type": "assistant", "message": {"model": "claude-opus-5-5"}}) + "\n", encoding="utf-8")
+        payload = json.dumps({"tool_name": "Agent", "transcript_path": str(transcript),
+                              "tool_input": {"subagent_type": "implementer"}})
+        out = subprocess.run([sys.executable, str(hook), "hook"], input=payload, capture_output=True, text=True, timeout=30)
+        assert out.returncode == 0, "the hook exited non-zero"
+        data = json.loads(out.stdout)
+        assert "Opus builds inline" in data["systemMessage"]
+        assert data["hookSpecificOutput"]["hookEventName"] == "PreToolUse"
+        root = Path(tmp) / "projects" / "p1"
+        root.mkdir(parents=True)
+        now = __import__("time").strftime("%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime())
+        rows = [
+            {"type": "assistant", "timestamp": now, "message": {"model": "claude-opus-5-5", "content": [
+                {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "implementer"}},
+                {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "worker"}}]}},
+            {"type": "assistant", "timestamp": now, "isSidechain": True, "message": {"model": "claude-opus-5-5", "content": [
+                {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "implementer"}}]}},
+            {"type": "assistant", "timestamp": "2020-01-01T00:00:00Z", "message": {"model": "claude-opus-5-5", "content": [
+                {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "implementer"}}]}},
+        ]
+        (root / "s.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+        audit = subprocess.run([sys.executable, str(ROOT / "TOOLS" / "agent_spawn_audit.py"), "--json",
+                                "--root", str(Path(tmp) / "projects")], capture_output=True, text=True, timeout=30)
+        report = json.loads(audit.stdout)
+        assert report["spawns"] == {"opus": {"implementer": 1, "worker": 1}}, report
+        assert report["violations"] == {"opus->implementer": 1} and report["top_offenders"][0]["project"] == "p1"
+    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    assert "agent_spawn_audit.py" in doctor and "predate the installed routing text" in doctor
+    gate = read(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")
+    assert "agent_route_hook.py" in gate and "wire claude --remove" in gate
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
-
