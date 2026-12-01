@@ -48,6 +48,19 @@
 
 ## History
 
+8.53.17 (2026-11-30): the img2threejs pointer moved from v1.5.1 to v2.0.1
+(`0c0c49bc168e648dbaf9c8c080474de0b3a941b6`) and now documents the upstream `npx
+img2threejs install` flow instead of a hand clone. Windows: the CLI's directory
+symlink needs Developer Mode, so the pointer documents the junction fallback;
+verified that Node treats a junction as a symlink, `doctor` reports `managed`, and
+10 host entries (Claude Code + 9 Hermes homes) resolve to one shared checkout with
+`forge/state.py`, `forge/next.py`, `forge/stage3_build/orchestrate_passes.py` and
+`forge/stage4_review/diagnose_render.py` executing through the link. Upstream's own
+suites still show 3 `WinError 1314` symlink fixture errors (Python) and an MSYS
+`git` resolution failure (Node); both are host limits, not code defects, and are
+recorded in `FIELD-REPORTS.md`. Contract test now pins 2.0.1 and still asserts the
+forge tree is not vendored.
+
 8.53.16 (2026-11-29): the toolbox now carries a use case per tool set (`use_when` in PROFILES.json, printed by
 `find` in both the empty map and a matching result), so a fresh chat learns what exists and when to use it
 without searching. Added `PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt`: paste it, point at the bundle folder, and

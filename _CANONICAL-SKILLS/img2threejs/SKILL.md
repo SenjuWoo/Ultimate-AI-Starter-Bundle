@@ -6,25 +6,38 @@ description: >
   detail-accurate rebuilds. Install the pinned upstream skill first; this file is a
   pointer, not the tool.
 license: Apache-2.0
-version: 1.5.1
+version: 2.0.1
 ---
 
 # img2threejs (pointer)
 
-The tool is **not vendored in this bundle** any more. It lives in its own
-repository so one owner updates it:
+The tool is **not vendored in this bundle**. It lives in its own repository so one
+owner updates it:
 
 - Upstream: `https://github.com/img2threejs/img2threejs`
-- Pinned tag **v1.5.1**, commit `dede5909be4e494b228c801a55dda47439143932`
+- Pinned tag **v2.0.1**, commit `0c0c49bc168e648dbaf9c8c080474de0b3a941b6`
 
-Install it beside your skills (clone once, then it works offline):
+Install it with its own CLI (Node ≥ 18 and Git required). It links the skill into
+every agent home it detects and keeps one shared checkout under
+`~/.img2threejs/releases/<sha>/`:
 
 ```bash
-git clone --branch v1.5.1 --depth 1 https://github.com/img2threejs/img2threejs
+npx --yes img2threejs@latest install   # then: npx --yes img2threejs@latest doctor
 ```
 
-Copy the clone into the harness skills directory as `img2threejs`, or point the
-agent at it. Then follow its `SKILL.md`: `forge/next.py` drives the pipeline,
+`doctor` prints one line per agent; `managed` means installed. Re-running is safe.
+To pin a version instead of the latest release, add `--ref v2.0.1`.
+
+**Windows:** the CLI's link step needs a directory symlink, which requires
+Developer Mode. Without it, create the link yourself as a junction and `doctor`
+still reports `managed`, because Node treats a junction as a symlink:
+
+```powershell
+New-Item -ItemType Junction -Path "$HOME/.claude/skills/img2threejs" `
+  -Target "$HOME/.img2threejs/releases/<sha>/img2threejs"
+```
+
+Then follow the upstream `SKILL.md`: `forge/next.py` drives the pipeline,
 `forge/state.py` records evidence, `grimoire/` holds the contracts. On Windows the
 bundle sets `PYTHONUTF8=1` for the shared Python (`TOOLS\Set-SharedPython.ps1`); if
 `forge/...` output is garbled, set it in that shell.

@@ -1,5 +1,27 @@
 # Tool evaluations
 
+## 2026-11-30 — img2threejs pointer moved to v2.0.1 (v8.53.17)
+
+The pointer skill named tag v1.5.1. Upstream is now v2.0.1
+(`0c0c49bc168e648dbaf9c8c080474de0b3a941b6`), and it ships its own installer
+(`npx img2threejs install`), so the pointer no longer tells a user to clone by
+hand. Still not vendored: the forge tree stays in the upstream repository, and the
+contract test keeps asserting that.
+
+What changed in the pointer: the version, the pinned tag and commit, the install
+command, and a Windows note. The upstream CLI links skills with a directory
+symlink, which needs Developer Mode; without it the link step fails `EPERM`. A
+directory junction is accepted by Node as a symlink, so `doctor` reports `managed`
+and the pipeline runs unchanged. Verified on this machine: 10 host entries
+(Claude Code plus 9 Hermes homes) resolve to one shared checkout, `doctor` says
+`managed`, and `forge/state.py`, `forge/next.py`, `forge/stage3_build/orchestrate_passes.py`
+and `forge/stage4_review/diagnose_render.py` all execute through the link.
+
+Upstream's own test suites do not pass on Windows, for the same reason: 3 errors
+in 1,416 Python tests are `WinError 1314` symlink fixtures, and the Node CLI suite
+cannot resolve `git` under MSYS at all. Neither is a code defect and neither is
+fixed here.
+
 ## 2026-11-01 — seven external tools triaged (none bundled)
 
 Reviewed the upstream README, license and repository metadata; nothing was installed or run.
