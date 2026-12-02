@@ -59,14 +59,15 @@ feedback, performance, integration. Expand content only after the slice holds.
 ## Continuity
 
 Keep a feature ledger (template: `templates/vision-contract.md`) with stable IDs,
-requirement, dependencies, priority, status, acceptance test and evidence. On resume read
-STATE and the contract, check the tree, run the smoke test, take the highest unfinished
-item, and leave finished work alone. `done` needs a run, screenshot, test or playtest —
+requirement, dependencies, priority, status, acceptance test and evidence. On resume follow
+`state-resumption` and leave finished work alone. `done` needs a run, screenshot, test or playtest —
 never just code.
 
 ## Autonomy boundary
 
 Ordinary reversible project decisions are yours. Money, publishing, unrelated projects,
-deleting important files and permission changes are not. When an artistic choice is truly
-uncertain, pick a defensible default, build it, and present the decision with evidence
-instead of blocking.
+deleting important files and permission changes are not. Before big art, modeling, level
+or design work, confirm direction once: cheap preview (thumbnail, blockout, mood sheet)
+or one question with 2-4 concrete choices, each a complete reading of the brief, explicit
+content included - craft only, never whether. After that, uncertain smaller choices get
+a defensible default, built and presented with evidence instead of blocking.

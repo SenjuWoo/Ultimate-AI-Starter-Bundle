@@ -11,7 +11,28 @@ lower bill or unchanged answer quality.
 
 ## Where usage actually goes
 
-Measured from one heavy user's local logs (2026-10-10, ~1,100 sessions across
+Claude Code, measured per request (2026-12-02, 30 days, 18k requests; run
+`python TOOLS/claude_context_audit.py` for your own): cache re-reads were 68%
+of load, cache writes 17%, output 12%, advisor calls 3.5%. Every request
+re-reads the whole context, so the levers are, in order:
+
+- **Context size.** With `autoCompactWindow` at 750000 the median main
+  request carried 287k tokens and 40% of re-read tokens sat above 400k.
+  Claude Code's `auto` window compacts near 367k; keep it, or set lower. The
+  doctor warns on a window above 400k.
+- **Fixed baseline.** A fresh main session starts near 100k tokens (app tool
+  schemas, skill listing, CLAUDE.md, MCP names, hooks) before the first word.
+  A subagent that omits `tools` inherits every app tool: implementer and
+  worker started at ~75k. The bundle's builders carry `disallowedTools` for
+  the app UI tools; `/context` shows the live split.
+- **Request count.** Each tool call is one more full re-read: batch
+  independent calls in one message, read by range, keep logs in a runner.
+- **Advisor calls** send the whole conversation uncached (~200k tokens each);
+  call it at a real decision point.
+- **Images** stay until the next compaction and are re-read every request:
+  check at the smallest size that answers, crop, or one contact sheet.
+
+Earlier cross-app sample from one heavy user's local logs (2026-10-10, ~1,100 sessions across
 Codex, Claude Code, Hermes and Grok). Run `python TOOLS/usage_report.py` for
 your own numbers before changing anything.
 

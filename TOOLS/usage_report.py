@@ -104,6 +104,10 @@ def claude() -> list[Session]:
     for f in glob.glob(str(HOME / ".claude" / "projects" / "**" / "*.jsonl"), recursive=True):
         sub = os.sep + "subagents" + os.sep in f
         s = Session("claude-subagent" if sub else "claude", Path(f).stem)
+        # One API response is logged as several lines repeating its id and usage:
+        # count each id once. Its usage `iterations` hold every model call of the
+        # response, including advisor calls the top-level usage leaves out.
+        seen = set()
         for d in lines(f):
             s["cwd"] = d.get("cwd") or s["cwd"]
             s["start"] = s["start"] or d.get("timestamp", "")
@@ -118,12 +122,17 @@ def claude() -> list[Session]:
                     elif part.get("type") == "tool_result" and part.get("is_error"):
                         s["fails"] += 1
             elif d.get("type") == "assistant":
+                s["tools"] += sum(1 for part in m.get("content") or [] if isinstance(part, dict) and part.get("type") == "tool_use")
+                mid = m.get("id") or d.get("requestId")
+                if mid in seen or m.get("model") == "<synthetic>":
+                    continue
+                seen.add(mid)
                 s["model"] = m.get("model") or s["model"]
                 u = m.get("usage") or {}
-                s["inp"] += u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0)
-                s["cache"] += u.get("cache_read_input_tokens", 0)
-                s["out"] += u.get("output_tokens", 0)
-                s["tools"] += sum(1 for part in m.get("content") or [] if isinstance(part, dict) and part.get("type") == "tool_use")
+                for it in u.get("iterations") or [u]:
+                    s["inp"] += (it.get("input_tokens") or 0) + (it.get("cache_creation_input_tokens") or 0)
+                    s["cache"] += it.get("cache_read_input_tokens") or 0
+                    s["out"] += it.get("output_tokens") or 0
         out.append(s)
     return out
 

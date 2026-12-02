@@ -37,10 +37,15 @@
       "owner": "bundle copies of skills Claude already ships (anthropic-skills:skill-creator)",
       "names": ["skill-creator"],
       "keep_described": []
+    },
+    "obsidian": {
+      "owner": "kepano/obsidian-skills (installed outside the bundle)",
+      "names": ["obsidian-bases", "obsidian-cli", "obsidian-headless", "json-canvas", "knap"],
+      "keep_described": ["obsidian-markdown"]
     }
   },
   "claude": {
-    "name_only": ["roblox", "skyrim", "unity-official", "replica", "claude-built-in-duplicates"]
+    "name_only": ["roblox", "skyrim", "unity-official", "replica", "claude-built-in-duplicates", "obsidian"]
   },
   "hermes": {
     "families": ["roblox", "skyrim", "unity-official", "replica"],

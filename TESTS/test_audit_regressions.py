@@ -203,6 +203,28 @@ class UsageAccounting(unittest.TestCase):
             self.assertEqual(sessions[0]["out"], 20, "reasoning detail counted twice")
             self.assertEqual(sessions[0].weight(), 164)
 
+    def test_claude_response_counted_once_with_advisor_iteration(self):
+        # Claude Code logs one response as a line per content block with the same
+        # id and usage (the report used to count it 2-3x), and the advisor call
+        # sits only in usage.iterations.
+        import json
+        usage = load_tool("usage_report", ROOT / "TOOLS/usage_report.py")
+        with tempfile.TemporaryDirectory(prefix="uabs usage ") as tmp:
+            home = Path(tmp)
+            logs = home / ".claude/projects/p"
+            logs.mkdir(parents=True)
+            msg = {"input_tokens": 0, "cache_creation_input_tokens": 10, "cache_read_input_tokens": 1000, "output_tokens": 50}
+            adv = {"type": "advisor_message", "input_tokens": 900, "cache_creation_input_tokens": 0,
+                   "cache_read_input_tokens": 0, "output_tokens": 30}
+            line = {"type": "assistant", "message": {"id": "msg_1", "model": "claude-opus-5-5",
+                    "usage": dict(msg, iterations=[dict(msg, type="message"), adv]), "content": []}}
+            (logs / "s.jsonl").write_text((json.dumps(line) + "\n") * 3, encoding="utf-8")
+            with patch.object(usage, "HOME", home):
+                sessions = usage.claude()
+            self.assertEqual(sessions[0]["cache"], 1000, "a repeated response line was counted again")
+            self.assertEqual(sessions[0]["inp"], 910, "advisor input missing or doubled")
+            self.assertEqual(sessions[0]["out"], 80)
+
 
 class SkillAudit(unittest.TestCase):
     """The real CLI must not certify missing input or silently repaired bytes."""

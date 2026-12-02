@@ -2635,7 +2635,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     aio = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md").strip()
     block = soul + "\r\n\r\n" + aio
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "eb04d4604f33e00b17df1d90170cdd6d5bc2a6120d13c8ed2c4afc99feefb54a", (
+    assert digest == "212635f10695f6bee6d7e32b5c8c1e606d980773f494127eac7394e21c5221e0", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -3171,6 +3171,12 @@ def test_creative_direction_and_capability_discovery() -> None:
     body = read(skill)
     words = len(body.split())
     assert 45 <= words <= 500, f"creative-direction body is {words} words"
+    # 2026-12-02: big creative builds confirm direction once (preview or choices), about craft only,
+    # carrying the brief exactly - never a content check and never a silent edit.
+    aio_text = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md")
+    for text in (" ".join(aio_text.split()), " ".join(body.split())):
+        assert ("2-4 concrete choices" in text and "never whether" in text and "explicit content included" in text), (
+            "the direction check lost its choices, craft-only or brief-intact rule")
     for needle in ("Vision Contract", "feature ledger", "Vertical slice", "Autonomy boundary"):
         assert needle.lower() in body.lower(), f"creative-direction lacks {needle}"
     assert (skill.parent / "templates" / "vision-contract.md").is_file()
@@ -6893,6 +6899,22 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
         assert "uabs-managed: claude-agent-tier" in agent
     worker = read(folder / "worker.md").split("---")[1]
     assert "implementer" in worker and "Not for features" in worker, "worker no longer hands real builds to Opus"
+    # 2026-12-02: with no tools list the builders inherited every app UI tool
+    # (Artifact, the in-app browser, widgets, session cards) and started at ~75k
+    # tokens, re-read on every request. They keep every working tool and MCP.
+    app_ui = {"Agent", "Artifact", "SearchPlugins", "mcp__Claude_Browser__*", "mcp__visualize__*",
+              "mcp__ccd_session__*", "mcp__ccd_turn__*", "mcp__claude-artifacts__*", "mcp__terminal__*"}
+    working = {"Bash", "PowerShell", "Read", "Edit", "Write", "Grep", "Glob", "Skill", "ToolSearch", "mcp__*", "mcp__toolbox__*"}
+    for name in ("implementer", "worker"):
+        front = read(folder / (name + ".md")).split("---")[1]
+        found = re.search(r"(?m)^disallowedTools: (.+)$", front)
+        assert found, f"{name} inherits every app UI tool again"
+        denied = {t.strip() for t in found.group(1).split(",")}
+        assert app_ui <= denied, f"{name} keeps app UI tools: {sorted(app_ui - denied)}"
+        assert not denied & working, f"{name} lost a working tool: {sorted(denied & working)}"
+        assert ": " not in re.search(r"(?m)^description: (.+)$", front).group(1), f"{name}: ': ' breaks the YAML description"
+    assert "advisor" in {t.strip() for t in re.search(r"(?m)^disallowedTools: (.+)$", worker).group(1).split(",")}, \
+        "the mechanical worker can send its whole context to the advisor"
     team = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
     assert "cannot start" in team, "routing lost the no-Fable fallback"
     # 2026-11-26: Opus main sessions spawned the Opus implementer for every
@@ -6907,6 +6929,10 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     assert "`implementer` by default" not in team, "routing re-advertises implementer as the default builder"
     assert "general-purpose" in team and "forks run on your model" in team, "inheriting agent types not named"
     assert "subagent-driven-development" in team, "per-task dispatch skills not bound by the routing"
+    assert "re-reads the whole context" in team and "contact sheet" in team, "routing lost the context-cost rule"
+    assert "## Compact instructions" in team and "Drop: tool output already acted on" in team, \
+        "compaction no longer told what to keep"
+    assert "claude_context_audit.py" in read(ROOT / "TOOLS" / "Test-Installed-State.ps1"), "doctor no longer reports usage economy"
     impl = read(folder / "implementer.md").split("---")[1]
     assert "default builder" not in impl and "builds inline instead" in impl, "implementer description invites Opus->Opus delegation"
     for prompt in ("GENERAL-1-START-AND-FINISH", "GENERAL-3-WORKER-EXECUTE", "GENERAL-4-USAGE-LIMIT-RESUME", "GENERAL-5-UPGRADE"):

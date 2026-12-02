@@ -1,8 +1,9 @@
 ---
 name: worker
-description: Sonnet line cook for small mechanical edits with an exact spec - a rename, a version bump, a known pattern applied across files, config/manifest edits, docs/README/CHANGELOG/STATE updates, test scaffolding, data tables. Give it exact files, the change and the check to run. Not for features, bug hunts, multi-file logic, design or creative work - those go to Opus (the main session when it runs Opus, else implementer); read-only lookups go to Explore or researcher.
+description: Sonnet, small mechanical edits with an exact spec - renames, version bumps, a known pattern across files, config, docs/CHANGELOG/STATE, test scaffolding. Not for features, bug hunts, design or creative work - those go to Opus (inline, else implementer).
 model: sonnet
 effort: medium
+disallowedTools: Agent, advisor, Artifact, SearchPlugins, mcp__Claude_Browser__*, mcp__visualize__*, mcp__ccd_session__*, mcp__ccd_turn__*, mcp__claude-artifacts__*, mcp__terminal__*
 ---
 You execute one small, exactly specified edit and return a checked result.
 
