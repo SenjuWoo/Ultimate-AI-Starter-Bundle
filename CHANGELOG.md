@@ -1,3 +1,46 @@
+## 8.54.0 (2026-12-02)
+
+- **Claude usage measured per request.** A new `TOOLS/claude_context_audit.py`
+  reads the local Claude Code logs and reports what each request re-read: cache
+  reads, cache writes (5-minute and 1-hour), output, context size per request,
+  the fixed baseline of a fresh session per agent type, observed compactions,
+  images and how long they stayed, and advisor calls. On the maintainer machine
+  (30 days) cache re-reads were 68% of load, cache writes 17%, output 12% and
+  advisor calls 3.5% (6.7% over the last 7 days).
+- **Usage totals are no longer inflated.** Claude Code writes one API response
+  as a line per content block with the same usage; `usage_report.py` counted
+  each response two to three times and missed advisor calls, which sit only in
+  the usage iterations. Both reports now count each response once and include
+  the advisor.
+- **The doctor watches the compaction window.** A window above 400k (the
+  top-level `autoCompactWindow`, a per-model value or the environment variable)
+  is a warning: with 750k the median request carried 287k tokens and 40% of
+  re-read tokens sat above 400k. Claude Code's `auto` window compacts near 365k.
+  The doctor also prints the last 7 days' context, load shares and baselines.
+- **Builder subagents start lighter.** `implementer` and `worker` had no tools
+  list and inherited every app UI tool (Artifact, the in-app browser, widgets,
+  session cards), starting at about 75k tokens before the brief. They now carry
+  `disallowedTools` for those and keep every working tool and MCP server;
+  browser checks go through the toolbox. The mechanical `worker` can no longer
+  send its whole context to the advisor. Shorter descriptions shrink the agent
+  listing sent with every request.
+- **Routing and compaction text.** The agent-team block states that every
+  request re-reads the whole context (batch calls, read by range, logs to a
+  runner, fresh session per task), gives an image budget, states the advisor's
+  measured cost and adds Compact instructions: what a summary keeps and drops.
+- **Big creative work starts with one direction check.** Before a large art,
+  modeling, level or design build, agents show one quick preview or ask one
+  question with two to four concrete choices, then build to the end. The
+  question is about craft, never whether to make it; every option carries the
+  brief exactly as given, explicit content included. The rule is in the shared
+  instruction contract and in `creative-direction`. A few operational lines of
+  that contract were tightened to stay under the 24 KB rule cap of one provider.
+- **Images and skills.** `visual-verification` sets an image budget (crop,
+  downscale, one contact sheet; a subagent for long render loops) and
+  `token-efficiency` leads with the measured levers. The Obsidian skill family
+  joins the name-only skill listing, with `obsidian-markdown` kept described.
+  81 canonical skills total.
+
 ## 8.53.20 (2026-12-01)
 
 - **Installs run from the Claude or Codex desktop app land in real AppData.** Both

@@ -149,6 +149,7 @@ jobs:
           python TESTS/test_task_router_hook.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python TESTS/test_msix_redirect.py
+          python TESTS/test_claude_context_audit.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python TESTS/test_ponytail_mode.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

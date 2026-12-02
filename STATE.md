@@ -50,6 +50,21 @@
 
 ## History
 
+8.54.0 (2026-12-02): usage economy. Audit of 30 days of Claude logs (TOOLS/claude_context_audit.py, new): cache
+re-reads 68% of load, writes 17%, output 12%, advisor 3.5% (7-day 6.7%; 101 calls at ~209k uncached tokens, 66 from
+subagents). Main request median 287k under autoCompactWindow 750000; the user switched to auto (compactions now at
+~365k -> ~120k) and the stale top-level 750000 key was removed from settings.json (backup kept). Fresh main baseline
+~100k (about half app tool schemas); implementer/worker started at ~75k -> disallowedTools for app UI tools (takes
+effect in the next desktop session; agent files are not re-read mid-session). usage_report.py counted Claude responses
+2-3x and missed advisor calls (fixed, regression test). Doctor warns on a compaction window above 400k and prints
+context/load/baseline. AGENT-TEAM: context-cost rule, image budget, Compact instructions. Obsidian family name-only.
+Field report filed with reverse-this: rea + craft-anything at user scope put ~155 tool names in every request.
+Direction check (user request): big art/model/design work confirms direction once (preview or 2-4 choices, craft
+only, brief intact) in AIO-INSTRUCTION and creative-direction; AIO operational lines tightened for the 24 KB cap.
+Not added: a rule clearing sexual depictions of real, identifiable people.
+Not changed (user's or the app's): model, advisor, effort, the desktop app's own tools (Artifact, in-app browser),
+account plugins (anthropic-skills, rust-cli-skills, cowork-plugin-management), the superpowers SessionStart text.
+
 8.53.20 (2026-12-01): MSIX AppData redirect. Measured: shells under the Claude desktop app report
 identity=unpackaged yet new top-level AppData entries land in Packages\Claude_*\LocalCache; writes inside an
 existing real top-level folder stay real; a WMI-started process creates real folders. Added msix_redirect.py

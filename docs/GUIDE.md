@@ -94,8 +94,9 @@ folders, mod-manager staging, game logs, tool roots, AI app homes) and adds
 both to every provider as one capped block, so agents stop rediscovering paths.
 Nothing there is ever part of a repository. Start from the shipped template with
 `-ProfileTemplate autonomous-builder`; turn it off with `-SkipProfile`. To see
-where your own usage goes, run `python TOOLS\usage_report.py`
-([what it found here](USAGE-ECONOMY.md)).
+where your own usage goes, run `python TOOLS\usage_report.py`, and for Claude Code
+per request `python TOOLS\claude_context_audit.py`
+([what they found here](USAGE-ECONOMY.md)).
 
 ### Apps and forges by name
 

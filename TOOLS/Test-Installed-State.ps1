@@ -1412,6 +1412,30 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
       }
     }
   }
+  # Usage economy from the same logs (claude_context_audit.py): every request
+  # re-reads the whole context, so the compaction window and the fixed baseline
+  # decide most of the usage. Only the window is a setting, so only it warns;
+  # the measurements are information.
+  $ctxAudit = Join-Path $PSScriptRoot 'claude_context_audit.py'
+  if ($appNamePython -and (Test-Path -LiteralPath $ctxAudit -PathType Leaf)) {
+    $prevEapC = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $ctxJson = @(& $appNamePython $ctxAudit '--json' '--days' '7' 2>$null) -join "`n"
+    $ErrorActionPreference = $prevEapC
+    try { $ctxReport = $ctxJson | ConvertFrom-Json } catch { $ctxReport = $null }
+    if ($ctxReport) {
+      foreach ($w in @($ctxReport.compaction_window.warnings)) {
+        if ($w) { Warn ('Claude compaction window: ' + $w + '. Run /autocompact auto in Claude Code, or remove the key from settings.json.') }
+      }
+      $ctxMain = $ctxReport.context.main
+      if ($ctxMain) {
+        $ctxShare = $ctxReport.load_share_pct
+        $ctxBase = @($ctxReport.baseline_first_request.PSObject.Properties | ForEach-Object { $_.Name + ' ' + [int]([double]$_.Value.median / 1000) + 'k' }) -join ', '
+        Write-UabsInfo ('Claude usage, last 7 days: median request context ' + [int]([double]$ctxMain.median / 1000) + 'k (' + $ctxMain.over_400k_pct +
+          '% of re-read tokens above 400k); load: cache reads ' + $ctxShare.cache_read + '%, writes ' + $ctxShare.cache_write + '%, output ' +
+          $ctxShare.output + '%, advisor ' + $ctxShare.advisor + '%; first-request baseline ' + $ctxBase + '. Details: python TOOLS\claude_context_audit.py')
+      }
+    }
+  }
   # The main model and advisor are the user's choice and are never written
   # here. Claude Code silently ignores an advisor ranked below the main model,
   # so say so instead of letting a setting look active.

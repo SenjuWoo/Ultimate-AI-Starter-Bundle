@@ -17,6 +17,32 @@ revalidated billing measurements. Run the current report for a fresh estimate.
 Provider output accounting is defined by the
 [Codex protocol](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs).
 
+## Claude Code per request (2026-12-02, 30 days, ~18k requests)
+
+```bash
+python TOOLS/claude_context_audit.py --days 30
+```
+
+Every request re-reads the whole context, so this report measures each
+request instead of each session. It counts every API response once (the log
+repeats one per content block) and includes advisor calls, which the
+top-level usage leaves out. Before 8.54.0 `usage_report.py` counted Claude
+responses two to three times and missed advisor calls.
+
+| What | Value | What the bundle does |
+| --- | --- | --- |
+| Share of load: cache re-reads / cache writes / output / advisor | 68% / 17% / 12% / 3.5% (7-day: advisor 6.7%) | Context size and request count are the levers; output is not. |
+| Main request context with `autoCompactWindow` 750000 | median 287k, p90 507k; 40% of re-read tokens above 400k | Claude Code's `auto` compacts near 367k (measured after the switch: compactions at ~365k, back to ~120k). The doctor warns on any window above 400k. |
+| Fresh main session baseline | ~100k tokens | About half is the desktop app's own tool schemas; the bundle's part (skill listing, CLAUDE.md, MCP names, agent listing, hooks) is ~20%. |
+| `implementer` / `worker` first request | ~75k tokens | With no tools list they inherited every app UI tool. They now carry `disallowedTools` for those; verifier and researcher already started at ~25k. |
+| Advisor calls | 101, ~209k uncached input each, two thirds from subagents | Worker can no longer call it; the routing text states the cost. |
+| Images in tool results | 1,449; ~115M tokens of re-reads until the next compaction | `visual-verification` sets an image budget: crop, downscale or one contact sheet. |
+| Domain skill descriptions | Obsidian family added to the name-only listing | Names stay; descriptions leave every request. |
+
+"load" is relative input-token units at API price ratios (cache read 0.1,
+5-minute write 1.25, 1-hour write 2, input 1, output 5). It does not weigh one
+model against another.
+
 ## Measured on the maintainer machine (2026-10-10, ~1,100 sessions)
 
 | What | Value | Why it matters |

@@ -62,6 +62,17 @@ measured for this pack: Claude Code reads image files directly; `codex` and
 flag in their `--help`. An MCP server that returns an image is only useful if
 the client forwards it to the model - which the canary is how you find out.
 
+## Image budget
+
+An image read into a session stays there until the next compaction and is
+re-read on every later request (measured 2026-12-02: 1,449 images in 30 days,
+~115M tokens of re-reads). Look at the smallest image that answers the
+question: crop to the region, downscale (`magick in.png -resize 1024x1024> out.png`),
+or put several views in one sheet (`magick montage a.png b.png c.png d.png
+-tile 2x2 -geometry 768x768+4+4 sheet.png`). For a long render-and-look loop,
+let a subagent iterate and return the verdict, and keep one final image in
+the main session.
+
 ## Getting the pixels
 
 Cheapest sufficient route, in order. Do not turn on a browser stack to check a
