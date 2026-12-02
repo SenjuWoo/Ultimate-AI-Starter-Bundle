@@ -2442,12 +2442,12 @@
  {
   "path": "BUNDLED-TOOLS/plugins/superpowers/tests/brainstorm-server/package-lock.json",
   "size": 861,
-  "sha256": "80f45a9d8857e27d9363d47789284a26d13fb47388fa8596ef0db7207e6d7c10"
+  "sha256": "a2327632dc235fc854030f53150bdb853d3fdf67e1d3a86d6647713b8bc5aa38"
  },
  {
   "path": "BUNDLED-TOOLS/plugins/superpowers/tests/brainstorm-server/package.json",
   "size": 374,
-  "sha256": "d785483894bfedbccf9731fd7ed52f959973f62dc9c42a8a7407fc7779d220c8"
+  "sha256": "c2fc7c868cd6ddcf9e22823e8fc48225e1cec6f0e9ae0e00111e028763142548"
  },
  {
   "path": "BUNDLED-TOOLS/plugins/superpowers/tests/brainstorm-server/server.test.js",
