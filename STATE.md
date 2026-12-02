@@ -50,6 +50,18 @@
 
 ## History
 
+8.53.20 (2026-12-01): MSIX AppData redirect. Measured: shells under the Claude desktop app report
+identity=unpackaged yet new top-level AppData entries land in Packages\Claude_*\LocalCache; writes inside an
+existing real top-level folder stay real; a WMI-started process creates real folders. Added msix_redirect.py
+(probe, scan, ensure_real_dir, outside-container existence check), Initialize-UabsRealAppDataDir in
+Get-UabsStateRoot (installer, Ensure-Tools, hook installer), app_paths state_root guard, doctor section, forge
+standard text; TESTS/test_msix_redirect.py failed first (3/3), then passed. Repaired: zig cache and both Godot
+folders folded into real AppData (backup ~/.uabs/backups/msix-redirect-20261201), Godot Android JDK path moved
+to the current Temurin 21. Not the bundle's: Chrome for Testing profile (Playwright chromium-1208 default
+profile), Mutagen Synthesis window config (Skyrim Forge), forge folders, Codex-side copies (FaceForge,
+Skyrim-Forge, rtk history, caches). Go folder name toolchains\go1.27.3 holding 1.27.4 is by design (in-place
+update keeps PATH valid), now documented in Install-BuildTools.ps1.
+
 8.53.19 (2026-12-01): agent_spawn_audit.py (per-spawn timestamps, per-turn model) + doctor counts/warning;
 agent_route_hook.py (Claude PreToolUse Agent|Task, warn-only, self-tested, wired by Install-Completeness-Gate).
 Audit finding: all 52 opus->implementer spawns in the last 7 days predate the 8.53.10 routing text; 0 since.

@@ -14,6 +14,8 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'UABS-Common.ps1')
 $root = Get-UabsPackRoot
+# State folder created in real AppData, not an MSIX redirect (absent in minimal test stubs).
+if (Get-Command Get-UabsStateRoot -ErrorAction SilentlyContinue) { [void](Get-UabsStateRoot) }
 
 Write-UabsStep 'discover_tools'
 & powershell -NoProfile -File (Join-Path $PSScriptRoot 'discover_tools.ps1')

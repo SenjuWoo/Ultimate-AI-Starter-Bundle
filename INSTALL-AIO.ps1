@@ -303,6 +303,9 @@ if (-not (Test-Path (Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json'))) {
 . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')
 . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
 $script:UabsPackRoot = $PackRoot
+# Create the bundle state folder in real AppData first: run from a packaged app's shell,
+# a new top-level AppData folder would otherwise land in that app's MSIX redirect.
+[void](Get-UabsStateRoot)
 
 # ---------- Quiet console, complete details log ----------
 function Add-UabsDetails {

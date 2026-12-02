@@ -1314,6 +1314,28 @@ if ($deadMachine.Count) {
   Warn ('{0} machine-wide PATH folder(s) no longer exist: {1}. Removing them needs an administrator: Environment Variables, System variables, Path.' -f $deadMachine.Count, (@($deadMachine | Select-Object -First 6) -join '; '))
 }
 
+# MSIX AppData redirect: installs run from a packaged app's shell (Claude or Codex desktop)
+# can land in %LOCALAPPDATA%\Packages\<pkg>\LocalCache, where only that app sees them.
+$msixScript = Join-Path $PSScriptRoot 'msix_redirect.py'
+if ($appNamePython -and (Test-Path -LiteralPath $msixScript -PathType Leaf)) {
+  $prevEapX = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $msixJson = @(& $appNamePython $msixScript '--json' 2>$null) -join "`n"
+  $ErrorActionPreference = $prevEapX
+  try { $msix = $msixJson | ConvertFrom-Json } catch { $msix = $null }
+  if ($msix) {
+    foreach ($d in @($msix.stranded_path)) {
+      Warn ('PATH names ' + $d + ' but it exists only in the MSIX redirect. Reinstall that tool from a Start-menu terminal (its owner fixes its own folder).')
+    }
+    $own = @($msix.shadows | Where-Object { $_.name -eq 'Ultimate-AI-Starter-Bundle' })
+    foreach ($s in $own) { Warn ('Bundle state is shadowed by an MSIX redirect copy: ' + $s.path + '. Fold it back with TOOLS\msix_redirect.py, then rerun the installer from a Start-menu terminal.') }
+    $other = @($msix.shadows | Where-Object { $_.name -ne 'Ultimate-AI-Starter-Bundle' })
+    if ($other.Count) {
+      $byPkg = $other | Group-Object package | ForEach-Object { ($_.Name -replace '_.*$', '') + ': ' + (@($_.Group | ForEach-Object { $_.side + '\' + $_.name }) -join ', ') }
+      Write-UabsInfo ('AppData written from inside a packaged agent app, visible only to that app: ' + ($byPkg -join '; ') + '. Each owner moves its own folder; run installs from a Start-menu terminal.')
+    }
+  }
+}
+
 # Claude agent team: each bundled tier is installed unchanged, the routing block
 # appears once, and no environment override silently moves every tier to one model.
 $agentIssues = @()
