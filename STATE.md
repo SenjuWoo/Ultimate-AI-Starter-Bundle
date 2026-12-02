@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.53.17 at `2c60822`; CI 8/8 green on that SHA, 9 assets re-downloaded and byte-compared |
+| Released | v8.53.20 at `ee2119a`; CI 12/12 green on that SHA, Core zip SHA-256 matches SHA256SUMS.txt, alerts clean |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -61,6 +61,10 @@ to the current Temurin 21. Not the bundle's: Chrome for Testing profile (Playwri
 profile), Mutagen Synthesis window config (Skyrim Forge), forge folders, Codex-side copies (FaceForge,
 Skyrim-Forge, rtk history, caches). Go folder name toolchains\go1.27.3 holding 1.27.4 is by design (in-place
 update keeps PATH valid), now documented in Install-BuildTools.ps1.
+Release evidence: install + doctor run outside the container (WMI) PASS, msix_redirect there virtualized=False with
+no stranded PATH; every forge command resolves except pbp-studio (stray second copy, field report filed with PBP).
+v8.53.20 tag at ee2119a, CI 12/12, Core zip hash verified, Dependabot/code/secret alerts 0. Lesson L024 verified;
+L023/L025/L026 (same finding from forge sessions) marked duplicates.
 
 8.53.19 (2026-12-01): agent_spawn_audit.py (per-spawn timestamps, per-turn model) + doctor counts/warning;
 agent_route_hook.py (Claude PreToolUse Agent|Task, warn-only, self-tested, wired by Install-Completeness-Gate).
