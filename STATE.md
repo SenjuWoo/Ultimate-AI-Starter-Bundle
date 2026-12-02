@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.53.20 at `ee2119a`; CI 12/12 green on that SHA, Core zip SHA-256 matches SHA256SUMS.txt, alerts clean |
+| Released | v8.54.0 at `7f0b368`; CI, Push on main and Release green on that SHA, Core zip SHA-256 matches SHA256SUMS.txt, alerts clean; installed outside the MSIX container, doctor PASS |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
