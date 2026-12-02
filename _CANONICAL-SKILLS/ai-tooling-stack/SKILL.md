@@ -64,6 +64,10 @@ A defect in a forge you are only using is its owner's to fix. Record it and carr
 writes `FIELD-REPORTS.md` in that forge's source folder. Working as the forge's own maintainer, read that file
 first and delete each entry you fix.
 
+A forge installer run from the Claude or Codex desktop app can land in that app's MSIX redirect
+(`%LOCALAPPDATA%\Packages\<pkg>\LocalCache`), invisible to every other terminal: create AppData
+folders through the guard in `references/forge-standard.md` or install from a Start-menu terminal.
+
 An installed forge answers by name from any folder (`assetforge`, `skyrim-forge`, `ror2-forge`, `re-triage`,
 `comfy-dataset`, ...): the `Owner forge commands` line of `MACHINE-MAP.md` lists the ones on this PC, and
 `python TOOLS\app_paths.py --fix` in the bundle rewrites them after a forge is installed or moved.

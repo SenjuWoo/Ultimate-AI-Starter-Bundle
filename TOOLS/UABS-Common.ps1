@@ -2,11 +2,72 @@
 $script:UabsPackRoot = $null
 $script:UabsHeaders = @{ 'User-Agent' = 'Ultimate-AI-Starter-Bundle-AIO' }
 
+function Test-UabsAppDataVirtualized {
+  # A shell started by a packaged desktop app (Claude, Codex) can report no package identity
+  # and still have NEW top-level AppData entries redirected into
+  # %LOCALAPPDATA%\Packages\<pkg>\LocalCache. A probe write is the only reliable test.
+  if ($null -ne $script:UabsAppDataVirtualized) { return $script:UabsAppDataVirtualized }
+  $script:UabsAppDataVirtualized = $false; $script:UabsAppDataRedirect = $null
+  $pkgRoot = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Packages' } else { $null }
+  if (-not $pkgRoot -or -not (Test-Path -LiteralPath $pkgRoot -PathType Container)) { return $false }
+  $name = 'uabs-msix-probe-' + [guid]::NewGuid().ToString('N')
+  $probe = Join-Path $env:LOCALAPPDATA $name
+  try { [void][IO.Directory]::CreateDirectory($probe) } catch { return $false }
+  try {
+    foreach ($pkg in @(Get-ChildItem -LiteralPath $pkgRoot -Directory -ErrorAction SilentlyContinue)) {
+      $hit = Join-Path $pkg.FullName ('LocalCache\Local\' + $name)
+      if ([IO.Directory]::Exists($hit)) {
+        $script:UabsAppDataVirtualized = $true
+        $script:UabsAppDataRedirect = Join-Path $pkg.FullName 'LocalCache'
+        try { [IO.Directory]::Delete($hit) } catch { }
+      }
+    }
+  } finally { try { [IO.Directory]::Delete($probe) } catch { } }
+  return $script:UabsAppDataVirtualized
+}
+
+function Initialize-UabsRealAppDataDir {
+  # Make a top-level %LOCALAPPDATA% / %APPDATA% folder exist in REAL AppData before anything
+  # writes under it. Writes inside an existing real top-level folder stay real; only creating
+  # the top level is redirected, so a WMI-started process (outside the package container)
+  # creates it. A redirected copy that already shadows it is reported, never written through.
+  param([Parameter(Mandatory)][string]$Path)
+  if (-not (Test-UabsAppDataVirtualized)) { return 'plain' }
+  $side = $null; $top = $null
+  foreach ($pair in @(@('Roaming', $env:APPDATA), @('Local', $env:LOCALAPPDATA))) {
+    if (-not $pair[1]) { continue }
+    $base = [IO.Path]::GetFullPath($pair[1]).TrimEnd('\') + '\'
+    $full = [IO.Path]::GetFullPath($Path)
+    if ($full.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)) {
+      $side = $pair[0]; $top = $full.Substring($base.Length).Split('\')[0]; $topDir = Join-Path $pair[1] $top; break
+    }
+  }
+  if (-not $side -or -not $top -or $top -eq 'Packages') { return 'plain' }
+  $shadow = Join-Path $script:UabsAppDataRedirect ($side + '\' + $top)
+  if (Test-Path -LiteralPath $shadow) {
+    Write-Warning ('AppData writes from this app land in its MSIX redirect: ' + $shadow + ' shadows ' + $topDir + '. Run this from a Start-menu terminal, or fold the copy back with TOOLS\msix_redirect.py.')
+    return 'shadowed'
+  }
+  if (-not (Test-Path -LiteralPath $topDir)) {
+    $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ('cmd.exe /c mkdir "' + $topDir + '"') } -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 50 -and -not (Test-Path -LiteralPath $topDir); $i++) { Start-Sleep -Milliseconds 100 }
+    if (-not $r -or (Test-Path -LiteralPath $shadow) -or -not (Test-Path -LiteralPath $topDir)) {
+      Write-Warning ('Could not create ' + $topDir + ' outside the MSIX redirect; run this from a Start-menu terminal.')
+      return 'shadowed'
+    }
+  }
+  return 'real'
+}
+
 function Get-UabsStateRoot {
   $base = $env:LOCALAPPDATA
   if (-not $base) { $base = $env:TEMP }
   if (-not $base) { throw 'LOCALAPPDATA and TEMP are both unavailable.' }
-  return (Join-Path $base 'Ultimate-AI-Starter-Bundle')
+  $root = Join-Path $base 'Ultimate-AI-Starter-Bundle'
+  # Everything the bundle keeps in AppData lives under this one folder; guarding its creation
+  # keeps installs from Claude/Codex desktop sessions visible to every other app.
+  if ($null -eq $script:UabsStateRootChecked) { $script:UabsStateRootChecked = Initialize-UabsRealAppDataDir -Path $root }
+  return $root
 }
 
 function Refresh-ProcessPath {

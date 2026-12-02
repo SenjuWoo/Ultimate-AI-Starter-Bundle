@@ -99,9 +99,26 @@ LAZY_PATH = re.compile(r"(?i)[\\/](\.dotnet[\\/]tools|go[\\/]bin|\.cargo[\\/]bin
 HERMES_WRAPPER = re.compile(r"(?im)^\s*@?\s*hermes(?:\.exe)?\s+-p\s+(\S+)\s+%\*\s*$")
 
 
+_STATE_CHECKED = False
+
+
 def state_root():
+    global _STATE_CHECKED
     base = os.environ.get("LOCALAPPDATA") if IS_WIN else os.path.join(os.path.expanduser("~"), ".local", "share")
-    return os.path.join(base or os.path.expanduser("~"), "Ultimate-AI-Starter-Bundle")
+    root = os.path.join(base or os.path.expanduser("~"), "Ultimate-AI-Starter-Bundle")
+    if IS_WIN and not _STATE_CHECKED:
+        _STATE_CHECKED = True
+        # Launchers written from a packaged app's shell would otherwise land in its MSIX
+        # redirect, where no other terminal finds them (see msix_redirect.py).
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import msix_redirect
+            if msix_redirect.is_virtualized() and msix_redirect.ensure_real_dir(root) == "shadowed":
+                print("warning: %s is shadowed by an MSIX redirect copy; run --fix from a Start-menu "
+                      "terminal or fold it back with TOOLS/msix_redirect.py" % root, file=sys.stderr)
+        except Exception:
+            pass
+    return root
 
 
 def expand(value):

@@ -130,6 +130,9 @@ function Test-GoSharedSdk([string]$Executable) {
   }
   return $false
 }
+# The SDK is replaced inside its existing folder on purpose: that folder keeps the name of
+# the first installed version (toolchains\go1.27.3 can hold 1.27.4) so the PATH entry and
+# every project pointing at it stay valid. `go version` is the version; the name is not.
 function Update-GoArchive([string]$Archive,[string]$Executable,[string]$ExpectedVersion) {
   if (-not (Test-GoSharedSdk $Executable)) { throw 'Project or externally managed Go SDK preserved; update it through its owner.' }
   if (-not (Test-GoUpdateRequired (Get-GoVersion $Executable) $ExpectedVersion)) { return $Executable }

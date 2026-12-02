@@ -1,3 +1,24 @@
+## 8.53.20 (2026-12-01)
+
+- **Installs run from the Claude or Codex desktop app land in real AppData.** Both
+  apps are MSIX packages. In a shell they start, a new top-level folder under
+  `%LOCALAPPDATA%` or `%APPDATA%` is silently redirected into
+  `%LOCALAPPDATA%\Packages\<app>\LocalCache`, where no other terminal or app sees
+  it. Writes inside a folder that already exists in real AppData are not redirected.
+  The package-identity check can report "unpackaged" in such a shell, so the bundle
+  now detects the redirect with a probe write. When it is active, the bundle state
+  folder is created through a WMI-started process, which runs outside the package
+  container, and everything written inside it stays real. The installer,
+  `Ensure-Tools.ps1`, the hook installer and `app_paths.py` use this guard. A folder
+  that is already shadowed by a redirected copy is reported, never written through.
+- **The doctor reports stranded installs.** A new `TOOLS/msix_redirect.py` lists the
+  folders that agent apps wrote into their redirects, and the doctor warns
+  "PATH names <dir> but it exists only in the MSIX redirect" for every PATH entry
+  that no other terminal can reach.
+- **New forges are born with the guard.** The forge standard in `ai-tooling-stack`
+  describes the probe, the WMI create and the shadow rule.
+  81 canonical skills total.
+
 ## 8.53.19 (2026-12-01)
 
 - **The doctor shows which subagents your chats actually spawn.** A new

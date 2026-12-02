@@ -130,7 +130,7 @@ foreach ($g in $gates) {
   if (-not (Test-Path -LiteralPath (Join-Path $hooksSrc $g.Name))) { throw "$($g.Name) not found under $hooksSrc" }
 }
 
-$installRoot = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\hooks'
+$installRoot = Join-Path (Get-UabsStateRoot) 'hooks'
 $marketRoot  = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\codex-marketplace'
 # hermes_wire.py inherits this process. The retired folder name stays in
 # Get-UabsLegacyHookRoots; the wire script only receives the path.

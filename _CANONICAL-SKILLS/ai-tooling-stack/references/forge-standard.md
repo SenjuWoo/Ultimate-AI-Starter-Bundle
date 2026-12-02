@@ -91,6 +91,21 @@ the whole suite re-run.
 An installer and an updater are part of the product: run both twice in CI,
 preserve user settings and workspaces across an update, and keep a rollback.
 
+Installers must survive being run from a packaged desktop app (Claude or Codex
+desktop are MSIX packages). In a shell those apps start, a NEW top-level folder
+under `%LOCALAPPDATA%` or `%APPDATA%` lands in
+`%LOCALAPPDATA%\Packages\<pkg>\LocalCache\(Local|Roaming)`, visible only to that
+app; writes inside a top-level folder that already exists in real AppData stay
+real. `GetCurrentPackageFullName` can report "no package" there, so probe instead:
+create a uniquely named folder under `%LOCALAPPDATA%` and check whether a
+`Packages\*\LocalCache\Local\<name>` copy appeared. When it did, create the
+forge's top-level folder through a WMI-started process
+(`Invoke-CimMethod Win32_Process Create -Arguments @{CommandLine='cmd /c mkdir "<dir>"'}`),
+which runs outside the container, then write inside it; if a redirected copy
+already shadows it, stop with one line naming the copy. The bundle's
+`TOOLS\msix_redirect.py` (`ensure_real_dir`, `--json`) and `Initialize-UabsRealAppDataDir`
+implement this, and its doctor reports any PATH entry stranded in a redirect.
+
 ## Repository hygiene
 
 `AGENTS.md` (short runbook: sources of truth, where the logic lives, the loop,
