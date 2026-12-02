@@ -82,9 +82,9 @@ def agent_type(path: str) -> str:
         return "main"
     meta = Path(path).with_suffix(".meta.json")
     try:
-        return json.loads(meta.read_text(encoding="utf-8")).get("agentType") or "?"
+        return json.loads(meta.read_text(encoding="utf-8")).get("agentType") or "untyped"
     except (OSError, ValueError):
-        return "?"
+        return "untyped"
 
 
 def epoch(stamp) -> float:
@@ -283,7 +283,7 @@ def audit(root: Path, days: float, settings: Path) -> dict:
 def advice(r: dict) -> list:
     out = list(r["compaction_window"]["warnings"])
     for agent, b in r["baseline_first_request"].items():
-        if agent not in ("main", "?") and b["median"] > 50_000:
+        if agent not in ("main", "untyped") and b["median"] > 50_000:
             out.append(f"subagent '{agent}' starts at ~{b['median'] // 1000}k tokens: give it a tools list or "
                        "disallowedTools so it does not inherit every app tool")
     if r["images"]["reread_load_pct"] >= 3:

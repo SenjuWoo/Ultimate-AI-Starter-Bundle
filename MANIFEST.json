@@ -5911,8 +5911,8 @@
  },
  {
   "path": "TOOLS/claude_context_audit.py",
-  "size": 16270,
-  "sha256": "20fab3caaba118b92b413f7acf3dae42edc7c186946abf47491d4ebf2e7706b9"
+  "size": 16288,
+  "sha256": "173ab3fcc8928a5dfb96c05310b007ea881e0e5bd3e830bc376fcc320c10e1a0"
  },
  {
   "path": "TOOLS/companion_registry.py",
