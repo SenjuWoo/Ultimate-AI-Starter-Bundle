@@ -66,23 +66,23 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Compact.md",
-  "size": 8077,
-  "sha256": "216aaac5ae52ce767e8edad430a2a330eda8c41f3bd9fab01c38e29e82709a35"
+  "size": 8735,
+  "sha256": "1ef03747debe9b58ca0a464de0bef5bba49eed579c45e621f68d35bed4508cbb"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web Light.md",
-  "size": 2170,
-  "sha256": "31122ff23b9cd1ce9b7e0c828938306feb1825b13b423180622f68f5ec11080d"
+  "size": 2828,
+  "sha256": "cce0faa602dec08a4889864fb72fbbaa04a56aa18588f631f26778b91c7e9522"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web.md",
-  "size": 3320,
-  "sha256": "e0be7978de77bef8f8c9bc8d0f16585e4c3823c0339a2e4f1ff3a561ae77ebea"
+  "size": 3978,
+  "sha256": "c59d5f92fdd3064444f56d5067856f1ccfa257f830887003f4c73a0fcfcdb187"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 17053,
-  "sha256": "f15223ef6a3c37087672eb59e4adfec7d97632b859d4b065385f0301b60d7773"
+  "size": 17715,
+  "sha256": "9c35f56cf86351cd181a5612c587480da118134ba5428ea3b3a2ea0cec419401"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -301,8 +301,8 @@
  },
  {
   "path": "2-PREAMBLES/MANUAL-PASTE.txt",
-  "size": 4911,
-  "sha256": "a3844b4404a770af99dfa150ee913c0d8e19d6d44a30f249b034c9fdf2f8c995"
+  "size": 5569,
+  "sha256": "b51c62d15bfe578511991f2313847a0a8524ab25630e0450c5b1916b23f1e652"
  },
  {
   "path": "2-PREAMBLES/README.md",
@@ -311,8 +311,8 @@
  },
  {
   "path": "2-PREAMBLES/SOUL.md",
-  "size": 2001,
-  "sha256": "705638c2542b62d7c5d77a6775021f76a2907664f3949e0475d0bc428fa8fe51"
+  "size": 2659,
+  "sha256": "4f39d1619973af3e9c603aae1bac070038bcdd64641e41f5b7fca879177304ef"
  },
  {
   "path": "2-PREAMBLES/ZERO-INTERNAL-REASONING.md",
@@ -5537,7 +5537,7 @@
  {
   "path": "TESTS/test_release_contract.py",
   "size": 393045,
-  "sha256": "c042ab793ca347bb2a977343d31b54b9ca8b7eb9d8dd0ce6bd4cd894af925e3e"
+  "sha256": "b98f6066fab75d81e8329332136465c8ca82a413062d3d4c4b0dc756c343504f"
  },
  {
   "path": "TESTS/test_release_provenance.py",
