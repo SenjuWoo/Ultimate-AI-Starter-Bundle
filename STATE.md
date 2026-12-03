@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.54.1 at `e7cf0ed`; CI, Push on main and Release green on that SHA (the 8.54.2 audit release is recorded under History once published) |
+| Released | v8.54.2 at `d0ed126`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.3 fix release in progress) |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
