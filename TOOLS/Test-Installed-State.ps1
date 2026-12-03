@@ -890,6 +890,18 @@ foreach ($f in $gateHookFiles) {
   if ($privateGate.Count) { Err ('Bundle hooks in ' + $f + ' run on an AI app''s private Python. Run TOOLS\Install-Completeness-Gate.ps1, then restart the apps.') }
 }
 
+# An app that cuts its instruction file at a byte cap drops the tail silently:
+# the end of the preamble never reaches the model and nothing reports it.
+foreach ($p in @($Providers)) {
+  $cap = $catalog.providers.$p.instructions_max_bytes
+  if (-not $cap) { continue }
+  try { $h = Get-UabsProviderHome -Provider $p -Catalog $catalog } catch { continue }
+  $inst = Join-Path $h $catalog.providers.$p.instructions
+  if ((Test-Path -LiteralPath $inst -PathType Leaf) -and (Get-Item -LiteralPath $inst).Length -gt $cap) {
+    Warn ('{0} instructions are {1} bytes, over the app''s {2}-byte cap; the tail is cut off. Re-run the installer (it keeps the profile in a separate file) and trim personal text from {3}.' -f $p, (Get-Item -LiteralPath $inst).Length, $cap, $inst)
+  }
+}
+
 # ---- Hermes plugin payloads and shell hooks --------------------------------
 # Two failures that are invisible from inside Hermes: a profile enabling a
 # plugin whose payload it cannot reach, and a configured shell hook that was
