@@ -1,3 +1,11 @@
+## 8.54.6 (2026-12-03)
+
+- **Hermes profiles keep their soul current.** A named profile counted as bundle-managed
+  only while its SOUL.md held the current first soul line, so the 8.54.x line change left
+  every profile wired by an older release on a stale soul. The preamble marker now counts
+  too. The packs test covers a profile that carries only the marker. 81 canonical skills,
+  unchanged in number.
+
 ## 8.54.5 (2026-12-03)
 
 - **Verification budget: big checks first.** A new AIO paragraph tells every provider to

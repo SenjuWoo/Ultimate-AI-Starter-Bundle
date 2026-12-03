@@ -165,10 +165,13 @@ try {
   }
   New-Item -ItemType Directory -Force -Path (Join-Path $hh 'profiles\bare') | Out-Null
   [IO.File]::WriteAllText((Join-Path $hh 'profiles\bare\SOUL.md'), $soulText)
+  # Wired by an older release: the marker survives, the current first soul line does not.
+  New-Item -ItemType Directory -Force -Path (Join-Path $hh 'profiles\older\skills') | Out-Null
+  [IO.File]::WriteAllText((Join-Path $hh 'profiles\older\SOUL.md'), "<!-- UABS-PREAMBLE -->`nAn outgoing first soul line.`n<!-- /UABS-PREAMBLE -->`n")
   $managed = @(Get-UabsHermesManagedProfiles -HermesHome $hh -SoulFile $soulSrc -RequireSkills | ForEach-Object Name | Sort-Object)
-  Assert (($managed -join ',') -eq 'code,skyrim') ('Managed Hermes profiles with skills misdetected: ' + ($managed -join ','))
+  Assert (($managed -join ',') -eq 'code,older,skyrim') ('Managed Hermes profiles with skills misdetected: ' + ($managed -join ','))
   $souls = @(Get-UabsHermesManagedProfiles -HermesHome $hh -SoulFile $soulSrc | ForEach-Object Name | Sort-Object)
-  Assert (($souls -join ',') -eq 'bare,code,skyrim') ('Managed Hermes profiles for preamble wiring misdetected: ' + ($souls -join ','))
+  Assert (($souls -join ',') -eq 'bare,code,older,skyrim') ('Managed Hermes profiles for preamble wiring misdetected: ' + ($souls -join ','))
   $aside = Move-UabsSkillsAside -SkillsDir (Join-Path $hh 'profiles\code\skills') -Names @('skyrim-memory', 'not-there') -Label 'fixture'
   Assert ($aside.Moved -contains 'skyrim-memory' -and $aside.Moved.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $aside.Backup 'skyrim-memory\SKILL.md'))) 'Pack skill was not moved to a backup.'
   Assert (-not (Test-Path -LiteralPath (Join-Path $hh 'profiles\code\skills\skyrim-memory'))) 'Moved skill is still indexed.'
