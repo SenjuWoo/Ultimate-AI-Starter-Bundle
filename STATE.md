@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.54.6 at `6f02796`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.7 in progress) |
+| Released | v8.54.7 at `f11ec82`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,8 +42,8 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: release 8.54.7 (PLAN.md T43), verify assets, record. 8.54.7 install from the
-  checkout (hidden WMI process): see the T43 evidence in PLAN.md.
+- Next action: none queued. 8.54.7 installed outside the app container: INSTALL COMPLETE,
+  doctor PASS; Antigravity main rules file 22,415 bytes, profile in ~/.gemini/AGENTS.md.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
@@ -55,7 +55,7 @@
 
 ## History
 
-8.54.7 (2026-12-03): Antigravity profile block moved to `~/.gemini/AGENTS.md` so the main rules
+8.54.7 (2026-12-03, f11ec82): Antigravity profile block moved to `~/.gemini/AGENTS.md` so the main rules
 file stays under the 24,000-byte cap; doctor warns past a provider's cap.
 
 8.54.6 (2026-12-03, 6f02796): Hermes managed-profile detection also accepts the preamble marker. The
