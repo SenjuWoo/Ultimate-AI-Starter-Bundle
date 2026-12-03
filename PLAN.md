@@ -95,7 +95,7 @@ goal: End-to-end audit of v8.54.1 and fix every verified defect (broken > fragil
 | T43 | 8.54.7: Antigravity profile in a second rules file; doctor cap warning | complete | T42 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ f11ec82 exit=0`; released, assets sha256 OK, install + doctor PASS |
 | T44 | 8.54.8: per-owner lesson inbox, AIO LEARNING LOOP, field reports as lessons, ledger migration | complete | T43 | `cmd:python TESTS/test_lesson.py` | `cmd:python TESTS/test_lesson.py @ e8e26d5 exit=0`; not published (CI failed on an 8.3 temp path), ships in 8.54.9 |
 | T45 | 8.54.9: session-review fixes, machine lock, resolved lesson paths | complete | T44 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ c8f07a7 exit=0`; released, assets sha256 OK |
-| T46 | 8.54.10: backup retention, prune tool, Git-by-default guidance, prompt upgrade | in_progress | T45 | `cmd:python TESTS/test_prune_backups.py` | - |
+| T46 | 8.54.10: backup retention, prune tool, Git-by-default guidance, prompt upgrade | complete | T45 | `cmd:python TESTS/test_prune_backups.py` | `cmd:python TOOLS/release_gate.py @ 6ae7124 exit=0`; released, assets sha256 OK |
 
 ## Open items
 - LESSONS.md has an uncommitted L032 from another session (D4).
