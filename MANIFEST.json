@@ -41,8 +41,8 @@
  },
  {
   "path": ".github/workflows/ci.yml",
-  "size": 15660,
-  "sha256": "e386f0febce86a257586af32ec501b3c4e58fbca549e1e0ccd70a3aeaf39eed2"
+  "size": 15785,
+  "sha256": "af8bd439677e0e85395b3742ef98952234ce46636da690f2d62f08390bc434ff"
  },
  {
   "path": ".github/workflows/dependabot-auto-merge.yml",
@@ -4826,8 +4826,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 408276,
-  "sha256": "275d3a0795dde79b71cc5554f69595ee3d48edae5758383d6897af95a3d8c62c"
+  "size": 408003,
+  "sha256": "abf14745c248969220eab5cdce948beddcc9178678a2813056d9417e2a6653ad"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
