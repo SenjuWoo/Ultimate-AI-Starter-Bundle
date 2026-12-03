@@ -77,9 +77,14 @@ propose one path, label it as a proposal, and keep it easy to move.
 - A built executable inside the source tree is a defect: it confuses what is
   tracked, what git-ignoring means, and what a cleanup may delete. Build to
   `build\` and reference it from there.
-- One project = one folder. Versions are Git tags by default; when a project
-  genuinely needs snapshot folders (mod packages, binary drops), use the
-  version-folder discipline in `skyrim-versioned-workspace`.
+- One project = one folder = one source tree under Git. A new project runs
+  `git init` before its first change and tags each release; Git is the history
+  and the rollback, offline included, and GitHub is added only when publishing.
+  Never copy the source into version folders. A project that already lives in
+  snapshot folders keeps its active and previous folder; older ones are zipped by
+  `python TOOLS/prune_backups.py <project> --apply` (after the user agrees).
+- `artifacts\` / `dist\` hold the current release and the previous one, nothing
+  older.
 - Paths with `!`, junctions and MSYS quoting are covered by
   `windows-workspace-ops`.
 - Temporary work never lands in the workspace at all - see `scratch-hygiene`.

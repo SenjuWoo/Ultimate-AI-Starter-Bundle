@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.54.7 at `f11ec82`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.8 not published: CI failed; 8.54.9 in progress) |
+| Released | v8.54.9 at `c8f07a7`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.10 in progress) |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,9 +42,9 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: release 8.54.9 (PLAN.md T45: session-review fixes, machine lock, carries the
-  unpublished 8.54.8), install, doctor, then check the Antigravity main rules file is still
-  under 24,000 bytes (the AIO paragraph grew).
+- Next action: release 8.54.10 (PLAN.md T46: backup retention, prune tool), install, doctor,
+  check the Antigravity main rules file is still under 24,000 bytes (the AIO grew again).
+  Project prune `--apply` runs only on the folders the user approves from the dry run.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
@@ -55,6 +55,14 @@
   release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.54.10 (2026-12-03): backup retention. `TOOLS/prune_backups.py` (report, `--apply`), installer cleanup
+prunes dated snapshot families in both pack backup roots (`-KeepSnapshots 1`), AIO BUILD HYGIENE says one
+last-known-good rollback and Git-by-default for new projects (both owner-approved), skills/template/forge
+standard aligned on one pruning rule, prune tool zips old version folders and protects CURRENT.txt and
+nested repos, prompts upgraded (measured baseline, quality bar, one finish line) and PRIVATE copies
+regenerated, machine map names the prune and lesson tools, retention lessons dropped into ror2,
+minecraft, wallpaper, gpu, reverse-this and skyrim forges.
 
 8.54.9 (2026-12-03): session review of 14 days of projects; machine lock (`TOOLS/machine_lock.py`),
 lean-context and background-wait rules in the agent team, shell/verification/asset rules in four

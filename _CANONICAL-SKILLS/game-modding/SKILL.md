@@ -6,8 +6,8 @@ description: Modding games without an owner forge - Baldur's Gate 3, Factorio, T
 # Modding any game other than Skyrim
 
 Read `references/MODDING-LAWS.md` before the first write. It is not optional:
-it carries ownership and versioning (Git tags, or snapshot folders for snapshot
-projects), the evidence ladder, and the never-invent rules that every game below depends on.
+it carries ownership and versioning (Git with a tag per release; snapshot folders only for existing
+snapshot projects), the evidence ladder, and the never-invent rules that every game below depends on.
 
 For a new or messy project, read `mod-workspace-organization` before the first
 write. Run `TOOLS/workspace_doctor.py <root>` before reorganizing anything; a

@@ -1,3 +1,52 @@
+## 8.54.10 (2026-12-03)
+
+Backups that only ever grew. A disk audit of this machine's projects found old release
+zips, version snapshot folders and dated backup copies kept forever: about 1.45 GB that
+one rollback per project does not need, plus 190 MB of the pack's own superseded
+snapshots. Git tags, `STATE.md` and the changelog already hold the history and the
+reasoning; on disk a project needs its current release and one to roll back to.
+
+- **`TOOLS/prune_backups.py <project> [...]`** reports, and with `--apply` acts on, old
+  release archives in dist-like folders and installers at a project root (current plus
+  one kept per name), version snapshot folders (`versions/1.2.3`, or `Tool 0.24.0`
+  siblings at a project root; the folder `CURRENT.txt` names always stays), backup
+  files (`x.bak-<stamp>`, `x.before-sync-*.bak`) and dated copies inside backup
+  folders, keeping the newest and the original (the oldest copy, the state before any
+  change) of each; hash-named copies are not judged, since a hash tells apart targets
+  as often as times. Old version folders are
+  zipped to `<folder>.snapshot.zip` (verified before the folder goes), everything
+  else is deleted. It never touches what Git tracks (nested repositories included; a
+  repository Git cannot read is skipped, not judged), anything changed in the last 15
+  minutes, a version or backup folder holding its own repository, links, vendor or
+  dependency trees, or look-alikes such as `notes.old.txt`, `Backup Docs` or a
+  template zip.
+- The installer's cleanup also prunes dated snapshot folders in the pack's two backup
+  roots (repair snapshots, legacy-skill moves): the newest and the original of each
+  family stay (`-KeepSnapshots`, default 1); codebase-memory store copies, an index
+  rebuilt from source, keep only the newest.
+- **Git by default.** A new project is one source tree under local Git with a tag per
+  release (GitHub only when publishing), never version-copy folders; a project that
+  already lives in snapshot folders keeps its active and previous folder. Two
+  owner-approved sentences in the AIO BUILD HYGIENE rule say this and name the prune
+  tool; nothing else in the preamble changed. `workspace-organization` and its
+  ownership template, `mod-workspace-organization`, `scratch-hygiene`,
+  `codebase-memory`, the modding laws, the versioned-workspace reference and the forge
+  standard say the same, with one pruning rule: an agent's own superseded releases and
+  backups go at each release, a first cleanup of older or user-made files waits for
+  the user's yes.
+- **Prompts.** The upgrade prompt now records a measured baseline, sets a quality bar
+  from current versions and the best comparable projects (judged, not copied), audits
+  dependencies, waste and context cost, wants a before/after number for every
+  optimization, and leaves the project under Git with one rollback. The start, plan,
+  build and resume prompts share that finish line and read the project's `lessons/`;
+  the plan prompt's build-it-now exception no longer contradicts its "do not
+  implement" step; the install prompt names every host it sets up. The machine map
+  lists the prune and lesson tools by path.
+- The installer's snapshot pruning groups `name-<date>` and `<date>-name` folders the
+  same way.
+- 8.54.9's CI step for the machine-lock test now checks its exit code on its own line.
+  81 canonical skills, unchanged in number.
+
 ## 8.54.9 (2026-12-03)
 
 Findings from two weeks of real project sessions, where most lost time came from the

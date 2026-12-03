@@ -29,6 +29,9 @@ Before reporting a task, version or release finished:
   generated comparison data;
 - delete superseded backups (`.bak`, `.old`, dated copies): keep the newest
   one, not the pile;
+- after building a new release, keep the current archive and the previous one
+  (the rollback) and delete older ones. Git tags, `STATE.md` and the changelog
+  already hold the history and the reasoning; old zips only hold disk space;
 - confirm build outputs sit where the workspace expects them
   (`workspace-organization`), not next to the source;
 - report what was removed. Deleting anything you did not create needs a
@@ -40,7 +43,17 @@ When a workspace, repository or backup drive grows without explanation, check
 the usual suspects before recommending hardware: stale staging folders,
 duplicate extracted archives, orphaned caches, superseded backups, and build
 directories that restart from zero every time. Every verdict is "keep the
-newest, remove the rest", reported with the count and the bytes reclaimed.
+newest (and a backup's original), remove the rest", reported with the count and
+the bytes reclaimed.
+
+`python TOOLS/prune_backups.py <project> [...]` reports exactly that for old
+release archives, version snapshots, backup files and dated backup folders:
+it keeps the newest two releases and, of each backed-up file, the newest backup
+and the original; it never touches what Git tracks or anything changed in the
+last 15 minutes, and changes files only with `--apply` (old version folders are zipped, not
+deleted). The agent's own superseded releases and backups are pruned at each
+release; a first cleanup of older or user-made files shows the report and
+applies only after the user says yes.
 
 A version bump is the natural moment: the previous version's scratch, staging
 and superseded backups are exactly what should not survive into the next

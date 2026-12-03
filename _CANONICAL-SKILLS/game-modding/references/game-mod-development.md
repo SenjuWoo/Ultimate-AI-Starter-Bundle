@@ -1,6 +1,6 @@
 # Start a new mod or major feature
 
-Ownership, versioning (Git tags for Git projects; snapshot folders only for snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.
+Ownership, versioning (Git with a tag per release; snapshot folders only for existing snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.
 
 ## Define
 

@@ -48,6 +48,10 @@
 .PARAMETER KeepBackups
   How many backups to keep per family (newest first). Default 3.
 
+.PARAMETER KeepSnapshots
+  How many dated snapshot folders to keep per family in the pack's backup roots
+  (codebase-memory database copies and the like; each can be hundreds of MB). Default 1.
+
 .PARAMETER KeepLogs
   How many install logs to keep. Default 5.
 
@@ -58,6 +62,7 @@
 param(
   [switch]$Apply,
   [ValidateRange(0, 100)][int]$KeepBackups = 3,
+  [ValidateRange(1, 100)][int]$KeepSnapshots = 1,
   [ValidateRange(1, 200)][int]$KeepLogs = 5,
   [switch]$SkipSkills,
   [string]$PackRoot
@@ -369,6 +374,34 @@ if (Test-Path -LiteralPath $npmRollback -PathType Container) {
     foreach ($old in $ordered[$KeepBackups..($ordered.Count - 1)]) {
       Add-CleanTarget -Kind 'backup' -Path $old.FullName -Why "older than the $KeepBackups most recent $($group.Name) npm recovery copies"
     }
+  }
+}
+
+# Dated snapshot folders (<name>-<yyyyMMdd...>) in the pack's two backup roots:
+# codebase-memory database copies taken before a re-index, msix-redirect and MCP
+# repair snapshots, written by the installer or by an agent following the pack's
+# "back up first" rule. Each can be hundreds of MB (measured: two codebase-memory
+# copies, 419 MB). The newest of each family is the rollback and the oldest is the
+# original (codex-legacy-skills-* holds the user's skills before a move); the copies
+# in between go. A codebase-memory copy is an index rebuilt from source, so only
+# its newest stays.
+$snapshotRoots = @((Join-Path $uabsRoot 'backups'), (Join-Path $env:USERPROFILE '.uabs\backups'))
+foreach ($snapRoot in $snapshotRoots) {
+  if (-not (Test-Path -LiteralPath $snapRoot -PathType Container)) { continue }
+  $dated = @(Get-ChildItem -LiteralPath $snapRoot -Directory -ErrorAction SilentlyContinue |
+             Where-Object { $_.Name -match '\d{8}' -and $_.Name -notlike 'dedupe-*' })
+  # The stamp becomes '#', so codebase-memory-20261126-021914 and -20261129-150821 share a family
+  # and a date-first name (20261126-foo) keeps its own family instead of collapsing to ''.
+  foreach ($group in ($dated | Group-Object { ($_.Name -replace '\d{8}([-_T]?\d{4,6})?', '#').ToLowerInvariant() })) {
+    $ordered = @($group.Group | Sort-Object LastWriteTimeUtc, Name -Descending)
+    $last = $ordered.Count - 1
+    $why = "older than the $KeepSnapshots most recent $($group.Name) index copy"
+    if ($group.Name -notlike 'codebase-memory-*') {
+      $last--   # keep the original
+      $why = "between the $KeepSnapshots most recent and the original $($group.Name) snapshot"
+    }
+    if ($last -lt $KeepSnapshots) { continue }
+    foreach ($old in $ordered[$KeepSnapshots..$last]) { Add-CleanTarget -Kind 'backup' -Path $old.FullName -Why $why }
   }
 }
 

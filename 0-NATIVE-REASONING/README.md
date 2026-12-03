@@ -79,7 +79,7 @@ this folder.
 
 || Target | File | How ||
 ||---|---|---|
-|| Claude Code | `~/.claude/CLAUDE.md` and project `CLAUDE.md` | Wired: profile block + SOUL + AIO (+ Skyrim pack block); add `0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md` for no-attribution and local fallback. |
+|| Claude Code | `~/.claude/CLAUDE.md` and project `CLAUDE.md` | Wired: profile block + agent-team block + SOUL + AIO; add `0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md` for no-attribution and local fallback. |
 || Codex | `~/.codex/AGENTS.md` | Wired (global). |
 || Kimi | `~/.kimi-code/AGENTS.md` | Wired (global). |
 || Grok CLI | `~/.grok/AGENTS.md` | Wired (global). |

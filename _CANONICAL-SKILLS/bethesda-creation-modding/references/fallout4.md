@@ -18,4 +18,4 @@ Primary sources:
 - https://github.com/libxse/commonlibf4-template
 - https://tes5edit.github.io/
 
-Ownership, versioning (Git tags for Git projects; snapshot folders only for snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.
+Ownership, versioning (Git with a tag per release; snapshot folders only for existing snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.

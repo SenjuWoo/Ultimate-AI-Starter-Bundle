@@ -6,7 +6,7 @@ Evidence ladder. This is the superset, stated once.
 
 ## Mandatory ownership before the first write
 
-Create/read WORKSPACE_OWNERSHIP.md via workspace-organization before substantive edits. Preserve Git source layouts and version them with commits/tags. The following copy workflow is for established snapshot-based projects only; it does not require moving or copying an existing Git project.
+Create/read WORKSPACE_OWNERSHIP.md via workspace-organization before substantive edits. A new project is one source tree under Git (`git init` first, a tag per release); preserve Git source layouts and version them with commits/tags. The following copy workflow is for established snapshot-based projects only; it does not require moving or copying an existing Git project, and once a new snapshot is current, `python TOOLS/prune_backups.py <project>` keeps only the active and previous folders (older ones zipped).
 
 ```text
 <OwnerRoot>\<Mod Name>\

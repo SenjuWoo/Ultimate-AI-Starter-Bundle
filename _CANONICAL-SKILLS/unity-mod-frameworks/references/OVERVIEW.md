@@ -12,4 +12,4 @@ Official sources:
 - https://docs.bepinex.dev/
 - https://github.com/pardeike/Harmony
 
-Ownership, versioning (Git tags for Git projects; snapshot folders only for snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.
+Ownership, versioning (Git with a tag per release; snapshot folders only for existing snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.

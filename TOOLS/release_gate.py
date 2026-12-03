@@ -76,6 +76,7 @@ def steps(root):
         ("stop hook recursion guard", [py, "TESTS/test_stop_hook_guard.py"]),
         ("field reports", [py, "TESTS/test_field_report.py"]),
         ("machine locks", [py, "TESTS/test_machine_lock.py"]),
+        ("backup pruning", [py, "TESTS/test_prune_backups.py"]),
         ("pack gate", pw + ["TESTS/Test-Pack.ps1"]),
         ("Core artifact from its own tree", core_artifact),
     ]
