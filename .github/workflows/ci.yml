@@ -305,10 +305,12 @@ jobs:
         run: |
           .\TOOLS\Get-Companions.ps1
           $row = ([IO.File]::ReadAllText('BUNDLED-TOOLS\offline\companions.json') | ConvertFrom-Json).companions | Where-Object { $_.id -eq 'skyrim-forge' }
-          $bad = Join-Path $env:RUNNER_TEMP $row.asset
+          $testDir = Join-Path $env:RUNNER_TEMP 'TamperTest'
+          New-Item -ItemType Directory -Force -Path $testDir | Out-Null
+          $bad = Join-Path $testDir $row.asset
           Copy-Item (Join-Path 'BUNDLED-TOOLS\offline' $row.asset) $bad
           [IO.File]::AppendAllText($bad, 'x')
-          $root = Join-Path $env:RUNNER_TEMP 'Tampered\Skyrim-Forge'
+          $root = Join-Path $testDir 'Skyrim-Forge'
           $ErrorActionPreference = 'Continue'
           $out = ""
           try {
@@ -319,4 +321,5 @@ jobs:
           Write-Host $out
           if ($out -notmatch 'does not match.*-SourceSha256') { throw "The digest refusal was not reported. Output: $out" }
           if (Test-Path -LiteralPath (Join-Path $root 'VERSION.txt')) { throw 'Files were installed from a tampered archive.' }
+          Remove-Item -Recurse -Force $testDir -ErrorAction SilentlyContinue
           exit 0
