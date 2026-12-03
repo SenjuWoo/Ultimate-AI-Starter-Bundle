@@ -1,4 +1,36 @@
-## 8.54.8 (2026-12-03)
+## 8.54.9 (2026-12-03)
+
+Findings from two weeks of real project sessions, where most lost time came from the
+same few habits: build and verify logs read in the main context, remote CI used as the
+test loop, scripts broken by shell quoting, per-asset rediscovery, bulk assets made
+before a sample was checked, and two agents fighting over one GPU or screen.
+
+- **Machine lock.** `TOOLS/machine_lock.py acquire|release|status` gives one agent at a
+  time a machine resource (`gpu` for stress, benchmarks, tuning and VRAM-heavy
+  generation; `screen` for a visible game client or window capture). A lock whose TTL
+  passed or whose process exited is taken over; a busy lock exits 3 and names the holder.
+- **Agent team:** long output goes to `runner` or a verdict-only script; CI and long runs
+  are waited on in the background, never with `sleep`; a CI failure is reproduced
+  locally before the next push; the work a session was given is finished there.
+- **Skills:** `token-efficiency` (remote CI is the last check, not the loop),
+  `windows-workspace-ops` (script files over long heredocs, no `2>&1` on native
+  commands in Windows PowerShell 5.1, `python -I` only for untrusted input, the machine
+  lock), `verification-discipline` (test the artifact you just built, diff against the
+  last green run, repeat count and threshold for noisy measurements),
+  `game-production-quality` and its assets reference (3-5 checked hero samples before an asset batch, a
+  speech-to-text round trip for generated voice, one fact sheet per project, hidden
+  clients under the lock).
+- **Forge standard:** errors carry a working example and the accepted roots, `verify`
+  ends with a failures list, stdout carries the JSON and stderr stays empty on success,
+  client/capture/GPU commands run hidden where possible under the machine lock, long
+  runs offer a quick mode, and scaffolds build as generated with pinned versions.
+- The assumption-gate hook no longer reads a quoted search pattern (grep, rg, findstr,
+  Select-String) as a path, and its block message says how to mark a deliberate path.
+- Lesson paths are resolved, so an 8.3 short temp folder (`RUNNER~1`) and its long form
+  name one owner folder. This failed 8.54.8's CI, so 8.54.8 was never published; its
+  lesson inbox ships in this release. 81 canonical skills, unchanged in number.
+
+## 8.54.8 (2026-12-03, not published)
 
 - **Lessons go to the owner, one file per finding.** When an agent finds a better, newer,
   faster or higher-quality way than a forge, skill, tool or doc prescribes, or finds that

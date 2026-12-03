@@ -44,7 +44,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = owner(tmp)
         result = record(tmp)
-        folder = root / "lessons"
+        folder = root.resolve() / "lessons"
         path = Path(result["path"])
         text = path.read_text(encoding="utf-8")
         check(path.parent == folder and result["state"] == "recorded", "first report is a lesson file in the owner")

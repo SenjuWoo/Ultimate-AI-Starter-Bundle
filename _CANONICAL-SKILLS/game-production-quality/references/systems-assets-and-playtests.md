@@ -39,6 +39,18 @@
   never ship an asset the operator cannot account for.
 - **Validation.** A pass/fail check per asset class: scale, pivot, material count, texture
   size, collision, LOD chain. Fail the import, not the player.
+- **Generated assets: quality before quantity.** Make 3-5 hero samples (voice lines, sound
+  effects, textures, sprites, music cues), check them against the direction, get sign-off
+  when the user is in the loop, then run the batch with the same settings. A batch from
+  unchecked settings gets redone in full.
+- **Generated speech.** Check it with a speech-to-text round trip (wrong words, cut-off
+  endings, wrong language or voice) before shipping it or generating more.
+- **One fact sheet per project.** Engine or library API facts, pinned versions and pitfalls
+  found on the first asset go into a project note (or a lesson for the forge), so the
+  tenth asset does not rediscover them.
+- **Shared machine.** A visible game client, window capture or GPU-heavy run takes the
+  machine lock first (`windows-workspace-ops`); prefer a hidden or offscreen client when the
+  engine offers one, so the run never takes the user's screen or mouse.
 
 ## Playtesting and quality
 

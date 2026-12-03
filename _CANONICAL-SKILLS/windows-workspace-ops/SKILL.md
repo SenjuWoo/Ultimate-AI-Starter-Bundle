@@ -88,3 +88,19 @@ the local version folder is the source of truth for a release. Verified flow:
   run it as a background process with notify on completion.
 - A fresh Windows clone is LF on disk: do not judge "modified" files by
   `git status` alone; always diff before staging.
+- Multi-line scripts: write them to a file with the editor tool and run the
+  file. Long heredocs break on quoting and backslashes, and a lost `EOF` hangs
+  the shell until it times out.
+- Git Bash `sed -i` can rewrite a whole CRLF file as LF. After any shell edit,
+  check `git diff --stat`: a whole-file change means the line endings flipped.
+- Windows PowerShell 5.1: never `2>&1` on a native command. It wraps each
+  stderr line in a NativeCommandError and sets `$?` false even on exit 0.
+- `python -I` is for scripts that read untrusted downloads. It drops the
+  script folder from the import path, so a project's own scripts that import a
+  sibling module fail with ModuleNotFoundError; run those without it.
+- Shared machine resources: before a GPU stress test, benchmark or tune, a
+  visible game client, or a live window capture, take the machine lock -
+  `python TOOLS/machine_lock.py acquire gpu|screen --holder "<project> <task>"`
+  (exit 3 means busy: add `--wait 600` or do other work first) - and
+  `release` it when the run ends. Two agents loading one GPU have crashed the
+  PC, and two game clients fight over the mouse and spoil both runs.
