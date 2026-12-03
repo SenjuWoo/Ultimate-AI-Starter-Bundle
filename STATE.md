@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.54.4 at `e4e9459`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.5 in progress) |
+| Released | v8.54.5 at `f6c46d6`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.6 in progress) |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,12 +42,12 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: release 8.54.5 (PLAN.md T41), then install outside the app container
-  (hidden WMI process) and run the doctor; record the result here.
+- Next action: release 8.54.6 (PLAN.md T42), install outside the app container (hidden
+  WMI process), run the doctor. 8.54.5 install: INSTALL COMPLETE, doctor PASS.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
-- Open: Antigravity AGENTS.md is about 25.7 KB against its 24,000-byte rule cap (the
+- Open: Antigravity AGENTS.md is about 26.5 KB against its 24,000-byte rule cap (the
   tail of the preamble is truncated there); Skyrim Forge field report asks it to carry
   its pack rules in skyrim-tool-router. Catalog pins stale=14 (8.53.5) - refresh with handshake/payload verification
   per pin; runtime delegation behaviour in new chats not measured. Never pre-push a
@@ -55,7 +55,12 @@
 
 ## History
 
-8.54.5 (2026-12-03): verification budget (big checks first) in AIO, verification-discipline, check-work,
+8.54.6 (2026-12-03): Hermes managed-profile detection also accepts the preamble marker. The
+operator's eight Hermes profile SOULs held an old unmarked contract (no audience/ownership
+directives); they were synced by hand to the home SOUL's block, personal header and the
+Minecraft profile paragraph kept, backups beside each file.
+
+8.54.5 (2026-12-03, f6c46d6): verification budget (big checks first) in AIO, verification-discipline, check-work,
 the agent team (one verifier pass per milestone) and every prompt set.
 
 8.54.4 (2026-12-03, e4e9459): pack blocks no longer written into CLAUDE.md/AGENTS.md (pack guidance
