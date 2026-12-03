@@ -1,3 +1,18 @@
+## 8.54.5 (2026-12-03)
+
+- **Verification budget: big checks first.** A new AIO paragraph tells every provider to
+  prove a change with the biggest real check that exercises it (build, the project or
+  forge verify, a real run, load or install) once per milestone, instead of a test per
+  edit. It outranks skills and plan templates that demand a failing test first: new small
+  tests only for a reproduced bug, pure logic with many cases, or a contract the big check
+  cannot see. No other preamble wording changed.
+- `verification-discipline` opens with the same budget; `check-work` runs the gate once and
+  checks negative cases only where a change handles input, installs or state.
+- Claude agent team: one verifier pass per finished feature, fix or release, not per edit.
+- Prompts: the Team line asks for a verifier once per finished feature; the upgrade prompt
+  wants a reproducer only for a bug and the biggest real check after each group of fixes.
+  81 canonical skills, unchanged in number.
+
 ## 8.54.4 (2026-12-03)
 
 - **Pack guidance loads with its skills, not in every chat.** The installer no longer
