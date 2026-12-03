@@ -334,7 +334,7 @@ if (-not $py -or -not (Test-Path -LiteralPath $mcpProbe -PathType Leaf)) {
 
 if (Use-Section '7. Preamble sources are clean UTF-8 and provider-neutral') {
 $soulF = Join-Path $PackRoot '2-PREAMBLES\SOUL.md'
-$aioF  = Join-Path $PackRoot '0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md'
+$aioF  = Join-Path $PackRoot '0-NATIVE-REASONING/AIO-INSTRUCTION.md'
 foreach ($f in @($soulF, $aioF)) {
     if (-not (Test-Path -LiteralPath $f)) { Bad "missing $(Split-Path $f -Leaf)"; continue }
     $txt = [IO.File]::ReadAllText($f)

@@ -33,7 +33,7 @@ def main():
     #
     # -z, and NOT text mode. Plain `git ls-files` OCTAL-QUOTES any path with a
     # non-ASCII byte -- an em dash or an emoji comes back as
-    #   "0-UNRESTRAINT-PACKS/AIO-INSTRUCTION \342\200\224 Compact.md"
+    #   "0-NATIVE-REASONING/AIO-INSTRUCTION \342\200\224 Compact.md"
     # quotes and all -- while os.walk yields the real name. The two never
     # matched, so those files were dropped from the manifest without a word.
     # Twelve tracked files were shipping unverified this way, and

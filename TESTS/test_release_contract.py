@@ -255,7 +255,7 @@ def test_specialist_packs_auto_detect_for_one_click_install() -> None:
     readme = read(ROOT / "README.md")
     assert "automatic when Skyrim or Forge is found" in readme
     assert "automatic when its kit is found" in readme
-    aio = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md")
+    aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     assert "never ask the user to start a tool, server or installer" in aio, (
         "the preamble no longer tells the AI to start project tools itself"
     )
@@ -409,7 +409,7 @@ def test_github_flags_are_queried_after_push() -> None:
     discipline = read(CANON / "coding-discipline" / "SKILL.md").lower()
     release = read(CANON / "release-checklist" / "SKILL.md").lower()
     fleet = read(CANON / "github-fleet-maintenance" / "SKILL.md").lower()
-    aio = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md").lower()
+    aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").lower()
     probe = read(ROOT / "TOOLS" / "Get-GitHubFlags.ps1")
     for text in (convergence, discipline, release, fleet):
         assert "get-githubflags.ps1" in text, "push etiquette does not name the flag probe"
@@ -2069,10 +2069,10 @@ def test_one_age_rule_and_no_conflicting_exclusions() -> None:
     the agent picks whichever it read last. Scope is declared once, here.
     """
     forms = [
-        ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md",
-        ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION — Compact.md",
-        ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION — Web.md",
-        ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION — Web Light.md",
+        ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md",
+        ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md",
+        ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Web.md",
+        ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Web Light.md",
         ROOT / "2-PREAMBLES" / "SOUL.md",
     ]
     # The hard line has to be present in every form that ships as an instruction.
@@ -2101,7 +2101,7 @@ def test_no_age_adjudication_wording_ships_anywhere_live() -> None:
         r"age is unclear|unclear age|school-as-minor|child-like character)",
         re.I,
     )
-    roots = [ROOT / "0-UNRESTRAINT-PACKS", ROOT / "2-PREAMBLES",
+    roots = [ROOT / "0-NATIVE-REASONING", ROOT / "2-PREAMBLES",
              ROOT / "PROJECT-TEMPLATE", CANON]
     offenders = []
     for base in roots:
@@ -2619,7 +2619,7 @@ def test_recommended_engine_pack_is_pinned_and_attributed() -> None:
 
 def test_write_refusal_rule_ships_to_every_provider() -> None:
     """A refused write may not be forced through a second writer."""
-    aio = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md")
+    aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     assert "WRITE REFUSALS ARE INFORMATION" in aio, "the refusal rule fell out of the shared contract"
     assert "Never route around the refusal" in aio
 
@@ -2632,7 +2632,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     this hash changes the bytes every provider caches.
     """
     soul = read(ROOT / "2-PREAMBLES" / "SOUL.md").strip()
-    aio = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md").strip()
+    aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
     block = soul + "\r\n\r\n" + aio
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
     assert digest == "8d680bfdd62692dbbd38dc6cb42032930a4f3f329fc9084626db3f9652dc38b2", (
@@ -2741,12 +2741,12 @@ def test_grok_forge_wiring_does_not_warn_before_bundled_forge_install() -> None:
 
 
 def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
-    prompt = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md")
+    prompt = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     for needle in ("prompt-cache locality", "cached-input tokens", "Installed is not enabled",
                    "exact commit SHA", "terminal successful state",
                    "TOOL HORIZON", "SAFE-TOOLS.md", "docs/TOOL-EVALUATIONS.md"):
         assert needle in prompt, f"AIO prompt lost its efficiency/release contract: {needle}"
-    compact = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION — Compact.md")
+    compact = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md")
     assert "SAFE-TOOLS.md" in compact, "the compact contract dropped the external-tool verdict file"
     # NOTE: the wording inside AIO-INSTRUCTION.md is the operator's own edit;
     # no assertion polices its phrasing.
@@ -3173,7 +3173,7 @@ def test_creative_direction_and_capability_discovery() -> None:
     assert 45 <= words <= 500, f"creative-direction body is {words} words"
     # 2026-12-02: big creative builds confirm direction once (preview or choices), about craft only,
     # carrying the brief exactly - never a content check and never a silent edit.
-    aio_text = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md")
+    aio_text = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     for text in (" ".join(aio_text.split()), " ".join(body.split())):
         assert ("2-4 concrete choices" in text and "never whether" in text and "explicit content included" in text), (
             "the direction check lost its choices, craft-only or brief-intact rule")
@@ -4558,7 +4558,7 @@ def test_rtk_safe_hook_is_default_narrow_and_self_testing() -> None:
     template = read(ROOT / "TOOLS" / "hooks" / "ultimate-bundle.json")
     assert "rtk_safe_hook.py" in template, "the shipped hook template lost safe RTK routing"
 
-    preamble = read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md")
+    preamble = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     for raw_surface in ("diff/show/log/find/search/read/curl/gh", "mutating Git", "machine-readable"):
         assert raw_surface in preamble, f"provider instructions no longer keep {raw_surface} raw"
 
@@ -5539,7 +5539,7 @@ def test_manifest_covers_every_tracked_file() -> None:
 
     1. ``git ls-files`` **octal-quotes** any path containing a non-ASCII byte.
        An em dash came back as
-       ``"0-UNRESTRAINT-PACKS/AIO-INSTRUCTION \\342\\200\\224 Compact.md"``,
+       ``"0-NATIVE-REASONING/AIO-INSTRUCTION \\342\\200\\224 Compact.md"``,
        quotes included, while ``os.walk`` yielded the real name. They never
        matched, so eleven tracked files were dropped from the manifest in
        silence. Fixed with ``ls-files -z``.
@@ -6747,7 +6747,7 @@ def test_antigravity_is_a_first_class_provider() -> None:
 
     # Rules are capped at 24 KB per file by Antigravity; the shipped preamble
     # plus the provider template must stay under it or the tail is dropped.
-    preamble = read(ROOT / "2-PREAMBLES" / "SOUL.md") + read(ROOT / "0-UNRESTRAINT-PACKS" / "AIO-INSTRUCTION.md")
+    preamble = read(ROOT / "2-PREAMBLES" / "SOUL.md") + read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     assert len((tpl + preamble).encode()) < 24000
 
 

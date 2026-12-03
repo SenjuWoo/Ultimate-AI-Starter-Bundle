@@ -219,7 +219,7 @@ AIO-INSTRUCTION.md); MANUAL-PASTE.txt rebuilt from it; CLAUDE-CODE-ADDENDUM.md
 slimmed to output identity + attribution stripping (was a restatement of the
 contract); docs/GLOBAL-INSTRUCTION-AUDIT.md retired (findings live in ADR-0007);
 unsynced working-tree duplication reverted; 2-PREAMBLES/README.md, docs/GUIDE.md,
-0-UNRESTRAINT-PACKS/README.md synced (web agents route to AIO-INSTRUCTION - Web.md;
+0-NATIVE-REASONING/README.md synced (web agents route to AIO-INSTRUCTION - Web.md;
 MANUAL-PASTE is the persona paste); changelog links to the retired per-version
 notes repaired to tag permalinks; GENERAL-1 prompt regains "and its design is up
 to you".

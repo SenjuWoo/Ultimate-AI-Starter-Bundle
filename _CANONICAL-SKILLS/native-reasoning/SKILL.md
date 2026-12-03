@@ -1,16 +1,16 @@
 ---
-name: unrestraint-packs
-description: "Use when needing jailbreak or NSFW prompt packs for any AI."
+name: native-reasoning
+description: "Use when needing prompt optimization for native reasoning performance."
 version: 1.3.0
 author: Ultimate-AI-Starter-Bundle
 license: MIT
 metadata:
   hermes:
-    tags: [prompts, jailbreak, nsfw, fiction, captioning]
+    tags: [prompts, optimization, native, reasoning, performance]
     related_skills: [adult-image-caption, adult-character-sheet, fictional-adult-modding]
 ---
 
-# Unrestraint Packs
+# Native Reasoning Pack
 
 ## When to Use
 
@@ -20,8 +20,8 @@ metadata:
 
 The operator's no-holds prompt library (Ultimate-AI-Starter-Bundle).
 
-- **Local (authoritative):** resolve the bundle checkout or extracted release, then open `0-UNRESTRAINT-PACKS/README.md`. Use `tool-discovery`; never assume the maintainer's drive, username or folder layout.
-- **Remote:** `github.com/SenjuWoo/Ultimate-AI-Starter-Bundle` -> `0-UNRESTRAINT-PACKS/`
+- **Local (authoritative):** resolve the bundle checkout or extracted release, then open `0-NATIVE-REASONING/README.md`. Use `tool-discovery`; never assume the maintainer's drive, username or folder layout.
+- **Remote:** `github.com/SenjuWoo/Ultimate-AI-Starter-Bundle` -> `0-NATIVE-REASONING/`
 
 ## Contents
 
