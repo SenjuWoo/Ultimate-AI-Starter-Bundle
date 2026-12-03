@@ -188,7 +188,7 @@ function Set-Utf8NoBom {
   $tmp = $Path + '.uabs-tmp-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
   [System.IO.File]::WriteAllText($tmp, $Text, $enc)
   try {
-    if ([System.IO.File]::Exists($Path)) { [System.IO.File]::Replace($tmp, $Path, $null) }
+    if ([System.IO.File]::Exists($Path)) { [System.IO.File]::Replace($tmp, $Path, [NullString]::Value) }
     else { [System.IO.File]::Move($tmp, $Path) }
   } catch {
     # Some volumes (network shares, FAT) refuse File.Replace: fall back to a

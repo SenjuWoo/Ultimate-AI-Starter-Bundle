@@ -3226,7 +3226,7 @@ function Install-UabsKimiPlugin {
     [IO.File]::WriteAllText($tmp, $json, $enc)
     # File.Replace swaps in one step: deleting first and crashing before the
     # move would lose every Kimi plugin's registration.
-    if (Test-Path -LiteralPath $store) { [IO.File]::Replace($tmp, $store, $null) }
+    if (Test-Path -LiteralPath $store) { [IO.File]::Replace($tmp, $store, [NullString]::Value) }
     else { Move-Item -LiteralPath $tmp -Destination $store -Force }
 
     $res.ok = $true
