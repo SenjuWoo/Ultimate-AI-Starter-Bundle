@@ -310,10 +310,10 @@ jobs:
           [IO.File]::AppendAllText($bad, 'x')
           $root = Join-Path $env:RUNNER_TEMP 'Tampered\Skyrim-Forge'
           $ErrorActionPreference = 'Continue'
-          $out = & powershell -NoProfile -ExecutionPolicy Bypass -File .\TOOLS\Install-SkyrimForge.ps1 -ForgeRoot $root -Providers Claude -SourceZip $bad -SourceSha256 $row.sha256 2>&1 | Out-String
+          $out = & powershell -NoProfile -ExecutionPolicy Bypass -File .\TOOLS\Install-SkyrimForge.ps1 -ForgeRoot $root -Providers Claude -SourceZip $bad -SourceSha256 $row.sha256 *>&1 | Out-String
           $code = $LASTEXITCODE
           Write-Host $out
           if ($code -eq 0) { throw 'A tampered archive was installed.' }
-          if ($out -notmatch 'does not match -SourceSha256') { throw 'The digest refusal was not reported.' }
+          if ($out -notmatch 'does not match.*-SourceSha256') { throw "The digest refusal was not reported. Output: $out" }
           if (Test-Path -LiteralPath (Join-Path $root 'VERSION.txt')) { throw 'Files were installed from a tampered archive.' }
           exit 0
