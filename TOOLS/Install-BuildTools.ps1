@@ -245,6 +245,7 @@ try {
     $zip = $cache + '.zip'
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $cache) | Out-Null
     if ($needGo) {
+      $ProgressPreference = 'SilentlyContinue'   # PS 5.1 progress bar slows large downloads
       Invoke-WebRequest ('https://go.dev/dl/' + $asset.filename) -OutFile $zip -UseBasicParsing
       if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $asset.sha256) { throw 'Go archive checksum mismatch.' }
       if ($go) { $go=Update-GoArchive -Archive $zip -Executable $go -ExpectedVersion $release.version }

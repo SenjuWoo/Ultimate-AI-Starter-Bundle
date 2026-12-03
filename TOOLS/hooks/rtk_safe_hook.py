@@ -31,14 +31,15 @@ def _read_stdin(timeout: float = 2.0) -> bytes:
     is optional, so time-box the read and continue without the payload.
     """
     import threading
-    box: dict = {}
+    # Shared with the reader thread: on a timeout the bytes that already arrived
+    # are used, not thrown away with a result the thread never got to publish.
+    chunks: list = []
 
     def slurp() -> None:
         # os.read on the raw fd, not sys.stdin.read: a thread parked inside
         # sys.stdin's BufferedReader holds that object's lock, and interpreter
         # shutdown then blocks trying to finalise it -- which reintroduces the
         # exact hang this function exists to avoid.
-        chunks = []
         try:
             fd = sys.stdin.fileno()
             while True:
@@ -48,12 +49,11 @@ def _read_stdin(timeout: float = 2.0) -> bytes:
                 chunks.append(part)
         except Exception:
             pass
-        box["raw"] = b"".join(chunks)
 
     reader = threading.Thread(target=slurp, daemon=True)
     reader.start()
     reader.join(timeout)
-    return box.get("raw") or b""
+    return b"".join(list(chunks))
 
 
 def _has_unicode_escape(raw: bytes) -> bool:
@@ -222,7 +222,7 @@ def selftest() -> int:
 def main() -> int:
     if "--selftest" in sys.argv:
         return selftest()
-    raw = (_RAW if _RAW is not None else _read_stdin()).decode("utf-8", "replace")
+    raw = (_RAW if _RAW is not None else _read_stdin()).decode("utf-8-sig", "replace")
     try:
         payload = json.loads(raw) if raw.strip() else {}
     except Exception:

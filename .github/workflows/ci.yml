@@ -26,8 +26,11 @@ on:
 permissions:
   contents: read
 
+# Grouped per event: a weekly or manual run must never cancel the push run whose
+# success the Release workflow waits for (a cancelled push CI left a version bump
+# unpublished). A newer push still supersedes an older one.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -149,6 +152,7 @@ jobs:
           python TESTS/test_task_router_hook.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python TESTS/test_msix_redirect.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python TESTS/test_claude_context_audit.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python TESTS/test_ponytail_mode.py
@@ -163,6 +167,8 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           python TESTS/test_task_state.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python TESTS/test_lesson.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python TESTS/test_provider_routing.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -195,6 +201,13 @@ jobs:
           python TOOLS/build_release.py --root . --outdir artifacts --core-only
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $prefix = 'Ultimate-AI-Starter-Bundle-' + ([IO.File]::ReadAllText('VERSION.txt').Trim())
+          # Deterministic means a second build is byte-identical; check it here so a
+          # nondeterminism shows on the push, not first at publish time.
+          python TOOLS/build_release.py --root . --outdir artifacts\second --core-only
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $h1 = (Get-FileHash "artifacts\$prefix-Core.zip" -Algorithm SHA256).Hash
+          $h2 = (Get-FileHash "artifacts\second\$prefix-Core.zip" -Algorithm SHA256).Hash
+          if ($h1 -ne $h2) { throw "Core build is not deterministic: $h1 vs $h2" }
           $extract = Join-Path $PWD 'artifacts\extracted-core'
           python -m zipfile -e (Join-Path $PWD "artifacts\$prefix-Core.zip") $extract
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -238,7 +251,7 @@ jobs:
         run: |
           python .github/scripts/check_versions.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # Docs are already checked, with exit enforcement, in every Pack gate.
+          # Docs are checked, with exit enforcement, by Test-Pack section 20 (shard 4).
 
   # Skyrim Forge is developed and released in github.com/SenjuWoo/SkyrimForge,
   # which runs Forge's own matrix (Python, native Go writer, reproducible
@@ -311,14 +324,13 @@ jobs:
           Copy-Item (Join-Path 'BUNDLED-TOOLS\offline' $row.asset) $bad
           [IO.File]::AppendAllText($bad, 'x')
           $root = Join-Path $testDir 'Skyrim-Forge'
+          # Run the installer as its own process, as a user does: the refusal must
+          # show as a non-zero exit AND a message, before anything is extracted.
           $ErrorActionPreference = 'Continue'
-          $out = ""
-          try {
-            . .\TOOLS\Install-SkyrimForge.ps1 -ForgeRoot $root -Providers Claude -SourceZip $bad -SourceSha256 $row.sha256
-          } catch {
-            $out = $_.ToString()
-          }
+          $out = & powershell -NoProfile -ExecutionPolicy Bypass -File .\TOOLS\Install-SkyrimForge.ps1 -ForgeRoot $root -Providers Claude -SourceZip $bad -SourceSha256 $row.sha256 2>&1 | Out-String
+          $code = $LASTEXITCODE
           Write-Host $out
+          if ($code -eq 0) { throw 'A tampered archive was installed (exit 0).' }
           if ($out -notmatch 'does not match -SourceSha256') { throw "The digest refusal was not reported. Output: $out" }
           if (Test-Path -LiteralPath (Join-Path $root 'VERSION.txt')) { throw 'Files were installed from a tampered archive.' }
           Remove-Item -Recurse -Force $testDir -ErrorAction SilentlyContinue

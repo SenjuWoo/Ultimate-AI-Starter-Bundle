@@ -24,6 +24,14 @@ SNAPSHOT_RE = re.compile(
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".ini", ".xml", ".ps1", ".py", ".bat",
                  ".cmd", ".toml", ".yaml", ".yml", ".cfg", ".conf", ".html",
                  ".css", ".js", ".ts", ".cs", ".cpp", ".h", ".hpp", ".c", ".lua"}
+# Only true document text may be moved into docs/. Code, config and build files
+# (.py .json .toml .bat .ps1 .cs ...) are TEXT_SUFFIXES for the reference scan
+# but are never proposed for an automatic move.
+DOC_SUFFIXES = {".md", ".markdown", ".txt", ".rst", ".adoc", ".asciidoc", ".org"}
+# Doc-suffixed names that are really build or dependency inputs.
+BUILD_DOC_NAMES = {"cmakelists.txt", "requirements.txt", "constraints.txt",
+                   "requirements-dev.txt", "dev-requirements.txt", "robots.txt",
+                   "llms.txt", "codeowners"}
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".dds"}
 MEDIA_SUFFIXES = IMAGE_SUFFIXES | {".webm", ".mp4", ".mov", ".avi"}
 PATH_DEPENDENT_SUFFIXES = {".esp", ".esm", ".esl", ".bsa", ".ba2", ".nif", ".hkx",
@@ -150,8 +158,13 @@ def _classify(root: Path, path: Path) -> tuple[str, str]:
         return "path_dependent", "game or binary asset that may rely on its current path"
     if path.is_file() and path.suffix.lower() in MEDIA_SUFFIXES:
         return "media_loose", "loose image or media file"
-    if path.is_file() and path.suffix.lower() in TEXT_SUFFIXES:
+    if path.is_symlink() and not path.exists():
+        return "unknown", "broken symbolic link"
+    if path.is_file() and path.suffix.lower() in DOC_SUFFIXES and not (
+            low in BUILD_DOC_NAMES or low.startswith("requirements")):
         return "docs_loose", "loose document"
+    if path.is_file() and path.suffix.lower() in TEXT_SUFFIXES:
+        return "code_config", "code, config or build file; never moved automatically"
     return "unknown", "unclassified"
 
 
@@ -195,7 +208,13 @@ def analyze(root: Path) -> dict:
         if child.name in {".git"}:
             continue
         kind, reason = _classify(root, child)
-        size, complete = _dir_size(child) if child.is_dir() else (child.stat().st_size, True)
+        if child.is_dir():
+            size, complete = _dir_size(child)
+        else:
+            try:
+                size, complete = child.stat().st_size, True
+            except OSError:  # broken symlink or vanished file
+                size, complete = 0, False
         referenced = False
         if kind in {"media_loose", "notes_loose", "docs_loose", "research"}:
             referenced = _referenced(child.name, texts, root, child)
@@ -361,16 +380,27 @@ def apply_moves(report: dict) -> dict:
     backup = root / ".uabs" / "workspace-backup" / stamp
     backup.mkdir(parents=True, exist_ok=True)
     manifest = {"root": str(root), "created_utc": _now(), "moves": [], "skipped": []}
-    for e in moves:
-        src = root / e["path"]
-        dst = root / e["target"] / Path(e["path"]).name
-        if dst.exists():
-            manifest["skipped"].append({"from": e["path"], "to": str(dst.relative_to(root)), "reason": "target exists"})
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(src), str(dst))
-        manifest["moves"].append({"from": e["path"], "to": str(dst.relative_to(root)), "size_bytes": e["size_bytes"]})
-    (backup / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    manifest_path = backup / "manifest.json"
+
+    def _record() -> None:
+        # Rewrite after every move so a crash mid-run still leaves an accurate undo list.
+        tmp = manifest_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        os.replace(tmp, manifest_path)
+
+    try:
+        for e in moves:
+            src = root / e["path"]
+            dst = root / e["target"] / Path(e["path"]).name
+            if dst.exists():
+                manifest["skipped"].append({"from": e["path"], "to": str(dst.relative_to(root)), "reason": "target exists"})
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), str(dst))
+            manifest["moves"].append({"from": e["path"], "to": str(dst.relative_to(root)), "size_bytes": e["size_bytes"]})
+            _record()
+    finally:
+        _record()
     return manifest
 
 

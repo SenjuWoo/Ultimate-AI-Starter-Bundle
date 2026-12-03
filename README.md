@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.54.1 -->
-# Ultimate AI Starter Bundle v8.54.1
+<!-- Ultimate AI Starter Bundle v8.54.2 -->
+# Ultimate AI Starter Bundle v8.54.2
 
 <div align="center">
 
@@ -241,5 +241,5 @@ Original code and docs are [MIT](LICENSE); third-party payloads keep their own
 terms — see the [notices](BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md).
 
 Starting a chat, planning a big job for another model to build, resuming after a
-break or a usage limit, or handing a project to a newer model for a full audit? Copy one of the six
+break or a usage limit, or handing a project to a newer model for a full audit? Copy one of the seven
 [short cross-provider prompts](PROMPTS/README.md) and add your task.

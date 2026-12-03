@@ -20,6 +20,8 @@ import release_gate  # noqa: E402
 PROBES = {"test_rtk_candidate.py", "test_codex_native_profiles.py"}
 # A read-only diagnostic of the live machine's provider homes, not a fixture test.
 DIAGNOSTICS = {"Test-HarnessRealization.ps1"}
+# Python contracts the local gate runs that CI deliberately does not (none today).
+LOCAL_ONLY = set()
 
 
 def gate_scripts():
@@ -38,6 +40,12 @@ def main():
     missing_locally = sorted(ci_python_tests() - gate)
     if missing_locally:
         failures.append("CI runs these, the local release gate does not: %s" % ", ".join(missing_locally))
+    # The other direction: a Python contract only the local gate runs is never
+    # checked on the exact release SHA (test_lesson.py ran locally only).
+    missing_in_ci = sorted(n for n in gate - ci_python_tests()
+                           if n.startswith("test_") and n.endswith(".py") and n not in LOCAL_ONLY)
+    if missing_in_ci:
+        failures.append("the local release gate runs these, CI does not: %s" % ", ".join(missing_in_ci))
 
     runners = "\n".join((ROOT / p).read_text(encoding="utf-8") for p in (
         ".github/workflows/ci.yml", "TOOLS/release_gate.py", "TESTS/Test-Pack.ps1"))

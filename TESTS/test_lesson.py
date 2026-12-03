@@ -96,6 +96,55 @@ class LessonTests(unittest.TestCase):
             self.assertIn("one", out)
             self.assertNotIn("two", out)
 
+    def test_save_preserves_notes_and_short_rows(self):
+        """T10: rewriting the ledger keeps every non-row line in place."""
+        with tempfile.TemporaryDirectory() as d:
+            ledger = Path(d) / "LESSONS.md"
+            original = ("# Lessons\n\nA hand-written intro note.\n\n"
+                        "| ID | Date | Scope | Lesson | Evidence | Status | Promoted to |\n"
+                        "|---|---|---|---|---|---|---|\n"
+                        "| L001 | 2026-01-01 | bundle | first | - | observed | - |\n"
+                        "| L002 | short row kept |\n"
+                        "\n## Notes\n\nKeep this section.\n")
+            ledger.write_text(original, encoding="utf-8", newline="\n")
+            code, out = run(d, "reject", "L001", "--why", "wrong")
+            self.assertEqual(code, 0, out)
+            code, out = run(d, "add", "--title", "second")
+            self.assertEqual(code, 0, out)
+            text = ledger.read_text(encoding="utf-8")
+            for keep in ("A hand-written intro note.", "| L002 | short row kept |",
+                         "## Notes", "Keep this section."):
+                self.assertIn(keep, text)
+            self.assertIn("rejected: wrong", text)
+            self.assertIn("| L003 |", text)
+            self.assertLess(text.index("| L003 |"), text.index("## Notes"), "new rows join the table")
+            self.assertLess(text.index("A hand-written intro note."), text.index("| L001 |"))
+
+    def test_save_keeps_duplicate_id_rows(self):
+        """T10: two rows sharing an ID both survive; the edit lands on the first, as find() picks it."""
+        with tempfile.TemporaryDirectory() as d:
+            ledger = Path(d) / "LESSONS.md"
+            ledger.write_text("| ID | Date | Scope | Lesson | Evidence | Status | Promoted to |\n"
+                              "|---|---|---|---|---|---|---|\n"
+                              "| L001 | 2026-01-01 | bundle | first | - | observed | - |\n"
+                              "| L001 | 2026-01-02 | bundle | twin | - | observed | - |\n",
+                              encoding="utf-8", newline="\n")
+            code, out = run(d, "reject", "L001", "--why", "wrong")
+            self.assertEqual(code, 0, out)
+            text = ledger.read_text(encoding="utf-8")
+            self.assertIn("| first | - | rejected | rejected: wrong |", text)
+            self.assertIn("| twin | - | observed | - |", text)
+
+    def test_save_keeps_crlf_ledger_crlf(self):
+        """T10: a CRLF ledger stays CRLF after a rewrite."""
+        with tempfile.TemporaryDirectory() as d:
+            ledger = Path(d) / "LESSONS.md"
+            run(d, "add", "--title", "one")
+            ledger.write_bytes(ledger.read_bytes().replace(b"\n", b"\r\n"))
+            run(d, "add", "--title", "two")
+            data = ledger.read_bytes()
+            self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), "mixed line endings")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

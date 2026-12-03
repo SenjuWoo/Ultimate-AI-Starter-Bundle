@@ -42,14 +42,15 @@ def _read_stdin(timeout: float = 2.0) -> bytes:
     is optional, so time-box the read and continue without the payload.
     """
     import threading
-    box: dict = {}
+    # Shared with the reader thread: on a timeout the bytes that already arrived
+    # are used, not thrown away with a result the thread never got to publish.
+    chunks: list = []
 
     def slurp() -> None:
         # os.read on the raw fd, not sys.stdin.read: a thread parked inside
         # sys.stdin's BufferedReader holds that object's lock, and interpreter
         # shutdown then blocks trying to finalise it -- which reintroduces the
         # exact hang this function exists to avoid.
-        chunks = []
         try:
             fd = sys.stdin.fileno()
             while True:
@@ -59,12 +60,11 @@ def _read_stdin(timeout: float = 2.0) -> bytes:
                 chunks.append(part)
         except Exception:
             pass
-        box["raw"] = b"".join(chunks)
 
     reader = threading.Thread(target=slurp, daemon=True)
     reader.start()
     reader.join(timeout)
-    return box.get("raw") or b""
+    return b"".join(list(chunks))
 
 
 def _has_unicode_escape(raw: bytes) -> bool:
@@ -164,7 +164,8 @@ def named_replace_profile(argv: list[str], environ: dict[str, str] | None = None
 
 
 _HERMES = re.compile(r"(?:^|[\s'\"\\])hermes(?:\.exe)?(?=[\s'\"]|$)", re.I)
-_PROFILE = re.compile(r"(?:--profile|-p)\s+['\"]?([A-Za-z0-9_-]+)")
+# `--profile code`, `-p code` and `--profile=code` (the form _profile_arg accepts).
+_PROFILE = re.compile(r"(?:--profile(?:\s+|=)|-p\s+)['\"]?([A-Za-z0-9_-]+)")
 
 
 def command_profile(command: str) -> str | None:
@@ -391,7 +392,7 @@ def _tool_command(payload: dict) -> str:
 
 def read_input(timeout: float = 2.0) -> dict:
     """The hook payload as a dict; empty when absent, late or malformed."""
-    raw = (_RAW if _RAW is not None else _read_stdin(timeout)).decode("utf-8", "replace")
+    raw = (_RAW if _RAW is not None else _read_stdin(timeout)).decode("utf-8-sig", "replace")
     try:
         loaded = json.loads(raw) if raw.strip() else {}
     except Exception:
@@ -651,6 +652,10 @@ def selftest() -> int:
         "hermes gateway run --replace") is None)
     expect("shell allow force", command_profile(
         "hermes -p code gateway run --replace --force") is None)
+    expect("shell block equals", command_profile(
+        "hermes --profile=code gateway run --replace") == "code")
+    expect("shell allow equals default", command_profile(
+        "hermes --profile=default gateway run --replace") is None)
     expect("shell allow other", command_profile(
         "hermes --profile code sessions list") is None)
     healthy = {"pid": 5, "gateway_state": "running", "hermes_home": str(root),

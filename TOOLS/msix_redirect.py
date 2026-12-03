@@ -127,7 +127,12 @@ def real_exists(paths, local: str | None = None):
     tmp = os.environ.get("TEMP") or tempfile.gettempdir()
     out = os.path.join(tmp, "uabs-real-exists-%s.txt" % uuid.uuid4().hex)
     script = os.path.join(tmp, "uabs-real-exists-%s.cmd" % uuid.uuid4().hex)
-    lines = ["@echo off"] + ['if exist "%s" (echo 1^|%s>>"%s") else (echo 0^|%s>>"%s")' % (p, p, out, p, out) for p in paths]
+    # One unparenthesised `if` per path, and only the path's index is echoed: a ')'
+    # in a path closed the old `( ... ) else ( ... )` block, and '&' split the echo.
+    # Inside the quotes only '%' is still special in a batch file, so it is doubled.
+    # Redirection comes first so a digit before '>>' is never read as a handle number.
+    lines = ["@echo off"] + ['if exist "%s" >>"%s" echo %d' % (p.replace("%", "%%"), out, i)
+                             for i, p in enumerate(paths)]
     lines.append('echo done>"%s.done"' % out)
     with open(script, "w", encoding="mbcs" if IS_WIN else "utf-8") as fh:
         fh.write("\r\n".join(lines) + "\r\n")
@@ -141,9 +146,9 @@ def real_exists(paths, local: str | None = None):
     try:
         with open(out, encoding="mbcs" if IS_WIN else "utf-8", errors="replace") as fh:
             for line in fh:
-                flag, _, p = line.strip().partition("|")
-                if p in result:
-                    result[p] = flag == "1"
+                index = line.strip()
+                if index.isdigit() and int(index) < len(paths):
+                    result[paths[int(index)]] = True
     except OSError:
         pass
     for f in (out, out + ".done", script):

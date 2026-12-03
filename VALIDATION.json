@@ -1,8 +1,8 @@
 {
  "pack": "Ultimate AI Starter Bundle",
- "version": "8.54.1",
- "generated": "2026-11-29",
- "release_tag": "v8.54.1",
+ "version": "8.54.2",
+ "generated": "2026-12-03",
+ "release_tag": "v8.54.2",
  "canonical_skills": 81,
  "provider_trees": 6,
  "registry_entries": 81,
@@ -49,8 +49,9 @@
   "TESTS/Test-Companions.ps1",
   "TESTS/test_workspace_ownership.py",
   "TESTS/test_product_delivery.py",
-  "TESTS/Test-ForgeRuntimeVersion.ps1"
+  "TESTS/Test-ForgeRuntimeVersion.ps1",
+  "TESTS/Test-InstallerSafety.ps1"
  ],
  "runtime_status": "Per-release evidence is generated, not written here: each GitHub release carries VALIDATION.json (this file plus the check runs observed on the exact release SHA), BUILD-RECEIPT.json, SBOM.spdx.json, SHA256SUMS.txt and a GitHub build attestation. Game/GUI targets, guest sandboxes, paid inference and absent-provider installs remain outside CI.",
- "notes": "Toolbox use cases per set, paste-and-go install prompt, evidence-gated learning loop (LESSONS.md + TOOLS/lesson.py); toolbox 1.0.4."
+ "notes": "Toolbox use cases per set, paste-and-go install prompt, evidence-gated learning loop (LESSONS.md + TOOLS/lesson.py); toolbox 1.0.5."
 }

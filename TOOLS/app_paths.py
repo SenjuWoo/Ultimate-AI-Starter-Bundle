@@ -40,8 +40,6 @@ import uabs_launch  # noqa: E402
 
 IS_WIN = os.name == "nt"
 PATHEXT = (".com", ".exe", ".bat", ".cmd")
-LAUNCH_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
-LAUNCH_EXT = (".cmd", ".bat", ".ps1", ".py", ".exe")
 
 # Programs an agent starts by name. `exe` may be a pattern when the vendor puts
 # a version in the file name; such an app gets a launcher instead of a PATH
@@ -176,7 +174,8 @@ class RegistryStore:
     def save_path(self, value):
         # The existing value type is kept: REG_EXPAND_SZ entries hold %VARIABLES%.
         self._write("Path", value, self.user_type)
-        self.user = value
+        # Re-read from the registry so the caller's read-back check is real.
+        self.user, _ = self._read(self.reg.HKEY_CURRENT_USER, "Environment", "Path")
 
     def set_env(self, name, value):
         self._write(name, value, self.reg.REG_SZ)
@@ -203,7 +202,12 @@ class FileStore:
 
     def save_path(self, value):
         self.user = value
-        self._flush()
+        try:
+            self._flush()
+        finally:
+            # Re-read from the file so the caller's read-back check is real.
+            with open(self.path, encoding="utf-8") as handle:
+                self.user = json.load(handle).get("user", "")
 
     def set_env(self, name, value):
         self.vars[name] = value
@@ -384,9 +388,20 @@ def _matches(folder, patterns):
     return sorted(found)
 
 
+def _natural(text):
+    """Sort key that compares digit runs as numbers: 4.10 sorts after 4.9."""
+    return tuple((0, int(part), "") if part.isdigit() else (1, 0, part)
+                 for part in re.split(r"(\d+)", text.lower()) if part)
+
+
 def _best(paths):
-    """Newest-looking file of a versioned name; a console build wins for CLI use."""
-    paths = sorted(set(paths), key=lambda p: os.path.basename(p).lower())
+    """Newest-looking file of a versioned name; a console build wins for CLI use.
+
+    Versions compare as numbers, first in the file name, then in the whole path
+    (Blender keeps its version in the folder); the raw path breaks any tie, so
+    the pick never depends on the order the files were found in.
+    """
+    paths = sorted(set(paths), key=lambda p: (_natural(os.path.basename(p)), _natural(p), p))
     console = [p for p in paths if "console" in os.path.basename(p).lower()]
     return (console or paths)[-1] if paths else None
 
@@ -723,9 +738,14 @@ def rename_wrapper(action, hermes=None):
     target = os.path.join(os.path.dirname(path), "hermes-" + profile + os.path.splitext(path)[1])
     if hermes:
         try:
-            subprocess.run([hermes, "profile", "alias", profile, "--remove"], capture_output=True, timeout=60)
-            subprocess.run([hermes, "profile", "alias", profile, "--name", "hermes-" + profile],
-                           capture_output=True, timeout=60)
+            removed = subprocess.run([hermes, "profile", "alias", profile, "--remove"],
+                                     capture_output=True, timeout=60).returncode == 0
+            if removed:
+                renamed = subprocess.run([hermes, "profile", "alias", profile, "--name", "hermes-" + profile],
+                                         capture_output=True, timeout=60).returncode == 0
+                if not renamed:
+                    # Never leave the profile without an alias: put the original back.
+                    subprocess.run([hermes, "profile", "alias", profile], capture_output=True, timeout=60)
         except (OSError, subprocess.SubprocessError):
             pass
     if os.path.isfile(path):

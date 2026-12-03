@@ -86,6 +86,7 @@ try {
   $oldBackup = Join-Path $env:CODEX_HOME 'hooks.json.before-retired-00000000000000000000000000000000.bak'
   [IO.File]::WriteAllText($oldBackup, 'old owned backup', $utf8)
   [IO.File]::SetLastWriteTimeUtc($oldBackup, [DateTime]'2000-01-01')
+  [IO.File]::SetCreationTimeUtc($oldBackup, [DateTime]'2000-01-01')
   $personalBackup = Join-Path $env:CODEX_HOME 'hooks.json.personal.bak'
   [IO.File]::WriteAllText($personalBackup, 'keep', $utf8)
   # Older-version leftovers in the (sandboxed) state folder: only superseded
@@ -118,7 +119,9 @@ try {
     $env:USERPROFILE = $fixture
     $output = & $powerShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TOOLS\Clean-StaleState.ps1') -PackRoot $PackRoot -SkipSkills -Apply 2>&1 | Out-String
     Assert ($LASTEXITCODE -eq 0) ('Isolated backup pruning failed: ' + $output)
-    Assert (@(Get-ChildItem -LiteralPath $env:CODEX_HOME -Filter 'hooks.json.before-retired-*.bak').Count -eq 3) 'Native hook backups exceeded the retention limit.'
+    # Newest three plus the oldest (the pre-bundle original) survive.
+    Assert (@(Get-ChildItem -LiteralPath $env:CODEX_HOME -Filter 'hooks.json.before-retired-*.bak').Count -eq 4) 'Native hook backups exceeded the retention limit.'
+    Assert (Test-Path -LiteralPath $oldBackup) 'Backup pruning removed the oldest (original) backup.'
     Assert ([IO.File]::ReadAllText($personalBackup) -ceq 'keep') 'Backup pruning removed an unrelated file.'
     Assert (-not (Test-Path -LiteralPath (Join-Path $dl 'Skyrim-Forge-1.0.0.zip'))) 'A superseded companion archive survived.'
     Assert ((Test-Path -LiteralPath (Join-Path $dl 'Skyrim-Forge-1.0.1.zip')) -and (Test-Path -LiteralPath (Join-Path $dl 'Other-Tool-2.0.0.zip'))) 'The recorded or an unrecorded archive was removed.'

@@ -163,7 +163,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     if args.command == "hook":
-        sys.stdout.write(emit(sys.stdin.read(), args.format))
+        # Bytes decoded as utf-8-sig: a BOM-prefixed payload is still JSON, and the
+        # console code page never decides how the prompt is read.
+        sys.stdout.write(emit(sys.stdin.buffer.read().decode("utf-8-sig", "replace"), args.format))
         return 0
     if args.command == "self-check":
         return self_check()

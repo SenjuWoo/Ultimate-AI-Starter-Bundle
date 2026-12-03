@@ -333,8 +333,10 @@ def render(r: dict) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--days", type=float, default=14)
-    ap.add_argument("--root", default=str(Path.home() / ".claude" / "projects"))
-    ap.add_argument("--settings", default=str(Path.home() / ".claude" / "settings.json"))
+    # CLAUDE_CONFIG_DIR moves Claude Code's whole config folder; honor it as agent_spawn_audit.py does.
+    base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    ap.add_argument("--root", default=str(base / "projects"))
+    ap.add_argument("--settings", default=str(base / "settings.json"))
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     r = audit(Path(a.root), a.days, Path(a.settings))

@@ -185,7 +185,7 @@ One distinction explains almost everything about how this pack behaves:
 | **INSTALLED** | A CLI/server payload exists on disk | A disconnected server adds no MCP schema; installed skills/plugins have separate discovery and hook behavior. |
 | **ENABLED** | Registered in a provider's config | Available in that scope after trust/connection checks; schema loading and billing depend on the provider. |
 
-The 79 general **skills** (plus Forge's pack when Skyrim is on) use a compact discovery index and load their bodies on demand. MCPs can also support deferred discovery or native filters; the installer measures houseCARL's schema live, and schema bytes are not a measured charge per turn. Profiles keep optional capabilities relevant and the default surface small.
+The 81 general **skills** (plus Forge's pack when Skyrim is on) use a compact discovery index and load their bodies on demand. MCPs can also support deferred discovery or native filters; the installer measures houseCARL's schema live, and schema bytes are not a measured charge per turn. Profiles keep optional capabilities relevant and the default surface small.
 
 Claude Code always lists every skill name but drops descriptions past a budget
 of 1% of the context window, least-used skills first, and a skill without its
@@ -347,7 +347,7 @@ and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 
 | Purpose | Path the installer writes | Notes |
 |---|---|---|
-| Global rules | `~/.gemini/config/AGENTS.md` | also read: `~/.gemini/AGENTS.md`; 24,000-byte cap per file, 20,000-token shared budget, so the bundle stays near 14 KB and leaves detail in skills |
+| Global rules | `~/.gemini/config/AGENTS.md` | also read: `~/.gemini/AGENTS.md`; 24,000-byte cap per file, 20,000-token shared budget, so the bundle stays under Antigravity's 24 KB cap and leaves detail in skills |
 | Workspace rules | — | `AGENTS.md`, `GEMINI.md`, `.agents/AGENTS.md`, `.agents/rules/*.md` in your projects; the installer never writes there |
 | Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 81 general skills (plus Forge's Skyrim pack when on), one level deep, exactly the layout its scanner expects |
 | Plugins | `~/.gemini/config/plugins/<id>/` plus `config.json` `plugins.<id>` | superpowers and ponytail. Antigravity loads an enabled plugin's skills itself, so once a plugin is staged the installer removes its copied skill folders (backed up). Ponytail's entry is its mode switch |
@@ -891,7 +891,7 @@ BUNDLED-TOOLS/plugins/             Superpowers + Ponytail
 BUNDLED-TOOLS/CATALOG.json         component registry
 PROJECT-TEMPLATE/                  PLAN/STATE/ownership/memory starter (-WorkspaceRoot seeds it)
 PROMPTS/                           start, plan, build, resume and upgrade prompts
-0-UNRESTRAINT-PACKS/               no-holds prompt library
+0-NATIVE-REASONING/                no-holds prompt library
 2-PREAMBLES/                      SOUL + AIO preamble for every agent
 TOOLS/                             installers and discovery scripts
 TOOLS/Setup-CodebaseMemory-Index.ps1   index scope generator

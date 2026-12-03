@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -307,6 +308,19 @@ def _read_json(path: Path) -> object:
         return None
 
 
+def _read_state(path: Path) -> dict:
+    """A state file as an object. Valid JSON of another shape (a list, a string)
+    is treated as empty, with a warning on stderr, so the server still starts."""
+    data = _read_json(path)
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        sys.stderr.write("uabs-toolbox: %s is not a JSON object (%s); ignoring it\n"
+                         % (path, type(data).__name__))
+        return {}
+    return data
+
+
 def _parked_definition(entry: dict) -> dict | None:
     """A parked entry's server, normalized: JSON/Hermes entries as-is, a TOML
     table (Codex/Grok, saved as `block`) parsed."""
@@ -359,7 +373,7 @@ class Catalog:
             return
         self._stamp = stamp
         sets: dict[str, Toolset] = {}
-        profiles = _read_json(self.root / PROFILES_FILE) or {}
+        profiles = _read_state(self.root / PROFILES_FILE)
         rules = {r.get("id"): r for r in ((profiles.get("global_scope_guard") or {}).get("rules") or [])}
         for prof in profiles.get("profiles") or []:
             for srv in prof.get("servers") or []:
@@ -377,7 +391,7 @@ class Catalog:
                     search_text=text.lower(),
                     requires=dict(srv.get("requires") or {}),
                     on_request=prof.get("toolbox") == "on-request")
-        parked = _read_json(self.root / PARKED_FILE) or {}
+        parked = _read_state(self.root / PARKED_FILE)
         identities = {ts.identity() for ts in sets.values()}
         # Claude/Kimi JSON first: exact copies, no TOML parsing involved.
         order = {"Claude": 0, "Kimi": 1, "Hermes": 2}

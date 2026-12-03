@@ -24,12 +24,22 @@ foreach ($provider in $Providers) {
   if ($provider -notin @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')) { throw "Unknown provider: $provider" }
 }
 
+# -Components, -InstallAfter and -UpdateCatalogOffline only mean something in the
+# component path; naming one is a request for it rather than an option to drop.
+$componentOnlyParams = @('Components', 'InstallAfter', 'UpdateCatalogOffline') | Where-Object { $PSBoundParameters.ContainsKey($_) }
+if (-not $ComponentsOnly -and $componentOnlyParams) {
+  Write-UabsInfo ('-' + ($componentOnlyParams -join ', -') + ' given: updating components only (as with -ComponentsOnly)')
+  $ComponentsOnly = $true
+}
+
 if (-not $ComponentsOnly) {
   $remote = Join-Path $root 'INSTALL-REMOTE.ps1'
   if (-not (Test-Path -LiteralPath $remote -PathType Leaf)) { throw 'INSTALL-REMOTE.ps1 missing from pack.' }
   Write-UabsStep 'Updating stable bundle installation, plugins, skills, MCPs, and tools'
   $remoteArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$remote)
   if ($Providers.Count) { $remoteArgs += @('-Providers', ($Providers -join ',')) }
+  # -Force refreshes an install that is already on the current tag.
+  if ($Force) { $remoteArgs += '-Force' }
   & (Get-Command powershell.exe -ErrorAction Stop).Source @remoteArgs
   if ($LASTEXITCODE -ne 0) { throw "bundle update failed with exit code $LASTEXITCODE" }
   return

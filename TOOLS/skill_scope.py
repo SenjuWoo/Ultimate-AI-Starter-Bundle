@@ -96,6 +96,21 @@ def load_json(path, default=None):
         return default
 
 
+class UnreadableSettings(Exception):
+    """An existing settings file that does not parse; it must never be rewritten."""
+
+
+def load_settings(path):
+    """settings.json as a value, {} when absent; raise when it exists but cannot be parsed."""
+    if not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8-sig") as handle:
+            return json.load(handle)
+    except (OSError, ValueError) as exc:
+        raise UnreadableSettings("%s could not be read or parsed (%s); left unchanged" % (path, exc)) from exc
+
+
 def load_policy(path=POLICY, packs=PACKS):
     policy = load_json(path)
     if not isinstance(policy, dict) or policy.get("schema") != 1:
@@ -166,7 +181,10 @@ def claude_plan(policy, receipt, home=None):
     folder = os.path.join(home, "skills")
     settings_path = os.path.join(home, "settings.json")
     installed = installed_skills(folder)
-    settings = load_json(settings_path, {}) if os.path.isfile(settings_path) else {}
+    try:
+        settings = load_settings(settings_path)
+    except UnreadableSettings as exc:
+        return {"provider": "claude", "error": str(exc), "settings": settings_path}
     if not isinstance(settings, dict):
         return {"provider": "claude", "error": "settings.json is not a JSON object", "settings": settings_path}
     current = settings.get("skillOverrides") or {}
@@ -195,7 +213,9 @@ def claude_plan(policy, receipt, home=None):
 
 def claude_apply(plan, receipt, undo=False):
     settings_path = plan["settings"]
-    settings = load_json(settings_path, {}) if os.path.isfile(settings_path) else {}
+    settings = load_settings(settings_path)   # raises rather than overwrite a broken file
+    if not isinstance(settings, dict):
+        raise UnreadableSettings("%s is not a JSON object; left unchanged" % settings_path)
     overrides = dict(settings.get("skillOverrides") or {})
     managed = dict((receipt.get("claude") or {}).get("managed") or {})
     if undo:
@@ -307,10 +327,14 @@ def main(argv=None):
     receipt = read_receipt()
     opted_out = bool(receipt.get("opted_out")) and not args.force
     report = {"policy": POLICY, "opted_out": opted_out, "providers": []}
+    refused = False
 
     if args.provider in ("claude", "all") and os.path.isdir(claude_home()):
         plan = claude_plan(policy, receipt)
         report["providers"].append(plan)
+        if "error" in plan and (args.fix or args.undo):
+            refused = True
+            print("claude: refusing to change settings: %s" % plan["error"], file=sys.stderr)
         if "error" not in plan:
             if args.undo:
                 claude_apply(plan, receipt, undo=True)
@@ -351,6 +375,9 @@ def main(argv=None):
                     if wanted != current:
                         hermes_disabled(runtime, row["home"], wanted)
                     receipt["hermes"][row["profile"]] = sorted(kept)
+                    # Record each profile as soon as it changes, so a later failure
+                    # still leaves --undo a receipt for the profiles already touched.
+                    write_json_atomic(receipt_path(), receipt)
                 plan["applied"] = "undone" if args.undo else "yes"
 
     if args.undo:
@@ -363,7 +390,7 @@ def main(argv=None):
 
     if args.json:
         print(json.dumps(report, indent=2))
-        return 0
+        return 1 if refused else 0
     if opted_out:
         print("skill scope: turned off with --undo; --fix --force turns it back on")
     for plan in report["providers"]:
@@ -385,7 +412,7 @@ def main(argv=None):
                 print("hermes: " + plan["applied"])
     if report.get("hermes_error"):
         print("hermes: not read (%s)" % report["hermes_error"])
-    return 0
+    return 1 if refused else 0
 
 
 if __name__ == "__main__":

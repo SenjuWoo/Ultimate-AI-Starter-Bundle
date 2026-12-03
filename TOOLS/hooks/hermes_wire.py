@@ -135,8 +135,10 @@ def update_allowlist(cfg: Path, command: str, gate: Path, event: str,
     data["approvals"] = approvals
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    if original:
-        path.with_suffix(path.suffix + ".bak-gate").write_text(original, encoding="utf-8")
+    backup = path.with_suffix(path.suffix + ".bak-gate")
+    if original and not backup.exists():
+        # Keep the first (pre-bundle) copy: a later run would back up our own output.
+        backup.write_bytes(path.read_bytes())
     fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -547,7 +549,9 @@ def main() -> int:
             if cfg.read_bytes() != original_bytes:
                 print('VERIFY FAILED: Hermes config changed concurrently; retry setup.')
                 return 1
-            cfg.with_suffix(cfg.suffix + '.bak-gate').write_bytes(original_bytes)
+            backup = cfg.with_suffix(cfg.suffix + '.bak-gate')
+            if not backup.exists():  # keep the first (pre-bundle) copy, never our own output
+                backup.write_bytes(original_bytes)
         # Replace only after parsing the complete payload, keeping a byte backup.
         descriptor, temporary = tempfile.mkstemp(prefix=cfg.name + '.', suffix='.tmp', dir=cfg.parent)
         try:

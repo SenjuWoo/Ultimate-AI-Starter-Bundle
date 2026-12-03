@@ -183,7 +183,11 @@ def _save(receipt, data, pack, provider, pin):
 
 def _namespaced(md, name, spec):
     """Rewrite only frontmatter name/provenance; the instruction body is untouched."""
-    text = md.read_text(encoding="utf-8", errors="replace")
+    # Bytes in, bytes out: read_text/write_text would turn an LF skill into CRLF on
+    # Windows. Edit LF text, then restore the file's own line ending.
+    raw = md.read_bytes().decode("utf-8", errors="replace")
+    eol = "\r\n" if "\r\n" in raw else "\n"
+    text = raw.replace("\r\n", "\n")
     if not text.lstrip().startswith("---"):
         return
     end = text.find("\n---", 3)
@@ -195,7 +199,7 @@ def _namespaced(md, name, spec):
         head += "\nlicense: %s" % spec["license"]
     if not re.search(r"(?m)^upstream:", head):
         head += "\nupstream: %s@%s" % (spec["repo"], spec["pin"])
-    md.write_text(head + rest, encoding="utf-8")
+    md.write_bytes((head + rest).replace("\n", eol).encode("utf-8"))
 
 
 def _recover_pending(data, checkpoint):

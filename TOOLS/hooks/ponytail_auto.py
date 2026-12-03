@@ -122,16 +122,49 @@ def _project_config(start: Path | None = None) -> dict:
     return {}
 
 
+def _ts(entry: dict) -> float:
+    """A session's timestamp; a hand-edited or foreign value counts as expired."""
+    try:
+        return float(entry.get("ts", 0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    """Write through a temp file and os.replace, so a crash never leaves half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".%d.tmp" % os.getpid())
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
 def _session_state(session_id: str | None, mode: str | None = None) -> dict | None:
-    data = _load_json(STATE)
+    # STATE is also the global config (max, auto). An existing file that cannot be
+    # read must not be rewritten from {}: that would drop every non-session key.
+    readable = True
+    if STATE.exists():
+        try:
+            loaded = json.loads(STATE.read_text(encoding="utf-8-sig"))
+            data = loaded if isinstance(loaded, dict) else {}
+            readable = isinstance(loaded, dict)
+        except (OSError, ValueError):
+            data, readable = {}, False
+    else:
+        data = {}
     sessions = data.get("sessions") if isinstance(data.get("sessions"), dict) else {}
     now = time.time()
-    sessions = {k: v for k, v in sessions.items() if isinstance(v, dict) and now - float(v.get("ts", 0)) < SESSION_TTL}
+    sessions = {k: v for k, v in sessions.items() if isinstance(v, dict) and now - _ts(v) < SESSION_TTL}
     if mode is not None and session_id:
+        if not readable:
+            return None  # keep the operator's file; the session choice is just not remembered
         sessions[session_id] = {"mode": mode, "ts": now}
         data["sessions"] = sessions
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        STATE.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+        _write_atomic(STATE, json.dumps(data, indent=1) + "\n")
         return None
     return sessions.get(session_id or "")
 
@@ -352,7 +385,12 @@ def wire_hermes_script(script, enable: bool = True, config=None, event: str = "p
     script = Path(script).resolve()
     marker = script.name
     command = "%s %s hook --event %s --format hermes" % (_quote(sys.executable), _quote(str(script)), event)
-    original = cfg.read_text(encoding="utf-8")
+    # Bytes in, bytes out: read_text/write_text would turn an LF config into CRLF
+    # on Windows. Work on LF text and restore the file's own newline and BOM.
+    original_bytes = cfg.read_bytes()
+    bom = original_bytes.startswith(b"\xef\xbb\xbf")
+    newline = _newline_of(original_bytes)
+    original = original_bytes.decode("utf-8-sig").replace("\r\n", "\n")
     yaml = YAML(typ="rt")
     yaml.preserve_quotes = True
     yaml.width = 4096
@@ -375,17 +413,38 @@ def wire_hermes_script(script, enable: bool = True, config=None, event: str = "p
     from io import StringIO
     buffer = StringIO()
     yaml.dump(document, buffer)
-    updated = buffer.getvalue()
+    updated = buffer.getvalue().replace("\r\n", "\n")
     if updated == original:
         actions.append("Hermes hook already current")
     else:
         _backup(cfg, marker)
-        cfg.write_text(updated, encoding="utf-8")
+        _write_bytes_atomic(cfg, (b"\xef\xbb\xbf" if bom else b"") + updated.replace("\n", newline).encode("utf-8"))
         actions.append(("wired" if enable else "removed") + " Hermes %s hook" % event)
     if enable:
         _approve(cfg.parent, event, command, script)
         actions.append("approved the hook in shell-hooks-allowlist.json")
     return actions
+
+
+def _newline_of(data: bytes, default: str = "\n") -> str:
+    """CRLF only when every line break in the file is CRLF (as hermes_wire.py decides)."""
+    if not data:
+        return default
+    if b"\r\n" in data and b"\n" not in data.replace(b"\r\n", b""):
+        return "\r\n"
+    return "\n" if b"\n" in data else default
+
+
+def _write_bytes_atomic(path: Path, data: bytes) -> None:
+    import tempfile
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 def _backup(path: Path, label: str) -> None:
@@ -403,7 +462,8 @@ def _owns_command(command, script: Path) -> bool:
 
 def _approve(folder: Path, event: str, command: str, script: Path) -> None:
     path = folder / "shell-hooks-allowlist.json"
-    data = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {"approvals": []}
+    existing = path.read_bytes() if path.exists() else b""
+    data = json.loads(existing.decode("utf-8-sig")) if existing else {"approvals": []}
     stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(script.stat().st_mtime))
     if any(isinstance(a, dict) and a.get("event") == event and a.get("command") == command
            and a.get("script_mtime_at_approval") == stamp for a in data.get("approvals", [])):
@@ -419,7 +479,10 @@ def _approve(folder: Path, event: str, command: str, script: Path) -> None:
     data["approvals"] = approvals
     if path.exists():
         _backup(path, script.stem)
-    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    # Keep the file's newline; a new file gets the platform one, as hermes_wire.py writes it.
+    newline = _newline_of(existing, default=os.linesep)
+    text = json.dumps(data, indent=2, sort_keys=True) + "\n"
+    _write_bytes_atomic(path, text.replace("\n", newline).encode("utf-8"))
 
 
 def wire_claude(enable: bool = True) -> list[str]:
@@ -490,10 +553,17 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command in (None, "hook"):
-        raw = sys.stdin.read() if not sys.stdin.isatty() else ""
-        out = emit(raw, fmt=getattr(args, "format", "hermes"))
-        if out:
-            sys.stdout.write(out + "\n")
+        # The hook contract: any error exits 0 with no output, so a broken state
+        # file or payload can never block a turn.
+        try:
+            # Bytes, decoded as utf-8-sig: a BOM-prefixed payload is still JSON,
+            # and the console code page never decides how the prompt is read.
+            raw = sys.stdin.buffer.read().decode("utf-8-sig", "replace") if not sys.stdin.isatty() else ""
+            out = emit(raw, fmt=getattr(args, "format", "hermes"))
+            if out:
+                sys.stdout.write(out + "\n")
+        except Exception:
+            return 0
         return 0
     if args.command == "wire":
         targets = ("hermes", "claude") if args.provider == "all" else (args.provider,)

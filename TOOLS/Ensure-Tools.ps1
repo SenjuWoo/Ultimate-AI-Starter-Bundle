@@ -18,7 +18,8 @@ $root = Get-UabsPackRoot
 if (Get-Command Get-UabsStateRoot -ErrorAction SilentlyContinue) { [void](Get-UabsStateRoot) }
 
 Write-UabsStep 'discover_tools'
-& powershell -NoProfile -File (Join-Path $PSScriptRoot 'discover_tools.ps1')
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'discover_tools.ps1')
+if ($LASTEXITCODE -ne 0) { Write-UabsWarn "discover_tools exited $LASTEXITCODE; continuing with the repair" }
 
 if ($DiscoverOnly) { return }
 
@@ -32,7 +33,11 @@ if (-not (Get-Command headroom -EA SilentlyContinue) -and -not $env:HEADROOM_CMD
 if ($Components.Count -gt 0) { $need = [System.Collections.Generic.List[string]]$Components }
 
 # Common compilers belong here; Skyrim and RE tool repair belongs to their owners.
-& (Join-Path $PSScriptRoot 'Install-BuildTools.ps1') -NoUpdate:$NoUpdate -Offline:($Mode -eq 'BundledOnly')
+# A repair of named components does not touch the compiler suite: a winget
+# hiccup there must not block fixing the one thing that was asked for.
+if (-not $Components.Count) {
+  & (Join-Path $PSScriptRoot 'Install-BuildTools.ps1') -NoUpdate:$NoUpdate -Offline:($Mode -eq 'BundledOnly')
+}
 
 if ($need.Count -eq 0) { Write-UabsOk 'Common tools ready.'; return }
 

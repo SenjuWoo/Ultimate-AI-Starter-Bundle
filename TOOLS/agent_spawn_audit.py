@@ -49,25 +49,32 @@ def _epoch(stamp) -> float:
 
 
 def scan_file(path: Path):
-    """Yield (family, subagent_type, epoch) per spawn; skips lines that cannot hold one."""
-    with path.open("rb") as fh:
-        for raw in fh:
-            if b"subagent_type" not in raw:
-                continue
-            try:
-                d = json.loads(raw)
-            except Exception:
-                continue
-            if d.get("type") != "assistant" or d.get("isSidechain"):
-                continue
-            msg = d.get("message") or {}
-            fam = family(msg.get("model"))
-            when = _epoch(d.get("timestamp"))
-            for block in msg.get("content") or []:
-                if (isinstance(block, dict) and block.get("type") == "tool_use"
-                        and block.get("name") in ("Agent", "Task")):
-                    sub = (block.get("input") or {}).get("subagent_type") or "general-purpose"
-                    yield fam, str(sub), when
+    """Yield (family, subagent_type, epoch) per spawn; skips lines that cannot hold one.
+
+    A log that cannot be read (locked by a live session, removed mid-scan) yields
+    nothing more instead of ending the whole audit.
+    """
+    try:
+        with path.open("rb") as fh:
+            for raw in fh:
+                if b"subagent_type" not in raw:
+                    continue
+                try:
+                    d = json.loads(raw)
+                except Exception:
+                    continue
+                if d.get("type") != "assistant" or d.get("isSidechain"):
+                    continue
+                msg = d.get("message") or {}
+                fam = family(msg.get("model"))
+                when = _epoch(d.get("timestamp"))
+                for block in msg.get("content") or []:
+                    if (isinstance(block, dict) and block.get("type") == "tool_use"
+                            and block.get("name") in ("Agent", "Task")):
+                        sub = (block.get("input") or {}).get("subagent_type") or "general-purpose"
+                        yield fam, str(sub), when
+    except OSError:
+        return
 
 
 def audit(root: Path, days: float, limit: int) -> dict:

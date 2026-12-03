@@ -178,12 +178,18 @@ def records_only_since(root, sha):
             return False
         out = subprocess.run(["git", "-C", str(root), "diff", "--name-only", sha, "HEAD"],
                              capture_output=True, text=True, timeout=10)
+        # `git diff` names paths from the repository top; the project may sit below it.
+        pre = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-prefix"],
+                             capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return False
-    if out.returncode != 0:
+    if out.returncode != 0 or pre.returncode != 0:
         return False
+    prefix = pre.stdout.strip().lower()
+    # Only the project's own root-level records count; src/plan.md is source.
+    allowed = {prefix + name for name in RECORD_FILES}
     changed = [line.strip() for line in out.stdout.splitlines() if line.strip()]
-    return all(name.rsplit("/", 1)[-1].lower() in RECORD_FILES for name in changed)
+    return all(name.lower() in allowed for name in changed)
 
 
 def verify_of(task):
@@ -207,6 +213,22 @@ def verify_of(task):
     return "file", raw
 
 
+def _result_part(cell, kind, value):
+    """The part of an evidence cell that states a result, without the command text.
+
+    `cmd:python check.py --broken-links @ abc1234 exit=0` must not read as a
+    failure because the command itself contains the word "broken".
+    """
+    record = RECORD.match(cell)
+    if record:
+        return "exit=%s" % record.group("code")
+    if kind == "cmd" and value and cell.lower().startswith("cmd:"):
+        rest = cell[4:].strip()
+        if rest.startswith(value.strip()):
+            return rest[len(value.strip()):]
+    return cell
+
+
 def evidence_state(task, root, head):
     """(verified, note). True only for a check this tool can repeat itself."""
     if task.status != "complete":
@@ -217,7 +239,7 @@ def evidence_state(task, root, head):
         return False, "no verification recorded"
     if kind == "ambiguous":
         return False, "Verify is ambiguous (%s) - use file:<path> or cmd:<command>" % value
-    if FAIL_WORDS.search(cell):
+    if FAIL_WORDS.search(_result_part(cell, kind, value)):
         return False, "evidence records a failure (%s)" % cell[:60]
     if kind == "file":
         if not (root / value).exists():
@@ -278,6 +300,10 @@ def report(root, tasks, problems, state=None, sha=None):
     for problem in problems:
         print("problem: %s" % problem)
     stale = bool(sha) and bool(state and state.get("SHA")) and not sha.startswith(state["SHA"][:7])
+    if stale and records_only_since(root, state["SHA"]):
+        # Committing the STATE.md that records HEAD moves HEAD past that SHA by
+        # construction; later commits that touch only records do not make it stale.
+        stale = False
     if stale:
         print("problem: STATE.md SHA %s is behind %s" % (state["SHA"][:7], sha[:7]))
     return 1 if (problems or unverified or stale) else 0
@@ -338,13 +364,15 @@ def cmd_next(root):
 def desired_state(text, task, sha):
     """Return (new_text, changed_keys, missing_keys). Never touches unrelated lines."""
     changed, missing, updates = [], [], {}
+    eol = "\r\n" if "\r\n" in text else "\n"   # keep the file's own line ending
     if task:
         updates["CURRENT TASK"] = task.tid
         updates["NEXT ACTION"] = (task.verify or task.text or "").strip() or "-"
     if sha:
         updates["SHA"] = sha[:12]
     for key, value in updates.items():
-        pattern = re.compile(r"(?m)^%s:.*$" % re.escape(key))
+        # [^\r\n]* rather than .*$ so a CRLF line keeps its \r.
+        pattern = re.compile(r"(?m)^%s:[^\r\n]*" % re.escape(key))
         if pattern.search(text):
             # Verification paths/commands are literal text, not regex replacement
             # templates: Windows backslashes can otherwise crash or become tabs.
@@ -353,7 +381,7 @@ def desired_state(text, task, sha):
                 changed.append(key)
             text = new
         else:
-            text = text.rstrip("\r\n") + "\r\n%s: %s\r\n" % (key, value)
+            text = text.rstrip("\r\n") + "%s%s: %s%s" % (eol, key, value, eol)
             changed.append(key)
             missing.append(key)
     return text, changed, missing
@@ -384,11 +412,20 @@ def cmd_resume(root, fix=False):
         if not state_path.exists():
             print("no STATE.md to repair in %s" % root)
         else:
-            original = state_path.read_text(encoding="utf-8-sig")
-            updated, changed, missing = desired_state(original, next_task, sha)
+            raw = state_path.read_bytes()
+            bom = raw.startswith(b"\xef\xbb\xbf")
+            # Decode without newline translation so the file's EOL survives the repair.
+            original = raw.decode("utf-8-sig")
+            record_sha = sha
+            recorded = state.get("SHA") or ""
+            if sha and recorded and not sha.startswith(recorded[:7]) and records_only_since(root, recorded):
+                # Only records changed since the recorded SHA (typically the commit of
+                # this STATE.md): it is still current, so rewriting it would never converge.
+                record_sha = ""
+            updated, changed, missing = desired_state(original, next_task, record_sha)
             if updated != original:
                 tmp = state_path.with_suffix(".md.tmp")
-                tmp.write_bytes(updated.encode("utf-8"))
+                tmp.write_bytes((b"\xef\xbb\xbf" if bom else b"") + updated.encode("utf-8"))
                 _replace(tmp, state_path)
                 print("STATE.md updated: %s" % ", ".join(changed))
                 if missing:

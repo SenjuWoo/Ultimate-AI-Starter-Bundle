@@ -99,9 +99,14 @@ def codex() -> list[Session]:
     return out
 
 
+def claude_home() -> Path:
+    """Claude Code's config folder: CLAUDE_CONFIG_DIR when set, as agent_spawn_audit.py reads it."""
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude")
+
+
 def claude() -> list[Session]:
     out = []
-    for f in glob.glob(str(HOME / ".claude" / "projects" / "**" / "*.jsonl"), recursive=True):
+    for f in glob.glob(str(claude_home() / "projects" / "**" / "*.jsonl"), recursive=True):
         sub = os.sep + "subagents" + os.sep in f
         s = Session("claude-subagent" if sub else "claude", Path(f).stem)
         # One API response is logged as several lines repeating its id and usage:

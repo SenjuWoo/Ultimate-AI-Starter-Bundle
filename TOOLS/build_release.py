@@ -230,8 +230,15 @@ def main()->int:
     # Releases pass this: a Full-Offline without the companions would install nothing offline.
     ap.add_argument('--require-companions',action='store_true')
     a=ap.parse_args(); root=a.root.resolve(); outdir=a.outdir.resolve(); outdir.mkdir(parents=True,exist_ok=True)
-    if a.require_companions and not a.core_only and len(companions(root))<2:
-        raise SystemExit('Full-Offline needs the fetched companions: run TOOLS/Get-Companions.ps1 first')
+    if a.require_companions and not a.core_only:
+        # companions() returns the index row plus one per companion, so count the
+        # companions themselves against every CATALOG 'latest-release' entry
+        # (the old `< 2` accepted an index carrying only one of two companions).
+        want=sorted(c['id'] for c in json.loads((root/'BUNDLED-TOOLS'/'CATALOG.json').read_text(encoding='utf-8-sig'))['components'] if c.get('install')=='latest-release')
+        index=root/COMPANIONS
+        have=sorted(str(r.get('id')) for r in json.loads(index.read_text(encoding='utf-8-sig')).get('companions',[])) if index.is_file() else []
+        if not want or have!=want or len(companions(root))!=len(want)+1:
+            raise SystemExit(f'Full-Offline needs every fetched companion {want} (have {have}): run TOOLS/Get-Companions.ps1 first')
     outputs=[]
     variants=(('Core',True),) if a.core_only else ((('Full-Offline',False),) if a.full_only else (('Core',True),('Full-Offline',False)))
     for label,core in variants:

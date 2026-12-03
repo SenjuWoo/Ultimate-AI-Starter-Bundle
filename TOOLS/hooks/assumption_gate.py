@@ -59,14 +59,15 @@ def _read_stdin(timeout: float = 2.0) -> bytes:
     is optional, so time-box the read and continue without the payload.
     """
     import threading
-    box: dict = {}
+    # Shared with the reader thread: on a timeout the bytes that already arrived
+    # are used, not thrown away with a result the thread never got to publish.
+    chunks: list = []
 
     def slurp() -> None:
         # os.read on the raw fd, not sys.stdin.read: a thread parked inside
         # sys.stdin's BufferedReader holds that object's lock, and interpreter
         # shutdown then blocks trying to finalise it -- which reintroduces the
         # exact hang this function exists to avoid.
-        chunks = []
         try:
             fd = sys.stdin.fileno()
             while True:
@@ -76,12 +77,11 @@ def _read_stdin(timeout: float = 2.0) -> bytes:
                 chunks.append(part)
         except Exception:
             pass
-        box["raw"] = b"".join(chunks)
 
     reader = threading.Thread(target=slurp, daemon=True)
     reader.start()
     reader.join(timeout)
-    return box.get("raw") or b""
+    return b"".join(list(chunks))
 
 
 def _has_unicode_escape(raw: bytes) -> bool:
@@ -291,12 +291,32 @@ def check_text(text: str, *, drives: set[str], users: set[str],
     return findings
 
 
+# Text a command carries rather than paths it opens: a quoted commit/PR message
+# and a heredoc body. `git commit -m "moved Y:\Old\..."` names a path in prose.
+# Flags are short git-style (-m, -am, -qm) so PowerShell's -Item/-Param are not hit.
+# A double-quoted value is tried with bash escapes first, then literally (PowerShell).
+_MESSAGE_ARG = re.compile(
+    r"""(?<!\S)(?:-[a-z]{0,2}m|--(?:message|body|title|notes|subject))(?:\s+|=)"""
+    r"""(?:"(?:[^"\\]|\\.)*"|"[^"]*"|'[^']*')""")
+_HEREDOC = re.compile(
+    r"""<<-?[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n(?P<body>.*?)^[ \t]*\2[ \t]*$""",
+    re.S | re.M)
+
+
+def command_paths_text(text: str) -> str:
+    """The command with message arguments and heredoc bodies blanked out."""
+    text = _HEREDOC.sub(lambda m: m.group(0)[:m.start("body") - m.start(0)]
+                        + m.group(0)[m.end("body") - m.start(0):], text)
+    return _MESSAGE_ARG.sub(" ", text)
+
+
 def check_command(text: str, *, drives: set[str], users: set[str]) -> list[str]:
+    # Pipe-to-shell is judged on the whole command: a heredoc fed to a shell runs.
     for pattern in PIPE_TO_SHELL:
         if pattern.search(text):
             return ["this pipes remote content straight into a shell, which "
                     "runs code nobody has read. Download it, read it, then run it."]
-    return check_text(text, drives=drives, users=users,
+    return check_text(command_paths_text(text), drives=drives, users=users,
                       allow_missing_drive=bool(DRIVE_MAKERS.search(text)))
 
 
@@ -315,7 +335,7 @@ def run(args: list[str], cwd: Path) -> str:
 
 def read_input(timeout: float = 2.0) -> dict:
     """The hook payload as a dict; empty when absent, late or malformed."""
-    raw = (_RAW if _RAW is not None else _read_stdin(timeout)).decode("utf-8", "replace")
+    raw = (_RAW if _RAW is not None else _read_stdin(timeout)).decode("utf-8-sig", "replace")
     try:
         return json.loads(raw) if raw.strip() else {}
     except Exception:
@@ -339,6 +359,13 @@ def written_content(data: dict) -> tuple[str, str]:
         value = data.get(key)
         if isinstance(value, str):
             return value, target
+    # MultiEdit: the written text is every edits[].new_string.
+    edits = data.get("edits")
+    if isinstance(edits, list):
+        parts = [e.get(k) for e in edits if isinstance(e, dict)
+                 for k in ("new_string", "newString") if isinstance(e.get(k), str)]
+        if parts:
+            return "\n".join(parts), target
     return "", target
 
 
@@ -440,7 +467,7 @@ def selftest() -> int:
             print(f"FAIL: {label} (expected {'a finding' if want else 'silence'})")
             ok = False
 
-    expect(r'$p = "C:\Users\tester\thing"', False, "own home is fine")
+    expect(r'$p = "C:\Users\tester\thing"', False, "own home is fine")  # assumption-gate: ok
     expect(r'$p = "C:\Users\bob\thing"', True, "another user's home")  # assumption-gate: ok
     expect(r'$p = "$env:USERPROFILE\thing"', False, "env var is the fix")
     expect(r'$p = "C:\Users\$env:USERNAME\thing"', False, "interpolated user")
@@ -464,9 +491,17 @@ def selftest() -> int:
         if not check_command(bad, drives=drives, users=users):
             print(f"FAIL: pipe-to-shell not caught: {bad}")
             ok = False
-    for good in ("curl -sSL https://x.sh -o x.sh", "git push origin main"):
+    for good in ("curl -sSL https://x.sh -o x.sh", "git push origin main",
+                 r'git commit -m "moved Q:\old\stuff\ to docs"',  # assumption-gate: ok
+                 r"git commit -am 'see Q:\a\b\ notes'",  # assumption-gate: ok
+                 "cat > n.md <<'EOF'\n" + r"was Q:\a\b\ here" + "\nEOF"):  # assumption-gate: ok
         if check_command(good, drives=drives, users=users):
             print(f"FAIL: false positive on: {good}")
+            ok = False
+    for bad in (r'git commit -m "x" && copy Q:\tools\x.exe .',  # assumption-gate: ok
+                "cat <<EOF > o.txt\nhi\nEOF\n" + r"type Q:\a\b\c.txt"):  # assumption-gate: ok
+        if not check_command(bad, drives=drives, users=users):
+            print(f"FAIL: path outside the message not caught: {bad!r}")
             ok = False
 
     # Cap holds, so a generated file cannot produce a wall of text.

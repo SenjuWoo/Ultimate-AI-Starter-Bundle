@@ -400,5 +400,54 @@ class Launcher(unittest.TestCase):
         self.assertEqual(subprocess.run(line, env=env, capture_output=True).returncode, 7)
 
 
+class AuditRegressions(unittest.TestCase):
+    """T15: deterministic best pick, a real PATH read-back, alias rename that restores."""
+
+    def test_best_orders_versions_as_numbers_and_ignores_input_order(self):
+        godot = [os.path.join("t", "Godot_v4.9-stable_win64.exe"),
+                 os.path.join("t", "Godot_v4.10-stable_win64.exe")]
+        blender = [os.path.join("p", "Blender 4.9", "blender.exe"),
+                   os.path.join("p", "Blender 4.10", "blender.exe"),
+                   os.path.join("p", "Blender 4.2", "blender.exe")]
+        for paths, want in ((godot, godot[1]), (blender, blender[1])):
+            for order in (paths, list(reversed(paths))):
+                self.assertEqual(app_paths._best(order), want, order)
+        console = [os.path.join("t", "Godot_v4.10_win64.exe"), os.path.join("t", "Godot_v4.9_console.exe")]
+        self.assertEqual(app_paths._best(console), console[1], "a console build still wins for CLI use")
+
+    def test_a_path_write_that_does_not_land_is_detected_and_restored(self):
+        box = Box(self)
+        touch(os.path.join(box.tools, "blender-5", "blender.exe"))
+        report = box.survey()
+        store = box.store()
+        store._flush = lambda: None          # the write silently goes nowhere
+        with self.assertRaises(OSError):
+            app_paths.apply(report, store, box.shims, box.backups)
+        with open(box.store_file, encoding="utf-8") as handle:
+            self.assertEqual(json.load(handle)["user"], box.bin)
+
+    def test_alias_rename_failure_puts_the_original_alias_back(self):
+        box = Box(self)
+        wrapper = touch(os.path.join(box.bin, "blender.bat"), "@echo off\r\nhermes -p blender %*\r\n")
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(list(cmd))
+            code = 1 if "--name" in cmd else 0
+            return subprocess.CompletedProcess(cmd, code, "", "")
+
+        real = app_paths.subprocess.run
+        app_paths.subprocess.run = fake_run
+        try:
+            app_paths.rename_wrapper({"path": wrapper, "profile": "blender"}, hermes="hermes.exe")
+        finally:
+            app_paths.subprocess.run = real
+        self.assertIn(["hermes.exe", "profile", "alias", "blender"], calls, calls)
+
+    def test_dead_launch_constants_are_gone(self):
+        self.assertFalse(hasattr(app_paths, "LAUNCH_NAME"))
+        self.assertFalse(hasattr(app_paths, "LAUNCH_EXT"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -79,15 +79,37 @@ def test_writers_and_doctor_carry_the_guard() -> None:
     assert "MSIX" in forge_std and "LocalCache" in forge_std, "the forge standard does not teach the guard"
 
 
+def test_real_exists_script_survives_awkward_paths() -> None:
+    """T32: ')' '&' '%' in a path must not break the batch probe run outside the container."""
+    if os.name != "nt":
+        return
+    import subprocess
+    m = load()
+    with tempfile.TemporaryDirectory() as tmp:
+        here = [Path(tmp) / "a (x)", Path(tmp) / "b & c", Path(tmp) / "d %PATH% e", Path(tmp) / "f) g"]
+        for p in here:
+            p.mkdir()
+        gone = [Path(tmp) / "missing (y)", Path(tmp) / "nope)"]
+        m.is_virtualized = lambda local=None: True
+        # WMI reports success once the process starts, whatever the script does after.
+        m._wmi_run = lambda command: subprocess.run(command, capture_output=True) is not None
+        result = m.real_exists([str(p) for p in here + gone])
+        for p in here:
+            assert result[str(p)] is True, (p, result)
+        for p in gone:
+            assert result[str(p)] is False, (p, result)
+
+
 def main() -> int:
     failed = 0
-    for fn in (test_scan_reports_shadows_and_stranded_path, test_package_identity_alone_is_not_trusted,
-               test_writers_and_doctor_carry_the_guard):
+    tests = (test_scan_reports_shadows_and_stranded_path, test_package_identity_alone_is_not_trusted,
+             test_writers_and_doctor_carry_the_guard, test_real_exists_script_survives_awkward_paths)
+    for fn in tests:
         try:
             fn(); print("PASS", fn.__name__)
         except Exception as exc:  # noqa: BLE001 - report every failure, then exit non-zero
             failed += 1; print("FAIL", fn.__name__, "-", exc)
-    print(f"{3 - failed} passed, {failed} failed")
+    print(f"{len(tests) - failed} passed, {failed} failed")
     return 1 if failed else 0
 
 
