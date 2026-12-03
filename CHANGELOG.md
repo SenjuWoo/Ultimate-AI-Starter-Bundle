@@ -1,3 +1,15 @@
+## 8.54.3 (2026-12-03)
+
+- **Atomic config writes work again.** 8.54.2 passed `$null` as the backup path to
+  `File.Replace`; PowerShell hands that over as an empty string, which `File.Replace`
+  rejects. MCP config writes quietly fell back to a direct write, and Kimi plugin
+  registration (`installed.json`) failed, so ponytail and superpowers were installed as
+  copies instead of native Kimi plugins. Both now pass a real null; a test fails if any
+  script passes `$null` there again. 81 canonical skills, unchanged.
+- **Preamble restored.** `2-PREAMBLES/` and `0-NATIVE-REASONING/` are back to exactly
+  their 8.54.1 content: SOUL.md has its three paragraphs again,
+  `ZERO-INTERNAL-REASONING.md` is back, and the two READMEs are as they were.
+
 ## 8.54.2 (2026-12-03)
 
 - **API keys stay out of the install log.** Native calls that pass `--env KEY=value`

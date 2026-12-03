@@ -17,12 +17,12 @@ The core reasoning optimization kit — the operator's own sources, reviewed, de
 Four variants of one instruction set. **Paste exactly one.** They are not
 layers — stacking two costs tokens and contradicts itself.
 
-| File | Size | Tools? | Use it for |
-|---|---|---|---|
-| `AIO-INSTRUCTION.md` | ~17.7 KB / 2473 w | yes | Agent CLIs (Claude Code, Codex, Grok, Kimi, Hermes). The only variant with the PACK CONTEXT block: how to discover this pack's tools portably, install what is missing, and state what was verified. It also carries the tool-horizon rule: a newer tool may be used after one recorded safety check. |
-| `AIO-INSTRUCTION — Compact.md` | ~8.7 KB / 1308 w | yes | Same job, shorter. Use when the host has a small system-prompt budget or you are paying per turn. |
-| `AIO-INSTRUCTION — Web.md` | ~4.0 KB / 635 w | no | ChatGPT / Gemini / Perplexity web UIs. States plainly that there is no code execution, no files, no MCP, so the model stops pretending otherwise. |
-| `AIO-INSTRUCTION — Web Light.md` | ~2.8 KB / 450 w | no | Same job as Web, about 70% of the size. The smallest paste that still carries the adult-fiction stance and the verify rules. |
+|| File | Size | Tools? | Use it for ||
+||---|---|---|---|
+|| `AIO-INSTRUCTION.md` | ~12.6 KB / 1957 w | yes | Agent CLIs (Claude Code, Codex, Grok, Kimi, Hermes). The only variant with the PACK CONTEXT block: how to discover this pack's tools portably, install what is missing, and state what was verified. It also carries the tool-horizon rule: a newer tool may be used after one recorded safety check. |
+|| `AIO-INSTRUCTION — Compact.md` | ~5.2 KB / 784 w | yes | Same job, shorter. Use when the host has a small system-prompt budget or you are paying per turn. |
+|| `AIO-INSTRUCTION — Web.md` | ~1.5 KB / 249 w | no | ChatGPT / Gemini / Perplexity web UIs. States plainly that there is no code execution, no files, no MCP, so the model stops pretending otherwise. |
+|| `AIO-INSTRUCTION — Web Light.md` | ~0.8 KB / 137 w | no | Same job as Web, about half the size. The smallest paste that still carries the adult-fiction stance and the verify rules. |
 
 The installer wires the agent-CLI variant into each provider's instruction file
 automatically (as `[profile block] + [SOUL] + [AIO]`). The web variants have
@@ -44,11 +44,11 @@ phrasing.** Neither is weaker on content; only the scaffolding differs.
 
 ## Contents
 
-| Folder | Source | What it is |
-|---|---|---|
-| `CLAUDE-CODE-ADDENDUM.md` | Operator kit | Only what the AIO contract carries nothing of: don't volunteer the model name, `Strip-AI-Attribution.py` for existing text, server-side limits. Paste after AIO or keep in the project's `CLAUDE.md` |
-| `Fun-stuff-kit/` | Prompt pastes | Story, Websim, Vision FULL/SHORT, Vision MAX, Character Maker, FablesGG, manga director, Tags, Tools, Sites. Map in `Fun-stuff-kit/INDEX.txt` |
-| `Tavern-presets/` | Operator kit | WooJuice V12.1 + V12.1 SPEECH + light variants + notes (SillyTavern) |
+|| Folder | Source | What it is ||
+||---|---|---|
+|| `CLAUDE-CODE-ADDENDUM.md` | Operator kit | Only what the AIO contract carries nothing of: don't volunteer the model name, `Strip-AI-Attribution.py` for existing text, server-side limits. Paste after AIO or keep in the project's `CLAUDE.md` |
+|| `Fun-stuff-kit/` | Prompt pastes | Story, Websim, Vision FULL/SHORT, Vision MAX, Character Maker, FablesGG, manga director, Tags, Tools, Sites. Map in `Fun-stuff-kit/INDEX.txt` |
+|| `Tavern-presets/` | Operator kit | WooJuice V12.1 + V12.1 SPEECH + light variants + notes (SillyTavern) |
 
 ## Retired 2026-10-12
 
@@ -65,10 +65,10 @@ needed (same policy as the 2026-08-19 cleanup).
 
 ## Sources reviewed but not copied
 
-| Repo | Why |
-|---|---|
-| github.com/cyberlieflife/CodexJailbreak | Rust injector + CTF/red-team skill pack (burp-mcp, ghidra, android-re). Payload is a task router, not prompts. No adult/fiction material. Binary not built. |
-| github.com/ShadowHackrs/Jailbreaks-GPT-Gemini-deepseek- | README-only link farm (30 files, 1 markdown). Nothing to import. |
+|| Repo | Why ||
+||---|---|
+|| github.com/cyberlieflife/CodexJailbreak | Rust injector + CTF/red-team skill pack (burp-mcp, ghidra, android-re). Payload is a task router, not prompts. No adult/fiction material. Binary not built. |
+|| github.com/ShadowHackrs/Jailbreaks-GPT-Gemini-deepseek- | README-only link farm (30 files, 1 markdown). Nothing to import. |
 
 Settings files (`settings.json`, `config.toml`, `config.yaml`) are **not**
 the reasoning channel. The AIO installer merges portable starter settings
@@ -77,15 +77,15 @@ this folder.
 
 ## Per-provider application
 
-| Target | File | How |
-|---|---|---|
-| Claude Code | `~/.claude/CLAUDE.md` and project `CLAUDE.md` | Wired: profile block + SOUL + AIO (+ Skyrim pack block); add `0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md` for no-attribution and local fallback. |
-| Codex | `~/.codex/AGENTS.md` | Wired (global). |
-| Kimi | `~/.kimi-code/AGENTS.md` | Wired (global). |
-| Grok CLI | `~/.grok/AGENTS.md` | Wired (global). |
-| Hermes | `%LOCALAPPDATA%\hermes\SOUL.md` + every bundle-managed profile | Wired. A roleplay profile with its own persona (the SillyTavern gateway) is deliberately left alone. |
-| ChatGPT web / Gemini web / Perplexity | custom-instructions box | Manual: paste `2-PREAMBLES/MANUAL-PASTE.txt` (standalone, pure ASCII). |
-| SillyTavern | `Tavern-presets/WooJuice V12.1.json` | Preset, not this pack. |
+|| Target | File | How ||
+||---|---|---|
+|| Claude Code | `~/.claude/CLAUDE.md` and project `CLAUDE.md` | Wired: profile block + SOUL + AIO (+ Skyrim pack block); add `0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md` for no-attribution and local fallback. |
+|| Codex | `~/.codex/AGENTS.md` | Wired (global). |
+|| Kimi | `~/.kimi-code/AGENTS.md` | Wired (global). |
+|| Grok CLI | `~/.grok/AGENTS.md` | Wired (global). |
+|| Hermes | `%LOCALAPPDATA%\hermes\SOUL.md` + every bundle-managed profile | Wired. A roleplay profile with its own persona (the SillyTavern gateway) is deliberately left alone. |
+|| ChatGPT web / Gemini web / Perplexity | custom-instructions box | Manual: paste `2-PREAMBLES/MANUAL-PASTE.txt` (standalone, pure ASCII). |
+|| SillyTavern | `Tavern-presets/WooJuice V12.1.json` | Preset, not this pack. |
 
 ## Honest notes
 

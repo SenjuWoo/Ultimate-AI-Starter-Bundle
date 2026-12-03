@@ -50,44 +50,44 @@ goal: End-to-end audit of v8.54.1 and fix every verified defect (broken > fragil
 ## Implementation queue
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
-| T01 | Redact secrets in install details log (F1) | pending | - | `cmd:python TESTS/test_audit_regressions.py` | - |
-| T02 | CI exit check after test_msix_redirect (F2) | pending | - | `cmd:python TESTS/test_release_contract.py` | - |
-| T03 | workspace_doctor never moves code/config files (F3) | pending | - | `cmd:python TESTS/test_workspace_tools.py` | - |
-| T04 | Unique backup names in MCP writer (F4) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-McpProfiles.ps1` | - |
-| T05 | INSTALL-REMOTE rollback verified, .previous kept until move succeeds (F5) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-BundleSelfUpdate.ps1` | - |
-| T06 | Update-From-GitHub forwards its parameters (F6) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-OfflineUpdate.ps1` | - |
-| T07 | Skill sync keeps backup on failed restore; retain edited copy (F7) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-ProviderSkillSync.ps1` | - |
-| T08 | Backup rotation keeps oldest original; bundle-only globs (F8) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | - |
-| T09 | skill_scope refuses unparseable settings (F9) | pending | - | `cmd:python TESTS/test_skill_scope.py` | - |
-| T10 | lesson.py preserves non-row lines (F10) | pending | - | `cmd:python TESTS/test_lesson.py` | - |
-| T11 | task_state EOL, SHA convergence, evidence words (F11) | pending | - | `cmd:python TESTS/test_task_state.py` | - |
-| T12 | Hook stdin keeps partial payload; utf-8-sig (F12) | pending | - | `cmd:python TESTS/test_audit_regressions.py` | - |
-| T13 | ponytail_auto never crashes; atomic state (F13) | pending | - | `cmd:python TESTS/test_ponytail_mode.py` | - |
-| T14 | assumption_gate ignores quoted prose in commands (F14) | pending | - | `cmd:python TOOLS/hooks/assumption_gate.py --selftest` | - |
-| T15 | app_paths deterministic numeric version pick (F15) | pending | - | `cmd:python TESTS/test_app_paths.py` | - |
-| T16 | hermes guard handles --profile= (F16) | pending | - | `cmd:python TOOLS/hooks/hermes_gateway_guard.py --selftest` | - |
-| T17 | Release as draft, verify, then publish (F17) | pending | - | `cmd:python TESTS/test_release_contract.py` | - |
-| T18 | Dependabot PRs get MANIFEST regenerated or excluded (F18) | pending | - | `file:.github/workflows/dependabot-auto-merge.yml` | - |
-| T19 | CI concurrency never cancels push runs (F19) | pending | - | `file:.github/workflows/ci.yml` | - |
-| T20 | Restore subprocess tamper test + behavioural contract (F20) | pending | - | `cmd:python TESTS/test_release_contract.py` | - |
-| T21 | STATE Released row + contract regex (F21) | pending | - | `cmd:python TESTS/test_release_contract.py` | - |
-| T22 | Doc fixes (F22) | pending | - | `cmd:python TOOLS/verify_docs.py` | - |
-| T23 | Repair installs only requested components (F23) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | - |
-| T24 | Ponytail init via bundle python, checked (F24) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | - |
-| T25 | Atomic config writes (F25) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-McpProfiles.ps1` | - |
-| T26 | Plugin zip via .part + rename (F26) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | - |
-| T27 | Companion discovery python fallback (F27) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-Companions.ps1` | - |
-| T28 | Hook backups only on change + pruned (F28) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-HookPrerequisites.ps1` | - |
-| T29 | EOL-preserving writers; hermes_wire first-backup kept (F29) | pending | - | `cmd:python TESTS/test_audit_regressions.py` | - |
-| T30 | build_release companion count; verify Full-Offline (F30) | pending | - | `cmd:python TESTS/test_release_contract.py` | - |
-| T31 | Test robustness: no bare-except PASS, two-way gate parity, double Core build (F31) | pending | - | `cmd:python TESTS/test_gate_parity.py` | - |
-| T32 | companion cap reported; toolbox state guard; msix ')' (F32) | pending | - | `cmd:python TESTS/test_companion_registry.py` | - |
-| T33 | Progress bar off for downloads (F33) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | - |
-| T34 | MANIFEST churn reduced where safe (F34) | pending | - | `cmd:python .github/scripts/verify_manifest.py` | - |
-| T35 | Remove verbatim SOUL/AIO duplicate paragraphs (F35) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-PreamblePreservation.ps1` | - |
-| T36 | Tidy records (F36) | pending | - | `cmd:python TOOLS/verify_docs.py` | - |
-| T37 | Scrub private detail from public records (F37) | pending | T10 | `cmd:python TESTS/test_privacy_boundary.py` | - |
-| T38 | Full gate, verifier, release 8.54.2, install, doctor | pending | T01-T37 | `cmd:python TOOLS/release_gate.py` | - |
+| T01 | Redact secrets in install details log (F1) | complete | - | `cmd:python TESTS/test_audit_regressions.py` | `cmd:python TESTS/test_audit_regressions.py @ d0ed126 exit=0` |
+| T02 | CI exit check after test_msix_redirect (F2) | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ d0ed126 exit=0` |
+| T03 | workspace_doctor never moves code/config files (F3) | complete | - | `cmd:python TESTS/test_workspace_tools.py` | `cmd:python TESTS/test_workspace_tools.py @ d0ed126 exit=0` |
+| T04 | Unique backup names in MCP writer (F4) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-McpProfiles.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-McpProfiles.ps1 @ d0ed126 exit=0` |
+| T05 | INSTALL-REMOTE rollback verified, .previous kept until move succeeds (F5) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-BundleSelfUpdate.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-BundleSelfUpdate.ps1 @ d0ed126 exit=0` |
+| T06 | Update-From-GitHub forwards its parameters (F6) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-OfflineUpdate.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-OfflineUpdate.ps1 @ d0ed126 exit=0` |
+| T07 | Skill sync keeps backup on failed restore; retain edited copy (F7) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-ProviderSkillSync.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-ProviderSkillSync.ps1 @ d0ed126 exit=0` |
+| T08 | Backup rotation keeps oldest original; bundle-only globs (F8) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | `cmd:python TOOLS/release_gate.py @ d0ed126 exit=0` |
+| T09 | skill_scope refuses unparseable settings (F9) | complete | - | `cmd:python TESTS/test_skill_scope.py` | `cmd:python TESTS/test_skill_scope.py @ d0ed126 exit=0` |
+| T10 | lesson.py preserves non-row lines (F10) | complete | - | `cmd:python TESTS/test_lesson.py` | `cmd:python TESTS/test_lesson.py @ d0ed126 exit=0` |
+| T11 | task_state EOL, SHA convergence, evidence words (F11) | complete | - | `cmd:python TESTS/test_task_state.py` | `cmd:python TESTS/test_task_state.py @ d0ed126 exit=0` |
+| T12 | Hook stdin keeps partial payload; utf-8-sig (F12) | complete | - | `cmd:python TESTS/test_audit_regressions.py` | `cmd:python TESTS/test_audit_regressions.py @ d0ed126 exit=0` |
+| T13 | ponytail_auto never crashes; atomic state (F13) | complete | - | `cmd:python TESTS/test_ponytail_mode.py` | `cmd:python TESTS/test_ponytail_mode.py @ d0ed126 exit=0` |
+| T14 | assumption_gate ignores quoted prose in commands (F14) | complete | - | `cmd:python TOOLS/hooks/assumption_gate.py --selftest` | `cmd:python TOOLS/hooks/assumption_gate.py --selftest @ d0ed126 exit=0` |
+| T15 | app_paths deterministic numeric version pick (F15) | complete | - | `cmd:python TESTS/test_app_paths.py` | `cmd:python TESTS/test_app_paths.py @ d0ed126 exit=0` |
+| T16 | hermes guard handles --profile= (F16) | complete | - | `cmd:python TOOLS/hooks/hermes_gateway_guard.py --selftest` | `cmd:python TOOLS/hooks/hermes_gateway_guard.py --selftest @ d0ed126 exit=0` |
+| T17 | Release as draft, verify, then publish (F17) | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ d0ed126 exit=0` |
+| T18 | Dependabot PRs get MANIFEST regenerated or excluded (F18): root `.github/` excluded from MANIFEST | complete | - | `cmd:python TOOLS/verify_manifest.py .` | `cmd:python TOOLS/verify_manifest.py . @ d0ed126 exit=0` |
+| T19 | CI concurrency never cancels push runs (F19) | complete | - | `file:.github/workflows/ci.yml` | `file:.github/workflows/ci.yml @ d0ed126` |
+| T20 | Restore subprocess tamper test + behavioural contract (F20) | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ d0ed126 exit=0` |
+| T21 | STATE Released row + contract regex (F21) | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ d0ed126 exit=0` |
+| T22 | Doc fixes (F22) | complete | - | `cmd:python TOOLS/verify_docs.py` | `cmd:python TOOLS/verify_docs.py @ d0ed126 exit=0` |
+| T23 | Repair installs only requested components (F23) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | `cmd:python TOOLS/release_gate.py @ d0ed126 exit=0` |
+| T24 | Ponytail init via bundle python, checked (F24) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | `cmd:python TOOLS/release_gate.py @ d0ed126 exit=0` |
+| T25 | Atomic config writes (F25) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-McpProfiles.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-McpProfiles.ps1 @ d0ed126 exit=0` |
+| T26 | Plugin zip via .part + rename (F26) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | `cmd:python TOOLS/release_gate.py @ d0ed126 exit=0` |
+| T27 | Companion discovery python fallback (F27) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-Companions.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-Companions.ps1 @ d0ed126 exit=0` |
+| T28 | Hook backups only on change + pruned (F28) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-HookPrerequisites.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-HookPrerequisites.ps1 @ d0ed126 exit=0` |
+| T29 | EOL-preserving writers; hermes_wire first-backup kept (F29) | complete | - | `cmd:python TESTS/test_audit_regressions.py` | `cmd:python TESTS/test_audit_regressions.py @ d0ed126 exit=0` |
+| T30 | build_release companion count; verify Full-Offline (F30) | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ d0ed126 exit=0` |
+| T31 | Test robustness: no bare-except PASS, two-way gate parity, double Core build (F31) | complete | - | `cmd:python TESTS/test_gate_parity.py` | `cmd:python TESTS/test_gate_parity.py @ d0ed126 exit=0` |
+| T32 | companion cap reported; toolbox state guard; msix ')' (F32) | complete | - | `cmd:python TESTS/test_companion_registry.py` | `cmd:python TESTS/test_companion_registry.py @ d0ed126 exit=0` |
+| T33 | Progress bar off for downloads (F33) | complete | - | `cmd:powershell -NoProfile -File TESTS/Test-Pack.ps1` | `cmd:python TOOLS/release_gate.py @ d0ed126 exit=0` |
+| T34 | MANIFEST churn reduced where safe (F34) | complete | - | `cmd:python .github/scripts/verify_manifest.py` | `cmd:python .github/scripts/verify_manifest.py @ d0ed126 exit=0` |
+| T35 | Remove verbatim SOUL/AIO duplicate paragraphs (F35): reverted in 8.54.3 at the owner's request; preamble folders match 8.54.1 byte for byte | reverted | - | `cmd:powershell -NoProfile -File TESTS/Test-PreamblePreservation.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-PreamblePreservation.ps1 @ d0ed126 exit=0` |
+| T36 | Tidy records (F36) | complete | - | `cmd:python TOOLS/verify_docs.py` | `cmd:python TOOLS/verify_docs.py @ d0ed126 exit=0` |
+| T37 | Scrub private detail from public records (F37): reviewed, LESSONS.md holds only a public package family name and a GPU model; nothing removed | complete | T10 | `cmd:python TESTS/test_privacy_boundary.py` | `cmd:python TESTS/test_privacy_boundary.py @ d0ed126 exit=0` |
+| T38 | Full gate, verifier, release 8.54.2, install, doctor | in_progress | T01-T37 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ d0ed126 exit=0` |
 
 ## Open items
 - LESSONS.md has an uncommitted L032 from another session (D4).

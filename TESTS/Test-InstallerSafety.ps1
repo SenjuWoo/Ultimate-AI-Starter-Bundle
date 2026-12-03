@@ -50,6 +50,13 @@ try {
   Assert ([IO.File]::ReadAllText($b1) -eq 'original') 'the pre-edit backup still holds the original'
   Assert ([IO.File]::ReadAllText($cfg) -eq 'after-second-edit') 'atomic write lands the new text'
   Assert (-not @(Get-ChildItem -LiteralPath $fixture -Filter '*.uabs-tmp-*').Count) 'atomic write leaves no temp file'
+  # PowerShell turns $null into '' for a string argument and File.Replace rejects ''
+  # as a backup path, so a $null backup silently drops every atomic write to its fallback.
+  $nullBackup = @(Get-ChildItem -LiteralPath (Join-Path $PackRoot 'TOOLS'), $PackRoot -Filter '*.ps1' | Select-String -Pattern 'File\]::Replace\([^)]*,\s*\$null\s*\)' | ForEach-Object { $_.Filename + ':' + $_.LineNumber })
+  Assert (-not $nullBackup.Count) ('File.Replace never gets a $null backup path (' + ($nullBackup -join ', ') + ')')
+  $probe = Join-Path $fixture 'probe.txt'; [IO.File]::WriteAllText($probe, 'a'); $probeTmp = $probe + '.tmp'; [IO.File]::WriteAllText($probeTmp, 'b')
+  $replaced = $true; try { [IO.File]::Replace($probeTmp, $probe, [NullString]::Value) } catch { $replaced = $false }
+  Assert ($replaced -and [IO.File]::ReadAllText($probe) -eq 'b') 'File.Replace with [NullString]::Value swaps in place'
 
   # --- T06: Update-From-GitHub forwards -Force to the bundle update -----------
   $pack = Join-Path $fixture 'pack'
