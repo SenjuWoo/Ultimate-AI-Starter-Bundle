@@ -40,7 +40,9 @@ For a moved project, verify its owner record and existing `.cbmignore`, back up
 the local graph store with a consistent SQLite backup, then re-index using the
 same stable project name and the new root. Verify `list_projects` and a source
 query afterwards. Check the returned project identity too: naming overrides can
-interact with existing registrations. Do not delete the old graph first.
+interact with existing registrations. Do not delete the old graph first. Keep
+one backup: once the re-index is verified, delete older store copies (the
+installer's cleanup keeps the newest per family; each copy is hundreds of MB).
 Exclude private recovery folders, personal configuration, caches and generated
 provider copies as well as dependencies and assets. Prefer the owner's existing
 ignore rules; the Skyrim-oriented scope generator is not a generic replacement.

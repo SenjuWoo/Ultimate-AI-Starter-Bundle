@@ -7,4 +7,4 @@ Explain every removed file, feature, dependency, config key, and package branch.
 Do not replace dynamic behavior with a static approximation without approval.
 Compare the final version against the parent for feature coverage and package inventory.
 
-Ownership, versioning (Git tags for Git projects; snapshot folders only for snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.
+Ownership, versioning (Git with a tag per release; snapshot folders only for existing snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.

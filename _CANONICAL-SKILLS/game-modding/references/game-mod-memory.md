@@ -5,7 +5,7 @@ The registry is embedded in `references/`.
 Read `GLOBAL-LESSONS.md`, search `ERROR-REGISTRY.json`, and load only relevant
 entries.
 
-Ownership, versioning (Git tags for Git projects; snapshot folders only for snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.
+Ownership, versioning (Git with a tag per release; snapshot folders only for existing snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.
 
 ## Evidence ladder
 

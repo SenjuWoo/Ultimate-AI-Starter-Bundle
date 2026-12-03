@@ -38,8 +38,9 @@ safe repair pass.
 A small mod may put the package at the project root (`fomod/`, `00 Core/`,
 `01 .../`) and keep `src/`, `docs/`, `dist/` and `.uabs/` beside it. That is
 valid only when the root package is the **current** package and nothing else is
-dumped there. Version snapshots, caches and old packages belong under
-`dist/versions/`, `dist/archive/` or outside the project.
+dumped there. The project is a Git repository (tags are the versions); `dist/`
+holds the current release and the previous one. Version-copy folders are not a
+layout for new projects; caches belong outside the project.
 
 ## Classify before you move
 
@@ -98,9 +99,12 @@ force the tool to "fix" a path-dependent package.
    release blocker, not cosmetic.
 3. Pick the current package: the one whose FOMOD version matches `CURRENT.txt`.
    If none matches, stop and reconcile the version before moving anything.
-4. Archive old snapshots under `dist/versions/<ver>/` only after grepping the
-   project for their names. If a script or README references the old path,
-   leave it and record the dependency.
+4. Keep the current package and the previous version (the rollback) under
+   `dist/versions/<ver>/`; older snapshot folders are zipped to
+   `<ver>.snapshot.zip` and older release zips deleted
+   (`python TOOLS/prune_backups.py <project>` lists them; `--apply` after the
+   user agrees to this first cleanup). Grep the project for a snapshot's name first: if a
+   script or README references the old path, leave it and record the dependency.
 5. Move caches out of the package or add them to `.gitignore`. Never ship
    `build/`, `vcpkg/`, `ForgeVault/` or a Ghidra cache.
 6. Re-run the analyzer and the mod ship gate. A cleaner tree that breaks the
@@ -109,7 +113,7 @@ force the tool to "fix" a path-dependent package.
 ## Done means
 
 - one current version source, and the FOMOD/release agree with it;
-- one current package root; old snapshots archived, not scattered;
+- one current package root and at most one previous version; nothing older;
 - source, package, release and state are separate;
 - caches are ignored or outside the package;
 - `workspace_doctor.py` shows no stale-root warning and no unreviewed

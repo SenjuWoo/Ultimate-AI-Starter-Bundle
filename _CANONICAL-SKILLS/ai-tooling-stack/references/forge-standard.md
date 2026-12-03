@@ -73,9 +73,14 @@ the whole suite re-run.
   longer compiles is caught there and not in a user's project. The scaffold
   builds as generated, with pinned versions and no example leftovers that every
   new asset must clean out first.
+- A new project starts as a Git repository with one source tree (`git init` and a
+  first commit); `bump` tags each release. Never scaffold version-copy folders.
 - Keep lock files and offer a locked, offline rebuild.
 - One `bump` command updates every version field of a project together and keeps
-  the last known-good artifact.
+  the previous release as the one rollback. `bump` and `package` delete older
+  release archives, version snapshots and their own backups (keep current plus
+  one, never anything Git tracks), the rule the bundle's `TOOLS/prune_backups.py`
+  applies, and report what they removed.
 - `package` produces the runtime payload only: no changelogs, state files, tests,
   logs, backups or reference binaries. Required licences stay in.
 - `validate` checks the built archive, not the source tree.

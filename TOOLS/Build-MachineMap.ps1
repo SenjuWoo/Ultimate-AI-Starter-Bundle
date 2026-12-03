@@ -108,6 +108,11 @@ Add 'This bundle' @((Short $PackRoot))
 $taskCopy = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\tools\task_state.py'
 $taskPath = if (Test-Path -LiteralPath $taskCopy -PathType Leaf) { $taskCopy } else { Join-Path $PackRoot 'TOOLS\task_state.py' }
 Add 'Task controller' @('python ' + (Short $taskPath) + ' next|status|resume|handoff --root <project>')
+# Workspace upkeep runs from the bundle checkout: one rollback kept, lessons to their owner.
+Add 'Workspace upkeep' @(
+  ('python ' + (Short (Join-Path $PackRoot 'TOOLS\prune_backups.py')) + ' <project> [--apply] (keeps current + one rollback, zips old version folders)'),
+  ('python ' + (Short (Join-Path $PackRoot 'TOOLS\lesson.py')) + ' drop <owner|project> --kind better|outdated|faster|quality|defect ...')
+)
 
 $gh = Get-Command gh -ErrorAction SilentlyContinue
 if ($gh) {
