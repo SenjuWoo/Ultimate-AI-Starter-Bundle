@@ -1,3 +1,12 @@
+## 8.54.7 (2026-12-03)
+
+- **Antigravity keeps the whole preamble.** Antigravity cuts each rules file at 24,000
+  bytes, and the personal profile pushed its global AGENTS.md past that, so the end of the
+  preamble never reached the model. The profile now goes to `~/.gemini/AGENTS.md`, a second
+  always-on global rules file, and is removed from `~/.gemini/config/AGENTS.md`. The
+  catalog records the cap (`instructions_max_bytes`) and the doctor warns when an
+  instruction file is over it. 81 canonical skills, unchanged in number.
+
 ## 8.54.6 (2026-12-03)
 
 - **Hermes profiles keep their soul current.** A named profile counted as bundle-managed

@@ -1975,6 +1975,25 @@ if (-not $ToolsOnly) {
     # instruction file (AGENTS/CLAUDE) and in ~/.uabs/profile, which the preamble
     # tells the model to read when a task needs machine paths.
     $targets = @($targets | Where-Object { -not ($_ -match '(?i)(^|[\\/])SOUL\.md$') })
+    # A provider that truncates its instruction file (Antigravity cuts each rules
+    # file at 24,000 bytes) reads the profile from a second always-on file, so
+    # the preamble in the main file is never the part that gets cut off.
+    $profileFile = $catalog.providers.$prov.profile_file
+    if ($profileFile -and $prov -ne 'Hermes') {
+      $profilePath = [IO.Path]::GetFullPath((Join-Path $provHome $profileFile))
+      if (-not $SkipProfile -and $profileReady) {
+        foreach ($t in $targets) {
+          try {
+            if (Update-UabsInstructionProfile -Path $t -Text '') { Write-UabsOk ("{0}: personal profile moved out of {1}" -f $prov, $t) }
+          } catch { Write-UabsWarn ("$prov instructions: " + $_.Exception.Message) }
+        }
+        try {
+          if (Update-UabsInstructionProfile -Path $profilePath -Text $profileText) {
+            Write-UabsOk ("{0}: personal profile {1} -> {2}" -f $prov, $(if ($profileText) { 'updated' } else { 'removed' }), $profilePath)
+          }
+        } catch { Write-UabsWarn ("$prov profile file: " + $_.Exception.Message) }
+      }
+    }
     foreach ($t in $targets) {
       # Pack guidance lives in the pack's skills, which load when a task needs
       # them. A block here rode along in every chat of every project, so the
@@ -1984,7 +2003,7 @@ if (-not $ToolsOnly) {
         if (Update-UabsInstructionPacks -Path $t -PackRoot $PackRoot -Enabled $packsHere -GeneralTemplate $general) {
           Write-UabsOk ("{0}: old pack block removed; pack guidance stays in its skills -> {1}" -f $prov, $t)
         }
-        if (-not $SkipProfile -and $profileReady -and (Update-UabsInstructionProfile -Path $t -Text $profileText)) {
+        if (-not $profileFile -and -not $SkipProfile -and $profileReady -and (Update-UabsInstructionProfile -Path $t -Text $profileText)) {
           Write-UabsOk ("{0}: personal profile {1} -> {2}" -f $prov, $(if ($profileText) { 'updated' } else { 'removed' }), $t)
         }
       } catch { Write-UabsWarn ("$prov instructions: " + $_.Exception.Message) }

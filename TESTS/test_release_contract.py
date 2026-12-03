@@ -3356,6 +3356,7 @@ def main() -> int:
         test_claude_subagent_tiers_match_model_to_work,
         test_agent_route_hook_warns_and_spawn_audit_counts,
         test_pack_guidance_stays_out_of_always_on_instructions,
+        test_capped_instruction_file_keeps_profile_apart,
         # v7.9.8 -- the starter template is not a place to register MCP servers,
         # and the routing decision has to be measurable.
         test_starter_templates_declare_no_mcp_servers,
@@ -7036,6 +7037,23 @@ def test_pack_guidance_stays_out_of_always_on_instructions() -> None:
     assert "$packsHere = @()" in installer
     assert "-Enabled $packsHere" in installer
     assert "$packsHere = if" not in installer
+
+
+def test_capped_instruction_file_keeps_profile_apart() -> None:
+    """Antigravity cuts each rules file at 24,000 bytes and drops the tail.
+
+    The profile goes to a second always-on file (catalog profile_file) so the
+    preamble in the main file stays whole, and the doctor warns past the cap.
+    """
+    catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
+    ag = catalog["providers"]["Antigravity"]
+    assert ag["instructions_max_bytes"] == 24000
+    assert ag["profile_file"] == "..\\AGENTS.md"
+    installer = read(ROOT / "INSTALL-AIO.ps1")
+    assert "$catalog.providers.$prov.profile_file" in installer
+    assert "-not $profileFile -and -not $SkipProfile" in installer
+    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    assert "instructions_max_bytes" in doctor
 
 
 if __name__ == "__main__":
