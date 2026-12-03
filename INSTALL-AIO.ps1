@@ -1976,11 +1976,13 @@ if (-not $ToolsOnly) {
     # tells the model to read when a task needs machine paths.
     $targets = @($targets | Where-Object { -not ($_ -match '(?i)(^|[\\/])SOUL\.md$') })
     foreach ($t in $targets) {
-      $isSkyrimHermes = $t -match '(?i)[\\/]profiles[\\/]skyrim[\\/]SOUL\.md$'
-      $packsHere = if ($prov -eq 'Hermes' -and $t -match '(?i)[\\/]profiles[\\/]' -and -not $isSkyrimHermes) { @() } else { $packSel.Enabled }
+      # Pack guidance lives in the pack's skills, which load when a task needs
+      # them. A block here rode along in every chat of every project, so the
+      # writer now only removes old pack blocks; the packs stay enabled.
+      $packsHere = @()
       try {
         if (Update-UabsInstructionPacks -Path $t -PackRoot $PackRoot -Enabled $packsHere -GeneralTemplate $general) {
-          Write-UabsOk ("{0}: pack instructions updated ({1}) -> {2}" -f $prov, $(if ($packsHere.Count) { $packsHere -join ', ' } else { 'none' }), $t)
+          Write-UabsOk ("{0}: old pack block removed; pack guidance stays in its skills -> {1}" -f $prov, $t)
         }
         if (-not $SkipProfile -and $profileReady -and (Update-UabsInstructionProfile -Path $t -Text $profileText)) {
           Write-UabsOk ("{0}: personal profile {1} -> {2}" -f $prov, $(if ($profileText) { 'updated' } else { 'removed' }), $t)

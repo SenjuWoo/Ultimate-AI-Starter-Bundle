@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.54.2 at `d0ed126`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.3 fix release in progress) |
+| Released | v8.54.3 at `a3971a0`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.4 in progress) |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,18 +42,33 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: finish the 8.54.2 audit release (PLAN.md T38): full gate, verifier,
-  push, exact-SHA CI, Release workflow, install, doctor.
+- Next action: release 8.54.4 (PLAN.md T40), then install outside the app container
+  (hidden WMI process) and run the doctor; record the result here.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
-- Open: catalog pins stale=14 (8.53.5) - refresh with handshake/payload verification
+- Open: Antigravity AGENTS.md is about 25.7 KB against its 24,000-byte rule cap (the
+  tail of the preamble is truncated there); Skyrim Forge field report asks it to carry
+  its pack rules in skyrim-tool-router. Catalog pins stale=14 (8.53.5) - refresh with handshake/payload verification
   per pin; runtime delegation behaviour in new chats not measured. Never pre-push a
   release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
 
-8.54.2 (in progress, 2026-12-03): end-to-end audit (PLAN.md F1-F37). Install log no longer records API keys
+8.54.4 (2026-12-03): pack blocks no longer written into CLAUDE.md/AGENTS.md (pack guidance
+loads with its skills); old blocks are removed on install. Operator's installed files were cleaned
+by hand the same day (pack blocks, an old pasted addendum, a working-agreements block and stray
+pasted copies removed, backups beside each file); their personal preferences moved into the private
+profile, which renders into every provider.
+
+8.54.3 (2026-12-03, a3971a0): File.Replace got `$null` as its backup path (PowerShell passes ''),
+so MCP config writes fell back to direct writes and Kimi native plugin registration failed; fixed
+with [NullString]::Value plus a scan/probe test. 2-PREAMBLES and 0-NATIVE-REASONING restored to
+their 8.54.1 content at the owner's request (the 8.54.2 SOUL dedupe was reverted). First push
+failed CI on the STATE Released-row contract (local checkout lacked the v8.54.2 tag); fixed in
+a3971a0, CI/Release green, assets verified.
+
+8.54.2 (2026-12-03, d0ed126): end-to-end audit (PLAN.md F1-F37). Install log no longer records API keys
 (`--env K=***`); MCP config backups never overwrite each other and config writes are atomic; update rollback
 keeps the old copy until the swap succeeds and reports a failed restore; Update-From-GitHub forwards -Force and
 the component-only flags; skill sync keeps a user-edited bundle skill's replaced copy and never deletes the only

@@ -87,7 +87,9 @@ goal: End-to-end audit of v8.54.1 and fix every verified defect (broken > fragil
 | T35 | Remove verbatim SOUL/AIO duplicate paragraphs (F35): reverted in 8.54.3 at the owner's request; preamble folders match 8.54.1 byte for byte | reverted | - | `cmd:powershell -NoProfile -File TESTS/Test-PreamblePreservation.ps1` | `cmd:powershell -NoProfile -File TESTS/Test-PreamblePreservation.ps1 @ d0ed126 exit=0` |
 | T36 | Tidy records (F36) | complete | - | `cmd:python TOOLS/verify_docs.py` | `cmd:python TOOLS/verify_docs.py @ d0ed126 exit=0` |
 | T37 | Scrub private detail from public records (F37): reviewed, LESSONS.md holds only a public package family name and a GPU model; nothing removed | complete | T10 | `cmd:python TESTS/test_privacy_boundary.py` | `cmd:python TESTS/test_privacy_boundary.py @ d0ed126 exit=0` |
-| T38 | Full gate, verifier, release 8.54.2, install, doctor | in_progress | T01-T37 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ d0ed126 exit=0` |
+| T38 | Full gate, verifier, release 8.54.2, install, doctor | complete | T01-T37 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ d0ed126 exit=0`; v8.54.2 released at d0ed126, assets sha256 OK |
+| T39 | 8.54.3: File.Replace null backup path; preamble restored to 8.54.1 | complete | T38 | `cmd:powershell -NoProfile -File TESTS/Test-InstallerSafety.ps1` | `cmd:python TOOLS/release_gate.py @ 6feff50 exit=0`; released at a3971a0, assets sha256 OK |
+| T40 | 8.54.4: pack blocks out of always-on instruction files | in_progress | T39 | `cmd:python TESTS/test_release_contract.py` | - |
 
 ## Open items
 - LESSONS.md has an uncommitted L032 from another session (D4).

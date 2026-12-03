@@ -316,7 +316,7 @@ def test_state_header_cannot_drift_from_the_release():
             allowed.add(tag.stdout.strip().lstrip("vV"))
         named = re.findall(r"v(\d+\.\d+\.\d+)", released[0])
         assert named and set(named) <= allowed, (
-            "STATE.md Released row names %s; expected one of %s" % (named, sorted(allowed)))
+            "STATE.md Released row names %s; expected one of %s (newest tag is local: run `git fetch --tags` first)" % (named, sorted(allowed)))
 
 
 def test_public_model_docs_match_the_effective_starter_default() -> None:
@@ -3355,6 +3355,7 @@ def main() -> int:
         test_ci_runs_every_pack_gate_section_once_per_push,
         test_claude_subagent_tiers_match_model_to_work,
         test_agent_route_hook_warns_and_spawn_audit_counts,
+        test_pack_guidance_stays_out_of_always_on_instructions,
         # v7.9.8 -- the starter template is not a place to register MCP servers,
         # and the routing decision has to be measurable.
         test_starter_templates_declare_no_mcp_servers,
@@ -7022,6 +7023,19 @@ def test_agent_route_hook_warns_and_spawn_audit_counts() -> None:
     assert "agent_spawn_audit.py" in doctor and "predate the installed routing text" in doctor
     gate = read(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")
     assert "agent_route_hook.py" in gate and "wire claude --remove" in gate
+
+
+def test_pack_guidance_stays_out_of_always_on_instructions() -> None:
+    """Pack text loads with the pack's skills, never in every chat.
+
+    A Skyrim block in ~/.claude/CLAUDE.md and every AGENTS.md rode along in
+    every chat of every project. The installer now passes no packs to the
+    instruction writer, which only removes old blocks; packs stay enabled.
+    """
+    installer = read(ROOT / "INSTALL-AIO.ps1")
+    assert "$packsHere = @()" in installer
+    assert "-Enabled $packsHere" in installer
+    assert "$packsHere = if" not in installer
 
 
 if __name__ == "__main__":

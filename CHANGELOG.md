@@ -1,3 +1,11 @@
+## 8.54.4 (2026-12-03)
+
+- **Pack guidance loads with its skills, not in every chat.** The installer no longer
+  writes pack blocks (the Skyrim pack block) into `CLAUDE.md` and the providers'
+  `AGENTS.md`; it removes the old ones on the next install. Packs stay enabled and
+  their skills load when a task needs them, so every chat in every project stops
+  paying for text it does not use. 81 canonical skills, unchanged.
+
 ## 8.54.3 (2026-12-03)
 
 - **Atomic config writes work again.** 8.54.2 passed `$null` as the backup path to
