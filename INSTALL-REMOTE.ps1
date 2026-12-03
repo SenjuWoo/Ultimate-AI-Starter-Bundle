@@ -66,6 +66,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 redraws the progress bar per chunk; on a 100 MB release
+# asset that costs minutes. Downloads report their own size when done.
+$ProgressPreference = 'SilentlyContinue'
 $Owner = 'SenjuWoo'
 $Repo = 'Ultimate-AI-Starter-Bundle'
 $Api = "https://api.github.com/repos/$Owner/$Repo"
@@ -174,21 +177,34 @@ if (-not $Force -and (Test-Path -LiteralPath $catalog) -and $installedVersion -e
     $destParent = Split-Path -Parent $dest
     New-Item -ItemType Directory -Force -Path $destParent | Out-Null
     $previous = $dest + '.previous'
+    # The old rollback copy is set aside, not deleted, until the new tree is in
+    # place: a failed swap (locked files, running from inside the install) must
+    # still leave a working install and a rollback copy behind.
+    $stale = $null
     if (Test-Path -LiteralPath $previous) {
       if (-not (Test-Path -LiteralPath (Join-Path $previous 'BUNDLED-TOOLS\CATALOG.json'))) {
         Fail "refusing to delete unrecognized rollback directory: $previous"
       }
-      Remove-Item -LiteralPath $previous -Recurse -Force
+      $stale = $previous + '.stale-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+      try { Move-Item -LiteralPath $previous -Destination $stale }
+      catch { Fail ("cannot set aside the old rollback copy ${previous}: " + $_.Exception.Message + ' - nothing was replaced') }
     }
-    if (Test-Path -LiteralPath $dest) { Move-Item -LiteralPath $dest -Destination $previous }
+    try {
+      if (Test-Path -LiteralPath $dest) { Move-Item -LiteralPath $dest -Destination $previous }
+    } catch {
+      if ($stale -and -not (Test-Path -LiteralPath $previous)) { Move-Item -LiteralPath $stale -Destination $previous -ErrorAction SilentlyContinue }
+      Fail ("cannot move the current install aside (files in use? close apps running from $dest): " + $_.Exception.Message + ' - nothing was replaced')
+    }
     try {
       Move-Item -LiteralPath $root -Destination $dest
     } catch {
       if ((Test-Path -LiteralPath $previous) -and -not (Test-Path -LiteralPath $dest)) {
         Move-Item -LiteralPath $previous -Destination $dest
       }
+      if ($stale -and -not (Test-Path -LiteralPath $previous)) { Move-Item -LiteralPath $stale -Destination $previous -ErrorAction SilentlyContinue }
       throw
     }
+    if ($stale) { Remove-Item -LiteralPath $stale -Recurse -Force -ErrorAction SilentlyContinue }
     Ok ("bundle -> $dest")
   } finally {
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
@@ -214,8 +230,17 @@ if ($LASTEXITCODE -ne 0) {
   # worse than no update. The rollback copy stays until a later success.
   if ($previous -and (Test-Path -LiteralPath $previous) -and (Test-Path -LiteralPath (Join-Path $previous 'BUNDLED-TOOLS\CATALOG.json'))) {
     if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue }
-    Move-Item -LiteralPath $previous -Destination $dest -ErrorAction SilentlyContinue
-    Warn ("installer exit code {0}; restored the previous install at {1}" -f $instCode, $dest)
+    if (Test-Path -LiteralPath $dest) {
+      # Moving now would nest the rollback copy inside the half-removed tree.
+      Warn ("installer exit code {0}; could not remove the failed install at {1} (files in use?). The previous install is intact at {2}: close running apps, delete {1}, then rename {2} back." -f $instCode, $dest, $previous)
+    } else {
+      Move-Item -LiteralPath $previous -Destination $dest -ErrorAction SilentlyContinue
+      if (Test-Path -LiteralPath (Join-Path $dest 'BUNDLED-TOOLS\CATALOG.json')) {
+        Warn ("installer exit code {0}; restored the previous install at {1}" -f $instCode, $dest)
+      } else {
+        Warn ("installer exit code {0}; restoring the previous install FAILED. It is still at {1}: rename it to {2}." -f $instCode, $previous, $dest)
+      }
+    }
   }
   Fail ('installer exit code: ' + $instCode)
 }

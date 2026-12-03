@@ -1,4 +1,4 @@
-Ultimate AI Starter Bundle V8.54.1 - START HERE
+Ultimate AI Starter Bundle V8.54.2 - START HERE
 ================================================
 
 WHAT THIS IS
@@ -41,7 +41,7 @@ AFTER INSTALLING
 Update ............... double-click START-HERE.bat again. It installs a newer
                        release first (SHA-256 checked) and keeps your settings.
 Skyrim modding pack .. automatic when Skyrim, a mod manager or Forge is found
-                       (Skyrim Forge, houseCARL, 48 Skyrim skills)
+                       (Skyrim Forge, houseCARL, the Skyrim skills)
 Turn it off again .... START-HERE.bat -ExcludePacks skyrim
 Reverse engineering .. automatic when Reverse THIS! is already registered
 Force a layer on ..... START-HERE.bat -Packs skyrim,reverse

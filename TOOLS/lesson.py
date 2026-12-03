@@ -72,15 +72,66 @@ def load(root: Path) -> list[dict]:
     return rows
 
 
+def _format_row(r: dict) -> str:
+    return f"| {r['id']} | {r['date']} | {r['scope']} | {r['lesson']} | {r['evidence']} | {r['status']} | {r['to']} |"
+
+
+def _is_full_row(line: str) -> str | None:
+    """The lesson ID when `line` is a complete ledger row, else None."""
+    m = ROW.match(line)
+    if not m or len(m.group(2).split("|")) < 6:
+        return None
+    return m.group(1)
+
+
 def save(root: Path, rows: list[dict]) -> None:
-    body = "".join(
-        f"| {r['id']} | {r['date']} | {r['scope']} | {r['lesson']} | {r['evidence']} | {r['status']} | {r['to']} |\n"
-        for r in rows)
-    (root / LEDGER).write_text(HEADER + body, encoding="utf-8", newline="\n")
+    """Round-trip the ledger: rewrite full rows in place, append new ones after the
+    last row, and keep every other line (notes, short rows, extra sections) as is."""
+    path = root / LEDGER
+    if not path.is_file():
+        path.write_text(HEADER + "".join(_format_row(r) + "\n" for r in rows),
+                        encoding="utf-8", newline="\n")
+        return
+    raw = path.read_bytes()
+    bom = raw.startswith(b"\xef\xbb\xbf")
+    text = raw.decode("utf-8-sig")
+    eol = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines()
+    # load() yields exactly the lines _is_full_row accepts, in file order, so the
+    # i-th full-row line is rows[i] (duplicate IDs included); rows[n:] are new.
+    out: list[str] = []
+    last_row = -1
+    index = 0
+    for line in lines:
+        if _is_full_row(line) is None or index >= len(rows):
+            out.append(line)
+            continue
+        out.append(_format_row(rows[index]))
+        index += 1
+        last_row = len(out) - 1
+    new = [_format_row(r) for r in rows[index:]]
+    if new:
+        if last_row < 0:
+            # No table yet in a hand-written file: add the table header, then the rows.
+            if out and out[-1].strip():
+                out.append("")
+            out += HEADER.splitlines()[-2:]
+            last_row = len(out) - 1
+        out[last_row + 1:last_row + 1] = new
+    body = eol.join(out) + (eol if text.endswith(("\n", "\r")) or new else "")
+    path.write_bytes((b"\xef\xbb\xbf" if bom else b"") + body.encode("utf-8"))
 
 
-def next_id(rows: list[dict]) -> str:
-    n = max((int(r["id"][1:]) for r in rows), default=0) + 1
+def ledger_ids(root: Path) -> list[str]:
+    """Every L-number in the ledger, including short rows load() skips."""
+    path = root / LEDGER
+    if not path.is_file():
+        return []
+    return [m.group(1) for m in map(ROW.match, path.read_text(encoding="utf-8-sig").splitlines()) if m]
+
+
+def next_id(rows: list[dict], extra: list[str] | tuple = ()) -> str:
+    n = max([int(r["id"][1:]) for r in rows] + [int(i[1:]) for i in extra], default=0) + 1
     return f"L{n:03d}"
 
 
@@ -123,7 +174,7 @@ def cmd_add(a) -> int:
         sys.stdout.write(done.stdout + done.stderr)
         return done.returncode
     rows = load(root)
-    lid = next_id(rows)
+    lid = next_id(rows, ledger_ids(root))
     rows.append({"id": lid, "date": datetime.date.today().isoformat(), "scope": scope,
                  "lesson": _clean(a.title), "evidence": _clean(a.evidence or "-"),
                  "status": "observed", "to": "-"})

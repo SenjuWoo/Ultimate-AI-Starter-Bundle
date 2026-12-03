@@ -440,8 +440,13 @@ foreach ($p in $Providers) {
       if ($CheckOnly) { Write-Host "Claude  would merge $target"; break }
       $json = if (Test-Path -LiteralPath $target) { [IO.File]::ReadAllText($target) | ConvertFrom-Json } else { [pscustomobject]@{} }
       Merge-ProviderHookDocument -Document $json -NewBlock $block
+      $settingsText = $json | ConvertTo-Json -Depth 32
+      # A repeat install with nothing to change writes nothing and leaves no backup.
+      if ((Test-Path -LiteralPath $target -PathType Leaf) -and [IO.File]::ReadAllText($target) -ceq $settingsText) {
+        Write-Host "Claude  settings.json already carries the $($gates.Count) bundle controls"; break
+      }
       if (Test-Path -LiteralPath $target -PathType Leaf) { Backup-ProviderHookFile $target }
-      Set-Utf8NoBom -Path $target -Text ($json | ConvertTo-Json -Depth 32)
+      Set-Utf8NoBom -Path $target -Text $settingsText
       Write-Host "Claude  merged $($gates.Count) bundle controls into settings.json"
     }
 
@@ -459,6 +464,9 @@ foreach ($p in $Providers) {
       $json = if (Test-Path -LiteralPath $hookFile -PathType Leaf) { [IO.File]::ReadAllText($hookFile) | ConvertFrom-Json } else { [pscustomobject]@{} }
       Merge-ProviderHookDocument -Document $json -NewBlock $grokBlock
       $hookText = $json | ConvertTo-Json -Depth 32
+      if ((Test-Path -LiteralPath $hookFile -PathType Leaf) -and [IO.File]::ReadAllText($hookFile) -ceq $hookText) {
+        Write-Host 'Grok    ~/.grok/hooks/ultimate-bundle.json already current'; break
+      }
       if (Test-Path -LiteralPath $hookFile -PathType Leaf) { Backup-ProviderHookFile $hookFile }
       Set-Utf8NoBom -Path $hookFile -Text $hookText
       Write-Host "Grok    wired ~/.grok/hooks/ultimate-bundle.json ($($gates.Count) controls, PowerShell call-operator form)"

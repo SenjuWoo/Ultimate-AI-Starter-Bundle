@@ -254,8 +254,9 @@ if (-not $SkipSkills -and $retired.Count) {
 }
 
 # --------------------------------------------------------------- backups ----
-# Families are (directory, glob). Everything here is written by this pack's own
-# installers; a user's file does not match these names by accident.
+# Families are (directory, glob). Every bundle backup name carries a timestamp
+# or GUID; a plain name such as config.toml.bak or settings.json.bak is the
+# user's own copy and is never pruned (see the digit filter below).
 $backupFamilies = @(
   @{ Dir = (Join-Path $env:USERPROFILE '.grok');      Glob = 'config.toml.*bak*' }
   @{ Dir = (Join-Path $env:USERPROFILE '.grok');      Glob = 'AGENTS.md.*bak*' }
@@ -263,6 +264,9 @@ $backupFamilies = @(
   @{ Dir = (Join-Path $env:USERPROFILE '.codex');     Glob = 'AGENTS.md.*bak*' }
   @{ Dir = (Get-UabsProviderHome -Provider Codex -Catalog (Get-UabsCatalog)); Glob = 'hooks.json.before-retired-*.bak' }
   @{ Dir = (Join-Path $env:USERPROFILE '.claude');    Glob = 'settings.json.bak*' }
+  # Install-Completeness-Gate's hook-merge backups (one per changing install).
+  @{ Dir = (Join-Path $env:USERPROFILE '.claude');    Glob = 'settings.json.before-*.bak' }
+  @{ Dir = (Join-Path $env:USERPROFILE '.grok\hooks'); Glob = 'ultimate-bundle.json.before-*.bak' }
   @{ Dir = $env:USERPROFILE;                          Glob = '.claude.json.bak-mcp-*' }
   @{ Dir = (Join-Path $env:USERPROFILE '.claude');    Glob = 'CLAUDE.md.*bak*' }
   @{ Dir = (Join-Path $env:USERPROFILE '.kimi-code'); Glob = 'AGENTS.md.*bak*' }
@@ -300,11 +304,16 @@ foreach ($hd in $hermesDirs) {
 
 foreach ($family in $backupFamilies) {
   if (-not (Test-Path -LiteralPath $family.Dir -PathType Container)) { continue }
+  # CreationTime is when the backup was made; Copy-Item keeps the source's
+  # LastWriteTime, which orders backups by when the config last changed.
   $files = @(Get-ChildItem -LiteralPath $family.Dir -Filter $family.Glob -File -ErrorAction SilentlyContinue |
-             Sort-Object LastWriteTimeUtc -Descending)
-  if ($files.Count -le $KeepBackups) { continue }
-  foreach ($old in $files[$KeepBackups..($files.Count - 1)]) {
-    Add-CleanTarget -Kind 'backup' -Path $old.FullName -Why "older than the $KeepBackups most recent $($family.Glob)"
+             Where-Object { $_.Name.Substring($family.Glob.IndexOf('*')) -match '\d' } |
+             Sort-Object CreationTimeUtc, Name -Descending)
+  # Keep the newest $KeepBackups and the oldest one: one install can write four
+  # backups into a family, and the oldest is the user's pre-bundle original.
+  if ($files.Count -le ($KeepBackups + 1)) { continue }
+  foreach ($old in $files[$KeepBackups..($files.Count - 2)]) {
+    Add-CleanTarget -Kind 'backup' -Path $old.FullName -Why "older than the $KeepBackups most recent $($family.Glob) (oldest kept)"
   }
 }
 

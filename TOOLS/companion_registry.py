@@ -373,15 +373,38 @@ def _subdirs(root, depth=3):
 
 
 _INDEX_CACHE = {}
+# Upper bound on folders inventoried per report. Reaching it is reported (stderr
+# once, `index_truncated()`, and a JSON `warnings` entry), never silent.
+DIRECTORY_CAP = 5000
+_TRUNCATED = set()
+_WARNED = set()
+
+
+def _index_key(search_roots):
+    return tuple(os.path.normcase(os.path.abspath(root)) for root in search_roots)
 
 
 def directory_index(search_roots):
     """One bounded inventory per report, shared by every companion lookup."""
     # load() and status() ask for the same roots within one process; walk once.
-    key = tuple(os.path.normcase(os.path.abspath(root)) for root in search_roots)
+    key = _index_key(search_roots)
     if key not in _INDEX_CACHE:
-        _INDEX_CACHE[key] = _directory_index(search_roots)
+        result, truncated = _directory_index(search_roots)
+        _INDEX_CACHE[key] = result
+        if truncated:
+            message = ("companion_registry: folder inventory stopped at %d entries; owners deeper "
+                       "in these roots may be reported missing: %s\n"
+                       % (DIRECTORY_CAP, "; ".join(search_roots)))
+            if message not in _WARNED:  # once per process, however the roots were spelled
+                _WARNED.add(message)
+                sys.stderr.write(message)
+            _TRUNCATED.add(key)
     return list(_INDEX_CACHE[key])
+
+
+def index_truncated(search_roots):
+    """True when the inventory for these roots hit DIRECTORY_CAP."""
+    return _index_key(search_roots) in _TRUNCATED
 
 
 def _directory_index(search_roots):
@@ -393,9 +416,9 @@ def _directory_index(search_roots):
                 continue
             seen.add(key)
             result.append(candidate)
-            if len(result) >= 5000:
-                return result
-    return result
+            if len(result) >= DIRECTORY_CAP:
+                return result, True
+    return result, False
 
 
 def _with_root(root):
@@ -577,10 +600,14 @@ def main(argv=None):
     report = status(search_roots, data, directories)
     rec = recommended_status(search_roots, data, directories)
     if args.json:
-        print(json.dumps({"companions": report,
-                          "recommended": rec,
-                          "self_registered": data.get("self_registered") or {},
-                          "local_skipped": data.get("local_skipped") or []}, indent=1))
+        doc = {"companions": report,
+               "recommended": rec,
+               "self_registered": data.get("self_registered") or {},
+               "local_skipped": data.get("local_skipped") or []}
+        if index_truncated(search_roots):
+            doc["warnings"] = ["folder inventory stopped at %d entries; results may be incomplete"
+                               % DIRECTORY_CAP]
+        print(json.dumps(doc, indent=1))
         return 0
     own = data.get("self_registered") or {}
     for cid, row in report.items():

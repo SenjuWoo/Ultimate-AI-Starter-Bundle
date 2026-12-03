@@ -1,5 +1,6 @@
 # ADR-0007: discovery supplies evidence; the agent owns the workflow
 
+Date: 2026-11-10
 Status: accepted
 
 ## Context

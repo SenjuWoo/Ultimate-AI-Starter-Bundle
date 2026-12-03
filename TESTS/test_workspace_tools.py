@@ -121,6 +121,79 @@ def test_reference_scan_cap_is_reported(tmp: Path) -> None:
     texts, complete = workspace_doctor._text_files(root, limit=1)
     assert texts and not complete
 
+def test_code_and_config_files_never_move(tmp: Path) -> None:
+    """T03: loose code/config/build files stay put; only doc text moves."""
+    root = tmp / "CodeProj"
+    root.mkdir(parents=True)
+    for name, body in {"main.py": "print(1)", "setup.py": "x = 1",
+                       "package.json": "{}", "pyproject.toml": "[project]",
+                       "build.bat": "@echo off", "CMakeLists.txt": "project(x)",
+                       "requirements.txt": "requests", "notes.txt": "loose notes"}.items():
+        (root / name).write_text(body, encoding="utf-8")
+    report = workspace_doctor.analyze(root)
+    by_name = {e["name"]: e for e in report["entries"]}
+    for name in ("main.py", "setup.py", "package.json", "pyproject.toml", "build.bat",
+                 "CMakeLists.txt", "requirements.txt"):
+        assert by_name[name]["action"] != "move", (name, by_name[name])
+    assert by_name["notes.txt"]["action"] == "move", by_name["notes.txt"]
+    r = run(str(TOOLS / "workspace_doctor.py"), str(root), "--apply")
+    assert r.returncode == 0, r.stderr
+    for name in ("main.py", "setup.py", "package.json", "pyproject.toml", "build.bat"):
+        assert (root / name).is_file(), name
+    assert (root / "docs" / "notes.txt").is_file()
+
+
+def test_unstatable_entry_does_not_crash(tmp: Path) -> None:
+    """T03: a broken symlink (stat raises) must not abort analyze()."""
+    import pathlib
+    root = tmp / "Broken"
+    root.mkdir(parents=True)
+    (root / "dangling.md").write_text("x", encoding="utf-8")
+    real_stat = pathlib.Path.stat
+
+    def fake_stat(self, *a, **k):
+        if self.name == "dangling.md":
+            raise FileNotFoundError(2, "broken link", str(self))
+        return real_stat(self, *a, **k)
+
+    pathlib.Path.stat = fake_stat
+    try:
+        report = workspace_doctor.analyze(root)
+    finally:
+        pathlib.Path.stat = real_stat
+    names = {e["name"]: e for e in report["entries"]}
+    assert "dangling.md" in names and names["dangling.md"]["size_complete"] is False, names
+
+
+def test_apply_records_moves_before_failure(tmp: Path) -> None:
+    """T03: a mid-run failure still leaves a manifest listing completed moves."""
+    root = tmp / "Partial"
+    root.mkdir(parents=True)
+    (root / "a-notes.txt").write_text("a", encoding="utf-8")
+    (root / "b-notes.txt").write_text("b", encoding="utf-8")
+    report = workspace_doctor.analyze(root)
+    real_move = workspace_doctor.shutil.move
+    calls = []
+
+    def flaky(src, dst):
+        calls.append(src)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        return real_move(src, dst)
+
+    workspace_doctor.shutil.move = flaky
+    try:
+        try:
+            workspace_doctor.apply_moves(report)
+        except OSError:
+            pass
+    finally:
+        workspace_doctor.shutil.move = real_move
+    manifests = list((root / ".uabs" / "workspace-backup").glob("*/manifest.json"))
+    assert manifests, "no manifest after partial apply"
+    data = json.loads(manifests[0].read_text(encoding="utf-8"))
+    assert [m["from"] for m in data["moves"]] == ["a-notes.txt"], data
+
 
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="uabs-workspace-tools-") as d:
@@ -128,6 +201,9 @@ def main() -> int:
         test_workspace_doctor_plans_safely(tmp / "workspace")
         test_reference_scan_cap_is_reported(tmp / "cap")
         test_presentation_check_requires_visual_proof(tmp / "presentation")
+        test_code_and_config_files_never_move(tmp / "code")
+        test_unstatable_entry_does_not_crash(tmp / "broken")
+        test_apply_records_moves_before_failure(tmp / "partial")
     print("WORKSPACE TOOLS GATE: PASS")
     return 0
 

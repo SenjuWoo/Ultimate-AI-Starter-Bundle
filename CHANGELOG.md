@@ -1,3 +1,39 @@
+## 8.54.2 (2026-12-03)
+
+- **API keys stay out of the install log.** Native calls that pass `--env KEY=value`
+  (or `-e`) are logged as `KEY=***`, and a key echoed back in tool output is masked too.
+- **Config backups never overwrite each other.** Every MCP config backup gets a unique
+  name, and config files are written atomically (temp file, then replace). A backup
+  that cannot be written now stops the config write instead of being skipped.
+- **Safer update rollback.** INSTALL-REMOTE keeps the previous copy until the new one is
+  in place, restores it on failure and says plainly when a restore did not happen.
+  `Update-From-GitHub.ps1 -Force` now reaches the bundle update, and `-Components`,
+  `-InstallAfter` or `-UpdateCatalogOffline` imply a components-only run.
+- **Your skill edits survive an update.** When a bundle skill you edited is replaced, the
+  edited copy is kept under `.uabs-skill-work` and the installer says where.
+- **Backup pruning is conservative.** Only timestamped backups are pruned, the oldest
+  original is always kept, and a plain `.bak` you made yourself is never touched. Hook
+  settings files are rewritten (and backed up) only when their content changes.
+- **Named repairs install only what you named** (the compiler suite runs only on a full
+  tools run); cached plugin zips must open before use;
+  the PowerShell 5.1 progress bar no longer slows downloads.
+- **Python tools and hooks:** workspace_doctor, skill_scope, lesson, task_state, ponytail,
+  assumption_gate, app_paths, hermes_gateway_guard, hermes_wire, recommended_skills,
+  companion_registry, msix_redirect, usage_report, claude_context_audit and the toolbox
+  catalog fixed for line-ending preservation, partial input, atomic writes and edge
+  cases. Toolbox 1.0.5.
+- **CI and release:** the tampered-archive test runs the installer in its own process
+  again and checks its exit code; test_lesson and test_msix_redirect are gated; the Core
+  zip is built twice and compared; the manifest check reports tracked files it does not
+  list. Releases are created as drafts, their bytes verified, then published; the
+  Full-Offline zip is product-verified.
+- **Preamble:** SOUL.md no longer repeats three paragraphs that AIO-INSTRUCTION.md already
+  carries (wording unchanged, each appears once), which also restores the Hermes profile
+  marker on SOUL's first line. The unreferenced `2-PREAMBLES/ZERO-INTERNAL-REASONING.md`
+  (a copy of an AIO paragraph) and finished plan files are removed. Docs counts and tables corrected.
+- New `TESTS/Test-InstallerSafety.ps1` covers the installer fixes above. 81 canonical skills
+  ship, unchanged.
+
 ## 8.54.1 (2026-12-03)
 
 - **Reasoning engine optimization.** Moved preamble sources to native reasoning stack (0-NATIVE-REASONING) for direct token flow; eliminated interpreter overhead on inference path.

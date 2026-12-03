@@ -203,7 +203,10 @@ param(
 
 # Match -Providers: powershell -File forwards comma-separated names as one string.
 $Components = @($Components | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
-if (-not $CoreOnly) {
+# A tools-only repair of named components (TOOLS\Ensure-Tools.ps1 -Components X)
+# installs exactly those; the default extras belong to a full install.
+$namedRepair = $ToolsOnly -and $PSBoundParameters.ContainsKey('Components') -and @($Components).Count
+if (-not $CoreOnly -and -not $namedRepair) {
   $Components = @($Components) + @(
     'codebase-memory',
     'code-review-skill', 'obsidian-skills',
@@ -436,9 +439,33 @@ function Invoke-UabsNative {
   $ok = ($null -eq $LASTEXITCODE) -or ($LASTEXITCODE -eq 0)
   # npm/uv/plugin CLIs print pages of progress and JSON. Keep it in the details
   # log; the console gets the tail only when the command failed.
-  Add-UabsDetails -Title ((Split-Path -Leaf $Exe) + ' ' + (@($ArgList) -join ' ')) -Lines $lines
+  # `--env KEY=VALUE` carries the user's API keys: the details log and the
+  # failure tail show KEY=*** and never the value, wherever it is echoed.
+  $shown = @(Hide-UabsEnvSecrets -ArgList $ArgList)
+  $lines = @(Hide-UabsEnvSecrets -ArgList $ArgList -Lines $lines)
+  Add-UabsDetails -Title ((Split-Path -Leaf $Exe) + ' ' + ($shown -join ' ')) -Lines $lines
   if (-not $ok) { Show-UabsTail -Lines $lines }
   return $ok
+}
+
+function Hide-UabsEnvSecrets {
+  <# Without -Lines: ArgList with every value after --env/-e masked as KEY=***.
+     With -Lines: those lines with each such value replaced by ***. #>
+  param([string[]]$ArgList, [string[]]$Lines)
+  # A real copy: @($array) returns the same array, and masking it in place would
+  # change the caller's arguments and hide the secrets from the -Lines pass.
+  $args2 = [string[]]@($ArgList | Where-Object { $null -ne $_ }); $secrets = @()
+  for ($i = 0; $i -lt $args2.Count; $i++) {
+    if ($args2[$i] -in @('--env', '-e') -and ($i + 1) -lt $args2.Count -and $args2[$i + 1] -match '^([^=]+)=(.+)$') {
+      $secrets += $Matches[2]; $args2[$i + 1] = $Matches[1] + '=***'
+    }
+  }
+  if (-not $PSBoundParameters.ContainsKey('Lines')) { return $args2 }
+  foreach ($line in @($Lines)) {
+    $t = [string]$line
+    foreach ($s in $secrets) { if ($s.Length -ge 4) { $t = $t.Replace($s, '***') } }
+    $t
+  }
 }
 
 function Get-UabsNpmGlobalVersion {
@@ -661,6 +688,15 @@ if (-not $ToolsOnly -and -not $SkipProviderBootstrap) {
   Write-UabsOk ('AI apps ready: ' + $(if ($appsFound.Count) { $appsFound -join ', ' } else { $Providers -join ', ' }))
 }
 
+function Test-UabsZipReadable([string]$Path) {
+  if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+  try {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
+    $z = [IO.Compression.ZipFile]::OpenRead($Path)
+    try { return ($z.Entries.Count -gt 0) } finally { $z.Dispose() }
+  } catch { return $false }
+}
+
 function Get-ComponentAssetPath {
   param($Comp)
   $name = $Comp.offline_asset
@@ -678,9 +714,14 @@ function Get-ComponentAssetPath {
         }
         if ($Comp.kind -eq 'skills-plugin') {
           $dest = Join-Path $cache "$($Comp.id)-$($rel.tag_name).zip"
-          if (-not (Test-Path $dest)) {
+          # A cached zip is reused only when it opens; an interrupted download used
+          # to be reused forever and fail at extraction on every later install.
+          if (-not (Test-UabsZipReadable $dest)) {
             $zipUrl = "https://github.com/$($Comp.github.owner)/$($Comp.github.repo)/archive/refs/tags/$($rel.tag_name).zip"
-            try { Save-UabsUrl -Url $zipUrl -OutFile $dest } catch { Save-UabsUrl -Url $rel.zipball_url -OutFile $dest }
+            $part = $dest + '.part'
+            try { Save-UabsUrl -Url $zipUrl -OutFile $part } catch { Save-UabsUrl -Url $rel.zipball_url -OutFile $part }
+            if (-not (Test-UabsZipReadable $part)) { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue; throw "downloaded $($Comp.id) archive is not a readable zip" }
+            Move-Item -LiteralPath $part -Destination $dest -Force
           }
           return $dest
         }
@@ -2791,7 +2832,11 @@ function Get-UabsCompanionEntry([string]$CompanionId) {
     $script:UabsCompanionReport = @{}
     try {
       $registry = Join-Path $PackRoot 'TOOLS\companion_registry.py'
-      $json = & $runtimePython $registry --verify --json 2>$null | Out-String
+      # -SkipRuntimes / -SkillsOnly never set $runtimePython; resolve it here
+      # rather than run a null command and report "no companions".
+      $registryPython = $runtimePython
+      if (-not $registryPython) { $registryPython = Get-UabsPythonExecutable }
+      $json = & $registryPython $registry --verify --json 2>$null | Out-String
       if ($LASTEXITCODE -eq 0 -and $json) {
         foreach ($p in ($json | ConvertFrom-Json).companions.PSObject.Properties) {
           $script:UabsCompanionReport[$p.Name] = $p.Value
@@ -3090,9 +3135,11 @@ if (-not $ToolsOnly) {
         if (-not ($Providers -contains 'Hermes') -or $SkipHermesConfig) { $scopeArgs += @('--provider', 'claude') }
         elseif (-not ($Providers -contains 'Claude')) { $scopeArgs += @('--provider', 'hermes') }
         $prevEapScope = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-        try { $scopeLines = @(& $scopePython @scopeArgs 2>&1 | ForEach-Object { [string]$_ }) } finally { $ErrorActionPreference = $prevEapScope }
+        try { $scopeLines = @(& $scopePython @scopeArgs 2>&1 | ForEach-Object { [string]$_ }); $scopeExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapScope }
         Add-UabsDetails -Title 'Skill listing scope' -Lines $scopeLines
         foreach ($line in @($scopeLines | Where-Object { $_ -match '^(claude:|hermes: )' })) { Write-UabsOk $line.Trim() }
+        # skill_scope refuses (exit 1) rather than rewrite a settings file it cannot parse.
+        if ($scopeExit) { Write-UabsWarn ('skill listing scope left unchanged (exit ' + $scopeExit + '); see the details log') }
       }
     } catch { Write-UabsWarn ('skill listing scope: ' + $_.Exception.Message) }
   }
@@ -3223,9 +3270,13 @@ if (-not $ToolsOnly) {
 $ponyScript = Join-Path $PackRoot 'TOOLS\ponytail_mode.py'
 if (Test-Path -LiteralPath $ponyScript -PathType Leaf) {
   Write-UabsStep 'Ponytail mode (default off)'
-  $ponyOut = @(& (Get-Command python -ErrorAction Stop).Source $ponyScript 'init' '--apply' 2>&1)
-  foreach ($line in $ponyOut) { Write-Host ('  ' + [string]$line) }
-  Add-UabsDetails -Title 'Ponytail mode' -Lines @($ponyOut | ForEach-Object { [string]$_ })
+  # The bundle's shared Python, not whatever `python` is first on PATH (a Store
+  # stub there failed the whole install at this optional last step).
+  if (Invoke-UabsNative (Get-UabsPythonExecutable) @($ponyScript, 'init', '--apply')) {
+    Write-UabsOk 'Ponytail mode set (an existing choice is kept)'
+  } else {
+    Write-UabsWarn 'Ponytail mode init failed (details log); run later: python TOOLS\ponytail_mode.py init --apply'
+  }
 }
 
 # Final fail-closed proof. Avoid -Switch:$false because powershell.exe -File on

@@ -812,6 +812,8 @@ function Save-UabsUrl {
   $dir = Split-Path $OutFile -Parent
   if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
   Write-UabsStep ("Download " + (Split-Path $OutFile -Leaf))
+  # PS 5.1 redraws the progress bar per chunk: large downloads ran minutes slower.
+  $ProgressPreference = 'SilentlyContinue'
   Invoke-WebRequest -Uri $Url -OutFile $OutFile -Headers $script:UabsHeaders -TimeoutSec 900
   Write-UabsOk (("{0:N1} MB" -f ((Get-Item $OutFile).Length / 1MB)))
 }
@@ -1676,6 +1678,9 @@ function Sync-UabsProviderSkills(
     Where-Object { $ExcludeNames -notcontains $_.Name } |
     Select-Object -ExpandProperty Name)
   $ledgerPath = $null
+  # Last installed digest per bundle skill: a folder that no longer matches it was
+  # edited by the user, and its replaced copy is kept instead of deleted.
+  $ledgerDigest = @{}
   if ($Provider) {
     $ledgerDir = Join-Path (Get-UabsStateRoot) 'managed-skills'
     New-Item -ItemType Directory -Force -Path $ledgerDir | Out-Null
@@ -1684,6 +1689,7 @@ function Sync-UabsProviderSkills(
       try {
         $previous = [IO.File]::ReadAllText($ledgerPath) | ConvertFrom-Json
         foreach ($entry in @($previous.skills)) {
+          if ($entry.name) { $ledgerDigest[[string]$entry.name] = [string]$entry.digest }
           # Forge has already adopted these names; dropping our ledger entry is the ownership transfer.
           if ($ExternalNames -contains [string]$entry.name) { continue }
           if ($preserved -contains [string]$entry.name) { continue }
@@ -1747,6 +1753,13 @@ function Sync-UabsProviderSkills(
     $stage = Join-Path $workRoot ('stage-' + $skillDir.Name + '-' + $nonce)
     $backup = Join-Path $workRoot ('backup-' + $skillDir.Name + '-' + $nonce)
     $movedExisting = $false
+    $keepReplaced = $false
+    if (Test-Path -LiteralPath $destSkill -PathType Container) {
+      $known = $ledgerDigest[$skillDir.Name]
+      # Without a ledger (no provider, or the first install) there is no record to
+      # compare with; with one, an unrecorded or changed folder is kept.
+      $keepReplaced = $ledgerDigest.Count -and ((-not $known) -or ((Get-UabsTreeDigest $destSkill) -cne $known))
+    }
 
     try {
       New-Item -ItemType Directory -Force -Path $stage | Out-Null
@@ -1809,7 +1822,13 @@ function Sync-UabsProviderSkills(
       }
 
       if ($movedExisting -and (Test-Path -LiteralPath $backup)) {
-        Remove-Item -LiteralPath $backup -Recurse -Force
+        if ($keepReplaced) {
+          $kept = Join-Path $workRoot ('replaced-' + $skillDir.Name + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $nonce.Substring(0, 6))
+          Move-Item -LiteralPath $backup -Destination $kept
+          Write-UabsWarn ($Provider + ': ' + $skillDir.Name + ' had local edits; the replaced copy is kept at ' + $kept)
+        } else {
+          Remove-Item -LiteralPath $backup -Recurse -Force
+        }
         $movedExisting = $false
       }
     }
@@ -1820,8 +1839,11 @@ function Sync-UabsProviderSkills(
         }
         if (-not (Test-Path -LiteralPath $destSkill)) {
           Move-Item -LiteralPath $backup -Destination $destSkill -ErrorAction SilentlyContinue
-          $movedExisting = $false
         }
+        # Only a restore that really happened releases the backup; otherwise the
+        # finally block would delete the only copy of the skill.
+        if ((Test-Path -LiteralPath $destSkill) -and -not (Test-Path -LiteralPath $backup)) { $movedExisting = $false }
+        else { Write-UabsWarn ('skill swap failed and could not be undone; original kept at ' + $backup) }
       }
       throw
     }
@@ -3202,8 +3224,10 @@ function Install-UabsKimiPlugin {
     New-Item -ItemType Directory -Force -Path (Split-Path $store -Parent) | Out-Null
     $tmp = $store + '.tmp'
     [IO.File]::WriteAllText($tmp, $json, $enc)
-    if (Test-Path -LiteralPath $store) { Remove-Item -LiteralPath $store -Force }
-    Move-Item -LiteralPath $tmp -Destination $store -Force
+    # File.Replace swaps in one step: deleting first and crashing before the
+    # move would lose every Kimi plugin's registration.
+    if (Test-Path -LiteralPath $store) { [IO.File]::Replace($tmp, $store, $null) }
+    else { Move-Item -LiteralPath $tmp -Destination $store -Force }
 
     $res.ok = $true
     $res.status = 'installed'

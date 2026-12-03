@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.54.0 at `7f0b368`; CI, Push on main and Release green on that SHA, Core zip SHA-256 matches SHA256SUMS.txt, alerts clean; installed outside the MSIX container, doctor PASS |
+| Released | v8.54.1 at `e7cf0ed`; CI, Push on main and Release green on that SHA (the 8.54.2 audit release is recorded under History once published) |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,13 +42,32 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: use the full gate and exact-SHA CI for maintenance; retain private
-  deployment evidence locally and published receipts with the release assets.
+- Next action: finish the 8.54.2 audit release (PLAN.md T38): full gate, verifier,
+  push, exact-SHA CI, Release workflow, install, doctor.
+- Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
+  (zips), `START-HERE.bat` (install). Install logs:
+  `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
 - Open: catalog pins stale=14 (8.53.5) - refresh with handshake/payload verification
   per pin; runtime delegation behaviour in new chats not measured. Never pre-push a
   release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.54.2 (in progress, 2026-12-03): end-to-end audit (PLAN.md F1-F37). Install log no longer records API keys
+(`--env K=***`); MCP config backups never overwrite each other and config writes are atomic; update rollback
+keeps the old copy until the swap succeeds and reports a failed restore; Update-From-GitHub forwards -Force and
+the component-only flags; skill sync keeps a user-edited bundle skill's replaced copy and never deletes the only
+backup; backup pruning keeps the oldest original and never touches a user's plain `.bak`; hook files are
+rewritten (and backed up) only when they change; named repairs install only what was named; PS 5.1 progress bar
+off for downloads; cached plugin zips must open. CI: test_msix_redirect exit checked, test_lesson in CI,
+concurrency per event, Core built twice, tamper step back to a separate process with exit check (8.54.1 had
+dot-sourced it), manifest checks tracked-but-unrecorded files and skips root `.github/` (Dependabot action bumps
+can merge). Release: draft first, verify bytes, then publish; Full-Offline gets verify_product. SOUL.md no longer
+repeats three AIO paragraphs (wording unchanged, each once); this also restores the Hermes profile marker (SOUL's
+first line had become AIO's first line). Python tools/hooks fixes per PLAN.md T03, T09-T16, T29, T32.
+
+8.54.1 (2026-12-03): preamble directives (ownership/audience), 0-UNRESTRAINT-PACKS renamed 0-NATIVE-REASONING,
+released at e7cf0ed after five CI-fix commits; the only real CI failure was a stale MANIFEST.
 
 8.54.0 (2026-12-02): usage economy. Audit of 30 days of Claude logs (TOOLS/claude_context_audit.py, new): cache
 re-reads 68% of load, writes 17%, output 12%, advisor 3.5% (7-day 6.7%; 101 calls at ~209k uncached tokens, 66 from

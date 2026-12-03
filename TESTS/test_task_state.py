@@ -222,6 +222,51 @@ class EvidenceTests(unittest.TestCase):
             code, out = run("status", root)
             self.assertEqual(code, 0, out)
 
+    def test_failure_word_inside_the_command_is_not_a_failure(self):
+        """T11c: only the result part of a record is judged, not the command text."""
+        with tempfile.TemporaryDirectory() as d:
+            root = write(d, "| T1 | a | complete | - | file:a.txt | - |\n")
+            head = git_repo(root)
+            plan = ("| T1 | links | complete | - | cmd:python check.py --broken-links |"
+                    " cmd:python check.py --broken-links @ %s exit=0 |\n" % head[:7])
+            code, out = run("status", write(d, plan))
+            self.assertEqual(code, 0, out)
+            plan = ("| T1 | links | complete | - | cmd:python check.py --broken-links |"
+                    " cmd:python check.py --broken-links FAILED |\n")
+            code, out = run("status", write(d, plan))
+            self.assertEqual(code, 1, out)
+            self.assertIn("records a failure", out)
+
+    def test_nested_file_named_like_a_record_is_source(self):
+        """T11: only root-level record files are exempt; src/plan.md is source."""
+        commit = ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "x"]
+        with tempfile.TemporaryDirectory() as d:
+            root = write(d, "| T1 | a | complete | - | file:a.txt | - |\n", files=("src/plan.md",))
+            head = git_repo(root)
+            plan = ("| T1 | build | complete | - | cmd:cmake --build . |"
+                    " cmd:cmake --build . @ %s exit=0 |\n" % head[:7])
+            write(d, plan)
+            (root / "src" / "plan.md").write_text("changed source", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root)] + commit, check=True, capture_output=True)
+            code, out = run("status", root)
+            self.assertEqual(code, 1, out)
+            self.assertIn("stale evidence", out)
+
+    def test_project_in_a_repo_subfolder_keeps_record_tolerance(self):
+        """T11: a project below the repo top still treats its own PLAN.md as a record."""
+        commit = ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "x"]
+        with tempfile.TemporaryDirectory() as d:
+            sub = Path(d) / "proj"
+            sub.mkdir()
+            root = write(sub, "| T1 | a | complete | - | file:a.txt | - |\n")
+            head = git_repo(d)
+            plan = ("| T1 | build | complete | - | cmd:cmake --build . |"
+                    " cmd:cmake --build . @ %s exit=0 |\n" % head[:7])
+            write(sub, plan)
+            subprocess.run(["git", "-C", str(d)] + commit, check=True, capture_output=True)
+            code, out = run("status", root)
+            self.assertEqual(code, 0, out)
+
     def test_bare_verify_with_spaces_is_ambiguous_not_a_path(self):
         with tempfile.TemporaryDirectory() as d:
             code, out = run("status", write(d, "| T1 | b | complete | - | python -m pytest | - |\n"))
@@ -244,6 +289,46 @@ class StateTests(unittest.TestCase):
             code, out = run("status", root)
             self.assertEqual(code, 1, out)
             self.assertIn("is behind", out)
+
+    def test_state_sha_converges_after_committing_state(self):
+        """T11b: committing the STATE.md that records HEAD is not staleness."""
+        commit = ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "x"]
+        with tempfile.TemporaryDirectory() as d:
+            row = "| T1 | a | complete | - | file:a.txt | - |\n| T2 | b | pending | T1 | - | - |\n"
+            root = write(d, row, state="GOAL: ship\nCURRENT TASK: T2\nNEXT ACTION: -\nSHA: \n")
+            git_repo(root)
+            run("resume", root, "--fix")
+            subprocess.run(["git", "-C", str(root)] + commit, check=True, capture_output=True)
+            code, out = run("status", root)
+            self.assertEqual(code, 0, out)
+            before = (root / "STATE.md").read_bytes()
+            code, out = run("resume", root, "--fix")
+            self.assertIn("nothing written", out, "resume --fix keeps chasing the commit of STATE.md")
+            self.assertEqual(before, (root / "STATE.md").read_bytes())
+            (root / "a.txt").write_text("source change", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root)] + commit, check=True, capture_output=True)
+            code, out = run("status", root)
+            self.assertEqual(code, 1, out)
+            self.assertIn("is behind", out)
+            code, out = run("resume", root, "--fix")
+            self.assertIn("SHA", out, "a source change must still move the recorded SHA")
+
+    def test_resume_fix_keeps_the_files_line_endings(self):
+        """T11a: --fix must not mix CRLF into an LF file or LF into a CRLF file."""
+        row = "| T1 | a | complete | - | file:a.txt | - |\n| T2 | b | pending | T1 | - | - |\n"
+        for eol in (b"\n", b"\r\n"):
+            with self.subTest(eol=eol), tempfile.TemporaryDirectory() as d:
+                root = write(d, row)
+                body = b"GOAL: ship" + eol + b"CURRENT TASK: T9" + eol + b"NOTES: x" + eol
+                (root / "STATE.md").write_bytes(body)
+                run("resume", root, "--fix")
+                data = (root / "STATE.md").read_bytes()
+                self.assertIn(b"CURRENT TASK: T2", data)
+                self.assertIn(b"NEXT ACTION:", data)
+                if eol == b"\n":
+                    self.assertNotIn(b"\r", data, data)
+                else:
+                    self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), data)
 
     def test_contradictory_state_is_reported_and_fixed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -271,7 +356,7 @@ class StateTests(unittest.TestCase):
             self.assertIn("nothing written", out2)
 
     def test_resume_preserves_literal_windows_verification_paths(self):
-        for verify in (r"file:C:\Users\operator\artifact.txt",
+        for verify in (r"file:C:\Users\operator\artifact.txt",  # assumption-gate: ok
                        r"cmd:python .\tests\new_case.py"):
             with self.subTest(verify=verify), tempfile.TemporaryDirectory() as d:
                 root = write(d, "| T1 | verify | pending | - | " + verify + " | - |\n",

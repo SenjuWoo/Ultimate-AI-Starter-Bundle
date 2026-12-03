@@ -143,6 +143,11 @@ jobs:
           test "$(wc -l < a.txt)" -eq 4
           while read -r f; do cmp "$RUNNER_TEMP/build-a/$f" "$RUNNER_TEMP/build-b/$f"; done < a.txt
           (cd "$RUNNER_TEMP/build-a" && sha256sum *.zip)
+          # CI checks the Core product; the Full-Offline zip is first built here, so
+          # check its extracted tree the same way before it can be published.
+          full="$(ls "$RUNNER_TEMP"/build-a/*-Full-Offline.zip)"
+          rm -rf "$RUNNER_TEMP/full-x" && python -m zipfile -e "$full" "$RUNNER_TEMP/full-x"
+          python "$(ls -d "$RUNNER_TEMP"/full-x/*/)TOOLS/verify_product.py"
 
       - name: Write provenance (receipt, SBOM, observed checks, checksums)
         if: steps.decide.outputs.publish == 'true' && steps.decide.outputs.mode == 'publish'
@@ -183,6 +188,13 @@ jobs:
           # Re-running after a failed verification must be possible without ever
           # retargeting a tag. An existing release is reused only when it already
           # points at this exact SHA; anything else is a hard stop for a human.
+          # A draft left by a failed earlier run holds bytes nobody verified. This
+          # workflow never deletes releases, so a person removes it first.
+          if [ "$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq .isDraft 2>/dev/null || true)" = "true" ]; then
+            echo "::error::an unpublished draft $TAG exists from an earlier failed run; delete that draft on the Releases page, then re-run this workflow"
+            exit 1
+          fi
+          published=false
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             existing="$(gh api "repos/$REPO/commits/$TAG" --jq .sha)"
             if [ "$existing" != "$SHA" ]; then
@@ -190,13 +202,19 @@ jobs:
               exit 1
             fi
             echo "release $TAG already published at this SHA; re-verifying the published bytes"
+            published=true
           else
-            gh release create "$TAG" --repo "$REPO" --target "$SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --latest "$RUNNER_TEMP"/build-a/*
+            # Draft first: the bytes are downloaded and compared BEFORE anyone can
+            # see the release, so a half-uploaded release is never public.
+            gh release create "$TAG" --repo "$REPO" --target "$SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --draft "$RUNNER_TEMP"/build-a/*
           fi
-          test "$(gh api "repos/$REPO/commits/$TAG" --jq .sha)" = "$SHA"
           rm -rf "$RUNNER_TEMP/published"
           gh release download "$TAG" --repo "$REPO" --dir "$RUNNER_TEMP/published"
           test "$(ls "$RUNNER_TEMP/published" | wc -l)" -eq "$(ls "$RUNNER_TEMP/build-a" | wc -l)"
           for f in "$RUNNER_TEMP"/build-a/*; do cmp "$f" "$RUNNER_TEMP/published/$(basename "$f")"; done
           (cd "$RUNNER_TEMP/published" && sha256sum -c SHA256SUMS.txt)
+          if [ "$published" = "false" ]; then
+            gh release edit "$TAG" --repo "$REPO" --draft=false --latest
+          fi
+          test "$(gh api "repos/$REPO/commits/$TAG" --jq .sha)" = "$SHA"
           echo "published $TAG at $SHA; every downloaded asset equals the build"

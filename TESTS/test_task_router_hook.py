@@ -30,6 +30,15 @@ class HookTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(out, "")
 
+    def test_bom_prefixed_payload_is_read(self):
+        """T12: a UTF-8 BOM before the JSON must not silence the hook."""
+        loud = "audit the whole release pipeline for security problems across all phases and publish"
+        raw = b"\xef\xbb\xbf" + json.dumps({"prompt": loud, "session_id": "t"}).encode("utf-8")
+        out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", "claude"],
+                             input=raw, capture_output=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertNotEqual(out.stdout.strip(), b"")
+
     def test_host_traffic_is_not_a_request(self):
         """A finished background task or a local command echo is not a person asking."""
         loud = "audit the whole release pipeline for security problems across all phases and publish"

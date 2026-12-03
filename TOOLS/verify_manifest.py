@@ -58,13 +58,50 @@ def main():
     untracked = _untracked()
     for rel in untracked[:20]:
         print("  UNTRACKED %s" % rel)
-    if missing or mismatch or untracked:
+    # The other direction: a tracked file the manifest does not record is left
+    # out of the release zip (build_release uses MANIFEST as its allowlist).
+    recorded = {e["path"] for e in entries}
+    unrecorded = sorted(p for p in _tracked() if p not in recorded)
+    for rel in unrecorded[:20]:
+        print("  UNRECORDED %s" % rel)
+    if missing or mismatch or untracked or unrecorded:
         print("\nMANIFEST.json does not describe this tree.")
         if untracked:
             print("Add the new files (git add) or ignore them, then regenerate:")
         print("  python TOOLS/generate_manifest.py")
         return 1
     return 0
+
+
+def _tracked():
+    """Tracked files the manifest must record; empty outside a git checkout."""
+    import subprocess
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    try:
+        from generate_manifest import SKIP_TOP_DIRS, SKIP_NAMES, SKIP_DIRS
+    except ImportError:
+        SKIP_TOP_DIRS, SKIP_NAMES, SKIP_DIRS = {".github"}, set(), set()
+    try:
+        raw = subprocess.run(["git", "-C", ROOT, "-c", "safe.directory=" + ROOT, "ls-files", "-z"],
+                             capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    out = []
+    for p in raw.decode("utf-8").split("\0"):
+        name = p.rsplit("/", 1)[-1]
+        if not p or p == "MANIFEST.json" or p.split("/", 1)[0] in SKIP_TOP_DIRS:
+            continue
+        if name in SKIP_NAMES and name != "MANIFEST.json":
+            continue
+        # Same pruning generate_manifest applies while it walks.
+        if any(part in SKIP_DIRS for part in p.split("/")[:-1]):
+            continue
+        if p.startswith("BUNDLED-TOOLS/offline/") and "/" in p[len("BUNDLED-TOOLS/offline/"):]:
+            continue
+        if not os.path.isfile(os.path.join(ROOT, p.replace("/", os.sep))):
+            continue  # deleted in the working tree, not yet committed
+        out.append(p)
+    return out
 
 
 def _untracked():

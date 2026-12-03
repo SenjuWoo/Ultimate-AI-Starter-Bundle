@@ -188,6 +188,66 @@ class WireTests(unittest.TestCase):
         self.assertNotIn("ponytail_auto.py", text)
         self.assertIn("owner-hook", text)
 
+    def test_wiring_keeps_the_config_line_endings(self):
+        """T29: an LF config stays LF and a CRLF config stays CRLF (no doubled CR)."""
+        body = b"model: keep-me\nhooks:\n  pre_tool_call:\n    - command: owner-hook\n"
+        allow = Path(self._dir.name) / "shell-hooks-allowlist.json"
+        for eol in (b"\n", b"\r\n"):
+            with self.subTest(eol=eol):
+                self.cfg.write_bytes(body.replace(b"\n", eol))
+                allow.write_bytes(b'{\n  "approvals": []\n}\n'.replace(b"\n", eol))
+                pa.wire_hermes(enable=True)
+                for path in (self.cfg, allow):
+                    data = path.read_bytes()
+                    self.assertNotIn(b"\r\r", data, path.name)
+                    if eol == b"\n":
+                        self.assertNotIn(b"\r", data, path.name)
+                    else:
+                        self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), path.name)
+                pa.wire_hermes(enable=False)
+
+
+class HookProcessTests(unittest.TestCase):
+    """T12/T13: the hook as a host runs it - real stdin, real state file."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.local = Path(self._dir.name)
+        self.bundle = self.local / "Ultimate-AI-Starter-Bundle"
+        (self.bundle / "ponytail-mode").mkdir(parents=True)
+        (self.bundle / "ponytail-mode" / "state.json").write_text('{"mode": "auto"}', encoding="utf-8")
+        self.state = self.bundle / "ponytail-auto.json"
+
+    def tearDown(self):
+        self._dir.cleanup()
+
+    def hook(self, raw: bytes):
+        import subprocess
+        env = dict(os.environ, LOCALAPPDATA=str(self.local))
+        return subprocess.run([sys.executable, str(ROOT / "TOOLS" / "hooks" / "ponytail_auto.py"), "hook"],
+                              input=raw, capture_output=True, timeout=60, env=env, cwd=str(self.local))
+
+    def test_bom_payload_is_read(self):
+        raw = b"\xef\xbb\xbf" + json.dumps({"prompt": "ponytail lite", "session_id": "s"}).encode("utf-8")
+        done = self.hook(raw)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(b"PONYTAIL MODE: LITE", done.stdout)
+
+    def test_a_bad_session_timestamp_cannot_fail_the_hook(self):
+        self.state.write_text(json.dumps({"sessions": {"s": {"mode": "lite", "ts": "yesterday"},
+                                                       "t": {"mode": "full", "ts": None}}}), encoding="utf-8")
+        done = self.hook(json.dumps({"prompt": "fix the typo in README.md line 12",
+                                     "session_id": "s"}).encode("utf-8"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stderr, b"")
+
+    def test_an_unreadable_state_file_is_not_clobbered(self):
+        broken = b'{"max": "lite", "auto": true, "sessions": {'
+        self.state.write_bytes(broken)
+        done = self.hook(json.dumps({"prompt": "ponytail full", "session_id": "s"}).encode("utf-8"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.state.read_bytes(), broken, "global keys were dropped by a session write")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

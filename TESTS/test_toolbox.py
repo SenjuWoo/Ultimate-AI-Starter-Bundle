@@ -204,6 +204,23 @@ async def lifecycle_gate() -> None:
         implementation.START_TIMEOUT = old_timeout
 
 
+def malformed_state_gate(tmp: Path) -> None:
+    """T32: a state file that is valid JSON but not an object must not stop the server."""
+    import contextlib
+    import io
+    sys.path.insert(0, str(PKG))
+    from uabs_toolbox import catalog
+    bad = tmp / "bad-state"
+    bad.mkdir()
+    (bad / catalog.PROFILES_FILE).write_text("[1, 2]", encoding="utf-8")
+    (bad / catalog.PARKED_FILE).write_text('["x"]', encoding="utf-8")
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        cat = catalog.Catalog(bad)
+    check(cat.toolsets == [], "malformed state produced tool sets")
+    check("not a JSON object" in err.getvalue(), "malformed state was not reported: " + err.getvalue())
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="uabs toolbox gate "))
     saved_state_dir = os.environ.get("UABS_TOOLBOX_STATE_DIR")
@@ -218,6 +235,7 @@ def main() -> int:
         write_state(state)
         anyio.run(run_gate, state, project)
         anyio.run(lifecycle_gate)
+        malformed_state_gate(tmp)
         check((state / "logs" / "toolbox-hung.log").is_file(),
               "parent lifecycle fixture stderr log escaped the temporary state folder")
         from uabs_toolbox import catalog

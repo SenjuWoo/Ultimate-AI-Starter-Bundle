@@ -31,6 +31,7 @@ function Invoke-VerifiedOfficialScript([string]$Provider,[string]$Url,[string[]]
     $downloaded = $false
     for ($attempt = 1; $attempt -le 3; $attempt++) {
       try {
+        $ProgressPreference = 'SilentlyContinue'
         Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $temp -TimeoutSec 180
         $downloaded = $true
         break

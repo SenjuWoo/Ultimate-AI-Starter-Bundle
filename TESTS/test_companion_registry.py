@@ -500,6 +500,29 @@ def test_a_broken_manifest_is_reported_not_fatal():
         assert any(reg.MANIFEST in line for line in data["local_skipped"]), data["local_skipped"]
 
 
+def test_directory_index_reports_truncation():
+    """T32: hitting the folder cap is reported, not silent; the default cap is unchanged."""
+    import contextlib
+    import io
+    assert reg.DIRECTORY_CAP == 5000
+    with tempfile.TemporaryDirectory() as root:
+        for n in range(6):
+            os.makedirs(os.path.join(root, "d%d" % n))
+        saved = reg.DIRECTORY_CAP
+        reg.DIRECTORY_CAP = 3
+        reg._INDEX_CACHE.clear()
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                found = reg.directory_index([root])
+        finally:
+            reg.DIRECTORY_CAP = saved
+            reg._INDEX_CACHE.clear()
+        assert len(found) == 3, found
+        assert reg.index_truncated([root])
+        assert "stopped at 3" in err.getvalue(), err.getvalue()
+
+
 def test_print_manifest_round_trips():
     import contextlib
     import io

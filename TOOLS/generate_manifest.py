@@ -24,6 +24,11 @@ SKIP_NAMES = {'MANIFEST.json', '.git', '.coverage', 'coverage.xml', '.DS_Store',
 # Prune them before walking, rather than visiting every file just to reject it.
 SKIP_DIRS.update({'.uabs-cache', 'LOCAL-ONLY', 'PRIVATE-TWEAKS'})
 
+# Repository plumbing at the ROOT only: CI workflows never ship in a release, and
+# recording them made every Dependabot action bump fail the manifest check (so
+# none could auto-merge). A vendored package's own .github folder still counts.
+SKIP_TOP_DIRS = {'.github'}
+
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
@@ -50,6 +55,8 @@ def main():
     for dp, dirs, fs in os.walk(root):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         rel_dir = os.path.relpath(dp, root).replace('\\', '/')
+        if rel_dir == '.':
+            dirs[:] = [d for d in dirs if d not in SKIP_TOP_DIRS]
         # Offline assets are the zip/whl files in this folder. Extracted
         # copies (same name, no extension) are local cache.
         if rel_dir == 'BUNDLED-TOOLS/offline':

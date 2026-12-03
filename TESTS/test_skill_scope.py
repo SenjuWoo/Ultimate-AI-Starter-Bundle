@@ -146,5 +146,50 @@ class Policy(unittest.TestCase):
         self.assertIn("replica-recon", policy["families"]["replica"]["keep_described"])
 
 
+class Robustness(unittest.TestCase):
+    def test_unparseable_settings_are_refused_not_overwritten(self):
+        """T09: --fix must not replace a settings.json it could not parse."""
+        box = Box(self)
+        os.makedirs(box.claude, exist_ok=True)
+        path = os.path.join(box.claude, "settings.json")
+        broken = '{"theme": "dark", "hooks": {,}'
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(broken)
+        code = run("--fix")
+        self.assertNotEqual(code, 0, "an unparseable settings.json must fail the run")
+        with open(path, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), broken, "the file must be left byte-for-byte")
+        self.assertFalse([n for n in os.listdir(box.claude) if "before-skill-scope" in n])
+
+    def test_hermes_receipt_records_profiles_changed_before_a_failure(self):
+        """T09: if profile two fails, --undo must still know profile one changed."""
+        box = Box(self)
+        hroot = os.path.join(box.root, "hermes")
+        for profile in ("alpha", "beta"):
+            skill(os.path.join(hroot, "profiles", profile, "skills"), "roblox-ui")
+        calls = []
+
+        def fake_disabled(runtime, home, wanted=None):
+            if wanted is None:
+                return set()
+            calls.append(home)
+            if len(calls) == 2:
+                raise RuntimeError("hermes crashed")
+            return set()
+
+        with (mock.patch.dict(os.environ, {"HERMES_HOME": hroot}),
+              mock.patch.object(ss, "load_policy", lambda *a, **k: json.loads(json.dumps(POLICY))),
+              mock.patch.object(ss, "hermes_exe", lambda root: "hermes.exe"),
+              mock.patch.object(ss, "hermes_runtime", lambda exe: ["py"]),
+              mock.patch.object(ss, "gateway_running", lambda exe: False),
+              mock.patch.object(ss, "hermes_disabled", fake_disabled)):
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(RuntimeError):
+                    ss.main(["--fix", "--provider", "hermes", "--json"])
+        with open(ss.receipt_path(), encoding="utf-8") as handle:
+            receipt = json.load(handle)
+        self.assertEqual(receipt["hermes"].get("alpha"), ["roblox-ui"])
+
+
 if __name__ == "__main__":
     unittest.main()

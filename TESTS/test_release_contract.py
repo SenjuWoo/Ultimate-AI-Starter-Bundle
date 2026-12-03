@@ -304,6 +304,19 @@ def test_state_header_cannot_drift_from_the_release():
     stale = [v for v in found if v != version]
     assert not stale, ("STATE.md names release(s) %s but VERSION.txt is %s - drop the "
                        "literal or update it" % (", ".join(stale), version))
+    # The "Released" row names the last published release. It may trail
+    # VERSION.txt only until the Release workflow tags it, so it must name either
+    # VERSION.txt or the newest tag (8.54.1 shipped with this row still at 8.54.0).
+    released = [l for l in state.splitlines() if l.startswith("| Released |")]
+    if released and (ROOT / ".git").exists():
+        tag = subprocess.run(["git", "-C", str(ROOT), "-c", "safe.directory=" + str(ROOT),
+                              "describe", "--tags", "--abbrev=0"], capture_output=True, text=True)
+        allowed = {version}
+        if tag.returncode == 0:
+            allowed.add(tag.stdout.strip().lstrip("vV"))
+        named = re.findall(r"v(\d+\.\d+\.\d+)", released[0])
+        assert named and set(named) <= allowed, (
+            "STATE.md Released row names %s; expected one of %s" % (named, sorted(allowed)))
 
 
 def test_public_model_docs_match_the_effective_starter_default() -> None:
@@ -735,7 +748,7 @@ def test_claude_mem_is_opt_in() -> None:
     someone who double-clicked one .bat, so it moved behind -WithClaudeMem.
     """
     aio = read(ROOT / "INSTALL-AIO.ps1")
-    extras = aio[aio.index("if (-not $CoreOnly) {"):]
+    extras = aio[aio.index("if (-not $CoreOnly -and -not $namedRepair) {"):]
     extras = extras[:extras.index("}")]
     assert "claude-mem" not in extras, (
         "claude-mem is back in the default extras; it pulls in Bun and a "
@@ -1581,6 +1594,13 @@ def test_forge_tracks_its_latest_release_and_is_complete() -> None:
     for job in ("forge-python", "forge-native", "forge-repository-validation", "forge-windows-installer"):
         assert f"  {job}:" not in root_ci, f"{job} belongs to the SkyrimForge repository now"
     assert "does not match -SourceSha256" in root_ci, "CI does not prove a tampered Forge archive is refused"
+    # The refusal must be proven the way a user meets it: the installer as its own
+    # process with a non-zero exit. Dot-sourcing it into the CI shell (8.54.1)
+    # dropped the exit-code check and tested a different path.
+    step = root_ci.split("- name: A digest mismatch is refused", 1)[-1].split("\n      - name:", 1)[0]
+    assert "-File .\\TOOLS\\Install-SkyrimForge.ps1" in step, "tamper step must run the installer as a process (-File)"
+    assert ". .\\TOOLS\\Install-SkyrimForge.ps1" not in step, "tamper step dot-sources the installer"
+    assert "$LASTEXITCODE" in step and "-eq 0" in step, "tamper step no longer fails when the tampered install exits 0"
 
     stray = [p.name for p in (ROOT / "BUNDLED-TOOLS" / "offline").glob("Skyrim-Forge-*.zip") if p != FORGE_ZIP]
     assert not stray, f"offline carries Forge archives companions.json does not list: {stray}"
@@ -2635,7 +2655,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
     block = soul + "\r\n\r\n" + aio
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "7cbde359302f830da778ad2e380c3ffc194305fe5175bf917fac100a9ef16aa6", (
+    assert digest == "4ef3cd739f9199ea3e381883e4117f67a3abb6f026eef2e6bafcb3f02b92bc31", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -4281,7 +4301,7 @@ def test_full_default_owns_optional_servers_and_coreonly_opts_out() -> None:
     This is the other half: the extras list must still own them.
     """
     aio = read(ROOT / "INSTALL-AIO.ps1")
-    block = re.search(r"if \(-not \$CoreOnly\) \{(.*?)\}", aio, re.S)
+    block = re.search(r"if \(-not \$CoreOnly(?: -and -not \$namedRepair)?\) \{(.*?)\}", aio, re.S)
     assert block, "the V8 full-default component block is gone"
     for comp in ("playwright-mcp", "firecrawl-mcp"):
         assert comp in block.group(1), f"{comp} is no longer owned by the full-default block"
@@ -5555,16 +5575,20 @@ def test_manifest_covers_every_tracked_file() -> None:
     Skipped when git is unavailable -- this suite also runs from an extracted
     archive, where there is no repository to compare against.
     """
-    try:
-        raw = subprocess.run(
-            ["git", "-C", str(ROOT), "ls-files", "-z"],
-            capture_output=True, check=True,
-        ).stdout
-    except Exception:
+    if not (ROOT / ".git").exists():
         return  # extracted archive: nothing to compare against
+    # In a checkout a git failure (e.g. "dubious ownership") is a failure, not a
+    # pass: the old bare except returned PASS for any error.
+    raw = subprocess.run(
+        ["git", "-C", str(ROOT), "-c", "safe.directory=" + str(ROOT), "ls-files", "-z"],
+        capture_output=True, check=True,
+    ).stdout
 
     tracked = {p for p in raw.decode("utf-8").split("\0") if p}
     tracked.discard("MANIFEST.json")
+    # Root .github/ is repository plumbing that never ships (generate_manifest
+    # SKIP_TOP_DIRS); recording it blocked every Dependabot action bump.
+    tracked = {p for p in tracked if not p.startswith(".github/")}
 
     rows = json.loads(read(ROOT / "MANIFEST.json"))
     recorded = {r["path"] for r in rows}
@@ -6804,6 +6828,9 @@ def test_release_workflow_publishes_only_a_green_untagged_main_sha() -> None:
                    "Get-Companions.ps1", "--require-companions", "release_provenance.py",
                    "actions/attest-build-provenance@", "id-token: write", "attestations: write",
                    "sha256sum -c SHA256SUMS.txt",
+                   # Draft first, verify the downloaded bytes, then make it public;
+                   # the Full-Offline product is checked like Core before that.
+                   "--draft ", "--draft=false --latest", "full-x", "verify_product.py",
                    # New users read the release page first: notes open with which zip to take.
                    "**Which file?**", "-Full-Offline.zip", "START-HERE.bat"):
         assert needle in wf, f"release workflow lost its gate: {needle}"
@@ -6836,7 +6863,8 @@ def test_manifest_gate_fails_on_new_untracked_files() -> None:
     four agents). The gate must name such files instead."""
     verify = read(ROOT / "TOOLS" / "verify_manifest.py")
     assert '"--others", "--exclude-standard"' in verify, "verify_manifest no longer looks for untracked files"
-    assert "if missing or mismatch or untracked:" in verify, "an untracked file no longer fails the gate"
+    assert "if missing or mismatch or untracked or unrecorded:" in verify, "an untracked file no longer fails the gate"
+    assert "UNRECORDED" in verify, "a tracked file missing from MANIFEST no longer fails the gate"
 
 
 def test_ci_runs_every_pack_gate_section_once_per_push() -> None:

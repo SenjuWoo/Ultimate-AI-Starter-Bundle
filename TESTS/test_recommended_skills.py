@@ -330,5 +330,26 @@ class RecommendedSkillsTests(unittest.TestCase):
             self.assertEqual(spec["license"], "MIT", name)
 
 
+class NamespacedLineEndings(unittest.TestCase):
+    """T29: rewriting the frontmatter keeps the file's own line ending."""
+
+    def test_lf_stays_lf_and_crlf_stays_crlf(self):
+        spec = {"license": "MIT", "repo": "o/r", "pin": "abc1234"}
+        body = b"---\nname: upstream\ndescription: d\n---\nbody line\nsecond\n"
+        for eol in (b"\n", b"\r\n"):
+            with self.subTest(eol=eol), tempfile.TemporaryDirectory() as d:
+                md = Path(d) / "SKILL.md"
+                md.write_bytes(body.replace(b"\n", eol))
+                rs._namespaced(md, "pack-skill", spec)
+                data = md.read_bytes()
+                self.assertIn(b"name: pack-skill" + eol, data)
+                self.assertIn(b"license: MIT", data)
+                self.assertIn(b"upstream: o/r@abc1234", data)
+                if eol == b"\n":
+                    self.assertNotIn(b"\r", data)
+                else:
+                    self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), data)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -181,9 +181,33 @@ function Find-UabsServerByPackage {
 }
 
 function Set-Utf8NoBom {
+  <# Atomic replace: the text goes to a sibling temp file first, so a killed
+     process leaves either the old config or the new one, never half of it. #>
   param([string]$Path, [string]$Text)
   $enc = New-Object System.Text.UTF8Encoding($false)
-  [System.IO.File]::WriteAllText($Path, $Text, $enc)
+  $tmp = $Path + '.uabs-tmp-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+  [System.IO.File]::WriteAllText($tmp, $Text, $enc)
+  try {
+    if ([System.IO.File]::Exists($Path)) { [System.IO.File]::Replace($tmp, $Path, $null) }
+    else { [System.IO.File]::Move($tmp, $Path) }
+  } catch {
+    # Some volumes (network shares, FAT) refuse File.Replace: fall back to a
+    # direct write rather than fail the install.
+    [System.IO.File]::WriteAllText($Path, $Text, $enc)
+  } finally {
+    if ([System.IO.File]::Exists($tmp)) { [System.IO.File]::Delete($tmp) }
+  }
+}
+
+function Backup-UabsMcpFile {
+  <# Copy $Path to $Path.bak-mcp-<stamp>; never overwrite an earlier backup
+     (two writes in the same second used to replace the pre-edit copy). #>
+  param([string]$Path)
+  $base = "$Path.bak-mcp-$(Get-Date -Format yyyyMMdd-HHmmss)"
+  $dest = $base; $n = 2
+  while (Test-UabsPath -LiteralPath $dest) { $dest = "$base-$n"; $n++ }
+  Copy-Item -LiteralPath $Path -Destination $dest
+  return $dest
 }
 
 function ConvertFrom-UabsJsonText {
@@ -304,7 +328,7 @@ function Write-UabsJsonDocument {
     $old = [IO.File]::ReadAllText($Path)
     if ($old.Contains("`r`n")) { $newline = "`r`n" }
     if ($old.EndsWith("`n")) { $trailing = $newline }
-    Copy-Item -LiteralPath $Path -Destination "$Path.bak-mcp-$(Get-Date -Format yyyyMMdd-HHmmss)" -Force
+    [void](Backup-UabsMcpFile -Path $Path)
   }
   $text = (ConvertTo-UabsJsonText $Document) -replace "`n", $newline
   Set-Utf8NoBom -Path $Path -Text ($text + $trailing)
@@ -743,7 +767,7 @@ function Remove-UabsMcpToml {
   }
   # Otherwise every enable/disable cycle leaves another run of blank lines.
   $text = [regex]::Replace($text, '(\r?\n){3,}', "`r`n`r`n")
-  Copy-Item -LiteralPath $Path -Destination "$Path.bak-mcp-$(Get-Date -Format yyyyMMdd-HHmmss)" -Force
+  [void](Backup-UabsMcpFile -Path $Path)
   Set-Utf8NoBom -Path $Path -Text $text
   return $names
 }
@@ -885,7 +909,7 @@ function Add-UabsMcpToml {
     $dir = Split-Path -Parent $Path
     if ($dir -and -not (Test-UabsPath -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     if (Test-UabsPath -LiteralPath $Path) {
-      Copy-Item -LiteralPath $Path -Destination "$Path.bak-mcp-$(Get-Date -Format yyyyMMdd-HHmmss)" -Force -ErrorAction SilentlyContinue
+      [void](Backup-UabsMcpFile -Path $Path)
       Set-Utf8NoBom -Path $Path -Text ($text + $append)
     } else {
       Set-Utf8NoBom -Path $Path -Text $append
@@ -1040,7 +1064,7 @@ function Remove-UabsMcpHermes {
     if ($text -match ('(?m)^[ \t]{2,}' + [regex]::Escape($id) + '[ \t]*:')) { $targets += $id }
   }
   if (-not $targets.Count -or $CheckOnly) { return $targets }
-  Copy-Item -LiteralPath $paths.Config -Destination "$($paths.Config).bak-mcp-$(Get-Date -Format yyyyMMdd-HHmmss)" -Force -ErrorAction SilentlyContinue
+  [void](Backup-UabsMcpFile -Path $paths.Config)
   Invoke-UabsHermesConfig -Script $script:UabsHermesRemoveScript -EnvVars @{
     UABS_HERMES_MCP_IDS_JSON = (ConvertTo-UabsJsonArray @($targets))
   }
