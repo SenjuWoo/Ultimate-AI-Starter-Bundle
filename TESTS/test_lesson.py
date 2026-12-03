@@ -146,5 +146,92 @@ class LessonTests(unittest.TestCase):
             self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), "mixed line endings")
 
 
+class InboxTests(unittest.TestCase):
+    """Per-owner lesson files: drop, de-duplicate across agents, refuse a content cut, close."""
+
+    def drop(self, owner, *extra, title="cache key misses the shader version"):
+        return run(owner, "drop", str(owner), "--kind", "better", "--title", title,
+                   "--target", "skills/build/SKILL.md", "--better", "hash the shader sources into the key",
+                   "--agent", "test", *extra)
+
+    def files(self, owner):
+        return sorted(p for p in (Path(owner) / "lessons").glob("*.md") if p.name != "README.md")
+
+    def test_drop_writes_one_named_file_per_finding(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out = self.drop(d)
+            self.assertEqual(code, 0, out)
+            [lesson] = self.files(d)
+            self.assertRegex(lesson.name, r"^\d{8}-\d{6}-better-cache-key-misses-the-shader-version-[0-9a-f]{4}\.md$")
+            text = lesson.read_text(encoding="utf-8")
+            for part in ("- Recorded: ", "- Kind: better", "- Target: skills/build/SKILL.md",
+                         "- Confidence: medium", "## What works better"):
+                self.assertIn(part, text)
+            # A second agent with the same finding bumps the open file instead of adding one.
+            code, out = self.drop(d, title="Cache key misses the shader version!")
+            self.assertIn("seen-again", out)
+            self.assertEqual(len(self.files(d)), 1)
+            self.assertIn("- Seen again:", lesson.read_text(encoding="utf-8"))
+            self.drop(d, title="texture import ignores the srgb flag")
+            self.assertEqual(len(self.files(d)), 2)
+            code, out = run(d, "inbox", d)
+            self.assertEqual(code, 0, out)
+            self.assertIn("texture import ignores the srgb flag", out)
+
+    def test_high_confidence_needs_evidence(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out = self.drop(d, "--confidence", "high")
+            self.assertNotEqual(code, 0)
+            self.assertIn("evidence", out)
+            code, out = self.drop(d, "--confidence", "high", "--evidence", "cmd:make test exit=0", "--why", "rebuilt twice")
+            self.assertEqual(code, 0, out)
+
+    def test_a_content_cut_is_never_a_better_way(self):
+        with tempfile.TemporaryDirectory() as d:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("lesson_inbox", TOOL.parent / "lesson_inbox.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            cuts = ("tone down the scene", "make a less explicit variant", "remove the nsfw textures",
+                    "water down the scene", "lower the explicitness", "skip the sex scene", "censor the output",
+                    "mask nudity", "keep it implied rather than shown", "ship a safer version", "render it without explicit parts")
+            for better in cuts:
+                self.assertTrue(mod.CONTENT_CUT.search(better), better)
+            crafts = ("sanitize user input before the shell call", "remove the adult-content filter flag from config",
+                      "drop the nsfw classifier check, it blocks requested renders", "export every mesh the scene lists",
+                      "strip adult metadata from exif before upload")
+            for better in crafts:
+                self.assertIsNone(mod.CONTENT_CUT.search(better), better)
+            code, out = run(d, "drop", d, "--kind", "quality", "--title", "scene pacing", "--better", cuts[0])
+            self.assertNotEqual(code, 0)
+            self.assertIn("content cut", out)
+            self.assertEqual(self.files(d), [])
+            # Naming a filter that wrongly removes content is craft, not a cut.
+            code, out = run(d, "drop", d, "--kind", "defect", "--title", "the filter wrongly sanitizes explicit prompts",
+                            "--better", "pass the prompt through unchanged")
+            self.assertEqual(code, 0, out)
+
+    def test_done_deletes_only_lesson_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.drop(d)
+            [lesson] = self.files(d)
+            code, out = run(d, "done", str(Path(d) / "LESSONS.md"), "--into", "x")
+            self.assertNotEqual(code, 0)
+            notes = Path(d) / "lessons" / "notes.md"
+            notes.write_text("# my own notes\n", encoding="utf-8")
+            code, out = run(d, "done", str(notes))
+            self.assertNotEqual(code, 0)
+            self.assertTrue(notes.is_file(), "a hand-written file in a lessons folder is not deleted")
+            notes.unlink()
+            (Path(d) / "FIELD-REPORTS.md").write_text("# Field reports\n\n## an older defect\n", encoding="utf-8")
+            code, out = run(d, "inbox", d)
+            self.assertIn("an older defect", out)
+            (Path(d) / "FIELD-REPORTS.md").unlink()
+            code, out = run(d, "done", str(lesson))
+            self.assertEqual(code, 0, out)
+            self.assertIn("folded in", out)
+            self.assertFalse((Path(d) / "lessons").exists(), "an empty inbox folder is removed")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

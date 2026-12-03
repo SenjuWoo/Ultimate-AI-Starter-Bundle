@@ -1,4 +1,15 @@
-"""Record, verify and promote durable lessons from real work.
+"""Drop lessons where they belong; record, verify and promote bundle lessons.
+
+The everyday loop is the per-owner inbox (TOOLS/lesson_inbox.py): one file per
+finding in the owner's `lessons/` folder, read and deleted by the owner's session.
+
+    python TOOLS/lesson.py drop <owner-id|project path> --kind better|outdated|faster|quality|defect \\
+        --target <skill/file/command> --title "..." --says "..." --better "..." \\
+        --confidence high|medium|low --why "..." --evidence "..." [--found-in "..."] [--agent "..."]
+    python TOOLS/lesson.py inbox [<owner-id|project path>] [--json]   # no owner: every owner found
+    python TOOLS/lesson.py done <owner>/lessons/<file>.md --into "<file or commit>"   # or "rejected: why"
+
+The ledger below (LESSONS.md) keeps the bundle's verified and rejected history.
 
 A lesson is an observation, not a skill. `add` records it as `observed`; only a
 machine-checkable evidence record can make it `verified`; only `verified` can be
@@ -236,8 +247,60 @@ def cmd_list(a) -> int:
     return 0
 
 
+def cmd_drop(a) -> int:
+    import lesson_inbox
+    result = lesson_inbox.drop(a.owner, a.kind, a.title, target=a.target, says=a.says, better=a.better,
+                               confidence=a.confidence, why=a.why, evidence=a.evidence,
+                               found_in=a.found_in, agent=a.agent, force=a.force,
+                               bundle_root=str(_root(a.root)) if a.owner == "bundle" else None)
+    print(f"{result['state']}: {result['path']}")
+    return 0
+
+
+def _all_owners(root: Path) -> list[str]:
+    owners = ["bundle"]
+    try:
+        import companion_registry
+        owners += sorted(companion_registry.load()["companions"])
+    except Exception:  # noqa: BLE001 - a broken registry must not hide the bundle's own inbox
+        pass
+    return owners
+
+
+def cmd_inbox(a) -> int:
+    import json
+    import lesson_inbox
+    root = _root(a.root)
+    owners = [a.owner] if a.owner else _all_owners(root)
+    rows = []
+    for owner in owners:
+        try:
+            rows += lesson_inbox.inbox(owner, bundle_root=str(root) if owner == "bundle" else None)
+        except Exception as exc:  # noqa: BLE001 - an owner not on this machine is skipped, not fatal
+            if a.owner:
+                raise LessonError(str(exc))
+    if a.json:
+        print(json.dumps(rows, indent=1))
+        return 0
+    if not rows:
+        print("no open lessons")
+        return 0
+    for r in rows:
+        print(f"{r['owner']:<18} {r.get('kind', '?'):<8} {r.get('confidence', '?').split(' ')[0]:<6} "
+              f"{r.get('recorded', '')[:16]}  {r['title']}")
+        print(f"{'':<18} {r['path']}")
+    return 0
+
+
+def cmd_done(a) -> int:
+    import lesson_inbox
+    result = lesson_inbox.done(a.path, a.into)
+    print(f"deleted: {result['deleted']} -> {result['into']}")
+    return 0
+
+
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Record, verify and promote durable lessons")
+    ap = argparse.ArgumentParser(description="Drop, read and close lessons; record bundle lessons")
     ap.add_argument("--root", default=None, help="bundle root (default: this checkout)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -257,10 +320,34 @@ def main() -> int:
     p = sub.add_parser("list"); p.add_argument("--status", choices=STATUSES)
     p.set_defaults(fn=cmd_list)
 
+    p = sub.add_parser("drop", help="one finding, one file, in the owner's lessons/ folder")
+    p.add_argument("owner", help="'bundle', a companion registry id, or a project directory")
+    p.add_argument("--kind", required=True, choices=("better", "outdated", "faster", "quality", "defect"))
+    p.add_argument("--title", required=True)
+    p.add_argument("--target", default="", help="the skill, file, command or doc the lesson corrects")
+    p.add_argument("--says", default="", help="what the guidance says or does now")
+    p.add_argument("--better", default="", help="what works better, and how")
+    p.add_argument("--confidence", default="medium", choices=("high", "medium", "low"))
+    p.add_argument("--why", default="", help="why you are that confident")
+    p.add_argument("--evidence", default="", help="command and result, or a file; required for high")
+    p.add_argument("--found-in", default="", help="the task you were doing")
+    p.add_argument("--agent", default="", help="app and model, e.g. 'Claude Code Opus 5.5'")
+    p.add_argument("--force", action="store_true", help="write a new file even if a matching lesson is open")
+    p.set_defaults(fn=cmd_drop)
+
+    p = sub.add_parser("inbox", help="open lessons of one owner, or of every owner found")
+    p.add_argument("owner", nargs="?"); p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_inbox)
+
+    p = sub.add_parser("done", help="delete a lesson once folded in or rejected")
+    p.add_argument("path"); p.add_argument("--into", default="folded in", help="where it was folded in, or 'rejected: why'")
+    p.set_defaults(fn=cmd_done)
+
     a = ap.parse_args()
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
         return a.fn(a)
-    except LessonError as exc:
+    except (LessonError, ValueError) as exc:
         print(f"lesson: {exc}", file=sys.stderr)
         return 1
 

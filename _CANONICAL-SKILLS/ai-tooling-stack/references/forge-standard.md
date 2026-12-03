@@ -130,10 +130,12 @@ copied into the bundle.
 
 ## Field reports
 
-Agents using the forge from another project record defects in `FIELD-REPORTS.md`
-at the forge's root (the bundle's `TOOLS/field_report.py` writes it and keeps it
-out of commits). A maintainer session reads it before anything else: reproduce,
-fix with a failing test first, note the fix in the changelog, delete the entry.
+Agents using the forge from another project drop one lesson file per defect or
+better way into `lessons/` at the forge's root (the bundle's `TOOLS/lesson.py drop`
+and `TOOLS/field_report.py` write it and keep it out of commits; an older
+`FIELD-REPORTS.md` is still listed). A maintainer session reads it before anything
+else (`lesson.py inbox <owner-id>`): reproduce, fix with a test where the change
+needs one, note the fix in the changelog, then `lesson.py done <file>`.
 
 ## Quick audit
 

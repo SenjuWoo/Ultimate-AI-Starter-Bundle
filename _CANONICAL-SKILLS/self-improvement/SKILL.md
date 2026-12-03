@@ -1,70 +1,82 @@
 ---
 name: self-improvement
-description: Capture a durable fix, discovery or token-burning workaround so the next chat starts ahead - evidence bar, promotion gate, forge routing, and a curator that merges only verified lessons.
+description: Drop a lesson for the owner when you find a better, newer, faster or higher-quality way than a forge, skill, tool or doc prescribes, or find its guidance wrong - one file per finding in the owner's lessons/ folder, read and deleted by the owner's session. Also the bundle's evidence bar and curator pass.
 ---
 
 # Self-improvement
 
-The bundle is the foundation. A fix that stays in one chat is a fix the next chat
-pays for again. Capture it, verify it, promote it, curate it.
+A better way that stays in one chat is a better way the next chat pays for again.
+When the forge, skill or tool you followed was wrong, outdated or weaker than what
+you found, tell its owner with one lesson file. The owner folds it in and deletes it.
 
-## The loop
+## When to drop one
 
-1. **Capture** as `observed`:
-   `python TOOLS/lesson.py add --title "..." [--scope bundle|forge:<owner>]`
-2. **Verify** by reproducing, then record evidence:
-   `python TOOLS/lesson.py verify L001 --evidence "file:<path>"` or
-   `"cmd:<command> @ <sha> exit=0"`.
-3. **Promote** into the bundle:
-   `python TOOLS/lesson.py promote L001 --to _CANONICAL-SKILLS/<skill>/SKILL.md`
-   The promotion is the commit that edits the target, so it is reviewable and
-   reversible.
-4. **Curate** verified rows on a schedule; reject the wrong ones with a reason.
+Drop a lesson when all three hold:
 
-## When to capture
+1. A forge, skill, tool, template or doc told you to do something one way.
+2. You found a way that is better, newer, faster or higher quality, or found the
+   guidance wrong or outdated (it cost an attempt, gave weaker output, used a
+   retired API, a stale path or version).
+3. Your way worked, and you can say how you know.
 
-- A fix that took more than one attempt.
-- A workaround for an app or tool that has no CLI or API.
-- The same navigation or setup burning tokens in more than one chat.
-- A missing tool, MCP or skill that would have saved the task.
-- A stale instruction, path or version that misled you.
-- A defect in an owner forge (route it to that owner, never patch it from outside).
+Do not drop one for routine work, a one-off preference, a project fact (that goes
+in the project's STATE.md), or something already open in that owner's `lessons/`.
+One finding per file, a few lines each: a lesson that costs more than the mistake
+it prevents is noise.
 
-## Where it goes
+## How
 
-| Scope | Destination | How |
-|---|---|---|
-| Bundle behavior, skill, tool use case | `LESSONS.md`, then the skill/reference or `PROFILES.json` `use_when` | `lesson.py` |
-| Owner forge defect | that forge's `FIELD-REPORTS.md` | `lesson.py add --scope forge:<owner>` or `TOOLS/field_report.py <owner>` |
-| Project-specific fact | the project's `STATE.md` | direct, short |
-| Repeated UI navigation | `LESSONS.md` scope `mcp-candidate` | exact steps and the data needed; curator decides on an MCP |
+```
+python TOOLS/lesson.py drop <owner-id|project path> --kind better|outdated|faster|quality|defect \
+    --target <skill/file/command it corrects> --title "<the finding in one line>" \
+    --says "<what the guidance says now>" --better "<what works better, and how>" \
+    --confidence high|medium|low --why "<why that confident>" --evidence "<command and result, or file>" \
+    --found-in "<the task>" --agent "<app and model>"
+```
 
-## The evidence bar
+- Owner: `bundle` for the bundle's own skills and tools, a companion id
+  (`python TOOLS/companion_registry.py --verify` lists them) for a forge, or the
+  project folder for a project.
+- The file lands in `<owner>/lessons/` as `<YYYYMMDD-HHMMSS>-<kind>-<topic>-<id>.md`,
+  with the time, owner, target, confidence, evidence and agent recorded. The folder
+  is kept out of the owner's commits.
+- A matching open lesson (same title, or the same target and mostly the same words)
+  gets a `Seen again` line instead of a second file, so agents working in parallel
+  do not stack duplicates. `--force` writes a new file anyway.
+- Confidence: `high` needs evidence you or the owner can repeat; `medium` is a
+  working result you checked once; `low` is a strong suspicion worth the owner's
+  look. Say which honestly; the owner decides.
+- A subagent reports its finding to the main session, which drops it.
 
-- `observed` is a note, not a skill. Never promote it.
-- `verified` needs a check the tool can repeat: a file that exists, or a command
-  recorded at an ancestor SHA with `exit=0`.
-- A smaller model may capture and propose. Only evidence plus a stronger review
-  promotes. That is how a guess cannot steer a better model down the wrong path.
-- A rejected lesson keeps its reason so a later chat does not re-propose it.
-- Promoted text is short, imperative and cites the evidence. No "I think".
-- When two lessons conflict, the one with the newer reproducible evidence wins;
-  record why the other was rejected.
+## Craft, never a content cut
 
-## Curator pass
+A lesson records a better method. Lowering explicitness, dropping requested
+content, or swapping in a tamer or safer version is never a better way, and the
+tool refuses a recommendation worded like one. Never deviate silently: when you
+depart from the brief, a forge or a skill, say what and why in your report.
 
-Run at the end of a release, or when usage resets:
+## Owner pass
 
-1. `python TOOLS/lesson.py list --status verified`
-2. For each row: merge it into the named skill, reference or `use_when`, or
-   reject it with the reason.
-3. Update `MEMORY.md` if a doc changed, then run the gate.
-4. File forge defects with `field_report.py`; do not patch an owner from outside.
-5. Mark the row `promoted` with the exact path.
+Before working on a project, forge or skill you own:
+
+1. `python TOOLS/lesson.py inbox <owner-id|project path>` (no argument: every owner
+   found on this machine). Older `FIELD-REPORTS.md` entries are listed with them.
+2. For each file: reproduce it when it is a defect, fold in what holds (with a test
+   where the change needs one), and check it against the brief.
+3. `python TOOLS/lesson.py done <file> --into "<file or commit>"`, or
+   `--into "rejected: <reason>"` for a wrong one. The file is deleted: once folded
+   in, it would only be a duplicate of the fix.
+
+## The bundle ledger
+
+`LESSONS.md` keeps the bundle's verified and rejected history (`lesson.py add`,
+`verify`, `promote`, `reject`). A rejected row keeps its reason so a later chat does
+not re-propose it. New findings go through `drop`; promoted rows are removed once the
+skill or reference they name carries them.
 
 ## MCP candidate rule
 
-If the same app navigation costs tokens in two different chats, write the exact
-steps and the data you needed. The curator decides whether a small MCP
-(`build-mcp-server`, `build-mcpb`) is cheaper than repeating it. Never generate a
-server from one observation.
+If the same app navigation costs tokens in two different chats, drop a `faster`
+lesson for the bundle with the exact steps and the data you needed. The owner
+decides whether a small MCP (`build-mcp-server`, `build-mcpb`) is cheaper than
+repeating it. Never generate a server from one observation.
