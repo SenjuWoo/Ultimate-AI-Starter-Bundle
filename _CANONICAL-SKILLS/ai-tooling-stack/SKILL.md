@@ -61,8 +61,9 @@ row here at all (`python TOOLS\companion_registry.py --verify` lists every owner
 
 A defect in a forge you are only using is its owner's to fix. Record it and carry on with a workaround:
 `python TOOLS\field_report.py <owner-id> --title "<what failed>" --command "<cmd>" --expected ... --actual ...`
-writes `FIELD-REPORTS.md` in that forge's source folder. Working as the forge's own maintainer, read that file
-first and delete each entry you fix.
+writes one lesson file into that forge's `lessons/` folder (`python TOOLS\lesson.py drop <owner-id> --kind better ...`
+for a better way than the forge prescribes). Working as the forge's own maintainer, run `lesson.py inbox <owner-id>`
+first and `lesson.py done <file>` for each one you fold in.
 
 A forge installer run from the Claude or Codex desktop app can land in that app's MSIX redirect
 (`%LOCALAPPDATA%\Packages\<pkg>\LocalCache`), invisible to every other terminal: create AppData

@@ -44,36 +44,40 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = owner(tmp)
         result = record(tmp)
-        inbox = root / fr.INBOX
-        text = inbox.read_text(encoding="utf-8")
-        check(result["path"] == str(inbox) and result["state"] == "recorded", "first report is recorded in the owner")
-        check("## doctor crashes on a path with a space" in text and "- Version: 1.2.0" in text
-              and "- Command: `demoforge doctor`" in text and "- Reported: 2026-11-15" in text, "entry carries the facts")
-        check("delete the entry" in text, "the header tells the owner what to do with it")
-        check(fr.INBOX in (root / ".git" / "info" / "exclude").read_text(encoding="utf-8"),
+        folder = root / "lessons"
+        path = Path(result["path"])
+        text = path.read_text(encoding="utf-8")
+        check(path.parent == folder and result["state"] == "recorded", "first report is a lesson file in the owner")
+        check(path.name.startswith("20261115-000000-defect-doctor-crashes"), "the file name carries time, kind and topic")
+        check("# doctor crashes on a path with a space" in text and "Version: 1.2.0" in text
+              and "- Target: demoforge doctor" in text and "- Recorded: 2026-11-15" in text, "file carries the facts")
+        check("delete it" in (folder / "README.md").read_text(encoding="utf-8"), "the inbox tells the owner what to do")
+        check("lessons/" in (root / ".git" / "info" / "exclude").read_text(encoding="utf-8"),
               "the inbox is kept out of the owner's commits")
 
-        # The same defect again is one entry with a second date, not a duplicate.
+        # The same defect again is one file with a second date, not a duplicate.
         again = record(tmp, title="Doctor crashes on a path with a space")
-        text = inbox.read_text(encoding="utf-8")
-        check(again["state"] == "seen-again" and text.count("## ") == 1 and "- Seen again: 2026-11-15" in text,
+        files = [p for p in folder.glob("*.md") if p.name != "README.md"]
+        check(again["state"] == "seen-again" and len(files) == 1 and "- Seen again: 2026-11-15" in path.read_text(encoding="utf-8"),
               "a repeat is counted, not duplicated")
 
         record(tmp, title="package drops the licence file")
-        check(inbox.read_text(encoding="utf-8").count("## ") == 2, "a different defect is a new entry")
+        check(len([p for p in folder.glob("*.md") if p.name != "README.md"]) == 2, "a different defect is a new file")
+        (root / fr.INBOX).write_text("# Field reports\n\n## an older defect\n- Reported: 2026-11-01\n", encoding="utf-8")
         listed = fr.open_reports(data=DATA, search_roots=[tmp])
-        check(listed == {"demo-forge": {"path": str(inbox), "titles": [
-            "doctor crashes on a path with a space", "package drops the licence file"]}}, "list names the open reports")
+        check(listed == {"demo-forge": {"path": str(folder), "titles": [
+            "doctor crashes on a path with a space", "package drops the licence file", "an older defect"]}},
+              "list names the open lesson files and older inbox entries")
 
         # Rerunning never duplicates the exclude line.
-        check((root / ".git" / "info" / "exclude").read_text(encoding="utf-8").count(fr.INBOX) == 1,
+        check((root / ".git" / "info" / "exclude").read_text(encoding="utf-8").count("lessons/") == 1,
               "the exclude line is written once")
 
     with tempfile.TemporaryDirectory() as tmp:
         root = owner(tmp, git=False)
         home = os.path.expanduser("~")
-        record(tmp, actual="failed in %s\\Projects\\Secret and %s" % (home, home.replace("\\", "/") + "/x"))
-        text = (root / fr.INBOX).read_text(encoding="utf-8")
+        result = record(tmp, actual="failed in %s\\Projects\\Secret and %s" % (home, home.replace("\\", "/") + "/x"))
+        text = Path(result["path"]).read_text(encoding="utf-8")
         check(home not in text and home.replace("\\", "/") not in text and "~" in text,
               "the home folder is not written into another owner's tree")
         check(not (root / ".git").exists(), "no .git is invented for an owner that has none")
@@ -100,7 +104,7 @@ def main():
         with contextlib.redirect_stdout(out):
             code = fr.main(["bundle", "--title", "demo", "--json", "--bundle-root", tmp])
         doc = json.loads(out.getvalue())
-        check(code == 0 and doc["path"] == str(Path(tmp) / fr.INBOX) and (Path(tmp) / fr.INBOX).is_file(),
+        check(code == 0 and Path(doc["path"]).parent == Path(tmp).resolve() / "lessons" and Path(doc["path"]).is_file(),
               "bundle defects are recorded in the bundle")
 
     for line in failures:

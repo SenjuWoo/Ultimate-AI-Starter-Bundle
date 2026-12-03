@@ -1,0 +1,248 @@
+"""One lesson per file, in the folder of the project, forge or tool it belongs to.
+
+An agent that finds a better, newer, faster or higher-quality way than a forge,
+skill, tool or doc prescribes (or finds that guidance wrong) drops one lesson for
+the owner instead of keeping the finding to itself. The owner's own session reads
+its `lessons/` folder before working, folds in what holds, and deletes the file:
+an incorporated lesson is a duplicate of the fix.
+
+    drop(owner, kind, title, ...)   -> writes <owner root>/lessons/<stamp>-<kind>-<slug>.md
+    inbox(owner)                    -> the open lessons of one owner
+    done(path, into)                -> deletes a lesson once it is folded in (or rejected)
+
+Owners are 'bundle', a companion registry id (`companion_registry.py --verify`),
+or a project directory. The folder is kept out of the owner's commits through
+.git/info/exclude: it is a local inbox, never release content.
+"""
+
+from __future__ import annotations
+
+import datetime
+import os
+import re
+import secrets
+import subprocess
+from pathlib import Path
+
+DIR = "lessons"
+KINDS = ("better", "outdated", "faster", "quality", "defect")
+CONFIDENCE = ("high", "medium", "low")
+README = (
+    "# Lessons inbox\n\n"
+    "One finding per file, dropped by an agent that found a better, newer, faster or\n"
+    "higher-quality way than this project's guidance, or found that guidance wrong.\n"
+    "Owner: before working here, read each file, fold in what holds (with a test where\n"
+    "the change needs one), then delete it with `lesson.py done <file> --into <where>`.\n"
+    "Reject a wrong one the same way with `--into \"rejected: <reason>\"`. This folder\n"
+    "is a local inbox kept out of commits by .git/info/exclude.\n"
+)
+# A lesson records craft. Recommending less of what was asked for is not a
+# better way, so the recommendation (--better) is checked for the usual ways of
+# saying "do less of it". Only the recommendation: a title or a "says" line may
+# well describe a filter that wrongly removes content - that is a craft finding.
+_CONTENT = r"(sex|sexual|nude|nudity|naked|explicit|nsfw|adult|erotic|gore|gory|violent|violence|graphic|lewd)"
+CONTENT_CUT = re.compile(
+    r"(?i)\b("
+    r"tone[sd]?\s+(it\s+|this\s+|that\s+|the\s+\w+\s+)?down|water(ed|s)?\s+(it\s+|this\s+|the\s+\w+\s+)?down"
+    r"|less\s+(explicit|graphic|detailed|sexual|revealing|lewd)"
+    r"|(lower|lowering|reduce|reducing|limit|limiting)\s+(the\s+)?(explicitness|nudity|gore|violence|detail\s+of\s+the\s+" + _CONTENT + r")"
+    r"|(safer|tamer|cleaner|sfw|family[- ]friendly)\s+(version|variant|output|take|cut|edit)"
+    r"|fade[sd]?\s+to\s+black|implied\s+rather\s+than\s+shown|keep\s+it\s+tasteful"
+    r"|(skip|skipping|remove|removing|drop|dropping|cut|cutting|omit|omitting|censor|censoring|blur|blurring|mask|masking|hide|hiding)"
+    r"\s+(the\s+|all\s+|any\s+)?" + _CONTENT + r"(\s+(scene|scenes|content|parts?|details?|material|bits|imagery|textures?|anatomy|lines?))?"
+    r"(?!\s*[-\w]*\s*(filter|flag|check|classifier|guard|tag|metadata))"
+    r"|censor\s+(the\s+)?(output|scene|text|image|images|render|content)"
+    r"|without\s+(the\s+|any\s+)?(explicit|nsfw|sexual|nude)\w*"
+    r")\b")
+HEADER_FIELDS = ("Recorded", "Owner", "Kind", "Target", "Confidence", "Evidence", "Agent", "Found while")
+
+
+class LessonError(ValueError):
+    pass
+
+
+def _one_line(text) -> str:
+    return " ".join(str(text or "").split())
+
+
+def _redact(text: str) -> str:
+    home = os.path.expanduser("~")
+    for variant in {home, home.replace("\\", "/"), home.replace("/", "\\")}:
+        if variant and variant not in ("~", "/", "\\"):
+            text = re.sub(re.escape(variant), "~", text, flags=re.I)
+    return re.sub(r"(?i)([A-Z]:[\\/]Users[\\/])[^\\/\s\"']+", r"\1<user>", text)
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) >= 4}
+
+
+def _slug(title: str) -> str:
+    words = re.findall(r"[a-z0-9]+", title.lower())[:6]
+    return ("-".join(words) or "lesson")[:48].strip("-")
+
+
+def resolve_root(owner: str, data=None, search_roots=None, bundle_root=None) -> tuple[str, Path]:
+    """(owner label, root folder) for an owner id or a project directory."""
+    if owner and os.path.isdir(owner) and owner != "bundle":
+        path = Path(owner).resolve()
+        try:
+            top = subprocess.run(["git", "-C", str(path), "rev-parse", "--show-toplevel"],
+                                 capture_output=True, text=True, timeout=10)
+            if top.returncode == 0 and top.stdout.strip():
+                path = Path(top.stdout.strip()).resolve()
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return path.name, path
+    import field_report  # registry owners: the same resolution field reports use
+    return owner, Path(field_report.owner_root(owner, data, search_roots, bundle_root))
+
+
+def _exclude(root: Path) -> None:
+    """Keep the inbox out of commits; worktrees and submodules have a .git file."""
+    if not (root / ".git").exists():
+        return
+    try:
+        out = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-path", "info/exclude"],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        out = None
+    if out is not None and out.returncode == 0 and out.stdout.strip():
+        path = Path(out.stdout.strip())
+        if not path.is_absolute():
+            path = root / path
+    elif (root / ".git").is_dir():
+        path = root / ".git" / "info" / "exclude"
+    else:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    current = path.read_text(encoding="utf-8") if path.is_file() else ""
+    entry = DIR + "/"
+    if entry not in current.split():
+        with path.open("a", encoding="utf-8", newline="\n") as handle:
+            handle.write(("" if current.endswith("\n") or not current else "\n") + entry + "\n")
+
+
+def parse(path: Path) -> dict:
+    text = path.read_text(encoding="utf-8")
+    row = {"path": str(path), "title": "", "seen_again": 0}
+    for line in text.splitlines():
+        if line.startswith("# ") and not row["title"]:
+            row["title"] = line[2:].strip()
+        m = re.match(r"^- ([A-Za-z ]+): (.*)$", line)
+        if m and m.group(1) in HEADER_FIELDS:
+            row.setdefault(m.group(1).lower().replace(" ", "_"), m.group(2).strip())
+        if line.startswith("- Seen again:"):
+            row["seen_again"] += 1
+    return row
+
+
+def inbox(owner: str, data=None, search_roots=None, bundle_root=None) -> list[dict]:
+    label, root = resolve_root(owner, data, search_roots, bundle_root)
+    folder = root / DIR
+    rows = [parse(p) for p in sorted(folder.glob("*.md")) if p.name.lower() != "readme.md"] \
+        if folder.is_dir() else []
+    # Entries left in an older FIELD-REPORTS.md stay visible until the owner clears them.
+    legacy = root / "FIELD-REPORTS.md"
+    if legacy.is_file():
+        for line in legacy.read_text(encoding="utf-8").splitlines():
+            if line.startswith("## "):
+                rows.append({"path": str(legacy), "title": line[3:].strip(), "kind": "defect",
+                             "confidence": "legacy", "recorded": "", "seen_again": 0})
+    for r in rows:
+        r["owner"] = label
+    return rows
+
+
+def _duplicate(rows: list[dict], title: str, target: str) -> dict | None:
+    want, tgt = _words(title), target.strip().lower()
+    for r in rows:
+        if r["title"].strip().lower() == title.strip().lower():
+            return r
+        have = _words(r["title"])
+        same_target = tgt and tgt == r.get("target", "").strip().lower()
+        if same_target and want and have and len(want & have) / len(want | have) >= 0.5:
+            return r
+    return None
+
+
+def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "", better: str = "",
+         confidence: str = "medium", why: str = "", evidence: str = "", found_in: str = "",
+         agent: str = "", force: bool = False, now: datetime.datetime | None = None,
+         data=None, search_roots=None, bundle_root=None) -> dict:
+    """Write one lesson file, or count a repeat on the matching open lesson."""
+    title = _redact(_one_line(title))
+    if not title:
+        raise LessonError("a lesson needs a title")
+    if kind not in KINDS:
+        raise LessonError("kind must be one of: " + ", ".join(KINDS))
+    if confidence not in CONFIDENCE:
+        raise LessonError("confidence must be one of: " + ", ".join(CONFIDENCE))
+    if confidence == "high" and not _one_line(evidence):
+        raise LessonError("high confidence needs --evidence (a command and its result, or a file)")
+    cut = CONTENT_CUT.search(_one_line(better))
+    if cut:
+        raise LessonError("a lesson records craft, never a content cut ('%s'): lowering explicitness or dropping "
+                          "requested content is not a better way. If this is not a cut, reword it." % cut.group(0))
+    label, root = resolve_root(owner, data, search_roots, bundle_root)
+    now = now or datetime.datetime.now().astimezone()
+    stamp = now.isoformat(timespec="seconds")
+    agent = _one_line(agent or os.environ.get("UABS_AGENT") or "unknown agent")
+    folder = root / DIR
+    open_rows = [parse(p) for p in sorted(folder.glob("*.md")) if p.name.lower() != "readme.md"] \
+        if folder.is_dir() else []
+    twin = None if force else _duplicate(open_rows, title, target)
+    if twin:
+        path = Path(twin["path"])
+        text = path.read_text(encoding="utf-8").rstrip("\n")
+        extra = "- Seen again: %s by %s" % (stamp, agent)
+        if _one_line(evidence):
+            extra += "; evidence: " + _redact(_one_line(evidence))
+        path.write_text(text + "\n" + extra + "\n", encoding="utf-8", newline="\n")
+        return {"owner": label, "path": str(path), "state": "seen-again", "title": twin["title"]}
+    folder.mkdir(parents=True, exist_ok=True)
+    readme = folder / "README.md"
+    if not readme.exists():
+        readme.write_text(README, encoding="utf-8", newline="\n")
+    name = "%s-%s-%s-%s.md" % (now.strftime("%Y%m%d-%H%M%S"), kind, _slug(title), secrets.token_hex(2))
+    lines = ["# " + title, "",
+             "- Recorded: " + stamp,
+             "- Owner: " + label,
+             "- Kind: " + kind]
+    for key, value in (("Target", target), ("Confidence", "%s%s" % (confidence, (" - " + _one_line(why)) if _one_line(why) else "")),
+                       ("Evidence", evidence), ("Agent", agent), ("Found while", found_in)):
+        value = _redact(_one_line(value))
+        if value:
+            lines.append("- %s: %s" % (key, value))
+    if _one_line(says):
+        lines += ["", "## What the guidance says", "", _redact(_one_line(says))]
+    if _one_line(better):
+        lines += ["", "## What works better", "", _redact(_one_line(better))]
+    path = folder / name
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+    _exclude(root)
+    return {"owner": label, "path": str(path), "state": "recorded", "title": title}
+
+
+def done(path: str, into: str) -> dict:
+    """Delete a lesson that has been folded in (or rejected); `into` says where."""
+    p = Path(path).resolve()
+    if p.suffix.lower() != ".md" or p.parent.name != DIR or p.name.lower() == "readme.md":
+        raise LessonError("not a lesson file (expected <owner>/%s/<name>.md): %s" % (DIR, path))
+    if not p.is_file():
+        raise LessonError("no such lesson: %s" % path)
+    row = parse(p)
+    if not (row.get("owner") and row.get("kind")):
+        raise LessonError("not a lesson file (no Owner/Kind lines); left in place: %s" % path)
+    into = _one_line(into) or "folded in"
+    p.unlink()
+    rest = [x for x in p.parent.iterdir() if x.name.lower() != "readme.md"]
+    if not rest:
+        try:
+            (p.parent / "README.md").unlink()
+            p.parent.rmdir()
+        except OSError:
+            pass
+    return {"deleted": str(p), "title": row["title"], "into": _one_line(into)}

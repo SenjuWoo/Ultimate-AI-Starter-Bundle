@@ -1,3 +1,25 @@
+## 8.54.8 (2026-12-03)
+
+- **Lessons go to the owner, one file per finding.** When an agent finds a better, newer,
+  faster or higher-quality way than a forge, skill, tool or doc prescribes, or finds that
+  guidance wrong, `lesson.py drop <owner|project>` writes one file into that owner's
+  `lessons/` folder, named with the time, kind and topic and carrying the target,
+  confidence, evidence and agent. A matching open lesson gets a "Seen again" line
+  instead of a duplicate. `lesson.py inbox` lists an owner's open lessons (or every
+  owner's), and `lesson.py done` deletes one once it is folded in or rejected. High
+  confidence needs evidence. A recommendation worded as a content cut (less explicit,
+  toned down, removed adult content) is refused: a lesson records craft.
+- The AIO LEARNING LOOP paragraph now tells every provider when to drop a lesson, to read
+  its own `lessons/` folder before working, and never to deviate from the brief, a forge
+  or a skill without saying so. No other preamble wording changed.
+- `field_report.py` writes a `defect` lesson file the same way; entries left in an older
+  `FIELD-REPORTS.md` are still listed. The `self-improvement` skill and the Claude agent
+  team describe the new loop.
+- `LESSONS.md` keeps only bundle history: its open rows moved to the owners' inboxes
+  (bundle, GPU, Cyberpunk, Fallout 4, Minecraft, Marvel Rivals and Wallpaper forges),
+  promoted, duplicate and already-fixed rows were removed. 81 canonical skills,
+  unchanged in number.
+
 ## 8.54.7 (2026-12-03)
 
 - **Antigravity keeps the whole preamble.** Antigravity cuts each rules file at 24,000

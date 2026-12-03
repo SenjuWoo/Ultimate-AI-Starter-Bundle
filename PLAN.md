@@ -93,6 +93,7 @@ goal: End-to-end audit of v8.54.1 and fix every verified defect (broken > fragil
 | T41 | 8.54.5: verification budget in AIO, skills, agent team, prompts | complete | T40 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ f6c46d6 exit=0`; released, assets sha256 OK, install + doctor PASS |
 | T42 | 8.54.6: Hermes managed profiles detected by the preamble marker too | complete | T41 | `cmd:powershell -NoProfile -File TESTS/Test-Packs.ps1` | `cmd:python TOOLS/release_gate.py @ 6f02796 exit=0`; released, assets sha256 OK |
 | T43 | 8.54.7: Antigravity profile in a second rules file; doctor cap warning | complete | T42 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ f11ec82 exit=0`; released, assets sha256 OK, install + doctor PASS |
+| T44 | 8.54.8: per-owner lesson inbox, AIO LEARNING LOOP, field reports as lessons, ledger migration | in_progress | T43 | `cmd:python TESTS/test_lesson.py` | - |
 
 ## Open items
 - LESSONS.md has an uncommitted L032 from another session (D4).
