@@ -95,7 +95,8 @@ def resolve_root(owner: str, data=None, search_roots=None, bundle_root=None) -> 
             pass
         return path.name, path
     import field_report  # registry owners: the same resolution field reports use
-    return owner, Path(field_report.owner_root(owner, data, search_roots, bundle_root))
+    # resolve(): an 8.3 short path (RUNNER~1) and its long form must name one folder
+    return owner, Path(field_report.owner_root(owner, data, search_roots, bundle_root)).resolve()
 
 
 def _exclude(root: Path) -> None:

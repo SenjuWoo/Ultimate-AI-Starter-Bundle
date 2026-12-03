@@ -17,7 +17,10 @@ An agent that has never seen the forge must be able to use it from a cold start.
 | Is it healthy? | One `doctor` command: exit 0 or a named failure, with the fix. It checks the toolchain, the game or SDK discovery and its own payload separately, because CLI health and game discovery fail for different reasons. |
 | What can it do? | `guide` or `capabilities`: the commands that exist in this version, generated from the code, never a hand-kept list. |
 | How do I start a task? | A `plan` or `recommend` command that takes the request and returns the route, the documents that matter and what to avoid. Route before writing. |
-| What did it do? | Machine-readable output (JSON) on every command, plus a stable exit code. Prose is for people; an agent parses. |
+| What did it do? | Machine-readable output (JSON) on every command, plus a stable exit code. Prose is for people; an agent parses. JSON goes to stdout and stderr stays empty unless the command failed: Windows PowerShell treats any stderr line as an error. |
+| Why did it fail? | Every error names what was wrong and shows a working example of the right call; a path error lists the roots it accepts. A `verify` that runs many checks ends with a `failures` list (check, file, one-line cause), so nobody reads the whole log to find what broke. |
+| Can it run beside other work? | A command that launches a game client, captures a window or loads the GPU runs hidden or offscreen when the engine allows, never takes focus or the mouse, and takes the bundle's machine lock (`TOOLS/machine_lock.py`, resource `gpu` or `screen`) for the run. |
+| How long will it take? | A long run (stress, tuning, full verify) offers a quick mode or a time budget and says what it skipped; the quick mode is what an agent runs while iterating. |
 | Where am I? | `STATE.md` (version, done, gaps, evidence) and `WORKSPACE_OWNERSHIP.md` at the root. |
 
 Keep the default interface a CLI. An MCP server is opt-in, scoped to the task,
@@ -67,7 +70,9 @@ the whole suite re-run.
 ## Projects made with the forge
 
 - Scaffold from a template the forge builds in its own CI, so a template that no
-  longer compiles is caught there and not in a user's project.
+  longer compiles is caught there and not in a user's project. The scaffold
+  builds as generated, with pinned versions and no example leftovers that every
+  new asset must clean out first.
 - Keep lock files and offer a locked, offline rebuild.
 - One `bump` command updates every version field of a project together and keeps
   the last known-good artifact.

@@ -100,7 +100,7 @@ def open_reports(data=None, search_roots=None, bundle_root=None):
     owners += [(cid, None) for cid in sorted(data["companions"])]
     for cid, explicit in owners:
         try:
-            root = owner_root(cid, data, roots, explicit)
+            root = lesson_inbox.resolve_root(cid, data, roots, explicit)[1]
         except UnknownOwner:
             continue
         # inbox() also lists entries left in an older FIELD-REPORTS.md.

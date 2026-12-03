@@ -72,6 +72,12 @@ the background; the waiter already reports pass and fail, not only failure.
 No runs, failed/cancelled runs, or a different SHA are not success.
 Respect the host's wait limits and keep the user informed without busy polling.
 
+Remote CI is the last check, not the test loop: reproduce a failure with the
+same command locally, fix it, rerun it locally, then push once. A long build,
+test or verify log is read by a script or a cheap runner agent that returns the
+verdict and the failing lines; the main session never pages through it, because
+every later request re-reads whatever it pulled in.
+
 ## Cache evidence, not assumptions
 
 Cache rules and prices depend on the provider, model and billing plan. Do not

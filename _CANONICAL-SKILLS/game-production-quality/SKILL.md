@@ -47,7 +47,7 @@ This skill decides *what matters*; the forge supplies *how*.
 | Controls feel laggy, hits lack punch, camera or audio feel wrong | `references/feel-world-and-experience.md` |
 | Level reads badly, landmarks, lighting, atmosphere, onboarding | `references/feel-world-and-experience.md` |
 | State machines, events, saves, data-driven content, networking boundaries | `references/systems-assets-and-playtests.md` |
-| Meshes, UVs, materials, rigs, animation, compression, provenance | `references/systems-assets-and-playtests.md` |
+| Meshes, UVs, materials, rigs, animation, compression, provenance, AI batches | `references/systems-assets-and-playtests.md` |
 | How to prove it works: playtest, benchmark, device matrix, regression | `references/systems-assets-and-playtests.md` |
 | Writing a budget, brief, asset acceptance or regression report | `templates/production-templates.md` |
 | What an engine forge must expose to be usable here | `references/forge-capability-contract.md` |

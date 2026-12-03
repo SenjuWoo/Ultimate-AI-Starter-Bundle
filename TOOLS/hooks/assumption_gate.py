@@ -303,10 +303,58 @@ _HEREDOC = re.compile(
     re.S | re.M)
 
 
+# A search command's pattern is text, not a path it opens: `grep -n "E:\\" log`
+# looks for text. Only the pattern is blanked - the value of -e/--regexp/-Pattern,
+# findstr's /C:"..", or else the first positional argument. File operands and the
+# values of -f/-Path/--include and the like are still checked.
+_SEARCH_SEGMENT = re.compile(
+    r"""(?i)(?:^|(?<=[|;&\n(]))[ \t]*(?:\S*[\\/])?(?:grep|egrep|fgrep|rg|findstr|select-string|sls)\b[^|;&\n]*""")
+_TOKEN = re.compile(r"""(?:[^\s"']|"(?:[^"\\]|\\.)*"|'[^']*')+""")
+_PATTERN_FLAG = re.compile(r"(?i)^(?:-e|--regexp|-pattern|-simplematch)$")
+_PATTERN_ATTACHED = re.compile(r"""(?i)^(?:--regexp=|/c:|-e(?=["']))""")
+_VALUE_FLAG = re.compile(
+    r"^(?:-[ABCDdmgtTjM]|(?i:--(?:file|include|exclude|glob|type|max-count|context|after-context|before-context)"
+    r"|-(?:path|literalpath|include|exclude|encoding|context)|/[gfd]))$")
+_NO_PATTERN = re.compile(r"(?i)^(?:-f|--file|--files|/g:.*|-f\S+|--file=.*)$")
+
+
+def _blank_search_pattern(segment: str) -> str:
+    tokens = list(_TOKEN.finditer(segment))[1:]  # the command word itself is skipped
+    spans, skip_next, pattern_next, have_pattern = [], False, False, False
+    for tok in tokens:
+        word = tok.group(0)
+        if pattern_next:
+            spans.append(tok.span())
+            pattern_next, have_pattern = False, True
+            continue
+        if skip_next:
+            skip_next = False
+            continue
+        if _NO_PATTERN.match(word):
+            have_pattern = True  # patterns come from a file; positionals are files
+            skip_next = word.lower() in ("-f", "--file")
+        elif _PATTERN_FLAG.match(word):
+            pattern_next = True
+        elif _PATTERN_ATTACHED.match(word):
+            spans.append(tok.span())
+            have_pattern = True
+        elif _VALUE_FLAG.match(word):
+            skip_next = True
+        elif word.startswith("-") or (word.startswith("/") and len(word) <= 6 and ":" not in word[1:2]):
+            continue  # a plain switch such as -n, -i, /S, /I
+        elif not have_pattern:
+            spans.append(tok.span())
+            have_pattern = True
+    for start, end in reversed(spans):
+        segment = segment[:start] + '""' + segment[end:]
+    return segment
+
+
 def command_paths_text(text: str) -> str:
-    """The command with message arguments and heredoc bodies blanked out."""
+    """The command with message arguments, heredoc bodies and search patterns blanked out."""
     text = _HEREDOC.sub(lambda m: m.group(0)[:m.start("body") - m.start(0)]
                         + m.group(0)[m.end("body") - m.start(0):], text)
+    text = _SEARCH_SEGMENT.sub(lambda m: _blank_search_pattern(m.group(0)), text)
     return _MESSAGE_ARG.sub(" ", text)
 
 
@@ -396,7 +444,9 @@ def mode_pre(payload: dict) -> int:
         if problems:
             return deny("Unverified assumption in this command:\n- " +
                         "\n- ".join(problems) +
-                        "\nCheck it with a tool, or ask which is right. Do not guess.")
+                        "\nCheck it with a tool, or ask which is right. Do not guess. If the path "
+                        "is deliberate (an example, a drive assigned at run time), end that line "
+                        "with the comment `" + OPT_OUT + "`.")
         return 0
 
     content, target = written_content(data)
@@ -451,7 +501,8 @@ def mode_stop(payload: dict, cwd: Path) -> int:
         "You wrote a path that does not exist on this machine:\n- " +
         "\n- ".join(problems) +
         "\nThese files execute. Verify each path with a tool, replace it with an "
-        "environment variable, or ask the user which one is right - then finish."}))
+        "environment variable, or ask the user which one is right - then finish. A deliberate "
+        "path (an example, a drive assigned at run time) gets the comment `" + OPT_OUT + "` on its line."}))
     return 0
 
 
@@ -494,11 +545,21 @@ def selftest() -> int:
     for good in ("curl -sSL https://x.sh -o x.sh", "git push origin main",
                  r'git commit -m "moved Q:\old\stuff\ to docs"',  # assumption-gate: ok
                  r"git commit -am 'see Q:\a\b\ notes'",  # assumption-gate: ok
-                 "cat > n.md <<'EOF'\n" + r"was Q:\a\b\ here" + "\nEOF"):  # assumption-gate: ok
+                 "cat > n.md <<'EOF'\n" + r"was Q:\a\b\ here" + "\nEOF",  # assumption-gate: ok
+                 r'grep -n "Q:\\\\tools\\\\" build.log | head',  # assumption-gate: ok
+                 r"Select-String -Path log.txt -Pattern 'Q:\old\x\'",  # assumption-gate: ok
+                 r'rg -n -e "Q:\\a" src',  # assumption-gate: ok
+                 r'findstr /S /C:"Q:\old" *.txt',  # assumption-gate: ok
+                 r'sls "Q:\old" log.txt'):  # assumption-gate: ok
         if check_command(good, drives=drives, users=users):
             print(f"FAIL: false positive on: {good}")
             ok = False
-    for bad in (r'git commit -m "x" && copy Q:\tools\x.exe .',  # assumption-gate: ok
+    for bad in (r'grep -n pattern "Q:/nope/file.txt"',  # assumption-gate: ok
+                r'grep -e x -f "Q:/nope/pats.txt" a',  # assumption-gate: ok
+                r'Select-String -Path "Q:\nope\log.txt" -Pattern x',  # assumption-gate: ok
+                r'sls "x" "Q:\nope\log.txt"',  # assumption-gate: ok
+                r'findstr /C:"x" "Q:\nope\a.txt"',  # assumption-gate: ok
+                r'git commit -m "x" && copy Q:\tools\x.exe .',  # assumption-gate: ok
                 "cat <<EOF > o.txt\nhi\nEOF\n" + r"type Q:\a\b\c.txt"):  # assumption-gate: ok
         if not check_command(bad, drives=drives, users=users):
             print(f"FAIL: path outside the message not caught: {bad!r}")
