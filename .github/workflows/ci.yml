@@ -319,7 +319,7 @@ jobs:
             $out = $_.ToString()
           }
           Write-Host $out
-          if ($out -notmatch 'does not match.*-SourceSha256') { throw "The digest refusal was not reported. Output: $out" }
+          if ($out -notmatch 'does not match -SourceSha256') { throw "The digest refusal was not reported. Output: $out" }
           if (Test-Path -LiteralPath (Join-Path $root 'VERSION.txt')) { throw 'Files were installed from a tampered archive.' }
           Remove-Item -Recurse -Force $testDir -ErrorAction SilentlyContinue
           exit 0
