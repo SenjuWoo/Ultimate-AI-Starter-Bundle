@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.54.3 at `a3971a0`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.4 in progress) |
+| Released | v8.54.4 at `e4e9459`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 (8.54.5 in progress) |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,7 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: release 8.54.4 (PLAN.md T40), then install outside the app container
+- Next action: release 8.54.5 (PLAN.md T41), then install outside the app container
   (hidden WMI process) and run the doctor; record the result here.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
@@ -55,7 +55,10 @@
 
 ## History
 
-8.54.4 (2026-12-03): pack blocks no longer written into CLAUDE.md/AGENTS.md (pack guidance
+8.54.5 (2026-12-03): verification budget (big checks first) in AIO, verification-discipline, check-work,
+the agent team (one verifier pass per milestone) and every prompt set.
+
+8.54.4 (2026-12-03, e4e9459): pack blocks no longer written into CLAUDE.md/AGENTS.md (pack guidance
 loads with its skills); old blocks are removed on install. Operator's installed files were cleaned
 by hand the same day (pack blocks, an old pasted addendum, a working-agreements block and stray
 pasted copies removed, backups beside each file); their personal preferences moved into the private

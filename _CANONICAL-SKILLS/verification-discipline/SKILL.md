@@ -5,7 +5,17 @@ description: Verification that proves a change or release works - test-type sele
 
 # Verification discipline
 
-A green run proves only what it actually exercised. Pick the row that matches what you are about to claim and read that reference first; it says what evidence the claim needs.
+A green run proves only what it actually exercised.
+
+## Budget first
+
+- Prove the claim with the biggest real check that exercises it: the build, the project or forge `verify`/gate, a real run, load or install. One end-to-end check that passes beats twenty unit tests around it.
+- Add a small test only for a reproduced bug, pure logic with many cases, or a contract the big check cannot see. No new tests for docs, config, renames or code the big check covers; never a test that restates the code.
+- While iterating, run one fast targeted check. Run the full suite at milestones and before release, not after every edit.
+- Stop once the claim is proven. A failing check is fixed at its cause, not surrounded with more tests.
+- The references below are for when the big check cannot settle a claim; read only the row you need.
+
+Pick the row that matches what you are about to claim and read that reference first; it says what evidence the claim needs.
 
 | When | Read |
 |---|---|
