@@ -87,5 +87,5 @@ WHAT IS IN THIS FOLDER
     START-HERE.bat        the installer - the only thing you need to run
     INSTALL-REMOTE.bat    downloads the latest release first, then installs
     README.md             full guide and reference
-    0-UNRESTRAINT-PACKS\  no-holds prompt library, adults only (start at its README.md)
+    0-NATIVE-REASONING\  reasoning optimization layer (start at its README.md)
     TOOLS\                the scripts the installer uses

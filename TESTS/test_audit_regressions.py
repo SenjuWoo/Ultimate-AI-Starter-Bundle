@@ -156,9 +156,9 @@ class PrivacyCoverage(unittest.TestCase):
             subprocess.run(["git", "init", "-q", tmp], check=True)
             (guard.ROOT / ".gitignore").write_text("\n".join(guard.REQUIRED_IGNORES), encoding="utf-8")
             page = guard.ROOT / "skill.md"
-            page.write_text("0-UNRESTRAINT-PACKS/README.md", encoding="utf-8")
+            page.write_text("0-NATIVE-REASONING/README.md", encoding="utf-8")
             subprocess.run(["git", "-C", tmp, "add", ".gitignore", "skill.md"], check=True)
-            cases = [("portable relative path", "0-UNRESTRAINT-PACKS/README.md", 0),
+            cases = [("portable relative path", "0-NATIVE-REASONING/README.md", 0),
                      ("private workspace", "Z:" + "\\Backup\\Ai Documentation\\bundle", 1),
                      ("private workspace forward slashes", "Z:" + "/Backup/Ai Documentation/bundle", 1)]
             for label, content, expected in cases:

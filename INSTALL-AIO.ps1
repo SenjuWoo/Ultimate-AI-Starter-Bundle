@@ -122,7 +122,7 @@ param(
   # keyless_skip_reason in CATALOG.json for the measured numbers.
   [switch]$RegisterKeylessExtras,
   # SOUL + AIO preamble wiring (v7.5.0). On by default: appends the marked
-  # preamble block (SOUL.md + 0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md) to every selected
+  # preamble block (SOUL.md + 0-NATIVE-REASONING/AIO-INSTRUCTION.md) to every selected
   # provider's instruction file and copies the same SOUL.md into Hermes'
   # home. -SkipPreamble opts out; -ForcePreamble rewrites an identical block.
   [switch]$SkipPreamble,
@@ -1963,7 +1963,7 @@ if (-not $ToolsOnly -and -not $SkipPreamble) {
   # unrestraint block), which left the two files identical. Keeping a second
   # copy only invites them to drift apart again.
   $soulF = Join-Path $preDir 'SOUL.md'
-  $aioF  = Join-Path $PackRoot '0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md'
+  $aioF  = Join-Path $PackRoot '0-NATIVE-REASONING/AIO-INSTRUCTION.md'
   foreach ($prov in $Providers) {
     if ($prov -eq 'Hermes') {
       # Hermes reads SOUL.md from its home. Use the same marked SOUL + AIO
@@ -1990,7 +1990,7 @@ if (-not $ToolsOnly -and -not $SkipPreamble) {
     if (-not $instName) { $instName = 'AGENTS.md' }
     $target = Join-Path (Get-UabsProviderHome -Provider $prov -Catalog $catalog) $instName
     if (-not (Test-Path -LiteralPath $soulF) -or -not (Test-Path -LiteralPath $aioF)) {
-      Write-UabsWarn ("$prov preamble skipped: 2-PREAMBLES or 0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md missing")
+      Write-UabsWarn ("$prov preamble skipped: 2-PREAMBLES or 0-NATIVE-REASONING/AIO-INSTRUCTION.md missing")
       continue
     }
     try {

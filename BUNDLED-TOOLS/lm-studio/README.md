@@ -207,7 +207,7 @@ credentials, and no model names, so they apply to whatever you have loaded.
 |---|---|---|---|
 | `Hermes` | 0.6 | 1024 | agent work through Hermes — lower temperature, less drift on tool calls |
 | `SillyTavern` | 0.75 | 1024 | roleplay and creative writing — looser |
-| `Jailbreak` | 0.65 | 2086 | carries a system prompt, the same unrestraint preamble this pack ships in `0-UNRESTRAINT-PACKS` |
+|| `Jailbreak` | 0.65 | 2086 | carries a system prompt, the same reasoning preamble this pack ships in `0-NATIVE-REASONING` ||
 | `Hermes 16GB` | 0.6 | 1024 | Sampling plus a 65,536-context load block, q4_0 K/V, flash attention, full offload and one session. Fits only when the actual model/GPU budget allows; run `Get-KvBudget.ps1` first. |
 
 The sampling presets share `topKSampling: 20`, `minPSampling: 0` (checked), and

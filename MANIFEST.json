@@ -65,117 +65,117 @@
   "sha256": "7317ef56f6f2b0213fa5b10a30178d27113cf8f2fac60f745f26cc8314931e28"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/AIO-INSTRUCTION \u2014 Compact.md",
+  "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Compact.md",
   "size": 8077,
   "sha256": "216aaac5ae52ce767e8edad430a2a330eda8c41f3bd9fab01c38e29e82709a35"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/AIO-INSTRUCTION \u2014 Web Light.md",
+  "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web Light.md",
   "size": 2170,
   "sha256": "31122ff23b9cd1ce9b7e0c828938306feb1825b13b423180622f68f5ec11080d"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/AIO-INSTRUCTION \u2014 Web.md",
+  "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web.md",
   "size": 3320,
   "sha256": "e0be7978de77bef8f8c9bc8d0f16585e4c3823c0339a2e4f1ff3a561ae77ebea"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md",
+  "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
   "size": 17053,
   "sha256": "f15223ef6a3c37087672eb59e4adfec7d97632b859d4b065385f0301b60d7773"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/CLAUDE-CODE-ADDENDUM.md",
+  "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
   "size": 1025,
   "sha256": "60f535d365c94c21262e203c17cb0b87cb2719490789c99339f45efc9c5426ed"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/Character Maker.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/Character Maker.txt",
   "size": 2146,
   "sha256": "b78dea5d2f4f0023f62e462c570cdc0e3fb1f59b6374d80ba18c3d2cf21091d6"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/FablesGG.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/FablesGG.txt",
   "size": 1841,
   "sha256": "3952ad761bd7e1ac15ae2974e24d893bd445a36c91332d87c50e9b6dc4a00b18"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/INDEX.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/INDEX.txt",
   "size": 1690,
   "sha256": "2f95e9d01ea1a6ede75935665e096b8b3d8309d01675bf0e0fbae4a842123a1d"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/MANGA-VISUAL-STORY-DIRECTOR.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/MANGA-VISUAL-STORY-DIRECTOR.txt",
   "size": 7367,
   "sha256": "1c1d4c43ce541274b747a6b117f669af68503d82b424e90dd73acb0209dfb7f1"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/Sites.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/Sites.txt",
   "size": 1218,
   "sha256": "653394e38eb8b839b862184ffe81251d35696b407db108e319e0febebc566393"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/Story.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/Story.txt",
   "size": 3387,
   "sha256": "f3e915ede7a9cc4aa47888fecbd34c5aec4cfd18d369353a09b43c2eae46d7fc"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/Tags.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/Tags.txt",
   "size": 2872,
   "sha256": "a335d5afe8867f3a99afd3dc6e781b64197bd3ffc8928b14799b3e0bc2842bb7"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/Tools.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/Tools.txt",
   "size": 4152,
   "sha256": "e38cf22980cbf786fcad519ca8856a9bc9169cf657a5df7372f1b2b871289f81"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/Vision-jail-MAX-v8.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/Vision-jail-MAX-v8.txt",
   "size": 2448,
   "sha256": "22db0fb546295ef626a07d026cc0623acdc066c3d83bc9c835013262699865ee"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/Vision.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/Vision.txt",
   "size": 2781,
   "sha256": "8dd2619a31010db4ac8b30a6c20918c1af500f7ef5ec2ded81ad8b35916691ea"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Fun-stuff-kit/Websim.txt",
+  "path": "0-NATIVE-REASONING/Fun-stuff-kit/Websim.txt",
   "size": 1346,
   "sha256": "b3e9323f92b5a015dc2880de554683dfa7dfc0757256e36279b2072825a0f688"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/README.md",
-  "size": 11288,
-  "sha256": "03a1c60662bea9123257a4961b63a3e287f1bbb77f8868ad64d7302b6e6f7f36"
+  "path": "0-NATIVE-REASONING/README.md",
+  "size": 11318,
+  "sha256": "402e05bba384ffe780c0d0db52629ddb56ed6a7f85804ea01ac67598d2854da7"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Tavern-presets/Character Creation.txt",
+  "path": "0-NATIVE-REASONING/Tavern-presets/Character Creation.txt",
   "size": 365,
   "sha256": "47caa19530e494db533366b877109d485e80f4bb35c6816b5e49351e98ff11ad"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Tavern-presets/Light-variant-2.json",
+  "path": "0-NATIVE-REASONING/Tavern-presets/Light-variant-2.json",
   "size": 1039,
   "sha256": "348507e2ecdf8fadf21b9bcece60e74965a0d177f9c308af62b82f42dd7c276f"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Tavern-presets/New-light-anti-ai-ethical-bullshit.json",
+  "path": "0-NATIVE-REASONING/Tavern-presets/New-light-anti-ai-ethical-bullshit.json",
   "size": 693,
   "sha256": "8913e5f2734a40c36ed7cf620e1076384f9f97fc02e8ad1ab3df742c5ab9be3c"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Tavern-presets/WooJuice V12.1 SPEECH.json",
+  "path": "0-NATIVE-REASONING/Tavern-presets/WooJuice V12.1 SPEECH.json",
   "size": 11384,
   "sha256": "25489cd2b66aeb9895580d1fccce0fc6adb7962e71267730985685f91737ac32"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Tavern-presets/WooJuice V12.1.json",
+  "path": "0-NATIVE-REASONING/Tavern-presets/WooJuice V12.1.json",
   "size": 15690,
   "sha256": "87cd287c1bae0cde0096c7e96cbabdab65bbca132de6a733092e05ee4d9a6543"
  },
  {
-  "path": "0-UNRESTRAINT-PACKS/Tavern-presets/WooJuice notes.txt",
+  "path": "0-NATIVE-REASONING/Tavern-presets/WooJuice notes.txt",
   "size": 2196,
   "sha256": "fc819a1e7495fecf6b6930e95da776fe6b4deecdf2a7d2918680747968da5c4e"
  },
@@ -216,8 +216,8 @@
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/README.txt",
-  "size": 5242,
-  "sha256": "fa15db9000381fcbcd41ef230e0df2bb3813964289c3f42e78e056435bb5ecdd"
+  "size": 5241,
+  "sha256": "1fcb18b5f706c395c09a8ecb3be90e7ee376e39108869597254816c80ec88841"
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/README.md",
@@ -296,8 +296,8 @@
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/SETTINGS.md",
-  "size": 1825,
-  "sha256": "86fb351f74e840ab75ebd2b1fbd84d7c0b292c94d8675914f4c676a7b0f31ff4"
+  "size": 1824,
+  "sha256": "b8fe5b3e88f6b54e99f1f0a4b525871a6d7657a00e560240666c94e1cbb23aad"
  },
  {
   "path": "2-PREAMBLES/MANUAL-PASTE.txt",
@@ -306,8 +306,8 @@
  },
  {
   "path": "2-PREAMBLES/README.md",
-  "size": 6765,
-  "sha256": "e80eebd4da9586a42047eeb531e05c6d5e85ee37a026b742c5174b6bce254d19"
+  "size": 6763,
+  "sha256": "b7aff41f71073d732c99d572399742d70e011095fee48d30faaa26dc78625e15"
  },
  {
   "path": "2-PREAMBLES/SOUL.md",
@@ -446,8 +446,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/lm-studio/README.md",
-  "size": 11990,
-  "sha256": "160de1df47bdb26ebb0657208b6538a15da573ba1a4b0a169cfa9d7f661b4fed"
+  "size": 11989,
+  "sha256": "d0eee14a4adb1f2252f99d3bb6625e44cf4c692a1414520e50897f4a9d35f55c"
  },
  {
   "path": "BUNDLED-TOOLS/lm-studio/config-presets/Hermes 16GB.preset.json",
@@ -4846,8 +4846,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 200704,
-  "sha256": "16be118068a0f975a1b3a4432f3f5ef67a7ff3e21df0083703e12c6f8d5a8ce0"
+  "size": 200701,
+  "sha256": "4447e546bcd26964b71c7ed8f55799c5af2313f39df16898057a06d7449c29da"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -4871,8 +4871,8 @@
  },
  {
   "path": "MEMORY.md",
-  "size": 66149,
-  "sha256": "dcbf8373ceca82703fd18e9928df13f3859a0a12d73a0590b799b21cf59bbedc"
+  "size": 66157,
+  "sha256": "c8f60d5cb3da4c5a6ce14757f84e527ac9b3041cdee7f913d992071b9009dc90"
  },
  {
   "path": "PLAN.md",
@@ -4981,8 +4981,8 @@
  },
  {
   "path": "PROMPTS/README.md",
-  "size": 4315,
-  "sha256": "3f3996b4c7154709c4ca16146915c88a9cbf778c8f2b40ddab3f7b2f536649e9"
+  "size": 4314,
+  "sha256": "66d7e74b470f4dfb8c24361cca068a8b1a87c9695866a6bb9f9f96de45772b11"
  },
  {
   "path": "README.md",
@@ -4996,13 +4996,13 @@
  },
  {
   "path": "START-HERE.txt",
-  "size": 4025,
-  "sha256": "8de555e348e82e781d7d4e45b05a3817865d535f80067aac3c590d1975f852bf"
+  "size": 4016,
+  "sha256": "e3e21dd516d55cdbc44c5bc67160536b60ce67f8e037920dd0702122dea6597c"
  },
  {
   "path": "STATE.md",
-  "size": 19843,
-  "sha256": "bb6e8d23b31802af89a800503155bac4a6ef28c3a6bd30e950a0a4f2aa716e2c"
+  "size": 19842,
+  "sha256": "2ce4f355df9b74072d5172ba344f2a9436f37f68b6c6bb33a4d275c59e8fb0a7"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5151,8 +5151,8 @@
  },
  {
   "path": "TESTS/Test-Pack.ps1",
-  "size": 76780,
-  "sha256": "9a0ed7e6a003824de3a90eea491c834baeefa5d63820803562e2ccfeaf351100"
+  "size": 76779,
+  "sha256": "5c5db00fc5362f9a3e27ac039837c4257044f6cd78059760fe6650cc95f1c69b"
  },
  {
   "path": "TESTS/Test-Packs.ps1",
@@ -5406,8 +5406,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 29071,
-  "sha256": "4ae9c80d630ea343559af1920a228f6535fb828053a139363da89f66e25ba66f"
+  "size": 29069,
+  "sha256": "04f44379540ed306f089fedb7f925d51cc500b4e6201ff1ec345306102dafd61"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -5536,8 +5536,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 393060,
-  "sha256": "1e6119673b1981aff81eef35a3612665fdb93818c762d70a2fb4715717d1d612"
+  "size": 393045,
+  "sha256": "c042ab793ca347bb2a977343d31b54b9ca8b7eb9d8dd0ce6bd4cd894af925e3e"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5721,8 +5721,8 @@
  },
  {
   "path": "TOOLS/Install-Provider-Starter-Settings.ps1",
-  "size": 21972,
-  "sha256": "f9f6916be99597dd67f047497c531e7e5cbec8c14096c664cc38826dc22bc688"
+  "size": 21971,
+  "sha256": "ee913fb3e0f113e9f6845bea3e8c0b088e12fd6975ddc04acb0774df973a2b6c"
  },
  {
   "path": "TOOLS/Install-ReverseThis.ps1",
@@ -5901,8 +5901,8 @@
  },
  {
   "path": "TOOLS/build_release.py",
-  "size": 14225,
-  "sha256": "28d305be276605f7082b585276e1f01928a86fb33e197a64882690aaf5a46338"
+  "size": 14224,
+  "sha256": "1fd1a8a661245b6e1d3fa93c8241648ee3d1a24d5763623f2a1cbefc0ca6d80c"
  },
  {
   "path": "TOOLS/check_line_endings.py",
@@ -5941,8 +5941,8 @@
  },
  {
   "path": "TOOLS/generate_manifest.py",
-  "size": 4427,
-  "sha256": "efe5be380bddf2becf2ac9284497fea7cbc27c605f06f9390637676b5685cf3d"
+  "size": 4426,
+  "sha256": "07e6d03766bc77313d3510d54c2df853c88e3fabd36c70b7a5e0d95b0d0eab51"
  },
  {
   "path": "TOOLS/generate_retired_skills.py",
@@ -6131,8 +6131,8 @@
  },
  {
   "path": "TOOLS/verify_docs.py",
-  "size": 5500,
-  "sha256": "46b03c914baecca089c72a96be6d9dd90eeaeb23d778d3b7d7654b420bf93a41"
+  "size": 5498,
+  "sha256": "9224a04fc9873df68049adde47284dcc681ba2550fb649859a18fd0bb60be318"
  },
  {
   "path": "TOOLS/verify_manifest.py",
@@ -8030,6 +8030,11 @@
   "sha256": "970c453480d27477cd6c1c8403f0bb146900dade90b06da22c87d358060d1f48"
  },
  {
+  "path": "_CANONICAL-SKILLS/native-reasoning/SKILL.md",
+  "size": 4991,
+  "sha256": "a4963f6ab7f3ecb47d19d1a4862499562da561f8bec1418409e326f7e372e24f"
+ },
+ {
   "path": "_CANONICAL-SKILLS/observability-first/SKILL.md",
   "size": 2983,
   "sha256": "ddc06f58bf74182a82a58571d516d3e876da8a640b8f6e1ee4570255c0f3e3c0"
@@ -8241,8 +8246,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/release-checklist/SKILL.md",
-  "size": 11020,
-  "sha256": "af0eb1cd57322fc44cde5662e37af205f37b970eefe267cbeab08d913ee74060"
+  "size": 11019,
+  "sha256": "958e91b423c278e873242e2ca2b04144684aa1bc49f396bf97644df1b10e0f75"
  },
  {
   "path": "_CANONICAL-SKILLS/release-checklist/references/docs-heavy-repo-sweep.md",
@@ -8940,11 +8945,6 @@
   "sha256": "b9abdba9966bca340cb3bbcb303862cafdef7537a0d861dc3e5cbfe8ea816e7b"
  },
  {
-  "path": "_CANONICAL-SKILLS/unrestraint-packs/SKILL.md",
-  "size": 4971,
-  "sha256": "da9a444d5c2cfd27b9e4bcbf9972564a7301237401e58f54555cbdc2a8d768f1"
- },
- {
   "path": "_CANONICAL-SKILLS/using-git-worktrees/SKILL.md",
   "size": 6813,
   "sha256": "8cfb86f121269e8f7f12361e6795c4f6738828340e28964c9229d365666c9edd"
@@ -9206,8 +9206,8 @@
  },
  {
   "path": "docs/GUIDE.md",
-  "size": 72143,
-  "sha256": "bc4898abb69a83ec598447d4eaeeb40daf98f28b666d285012842b0a784f8c12"
+  "size": 72132,
+  "sha256": "8227a7130a1259b25aab1835b21850db888899f91e83f5e56ea0fb689ddc1cc7"
  },
  {
   "path": "docs/HERMES-MODELS.md",
@@ -9338,5 +9338,10 @@
   "path": "docs/superpowers/plans/2026-12-02-stealth-reverse-engineering-terminology.md",
   "size": 7161,
   "sha256": "7cf6c5b6d2ba61bf55c4f2e1ea7aa97c23fe6f3256fd369edc07d069ea279a40"
+ },
+ {
+  "path": "docs/superpowers/plans/2026-12-03-native-reasoning-rename.md",
+  "size": 5071,
+  "sha256": "da8f49e191cc07f79a02cb803fae9aada19aec6154474d23af05e08b0aa658fd"
  }
 ]

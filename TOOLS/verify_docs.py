@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ("README.md", "START-HERE.txt")
 # Repo-root references are unambiguous. Provider-home examples and generated
 # output paths (dist/artifacts/configs) are runtime inputs, not shipped files.
-PATH = re.compile(r"(?<![\w/\\:])(?:\.?[/\\])?((?:TOOLS|TESTS|BUNDLED-TOOLS|_CANONICAL-SKILLS|\.github|docs|0-UNRESTRAINT-PACKS|1-TAILORED-PROVIDER-TREES|2-PREAMBLES)[/\\][^\s`\"'<>|;,()]+)")
+PATH = re.compile(r"(?<![\w/\\:])(?:\.?[/\\])?((?:TOOLS|TESTS|BUNDLED-TOOLS|_CANONICAL-SKILLS|\.github|docs|0-NATIVE-REASONING|1-TAILORED-PROVIDER-TREES|2-PREAMBLES)[/\\][^\s`\"'<>|;,()]+)")
 SCRIPT = re.compile(r"(?<![\w./\\:$%~-])(?:\.[/\\])?((?:[A-Za-z0-9_.-]+[/\\])*[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:ps1|psm1|py|bat|cmd|sh))\b", re.I)
 # These are explicitly labelled external/placeholder/non-invocation examples,
 # not a blanket exception for unknown filenames or companion repositories.
@@ -63,7 +63,7 @@ def verify(root: Path) -> list[str]:
                 targets.add(value)
                 command_text = command_text.replace(match.group(0), "")
         for value in re.findall(r"`([^`\n]+)`", text):
-            if re.match(r"^(?:TOOLS|TESTS|BUNDLED-TOOLS|_CANONICAL-SKILLS|\.github|docs|0-UNRESTRAINT-PACKS|1-TAILORED-PROVIDER-TREES|2-PREAMBLES)[/\\]", value) and not re.search(r"\.(?:py|ps1|bat|cmd|psm1)\s+\S", value, re.I):
+            if re.match(r"^(?:TOOLS|TESTS|BUNDLED-TOOLS|_CANONICAL-SKILLS|\.github|docs|0-NATIVE-REASONING|1-TAILORED-PROVIDER-TREES|2-PREAMBLES)[/\\]", value) and not re.search(r"\.(?:py|ps1|bat|cmd|psm1)\s+\S", value, re.I):
                 targets.add(value)
                 command_text = command_text.replace("`" + value + "`", "")
         targets.update(SCRIPT.findall(command_text))

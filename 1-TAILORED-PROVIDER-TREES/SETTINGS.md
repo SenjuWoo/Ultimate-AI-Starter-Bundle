@@ -15,7 +15,7 @@ provider home. They are not a dump of any one machine.
 
 - Any `C:\Users\...` or `S:\Apps\...` path
 - Live MCP command lines (AIO discovers houseCARL / Forge / Headroom)
-- Jailbreak / SOUL / AIO prose — that stays in `0-UNRESTRAINT-PACKS` and in
+- Jailbreak / SOUL / AIO prose — that stays in `0-NATIVE-REASONING` and in
   `CLAUDE.md` / `AGENTS.md` / Hermes `SOUL.md`
 - A subscription model name (Claude Fable, a pinned Codex runtime hash, …)
 

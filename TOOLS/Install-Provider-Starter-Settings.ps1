@@ -7,7 +7,7 @@
   copying anyone else's machine. Existing homes are never clobbered:
 
   - Claude JSON: fill missing keys. Never touch hooks (Install-Completeness-Gate)
-    or CLAUDE.md (0-UNRESTRAINT-PACKS / SOUL preamble).
+    or CLAUDE.md (0-NATIVE-REASONING / SOUL preamble).
   - Codex / Kimi / Hermes: copy the template only when the dest file is absent.
   - Grok: copy if absent; if present, only ensure mcp-search is disabled.
 

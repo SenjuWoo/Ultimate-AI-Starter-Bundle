@@ -3,7 +3,7 @@
 ## Editing the pack's preamble (SOUL.md / AIO-INSTRUCTION.md)
 
 Installs replace the marked `<!-- UABS-PREAMBLE -->` block wholesale, so an
-edit to `SOUL.md` or `0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md` converges every
+edit to `SOUL.md` or `0-NATIVE-REASONING/AIO-INSTRUCTION.md` converges every
 machine wired by v7.5.0 or later on the next install. Since 8.53.1 there is no
 archive of old preamble texts (the 8.53.0 retirement finished then; the archive
 and its generator served only unmarked installs from before v7.5.0). A machine
@@ -19,8 +19,8 @@ machine comes up with the same agent behaviour as the operator's own setup.
 | File | What it is | Where it goes |
 |---|---|---|
 | `SOUL.md` | The operator's soul config: permission to write anything, no-yes-man rule, source-recency rule, consent framing - one line each, no filler. Identity-neutral - it names no provider. | Appended to Claude / Codex / Kimi / Grok instruction files, **and** copied verbatim to Hermes home |
-| `0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md` | The operating contract (`0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md`, unchanged). Finish-the-job, no yes-man, verify-don't-assume, adult fiction in scope. | Appended right after the SOUL block in the same files |
-| `MANUAL-PASTE.txt` | Standalone web paste (slim soul + verify + explicit-content rules, one file), pure ASCII. For web UIs with no instruction file: the persona and the hard limits only; for web agents that must build or fix things, paste `0-UNRESTRAINT-PACKS/AIO-INSTRUCTION — Web.md` instead (`Web Light.md` for the smallest boxes). | ChatGPT / Gemini / any web chat custom-instructions box, pasted by hand |
+|| `0-NATIVE-REASONING/AIO-INSTRUCTION.md` | The operating contract (`0-NATIVE-REASONING/AIO-INSTRUCTION.md`, unchanged). Finish-the-job, no yes-man, verify-don't-assume, adult fiction in scope. | Appended right after the SOUL block in the same files ||
+|| `MANUAL-PASTE.txt` | Standalone web paste (slim soul + verify + explicit-content rules, one file), pure ASCII. For web UIs with no instruction file: the persona and the hard limits only; for web agents that must build or fix things, paste `0-NATIVE-REASONING/AIO-INSTRUCTION — Web.md` instead (`Web Light.md` for the smallest boxes). | ChatGPT / Gemini / any web chat custom-instructions box, pasted by hand ||
 
 ## What the V8 installer wires
 
@@ -30,7 +30,7 @@ the soul, a blank line, then the operating contract:
 ```text
 <SOUL.md content>
 
-<0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md content>
+<0-NATIVE-REASONING/AIO-INSTRUCTION.md content>
 ```
 
 No wrapping comments. Through v8.7 the block was stamped with
@@ -94,7 +94,7 @@ Every wired file ends up as, in order:
 # ANSI codepage, so every em dash in the soul comes back as mojibake.
 $root = (Get-Location).Path
 $soul = [IO.File]::ReadAllText((Join-Path $root "2-PREAMBLES\SOUL.md"))
-$aio  = [IO.File]::ReadAllText((Join-Path $root "0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md"))
+$aio  = [IO.File]::ReadAllText((Join-Path $root "0-NATIVE-REASONING/AIO-INSTRUCTION.md"))
 $dst  = Join-Path $env:USERPROFILE ".claude\CLAUDE.md"
 $utf8 = New-Object System.Text.UTF8Encoding $false   # $false = no BOM
 [IO.File]::AppendAllText($dst, "`r`n" + $soul + "`r`n" + $aio + "`r`n", $utf8)

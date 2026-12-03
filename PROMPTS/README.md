@@ -61,6 +61,6 @@ controller (`task_state.py`) parses; any other column name, status word or
 prose evidence reads as unverified.
 
 The operating contract does not live here: the default is
-`../0-UNRESTRAINT-PACKS/AIO-INSTRUCTION.md`, installed by `INSTALL-AIO.ps1`, with
+`../0-NATIVE-REASONING/AIO-INSTRUCTION.md`, installed by `INSTALL-AIO.ps1`, with
 smaller opt-in variants beside it (`AIO-INSTRUCTION — Compact.md`,
 `AIO-INSTRUCTION — Web.md`).
