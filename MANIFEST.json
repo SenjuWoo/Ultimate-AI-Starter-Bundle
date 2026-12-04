@@ -41,13 +41,13 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 19971,
-  "sha256": "553e35cc4053df0b4eb58407d9b5f88f7671b5884375f982b9fc6ff9adebf832"
+  "size": 20831,
+  "sha256": "6a69d416557149c89d472526caf039aab4e34e10334c509b175fa770ee25ef87"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
-  "size": 1025,
-  "sha256": "60f535d365c94c21262e203c17cb0b87cb2719490789c99339f45efc9c5426ed"
+  "size": 1885,
+  "sha256": "c38cf9940dab7cccbf3b10ff99e14412604e0c070afbb07547256a1864873397"
  },
  {
   "path": "0-NATIVE-REASONING/Fun-stuff-kit/Character Maker.txt",
@@ -261,8 +261,8 @@
  },
  {
   "path": "2-PREAMBLES/MANUAL-PASTE.txt",
-  "size": 5569,
-  "sha256": "b51c62d15bfe578511991f2313847a0a8524ab25630e0450c5b1916b23f1e652"
+  "size": 6425,
+  "sha256": "9ef1acf8ece8a328a3a7dccb73616654fad017443e7f0d2707e908055699f0f0"
  },
  {
   "path": "2-PREAMBLES/README.md",
@@ -271,8 +271,8 @@
  },
  {
   "path": "2-PREAMBLES/SOUL.md",
-  "size": 2659,
-  "sha256": "4f39d1619973af3e9c603aae1bac070038bcdd64641e41f5b7fca879177304ef"
+  "size": 4896,
+  "sha256": "53de6ca3af193e341e87c5e639195e8143a95cf2592f6955a57961422a619567"
  },
  {
   "path": "2-PREAMBLES/ZERO-INTERNAL-REASONING.md",
@@ -5096,38 +5096,38 @@
  },
  {
   "path": "PROMPTS/GENERAL-0-AGENT-TEAM.txt",
-  "size": 2719,
-  "sha256": "0febcd7ae7530874ef5d528688125ef070a57815595696a2c15fcd591211e6cb"
+  "size": 3324,
+  "sha256": "a420848ad15b07dd260bdda2581cdfcadeea3c291f80f72c171b9108c79b6908"
  },
  {
   "path": "PROMPTS/GENERAL-1-START-AND-FINISH.txt",
-  "size": 3826,
-  "sha256": "aa43301232508564eab1257ff0459e5b17f01dd73d9bc402f8ba80da413db0ea"
+  "size": 4431,
+  "sha256": "3aa69a0dc5bbe1964a0adfab298ec509ee2e6770b7b4e10c29ced9a2f9cd32c9"
  },
  {
   "path": "PROMPTS/GENERAL-2-ARCHITECT-PLAN.txt",
-  "size": 3481,
-  "sha256": "9b9a1a3f61a64228f92172424083d94be963ae8a936d1cf7f77ba94b76da5e87"
+  "size": 4086,
+  "sha256": "a03d3666c6b2262334259e31573e670008b2350bcf323f681df7ebcca62c846e"
  },
  {
   "path": "PROMPTS/GENERAL-3-WORKER-EXECUTE.txt",
-  "size": 3096,
-  "sha256": "52f530fcf3152c30493bbbc101f21e109005c22e1ba1fd3927511ad85181aac6"
+  "size": 3701,
+  "sha256": "61eda064133fed0600365189faf434a456fe51cb1b317f95941035e70e4ba7a1"
  },
  {
   "path": "PROMPTS/GENERAL-4-USAGE-LIMIT-RESUME.txt",
-  "size": 3163,
-  "sha256": "799ddd499a15a9de5d3370ec063f5da03af4fc760d9d7de50eadc8e393e9aae3"
+  "size": 3768,
+  "sha256": "75803ba6a2d53b2f48c1c1fcde4d994f91cc1f938d72299f3df29f6833960800"
  },
  {
   "path": "PROMPTS/GENERAL-5-UPGRADE.txt",
-  "size": 5714,
-  "sha256": "aeb0eecc2ac141ea6abf1b8fc2c5af6cc9df42f3a9f87ce37a2775fb77f64439"
+  "size": 6319,
+  "sha256": "53d86d9842657b7ff6c15aa58cbd4750cdc626e5af40bd5fd43d96f0891cc8bb"
  },
  {
   "path": "PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt",
-  "size": 3318,
-  "sha256": "fc936cd00ee4319815e9e027447eeee46a931fdf44630dac787d9b83d1bff653"
+  "size": 3923,
+  "sha256": "b3a67fe96801de6683fadead0a4e3931136e62664bb7ebf441ee3d6735a512b1"
  },
  {
   "path": "PROMPTS/README.md",
@@ -8391,8 +8391,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/project-intel/references/security-re.md",
-  "size": 2384,
-  "sha256": "ae6fa260d59339257892214d351f2d15dc288b5a34cbdbd3c3cbb85c63e4076d"
+  "size": 3058,
+  "sha256": "bbeafe69f3bf36b105a3d8b2f6131bcb54c95fc214570702beadfa4ad8570c31"
  },
  {
   "path": "_CANONICAL-SKILLS/public-copy-durability/SKILL.md",
