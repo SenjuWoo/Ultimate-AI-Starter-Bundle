@@ -1517,8 +1517,9 @@ if ($appNamePython -and (Test-Path -LiteralPath $skillScopeScript -PathType Leaf
   }
 }
 
-# A code graph keeps answering after its project folder is moved or renamed, and
-# nothing in a query result says the structure is stale. Report it; never repair it.
+# A code graph keeps answering after its project folder is moved or renamed, or after
+# the code moves on, and nothing in a query result says so. Report it and name the
+# repair command; the doctor itself never re-indexes.
 $staleGraphRoots = @()
 $graphScript = Join-Path $PSScriptRoot 'graph_roots.py'
 $graphPython = Get-UabsPythonExecutable
@@ -1528,10 +1529,38 @@ if ($graphPython -and (Test-Path -LiteralPath $graphScript -PathType Leaf)) {
   $ErrorActionPreference = $prevEapG
   try { $graphReport = $graphJson | ConvertFrom-Json } catch { $graphReport = $null }
   if ($graphReport -and $graphReport.available) {
+    $graphRepair = 'Run `python TOOLS\graph_roots.py --refresh` in the bundle.'
     foreach ($row in @($graphReport.projects | Where-Object { -not $_.exists })) {
-      $where = if ($row.moved_to) { ('; the project is now at ' + $row.moved_to) } else { '' }
-      Warn ("code graph '{0}' points at a folder that is gone: {1}{2}. Index its current root under the same name." -f $row.name, $row.root, $where)
-      $staleGraphRoots += [ordered]@{ name = $row.name; root = $row.root; moved_to = $row.moved_to }
+      if ($row.moved_to) {
+        $graphFix = if ($row.repair_blocked) { '--refresh will not index it there: ' + $row.repair_blocked + '.' } else { $graphRepair }
+        Warn ("code graph '{0}' points at a folder that is gone: {1}; the project is now at {2}. {3}" -f $row.name, $row.root, $row.moved_to, $graphFix)
+        $graphKind = 'moved'
+      } else {
+        $graphCands = @($row.candidates | Where-Object { $_ })
+        $graphWhy = if ($graphCands.Count -gt 1) { ('{0} checkouts carry its name ({1}), so none is chosen' -f $graphCands.Count, ($graphCands -join '; ')) } else { 'no checkout with its name is under the declared tool roots' }
+        Warn ("code graph '{0}' points at a folder that is gone: {1}; {2}." -f $row.name, $row.root, $graphWhy)
+        $graphKind = 'missing'
+      }
+      $staleGraphRoots += [ordered]@{ kind = $graphKind; name = $row.name; root = $row.root; moved_to = $row.moved_to }
+    }
+    $graphBehind = @($graphReport.projects | Where-Object { $_.exists -and $null -ne $_.behind_seconds })
+    $graphFixable = @($graphBehind | Where-Object { -not $_.repair_blocked })
+    if ($graphFixable.Count) {
+      $graphBehindList = @($graphFixable | ForEach-Object { '{0} ({1}d)' -f $_.name, [math]::Round($_.behind_seconds / 86400, 1) }) -join ', '
+      Warn ('{0} code graph(s) are older than the newest commit in their root: {1}. Run `python TOOLS\graph_roots.py --refresh --stale` in the bundle.' -f $graphFixable.Count, $graphBehindList)
+    }
+    foreach ($row in @($graphBehind | Where-Object { $_.repair_blocked })) {
+      Warn ("code graph '{0}' is {1}d older than the newest commit in {2}, and --refresh will not index it there: {3}." -f $row.name, [math]::Round($row.behind_seconds / 86400, 1), $row.root, $row.repair_blocked)
+    }
+    foreach ($row in $graphBehind) { $staleGraphRoots += [ordered]@{ kind = 'stale'; name = $row.name; root = $row.root; behind_seconds = $row.behind_seconds; repair_blocked = $row.repair_blocked } }
+    foreach ($row in @($graphReport.projects | Where-Object { $_.exists -and $_.stale_error })) {
+      Warn ("code graph '{0}' was not checked against its code: {1}" -f $row.name, $row.stale_error)
+      $staleGraphRoots += [ordered]@{ kind = 'unchecked'; name = $row.name; root = $row.root }
+    }
+    foreach ($owner in @($graphReport.unindexed | Where-Object { $_ -and $_.checkout })) {
+      $graphFix = if ($owner.repair_blocked) { '--refresh will not index it there: ' + $owner.repair_blocked + '.' } else { $graphRepair }
+      Warn ("owner '{0}' has a source checkout ({1}) and no code graph. {2}" -f $owner.id, $owner.checkout, $graphFix)
+      $staleGraphRoots += [ordered]@{ kind = 'unindexed'; name = $owner.name; root = $owner.checkout }
     }
   }
 }
