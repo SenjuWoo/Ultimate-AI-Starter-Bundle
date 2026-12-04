@@ -80,7 +80,7 @@ def main():
             for name in ("um/knowledge/TEMPLATE.md", "um/knowledge/INDEX.md", "um/ps1/WinDrive.ps1",
                          "um/fonts/OFL-SpaceGrotesk.txt", "um/fonts/OFL-JetBrainsMono.txt"):
                 assert name in archive.namelist(), name
-    assert component["source_commit"] == "3c4ac6c38e411b8c543bce217eae197039516bfc"
+    assert component["source_commit"] == "a34eae75732d7fd5e7810abde188063e72829525"
     assert not component["mcp"] and not component["auto_register"]
     # `um fal key status` must never print key characters or a hash of the key:
     # the UABS patch shows a length marker only (upstream printed key[:6] and
