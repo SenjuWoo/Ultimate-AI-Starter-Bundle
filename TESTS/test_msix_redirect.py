@@ -100,10 +100,45 @@ def test_real_exists_script_survives_awkward_paths() -> None:
             assert result[str(p)] is False, (p, result)
 
 
+def test_only_the_calling_package_can_shadow() -> None:
+    """Another app's LocalCache copy is invisible to this shell and must not block the install.
+
+    Reproducer: a shell started by Claude desktop installs a forge while Codex left a copy of
+    the same top-level folder in its own cache; only Claude's redirect can hide the real one."""
+    m = load()
+    with tempfile.TemporaryDirectory() as tmp:
+        local = Path(tmp) / "Local"; roaming = Path(tmp) / "Roaming"
+        claude = local / "Packages" / "Claude_abc" / "LocalCache"
+        (claude / "Local").mkdir(parents=True)
+        put(local / "Packages" / "OpenAI.Codex_xyz" / "LocalCache" / "Local" / "SomeForge" / "x.txt")
+        (local / "SomeForge").mkdir(parents=True)                     # the real top-level folder
+        roaming.mkdir()
+        target = local / "SomeForge" / "data"
+        saved = {k: os.environ.get(k) for k in ("LOCALAPPDATA", "APPDATA")}
+        os.environ["LOCALAPPDATA"] = str(local); os.environ["APPDATA"] = str(roaming)
+        try:
+            m.IS_WIN = True                                             # run the guard off Windows too
+            m._VIRTUALIZED[m._norm(str(local))] = "Claude_abc"          # the probe landed in Claude's cache
+            m._wmi_run = lambda command: False                          # never leave the fake tree
+            assert m.shadow_of(str(target), str(local), str(roaming)) is None, "Codex's copy treated as a shadow"
+            assert m.ensure_real_dir(str(target)) == "real"
+            assert target.is_dir()
+            put(claude / "Local" / "SomeForge" / "y.txt")               # now the caller's own redirect holds a copy
+            assert m.shadow_of(str(target), str(local), str(roaming)) == str(claude / "Local" / "SomeForge")
+            assert m.ensure_real_dir(str(target)) == "shadowed"
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+
 def main() -> int:
     failed = 0
     tests = (test_scan_reports_shadows_and_stranded_path, test_package_identity_alone_is_not_trusted,
-             test_writers_and_doctor_carry_the_guard, test_real_exists_script_survives_awkward_paths)
+             test_writers_and_doctor_carry_the_guard, test_real_exists_script_survives_awkward_paths,
+             test_only_the_calling_package_can_shadow)
     for fn in tests:
         try:
             fn(); print("PASS", fn.__name__)

@@ -27,6 +27,23 @@ Keep the default interface a CLI. An MCP server is opt-in, scoped to the task,
 and never started automatically: a forge that needs a running server to answer
 `doctor` is unusable in a fresh session.
 
+An agent calls the CLI many times per task, so cold start counts:
+
+- `forge.cmd` runs `.venv\Scripts\python.exe` directly and exits with its code;
+  the PowerShell resolver runs only when the venv is missing or its launcher
+  exits 103 (base interpreter gone).
+- Import modules lazily, build only the argparse subparser the first non-flag
+  argument names, and answer `--version` before importing the CLI.
+- Third-party YAML: `yaml.CSafeLoader` when present (about 5x faster, accepts
+  tab indentation), else `SafeLoader` on tab-expanded text; cache parsed files
+  by size and `mtime_ns`.
+- `doctor` reads agent config files (`~/.claude.json`, Hermes `config.yaml`,
+  Codex `config.toml`) and registry and display facts (`winreg`, `ctypes`)
+  in-process, calls agent CLIs only as a fallback, and threads the probes that
+  need a process. It also checks that the runtime each launcher and venv
+  (`pyvenv.cfg`) was bound to still exists, and fails the toolchain group with
+  the fix when it does not.
+
 ## Sources of truth
 
 - One place owns the version; every mirror (`VERSION`, package metadata, launcher
@@ -55,6 +72,13 @@ and never started automatically: a forge that needs a running server to answer
 - Paths arrive as arguments. Assume spaces, `!`, parentheses and non-ASCII in
   every path, pass argv rather than a shell string, and disable delayed expansion
   in any batch launcher.
+- Guard write targets once, at CLI dispatch: every command's output argument
+  against an allow-list of the commands that may write into the game, so a new
+  command is guarded by default.
+- Redact secrets before truncating output (a cut can split a key past the
+  pattern) and register every spelling of a key the tools receive.
+- A scheduled task gets `os.path.abspath` of a `shutil.which` result (it can
+  return `.\tool.cmd`); `doctor` checks the task's command and its Last Result.
 
 ## Evidence, in separate tiers
 
@@ -65,7 +89,12 @@ blocked is never reported as passed.
 
 A fix starts with a failing test beside the existing suite, lands in the shared
 function rather than at one call site, and ends with the focused module and then
-the whole suite re-run.
+the whole suite re-run. Test base classes patch `os.environ` with every path
+variable the code reads, so no test leaks a real tool folder into later ones.
+
+The gate is one table of checks, run in a small process pool once suites
+isolate their temp folders and ports, and CI calls that same script. It also
+builds the wheel and diffs its file list against the tracked package files.
 
 ## Projects made with the forge
 
@@ -75,6 +104,8 @@ the whole suite re-run.
   new asset must clean out first.
 - A new project starts as a Git repository with one source tree (`git init` and a
   first commit); `bump` tags each release. Never scaffold version-copy folders.
+  A .NET scaffold sets `IncludeSourceRevisionInInformationalVersion` to false,
+  or the SDK stamps the commit hash and every commit changes the bytes.
 - Keep lock files and offer a locked, offline rebuild.
 - One `bump` command updates every version field of a project together and keeps
   the previous release as the one rollback. `bump` and `package` delete older
@@ -97,6 +128,8 @@ the whole suite re-run.
 5. Publish from the validated tag with checksums, a manifest, a build receipt and,
    where there are bundled binaries, an SBOM.
 6. Say which installed tools and which runtime tests were actually exercised.
+7. Cold-test the forge skill: a Haiku worker runs a real task from the skill
+   alone and keeps a friction log; it finds dead recipes tests miss.
 
 An installer and an updater are part of the product: run both twice in CI,
 preserve user settings and workspaces across an update, and keep a rollback.
@@ -112,7 +145,9 @@ create a uniquely named folder under `%LOCALAPPDATA%` and check whether a
 forge's top-level folder through a WMI-started process
 (`Invoke-CimMethod Win32_Process Create -Arguments @{CommandLine='cmd /c mkdir "<dir>"'}`),
 which runs outside the container, then write inside it; if a redirected copy
-already shadows it, stop with one line naming the copy. The bundle's
+already shadows it, stop with one line naming the copy. Only the calling shell's
+own package (the one whose cache got the probe) can shadow; another app's
+`LocalCache` copy is invisible to it and never blocks. The bundle's
 `TOOLS\msix_redirect.py` (`ensure_real_dir`, `--json`) and `Initialize-UabsRealAppDataDir`
 implement this, and its doctor reports any PATH entry stranded in a redirect.
 
