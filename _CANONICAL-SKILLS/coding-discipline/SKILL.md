@@ -17,8 +17,8 @@ metadata:
 5. Define a measurable completion condition and the commands that will prove it.
 6. Read a file before editing it, and before changing a function, signature or
    config key search for every caller or reader and open the ones that matter. The
-   Edit tool enforces read-first; `Write` and shell redirects do not, so re-read
-   a file you did not create this session before rewriting it.
+   Edit and Write tools may enforce read-first; shell redirects never do, so
+   re-read a file you did not create this session before rewriting it.
 7. Read the error before the next attempt. Never retry a failed or blocked command
    unchanged; a blocked deletion means giving it its own command with only its
    explicit target.

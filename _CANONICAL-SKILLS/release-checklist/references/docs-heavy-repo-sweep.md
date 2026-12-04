@@ -11,18 +11,19 @@
 2. **Sweep every version surface in ONE commit.** Find all stale refs with a repo-wide grep (`grep -rIl "<old-version>" --exclude-dir=.git`), then update each:
    - README: title, "What's new in vX.Y.Z" section (top of the What's-new stack), Version footer
    - START-HERE / quick-start headers and any "READ NEXT" changelog list
-   - `CHANGELOG.md` top entry (gate scripts may read it) + a new dated `VX.Y.Z-CHANGELOG.md`
+   - `CHANGELOG.md`: a `## X.Y.Z` section (gate scripts read it; in this bundle it is the release body). A per-version `VX.Y.Z-CHANGELOG.md` only in a repo that ships them
    - `VALIDATION.json` (version, base, notes) if present
    - `VERSION.txt`
    - Installer banner strings (`.ps1` — preserve BOM/CRLF!)
    - Regenerate any manifest (`python TOOLS/generate_manifest.py <root>` for the bundle)
    - Propagate canonical-file changes to all tree copies before committing
-3. **Commit + tag + release + push (all four, always):**
+3. **Commit and push `main`.** Where a release workflow tags and publishes after green CI (this bundle), stop there: never push the tag or run `gh release create` yourself. In a repo without one, tag the green SHA and publish:
    ```bash
    git add -A && git commit -m "vX.Y.Z - <summary>"
-   git tag -a vX.Y.Z -m "vX.Y.Z - <summary>"
-   git push origin main vX.Y.Z
-   gh release create vX.Y.Z --title "vX.Y.Z — <short title>" --notes-file VX.Y.Z-CHANGELOG.md
+   git push origin main
+   # no release workflow only, after the checks on that SHA are green:
+   git tag -a vX.Y.Z -m "vX.Y.Z - <summary>" && git push origin vX.Y.Z
+   gh release create vX.Y.Z --title "vX.Y.Z — <short title>" --notes-file <notes file>
    ```
 4. **Verify on GitHub, not just locally:** `gh release list --repo <owner>/<repo> --limit 2` must show the new tag as **Latest**; check repo About box (homepage/description) for stale links.
 5. **Verify live deployment surfaces** if the repo ships to a machine: configs wired, tools patched, skills copied to every provider home. The user's bar: "everything live so I don't need to do anything more."

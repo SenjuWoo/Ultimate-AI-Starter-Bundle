@@ -27,31 +27,38 @@ jobs:
           # EDIT: copy the repo's real configurePresets from CMakePresets.json
           - { os: windows-latest, preset: release, triplet: x64-windows }
     runs-on: ${{ matrix.os }}
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned by commit; Dependabot keeps the pins current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
 
       # Binary cache makes repeat builds minutes faster; key on vcpkg.json + triplet
+      # vcpkg's default archive folder differs per OS; name one so the cache hits.
+      - name: Create vcpkg binary cache folder
+        shell: bash
+        run: mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
       - name: Restore vcpkg binary cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/vcpkg/archives
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
           key: vcpkg-${{ runner.os }}-${{ matrix.triplet }}-${{ hashFiles('**/vcpkg*.json') }}
           restore-keys: vcpkg-${{ runner.os }}-${{ matrix.triplet }}-
 
-      - uses: lukka/run-vcpkg@v11
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11.6
         with:
           vcpkgDirectory: ${{ github.workspace }}/vcpkg
           vcpkgGitCommitId: '<EDIT: pin from repo, or omit if vendored>'
 
-      - uses: lukka/run-cmake@v10
+      - uses: lukka/run-cmake@5d55ea7949e25f69f0ecb516d8d572297e03a956 # v10.9
         with:
           configurePreset: ${{ matrix.preset }}
           buildPreset: ${{ matrix.preset }}
 
       # EDIT: optional smoke test / artifact upload
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: build-${{ matrix.os }}-${{ matrix.preset }}
