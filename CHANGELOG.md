@@ -1,3 +1,18 @@
+## 8.55.2 (2026-12-04)
+
+- **Short requests are read the way they were meant.** `reasoning-discipline` (user
+  intent) now says: a named item is literal, the user's own results and opinions are
+  evidence, "etc" means the full obvious set, a "no?" question gets yes or no first,
+  a short prompt still means the whole build, and "you got it wrong" means find and
+  fix the defect before asking.
+- **The machine map stays under its size cap.** With many tool-root variables set by
+  the host, the map could end a few characters over the limit and fail the profile
+  check. When names-only is still too long, it now lists as many root names as fit
+  and counts the rest.
+- **Copy for pasting arrives in one block.** `public-copy-durability` adds the rule
+  for text the user will post elsewhere: one fenced block per destination, no nested
+  fence, inside the length limit, in the user's voice. 82 canonical skills total.
+
 ## 8.55.1 (2026-12-03)
 
 - **The installer window keeps its own name.** Kimi's version check renames the
