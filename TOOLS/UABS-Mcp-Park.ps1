@@ -320,15 +320,18 @@ function Find-UabsToolboxDuplicates {
         foreach ($set in @($t.ArgSets)) {
           $tArgs = (@($set | ForEach-Object { ConvertTo-UabsLaunchKey $_ }) -join "`n")
           if ($tArgs -ne $eArgs) { continue }
-          # Same executable, or (the variable naming its folder unset here) the same
-          # program file with the same non-empty arguments.
-          if ($tCmd -eq $eCmd -or ($eArgs -and $eLeaf -and $eLeaf -eq [IO.Path]::GetFileNameWithoutExtension($tCmd))) { $hit = $t; $how = 'launch'; break }
+          if ($tCmd -eq $eCmd) { $hit = $t; $how = 'launch'; break }
+          # The same program file with the same non-empty arguments from another
+          # folder (a renamed install). Only where the toolbox can resolve its own
+          # command: an unset %VAR% means it could not start the server either.
+          if ($eArgs -and $eLeaf -and $tCmd -notmatch '%' -and $eLeaf -eq [IO.Path]::GetFileNameWithoutExtension($tCmd)) { $hit = $t; $how = 'program'; break }
         }
         if ($hit) { break }
       }
     }
     if (-not $hit) {
-      $hit = @($toolbox | Where-Object { $_.Id -eq $e.Id }) | Select-Object -First 1
+      # Registered under the toolbox's own id; again only when the toolbox can resolve it.
+      $hit = @($toolbox | Where-Object { $_.Id -eq $e.Id -and ($_.Url -or (ConvertTo-UabsLaunchKey $_.Command) -notmatch '%') }) | Select-Object -First 1
       if ($hit) { $how = 'id' }
     }
     if (-not $hit) { continue }

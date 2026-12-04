@@ -129,7 +129,8 @@ try {
   $env:SKYRIM_FORGE_ROOT = $forgeRoot
   $env:UABS_GH_READY = '0'
   $targets = Get-UabsMcpTargets
-  foreach ($prov in @('Claude','Codex','Grok','Kimi')) {
+  foreach ($prov in @($targets.Keys)) {
+    if (-not $targets[$prov].Path) { continue }
     if (-not ([IO.Path]::GetFullPath($targets[$prov].Path)).StartsWith([IO.Path]::GetFullPath($fixture), [StringComparison]::OrdinalIgnoreCase)) {
       throw ('A provider config resolved outside the fixture: ' + $targets[$prov].Path)
     }
@@ -145,7 +146,7 @@ try {
     "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.7.0"] },
     "headroom": { "command": "C:\\fx\\headroom.exe", "args": ["mcp", "serve"] },
     "toolbox": { "command": "C:\\fx\\uabs-toolbox.exe", "args": [] },
-    "github": { "command": "C:\\fx\\github-mcp-server.exe", "args": ["stdio", "--toolsets", "repos"] },
+    "github": { "command": "GH", "args": ["stdio", "--toolsets", "context,repos,pull_requests,actions,issues"] },
     "skyrim-forge": { "type": "stdio", "command": "PY", "args": ["-m", "skyrim_forge", "mcp"], "env": { "SECRET_X": "FAKE-SECRET" } },
     "sf-renamed": { "command": "C:/elsewhere/Skyrim-Forge/.venv/Scripts/python.exe", "args": ["-m", "skyrim_forge", "mcp"] },
     "serena": { "command": "C:\\fx\\serena.exe", "args": ["start-mcp-server"], "disabled": true },
@@ -155,7 +156,9 @@ try {
   }
 }
 '@
-  $claudeText = $claudeText.Replace('"PY"', '"' + $py + '"')
+  # github launches exactly what the github profile launches, so only the core rule keeps it out.
+  $ghExe = (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\github-mcp-server\github-mcp-server.exe').Replace('\', '\\')
+  $claudeText = $claudeText.Replace('"PY"', '"' + $py + '"').Replace('"GH"', '"' + $ghExe + '"')
   $codexText = @'
 model = "x"
 
@@ -191,7 +194,7 @@ args = []
     $failures += ('toolbox duplicates: core, disabled, guard-rule, personal or secret text was reported: ' + ($script:dupWarnings -join ' | '))
   }
   $renamed = @($rows | Where-Object { $_['id'] -eq 'sf-renamed' })
-  if (-not $renamed.Count -or $renamed[0]['matched_by'] -ne 'launch' -or $renamed[0]['toolbox_id'] -ne 'skyrim-forge') {
+  if (-not $renamed.Count -or $renamed[0]['matched_by'] -ne 'program' -or $renamed[0]['toolbox_id'] -ne 'skyrim-forge') {
     $failures += 'toolbox duplicates: a renamed registration was not matched by what it launches'
   }
   $json = @{ toolbox_duplicate_mcp = @($rows) } | ConvertTo-Json -Depth 8 | ConvertFrom-Json
@@ -204,13 +207,16 @@ args = []
   $caseCount++
   if ($rows.Count -or $script:dupWarnings.Count) { $failures += ('toolbox duplicates: UABS_KEEP_GLOBAL_MCP was ignored: ' + ($script:dupWarnings -join ' | ')) }
 
-  # gh signed in: github is the guard's (an error elsewhere), never a second warning here.
-  $env:UABS_KEEP_GLOBAL_MCP = 'none-x'; $env:UABS_GH_READY = '1'
-  $script:dupWarnings = @(); $script:dupOk = @()
-  $rows = @(& $dupCheck -PackRoot $PackRoot -Providers $dupSelected)
-  $caseCount++
-  if (@($script:dupWarnings | Where-Object { $_ -match 'github' }).Count) { $failures += 'toolbox duplicates: github was reported twice (guard leak and duplicate)' }
-  $env:UABS_GH_READY = '0'
+  # github: core while gh is signed out or it is kept; the guard's leak (an error
+  # elsewhere) while gh is signed in. Never a warning here in any of the three.
+  foreach ($ghCase in @(@('1', 'none-x'), @('1', 'github'))) {
+    $env:UABS_GH_READY = $ghCase[0]; $env:UABS_KEEP_GLOBAL_MCP = $ghCase[1]
+    $script:dupWarnings = @(); $script:dupOk = @()
+    $rows = @(& $dupCheck -PackRoot $PackRoot -Providers $dupSelected)
+    $caseCount++
+    if (@($script:dupWarnings | Where-Object { $_ -match 'github' }).Count) { $failures += ('toolbox duplicates: github was warned with gh-ready=' + $ghCase[0] + ' keep=' + $ghCase[1]) }
+  }
+  $env:UABS_GH_READY = '0'; $env:UABS_KEEP_GLOBAL_MCP = 'none-x'
 
   # Clean configs: an empty list, the OK line, and JSON writes [].
   [IO.File]::WriteAllText($claudeCfg, '{ "mcpServers": { "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.7.0"] } } }')
