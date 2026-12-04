@@ -177,10 +177,13 @@ def normalize_entry(cid, entry, folder=None):
     doctor = entry.get("doctor")
     if isinstance(doctor, list) and doctor:
         head = str(doctor[0])
-        if head in _INTERPRETERS or head in _launch_names(entry):
+        if head in _INTERPRETERS:
             entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
         elif folder and os.path.isfile(os.path.join(folder, "src", head, "__main__.py")):
             entry["doctor"] = {"entrypoint": ["python", "-m", head] + [str(p) for p in doctor[1:]]}
+        elif head in _launch_names(entry):
+            # The forge's own command with no module of that name: run its launcher.
+            entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
         else:
             entry["doctor"] = {"note": "run: " + " ".join(str(p) for p in doctor)}
     caps = entry.get("capabilities")
