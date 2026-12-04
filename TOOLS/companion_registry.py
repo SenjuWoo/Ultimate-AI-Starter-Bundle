@@ -410,9 +410,14 @@ def directory_index(search_roots):
         result, cut = _directory_index(search_roots)
         _INDEX_CACHE[key] = result
         if cut:
+            # A whole-profile folder (AppData, Program Files) is over the budget on any real
+            # machine: that cut goes to index_cut() and the JSON warning. stderr is for a
+            # named tool root that was cut, which is the case worth acting on.
+            system = {_plain(os.path.expanduser(os.path.expandvars(root))) for root in SYSTEM_ROOTS}
+            named = [root for root in cut if _plain(root) not in system]
             message = ("companion_registry: folder inventory stopped at %d entries in %s; owners deeper "
-                       "there may be reported missing\n" % (DIRECTORY_CAP, "; ".join(cut)))
-            if message not in _WARNED:  # once per process, however the roots were spelled
+                       "there may be reported missing\n" % (DIRECTORY_CAP, "; ".join(named)))
+            if named and message not in _WARNED:  # once per process, however the roots were spelled
                 _WARNED.add(message)
                 sys.stderr.write(message)
             _TRUNCATED[key] = cut
