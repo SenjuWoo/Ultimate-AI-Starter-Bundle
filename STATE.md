@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.55.0 at `8f662f0`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 |
+| Released | v8.55.1 at `705dec0`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,18 +42,17 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: PLAN.md T58 (release 8.55.1, the installer window-title fix: push, exact-SHA checks,
-  alerts, release assets, install, doctor). 8.55.0 is published; T47-T66 are complete with evidence
-  in PLAN.md. Resume with
-  `python TOOLS/task_state.py resume --root .`; first unfinished row wins.
+- Next action: none queued. 8.55.0 and 8.55.1 are published, installed and doctor PASS; PLAN.md T47-T66
+  are complete with evidence. A new task starts a new PLAN.md goal; resume with
+  `python TOOLS/task_state.py resume --root .`.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
 - Open: Antigravity main rules file has about 0.4 KB of headroom under its 24,000-byte
   cap (8.55.0 added two preamble sentences); the next preamble sentence needs a second split. Skyrim Forge
-  field report asks it to carry its pack rules in skyrim-tool-router. Catalog pins held=8 with the reason in
-  each row (`python TOOLS/audit_catalog_versions.py --verify` re-judges them; most were only too new on
-  2026-12-03). `--quick` skips unrelated tests but not wall time until `Test-Pack.ps1` sections declare
+  field report asks it to carry its pack rules in skyrim-tool-router. Catalog pins: 5 were only too new on
+  2026-12-03 (`python TOOLS/audit_catalog_versions.py --verify --apply` adopts them once three days old; the
+  weekly pins workflow, not yet run on GitHub, will open its issue for them), 3 declined with the reason in the row. `--quick` skips unrelated tests but not wall time until `Test-Pack.ps1` sections declare
   inputs; pack shard 1 is twice the others. The bundle's own toolbox and `mcp_handshake.py` speak the
   2025 initialize handshake (every current host still does). Vendored Obsidian skills trail upstream.
   `generate_retired_skills.py` would add `unrestraint-packs` (no successor recorded); the committed list

@@ -75,7 +75,7 @@ goal: Owner upgrade of v8.54.10 to 8.55.0: fold in the lesson inbox, fix every v
 | T64 | Catalog REA row follows its owner pin, Reverse THIS! 1.23.0: 7.0.0 (F20) | complete | - | `cmd:python TOOLS/audit_catalog_versions.py --self-test` | `cmd:python TOOLS/audit_catalog_versions.py --self-test @ 022f2a1 exit=0` |
 | T65 | Verifier findings: bot pull-request rule limited to dependency bots, no-repository exit named in the skill, skill-count sentence, release date (F21) | complete | T52 | `cmd:python TESTS/test_repo_inbox.py` | `cmd:python TESTS/test_repo_inbox.py @ 022f2a1 exit=0` |
 | T66 | Installer, provider check and doctor keep their window title: Kimi's version probe renamed the installer window to "kimi-code", the owner closed it as a stray terminal and the install died (F22); ships as 8.55.1 | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ 022f2a1 exit=0` |
-| T58 | Full gate, provider-hidden run, verifier, push, exact-SHA CI, alerts, release assets, install, doctor | pending | T57, T60, T61, T62, T63, T64, T65, T66 | `cmd:python TOOLS/release_gate.py` | - |
+| T58 | Full gate, provider-hidden run, verifier, push, exact-SHA CI, alerts, release assets, install, doctor | complete | T57, T60, T61, T62, T63, T64, T65, T66 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 705dec0 exit=0` |
 
 ## Assumptions (fastest check)
 - Test-Pack shards isolate their state well enough to run side by side on one machine: run shards 1-4 at once and compare the 129 check lines with the serial run.
