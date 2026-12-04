@@ -183,10 +183,11 @@ if ($GitHubRun -or $Sha) {
                 }
                 if (-not $found.Count) { $missing += [string]$expected.context }
             }
-            # A partly reported protected suite is pending; no CI at all remains none.
-            if ($rows.Count) {
-                foreach ($name in $missing) { $rows += [pscustomobject]@{ Name = $name; State = 'pending'; Url = '' } }
-            }
+            # A required check that has not reported is pending, also when nothing has
+            # reported yet: polled seconds after a push, a protected branch answered
+            # "none" and the wait ended before CI started. No requirement and no CI
+            # remains none.
+            foreach ($name in $missing) { $rows += [pscustomobject]@{ Name = $name; State = 'pending'; Url = '' } }
             $snapshot.Runs = $runs
             $snapshot.Checks = $rows
             $snapshot.Error = ''

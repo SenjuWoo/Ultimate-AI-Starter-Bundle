@@ -164,6 +164,10 @@ public class GhFixture {
     Write-FixtureJson 'protection.json' @{ required_status_checks = @{ checks = @(@{ context = 'not reported'; app_id = 1 }); contexts = @('not reported') } }
     $r = Invoke-Case 'missing protected context cannot silently become green' 8 'pending' @() 3
     if ($r.Text -notmatch 'Required checks have not reported: not reported') { throw 'Missing protected context was not explained' }
+    # Seconds after a push nothing has reported yet: a protected branch is pending, not "no CI".
+    Write-FixtureJson 'runs.json' @(@{ workflow_runs = @() })
+    Write-FixtureJson 'checks.json' @(@{ check_runs = @() })
+    $null = Invoke-Case 'a just-pushed protected SHA waits for its required checks' 8 'pending' @() 3
 
     Reset-Fixture
     Write-FixtureJson 'branch.json' @{ protected = $true; protection = @{ enabled = $true } }
@@ -197,7 +201,7 @@ public class GhFixture {
     Reset-Fixture
     [IO.File]::WriteAllText((Join-Path $root 'hang'), '')
     $null = Invoke-Case 'hung gh request respects overall deadline' 3 'unknown' @() 3
-    Write-Host 'GITHUB VERDICT GATE: PASS (20 cases)'
+    Write-Host 'GITHUB VERDICT GATE: PASS (21 cases)'
 } finally {
     $env:PATH = $savedPath
     $env:UABS_CI_FIXTURE = $savedFixture

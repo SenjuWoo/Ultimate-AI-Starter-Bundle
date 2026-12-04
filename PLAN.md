@@ -23,6 +23,7 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T77 | [implementer] Two strikes hand the package to the main session; judgment-heavy work stays with the strongest model; builder returns after two failed attempts; contract | complete | T76 | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ 0708103 exit=0` |
 | T78 | [implementer] Gate sweeps every `uabs-*` temp fixture older than two days; machine-map test accepts trimmed tool roots | complete | - | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 0708103 exit=0` |
 | T79 | [runner] 8.55.5 and 8.55.6: version, CHANGELOG, STATE, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T76,T77,T78 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 0708103 exit=0` |
+| T80 | [implementer] CI waiter: unreported required checks are pending even with zero rows; regression case | complete | - | `cmd:powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-GitHubVerdict.ps1` | pending |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.
