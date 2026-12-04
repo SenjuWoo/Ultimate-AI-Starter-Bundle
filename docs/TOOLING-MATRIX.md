@@ -40,11 +40,19 @@ official repo before installing. No tool is vendored or auto-installed.
 | Tier | Command | Covers | Never replaces |
 |---|---|---|---|
 | FAST | `.\TOOLS\Verify-Fast.ps1` | changed-file PowerShell parse, Python compile, JSON parse, optional linters; content-hash cache in `.uabs-cache/verify` | pack gate |
+| QUICK | `python TOOLS/release_gate.py --quick` | release-gate checks whose inputs changed vs HEAD, plus the always-on ones; prints every check it skipped | the plain release gate |
+| REUSE | `python TOOLS/release_gate.py --reuse` | skips a step that passed with the same command on the identical tree (`TOOLS/verify_cache.py`) | the plain release gate |
 | FULL | `.\TESTS\Test-Pack.ps1` | every regression suite and gate | CI |
+| RELEASE | `python TOOLS/release_gate.py` | every release check (one table shared with CI's contract step), parallel, per-step time, `failures` list, `--json` | exact-SHA CI and the release workflow |
 | RELEASE | `.\TOOLS\Verify-Release.ps1` | metadata refresh + FULL | exact-SHA CI and the release workflow |
 
 `Verify-Release.ps1` adds no checks: it runs the same mandatory gates in the
 same order and prints one verdict. Incremental checking is an inner loop only.
+`--quick` and `--reuse` never print the release PASS line; only the plain run is
+release evidence. `verify_cache.py run -- <command>` works in any Git project:
+its key is the tree (tracked, staged, modified and untracked files), the command
+and the Python version; tool versions, environment variables and ignored files
+are outside the key, so pass them with `--key`.
 
 ## Measured baseline
 
