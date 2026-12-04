@@ -41,6 +41,11 @@
   the same entry back for ONE project. Nothing is uninstalled; credentials in a
   parked entry are never printed.
 
+  -Park -Server <id> also parks a named server that is registered machine-wide
+  while the toolbox can start it too (a capability-profile server such as
+  skyrim-forge that its own installer registered for every chat). The doctor
+  names these; plain -Park, which the installer runs unattended, leaves them.
+
 .EXAMPLE
   Set-McpProfile.ps1 -List
   Set-McpProfile.ps1 -Detect  -Path C:\code\my-app
@@ -50,6 +55,7 @@
   Set-McpProfile.ps1 -Disable code-intel
   Set-McpProfile.ps1 -Park -CheckOnly
   Set-McpProfile.ps1 -Park
+  Set-McpProfile.ps1 -Park -Server skyrim-forge
   Set-McpProfile.ps1 -Unpark rimworldforge -Path C:\mods\MyRimWorldMod
 #>
 [CmdletBinding(DefaultParameterSetName = 'List')]
@@ -59,6 +65,7 @@ param(
   [Parameter(ParameterSetName = 'Auto')][switch]$Auto,
   [Parameter(ParameterSetName = 'Repair')][switch]$Repair,
   [Parameter(ParameterSetName = 'Park', Mandatory = $true)][switch]$Park,
+  [Parameter(ParameterSetName = 'Park')][string[]]$Server,
   [Parameter(ParameterSetName = 'Unpark', Mandatory = $true)][string[]]$Unpark,
   [Parameter(ParameterSetName = 'Task', Mandatory = $true)][string[]]$Task,
   [Parameter(ParameterSetName = 'Task')][switch]$Plan,
@@ -847,7 +854,8 @@ if ($PSCmdlet.ParameterSetName -eq 'Detect') {
 if ($PSCmdlet.ParameterSetName -eq 'Park') {
   Write-Head 'Task-specific MCP servers registered machine-wide'
   $guarded = @($Providers | Where-Object { $_ -in @('Claude', 'Codex', 'Grok', 'Kimi', 'Antigravity') })
-  $parked = @(Invoke-UabsParkGlobalMcp -PackRoot $PackRoot -Providers $guarded -CheckOnly:$CheckOnly)
+  if ($Server.Count -eq 1 -and $Server[0] -match ',') { $Server = $Server[0] -split ',' }
+  $parked = @(Invoke-UabsParkGlobalMcp -PackRoot $PackRoot -Providers $guarded -CheckOnly:$CheckOnly -ToolboxIds @($Server | Where-Object { $_ }))
   # Hermes profiles are native and its app rewrites config.yaml from memory: report, never edit.
   $hermesSeen = @()
   if ($Providers -contains 'Hermes') { $hermesSeen = @(Find-UabsGlobalScopeLeaks -PackRoot $PackRoot -Providers @('Hermes')) }

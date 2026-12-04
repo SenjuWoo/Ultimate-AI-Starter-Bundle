@@ -17,25 +17,38 @@ What is judged, per project folder:
             --keep-releases of each group stay. Archives anywhere else are never judged.
   snapshot  version-copy folders: "<Name> 1.2.3" siblings at a project root (two or more of
             one name), version-named folders under versions/, releases/, snapshots/ or a
-            dist-like folder. The newest --keep-releases per group stay, and so does the
-            folder CURRENT.txt names. Older ones are compressed to "<folder>.snapshot.zip"
-            (verified, then the folder is removed); --no-compress deletes them instead.
+            dist-like folder, and the "<folder>.snapshot.zip" archives beside them: a folder
+            and its compressed copies are one family. The newest --keep-releases per group
+            stay, and so does the folder CURRENT.txt names. Older folders are compressed to
+            "<folder>.snapshot.zip" (verified, then the folder is removed); --no-compress
+            deletes them instead. An older snapshot zip goes only when Git can bring that
+            version back: the project repository has a tag "v1.2.3" or "1.2.3". Without one
+            it stays ("no Git tag for this version"), and a zip whose folder is still there
+            (the zip this run would write) is never removed in that run.
   backup    x.bak, x.bak2, x.bak-20261203, x.20261203-101010.bak, x.old, x.orig, x.prev,
             x.backup, x.before-sync-20261203.bak, x~ - grouped by the file they copy
             (stamps ignored); the newest --keep-backups and the oldest (the original) stay.
   backupdir dated copies inside a backup folder (bak, backup(s), workspace-backup:
             folders and files; old, recovery: folders and backup-named files only), and
             dated folders whose name says backup (install-backup-20261126); grouped by name
-            with the stamp stripped, the newest --keep-backups and the oldest stay. Copies
-            named by a hash (ue4ss-9a01e35f...) are never grouped: a hash tells apart targets
-            (two games, two devices) as often as times.
+            with the stamp stripped, the newest --keep-backups and the oldest stay.
 
-Never touched: anything Git tracks in the project or in a repository nested inside it, and
-a version or backup folder that holds a repository of its own;
-a project whose Git cannot be read (it is skipped, not guessed); anything changed in
-the last 15 minutes; links and junctions; vendor, third-party, external, deps,
-node_modules and .git trees; a backup folder itself; "*.snapshot.zip" archives this
-tool made. Exit 0, 1 when something was skipped or could not be removed, 2 on bad input.
+Left to the owner tool: copies inside a backup folder named by a hash or GUID
+(ue4ss-9a01e35f..., aob-gen-<guid>) are never judged here: a hash tells apart targets (two
+games, two devices) as often as times, so only the tool that wrote them knows which one is
+stale. The report names each such folder with its entry count and size and says the
+project's own maintenance command (maintain.cmd, Maintain.ps1 ... when one is at the root)
+owns it, so "0 item(s)" is never the whole answer while such a pile exists. JSON carries
+the same rows under "left_to_owner".
+
+The text report lists what goes, then what was kept and why, then the piles left to the
+owner tool. Never touched: anything Git tracks in the project or in a repository nested
+inside it, and a version or backup folder that holds a repository of its own; a project
+whose Git cannot be read (it is skipped, not guessed); anything changed in the last 15
+minutes; links and junctions; vendor, third-party, external, deps, node_modules and .git
+trees; a backup folder itself; snapshot zips outside a version family (anywhere a version
+folder would not be judged). Exit 0, 1 when something was skipped or could not be removed,
+2 on bad input.
 """
 
 from __future__ import annotations
@@ -70,6 +83,12 @@ BACKUP_FILE = re.compile(
 CONTAINER_ANY = re.compile(r"(?i)^(_?bak|backups?|workspace-backup)$")   # stamped folders and files judged
 CONTAINER_DIRS = re.compile(r"(?i)^(_?old|recovery)$")                   # stamped folders, backup-named files
 BACKUP_WORD = re.compile(r"(?i)backup|(?:^|[-_.])bak(?:$|[-_.])|before-")
+# A copy named by a hash or GUID (aob-gen-265e55b3..., ue4ss-9a01e35f...). Checked before
+# STAMP: a hex run often holds eight digits in a row and would read as a date. A hash has a
+# letter and a digit; a stamp (20261203-101010) has no letter.
+HASH_NAME = re.compile(r"(?i)(?:^|[-_.])(?=[0-9a-f-]*[a-f])(?=[0-9a-f-]*[0-9])"
+                       r"(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{12,})$")
+MAINTAIN = re.compile(r"(?i)^maintain(?:\.(?:cmd|bat|ps1|py|sh))?$")
 SNAPSHOT_ZIP = ".snapshot.zip"
 FRESH_SECONDS = 15 * 60
 
@@ -187,6 +206,23 @@ def _repo_top(path: Path) -> Path | None:
     raise GitUnreadable("git refused %s: %s" % (path, err[:200]))
 
 
+def _tags(repo: Path | None) -> set[str]:
+    """Lower-cased tag names of the project repository; empty without one."""
+    if repo is None:
+        return set()
+    try:
+        out = _git(["tag", "--list"], repo)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    if out.returncode != 0:
+        return set()
+    return {t.strip().lower() for t in out.stdout.decode("utf-8", "replace").splitlines() if t.strip()}
+
+
+def _is_hash_copy(path: Path) -> bool:
+    return bool(HASH_NAME.search(path.name) or (path.is_file() and HASH_NAME.search(path.stem)))
+
+
 def _current_names(folder: Path) -> set[str]:
     try:
         text = (folder / "CURRENT.txt").read_text(encoding="utf-8-sig")
@@ -204,6 +240,7 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
         repos.append(top)
     groups: dict[tuple, list[Path]] = {}
     current: set[str] = set()
+    piles: list[dict] = []
 
     def add(kind, key, path):
         groups.setdefault((kind,) + key, []).append(path)
@@ -225,9 +262,17 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
                     children = [c for c in p.iterdir() if not _is_link(c)]
                 except OSError:
                     children = []
+                hashed = []
                 for c in children:
+                    if _is_hash_copy(c):
+                        hashed.append(c)   # the tool that wrote it judges it, not this one
+                        continue
                     if STAMP.search(c.name) and (c.is_dir() or any_file or BACKUP_FILE.match(c.name)):
                         add("backupdir", (str(p), _copy_family(c.name)), c)
+                if hashed:
+                    piles.append({"path": p.relative_to(root).as_posix(), "entries": len(hashed),
+                                  "bytes": sum(_size(c) for c in hashed),
+                                  "names": sorted(c.name for c in hashed)})
                 continue
             if BACKUP_WORD.search(d) and STAMP.search(d):
                 add("backupdir", (str(here), _copy_family(d)), p)
@@ -242,9 +287,16 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
             keep_dirs.append(d)
         dirs[:] = keep_dirs
         in_release_dir = bool(DIST.match(here.name)) or is_project
+        version_home = bool(SNAPSHOT_PARENT.match(here.name) or DIST.match(here.name)) or is_project
         for f in files:
             p = here / f
-            if _is_link(p) or f.lower().endswith(SNAPSHOT_ZIP):
+            if _is_link(p):
+                continue
+            if f.lower().endswith(SNAPSHOT_ZIP):
+                # A compressed version folder joins the family of the folders beside it.
+                stem = f[:-len(SNAPSHOT_ZIP)]
+                if version_home and VERSION.search(stem):
+                    add("snapshot", (str(here), _family(stem)), p)
                 continue
             if in_release_dir and ARCHIVE.search(f) and VERSION.search(f):
                 add("release", (str(here), _family(f)), p)
@@ -278,6 +330,21 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
             return "changed in the last 15 minutes"
         return ""
 
+    tags: set[str] | None = None
+
+    def zip_guard(p: Path) -> str:
+        """An old snapshot zip goes only when Git can bring that version back."""
+        nonlocal tags
+        stem = p.name[:-len(SNAPSHOT_ZIP)]
+        if (p.parent / stem).is_dir():
+            return "its folder is still here (this run may write this zip)"
+        if tags is None:
+            tags = _tags(top)
+        version = VERSION.search(stem).group(1).lower()
+        if version not in tags and ("v" + version) not in tags:
+            return "no Git tag for this version"
+        return ""
+
     remove, kept = [], []
     for key, group in groups.items():
         kind = key[0]
@@ -292,13 +359,21 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
                 why = protected(p)
                 if not why and not versioned and i == len(ordered) - 1:
                     why = "the original (oldest backup)"   # the state before any change: undoes a bad first edit
+                if not why and kind == "snapshot" and p.name.lower().endswith(SNAPSHOT_ZIP):
+                    why = zip_guard(p)
             row = {"kind": kind, "path": p.relative_to(root).as_posix(), "bytes": _size(p)}
             if why:
                 kept.append(dict(row, why=why))
             else:
                 remove.append(dict(row, why="older than the newest %d" % keep))
     remove.sort(key=lambda r: -r["bytes"])
-    return {"root": str(root), "remove": remove, "kept": kept, "reclaim_bytes": sum(r["bytes"] for r in remove)}
+    kept.sort(key=lambda r: (r["kind"], r["path"]))
+    owner = sorted(n for n in os.listdir(root) if MAINTAIN.match(n) and (root / n).is_file())
+    for pile in piles:
+        pile["owner"] = "the project's own maintenance command%s owns it" % (
+            (" (" + ", ".join(owner) + ")") if owner else "")
+    return {"root": str(root), "remove": remove, "kept": kept, "reclaim_bytes": sum(r["bytes"] for r in remove),
+            "left_to_owner": piles}
 
 
 def _force_remove(func, path, _exc):
@@ -391,13 +466,30 @@ def main(argv=None) -> int:
     for rep in reports:
         amount = rep.get("freed_bytes", rep["reclaim_bytes"])
         total += amount
-        print("%s: %d item(s), %s %s" % (rep["root"], len(rep["remove"]), _human(amount),
-                                       "freed" if a.apply else "reclaimable (old version folders are zipped, not lost)"))
+        piles = rep.get("left_to_owner", [])
+        pile_note = ""
+        if piles:
+            pile_note = "; %d folder(s) left to the owner tool (%d entries, %s)" % (
+                len(piles), sum(p["entries"] for p in piles), _human(sum(p["bytes"] for p in piles)))
+        print("%s: %d item(s), %s %s%s" % (rep["root"], len(rep["remove"]), _human(amount),
+                                         "freed" if a.apply else "reclaimable (old version folders are zipped, not lost)",
+                                         pile_note))
         for row in rep["remove"][:40]:
             print("  %-9s %9s  %s%s" % (row["kind"], _human(row["bytes"]), row["path"],
                                        (" -> " + row["compressed_to"]) if row.get("compressed_to") else ""))
         if len(rep["remove"]) > 40:
             print("  ... %d more" % (len(rep["remove"]) - 40))
+        if rep["kept"]:
+            print("  kept:")
+            for row in rep["kept"][:40]:
+                print("    %-9s %9s  %s  (%s)" % (row["kind"], _human(row["bytes"]), row["path"], row["why"]))
+            if len(rep["kept"]) > 40:
+                print("    ... %d more (--json lists all)" % (len(rep["kept"]) - 40))
+        if piles:
+            print("  left to the owner tool (copies named by a hash or GUID; not judged here):")
+            for pile in piles:
+                print("    %-9s %9s  %s  (%d entries; %s)" % ("pile", _human(pile["bytes"]), pile["path"],
+                                                           pile["entries"], pile["owner"]))
         for err in rep.get("errors", []):
             print("  error: " + err)
     if len(reports) > 1:

@@ -23,13 +23,25 @@ foreach ($statement in $doctorAst.EndBlock.Statements) {
 }
 if ($null -eq $start -or $null -eq $end) { throw 'Cannot locate the actual doctor hook inspection block.' }
 $inspection = [scriptblock]::Create('param([string[]]$Providers, $catalog)' + [Environment]::NewLine + $doctorSource.Substring($start, $end - $start))
+# The doctor's actual "registered machine-wide and in the toolbox" block: the
+# $toolboxDuplicates assignment and the try statement that follows it.
+$dupStart = $null; $dupEnd = $null
+foreach ($statement in $doctorAst.EndBlock.Statements) {
+  if ($null -eq $dupStart -and $statement -is [Management.Automation.Language.AssignmentStatementAst] -and
+      $statement.Left.Extent.Text -eq '$toolboxDuplicates') { $dupStart = $statement.Extent.StartOffset; continue }
+  if ($null -ne $dupStart -and $statement -is [Management.Automation.Language.TryStatementAst]) { $dupEnd = $statement.Extent.EndOffset; break }
+}
+if ($null -eq $dupStart -or $null -eq $dupEnd) { throw 'Cannot locate the doctor toolbox duplicate block.' }
+$dupCheck = [scriptblock]::Create('param([string]$PackRoot, [string[]]$Providers)' + [Environment]::NewLine +
+  $doctorSource.Substring($dupStart, $dupEnd - $dupStart) + [Environment]::NewLine + '$toolboxDuplicates')
+. (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('uabs-doctor-scope-' + [guid]::NewGuid().ToString('N'))
 $allProviders = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')
 $homeVariables = @{
   Claude='CLAUDE_CONFIG_DIR'; Codex='CODEX_HOME'; Grok='GROK_HOME'
   Kimi='KIMI_CODE_HOME'; Hermes='HERMES_HOME'; Antigravity='ANTIGRAVITY_HOME'
 }
-$environmentNames = @('USERPROFILE','LOCALAPPDATA') + @($homeVariables.Values)
+$environmentNames = @('USERPROFILE','LOCALAPPDATA','UABS_KEEP_GLOBAL_MCP','UABS_GH_READY','SKYRIM_FORGE_ROOT') + @($homeVariables.Values)
 $savedEnvironment = @{}
 foreach ($name in $environmentNames) { $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 $snapshots = @{}
@@ -106,6 +118,111 @@ try {
   Invoke-ScopeCase -Name 'healthy selected custom homes ignore broken defaults' -Selected $allProviders -ExpectedFiles @() -Catalog $catalog
   foreach ($path in $snapshots.Keys) {
     if ([IO.File]::ReadAllText($path) -cne $snapshots[$path]) { throw ('Doctor modified a provider hook file: ' + $path) }
+  }
+
+  # ---- A server registered machine-wide while the toolbox can start it ------
+  # Sandboxed provider configs only: USERPROFILE and LOCALAPPDATA point into the
+  # fixture, the opt-out and gh detection are pinned at Process scope.
+  function Warn([string]$m) { $script:dupWarnings += $m }
+  function Write-UabsOk([string]$m) { $script:dupOk += $m }
+  $forgeRoot = Join-Path $fixture 'apps\Skyrim-Forge'
+  $env:SKYRIM_FORGE_ROOT = $forgeRoot
+  $env:UABS_GH_READY = '0'
+  $targets = Get-UabsMcpTargets
+  foreach ($prov in @('Claude','Codex','Grok','Kimi')) {
+    if (-not ([IO.Path]::GetFullPath($targets[$prov].Path)).StartsWith([IO.Path]::GetFullPath($fixture), [StringComparison]::OrdinalIgnoreCase)) {
+      throw ('A provider config resolved outside the fixture: ' + $targets[$prov].Path)
+    }
+  }
+  $claudeCfg = $targets['Claude'].Path
+  $codexCfg = $targets['Codex'].Path
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $codexCfg), $env:LOCALAPPDATA | Out-Null
+  $py = ($forgeRoot + '\.venv\Scripts\python.exe').Replace('\', '\\')
+  $claudeText = @'
+{
+  "numStartups": 1,
+  "mcpServers": {
+    "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.7.0"] },
+    "headroom": { "command": "C:\\fx\\headroom.exe", "args": ["mcp", "serve"] },
+    "toolbox": { "command": "C:\\fx\\uabs-toolbox.exe", "args": [] },
+    "github": { "command": "C:\\fx\\github-mcp-server.exe", "args": ["stdio", "--toolsets", "repos"] },
+    "skyrim-forge": { "type": "stdio", "command": "PY", "args": ["-m", "skyrim_forge", "mcp"], "env": { "SECRET_X": "FAKE-SECRET" } },
+    "sf-renamed": { "command": "C:/elsewhere/Skyrim-Forge/.venv/Scripts/python.exe", "args": ["-m", "skyrim_forge", "mcp"] },
+    "serena": { "command": "C:\\fx\\serena.exe", "args": ["start-mcp-server"], "disabled": true },
+    "rimworldforge": { "command": "C:\\fx\\RimWorldForge\\python.exe", "args": ["C:\\fx\\RimWorldForge\\mcp_server\\server.py"] },
+    "robloxforge": { "command": "python", "args": ["C:\\fx\\RobloxForge\\mcp_server\\server.py"] },
+    "my-docs": { "command": "node", "args": ["C:\\fx\\my-docs\\server.js"] }
+  }
+}
+'@
+  $claudeText = $claudeText.Replace('"PY"', '"' + $py + '"')
+  $codexText = @'
+model = "x"
+
+[mcp_servers.skyrim-forge]
+command = "%SKYRIM_FORGE_ROOT%\\.venv\\Scripts\\python.exe"
+args = ["-m", "skyrim_forge", "mcp"]
+[mcp_servers.skyrim-forge.env]
+SECRET_X = "FAKE-SECRET"
+
+[mcp_servers.toolbox]
+command = "uabs-toolbox"
+args = []
+'@
+  [IO.File]::WriteAllText($claudeCfg, $claudeText)
+  [IO.File]::WriteAllText($codexCfg, $codexText)
+  $dupSelected = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')
+
+  $env:UABS_KEEP_GLOBAL_MCP = 'none-x'
+  $script:dupWarnings = @(); $script:dupOk = @()
+  $rows = @(& $dupCheck -PackRoot $PackRoot -Providers $dupSelected)
+  $caseCount++
+  if ([IO.File]::ReadAllText($claudeCfg) -cne $claudeText -or [IO.File]::ReadAllText($codexCfg) -cne $codexText) {
+    $failures += 'toolbox duplicates: the doctor modified a provider config'
+  }
+  $ids = @($rows | ForEach-Object { $_['provider'] + '/' + $_['id'] } | Sort-Object)
+  if (($ids -join ',') -ne 'Claude/sf-renamed,Claude/skyrim-forge,Codex/skyrim-forge') {
+    $failures += ('toolbox duplicates: expected Claude/sf-renamed,Claude/skyrim-forge,Codex/skyrim-forge, got ' + ($ids -join ',') + ' / ' + ($script:dupWarnings -join ' | '))
+  }
+  $line = 'Claude: skyrim-forge is registered machine-wide and in the toolbox; its tool list is sent with every chat. Park it: TOOLS\Set-McpProfile.ps1 -Park -Server skyrim-forge. Keep it: UABS_KEEP_GLOBAL_MCP=skyrim-forge'
+  if ($script:dupWarnings -notcontains $line) { $failures += ('toolbox duplicates: warning line missing; got ' + ($script:dupWarnings -join ' | ')) }
+  if ($script:dupWarnings.Count -ne 3) { $failures += ('toolbox duplicates: expected 3 warnings, got ' + $script:dupWarnings.Count) }
+  if (@($script:dupWarnings | Where-Object { $_ -match 'context7|headroom|toolbox: |github|serena|rimworldforge|robloxforge|my-docs|FAKE-SECRET' }).Count) {
+    $failures += ('toolbox duplicates: core, disabled, guard-rule, personal or secret text was reported: ' + ($script:dupWarnings -join ' | '))
+  }
+  $renamed = @($rows | Where-Object { $_['id'] -eq 'sf-renamed' })
+  if (-not $renamed.Count -or $renamed[0]['matched_by'] -ne 'launch' -or $renamed[0]['toolbox_id'] -ne 'skyrim-forge') {
+    $failures += 'toolbox duplicates: a renamed registration was not matched by what it launches'
+  }
+  $json = @{ toolbox_duplicate_mcp = @($rows) } | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+  if (@($json.toolbox_duplicate_mcp).Count -ne 3 -or $json.toolbox_duplicate_mcp[0].provider -notin @('Claude','Codex')) { $failures += 'toolbox duplicates: JSON shape is wrong' }
+
+  # The user's opt-out covers the server under any name it was registered with.
+  $env:UABS_KEEP_GLOBAL_MCP = 'skyrim-forge'
+  $script:dupWarnings = @(); $script:dupOk = @()
+  $rows = @(& $dupCheck -PackRoot $PackRoot -Providers $dupSelected)
+  $caseCount++
+  if ($rows.Count -or $script:dupWarnings.Count) { $failures += ('toolbox duplicates: UABS_KEEP_GLOBAL_MCP was ignored: ' + ($script:dupWarnings -join ' | ')) }
+
+  # gh signed in: github is the guard's (an error elsewhere), never a second warning here.
+  $env:UABS_KEEP_GLOBAL_MCP = 'none-x'; $env:UABS_GH_READY = '1'
+  $script:dupWarnings = @(); $script:dupOk = @()
+  $rows = @(& $dupCheck -PackRoot $PackRoot -Providers $dupSelected)
+  $caseCount++
+  if (@($script:dupWarnings | Where-Object { $_ -match 'github' }).Count) { $failures += 'toolbox duplicates: github was reported twice (guard leak and duplicate)' }
+  $env:UABS_GH_READY = '0'
+
+  # Clean configs: an empty list, the OK line, and JSON writes [].
+  [IO.File]::WriteAllText($claudeCfg, '{ "mcpServers": { "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.7.0"] } } }')
+  [IO.File]::WriteAllText($codexCfg, "model = `"x`"`n")
+  $script:dupWarnings = @(); $script:dupOk = @()
+  $rows = @(& $dupCheck -PackRoot $PackRoot -Providers $dupSelected)
+  $caseCount++
+  if ($rows.Count -or $script:dupWarnings.Count -or -not $script:dupOk.Count) { $failures += 'toolbox duplicates: a clean machine was not reported clean' }
+  $emptyJson = @{ toolbox_duplicate_mcp = @($rows) } | ConvertTo-Json -Depth 8
+  if ($emptyJson -notmatch '"toolbox_duplicate_mcp":\s*\[\s*\]') { $failures += ('toolbox duplicates: an empty list is not [] in JSON: ' + $emptyJson) }
+  if ([IO.File]::ReadAllText($claudeCfg) -notmatch 'context7' -or (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\parked-mcp.json'))) {
+    $failures += 'toolbox duplicates: the check changed a config or parked something'
   }
 } finally {
   foreach ($name in $environmentNames) { [Environment]::SetEnvironmentVariable($name, $savedEnvironment[$name], 'Process') }

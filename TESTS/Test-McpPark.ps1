@@ -19,7 +19,7 @@ function Run-Mcp([string[]]$ArgList) {
 }
 
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('uabs-park-' + [guid]::NewGuid().ToString('N'))
-$saved = @{}; foreach ($k in 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'UABS_KEEP_GLOBAL_MCP', 'UABS_GH_READY') { $saved[$k] = [Environment]::GetEnvironmentVariable($k) }
+$saved = @{}; foreach ($k in 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'UABS_KEEP_GLOBAL_MCP', 'UABS_GH_READY', 'SKYRIM_FORGE_ROOT') { $saved[$k] = [Environment]::GetEnvironmentVariable($k) }
 try {
   $fakeHome = Join-Path $fixture 'home'
   $env:USERPROFILE = $fakeHome; $env:APPDATA = Join-Path $fixture 'roaming'; $env:LOCALAPPDATA = Join-Path $fixture 'local'
@@ -107,6 +107,21 @@ enabled = false
   $again = Run-Mcp @('-Park', '-Providers', 'Claude,Codex')
   Assert ($again -match 'none: nothing task-specific') 'a second park found something to do'
   Assert ((Bytes $claudeJson) -ceq $snap.claude -and (Bytes $codexToml) -ceq $snap.codex -and (Bytes $store) -ceq $snap.store) 'a second park rewrote a file'
+
+  # 3b. A profile server its own installer registered machine-wide (the toolbox starts it too):
+  # plain -Park (the installer's unattended run) leaves it; -Park -Server <id> parks it.
+  $env:SKYRIM_FORGE_ROOT = Join-Path $fixture 'sf'
+  $sfPython = (Join-Path $env:SKYRIM_FORGE_ROOT '.venv\Scripts\python.exe').Replace('\', '\\')
+  $withSf = [regex]::Replace((Bytes $claudeJson), '("mcpServers"\s*:\s*\{)', ('$1 "skyrim-forge": { "type": "stdio", "command": "' + $sfPython + '", "args": ["-m", "skyrim_forge", "mcp"] },'), 1)
+  [IO.File]::WriteAllText($claudeJson, $withSf)
+  $plainPark = Run-Mcp @('-Park', '-Providers', 'Claude,Codex')
+  Assert ($plainPark -match 'none: nothing task-specific' -and ((Bytes $claudeJson) -ceq $withSf)) 'plain -Park touched a toolbox duplicate'
+  $sfPark = Run-Mcp @('-Park', '-Server', 'skyrim-forge', '-Providers', 'Claude,Codex')
+  Assert ($sfPark -match 'parked Claude/skyrim-forge' -and $sfPark -match 'game-skyrim profile') ("-Park -Server did not park skyrim-forge: " + $sfPark)
+  $cj = (Bytes $claudeJson) | ConvertFrom-Json
+  Assert (-not ($cj.mcpServers.PSObject.Properties.Name -contains 'skyrim-forge') -and ($cj.mcpServers.PSObject.Properties.Name -contains 'my-docs')) '-Park -Server removed the wrong entries'
+  $sfSaved = @(((Bytes $store) | ConvertFrom-Json).entries | Where-Object { $_.id -eq 'skyrim-forge' })
+  Assert ($sfSaved.Count -eq 1 -and $sfSaved[0].rule -eq 'skyrim-forge' -and $sfSaved[0].definition.args[1] -eq 'skyrim_forge') 'the parked copy of skyrim-forge is missing or wrong'
 
   # 4. Explicit unpark restores the exact entry for one project, once.
   $melty = Join-Path $fixture 'proj-melty'; New-Item -ItemType Directory -Force -Path $melty | Out-Null
