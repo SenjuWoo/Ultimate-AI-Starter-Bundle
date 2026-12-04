@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.0
-Commit: 3cff4c0178ec
+Commit: e7e30cc5b560
 Date: 2026-12-04
 Assessor: claude-opus-5-5, from runs and logs measured in this session (gate, CI, installs, hook benchmark, 50 recent session transcripts), not from memory of writing it
 Verdict: usable-with-gaps

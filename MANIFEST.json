@@ -5001,8 +5001,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 3667,
-  "sha256": "15370a3ac9739a9fcabd9bf97251976aecd6be7ab9b14c1a491cab319ef6722b"
+  "size": 3789,
+  "sha256": "fa36c2f067de7800eec865798134ae46a32650b038d331ad167b4690935cb109"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5112,7 +5112,7 @@
  {
   "path": "QUALITY.md",
   "size": 2856,
-  "sha256": "c517d088400cafac5d83c485f04edeaf19dd934fa9cd7ee8a70c5e45055bf5c5"
+  "sha256": "c65b332bfd991000c24e475b26e28531a80bdc1a790a5c4d94d0faf74b37eccc"
  },
  {
   "path": "README.md",
@@ -5541,8 +5541,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 54416,
-  "sha256": "4694887e03b7b299225f63f815aec98a1a2c4c812964f7bab7ae2e0aee622544"
+  "size": 54634,
+  "sha256": "13ff3ca3794de4e0140eab1a85dc96c6f35c56a492a13d49678fbe4ed5f0cd7e"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
