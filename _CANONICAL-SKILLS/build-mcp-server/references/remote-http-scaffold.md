@@ -4,84 +4,91 @@ Minimal working servers in both recommended frameworks. Start here, then add too
 
 ---
 
-## TypeScript SDK (`@modelcontextprotocol/sdk`)
+## TypeScript SDK v2 (`@modelcontextprotocol/server`)
+
+SDK v2 (stable since 2026-07-27) needs Node 20+ and zod >= 4.2. The v1 package `@modelcontextprotocol/sdk` is maintenance-only; migrate with `npx @modelcontextprotocol/codemod@latest v1-to-v2 .` at the package root.
 
 ```bash
 npm init -y
-npm install @modelcontextprotocol/sdk zod express
+npm install @modelcontextprotocol/server @modelcontextprotocol/node @modelcontextprotocol/express express zod
 npm install -D typescript @types/express @types/node tsx
 ```
 
 **`src/server.ts`**
 
 ```typescript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import express from "express";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
+import { createMcpExpressApp } from "@modelcontextprotocol/express";
 import { z } from "zod";
 
-const server = new McpServer(
-  { name: "my-service", version: "0.1.0" },
-  { instructions: "Prefer search_items before calling get_item directly — IDs aren't guessable." },
-);
+// The factory runs once per request: register tools inside it, keep pools/caches at module scope.
+function buildServer() {
+  const server = new McpServer(
+    { name: "my-service", version: "0.1.0" },
+    { instructions: "Prefer search_items before calling get_item directly — IDs aren't guessable." },
+  );
 
-// Pattern A: one tool per action
-server.registerTool(
-  "search_items",
-  {
-    description: "Search items by keyword. Returns up to `limit` matches ranked by relevance.",
-    inputSchema: {
-      query: z.string().describe("Search keywords"),
-      limit: z.number().int().min(1).max(50).default(10),
+  // Pattern A: one tool per action
+  server.registerTool(
+    "search_items",
+    {
+      description: "Search items by keyword. Returns up to `limit` matches ranked by relevance.",
+      inputSchema: z.object({
+        query: z.string().describe("Search keywords"),
+        limit: z.number().int().min(1).max(50).default(10),
+      }),
+      annotations: { title: "Search items", readOnlyHint: true },
     },
-    annotations: { readOnlyHint: true },
-  },
-  async ({ query, limit }, extra) => {
-    // extra.signal is an AbortSignal — check it in long loops for cancellation
-    const results = await upstreamApi.search(query, limit);
-    return {
-      content: [{ type: "text", text: JSON.stringify(results, null, 2) }],
-    };
-  },
-);
+    async ({ query, limit }, ctx) => {
+      // ctx.mcpReq.signal is an AbortSignal — check it in long loops for cancellation
+      const results = await upstreamApi.search(query, limit);
+      return {
+        content: [{ type: "text", text: JSON.stringify(results, null, 2) }],
+      };
+    },
+  );
 
-server.registerTool(
-  "get_item",
-  {
-    description: "Fetch a single item by its ID.",
-    inputSchema: { id: z.string() },
-    annotations: { readOnlyHint: true },
-  },
-  async ({ id }) => {
-    const item = await upstreamApi.get(id);
-    return { content: [{ type: "text", text: JSON.stringify(item) }] };
-  },
-);
+  server.registerTool(
+    "get_item",
+    {
+      description: "Fetch a single item by its ID.",
+      inputSchema: z.object({ id: z.string() }),
+      annotations: { title: "Get item", readOnlyHint: true },
+    },
+    async ({ id }) => {
+      const item = await upstreamApi.get(id);
+      return { content: [{ type: "text", text: JSON.stringify(item) }] };
+    },
+  );
 
-// Streamable HTTP transport (stateless mode — simplest)
-const app = express();
-app.use(express.json());
+  return server;
+}
 
-app.post("/mcp", async (req, res) => {
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined, // stateless
-  });
-  res.on("close", () => transport.close());
-  await server.connect(transport);
-  await transport.handleRequest(req, res, req.body);
-});
+// Serves spec 2026-07-28 per request and, by default, 2025-era (initialize-handshake) clients statelessly.
+const handler = createMcpHandler(buildServer);
 
-app.listen(process.env.PORT ?? 3000);
+// Defaults validate Host/Origin for localhost only. Deployed (or behind a tunnel), name your hosts:
+// createMcpExpressApp({ host: "0.0.0.0", allowedHosts: ["mcp.example.com"] })
+const app = createMcpExpressApp();
+const node = toNodeHandler(handler);
+app.all("/mcp", (req, res) => void node(req, res, req.body));
+
+app.listen(Number(process.env.PORT ?? 3000));
 ```
 
-**Stateless vs stateful:** The snippet above creates a fresh transport per request (stateless). Fine for most API-wrapping servers. If tools need to share state across calls in a session (rare), use a session-keyed transport map — see the SDK's `examples/server/simpleStreamableHttp.ts`.
+On web-standard runtimes (Workers, Deno, Bun) `export default handler` is the whole mount; put `hostHeaderValidationResponse` / `originValidationResponse` (from `@modelcontextprotocol/server`) in front of `handler.fetch`.
+
+**State:** spec 2026-07-28 has no sessions (`Mcp-Session-Id`, the GET stream and `Last-Event-ID` resumability are gone). Keep cross-call state in explicit handles passed as tool arguments or in a store keyed by user. A sessionful 2025 deployment (`NodeStreamableHTTPServerTransport` from `@modelcontextprotocol/node`, or `WebStandardStreamableHTTPServerTransport`) serves 2025-era clients only; keep it for those by routing `isLegacyRequest(request)` to it in front of `createMcpHandler(buildServer, { legacy: "reject" })`.
 
 ---
 
-## FastMCP 3.x (Python)
+## FastMCP 4.x (Python)
+
+FastMCP 4 builds on MCP Python SDK v2 and needs Python 3.11+.
 
 ```bash
-pip install fastmcp
+pip install "fastmcp>=4"
 ```
 
 **`server.py`**
@@ -123,8 +130,8 @@ server.registerTool(
   "search_actions",
   {
     description: "Find available actions matching an intent. Call this first to discover what's possible. Returns action IDs, descriptions, and parameter schemas.",
-    inputSchema: { intent: z.string().describe("What you want to do, in plain English") },
-    annotations: { readOnlyHint: true },
+    inputSchema: z.object({ intent: z.string().describe("What you want to do, in plain English") }),
+    annotations: { title: "Search actions", readOnlyHint: true },
   },
   async ({ intent }) => {
     const matches = rankActions(CATALOG, intent).slice(0, 10);
@@ -136,10 +143,10 @@ server.registerTool(
   "execute_action",
   {
     description: "Execute an action by ID. Get the ID and params schema from search_actions first.",
-    inputSchema: {
+    inputSchema: z.object({
       action_id: z.string(),
-      params: z.record(z.unknown()),
-    },
+      params: z.record(z.string(), z.unknown()),
+    }),
   },
   async ({ action_id, params }) => {
     const action = CATALOG.find(a => a.id === action_id);
@@ -175,6 +182,17 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp \
   --transport http --method tools/call --tool-name search_items --tool-arg query=test
 ```
 
+Raw spec 2026-07-28 probe: every POST carries `MCP-Protocol-Version` and `Mcp-Method` headers that match the body, and the version also rides in `_meta`. `server/discover` is mandatory on every 2026 server:
+
+```bash
+curl -s -X POST http://localhost:3000/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' -H 'Mcp-Method: server/discover' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'
+```
+
+A 2025-era client opens with `initialize` instead and sends no `_meta` envelope; `createMcpHandler` answers both.
+
 ---
 
 ## Connect users
@@ -199,13 +217,13 @@ Once deployed, users add the URL directly — no install step.
 
 ## Deployment checklist
 
-- [ ] `POST /mcp` responds to `initialize` with server capabilities
+- [ ] `POST /mcp` answers `server/discover` (spec 2026-07-28) and, if you serve 2025-era clients, `initialize`
 - [ ] `tools/list` returns your tools with complete schemas
 - [ ] Errors return structured MCP errors, not HTTP 500s with HTML bodies
 - [ ] CORS headers set if browser clients will connect
 - [ ] `Origin` header validated on `/mcp` (spec MUST — DNS rebinding prevention)
-- [ ] `MCP-Protocol-Version` header honored (return 400 for unsupported versions)
+- [ ] `MCP-Protocol-Version` header honored (400 + `UnsupportedProtocolVersionError` for unsupported versions); `Mcp-Method` / `Mcp-Name` must match the body
 - [ ] `instructions` field set if tool-use needs hints
 - [ ] Health check endpoint separate from `/mcp` (hosts poll it)
 - [ ] Secrets from env vars, never hardcoded
-- [ ] If OAuth: CIMD or DCR endpoint implemented — see `auth.md`
+- [ ] If OAuth: CIMD (DCR only for authorization servers without CIMD) — see `auth.md`

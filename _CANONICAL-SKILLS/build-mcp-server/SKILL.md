@@ -42,7 +42,7 @@ This determines the tool-design pattern — see Phase 3.
 
 ### 4. Does a tool need mid-call user input or rich display?
 
-- **Simple structured input** (pick from list, enter a value, confirm) → **Elicitation** — spec-native, zero UI code. *Host support is rolling out* (Claude Code ≥2.1.76) — always pair with a capability check and fallback. See `references/elicitation.md`.
+- **Simple structured input** (pick from list, enter a value, confirm) → **Elicitation** — spec-native, zero UI code. *Host support is rolling out* (Claude Code ≥2.1.76) — always pair with a capability check and fallback. On spec 2026-07-28 the tool returns an `input_required` result instead of pushing a request. See `references/elicitation.md`.
 - **Rich/visual UI** (charts, custom pickers with search, live dashboards) → **MCP app widgets** — iframe-based, needs `@modelcontextprotocol/ext-apps`. See `build-mcp-app` skill.
 - **Neither** → plain tool returning text/JSON.
 
@@ -64,7 +64,7 @@ A hosted service speaking MCP over streamable HTTP. This is the **recommended pa
 **Why it wins:**
 - Zero install friction — users add a URL, done
 - One deployment serves all users; you control upgrades
-- OAuth flows work properly (the server can handle redirects, DCR, token storage)
+- OAuth flows work properly (the server can handle redirects, CIMD/DCR, token storage)
 - Works across Claude desktop, Claude Code, Claude.ai, and third-party MCP hosts
 
 **Choose this unless** the server *must* touch the user's local machine.
@@ -76,7 +76,7 @@ A hosted service speaking MCP over streamable HTTP. This is the **recommended pa
 
 If a tool just needs the user to confirm, pick an option, or fill a short form, **elicitation** does it with zero UI code. The server sends a flat JSON schema; the host renders a native form. Spec-native, no extra packages.
 
-**Caveat:** Host support is new (Claude Code shipped it in v2.1.76; Desktop unconfirmed). The SDK throws if the client doesn't advertise the capability. Always check `clientCapabilities.elicitation` first and have a fallback — see `references/elicitation.md` for the canonical pattern. This is the right spec-correct approach; host coverage will catch up.
+**Caveat:** Host support is new (Claude Code shipped it in v2.1.76; Desktop unconfirmed). A client that doesn't declare the capability gets a refusal, not a form, so always have a fallback. Spec 2026-07-28 replaced the mid-call push (`elicitation/create`) with Multi Round-Trip Requests: the tool returns `input_required` and the client retries with the answers; 2025-era clients still get the push. SDK v2's `inputRequired(...)` serves both — see `references/elicitation.md` for the canonical pattern. This is the right spec-correct approach; host coverage will catch up.
 
 Escalate to `build-mcp-app` widgets when you need: nested/complex data, scrollable/searchable lists, visual previews, live updates.
 
@@ -92,7 +92,7 @@ Usually remote, but can be shipped as MCPB if the UI needs to drive a local app.
 
 ### MCPB (bundled local server)
 
-A local MCP server **packaged with its runtime** so users don't need Node/Python installed. The sanctioned way to ship local servers.
+A local MCP server **packaged with its runtime** so users don't need Node/Python installed. A single-click install in Claude Desktop for internal use or private distribution — the connector directory no longer accepts MCPB; to list a local server in the directory, ship it inside a plugin.
 
 **Choose this when** the server *must* run on the user's machine — it reads local files, drives a desktop app, talks to localhost services, or needs OS-level access.
 
@@ -149,10 +149,12 @@ Recommend one of these two. Others exist but these have the best MCP-spec covera
 
 | Framework | Language | Use when |
 |---|---|---|
-| **Official TypeScript SDK** (`@modelcontextprotocol/sdk`) | TS/JS | Default choice. Best spec coverage, first to get new features. |
-| **FastMCP 3.x** (`fastmcp` on PyPI) | Python | User prefers Python, or wrapping a Python library. Decorator-based, very low boilerplate. This is jlowin's package — not the frozen FastMCP 1.0 bundled in the official `mcp` SDK. |
+| **Official TypeScript SDK v2** (`@modelcontextprotocol/server`, plus `/node`, `/express`, `/hono`, `/fastify` adapters) | TS/JS | Default choice. Best spec coverage, first to get new features. Needs Node 20+ and zod >= 4.2. v1 (`@modelcontextprotocol/sdk`) is maintenance-only — migrate with `npx @modelcontextprotocol/codemod@latest v1-to-v2 .` |
+| **FastMCP 4.x** (`fastmcp` on PyPI) | Python | User prefers Python, or wrapping a Python library. Decorator-based, very low boilerplate. This is jlowin's package — not the frozen FastMCP 1.0 bundled in the official `mcp` SDK. |
 
 If the user already has a language/stack in mind, go with it — both produce identical wire protocol.
+
+**Protocol generation:** spec 2026-07-28 is current — stateless (no `initialize` handshake, no sessions), every request carries its version in `_meta`, and `server/discover` is mandatory. SDK v2's `createMcpHandler` (HTTP) and `serveStdio` (stdio) serve it and, from the same factory, 2025-era peers that still open with `initialize`.
 
 ---
 
@@ -177,8 +179,8 @@ Tools are one of three server primitives. Most servers start with tools and neve
 |---|---|---|
 | **Resources** | Host app (not Claude) | Exposing docs/files/data as browsable context |
 | **Prompts** | User (slash command) | Canned workflows ("/summarize-thread") |
-| **Elicitation** | Server, mid-tool | Asking user for input without building UI |
-| **Sampling** | Server, mid-tool | Need LLM inference in your tool logic |
+| **Elicitation** | Server, mid-tool (`input_required` on 2026-07-28) | Asking user for input without building UI |
+| **Sampling** | Server, mid-tool — deprecated in 2026-07-28 | Avoid in new servers; call an LLM API directly |
 
 → `references/resources-and-prompts.md`, `references/elicitation.md`, `references/server-capabilities.md`
 
@@ -188,7 +190,7 @@ Tools are one of three server primitives. Most servers start with tools and neve
 
 Once the server runs:
 
-1. **Test against real Claude** by adding the server URL as a custom connector at Settings → Connectors (use a Cloudflare tunnel for local servers). Claude identifies itself with `clientInfo.name: "claude-ai"` on initialize. → https://claude.com/docs/connectors/building/testing
+1. **Test against real Claude** by adding the server URL as a custom connector at Settings → Connectors (use a Cloudflare tunnel for local servers). Claude identifies itself with `clientInfo.name: "claude-ai"` (on `initialize` for 2025-era connections; 2026-07-28 clients send `clientInfo` in each request's `_meta`). → https://claude.com/docs/connectors/building/testing
 2. **Run the pre-submission checklist** — read/write tool split, required annotations, name limits, prompt-injection rules. → https://claude.com/docs/connectors/building/review-criteria
 3. **Submit to the Anthropic Directory.** → https://claude.com/docs/connectors/building/submission
 4. **Recommend shipping a plugin** that wraps this MCP with skills — most partners ship both. → https://claude.com/docs/connectors/building/what-to-build
@@ -217,5 +219,5 @@ Once the server runs:
 - `references/auth.md` — OAuth, CIMD, DCR, token storage patterns
 - `references/resources-and-prompts.md` — the two non-tool primitives
 - `references/elicitation.md` — spec-native user input mid-tool (capability check + fallback)
-- `references/server-capabilities.md` — instructions, sampling, roots, logging, progress, cancellation
+- `references/server-capabilities.md` — instructions, progress, cancellation; sampling, roots, logging (deprecated in 2026-07-28)
 - `references/versions.md` — version-sensitive claims ledger (check when updating)

@@ -34,6 +34,10 @@ The three `mcp-server-dev` skills are kept as a **set**: `build-mcp-server`
 explicitly hands off to the other two, so taking one alone leaves a dangling
 reference.
 
+They were vendored from upstream commit `f4b5494fb45946c1256e883001300dad87ffa036`
+and updated locally on 2026-12-03 for MCP spec 2026-07-28, TypeScript SDK v2,
+ext-apps 2.x and FastMCP 4, which upstream did not yet cover.
+
 ## Impeccable — `pbakaus/impeccable`, Apache-2.0
 
 `impeccable` is the `.agents/skills/impeccable` payload from the official
@@ -63,6 +67,10 @@ installation decision.
 
 These MIT-licensed guides are included canonically. A native plugin serving
 the same files adds duplicate index entries; prefer one owner per provider.
+The `obsidian-cli` flag lines (`open`, no `silent`) and the `obsidian-bases`
+`kanban` view type follow upstream commit
+`9c9560a870fd490b0e1a847f2c8401a50e2d931d`; the Obsidian help links were moved
+to `obsidian.md/help` locally on 2026-12-03.
 Independently configured user plugins are not globally disabled by this notice.
 
 ## Code Review Skill — `awesome-skills/code-review-skill`, MIT

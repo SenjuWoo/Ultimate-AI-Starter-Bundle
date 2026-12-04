@@ -18,7 +18,7 @@ chooses a paid tool later, that is their choice; the baseline still runs.
 
 | Target | Default | Why |
 |---|---|---|
-| 2D web game | **Phaser 3 + Vite** | MIT, browser-native, fast reload, easy Playwright smoke test |
+| 2D web game | **Phaser 4 + Vite** | MIT, browser-native, fast reload, easy Playwright smoke test |
 | 2D desktop game | **Godot 4** | MIT, one editor for 2D/3D, exports Windows/Linux/macOS/web |
 | 2D Python game | **Pygame CE** | LGPL-2.1, tiny dependency, good for tools and prototypes |
 | 2D Lua game | **LOVE 11** | zlib, one folder, fast iteration |
