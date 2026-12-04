@@ -30,8 +30,8 @@ supplies engine idioms for the part that belongs to no Forge.
 ## Why it is not vendored
 
 The bundle's rule is that platform-specific material belongs to its owner. Roblox
-skills live in RobloxForge, Skyrim in SkyrimForge, and the canonical set stays at
-81 skills so a fresh session never carries an engine catalogue it does not need.
+skills live in RobloxForge, Skyrim in SkyrimForge, and the canonical set stays
+small so a fresh session never carries an engine catalogue it does not need.
 Copying 79 skills into the bundle would duplicate that rule, inflate the manifest
 by several megabytes and put an unmaintained snapshot in front of a repository
 that ships updates every week.

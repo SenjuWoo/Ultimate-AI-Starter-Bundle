@@ -11,7 +11,8 @@ Read what waits on the repository before the task, and leave nothing unanswered.
 
 Run once per session per repository:
 `python TOOLS/repo_inbox.py --json` (installed copy: `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\tools\repo_inbox.py`).
-Exit 0: say "inbox clear" in one line and go on with the task. Exit 1: handle
+Exit 0: say "inbox clear" in one line and go on with the task (`repo` null
+means the folder has no GitHub repository: say that instead). Exit 1: handle
 the items. Exit 2: report the reason it printed; `unknown` is not zero.
 
 Act only where `viewer_permission` is WRITE, MAINTAIN or ADMIN. In someone
@@ -41,7 +42,9 @@ A workflow-file change from an outside contributor is read line by line.
 - Pull request: checks green, diff read, fits the project, licence compatible:
   squash-merge with thanks. Otherwise ask for the specific change, or decline
   with the reason.
-- Bot pull request: merge when its checks are green. One that targets a
+- Dependency-update bot pull request (Dependabot, Renovate): the diff is only
+  the version and lock change and its checks are green: merge. Any other bot
+  is read like a contributor's pull request. One that targets a
   vendored path the project does not own: close once with the reason and add
   an ignore rule.
 - Feature request: fits the goal and is small: build it now (tests,

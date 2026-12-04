@@ -61,7 +61,7 @@
 
 ## History
 
-8.55.0 (2026-12-04): owner upgrade. Repository inbox (`TOOLS/repo_inbox.py`, skill `repo-inbox`, hook hint,
+8.55.0 (2026-12-03): owner upgrade. Repository inbox (`TOOLS/repo_inbox.py`, skill `repo-inbox`, hook hint,
 prompts, one preamble sentence); verified pin refresh (`audit_catalog_versions.py --verify/--apply`, 7 pins
 plus Universal Modder and the game-dev pack adopted, 8 held, weekly `pins.yml` issue); gate on one table
 shared with CI, parallel with shards, per-step seconds, `failures`, `--json`, `--quick`, `--reuse`
