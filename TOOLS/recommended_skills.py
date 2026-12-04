@@ -38,7 +38,7 @@ from pathlib import Path
 PACKS = {
     "pocock": {
         "repo": "mattpocock/skills",
-        "pin": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+        "pin": "58af1d77d729302e277e034758973e42561a63f8",
         "license": "MIT",
         "prefix": "pocock-",
         # Chosen for gaps the bundle does not already own; see
@@ -55,7 +55,7 @@ PACKS = {
     },
     "addy": {
         "repo": "addyosmani/agent-skills",
-        "pin": "301b02b12bff98e4688e6984af6556802322bbde",
+        "pin": "57d90c8b288b6d87787e6451f24af6e095ef4488",
         "license": "MIT",
         "prefix": "addy-",
         "skills": [

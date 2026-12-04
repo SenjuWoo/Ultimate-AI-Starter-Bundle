@@ -8,14 +8,14 @@
       "sha256": "4e4e0f16b45233af5c757a1fcbe3c3b16e9056375b1fbe2ce020b6de75dedcc0"
     },
     {
-      "file": "github-mcp-server-2.1.0-windows-x86_64.zip",
-      "size": 9596707,
-      "sha256": "ddce274916ebf31346dee71a0ed3345e80cd36b060a0bfb8160db0afc411e9d3"
+      "file": "github-mcp-server-2.3.0-windows-x86_64.zip",
+      "size": 9844592,
+      "sha256": "15b658171f82622975f9d72037c7ad1ce8a5124cd1d516925c19c908a5b646d8"
     },
     {
-      "file": "headroom_ai-0.44.0-cp310-abi3-win_amd64.whl",
-      "size": 15845810,
-      "sha256": "a7853a0d81f1e3f6d4b00de6114791732ff458c09b8af05a06c4ae2d8c492d68"
+      "file": "headroom_ai-0.45.0-cp310-abi3-win_amd64.whl",
+      "size": 15895937,
+      "sha256": "9ddcf12e6a70c73525783a7db31b7261a612215e47dcedec2e94d72260aa2648"
     },
     {
       "file": "houseCARL-2.1.2.zip",
@@ -24,8 +24,8 @@
     },
     {
       "file": "rtk-oss-x86_64-pc-windows-msvc.zip",
-      "size": 5824818,
-      "sha256": "d105aaaa55822252f04ac28989e9069c1ea61755ca561940d887cb0b89c785fc"
+      "size": 5935452,
+      "sha256": "dafffdafcaf7213a5ce125e5d1ffe17207ce93bbb7b69214199b0bef11dc1341"
     },
     {
       "file": "uabs_toolbox-1.0.5-py3-none-any.whl",
@@ -33,9 +33,9 @@
       "sha256": "aa8880deac81a36421205dc467dfe4f760bb8f468cac91c9e1177affd37f7320"
     },
     {
-      "file": "universal_modder-0.2.0+uabs.3c4ac6c-py3-none-any.whl",
-      "size": 4326709,
-      "sha256": "7bd1cdd298dd212d5c2cb589499eef82a5e2f99fe18207481972cca6da1f5169"
+      "file": "universal_modder-0.2.0+uabs.a34eae7-py3-none-any.whl",
+      "size": 4619319,
+      "sha256": "0414085ca6a2bf90d9515f131e3c9d5bd803a55c1d893afcd206423037b598b1"
     }
   ],
   "updated": "2026-10-26"
