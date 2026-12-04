@@ -2,6 +2,7 @@
 name: planner
 description: Fable architect - for decisions the main model cannot settle cheaply - architecture of a new project or system, a hard trade-off, a route choice (which framework, hook, format or pipeline), a failing approach that needs a new strategy, or splitting a large job into delegable, independent work packages. Reads the code and docs, then writes the plan into PLAN.md / DECISIONS.md and returns the work breakdown. Does not implement.
 tools: Read, Grep, Glob, WebFetch, WebSearch, Write, Edit
+disallowedTools: advisor
 model: fable
 effort: high
 ---

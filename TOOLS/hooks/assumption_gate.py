@@ -381,13 +381,18 @@ def run(args: list[str], cwd: Path) -> str:
     return done.stdout if done.returncode == 0 else ""
 
 
-def read_input(timeout: float = 2.0) -> dict:
-    """The hook payload as a dict; empty when absent, late or malformed."""
-    raw = (_RAW if _RAW is not None else _read_stdin(timeout)).decode("utf-8-sig", "replace")
+def parse_payload(raw: bytes) -> dict:
+    """Payload bytes as a dict; empty when absent or malformed."""
+    text = raw.decode("utf-8-sig", "replace")
     try:
-        return json.loads(raw) if raw.strip() else {}
+        return json.loads(text) if text.strip() else {}
     except Exception:
         return {}
+
+
+def read_input(timeout: float = 2.0) -> dict:
+    """The hook payload as a dict; empty when absent, late or malformed."""
+    return parse_payload(_RAW if _RAW is not None else _read_stdin(timeout))
 
 
 def tool_input(payload: dict) -> dict:
@@ -425,16 +430,21 @@ def command_text(data: dict) -> str:
     return ""
 
 
-def deny(reason: str) -> int:
-    print(json.dumps({"hookSpecificOutput": {
+def deny_answer(reason: str) -> dict:
+    return {"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
         "permissionDecisionReason": reason,
-    }}))
+    }}
+
+
+def deny(reason: str) -> int:
+    print(json.dumps(deny_answer(reason)))
     return 0
 
 
-def mode_pre(payload: dict) -> int:
+def pre_decision(payload: dict) -> dict | None:
+    """The PreToolUse answer for one payload, or None to stay silent."""
     data = tool_input(payload)
     drives, users = existing_drives(), local_users()
 
@@ -442,24 +452,50 @@ def mode_pre(payload: dict) -> int:
     if command:
         problems = check_command(command, drives=drives, users=users)
         if problems:
-            return deny("Unverified assumption in this command:\n- " +
-                        "\n- ".join(problems) +
-                        "\nCheck it with a tool, or ask which is right. Do not guess. If the path "
-                        "is deliberate (an example, a drive assigned at run time), end that line "
-                        "with the comment `" + OPT_OUT + "`.")
-        return 0
+            return deny_answer("Unverified assumption in this command:\n- " +
+                               "\n- ".join(problems) +
+                               "\nCheck it with a tool, or ask which is right. Do not guess. If the path "
+                               "is deliberate (an example, a drive assigned at run time), end that line "
+                               "with the comment `" + OPT_OUT + "`.")
+        return None
 
     content, target = written_content(data)
     if not content or Path(target).suffix.lower() not in CONFIG_SUFFIXES or is_template(target):
-        return 0  # prose may contain example paths; executables may not
+        return None  # prose may contain example paths; executables may not
     problems = check_text(content, drives=drives, users=users)
     if problems:
-        return deny(f"Unverified path in {Path(target).name or 'this file'}:\n- " +
-                    "\n- ".join(problems) +
-                    "\nThis file runs, so a wrong path here fails on a real machine. "
-                    "Verify the path, use an environment variable, or ask the user "
-                    "which one is right.")
+        return deny_answer(f"Unverified path in {Path(target).name or 'this file'}:\n- " +
+                           "\n- ".join(problems) +
+                           "\nThis file runs, so a wrong path here fails on a real machine. "
+                           "Verify the path, use an environment variable, or ask the user "
+                           "which one is right.")
+    return None
+
+
+def mode_pre(payload: dict) -> int:
+    answer = pre_decision(payload)
+    if answer:
+        print(json.dumps(answer))
     return 0
+
+
+def payload_cwd(payload: dict) -> Path:
+    reported = payload.get("cwd")
+    return Path(reported) if reported and Path(reported).is_dir() else Path(os.getcwd())
+
+
+def answer_pre(raw: bytes) -> dict | None:
+    """The --pre answer for payload bytes already read, or None.
+
+    The one --pre path: main() prints it, pre_tool_hook.py calls it in-process.
+    Any error is silence, exactly as the standalone process fails open.
+    """
+    try:
+        payload = parse_payload(raw)
+        payload_cwd(payload)  # main() resolved it first; a payload it cannot read stays silent
+        return pre_decision(payload)
+    except Exception:
+        return None
 
 
 def mode_stop(payload: dict, cwd: Path) -> int:
@@ -579,12 +615,14 @@ def main() -> int:
     args = set(sys.argv[1:])
     if "--selftest" in args:
         return selftest()
+    if "--pre" in args:
+        answer = answer_pre(_RAW if _RAW is not None else _read_stdin())
+        if answer:
+            print(json.dumps(answer))
+        return 0
     payload = read_input()
-    reported = payload.get("cwd")
-    cwd = Path(reported) if reported and Path(reported).is_dir() else Path(os.getcwd())
+    cwd = payload_cwd(payload)
     try:
-        if "--pre" in args:
-            return mode_pre(payload)
         if "--stop" in args:
             return mode_stop(payload, cwd)
     except Exception:

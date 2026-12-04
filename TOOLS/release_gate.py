@@ -140,6 +140,7 @@ def checks(root=ROOT):
         T("free game tools", "test_free_game_tools.py"),
         T("gate parity", "test_gate_parity.py", inputs=None),
         T("stop hook recursion guard", "test_stop_hook_guard.py"),
+        T("pre-tool dispatch parity", "test_pre_tool_dispatch.py", ("TOOLS/hooks/**",)),
         T("field reports", "test_field_report.py"),
         T("machine locks", "test_machine_lock.py"),
         T("backup pruning", "test_prune_backups.py"),

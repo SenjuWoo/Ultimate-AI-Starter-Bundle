@@ -40,7 +40,7 @@ try {
     # The production merge runs unchanged. Disable only persistent PATH repair;
     # Python is a full executable path captured before the environment is isolated.
     Put (Join-Path $testPack 'TOOLS\UABS-Common.ps1') (". '$common'`nfunction Repair-UabsHookShellPath { param([switch]`$CheckOnly) }`nfunction Get-UabsPythonExecutable { return `$env:UABS_HOOK_TEST_PYTHON }`n")
-    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
+    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
         $destination = Join-Path $testPack ('TOOLS\hooks\' + $name)
         [void][IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
         [IO.File]::Copy((Join-Path $PackRoot ('TOOLS\hooks\' + $name)), $destination)
@@ -76,9 +76,14 @@ try {
     Assert (-not (Test-Path -LiteralPath $root)) 'CheckOnly created installed prompt hooks.'
     $owned = '"python.exe" "' + (Join-Path $root 'completeness_gate.py') + '" --pre'
     $personal = '"python.exe" "C:\personal\completeness_gate.py" --pre'
+    # What an older installer left: one PreToolUse entry per gate, plus Stop.
+    $oldPre = @(foreach ($name in @('assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py')) {
+        @{ matcher='Bash'; hooks=@(@{type='command';command=('"python.exe" "' + (Join-Path $root $name) + '" --pre');timeout=15}) }
+    })
+    $oldStop = @{ hooks=@(@{type='command';command=('"python.exe" "' + (Join-Path $root 'assumption_gate.py') + '" --stop');timeout=30}) }
     $initial = [ordered]@{ personal='keep'; hooks=[ordered]@{ PreToolUse=@(
         @{ matcher='Bash'; future='keep'; hooks=@(@{type='command';command=$owned}, @{type='command';command=$personal;future='keep'}) }
-    ); SessionStart=@(@{hooks=@(@{type='command';command='personal-start.cmd'})}) } } | ConvertTo-Json -Depth 20
+    ) + $oldPre; Stop=@($oldStop); SessionStart=@(@{hooks=@(@{type='command';command='personal-start.cmd'})}) } } | ConvertTo-Json -Depth 20
     $claude = Join-Path $env:CLAUDE_CONFIG_DIR 'settings.json'
     Put $claude $initial
     $defaultClaude = Join-Path $env:USERPROFILE '.claude\settings.json'
@@ -92,7 +97,10 @@ try {
     Run-Gate Claude
     $doc = [IO.File]::ReadAllText($claude) | ConvertFrom-Json
     Assert ((@(Read-Commands $doc) -contains $personal)) 'Custom-home install removed a same-basename personal handler.'
-    Assert (@(Read-Commands $doc | Where-Object { $_ -like ('*' + $root + '*') }).Count -eq 7) ('Custom Claude home did not receive the bundle hooks (6 gate handlers + agent route): ' + $script:lastGateOutput)
+    Assert (@(Read-Commands $doc | Where-Object { $_ -like ('*' + $root + '*') }).Count -eq 4) ('Custom Claude home did not receive the bundle hooks (1 PreToolUse dispatcher + 2 Stop gates + agent route): ' + $script:lastGateOutput)
+    $bundlePre = @(foreach ($group in @($doc.hooks.PreToolUse)) { foreach ($h in @($group.hooks)) { if ([string]$h.command -like ('*' + $root + '*')) { [string]$h.command } } })
+    Assert ($bundlePre.Count -eq 2 -and @($bundlePre | Where-Object { $_ -like '*pre_tool_hook.py" --pre' }).Count -eq 1 -and @($bundlePre | Where-Object { $_ -like '*agent_route_hook.py*' }).Count -eq 1) ('Upgrade left per-gate PreToolUse entries beside the dispatcher: ' + ($bundlePre -join ' | '))
+    Assert (@(@($doc.hooks.Stop) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*') }).Count -eq 2) 'Upgrade duplicated or lost the Stop gates.'
     Assert ($doc.hooks.PreToolUse[0].future -eq 'keep' -and $doc.hooks.PreToolUse[0].hooks[0].future -eq 'keep' -and $doc.personal -eq 'keep') 'Custom sibling or group metadata was changed.'
     Assert ([IO.File]::ReadAllText($defaultClaude) -ceq '{"personal":"default profile"}') 'A custom-home install changed the default Claude profile.'
     Assert ($doc.hooks.UserPromptSubmit.Count -eq 2) 'The selected Claude profile lacks its prompt hooks.'
@@ -151,8 +159,9 @@ function Invoke-UabsHermesPython {
     Run-Gate Hermes -Uninstall
     Assert (Test-Path -LiteralPath $vendorMarker) 'Hermes uninstall bypassed the vendor dependency runtime.'
     $invocations = @([IO.File]::ReadAllLines($vendorMarker) | ForEach-Object { $_ | ConvertFrom-Json })
-    Assert ($invocations.Count -eq 6) 'Hermes uninstall did not remove the four gates and two prompt hooks.'
-    foreach ($invocation in @($invocations | Select-Object -First 4)) {
+    Assert ($invocations.Count -eq 7) 'Hermes uninstall did not remove the four gates, the dispatcher and two prompt hooks.'
+    Assert ($invocations[4].arguments[3] -like '*pre_tool_hook.py' -and $invocations[4].arguments -contains '--pre-only') 'Hermes uninstall left the PreToolUse dispatcher wired.'
+    foreach ($invocation in @($invocations | Select-Object -First 5)) {
         Assert ($invocation.executable -ceq $modernHermes -and $invocation.arguments[0] -ceq $wireFixture -and $invocation.arguments[1] -ceq $modernHermes -and $invocation.arguments -contains '--remove') 'Hermes uninstall passed the wrong runtime or removal arguments.'
     }
     Put $vendorFailure 'fail'

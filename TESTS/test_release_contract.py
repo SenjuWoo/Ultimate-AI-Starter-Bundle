@@ -3305,6 +3305,32 @@ def test_pre_tool_hooks_leave_before_their_imports() -> None:
         assert '"--selftest" not in sys.argv[1:]' in text[:prefilter], name + " prefilter would swallow its own self-test"
 
 
+def test_pre_tool_gates_share_one_process() -> None:
+    """Four PreToolUse registrations were four Python starts per shell call; each could fail alone."""
+    hooks = ROOT / "TOOLS" / "hooks"
+    dispatcher = read(hooks / "pre_tool_hook.py")
+    prefilter = dispatcher.index("os._exit(0)")
+    assert dispatcher.index("import json") > prefilter, "the dispatcher imports before its prefilter can leave"
+    assert "subprocess" not in dispatcher, "the dispatcher must run the gates in-process"
+    for name in ("completeness_gate", "assumption_gate", "rtk_safe_hook", "hermes_gateway_guard"):
+        assert '"%s": (' % name in dispatcher, name + " is not run by the dispatcher"
+        assert "def answer_pre(" in read(hooks / (name + ".py")), name + " lost its in-process entry"
+    wiring = ps_code(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")
+    block = wiring.split("function New-HookBlock", 1)[1].split("\nif ($Uninstall)", 1)[0]
+    assert "$dispatcher.Name" in block and "--pre'" in block and "$g.Matcher" not in block, (
+        "PreToolUse is again registered once per gate")
+    assert "foreach ($gate in @($gates) + @($dispatcher))" in wiring, (
+        "an upgrade can no longer recognise the old per-gate entries and the dispatcher as bundle-owned")
+    assert "'--stop-only'" in wiring and "--stop-only" in read(hooks / "hermes_wire.py"), (
+        "Hermes keeps its per-gate pre_tool_call entries next to the dispatcher")
+    template = json.loads(read(hooks / "ultimate-bundle.json"))
+    commands = [h["command"] for g in template["hooks"]["PreToolUse"] for h in g["hooks"]]
+    assert commands == ['<PYTHON> "<HOOKS>/pre_tool_hook.py" --pre'], commands
+    result = subprocess.run([sys.executable, str(hooks / "pre_tool_hook.py"), "--selftest"],
+                            cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0 and result.stdout.strip().endswith("PASS"), result.stdout + result.stderr
+
+
 def test_retired_codex_hook_plugin_stays_removed() -> None:
     """The bundle wires no executable gate into Codex, so it ships no plugin copy of one to drift."""
     assert not (ROOT / "TOOLS" / "hooks" / "plugin").exists(), "the unused hook plugin copy is back"
@@ -3479,6 +3505,7 @@ def main() -> int:
         test_skills_git_survives_an_upstream_folder_move,
         test_partial_reverse_run_degrades_instead_of_aborting,
         test_pre_tool_hooks_leave_before_their_imports,
+        test_pre_tool_gates_share_one_process,
         test_retired_codex_hook_plugin_stays_removed,
         test_doctor_keeps_its_result_lists_appendable,
         test_remote_installer_rolls_back_only_what_it_replaced,
@@ -4584,8 +4611,8 @@ def test_rtk_safe_hook_is_default_narrow_and_self_testing() -> None:
     assert "--pre-only" in wiring and "--pre-only" in read(ROOT / "TOOLS" / "hooks" / "hermes_wire.py"), (
         "Hermes no longer keeps RTK routing out of pre_verify"
     )
-    template = read(ROOT / "TOOLS" / "hooks" / "ultimate-bundle.json")
-    assert "rtk_safe_hook.py" in template, "the shipped hook template lost safe RTK routing"
+    dispatcher = read(ROOT / "TOOLS" / "hooks" / "pre_tool_hook.py")
+    assert '"rtk_safe_hook": (' in dispatcher, "the PreToolUse dispatcher lost safe RTK routing"
 
     preamble = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     for raw_surface in ("diff/show/log/find/search/read/curl/gh", "mutating Git", "machine-readable"):
@@ -6977,6 +7004,14 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     # handoff is for self-contained packages only, and the advisor is not free.
     assert "only a self-contained package" in team and "already-in-context" in team, "Fable hands every build to a cold agent again"
     assert "Call the advisor only at a real decision point" in team
+    # 109 of 148 logged advisor calls came from subagents (~187k uncached tokens
+    # each), and a Fable main chat consulted its own tier. A tools allowlist
+    # does not remove the advisor; only disallowedTools does.
+    assert "A Fable session is the advisor tier itself: it never calls the advisor tool" in team
+    for agent in ("Explore", "implementer", "planner", "researcher", "runner", "verifier", "worker"):
+        head = read(folder / (agent + ".md")).split("---")[1]
+        banned = [line for line in head.splitlines() if line.startswith("disallowedTools:")]
+        assert banned and "advisor" in banned[0], agent + " subagent can still call the advisor"
     assert "`implementer` by default" not in team, "routing re-advertises implementer as the default builder"
     assert "general-purpose" in team and "forks run on your model" in team, "inheriting agent types not named"
     assert "subagent-driven-development" in team, "per-task dispatch skills not bound by the routing"

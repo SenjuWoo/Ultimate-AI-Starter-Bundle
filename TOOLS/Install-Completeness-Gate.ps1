@@ -8,6 +8,13 @@
   The multiplex guard fails open on every other command and fails closed
   only for a named-profile `gateway run --replace`.
 
+  PreToolUse is ONE registration: pre_tool_hook.py reads the payload once and
+  runs all four checks in-process (shell tools: all four; file writers: the
+  assumption gate). Four registrations meant four Python starts per shell
+  command, and each start was one more chance for the host to report a hook
+  that gave no usable answer. Stop stays per gate. An upgrade removes the old
+  per-gate PreToolUse entries; personal hooks are never touched.
+
     completeness_gate.py  refuses a push, and refuses to end a turn, while a
                           release is internally inconsistent - a version bumped
                           without a changelog entry, a README left declaring the
@@ -126,7 +133,13 @@ $gates = @(
   @{ Name = 'rtk_safe_hook.py';     Matcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command'; AllTools = $false; Stop = $false }
   @{ Name = 'hermes_gateway_guard.py'; Matcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command'; AllTools = $false; Stop = $false }
 )
-foreach ($g in $gates) {
+# PreToolUse runs every gate above through this one dispatcher. Its matcher is
+# the union of the gates' matchers; it scopes each gate by tool name itself.
+$dispatcher = @{
+  Name    = 'pre_tool_hook.py'
+  Matcher = (@($gates | ForEach-Object { $_.Matcher -split '\|' } | Select-Object -Unique) -join '|')
+}
+foreach ($g in @($gates) + @($dispatcher)) {
   if (-not (Test-Path -LiteralPath (Join-Path $hooksSrc $g.Name))) { throw "$($g.Name) not found under $hooksSrc" }
 }
 
@@ -177,8 +190,9 @@ function Test-BundleHookCommand([string]$Command) {
   $scriptPath = @('double','single','plain' | ForEach-Object { $match.Groups[$_].Value } | Where-Object { $_ }) | Select-Object -First 1
   try { $scriptPath = [IO.Path]::GetFullPath($scriptPath.Replace('/','\')) } catch { return $false }
   $hookRoots = @($installRoot) + @(Get-UabsLegacyHookRoots)
+  # Both forms are ours: the per-gate entries older versions wrote and the dispatcher.
   foreach ($root in @($hookRoots | Where-Object { $_ })) {
-    foreach ($gate in $gates) {
+    foreach ($gate in @($gates) + @($dispatcher)) {
       if ($scriptPath -ieq [IO.Path]::GetFullPath((Join-Path $root $gate.Name))) { return $true }
     }
   }
@@ -269,14 +283,13 @@ function New-HookBlock {
   # command needs the call operator. cmd.exe (Claude Code's shell) chokes on a
   # leading `&` instead, so only Grok's block gets the `& ` prefix (v7.6.4).
   $co = if ($CallOperator) { '& ' } else { '' }
-  $pre  = @()
+  $pre  = @([ordered]@{
+    matcher = $dispatcher.Matcher
+    hooks   = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --pre' -f $co,$Py,(Join-Path $Root $dispatcher.Name)); timeout=15 })
+  })
   $stop = @()
   foreach ($g in $gates) {
     $script = Join-Path $Root $g.Name
-    $pre  += [ordered]@{
-      matcher = $g.Matcher
-      hooks   = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --pre'  -f $co,$Py,$script); timeout=15 })
-    }
     if ($g.Stop) {
       $stop += [ordered]@{
         hooks = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --stop' -f $co,$Py,$script); timeout=30 })
@@ -306,7 +319,7 @@ if ($Uninstall) {
   }
   $hx = if ($Providers -contains 'Hermes') { Get-HermesExe } else { $null }
   if ($hx -and -not $CheckOnly -and (Test-Path -LiteralPath $wireSrc)) {
-    foreach ($g in $gates) {
+    foreach ($g in @($gates) + @($dispatcher)) {
       $args = @($wireSrc, $hx, $python, (Join-Path $installRoot $g.Name), '--remove')
       if (-not $g.Stop) { $args += '--pre-only' }
       Invoke-UabsHermesPython -HermesExe $hx -PythonArgs $args
@@ -343,7 +356,8 @@ if ($Uninstall) {
 
 if (-not $CheckOnly) {
   New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
-  foreach ($g in $gates) {
+  # The dispatcher goes last: its self-test imports the four gates it runs.
+  foreach ($g in @($gates) + @($dispatcher)) {
     $dest = Join-Path $installRoot $g.Name
     Copy-Item -LiteralPath (Join-Path $hooksSrc $g.Name) -Destination $dest -Force
     # Never wire a gate that cannot prove itself first.
@@ -531,11 +545,18 @@ foreach ($p in $Providers) {
         $savedHermesHome = $env:HERMES_HOME
         try {
           $env:HERMES_HOME = $hermesHome
+          # One pre_tool_call entry for every tool (the dispatcher scopes each
+          # gate by tool name), then each gate keeps only its pre_verify entry
+          # or, without one, is removed. The dispatcher is wired first, so a
+          # failure part-way leaves a check doubled, never missing.
+          $hermesWires = @(,@($dispatcher.Name, '--all-tools', '--pre-only'))
           foreach ($g in $gates) {
-            $args = @($wireSrc, $hx, $yamlPython, (Join-Path $installRoot $g.Name))
-            if ($g.AllTools) { $args += '--all-tools' }
-            if (-not $g.Stop) { $args += '--pre-only' }
-            $args += '--approve'
+            if ($g.Stop) { $hermesWires += ,@($g.Name, '--stop-only') }
+            else { $hermesWires += ,@($g.Name, '--remove', '--pre-only') }
+          }
+          foreach ($wire in $hermesWires) {
+            $args = @($wireSrc, $hx, $yamlPython, (Join-Path $installRoot $wire[0])) + @($wire | Select-Object -Skip 1)
+            if ($args -notcontains '--remove') { $args += '--approve' }
             # This home came from `hermes config path` or its profiles folder above.
             $knownCfg = Join-Path $hermesHome 'config.yaml'
             if (Test-Path -LiteralPath $knownCfg -PathType Leaf) { $args += @('--config', $knownCfg) }
@@ -545,7 +566,7 @@ foreach ($p in $Providers) {
               if ($LASTEXITCODE -eq 0) { $wired = $true; break }
               if ($try -lt 5) { Start-Sleep -Seconds 1 }
             }
-            if (-not $wired) { throw "Hermes hook wiring failed for $($g.Name) in $hermesHome." }
+            if (-not $wired) { throw "Hermes hook wiring failed for $($wire[0]) in $hermesHome." }
           }
         } finally {
           if ($null -eq $savedHermesHome) { Remove-Item Env:\HERMES_HOME -ErrorAction SilentlyContinue }

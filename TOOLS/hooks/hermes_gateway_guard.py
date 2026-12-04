@@ -390,14 +390,39 @@ def _tool_command(payload: dict) -> str:
     return ""
 
 
-def read_input(timeout: float = 2.0) -> dict:
-    """The hook payload as a dict; empty when absent, late or malformed."""
-    raw = (_RAW if _RAW is not None else _read_stdin(timeout)).decode("utf-8-sig", "replace")
+def parse_payload(raw: bytes) -> dict:
+    """Payload bytes as a dict; empty when absent or malformed."""
+    text = raw.decode("utf-8-sig", "replace")
     try:
-        loaded = json.loads(raw) if raw.strip() else {}
+        loaded = json.loads(text) if text.strip() else {}
     except Exception:
         return {}
     return loaded if isinstance(loaded, dict) else {}
+
+
+def read_input(timeout: float = 2.0) -> dict:
+    """The hook payload as a dict; empty when absent, late or malformed."""
+    return parse_payload(_RAW if _RAW is not None else _read_stdin(timeout))
+
+
+def answer_pre(raw: bytes) -> dict | None:
+    """The --pre answer for payload bytes already read, or None.
+
+    The one --pre path: main() prints it, pre_tool_hook.py calls it in-process.
+    """
+    local = Path(os.environ.get("LOCALAPPDATA", "") or str(Path.home()))
+    # Repair only when the store Python lost the guard (a Hermes Python
+    # upgrade replaces that directory). A present guard costs one stat. The
+    # prefilter limits this to payloads that mention Hermes, which is the
+    # moment the guard has to be in place.
+    try:
+        if os.environ.get("UABS_GATEWAY_GUARD_REPAIR", "1") != "0" and sitecustomize_missing(local):
+            install_sitecustomize(local, Path(__file__).resolve())
+    except Exception:
+        pass
+    payload = parse_payload(raw)
+    profile = command_profile(_tool_command(payload))
+    return block_payload(payload, profile) if profile else None
 
 
 def _guard_body(nl: str) -> str:
@@ -707,19 +732,9 @@ def main() -> int:
         return 0
     if "--pre" not in sys.argv:
         return 0
-    # Repair only when the store Python lost the guard (a Hermes Python
-    # upgrade replaces that directory). A present guard costs one stat. The
-    # prefilter above limits this to payloads that mention Hermes, which is
-    # the moment the guard has to be in place.
-    try:
-        if os.environ.get("UABS_GATEWAY_GUARD_REPAIR", "1") != "0" and sitecustomize_missing(local):
-            install_sitecustomize(local, source)
-    except Exception:
-        pass
-    payload = read_input()
-    profile = command_profile(_tool_command(payload))
-    if profile:
-        print(json.dumps(block_payload(payload, profile)))
+    answer = answer_pre(_RAW if _RAW is not None else _read_stdin())
+    if answer:
+        print(json.dumps(answer))
     return 0
 
 

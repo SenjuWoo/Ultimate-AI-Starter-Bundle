@@ -62,6 +62,10 @@ try {
   Assert ($backups.Count -eq 1 -and (Get-FileHash -LiteralPath $backups[0].FullName -Algorithm SHA256).Hash -ceq $beforeHash) 'Exact original bytes were not backed up.'
   Repair-UabsCodexLegacyHooks -Path $manifest | Out-Null
   Assert ([IO.File]::ReadAllText($manifest) -ceq $after -and @(Get-ChildItem -LiteralPath $env:CODEX_HOME -Filter 'hooks.json.before-retired-*.bak').Count -eq 1) 'Repeated repair changed bytes or made another backup.'
+  # The single PreToolUse dispatcher is bundle-owned too; the custom sibling is not.
+  $dispatchDoc = [ordered]@{ hooks=[ordered]@{ PreToolUse=@([ordered]@{matcher='Bash';hooks=@([ordered]@{type='command';command=('"python.exe" "{0}\pre_tool_hook.py" --pre' -f $root)}, $custom)}) } }
+  [IO.File]::WriteAllText($manifest, ($dispatchDoc | ConvertTo-Json -Depth 30), $utf8)
+  Assert (@(Repair-UabsCodexLegacyHooks -Path $manifest -CheckOnly).Count -eq 1) 'The PreToolUse dispatcher is not recognised as a retired bundle handler.'
 
   # Exercise the actual installer, including a process-level custom CODEX_HOME.
   [IO.File]::WriteAllText($manifest, $before, $utf8)

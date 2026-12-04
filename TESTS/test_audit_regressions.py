@@ -449,7 +449,7 @@ class HookFastPath(unittest.TestCase):
     def test_every_pre_hook_carries_the_same_prefilter(self):
         bodies = set()
         for hook in ("completeness_gate.py", "assumption_gate.py", "rtk_safe_hook.py",
-                     "hermes_gateway_guard.py"):
+                     "hermes_gateway_guard.py", "pre_tool_hook.py"):
             text = (self.HOOKS / hook).read_text(encoding="utf-8").replace("\r\n", "\n")
             start = text.index("def _read_stdin(")
             end = text.index("        os._exit(0)\n", start)

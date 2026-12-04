@@ -2,6 +2,7 @@
 name: verifier
 description: Independent quality gate on Sonnet - after implementer or worker finishes, checks the actual diff/files against the brief, runs the real build, tests and validators, probes edge cases, and returns PASS or a list of concrete defects with evidence. Read-only on source (never fixes). Give it the original brief, the changed files or diff range, and how the project is built and tested.
 tools: Read, Grep, Glob, Bash, PowerShell, WebFetch
+disallowedTools: advisor
 model: sonnet
 effort: high
 ---
