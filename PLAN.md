@@ -24,8 +24,8 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T78 | [implementer] Gate sweeps every `uabs-*` temp fixture older than two days; machine-map test accepts trimmed tool roots | complete | - | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 0708103 exit=0` |
 | T79 | [runner] 8.55.5 and 8.55.6: version, CHANGELOG, STATE, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T76,T77,T78 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 0708103 exit=0` |
 | T80 | [implementer] CI waiter: unreported required checks are pending even with zero rows; regression case | complete | - | `cmd:powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-GitHubVerdict.ps1` | `cmd:powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-GitHubVerdict.ps1 @ 9525258 exit=0` |
-| T81 | [implementer] quality_record.py (init/check/status), QUALITY.md format, completeness gate requires a fresh record on a version bump, task_state shows it, installer and machine map, routing rules; tests | complete | - | `cmd:python TESTS/test_quality_record.py` | pending |
-| T82 | [implementer] Bundle's own QUALITY.md for 8.56.0, assessed from this session's evidence | complete | T81 | `cmd:python TOOLS/quality_record.py check --root .` | pending |
+| T81 | [implementer] quality_record.py (init/check/status), QUALITY.md format, completeness gate requires a fresh record on a version bump, task_state shows it, installer and machine map, routing rules; tests | complete | - | `cmd:python TESTS/test_quality_record.py` | `cmd:python TESTS/test_quality_record.py @ e7e30cc5b560 exit=0` |
+| T82 | [implementer] Bundle's own QUALITY.md for 8.56.0, assessed from this session's evidence | complete | T81 | `cmd:python TOOLS/quality_record.py check --root .` | `cmd:python TOOLS/quality_record.py check --root . @ e7e30cc5b560 exit=0` |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.
