@@ -2,7 +2,9 @@
 
 This skill supports routing for Stellaris, Hearts of Iron IV, Crusader Kings III,
 Europa Universalis IV, and Victoria 3. Their script vocabularies are not
-interchangeable.
+interchangeable. Europa Universalis V (2025) is a different game with its own
+metadata file and script: nothing in `eu4.md` applies to it. Resolve its mod
+layout and wiki from the installed game before writing.
 
 ## Common layers
 

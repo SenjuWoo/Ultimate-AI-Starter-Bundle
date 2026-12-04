@@ -22,8 +22,8 @@
 | Cities: Skylines II | code, UI, maps, assets, official toolchain |
 | BeamNG.drive | JBeam, Lua, UI, Flowgraph, vehicles/levels |
 | Arma 3 / DayZ | configs, scripts, PBOs, signatures, official tools |
-| Space Engineers | public ModAPI, definitions, networking |
-| Slay the Spire | ModTheSpire, BaseMod, Java patches |
+| Space Engineers | SE1: public ModAPI, definitions, networking. SE2: data-only mods (Mod Hub) |
+| Slay the Spire | STS1: ModTheSpire, BaseMod, Java patches. STS2: built-in loader, C# DLL + `.pck`, Workshop |
 | KSP 1 | C#, KSP API, ConfigNodes, GameData |
 | Barotrauma | XML content, networking, optional script extensions |
 | Garry's Mod | Lua, realms, networking, assets |
