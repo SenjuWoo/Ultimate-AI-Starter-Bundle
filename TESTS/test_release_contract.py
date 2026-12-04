@@ -6889,8 +6889,20 @@ def test_ci_runs_every_pack_gate_section_once_per_push() -> None:
     assert sorted(s for _, s in legs) == ["1", "2", "3", "4"], f"CI shards are not one per job: {legs}"
     assert sorted(v for v, _ in legs) == ["3.12", "3.13", "3.14", "3.15"], "a required Pack gate job name changed"
     assert "-in 'schedule', 'workflow_dispatch') { 0 }" in ci and "Test-Pack.ps1 -Shard $shard" in ci
-    gate = read(ROOT / "TOOLS" / "release_gate.py")
-    assert "-Shard" not in gate, "the local release gate must run every section"
+    # The local gate runs every section: unsharded with --jobs 1, or all four
+    # shards side by side in a parallel run (never a subset).
+    spec = importlib.util.spec_from_file_location("release_gate_shards", ROOT / "TOOLS" / "release_gate.py")
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    table = gate.checks(ROOT)
+    pack = [c for c in table if c.name == "pack gate"]
+    assert len(pack) == 1 and "-Shard" not in pack[0].cmd, "the table's pack gate row must be unsharded"
+    assert tuple(pack[0].shards) == (1, 2, 3, 4), "a parallel gate run must cover all four shards"
+    serial = [c.cmd for c in gate.expand(table, 1) if c.name.startswith("pack gate")]
+    assert serial == [pack[0].cmd], "--jobs 1 must run the pack gate once, unsharded"
+    parallel = [c.cmd for c in gate.expand(table, 4) if c.name.startswith("pack gate")]
+    assert sorted(cmd[-1] for cmd in parallel) == ["1", "2", "3", "4"] and all(cmd[-2] == "-Shard" for cmd in parallel), (
+        "a parallel gate run must start each shard exactly once")
 
 
 def test_claude_subagent_tiers_match_model_to_work() -> None:

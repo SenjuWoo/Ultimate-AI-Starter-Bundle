@@ -1,21 +1,74 @@
-"""Run every release check in order and stop at the first failure.
+"""Run every release check and stop starting new ones at the first failure.
 
-A single combined command must never hide an earlier failure, so each step's exit
-code is checked immediately and the gate returns the failing step's code.
+CHECKS below is the one list of release checks. The local gate, `--quick`,
+`--reuse` and CI's "Release contracts" step (`--ci-contracts`) all read it, so a
+check cannot be in one place and missing from another. Every step's exit code is
+checked; the gate returns the first failing step's code (in table order).
 
-    python TOOLS/release_gate.py              # full local gate
-    python TOOLS/release_gate.py --list       # show the steps
-    python TOOLS/release_gate.py --extra "cmd"  # prove fail-fast on purpose
+    python TOOLS/release_gate.py                 # the release proof: every check, nothing reused
+    python TOOLS/release_gate.py --jobs 1        # one at a time, in table order, pack gate unsharded
+    python TOOLS/release_gate.py --json          # one JSON document on stdout
+    python TOOLS/release_gate.py --quick         # inner loop: checks whose inputs changed vs HEAD
+    python TOOLS/release_gate.py --reuse         # skip steps that passed on this identical tree
+    python TOOLS/release_gate.py --ci-contracts  # CI's contract step
+    python TOOLS/release_gate.py --list          # show the steps
+    python TOOLS/release_gate.py --extra "cmd"   # prove fail-fast on purpose
+
+Independent steps run in a small worker pool. Each step writes its output to
+its own log in one new temp folder and gets its own TEMP/TMP folder (removed
+when it finishes), so two steps never share a temp name. Results print in table order with seconds.
+After the first failure no new step starts; running ones finish.
+
+`--quick` and `--reuse` never print the release PASS line: their last line
+says what kind of run it was. Only the plain run is release evidence (D4).
+
+Register a new test with one line in CHECKS, e.g.
+    T("repo inbox", "test_repo_inbox.py"),
+`T()` rows run here and in CI; quick mode derives their inputs from the test's
+imports and path literals (see `derived_inputs`).
 """
 
 import argparse
+import ast
+import fnmatch
+import hashlib
+import json
 import os
+import re
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import verify_cache  # noqa: E402
+
+# The gate's own machinery: a change here runs every check in --quick.
+GATE_FILES = ("TOOLS/release_gate.py", "TOOLS/verify_cache.py")
+# Test-Pack.ps1 shards (its Use-Section map). A parallel run starts all four
+# side by side; --jobs 1 runs the pack gate unsharded, as before.
+PACK_SHARDS = (1, 2, 3, 4)
+# quick mode: always derive from the test's own source.
+DERIVE = ()
+
+
+@dataclass(frozen=True)
+class Check:
+    name: str
+    cmd: object                 # argv list, a shell string (extra), or callable(root) -> CompletedProcess
+    parallel: bool = True       # may run beside other checks
+    ci: bool = False            # CI's "Release contracts" step runs it
+    inputs: object = None       # None: always runs in --quick; a tuple: globs (plus derived inputs)
+    slow: bool = False          # start first in a parallel run
+    shards: tuple = ()          # split into Test-Pack shards when jobs > 1
+    shell: bool = False
 
 
 def base_args(root):
@@ -26,134 +79,586 @@ def base_args(root):
     return ["--base", tag] if out.returncode == 0 and tag else []
 
 
-def steps(root):
+def checks(root=ROOT):
+    """The table. Order is the --jobs 1 order and the order results print in.
+
+    Serial (parallel=False) steps read tree-wide state that another step could
+    touch while it runs: the manifest check lists untracked files, the
+    working-tree and staged line-ending checks read the working copy and the
+    index. A parallel run starts them first, alone, on the tree as you left it.
+    """
     py = sys.executable
-    base_args_ = base_args(root)
     pw = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"]
+
+    def T(name, script, inputs=DERIVE, ci=True, slow=False):
+        """A Python test in TESTS/: run here and by CI's contract step."""
+        return Check(name, [py, "TESTS/" + script], ci=ci, inputs=inputs, slow=slow)
+
     return [
-        ("manifest matches the tree", [py, "TOOLS/verify_manifest.py"]),
-        ("docs gate", [py, "TOOLS/verify_docs.py"]),
-        ("version declarations agree", [py, ".github/scripts/check_versions.py"]),
-        ("release contracts", [py, "TESTS/test_release_contract.py"]),
-        ("task controller", [py, "TESTS/test_task_state.py"]),
-        ("lesson ledger", [py, "TESTS/test_lesson.py"]),
-        ("provider routing safety", [py, "TESTS/test_provider_routing.py"]),
-        ("companion registry", [py, "TESTS/test_companion_registry.py"]),
-        ("apps and forges by name", [py, "TESTS/test_app_paths.py"]),
-        ("Hermes memory", [py, "TESTS/test_hermes_memory.py"]),
-        ("skill listing scope", [py, "TESTS/test_skill_scope.py"]),
-        ("upstream drift report", [py, "TESTS/test_upstream_drift.py"]),
-        ("recommended skill packs", [py, "TESTS/test_recommended_skills.py"]),
-        ("skill routing", [py, "TESTS/test_skill_routing.py"]),
-        ("task routing", [py, "TESTS/test_task_route.py"]),
-        ("task router hook", [py, "TESTS/test_task_router_hook.py"]),
-        ("msix appdata redirect", [py, "TESTS/test_msix_redirect.py"]),
-        ("claude context audit", [py, "TESTS/test_claude_context_audit.py"]),
-        ("ponytail mode", [py, "TESTS/test_ponytail_mode.py"]),
-        ("ponytail integration", [py, "TESTS/test_ponytail_integration.py"]),
-        ("line endings", [py, "TESTS/test_line_endings.py"]),
-        ("line-ending churn", [py, "TOOLS/check_line_endings.py"] + base_args_),
-        ("working-tree line endings", [py, "TOOLS/check_line_endings.py"]),
-        ("staged line endings", [py, "TOOLS/check_line_endings.py", "--staged"]),
-        ("privacy boundary", [py, "TESTS/test_privacy_boundary.py"]),
+        Check("manifest matches the tree", [py, "TOOLS/verify_manifest.py"], parallel=False),
+        # CI runs these three elsewhere: the docs gate in Test-Pack section 20,
+        # versions in the version-consistency job, the manifest in its own job.
+        Check("docs gate", [py, "TOOLS/verify_docs.py"]),
+        Check("version declarations agree", [py, ".github/scripts/check_versions.py"]),
+        T("release contracts", "test_release_contract.py", inputs=None, slow=True),
+        T("task controller", "test_task_state.py", ("STATE.md", "PLAN.md")),
+        T("lesson ledger", "test_lesson.py", ("LESSONS.md",)),
+        T("provider routing safety", "test_provider_routing.py"),
+        T("companion registry", "test_companion_registry.py"),
+        T("apps and forges by name", "test_app_paths.py"),
+        T("Hermes memory", "test_hermes_memory.py"),
+        T("skill listing scope", "test_skill_scope.py"),
+        T("upstream drift report", "test_upstream_drift.py"),
+        T("recommended skill packs", "test_recommended_skills.py"),
+        T("skill routing", "test_skill_routing.py"),
+        T("task routing", "test_task_route.py"),
+        T("task router hook", "test_task_router_hook.py"),
+        T("msix appdata redirect", "test_msix_redirect.py"),
+        T("claude context audit", "test_claude_context_audit.py"),
+        T("ponytail mode", "test_ponytail_mode.py"),
+        T("ponytail integration", "test_ponytail_integration.py"),
+        T("line endings", "test_line_endings.py"),
+        Check("line-ending churn", [py, "TOOLS/check_line_endings.py"] + base_args(root), ci=True),
+        Check("working-tree line endings", [py, "TOOLS/check_line_endings.py"], parallel=False),
+        Check("staged line endings", [py, "TOOLS/check_line_endings.py", "--staged"], parallel=False),
+        T("privacy boundary", "test_privacy_boundary.py", inputs=None),
         # CI's release contracts. The trunk flow pushes after this gate, so a
         # contract that only CI ran turned main red after a local PASS.
-        ("workspace ownership", [py, "TESTS/test_workspace_ownership.py"]),
-        ("product delivery", [py, "TESTS/test_product_delivery.py"]),
-        ("release provenance", [py, "TESTS/test_release_provenance.py"]),
-        ("gateway guard lifecycle", [py, "TESTS/test_gateway_guard_lifecycle.py"]),
-        ("version bump", [py, "TESTS/test_version_bump.py"]),
-        ("skill-creator eval", [py, "TESTS/test_skill_creator_eval.py"]),
-        ("skill trigger parser", [py, "TESTS/test_skill_trigger_parser.py"]),
-        ("knowledge contract", [py, "TESTS/test_knowledge_contract.py"]),
-        ("shared shell config", [py, "TESTS/test_shared_shell.py"]),
-        ("Hermes bootstrap", [py, "TESTS/test_hermes_bootstrap.py"]),
-        ("AI attribution stripping", [py, "TESTS/test_ai_attribution.py"]),
-        ("MCP protocol framing", [py, "TESTS/test_mcp_protocol.py"]),
-        ("ponytail auto classifier", [py, "TESTS/test_ponytail_auto.py"]),
-        ("free game tools", [py, "TESTS/test_free_game_tools.py"]),
-        ("gate parity", [py, "TESTS/test_gate_parity.py"]),
-        ("stop hook recursion guard", [py, "TESTS/test_stop_hook_guard.py"]),
-        ("field reports", [py, "TESTS/test_field_report.py"]),
-        ("machine locks", [py, "TESTS/test_machine_lock.py"]),
-        ("backup pruning", [py, "TESTS/test_prune_backups.py"]),
-        ("pack gate", pw + ["TESTS/Test-Pack.ps1"]),
-        ("Core artifact from its own tree", core_artifact),
+        T("workspace ownership", "test_workspace_ownership.py"),
+        T("product delivery", "test_product_delivery.py"),
+        T("release provenance", "test_release_provenance.py"),
+        T("gateway guard lifecycle", "test_gateway_guard_lifecycle.py"),
+        T("version bump", "test_version_bump.py"),
+        T("skill-creator eval", "test_skill_creator_eval.py"),
+        T("skill trigger parser", "test_skill_trigger_parser.py"),
+        T("knowledge contract", "test_knowledge_contract.py"),
+        T("shared shell config", "test_shared_shell.py"),
+        T("Hermes bootstrap", "test_hermes_bootstrap.py"),
+        T("AI attribution stripping", "test_ai_attribution.py"),
+        T("MCP protocol framing", "test_mcp_protocol.py"),
+        T("ponytail auto classifier", "test_ponytail_auto.py"),
+        T("free game tools", "test_free_game_tools.py"),
+        T("gate parity", "test_gate_parity.py", inputs=None),
+        T("stop hook recursion guard", "test_stop_hook_guard.py"),
+        T("field reports", "test_field_report.py"),
+        T("machine locks", "test_machine_lock.py"),
+        T("backup pruning", "test_prune_backups.py"),
+        T("verify cache", "test_verify_cache.py"),
+        # CI runs the pack gate one shard per Python and builds Core in its own steps.
+        Check("pack gate", pw + ["TESTS/Test-Pack.ps1"], slow=True, shards=PACK_SHARDS),
+        Check("Core artifact from its own tree", core_artifact, slow=True),
     ]
+
+
+def steps(root=ROOT):
+    """(name, command) pairs, for callers that only need the list."""
+    return [(c.name, c.cmd) for c in checks(root)]
 
 
 def core_artifact(root=ROOT):
     """CI's last pack-gate step: build Core, extract it, verify it from inside."""
     py = sys.executable
+    logs = []
+
+    def run(cmd, cwd):
+        result = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, errors="replace",
+                                stdin=subprocess.DEVNULL)
+        logs.append(result.stdout + result.stderr)
+        return result
+
+    def done(result):
+        return subprocess.CompletedProcess(result.args, result.returncode, "".join(logs), "")
+
     with tempfile.TemporaryDirectory(prefix="uabs-core-gate ") as td:
         out = Path(td)
-        build = subprocess.run([py, "TOOLS/build_release.py", "--root", ".", "--outdir", str(out), "--core-only"],
-                               cwd=str(root), capture_output=True, text=True, errors="replace")
+        build = run([py, "TOOLS/build_release.py", "--root", ".", "--outdir", str(out), "--core-only"], root)
         if build.returncode != 0:
-            return build
+            return done(build)
         prefix = "Ultimate-AI-Starter-Bundle-" + (root / "VERSION.txt").read_text(encoding="utf-8-sig").strip()
         extract = out / "extracted-core"
-        unzip = subprocess.run([py, "-m", "zipfile", "-e", str(out / (prefix + "-Core.zip")), str(extract)],
-                               capture_output=True, text=True, errors="replace")
+        unzip = run([py, "-m", "zipfile", "-e", str(out / (prefix + "-Core.zip")), str(extract)], root)
         if unzip.returncode != 0:
-            return unzip
+            return done(unzip)
         top = extract / prefix
-        return subprocess.run([py, str(top / "TOOLS" / "verify_product.py")], cwd=str(top),
-                              capture_output=True, text=True, errors="replace")
+        return done(run([py, str(top / "TOOLS" / "verify_product.py")], top))
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--list", action="store_true")
+# ---------------------------------------------------------------- planning
+
+def display(cmd):
+    """A readable command line: the interpreter shows as `python`."""
+    if callable(cmd):
+        return "%s()" % cmd.__name__
+    if isinstance(cmd, str):
+        return cmd
+    parts = ["python" if c == sys.executable else c for c in cmd]
+    return " ".join('"%s"' % p if " " in p else p for p in parts)
+
+
+def expand(table, jobs):
+    """Sharded checks become one row per shard in a parallel run."""
+    out = []
+    for c in table:
+        if c.shards and jobs > 1:
+            for k in c.shards:
+                out.append(replace(c, name="%s (shard %d of %d)" % (c.name, k, len(c.shards)),
+                                   cmd=list(c.cmd) + ["-Shard", str(k)], shards=()))
+        else:
+            out.append(c)
+    return out
+
+
+def _git_lines(root, *args):
+    out = subprocess.run(["git", "-C", str(root)] + list(args), capture_output=True)
+    if out.returncode != 0:
+        return None
+    return [l for l in out.stdout.decode("utf-8", "replace").splitlines() if l.strip()]
+
+
+def changed_files(root):
+    """Tracked changes vs HEAD, staged changes and untracked files; None if unknown."""
+    seen = set()
+    for args in (("diff", "--name-only", "HEAD"), ("diff", "--cached", "--name-only"),
+                 ("ls-files", "--others", "--exclude-standard")):
+        lines = _git_lines(root, "-c", "core.quotepath=off", *args)
+        if lines is None:
+            return None
+        seen.update(l.strip() for l in lines)
+    return sorted(p for p in seen if not p.startswith(".uabs-cache/"))
+
+
+def _top_entries(root):
+    entries = {}
+    for p in Path(root).iterdir():
+        if p.name not in (".git",):
+            entries[p.name] = p.is_dir()
+    return entries
+
+
+def _code_index(root):
+    """basename -> repo path for tools and test helpers a test can name."""
+    index = {}
+    for folder in ("TOOLS", "TOOLS/hooks", "TESTS", ".github/scripts"):
+        d = Path(root) / folder
+        if d.is_dir():
+            for p in d.iterdir():
+                if p.name != "__pycache__":
+                    index.setdefault(p.name, (folder + "/" + p.name, p.is_dir()))
+    return index
+
+
+def derived_inputs(root, script):
+    """Paths a Python test can read, from its imports and string literals.
+
+    Follows imports and named files into TOOLS/ transitively, so a test reruns
+    when a helper its tool imports changes. A literal naming a top-level file
+    or folder (`"BUNDLED-TOOLS"`, `"VERSION.txt"`) adds it; a bare `"TOOLS"` or
+    `"TESTS"` does not, since every test names them to reach its own module.
+    """
+    tops, code = _top_entries(root), _code_index(root)
+    patterns, todo, done = set(), [script], set()
+    while todo:
+        rel = todo.pop()
+        if rel in done:
+            continue
+        done.add(rel)
+        patterns.add(rel)
+        try:
+            tree = ast.parse((Path(root) / rel).read_text(encoding="utf-8-sig"))
+        except (OSError, SyntaxError, ValueError):
+            continue
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name.split(".")[0] + ".py" for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module.split(".")[0] + ".py"]
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) < 200:
+                value = node.value.replace("\\", "/").strip("/")
+                first = value.split("/")[0]
+                if "/" in value and first in tops:
+                    patterns.add(value if (Path(root) / value).is_file() else value + "/**")
+                    if value.endswith(".py") and (Path(root) / value).is_file():
+                        todo.append(value)
+                    continue
+                if value in tops and value not in ("TOOLS", "TESTS"):
+                    patterns.add(value + "/**" if tops[value] else value)
+                    continue
+                names = [value]
+            for name in names:
+                hit = code.get(name)
+                if hit:
+                    path, is_dir = hit
+                    if is_dir:
+                        patterns.add(path + "/**")
+                    else:
+                        patterns.add(path)
+                        if path.endswith(".py"):
+                            todo.append(path)
+    return patterns
+
+
+def _match(path, patterns):
+    for pat in patterns:
+        if pat.endswith("/**"):
+            base = pat[:-3]
+            if path == base or path.startswith(base + "/"):
+                return True
+        elif fnmatch.fnmatchcase(path, pat):
+            return True
+    return False
+
+
+def quick_select(root, plan, changed):
+    """(run, skipped) for --quick; every skipped row says why."""
+    if changed is None:
+        return list(plan), [], "git could not list changes: running every check"
+    if any(p in GATE_FILES for p in changed):
+        return list(plan), [], "the gate itself changed: running every check"
+    run, skipped = [], []
+    for c in plan:
+        if c.inputs is None:
+            run.append(c)
+            continue
+        patterns = set(c.inputs)
+        if isinstance(c.cmd, list) and len(c.cmd) > 1 and str(c.cmd[1]).endswith(".py"):
+            patterns |= derived_inputs(root, c.cmd[1])
+        if any(_match(p, patterns) for p in changed):
+            run.append(c)
+        else:
+            skipped.append(c)
+    return run, skipped, "%d changed file(s)" % len(changed)
+
+
+def reuse_extra(root):
+    """What the tree key cannot see but a check result depends on.
+
+    Fetched companions (gitignored) changed a release-contract result on an
+    identical tree: Forge 6.14.0 passed where 6.15.0 failed. The interpreter
+    path and PowerShell's module path are folded in for the same reason.
+    """
+    h = hashlib.sha256()
+    h.update(sys.executable.encode("utf-8", "replace"))
+    h.update(os.environ.get("PSModulePath", "").encode("utf-8", "replace"))
+    for folder in ("BUNDLED-TOOLS/offline", "BUNDLED-TOOLS/cache"):
+        d = Path(root) / folder
+        if not d.is_dir():
+            continue
+        for p in sorted(d.rglob("*")):
+            if p.is_file():
+                st = p.stat()
+                h.update(("%s|%d|%d\n" % (p.relative_to(root).as_posix(), st.st_size, st.st_mtime_ns)).encode())
+    companions = Path(root) / "BUNDLED-TOOLS" / "offline" / "companions.json"
+    if companions.is_file():
+        h.update(hashlib.sha256(companions.read_bytes()).digest())
+    return h.hexdigest()
+
+
+# ---------------------------------------------------------------- running
+
+@dataclass
+class Row:
+    index: int
+    check: Check
+    status: str = "pending"     # pending | pass | fail | reused | skipped | not started
+    exit: object = None
+    seconds: float = 0.0
+    log: object = None
+    note: str = ""
+    key: str = ""
+
+
+def _slug(name):
+    return re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-").lower()[:40]
+
+
+def _tail(path, n):
+    try:
+        text = Path(path).read_bytes().decode("utf-8", "replace")
+    except OSError:
+        return []
+    lines = [l.rstrip() for l in text.splitlines() if l.strip()]
+    return lines[-n:] if n else lines
+
+
+def _rmtree(path):
+    """Delete a folder a test left behind, read-only Git objects included."""
+    def writable_then_retry(func, p, _exc):
+        try:
+            os.chmod(p, stat.S_IWRITE)
+            func(p)
+        except OSError:
+            pass
+    shutil.rmtree(path, onexc=writable_then_retry)
+
+
+def _prune_old_runs(keep_days=2.0):
+    """Remove earlier log folders and step temp folders older than keep_days.
+
+    The age limit keeps a gate running in another checkout safe.
+    """
+    cutoff = time.time() - keep_days * 86400
+    temp = Path(tempfile.gettempdir())
+    for p in list(temp.glob("uabs-gate-*")) + [q for q in temp.glob("ug*") if re.fullmatch(r"ug[a-z0-9_]{8}", q.name)]:
+        try:
+            if p.is_dir() and p.stat().st_mtime < cutoff:
+                _rmtree(p)
+        except OSError:
+            pass
+
+
+def run_row(row, root, run_dir):
+    """Run one check with its own log and temp folder; fill row in."""
+    c = row.check
+    row.log = run_dir / ("%02d-%s.log" % (row.index + 1, _slug(c.name)))
+    # A short sibling of the system temp, not a subfolder of the log folder:
+    # some fixtures sit near path-length caps (the machine map's 3000 chars).
+    tmp = Path(tempfile.mkdtemp(prefix="ug"))
+    env = os.environ.copy()
+    env["TEMP"] = env["TMP"] = str(tmp)
+    start = time.monotonic()
+    try:
+        if callable(c.cmd):
+            result = c.cmd(root)
+            row.log.write_text((result.stdout or "") + (result.stderr or ""), encoding="utf-8", errors="replace")
+            code = result.returncode
+        else:
+            if not c.shell and Path(c.cmd[0]).name.lower() == "powershell.exe":
+                # Python does not perform PowerShell 7's compatibility launch cleanup.
+                # An inherited PS7 module path can shadow WinPS 5.1's standard modules
+                # and make Get-FileHash disappear. Let the child build its own defaults.
+                env = {k: v for k, v in env.items() if k.upper() != "PSMODULEPATH"}
+            with open(row.log, "wb") as fh:
+                code = subprocess.run(c.cmd, cwd=str(root), stdout=fh, stderr=subprocess.STDOUT,
+                                      stdin=subprocess.DEVNULL, env=env, shell=c.shell).returncode
+    except Exception as exc:  # a launch failure is a failing step, not a crashed gate
+        with open(row.log, "a", encoding="utf-8") as fh:
+            fh.write("gate could not run this step: %r\n" % (exc,))
+        code = 1
+    row.seconds = time.monotonic() - start
+    row.exit = code
+    row.status = "pass" if code == 0 else "fail"
+    _rmtree(tmp)
+
+
+class Printer:
+    """Prints finished rows in table order as soon as every earlier row is done."""
+
+    def __init__(self, rows, quiet, full_failure_log):
+        self.rows, self.quiet, self.full = rows, quiet, full_failure_log
+        self.cursor = 0
+        self.lock = threading.Lock()
+
+    def flush(self, final=False):
+        with self.lock:
+            while self.cursor < len(self.rows):
+                row = self.rows[self.cursor]
+                if row.status == "pending":
+                    if not final:
+                        return
+                    row.status = "not started"
+                self.cursor += 1
+                if not self.quiet:
+                    self._print(row)
+
+    def _print(self, row):
+        name = row.check.name
+        if row.status == "skipped":
+            print("--  %s  (skipped: %s)" % (name, row.note), flush=True)
+        elif row.status == "not started":
+            print("--  %s  (not started: an earlier step failed)" % name, flush=True)
+        elif row.status == "reused":
+            print("==> %s  [reused]\n    %s" % (name, row.note), flush=True)
+        elif row.status == "pass":
+            tail = _tail(row.log, 1)
+            print("==> %s  (%.1f s)" % (name, row.seconds) + ("\n    %s" % tail[0] if tail else ""), flush=True)
+        else:
+            print("==> %s  (%.1f s)  FAIL exit %s" % (name, row.seconds, row.exit), flush=True)
+            print("\n".join(_tail(row.log, 0 if self.full else 40)), flush=True)
+
+
+def execute(rows, root, jobs, printer, serial_last=False):
+    """Run every pending row; no new start after the first failure."""
+    run_dir = Path(tempfile.mkdtemp(prefix="uabs-gate-"))
+    pending = [r for r in rows if r.status == "pending"]
+    if jobs > 1:
+        # Tree-wide serial steps first, alone; then long steps, so the pool
+        # does not end with one long step running by itself. --quick runs the
+        # serial ones last instead: mid-edit the manifest is usually stale,
+        # and that one expected failure must not stop every test from running.
+        first = (lambda r: not r.check.parallel) if serial_last else (lambda r: r.check.parallel)
+        pending.sort(key=lambda r: (first(r), not r.check.slow, r.index))
+    cond = threading.Condition()
+    state = {"running": 0, "failed": False}
+
+    def work(row):
+        try:
+            run_row(row, root, run_dir)
+        finally:
+            with cond:
+                state["running"] -= 1
+                if row.status == "fail":
+                    state["failed"] = True
+                cond.notify_all()
+            printer.flush()
+
+    for row in pending:
+        with cond:
+            limit = jobs if (row.check.parallel and jobs > 1) else 1
+            # A serial step waits until nothing else runs.
+            cond.wait_for(lambda: state["failed"] or state["running"] < limit)
+            if state["failed"]:
+                break
+            state["running"] += 1
+        threading.Thread(target=work, args=(row,), daemon=True).start()
+        if limit == 1:
+            with cond:
+                cond.wait_for(lambda: state["running"] == 0)
+    with cond:
+        cond.wait_for(lambda: state["running"] == 0)
+    printer.flush(final=True)
+    return run_dir
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--list", action="store_true", help="show the steps and exit")
     ap.add_argument("--extra", action="append", default=[],
                     help="run this command after the listed steps; used to prove fail-fast")
-    args = ap.parse_args()
+    ap.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 2),
+                    help="steps that may run side by side (1 = one at a time, in table order)")
+    ap.add_argument("--json", action="store_true", help="print one JSON document on stdout and nothing else")
+    ap.add_argument("--quick", action="store_true",
+                    help="run only checks whose inputs changed vs HEAD plus the always-on ones; not a release proof")
+    ap.add_argument("--reuse", action="store_true",
+                    help="skip a step that passed with the same command on this identical tree; not a release proof")
+    ap.add_argument("--max-age-days", type=float, default=verify_cache.DEFAULT_MAX_AGE_DAYS)
+    ap.add_argument("--ci-contracts", action="store_true",
+                    help="run the rows CI's Release contracts step owns; never reuses or skips")
+    args = ap.parse_args(argv)
+    if args.ci_contracts and (args.quick or args.reuse):
+        ap.error("--ci-contracts runs every contract fresh; it does not combine with --quick or --reuse")
+    jobs = max(1, args.jobs)
 
-    plan = steps(ROOT)
+    table = checks(ROOT)
+    if args.ci_contracts:
+        table = [c for c in table if c.ci]
     if args.list:
-        for name, cmd in plan:
-            print("%-32s %s" % (name, cmd.__name__ if callable(cmd) else " ".join(cmd)))
+        for c in table:
+            flags = [f for f, on in (("serial", not c.parallel), ("ci", c.ci),
+                                     ("always", c.inputs is None), ("shards", bool(c.shards))) if on]
+            print("%-32s %s  [%s]" % (c.name, display(c.cmd), ", ".join(flags)))
         return 0
 
-    for name, cmd in plan:
-        print("==> %s" % name, flush=True)
-        if callable(cmd):
-            result = cmd()
-            tail = [l for l in (result.stdout + result.stderr).splitlines() if l.strip()]
-            if result.returncode != 0:
-                print(chr(10).join(tail[-40:]))
-                print("RELEASE GATE: FAIL at '%s' (exit %d)" % (name, result.returncode))
-                return result.returncode
-            if tail:
-                print("    %s" % tail[-1])
-            continue
-        # Capture so a failure prints its own reason instead of vanishing above
-        # the next step's output; a passing step keeps only its last line.
-        env = os.environ.copy()
-        if Path(cmd[0]).name.lower() == "powershell.exe":
-            # Python does not perform PowerShell 7's compatibility launch cleanup.
-            # An inherited PS7 module path can shadow WinPS 5.1's standard modules
-            # and make Get-FileHash disappear. Let the child build its own defaults.
-            env = {k: v for k, v in env.items() if k.upper() != "PSMODULEPATH"}
-        result = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True,
-                                errors="replace", env=env)
-        tail = [l for l in (result.stdout + result.stderr).splitlines() if l.strip()]
-        if result.returncode != 0:
-            print(chr(10).join(tail[-40:]))
-            print("RELEASE GATE: FAIL at '%s' (exit %d)" % (name, result.returncode))
-            return result.returncode
-        if tail:
-            print("    %s" % tail[-1])
+    started = time.monotonic()
+    plan = expand(table, jobs)
+    plan += [Check("extra: %s" % cmd, cmd, parallel=False, shell=True) for cmd in args.extra]
+    rows = [Row(i, c) for i, c in enumerate(plan)]
+    note = ""
+    if args.quick:
+        run, skipped, note = quick_select(ROOT, plan, changed_files(ROOT))
+        names = {c.name for c in skipped}
+        for row in rows:
+            if row.check.name in names:
+                row.status, row.note = "skipped", "no declared input changed"
 
-    for cmd in args.extra:
-        print("==> extra: %s" % cmd, flush=True)
-        result = subprocess.run(cmd, cwd=str(ROOT), shell=True)
-        if result.returncode != 0:
-            print("RELEASE GATE: FAIL at extra step (exit %d)" % result.returncode)
-            return result.returncode
+    tree = extra = None
+    if args.reuse:
+        tree = verify_cache.tree_state(ROOT)
+        extra = reuse_extra(ROOT)
+        for row in rows:
+            if row.status != "pending" or tree is None:
+                continue
+            command = ["callable", row.check.cmd.__name__] if callable(row.check.cmd) else row.check.cmd
+            row.key = verify_cache.make_key(tree, command, "", extra)
+            hit = verify_cache.lookup(ROOT, row.key, args.max_age_days)
+            if hit:
+                row.status, row.exit, row.note = "reused", 0, verify_cache.reused_line(hit)
 
-    print("RELEASE GATE: PASS (%d checks)" % (len(plan) + len(args.extra)))
-    return 0
+    if not args.json:
+        mode = ["CI contracts" if args.ci_contracts else "release gate"]
+        if args.quick:
+            mode.append("quick (%s)" % note)
+        if args.reuse:
+            mode.append("reuse" + ("" if tree else " unavailable: not a Git work tree"))
+        print("%s: %d steps, jobs %d" % ("; ".join(mode), len(rows), jobs), flush=True)
+
+    _prune_old_runs()
+    printer = Printer(rows, quiet=args.json, full_failure_log=args.ci_contracts)
+    run_dir = execute(rows, ROOT, jobs, printer, serial_last=args.quick)
+    seconds = time.monotonic() - started
+
+    recorded = 0
+    if args.reuse and tree:
+        if verify_cache.tree_state(ROOT) == tree:
+            for row in rows:
+                if row.status == "pass" and row.key:
+                    command = ["callable", row.check.cmd.__name__] if callable(row.check.cmd) else row.check.cmd
+                    verify_cache.record(ROOT, row.key, command, row.seconds, "", extra)
+                    recorded += 1
+        elif not args.json:
+            print("the tree changed during the run; no PASS recorded", flush=True)
+
+    failures = [r for r in rows if r.status == "fail"]
+    first = failures[0] if failures else None
+    count = len(table) + len(args.extra)   # table rows: the same for every --jobs
+    ran = [r for r in rows if r.status in ("pass", "fail")]
+    reused = [r for r in rows if r.status == "reused"]
+    skipped = [r for r in rows if r.status == "skipped"]
+    not_started = [r for r in rows if r.status == "not started"]
+
+    if first is None:
+        verdict = "PASS"
+    elif first.check.shell:
+        verdict = "FAIL at extra step (exit %d)" % first.exit
+    else:
+        verdict = "FAIL at '%s' (exit %d)" % (first.check.name, first.exit)
+    if args.quick:
+        last = "QUICK RUN: %s (%d of %d steps run, %d skipped%s; not a release proof)" % (
+            verdict, len(ran), len(rows), len(skipped), ", %d reused" % len(reused) if args.reuse else "")
+    elif args.reuse:
+        last = "REUSE RUN: %s (%d checks, %d reused; not a release proof)" % (verdict, count, len(reused))
+    elif args.ci_contracts:
+        last = "CI CONTRACTS: %s (%d checks)" % (verdict, count)
+    else:
+        last = "RELEASE GATE: PASS (%d checks)" % count if first is None else "RELEASE GATE: " + verdict
+
+    def failure(row):
+        cause = _tail(row.log, 1)
+        return {"check": row.check.name, "command": display(row.check.cmd), "exit": row.exit,
+                "cause": cause[0] if cause else "(no output)", "log": str(row.log)}
+
+    if args.json:
+        doc = {"result": "PASS" if first is None else "FAIL",
+               "mode": "ci-contracts" if args.ci_contracts else
+                       "+".join(m for m, on in (("quick", args.quick), ("reuse", args.reuse)) if on) or "release",
+               "release_proof": not (args.quick or args.reuse or args.ci_contracts),
+               "seconds": round(seconds, 2), "jobs": jobs, "logs": str(run_dir),
+               "checks": [{"name": r.check.name, "status": r.status, "seconds": round(r.seconds, 2),
+                           "exit": r.exit, "reused": r.status == "reused",
+                           "log": str(r.log) if r.log else None} for r in rows],
+               "failures": [failure(r) for r in failures],
+               "summary": last}
+        print(json.dumps(doc, indent=2))
+        return first.exit if first else 0
+
+    timed = sorted((r for r in rows if r.status in ("pass", "fail")), key=lambda r: -r.seconds)[:5]
+    print("\n%d run, %d reused, %d skipped, %d not started in %.1f s (jobs %d); logs: %s" % (
+        len(ran), len(reused), len(skipped), len(not_started), seconds, jobs, run_dir))
+    if timed:
+        print("slowest: " + ", ".join("%s %.1f s" % (r.check.name, r.seconds) for r in timed))
+    if recorded:
+        print("recorded %d PASS for --reuse" % recorded)
+    if failures:
+        print("failures:")
+        for r in failures:
+            f = failure(r)
+            print("  - check: %s\n    command: %s\n    cause: %s\n    log: %s" % (
+                f["check"], f["command"], f["cause"], f["log"]))
+    else:
+        print("failures: none")
+    print(last, flush=True)
+    return first.exit if first else 0
 
 
 if __name__ == "__main__":
