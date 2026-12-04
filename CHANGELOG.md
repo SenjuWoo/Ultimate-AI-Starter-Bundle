@@ -1,3 +1,12 @@
+## 8.55.7 (2026-12-04)
+
+- **The CI waiter no longer gives up seconds after a push.** On a branch with required
+  checks, `Wait-External.ps1` polled before GitHub had registered any check, answered
+  "no CI" and ended the wait; the session then went on without a verdict. A required
+  check that has not reported is now pending even when nothing has reported yet; a
+  repository with no requirement and no CI still answers "none". 82 canonical skills
+  total.
+
 ## 8.55.6 (2026-12-04)
 
 - **Two strikes, then the strongest model does the work.** A Fable chat sent one
