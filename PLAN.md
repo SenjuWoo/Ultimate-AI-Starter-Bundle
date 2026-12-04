@@ -38,13 +38,13 @@ goal: Owner upgrade of v8.55.3 to 8.55.4: commit the owner's preamble/prompt edi
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
 | T67 | [implementer] Commit the owner's pending edits unchanged | complete | - | `cmd:git log -1 --format=%h dfb0375` | `cmd:git log -1 --format=%h dfb0375 @ dfb0375 exit=0` |
-| T68 | [implementer] Antigravity preamble overflow into its second rules file (D2); doctor checks both files; contracts and preservation test updated; prefix hash constant updated for the owner edit | pending | T67 | `cmd:python TESTS/test_release_contract.py` | - |
-| T69 | [implementer] Remove the five dead Hermes profile.yaml copies; README and contract follow | pending | T67 | `cmd:python TESTS/test_release_contract.py` | - |
-| T70 | [implementer] prune_backups: build-input guard, `* Backups` containers with dashed stamps, `.blend1`, ignored nested clones reported | pending | T67 | `cmd:python TESTS/test_prune_backups.py` | - |
-| T71 | [implementer] Write hook: a drive path needs a separator after the colon and no regex escape before it | pending | T67 | `cmd:python TESTS/test_pre_tool_hook.py` | - |
-| T72 | [implementer] companion_registry registers a local-only forge | pending | T67 | `cmd:python TESTS/test_companion_registry.py` | - |
-| T73 | [worker] Docs lessons: verifier, environment-parity, forge-standard, spid filters, Nexus changelog, windows-workspace-ops; close each lesson with `lesson.py done` | pending | T67 | `cmd:python TESTS/test_lesson.py` | - |
-| T74 | [worker] 2-PREAMBLES/README table; ORGANIZATION.md and Guide.md outside the repo | pending | T67 | `cmd:python TOOLS/verify_docs.py` | - |
+| T68 | [implementer] Antigravity preamble overflow into its second rules file (D2); doctor checks both files; contracts and preservation test updated; prefix hash constant updated for the owner edit | complete | T67 | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ e6c42d4 exit=0` |
+| T69 | [implementer] Remove the five dead Hermes profile.yaml copies; README and contract follow | complete | T67 | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ e6c42d4 exit=0` |
+| T70 | [implementer] prune_backups: build-input guard, `* Backups` containers with dashed stamps, `.blend1`, ignored nested clones reported | complete | T67 | `cmd:python TESTS/test_prune_backups.py` | `cmd:python TESTS/test_prune_backups.py @ e6c42d4 exit=0` |
+| T71 | [implementer] Write hook: a drive path needs a separator after the colon and no regex escape before it | complete | T67 | `cmd:python TESTS/test_audit_regressions.py` | `cmd:python TESTS/test_audit_regressions.py @ e6c42d4 exit=0` |
+| T72 | [implementer] companion_registry registers a local-only forge | complete | T67 | `cmd:python TESTS/test_companion_registry.py` | `cmd:python TESTS/test_companion_registry.py @ e6c42d4 exit=0` |
+| T73 | [worker] Docs lessons: verifier, environment-parity, forge-standard, spid filters, Nexus changelog, windows-workspace-ops; close each lesson with `lesson.py done` | complete | T67 | `cmd:python TESTS/test_lesson.py` | `cmd:python TESTS/test_lesson.py @ e6c42d4 exit=0` |
+| T74 | [worker] 2-PREAMBLES/README table; ORGANIZATION.md and Guide.md outside the repo | complete | T67 | `cmd:python TOOLS/verify_docs.py` | `cmd:python TOOLS/verify_docs.py @ e6c42d4 exit=0` |
 | T75 | [runner] 8.55.4: version, CHANGELOG, STATE, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | pending | T68,T69,T70,T71,T72,T73,T74 | `cmd:python TOOLS/release_gate.py` | - |
 
 ## Assumptions (fastest check)
