@@ -574,7 +574,7 @@ OpenRouter fallback, vision and compression settings are not local-only.
 Installed by default with a **bundle-owned narrow hook**; RTK's broad upstream
 hook remains disabled. [RTK](https://github.com/rtk-ai/rtk) (Apache-2.0, single
 Rust binary) filters noisy dev commands. Measured here
-**at rtk 1.2.0** (Apache-2.0 OSS edition) against **pinned tag ranges**, so the corpus cannot drift:
+**at rtk 1.3.0** (Apache-2.0 OSS edition) against **pinned tag ranges**, so the corpus cannot drift:
 
 | Command | Raw | Through rtk | Saved |
 |---|---|---|---|
@@ -590,7 +590,7 @@ this tool is not honest -- an earlier version of this table quoted 97% from
 **Pin the tool version too, not just the corpus.** That last row used to read
 **95%**, measured at rtk 0.45.0. Upgrading to 0.46.0 dropped it to zero, and
 1.0.0 still passes `--stat` straight through. All four rows were remeasured
-on 2026-10-13 and again on 2026-11-13 at 1.2.0 (1.1.0 gives the same bytes); these are output bytes, not billed token savings. The old `git log --stat -20`
+on 2026-10-13, 2026-11-13 and 2026-12-03, now at 1.3.0 (1.2.0 gives the same bytes); these are output bytes, not billed token savings. The old `git log --stat -20`
 row also moved with HEAD despite the rest of the table being pinned; it now
 ends at `v8.6.5`. Pinning only the corpus or only the tool is insufficient.
 
