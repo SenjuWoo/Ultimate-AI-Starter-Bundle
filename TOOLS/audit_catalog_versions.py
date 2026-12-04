@@ -182,6 +182,34 @@ def version_targets(component: dict) -> list[tuple[str, str, tuple[str, str] | N
     return targets
 
 
+_AGE_ONLY = re.compile(r"published \S+, [\d.]+ days old \(minimum [\d.]+\)")
+_DATED_LINE_END = re.compile(r"\)\.(?= \d{4}-\d{2}-\d{2}:|\s*$)")
+
+
+def declined_reason(component: dict, latest: str) -> str | None:
+    """Why exactly this upstream version was evaluated and not adopted, if waiting cannot change it.
+
+    `--verify --apply` records "<date>: <version> not adopted (<reasons>)." in the row. A release
+    that was only too new becomes adoptable by itself, so it stays an open item; any other reason
+    (licence change, removed tool, a jump that cannot be handshaken) holds until upstream moves.
+    """
+    text = str(component.get("evaluation") or "")
+    marker = f"{latest} not adopted ("
+    start = text.rfind(marker)
+    if start < 0:
+        return None
+    rest = text[start + len(marker):]
+    end = _DATED_LINE_END.search(rest)
+    reasons = [r.strip() for r in (rest[:end.start()] if end else rest).split("; ")]
+    kept = [r for r in reasons if r and not _AGE_ONLY.fullmatch(r)]
+    return "; ".join(kept) or None
+
+
+def needs_action(pin: dict) -> bool:
+    """A stale pin this repository can act on: not declined for this version, not another owner's."""
+    return pin.get("status") == "stale" and not pin.get("declined") and not pin.get("owner")
+
+
 def audit(catalog: dict, timeout: int) -> list[dict]:
     results = []
     for component in catalog.get("components", []):
@@ -205,6 +233,12 @@ def audit(catalog: dict, timeout: int) -> list[dict]:
                     "status": "current" if target_pin == latest else "held" if hold else "stale",
                     **({"hold": hold} if target_pin != latest and hold else {}),
                 })
+                if results[-1]["status"] == "stale":
+                    declined = declined_reason(component, latest)
+                    if declined:
+                        results[-1]["declined"] = declined
+                    if component.get("owner"):
+                        results[-1]["owner"] = str(component["owner"])
             except Exception as exc:  # one unavailable registry must not hide the rest
                 results.append({"id": target_id, "pinned": target_pin,
                                 "source": f"{source[0]}:{source[1]}",
@@ -1065,9 +1099,18 @@ def verify_main(args, catalog: dict, mismatches: list[str], results: list[dict])
     return 1 if stale_left else 0
 
 
-def _document(pins: list[dict], mismatches: list[str], unknown_ids=(), changed=()) -> dict:
+def _counts(pins: list[dict]) -> dict:
+    """Pins by status; `stale` is what waits on a session, `declined` and `owner` are stale but settled."""
     counts = {status: sum(p["status"] == status for p in pins)
               for status in ("current", "held", "stale", "skipped", "error")}
+    counts["declined"] = sum(p["status"] == "stale" and bool(p.get("declined")) for p in pins)
+    counts["owner"] = sum(p["status"] == "stale" and not p.get("declined") and bool(p.get("owner")) for p in pins)
+    counts["stale"] -= counts["declined"] + counts["owner"]
+    return counts
+
+
+def _document(pins: list[dict], mismatches: list[str], unknown_ids=(), changed=()) -> dict:
+    counts = _counts(pins)
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "summary": counts, "mismatches": list(mismatches), "unknown_ids": sorted(unknown_ids),
             "applied": list(changed), "pins": pins}
@@ -1112,19 +1155,19 @@ def main() -> int:
         print(json.dumps(_document(results, mismatches), indent=2))
         if mismatches or any(x["status"] == "error" for x in results):
             return 2
-        return 1 if any(x["status"] == "stale" for x in results) else 0
+        return 1 if any(needs_action(x) for x in results) else 0
     else:
         for item in results:
             latest = item.get("latest", "-")
-            detail = item.get("error") or item.get("hold") or item.get("source", "")
-            print(f"{item['status'].upper():7} {item['id']:<24} {item['pinned']:<12} {latest:<12} {detail}")
-        counts = {status: sum(x["status"] == status for x in results)
-                  for status in ("current", "held", "stale", "skipped", "error")}
-        print("summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
+            label = ("declined" if item.get("declined") else "owner" if item.get("owner") else item["status"])
+            detail = (item.get("error") or item.get("hold") or item.get("declined")
+                      or (item.get("owner") and "updated by its owner: " + item["owner"]) or item.get("source", ""))
+            print(f"{label.upper():8} {item['id']:<24} {item['pinned']:<12} {latest:<12} {detail}")
+        print("summary: " + ", ".join(f"{key}={value}" for key, value in _counts(results).items()))
 
     if mismatches or any(x["status"] == "error" for x in results):
         return 2
-    if args.fail_on_stale and any(x["status"] == "stale" for x in results):
+    if args.fail_on_stale and any(needs_action(x) for x in results):
         return 1
     return 0
 
