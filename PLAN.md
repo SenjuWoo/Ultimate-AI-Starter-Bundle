@@ -48,6 +48,9 @@ goal: Owner upgrade of v8.54.10 to 8.55.0: fold in the lesson inbox, fix every v
 - F16 `test_public_skyrim_workflow_requires_product_and_presentation_quality` pins the heading "Player-facing quality gate" in Skyrim Forge's own skill; Forge 6.15.0 dropped it and CI fetches the latest Forge, so the next CI run on main would be red.
 - F17 The machine map (sent with every request, cap 3,000 characters) measured 2,850; a bundle path 70 characters longer broke `Test-UserProfile.ps1` (3,124).
 - F18 First real `graph_roots.py --refresh`: a renamed folder with unchanged files kept its old root (the indexer changes nothing), and two existing graphs outside the declared tool roots were refused. Both fixed with tests under T59.
+- F19 The weekly pin workflow counted every stale pin, so pins this release had evaluated and declined (licence change, removed tool, major jump) would open an issue no session can close and keep the repository inbox non-empty.
+- F20 The catalog said REA 6.9.0; its owner kit (Reverse THIS! 1.23.0) pins rea-agents 7.0.0.
+- F21 Verifier (PASS, minor): the repo-inbox skill let any bot pull request merge on green checks; exit 0 in a folder with no GitHub repository read as "inbox clear"; a doc still said 81 skills; the changelog date was UTC, not local.
 
 ## Implementation queue
 | ID | Task | Status | Depends on | Verify | Evidence |
@@ -67,7 +70,10 @@ goal: Owner upgrade of v8.54.10 to 8.55.0: fold in the lesson inbox, fix every v
 | T60 | Toolbox: GIMP rule with keywords for the parked `gimp-mcp` entry; route in `ai-tooling-stack` (F15, open field report) | complete | - | `cmd:python TESTS/test_toolbox.py` | `cmd:python TESTS/test_toolbox.py @ 9b45c05 exit=0` |
 | T61 | Contract no longer pins a Skyrim Forge heading that 6.15.0 dropped (CI fetches the latest Forge) (F16) | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ 9b45c05 exit=0` |
 | T62 | Machine map: one line for the three installed tools, bundle path written once when over budget (F17) | complete | - | `cmd:powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-UserProfile.ps1` | `cmd:powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-UserProfile.ps1 @ 9b45c05 exit=0` |
-| T58 | Full gate, provider-hidden run, verifier, push, exact-SHA CI, alerts, release assets, install, doctor | pending | T57, T60, T61, T62 | `cmd:python TOOLS/release_gate.py` | - |
+| T63 | Pin audit: a release already evaluated and declined, or a row another project owns, is not open drift; the weekly issue lists only what a session can act on (F19) | complete | T53 | `cmd:python TESTS/test_catalog_refresh.py` | `cmd:python TESTS/test_catalog_refresh.py @ 901298b exit=0` |
+| T64 | Catalog REA row follows its owner pin, Reverse THIS! 1.23.0: 7.0.0 (F20) | complete | - | `cmd:python TOOLS/audit_catalog_versions.py --self-test` | `cmd:python TOOLS/audit_catalog_versions.py --self-test @ 901298b exit=0` |
+| T65 | Verifier findings: bot pull-request rule limited to dependency bots, no-repository exit named in the skill, skill-count sentence, release date (F21) | complete | T52 | `cmd:python TESTS/test_repo_inbox.py` | `cmd:python TESTS/test_repo_inbox.py @ 901298b exit=0` |
+| T58 | Full gate, provider-hidden run, verifier, push, exact-SHA CI, alerts, release assets, install, doctor | pending | T57, T60, T61, T62, T63, T64, T65 | `cmd:python TOOLS/release_gate.py` | - |
 
 ## Assumptions (fastest check)
 - Test-Pack shards isolate their state well enough to run side by side on one machine: run shards 1-4 at once and compare the 129 check lines with the serial run.
