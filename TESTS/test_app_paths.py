@@ -210,7 +210,9 @@ class ForgeLaunchers(unittest.TestCase):
         with open(os.path.join(box.shims, "demo-forge.cmd"), encoding="ascii") as handle:
             shim = handle.read()
         self.assertIn("DisableDelayedExpansion", shim)
-        self.assertNotIn(root, shim, "no path is embedded in the batch file")
+        # A plain ASCII path is started directly; the table stays the fallback.
+        self.assertIn('if not exist "%s" goto uabs_table' % launcher, shim)
+        self.assertIn('uabs_launch.py" demo-forge %*', shim)
         # The owner is uninstalled: its command goes away with it.
         box.fix((), registry=_registry(), statuses={"demo": {"state": "NOT_FOUND", "path": None}})
         self.assertFalse(os.path.exists(os.path.join(box.shims, "demo-forge.cmd")))
@@ -398,6 +400,104 @@ class Launcher(unittest.TestCase):
         env = dict(os.environ, UABS_PYTHON=sys.executable)
         line = uabs_launch.command_for({"path": os.path.join(box.shims, "demo-forge.cmd")}, ["a b", "x&y", "!z"])
         self.assertEqual(subprocess.run(line, env=env, capture_output=True).returncode, 7)
+
+
+ARGV_PY = "import json, sys\nprint(json.dumps(sys.argv[1:]))\nsys.exit(5)\n"
+ARGV_PS1 = "foreach ($a in $args) { [Console]::Out.WriteLine($a) }\nexit 5\n"
+# Text a caller types after the command: spaces, & ( ) ! %, an embedded quote.
+ARGS_TEXT = '"a b" "x&y" "(p)" "q)" !z "!w" 50% "%UABS_T50_UNDEFINED%" "say ""hi"""'
+OLD_CMD_SHIM = ("@echo off\r\n"
+                "setlocal EnableExtensions DisableDelayedExpansion\r\n"
+                "set \"UABS_PY=%UABS_PYTHON%\"\r\n"
+                "if not defined UABS_PY set \"UABS_PY=python\"\r\n"
+                "\"%UABS_PY%\" -I \"%~dp0uabs_launch.py\" {name} %*\r\n"
+                "exit /b %ERRORLEVEL%\r\n")
+
+
+def cmd_line(line):
+    """Run one command line the way a prompt does: cmd parses it once."""
+    full = '"%s" /d /v:off /s /c "%s"' % (os.environ.get("COMSPEC") or "cmd.exe", line)
+    env = dict(os.environ, UABS_PYTHON=sys.executable)
+    for name in ("UABS_T50_UNDEFINED", "UABS_PY"):
+        env.pop(name, None)
+    return subprocess.run(full, env=env, capture_output=True, timeout=120)
+
+
+@unittest.skipUnless(os.name == "nt", "cmd shims are a Windows path")
+class DirectShims(unittest.TestCase):
+    """T50: the .cmd shim starts the target itself; the oracle is the target run
+    directly with the same command line, not the older table form."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = os.path.join(os.path.realpath(temp.name), "tools !x (y)")
+        self.shims = os.path.join(self.root, "shim bin")
+        self.argv_py = touch(os.path.join(self.root, "owner", "argv.py"), ARGV_PY)
+        self.cmd = touch(os.path.join(self.root, "owner", "forge.cmd"),
+                         '@echo off\r\n"%s" -I "%s" %%*\r\n' % (sys.executable, self.argv_py))
+        self.ps1 = touch(os.path.join(self.root, "owner", "forge.ps1"), ARGV_PS1)
+        self.launchers = {
+            "t-cmd": {"path": self.cmd},
+            "t-exe": {"path": sys.executable, "kind": "exe"},
+            "t-ps1": {"path": self.ps1},
+            "t-py": {"path": self.argv_py},
+            "t-py-own": {"path": self.argv_py, "python": sys.executable},
+        }
+        app_paths.write_launchers(self.shims, self.launchers)
+
+    def shim(self, name):
+        return '"%s"' % os.path.join(self.shims, name + ".cmd")
+
+    def test_each_kind_matches_running_its_target_directly(self):
+        exe_args = '-I "%s" ' % self.argv_py
+        cases = {
+            "t-cmd": ('"%s" ' % self.cmd, ""),
+            "t-exe": ('"%s" ' % sys.executable, exe_args),
+            "t-ps1": ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%s" ' % self.ps1, ""),
+            "t-py": ('"%s" "%s" ' % (sys.executable, self.argv_py), ""),
+            "t-py-own": ('"%s" "%s" ' % (sys.executable, self.argv_py), ""),
+        }
+        for name, (direct, prefix) in cases.items():
+            with open(os.path.join(self.shims, name + ".cmd"), encoding="ascii") as handle:
+                self.assertNotIn("uabs_launch.py\" " + name + " %*\r\nexit", handle.read().split(":uabs_table")[0],
+                                 name + " should start its target directly")
+            want = cmd_line(direct + prefix + ARGS_TEXT)
+            got = cmd_line(self.shim(name) + " " + prefix + ARGS_TEXT)
+            self.assertEqual(want.returncode, 5, (name, want))
+            self.assertEqual((got.returncode, got.stdout), (want.returncode, want.stdout), name)
+        argv = json.loads(cmd_line(self.shim("t-cmd") + " " + ARGS_TEXT).stdout)
+        self.assertEqual(argv, ["a b", "x&y", "(p)", "q)", "!z", "!w", "50%", "%UABS_T50_UNDEFINED%", 'say "hi"'])
+
+    def test_a_cmd_target_keeps_its_own_exit_code_and_the_caller_environment(self):
+        touch(self.cmd, '@echo off\r\nif defined UABS_PY exit /b 9\r\nexit /b 42\r\n')
+        self.assertEqual(cmd_line(self.shim("t-cmd")).returncode, 42, "the shim's variables leaked into the target")
+
+    def test_a_missing_target_falls_back_to_the_table_and_its_repair_hint(self):
+        os.remove(self.cmd)
+        done = cmd_line(self.shim("t-cmd") + " doctor")
+        self.assertEqual(done.returncode, 127, done)
+        self.assertIn(b"Repair the table with", done.stderr)
+
+    def test_a_path_the_batch_file_cannot_hold_keeps_the_table_form(self):
+        for path in ("C:\\tools\\50%\\forge.cmd", "C:\\tools\\caf\u00e9\\forge.cmd"):
+            self.assertEqual(app_paths.cmd_shim("demo", {"path": path}), app_paths.CMD_SHIM.format(name="demo"))
+        shim = app_paths.cmd_shim("demo", {"path": "C:\\t\\run.ps1", "shell": "C:\\100%\\pwsh.exe"})
+        self.assertEqual(shim, app_paths.CMD_SHIM.format(name="demo"))
+        direct = app_paths.cmd_shim("demo", {"path": "C:\\a (x) !b\\forge.cmd"})
+        self.assertNotIn("(\r\n", direct, "no parenthesised block an argument could close")
+        self.assertIn("DisableDelayedExpansion", direct)
+        self.assertNotIn("call ", direct.lower(), "a batch target is not called: its arguments would be parsed twice")
+
+    def test_an_old_format_shim_is_reported_incomplete_and_rewritten_once(self):
+        self.assertTrue(app_paths.shims_complete(self.shims, self.launchers))
+        with open(os.path.join(self.shims, "t-cmd.cmd"), "w", encoding="ascii", newline="") as handle:
+            handle.write(OLD_CMD_SHIM.format(name="t-cmd"))
+        self.assertFalse(app_paths.shims_complete(self.shims, self.launchers))
+        app_paths.write_launchers(self.shims, self.launchers)
+        self.assertTrue(app_paths.shims_complete(self.shims, self.launchers))
+        moved = dict(self.launchers, **{"t-cmd": {"path": self.cmd + ".moved.cmd"}})
+        self.assertFalse(app_paths.shims_complete(self.shims, moved), "a shim for the old target is stale")
 
 
 class AuditRegressions(unittest.TestCase):
