@@ -1502,8 +1502,9 @@ if ($appNamePython -and (Test-Path -LiteralPath $skillScopeScript -PathType Leaf
   }
 }
 
-# A code graph keeps answering after its project folder is moved or renamed, and
-# nothing in a query result says the structure is stale. Report it; never repair it.
+# A code graph keeps answering after its project folder is moved or renamed, or after
+# the code moves on, and nothing in a query result says so. Report it and name the
+# repair command; the doctor itself never re-indexes.
 $staleGraphRoots = @()
 $graphScript = Join-Path $PSScriptRoot 'graph_roots.py'
 $graphPython = Get-UabsPythonExecutable
@@ -1513,10 +1514,28 @@ if ($graphPython -and (Test-Path -LiteralPath $graphScript -PathType Leaf)) {
   $ErrorActionPreference = $prevEapG
   try { $graphReport = $graphJson | ConvertFrom-Json } catch { $graphReport = $null }
   if ($graphReport -and $graphReport.available) {
+    $graphRepair = 'Run `python TOOLS\graph_roots.py --refresh` in the bundle.'
     foreach ($row in @($graphReport.projects | Where-Object { -not $_.exists })) {
-      $where = if ($row.moved_to) { ('; the project is now at ' + $row.moved_to) } else { '' }
-      Warn ("code graph '{0}' points at a folder that is gone: {1}{2}. Index its current root under the same name." -f $row.name, $row.root, $where)
-      $staleGraphRoots += [ordered]@{ name = $row.name; root = $row.root; moved_to = $row.moved_to }
+      if ($row.moved_to) {
+        Warn ("code graph '{0}' points at a folder that is gone: {1}; the project is now at {2}. {3}" -f $row.name, $row.root, $row.moved_to, $graphRepair)
+        $graphKind = 'moved'
+      } else {
+        $graphCands = @($row.candidates | Where-Object { $_ })
+        $graphWhy = if ($graphCands.Count -gt 1) { ('{0} checkouts carry its name ({1}), so none is chosen' -f $graphCands.Count, ($graphCands -join '; ')) } else { 'no checkout with its name is under the declared tool roots' }
+        Warn ("code graph '{0}' points at a folder that is gone: {1}; {2}." -f $row.name, $row.root, $graphWhy)
+        $graphKind = 'missing'
+      }
+      $staleGraphRoots += [ordered]@{ kind = $graphKind; name = $row.name; root = $row.root; moved_to = $row.moved_to }
+    }
+    $graphBehind = @($graphReport.projects | Where-Object { $_.exists -and $null -ne $_.behind_seconds })
+    if ($graphBehind.Count) {
+      $graphBehindList = @($graphBehind | ForEach-Object { '{0} ({1}d)' -f $_.name, [math]::Round($_.behind_seconds / 86400, 1) }) -join ', '
+      Warn ('{0} code graph(s) are older than the newest commit in their root: {1}. Run `python TOOLS\graph_roots.py --refresh --stale` in the bundle.' -f $graphBehind.Count, $graphBehindList)
+      foreach ($row in $graphBehind) { $staleGraphRoots += [ordered]@{ kind = 'stale'; name = $row.name; root = $row.root; behind_seconds = $row.behind_seconds } }
+    }
+    foreach ($owner in @($graphReport.unindexed | Where-Object { $_ -and $_.checkout })) {
+      Warn ("owner '{0}' has a source checkout ({1}) and no code graph. {2}" -f $owner.id, $owner.checkout, $graphRepair)
+      $staleGraphRoots += [ordered]@{ kind = 'unindexed'; name = $owner.name; root = $owner.checkout }
     }
   }
 }
