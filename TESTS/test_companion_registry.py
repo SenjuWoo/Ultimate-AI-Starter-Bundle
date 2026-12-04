@@ -573,6 +573,13 @@ def test_a_doctor_may_be_the_forge_own_launcher_and_runs_from_an_awkward_path():
             assert done.returncode == 3, done
             out = done.stdout.decode("utf-8", "replace").strip()
             assert out.startswith("ran:doctor:--json:"), out
+        # Shorthand: a module of that name still wins (GPU-, GTA- and Wallpaper-Forge rely on it).
+        shorthand = {"launchers": ["demo.cmd"], "doctor": ["demo", "doctor"]}
+        assert reg.normalize_entry("demo-forge", shorthand, root)["doctor"] == {"entrypoint": ["demo", "doctor"]}
+        os.makedirs(os.path.join(root, "src", "demo"))
+        open(os.path.join(root, "src", "demo", "__main__.py"), "w").close()
+        assert reg.normalize_entry("demo-forge", shorthand, root)["doctor"] == {
+            "entrypoint": ["python", "-m", "demo", "doctor"]}
         ps1 = dict(entry, launch=[{"name": "demoforge", "launcher": "tools/demo.ps1"}])
         plan = reg.doctor_command(ps1, root)
         assert plan["argv"][:5] == ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"], plan

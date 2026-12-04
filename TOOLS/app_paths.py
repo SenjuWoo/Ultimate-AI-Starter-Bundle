@@ -753,9 +753,11 @@ def cmd_shim(name, entry):
         return CMD_SHIM.format(name=name)
     if kind == "cmd":
         # No `call`: control passes to the target, so its arguments are not parsed
-        # a second time and its exit code is the shim's. endlocal runs first so the
-        # target sees the caller's environment.
-        body = "endlocal & \"{path}\" %*\r\n".format(path=path)
+        # a second time and its exit code is the shim's. No endlocal first: nothing
+        # was set, and it would bring back a caller's delayed expansion before this
+        # line runs, which eats a `!` in the path (the table form also starts the
+        # target with delayed expansion off).
+        body = "\"{path}\" %*\r\n".format(path=path)
     elif kind == "exe":
         body = "\"{path}\" %*\r\nexit /b %ERRORLEVEL%\r\n".format(path=path)
     elif kind == "ps1":

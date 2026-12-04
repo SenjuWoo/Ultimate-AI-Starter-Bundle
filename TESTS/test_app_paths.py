@@ -473,6 +473,21 @@ class DirectShims(unittest.TestCase):
         touch(self.cmd, '@echo off\r\nif defined UABS_PY exit /b 9\r\nexit /b 42\r\n')
         self.assertEqual(cmd_line(self.shim("t-cmd")).returncode, 42, "the shim's variables leaked into the target")
 
+    def test_a_bang_in_the_target_path_survives_a_caller_with_delayed_expansion_on(self):
+        """`cmd /v:on`, or a batch file with EnableDelayedExpansion that calls the name."""
+        touch(self.cmd, '@echo off\r\nexit /b 42\r\n')
+        plain = os.path.join(os.path.dirname(self.root), "plain bin")
+        app_paths.write_launchers(plain, {"t-cmd": {"path": self.cmd}})
+        shim = os.path.join(plain, "t-cmd.cmd")
+        env = dict(os.environ, UABS_PYTHON=sys.executable)
+        comspec = os.environ.get("COMSPEC") or "cmd.exe"
+        done = subprocess.run('"%s" /d /v:on /s /c ""%s""' % (comspec, shim), env=env, capture_output=True, timeout=120)
+        self.assertEqual((done.returncode, done.stderr), (42, b""), done)
+        caller = touch(os.path.join(plain, "caller.cmd"),
+                       '@echo off\r\nsetlocal EnableDelayedExpansion\r\ncall "%s"\r\nexit /b %%ERRORLEVEL%%\r\n' % shim)
+        done = subprocess.run('"%s" /d /s /c ""%s""' % (comspec, caller), env=env, capture_output=True, timeout=120)
+        self.assertEqual((done.returncode, done.stderr), (42, b""), done)
+
     def test_a_missing_target_falls_back_to_the_table_and_its_repair_hint(self):
         os.remove(self.cmd)
         done = cmd_line(self.shim("t-cmd") + " doctor")
