@@ -314,6 +314,27 @@ def findings(root: Path) -> list[str]:
                 f"Update it or remove the version from it."
             )
 
+    # "Done" is not "good": a release carries an honest quality record for the
+    # version it ships. Only presence and the version are checked here (cheap);
+    # quality_record.py check validates the scores and evidence.
+    tool = Path(os.environ.get("LOCALAPPDATA", "")) / "Ultimate-AI-Starter-Bundle" / "tools" / "quality_record.py"
+    quality = root / "QUALITY.md"
+    assessed = None
+    if quality.is_file():
+        try:
+            m = re.search(r"(?m)^Version:[ \t]*v?([0-9]+\.[0-9]+\.[0-9]+)", quality.read_text(encoding="utf-8-sig", errors="replace"))
+            assessed = m.group(1) if m else ""
+        except OSError:
+            assessed = ""
+    if assessed is None:
+        problems.append(
+            f"no QUALITY.md for {version}: finished is not the same as good. Write an honest, "
+            f"evidenced assessment (python \"{tool}\" init --root .), fill it in, then run check.")
+    elif assessed != version:
+        problems.append(
+            f"QUALITY.md assesses {assessed or 'no version'}, not {version}. Re-assess this release "
+            f"from evidence and run python \"{tool}\" check --root .")
+
     dirty = uncommitted_code(root)
     if dirty:
         shown = ", ".join(dirty[:5]) + (f", +{len(dirty) - 5} more" if len(dirty) > 5 else "")
@@ -430,6 +451,7 @@ def selftest() -> int:
         (tmp / "VERSION.txt").write_text("Thing 1.0.0\n", encoding="utf-8")
         (tmp / "CHANGELOG.md").write_text("# Changelog\n\n## 1.0.0\n- first\n", encoding="utf-8")
         (tmp / "README.md").write_text("# Thing 1.0.0\n", encoding="utf-8")
+        (tmp / "QUALITY.md").write_text("Version: 1.0.0\n", encoding="utf-8")
         run(["git", "add", "-A"], tmp)
         run(["git", "commit", "-qm", "init"], tmp)
 
@@ -445,10 +467,13 @@ def selftest() -> int:
             print("FAIL: missing changelog entry not detected"); ok = False
         if not any("README.md" in p for p in problems):
             print("FAIL: stale README version not detected"); ok = False
+        if not any("QUALITY.md assesses 1.0.0" in p for p in problems):
+            print("FAIL: a release without a fresh quality assessment not detected"); ok = False
 
         # Fix both: silent again.
         (tmp / "CHANGELOG.md").write_text("# Changelog\n\n## 1.1.0\n- x\n\n## 1.0.0\n- first\n", encoding="utf-8")
         (tmp / "README.md").write_text("# Thing 1.1.0\n", encoding="utf-8")
+        (tmp / "QUALITY.md").write_text("Version: 1.1.0\n", encoding="utf-8")
         run(["git", "add", "-A"], tmp)
         run(["git", "commit", "-qm", "docs"], tmp)
         if findings(tmp):
@@ -469,8 +494,11 @@ def selftest() -> int:
         (tmp / "CHANGELOG.md").write_text(
             "# Changelog\n\n## 1.2.0\n- y\n\n## 1.1.0\n- x\n\n## 1.0.0\n- first\n", encoding="utf-8")
         (tmp / "README.md").write_text("# Thing 1.2.0\n", encoding="utf-8")
+        (tmp / "QUALITY.md").unlink()
         run(["git", "add", "-A"], tmp)
         run(["git", "commit", "-qm", "bump 1.2.0"], tmp)
+        if not any("no QUALITY.md for 1.2.0" in p for p in findings(tmp)):
+            print("FAIL: a release with no quality record not detected"); ok = False
         (tmp / "app.py").write_text("x = 3\n", encoding="utf-8")
         run(["git", "add", "app.py"], tmp)
         if any("uncommitted source" in p for p in findings(tmp)):
