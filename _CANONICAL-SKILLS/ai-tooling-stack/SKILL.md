@@ -31,14 +31,14 @@ the bundle keeps no second copy. If the forge is absent, say which repository ow
 
 | Domain | Repository (github.com/SenjuWoo/...) | Start | Find it |
 |---|---|---|---|
-| Skyrim SE/AE records, Papyrus, assets, load order | `SkyrimForge` (+ houseCARL) | bundle `START-HERE.bat -Packs skyrim`, or the Forge's `START-HERE.bat`; then skills `skyrim-memory`, `skyrim-tooling-stack` (Forge vs houseCARL vs MCP), `skyrim-tool-router` | `SKYRIM_FORGE_ROOT`, `HOUSECARL_MCP` |
+| Skyrim SE/AE records, Papyrus, assets, load order | `SkyrimForge` (+ houseCARL) | bundle `START-HERE.bat -Packs skyrim`, or the Forge's `START-HERE.bat`; GUI launcher, MCP `skyrim-forge`; skills `skyrim-memory`, `skyrim-tooling-stack` (Forge vs houseCARL vs MCP), `skyrim-tool-router` | `SKYRIM_FORGE_ROOT`, `HOUSECARL_MCP` |
 | Skyrim RaceMenu face from a photo / follower without the Creation Kit | `FaceForge` / `FollowerForge` | release download | the user's install |
-| Risk of Rain 2 survivors, items, Thunderstore packages | `Risk-Of-Rain-2-Forge` | `forge.cmd doctor`, `forge guide`; skill `ror2-forge` | `ROR2_FORGE_ROOT` if set, else `UABS_TOOL_ROOTS` |
+| Risk of Rain 2 survivors, items, Thunderstore packages | `Risk-Of-Rain-2-Forge` | `forge.cmd doctor`, `forge guide`; skill `ror2-forge`; builds need no game | `ROR2_FORGE_ROOT` if set, else `UABS_TOOL_ROOTS` |
 | Cyberpunk 2077 mods: redscript, CET Lua, TweakXL, ArchiveXL, RED4ext, Input Loader, Mod Settings, Audioware, REDmod, WolvenKit archives, new drivable cars and bikes, conflicts, patch API diffs, Nexus releases | `Cyberpunk-Forge` | `cpforge doctor`, then `cpforge plan "<task>"`; cars and bikes start at `cpforge knowledge vehicles`; skill `cyberpunk-forge`; needs your Cyberpunk 2077 install (REDmod DLC recommended); archive builds use the WolvenKit CLI from the Reverse THIS kit through `WOLVENKIT_CLI` (`app_paths.py --fix` sets it) | `CYBERPUNK_FORGE_ROOT` if set, else `UABS_TOOL_ROOTS` |
 | GTA V mods: ScriptHookV asi, SHVDN, Lua/FiveM, Menyoo XML, RPF archives, models, maps/MLO, anims; GTA VI PC readiness | `Gta-Forge` | `gtaforge doctor`, then `gtaforge plan "<task>"`; skill `gta-forge` (its `Install.ps1`); needs your GTA V install | `UABS_TOOL_ROOTS` |
 | Marvel Rivals skin mods: recolors, retextures, material tints and glow, mesh edits (Blender + UE 5.3.2) | `MarvelRivals-Forge` | `mrforge doctor`, then `mrforge plan "<task>"`; skill `marvelrivals-forge` (`Install.ps1 -Skills`); needs your Marvel Rivals install with the ASI loader | `UABS_TOOL_ROOTS` |
-| Roblox games, Luau, Studio | `RobloxForge` | `Install.ps1` (installs `roblox-game-development` and `roblox-docs` into your agents), `rbforge doctor`, `rbforge docs search` | `ROBLOX_FORGE_ROOT` |
-| Minecraft Java on NeoForge | `Minecraft-Forge` | `Minecraft-Forge.ps1 doctor` (or `python -m mcforge doctor` in its folder); read its `AGENTS.md`, no global install | `UABS_TOOL_ROOTS` |
+| Roblox games, Luau, Studio | `RobloxForge` | `Install.ps1` (installs its 25 skills; router `roblox-game-development`), `rbforge doctor --no-probe --json`, `rbforge docs search` | `ROBLOX_FORGE_ROOT` |
+| Minecraft Java: NeoForge, Fabric, Forge (7 targets) | `Minecraft-Forge` | release ZIP + `.sha256`; `minecraft-forge doctor` | `UABS_TOOL_ROOTS` |
 | RimWorld 1.6 | `RimWorldForge` | `START-HERE.bat`, `rwforge doctor`, `rwforge capabilities`; skill `rimworld-forge` | `UABS_TOOL_ROOTS` |
 | Saints Row: The Third / IV | `SaintsRowForge` | `START-HERE.bat`; `srforge doctor`; `AI-INTEGRATION.md`, `knowledge/` | `%LOCALAPPDATA%\SaintsRowForge` |
 | VRChat avatar from Blender/XPS/MMD/VRM/Source | `AvatarForge` | release ZIP, `INSTALL-TOOLS.bat`; skill `avatarforge` | the user's install |
@@ -52,8 +52,8 @@ the bundle keeps no second copy. If the forge is absent, say which repository ow
 Building a forge, or bringing an older one up to date: `references/forge-standard.md` is the bar (doctor,
 routing, evidence tiers, reproducible release). Read it before designing the forge's CLI.
 
-Minecraft Fabric/Quilt and other loaders have no forge: use their official docs (docs.fabricmc.net,
-quiltmc.org) and `game-modding`'s laws. A game with no forge uses `game-modding`.
+Quilt (loads Fabric mods) and other Minecraft loaders have no forge: use their docs (quiltmc.org)
+and `game-modding`'s laws. A game with no forge uses `game-modding`.
 
 A row can lag its forge. The installed forge is current: its own skill, `doctor`, `capabilities` and `guide`
 win over this table, and a forge that ships `uabs-companion.json` is detected, launchable and doctored with no

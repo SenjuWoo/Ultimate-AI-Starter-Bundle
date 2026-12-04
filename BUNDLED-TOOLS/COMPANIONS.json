@@ -21,7 +21,9 @@
         "entrypoint": [
           "python",
           "src/rbforge_cli.py",
-          "doctor"
+          "doctor",
+          "--no-probe",
+          "--json"
         ]
       },
       "markers": [
@@ -30,7 +32,7 @@
       "capabilities": {
         "cli": "rbforge",
         "mcp": "robloxforge",
-        "skills": "owned by RobloxForge: 2 first-party + 23 adopted; query `rbforge skills status`",
+        "skills": "owned by RobloxForge: installs 25 (router roblox-game-development, roblox-studio-mcp and 23 topic skills); query `rbforge skills status`",
         "gui": false
       },
       "requires": [],
@@ -59,6 +61,11 @@
       "update": {
         "entrypoint": "Update-Forge.ps1"
       },
+      "uninstall": {
+        "entrypoint": "Uninstall-Forge.ps1",
+        "dry_run_default": true,
+        "apply_flag": "-Apply"
+      },
       "doctor": {
         "entrypoint": [
           "python",
@@ -73,11 +80,11 @@
       ],
       "capabilities": {
         "cli": "skyrim-forge",
-        "mcp": "skyrimforge",
+        "mcp": "skyrim-forge",
         "skills": [
           "skyrim-*"
         ],
-        "gui": false
+        "gui": true
       },
       "requires": [
         "housecarl optional"
@@ -85,7 +92,7 @@
       "platforms": [
         "windows"
       ],
-      "notes": "Delegated from TOOLS/Install-SkyrimForge.ps1; the owner doctor is the health gate.",
+      "notes": "Delegated from TOOLS/Install-SkyrimForge.ps1; the owner doctor is the health gate. Registers its MCP server as skyrim-forge and ships a GUI launcher (Skyrim Forge GUI.bat). The installed Forge ships uabs-companion.json, which replaces this row.",
       "launch": [
         {
           "name": "skyrim-forge",
@@ -152,7 +159,7 @@
       },
       "update": {
         "entrypoint": null,
-        "note": "forge.cmd updates only checks for a newer Forge; it does not install one"
+        "note": "Replace the source tree with a newer release archive (projects/, artifacts/, tools/ and .venv/ are untracked and stay), then run forge.cmd setup. `forge updates` reports dependency pins, not Forge releases."
       },
       "doctor": {
         "entrypoint": [
@@ -167,19 +174,23 @@
       ],
       "capabilities": {
         "cli": "forge.cmd",
+        "listing": "forge.cmd capabilities",
+        "verify": "forge.cmd verify --quick",
         "mcp": "opt-in",
         "skills": [
-          "risk-of-rain-2-*"
+          "ror2-forge"
         ],
         "gui": false
       },
       "requires": [
-        "Risk of Rain 2 install for template builds"
+        "Python 3.11+",
+        ".NET SDK 10+ for setup (8+ builds the templates)",
+        "Risk of Rain 2 install only for symbols/inspect of game assemblies; builds and packaging need no game"
       ],
       "platforms": [
         "windows"
       ],
-      "notes": "MCP is opt-in and must stay scoped; game discovery is a separate check from CLI health.",
+      "notes": "MCP is opt-in and must stay scoped; doctor reports toolchain, game discovery and own payload separately and exits nonzero only for toolchain or payload failures.",
       "launch": [
         {
           "name": "ror2-forge",
@@ -287,13 +298,14 @@
       "title": "Minecraft Forge",
       "repo": "https://github.com/SenjuWoo/Minecraft-Forge",
       "install": {
-        "kind": "source_only",
-        "asset": null,
-        "entrypoint": "Minecraft-Forge.ps1"
+        "kind": "release_zip",
+        "asset": "Minecraft-Forge-*.zip",
+        "checksums": "Minecraft-Forge-*.zip.sha256",
+        "entrypoint": "Minecraft-Forge.ps1 install"
       },
       "update": {
         "entrypoint": null,
-        "note": "source-first project; update from its own source tree"
+        "note": "run `install --force` from a newer release or checkout; the previous install is kept as one Minecraft-Forge.bak-<time> rollback"
       },
       "doctor": {
         "entrypoint": [
@@ -307,7 +319,7 @@
         "Minecraft-Forge.ps1"
       ],
       "capabilities": {
-        "cli": "Minecraft-Forge.ps1",
+        "cli": "minecraft-forge",
         "mcp": false,
         "skills": [
           "minecraft-*"
@@ -315,13 +327,14 @@
         "gui": false
       },
       "requires": [
-        "Java 21"
+        "Python 3.11+",
+        "a JDK (8, 17, 21 or 25 by target; setup-java installs a verified Temurin)"
       ],
       "platforms": [
         "windows",
         "linux"
       ],
-      "notes": "Source-first NeoForge workbench. No application release exists; never present it as a downloadable ZIP.",
+      "notes": "Minecraft Java mods for NeoForge, Fabric and Forge: 7 bundled targets, each locked by hash. Releases carry Minecraft-Forge-<version>.zip and its .sha256; `install` copies the toolkit to %LOCALAPPDATA%\\Minecraft-Tools\\Minecraft-Forge with a Minecraft-Forge.cmd launcher. Doctor: minecraft-forge doctor.",
       "launch": [
         {
           "name": "minecraft-forge",

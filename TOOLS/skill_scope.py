@@ -111,6 +111,26 @@ def load_settings(path):
         raise UnreadableSettings("%s could not be read or parsed (%s); left unchanged" % (path, exc)) from exc
 
 
+def forge_pack_skills():
+    """The Skyrim pack's skills as the installed Forge declares them, or None.
+
+    Skyrim Forge owns the list (integrations/skyrim-pack/PACK.json: `skills` plus
+    `housecarl.skills.names`, which its installer takes from the houseCARL
+    release). No Forge, or an unreadable file, means the PACKS.json fallback.
+    """
+    root = os.environ.get("SKYRIM_FORGE_ROOT", "").strip()
+    if not root:
+        return None
+    try:
+        with open(os.path.join(root, "integrations", "skyrim-pack", "PACK.json"), encoding="utf-8-sig") as handle:
+            doc = json.load(handle)
+        housecarl = ((doc.get("housecarl") or {}).get("skills") or {}).get("names") or []
+        names = [name for name in list(doc.get("skills") or []) + list(housecarl) if isinstance(name, str) and name]
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+    return names or None
+
+
 def load_policy(path=POLICY, packs=PACKS):
     policy = load_json(path)
     if not isinstance(policy, dict) or policy.get("schema") != 1:
@@ -119,7 +139,9 @@ def load_policy(path=POLICY, packs=PACKS):
     for family in policy["families"].values():
         pack = family.get("names_from_pack")
         if pack:
-            names = ((pack_doc.get("packs") or {}).get(pack) or {}).get("skills") or []
+            entry = (pack_doc.get("packs") or {}).get(pack) or {}
+            names = (forge_pack_skills() if entry.get("owner") == "skyrim-forge" else None) \
+                or entry.get("skills") or []
             family["names"] = sorted(set(family.get("names", [])) | set(names))
     return policy
 

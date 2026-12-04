@@ -33,7 +33,7 @@ try {
   # ---- detection ----
   $sel = Resolve-UabsPackSelection -PackRoot $PackRoot -StatePath $state -EvidenceArgs $ev
   Assert ($sel.Enabled.Count -eq 0 -and $sel.Disabled -contains 'skyrim') 'Skyrim pack turned on with no evidence.'
-  Assert ($sel.ExcludedSkills -contains 'skyrim-tool-router' -and $sel.ExcludedSkills.Count -eq @($catalog.packs.skyrim.skills).Count) 'Disabled pack did not exclude its skills.'
+  Assert ($sel.ExcludedSkills -contains 'skyrim-tool-router' -and $sel.ExcludedSkills.Count -eq @($sel.Catalog.packs.skyrim.skills).Count) 'Disabled pack did not exclude its skills.'
   Assert ($sel.DisabledComponents -contains 'skyrim-forge' -and $sel.DisabledComponents -contains 'housecarl') 'Disabled pack did not drop its components.'
   Assert (-not (Test-Path -LiteralPath $state)) 'Detection alone must not be remembered.'
   foreach ($case in @(
