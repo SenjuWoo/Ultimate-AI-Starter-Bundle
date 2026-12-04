@@ -24,7 +24,9 @@ with --stale re-indexes stale graphs. Before the first write it copies every SQL
 of the store with the SQLite backup API into the bundle state folder and keeps the newest
 two copies. One project at a time with `--mode moderate`; never a drive root, a folder
 outside the declared tool roots, a folder outside Git, a mod-manager staging folder or an
-asset tree. It never deletes a graph. Exit with --refresh: 0 everything in scope ended
+asset tree. A graph already in the store is re-indexed at its own root wherever that is.
+A graph is replaced (deleted, then indexed again) in one case only: its recorded folder is
+gone and the indexer, seeing unchanged files, kept the old root. Exit with --refresh: 0 everything in scope ended
 current (with --dry-run: would end current), 1 something could not be repaired, 2 bad input.
 """
 import argparse
@@ -290,7 +292,7 @@ def build_report(cli, search_roots):
     # Name the repair command only where --refresh would act; say why where it would refuse.
     for row in rows:
         target = row["moved_to"] if not row["exists"] else row["root"] if row["behind_seconds"] is not None else None
-        blocked = refusal(target, search_roots) if target else None
+        blocked = refusal(target, search_roots, known=row["exists"]) if target else None
         row["repair_blocked"] = blocked
         row["repair"] = None if (blocked or not target) else REPAIR if not row["exists"] else REPAIR + " --stale"
     owners = unindexed(companions, projects, directories)
@@ -308,12 +310,15 @@ def within(path, root):
     return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
 
 
-def refusal(path, search_roots):
-    """Why `path` must not be indexed, or None. Guards a write, so it errs on refusing."""
+def refusal(path, search_roots, known=False):
+    """Why `path` must not be indexed, or None. Guards a write, so it errs on refusing.
+
+    `known`: the store already holds a graph at this exact root, so the owner chose it;
+    only a NEW root has to sit under the declared tool roots."""
     norm = os.path.normpath(os.path.abspath(path))
     if os.path.dirname(norm) == norm:
         return "a drive root"
-    if not any(within(norm, root) for root in search_roots):
+    if not known and not any(within(norm, root) for root in search_roots):
         return "outside the declared tool roots (add its parent to TOOL-ROOTS.txt or pass --roots)"
     parts = [part.casefold() for part in Path(norm).parts]
     if any(part in SYSTEM_NAMES for part in parts):
@@ -357,7 +362,7 @@ def make_plan(report, search_roots, stale=False):
     roots_in_use = {path_key(row["root"]): row["name"] for row in report["projects"] if row["exists"]}
     allowed = []
     for action in actions:
-        reason = refusal(action["root"], search_roots)
+        reason = refusal(action["root"], search_roots, known=action["kind"] == "stale")
         owner = roots_in_use.get(path_key(action["root"]))
         if not reason and owner and owner != action["name"]:
             reason = "already the root of graph %s" % owner
@@ -428,7 +433,7 @@ def backup_store(store, root, keep=KEEP_BACKUPS):
     return final
 
 
-def index_one(cli, name, root):
+def index_one(cli, name, root, replaced=False):
     """Index `root` as graph `name`, then prove the store now says exactly that."""
     try:
         before = parse_time(index_status(cli, name).get("indexed_at"))
@@ -448,6 +453,19 @@ def index_one(cli, name, root):
         status = index_status(cli, name)
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
         return False, "no graph named %s after indexing (the CLI may have renamed it): %s" % (name, exc)
+    kept = status.get("root_path") or ""
+    if not replaced and kept and path_key(kept) != path_key(root) and not os.path.isdir(kept):
+        # The indexer found every file unchanged and kept the graph as it was, old root
+        # included (measured on 0.12.1). That folder is gone and the store was backed up
+        # before this run, so replace the graph: delete it and index the new root once.
+        try:
+            gone = run_cli(cli, "delete_project", "--project", name)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return False, "graph %s keeps the gone root %s and could not be replaced: %s" % (name, kept, exc)
+        if gone.returncode != 0:  # the exit code is the contract; the reply text is not parsed
+            return False, "graph %s keeps the gone root %s; delete_project exited %d: %s" % (
+                name, kept, gone.returncode, ((gone.stderr or "").strip() or (gone.stdout or "").strip())[-200:])
+        return index_one(cli, name, root, replaced=True)
     if path_key(status.get("root_path") or "") != path_key(root):
         return False, "graph %s points at %s after indexing, not %s" % (name, status.get("root_path"), root)
     after = parse_time(status.get("indexed_at"))
