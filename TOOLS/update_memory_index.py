@@ -45,7 +45,7 @@ def generate(root: Path) -> str:
 
     # Ownership is routing metadata, not a second implementation of each contract.
     owners = {"Wait-External.ps1": "ci-convergence", "Clean-MergedBranches.ps1": "ci-convergence",
-              "Set-GitHubProtection.ps1": "github-fleet-maintenance",
+              "Set-GitHubProtection.ps1": "github-fleet-maintenance", "repo_inbox.py": "repo-inbox",
               "build_release.py": "release-checklist", "Build-Release.ps1": "release-checklist",
               "Update-MemoryIndex.ps1": "reasoning-discipline", "update_memory_index.py": "reasoning-discipline",
               "verify_docs.py": "check-work", "verify_manifest.py": "verification-discipline",
