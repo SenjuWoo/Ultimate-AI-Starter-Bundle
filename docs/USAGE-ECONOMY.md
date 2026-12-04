@@ -85,6 +85,8 @@ not a bill. Plans and providers price these differently.
   Delegation goes down a tier, never sideways: a subagent starts cold with its
   own cache, so an Opus session builds inline rather than paying a second Opus
   to re-read the same files.
+  A Claude desktop session reads `~/.claude/agents/` at start: an edited or
+  new agent file applies from the next session.
   The doctor checks the tiers are current and the block appears once and matches the bundle; a
   same-named file is backed up once before it is replaced, and
   `-SkipClaudeAgents` removes the agents and the block.

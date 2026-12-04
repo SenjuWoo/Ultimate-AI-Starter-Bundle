@@ -15,6 +15,10 @@ is not finished while its byproducts are still on disk.
   never inside the repository, the workspace root, or the user profile root.
 - Name the folder after the task so a later sweep can tell whose it is and
   whether anything still needs it.
+- Parallel sessions and subagents share `%TEMP%` and the session scratchpad:
+  each agent creates one NEW folder of its own (unique suffix, `mkdtemp`) and
+  deletes only that. Never write fixed names (`%TEMP%\v.json`) in shared temp,
+  and never delete the shared scratchpad.
 - A script that turned out reusable is no longer scratch: move it into the
   project's `tools/` or the skill's `scripts/`, delete the temp copy, and say
   where it went.

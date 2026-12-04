@@ -27,6 +27,13 @@ not just the working source tree.
   UTF-8 with BOM where supported; read UTF-8 data with `[IO.File]::ReadAllText`.
 - `powershell.exe -File` does not turn a comma-joined argument into an array.
   Split it deliberately only when that is the parameter's documented format.
+- An argument with embedded double quotes passed to a native exe loses them
+  (`'"<path with spaces>"'` arrives cut at the first space). Pass quoted
+  launcher paths from Python `subprocess` with a list instead.
+- `powershell.exe` started from `pwsh` inherits its `PSModulePath` and cannot
+  autoload `Get-FileHash` (CommandNotFoundException). Hash with
+  `[Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($p))`
+  or clear `PSModulePath` for the child.
 - Report missing input roots instead of claiming a successful empty scan.
 - Test an actual temporary fixture through validation, apply, and restoration
   when the tool can change user files. Resolve destructive targets first.

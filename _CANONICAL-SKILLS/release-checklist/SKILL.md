@@ -140,7 +140,8 @@ repositories without automatic publication or a diagnosed manual recovery.
     powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Build-Release.ps1
 
 Build zips AFTER the fix. Artifacts built from a red commit stay broken even
-if the tag is later moved.
+if the tag is later moved. Run `git archive` with `TZ=UTC` so a local rebuild
+matches the CI asset byte for byte.
 
 ## 7. Publish, then verify what actually shipped
 

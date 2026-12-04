@@ -66,26 +66,27 @@ def package_identity() -> str:
         return "unknown"
 
 
-def is_virtualized(local: str | None = None) -> bool:
-    """Probe: create a uniquely named top-level folder and see whether a package cache got it."""
+def redirect_package(local: str | None = None) -> str:
+    """Probe: create a uniquely named top-level folder and return the package whose cache got
+    it - this process's own redirect - or '' when the process is not virtualized."""
     local = local or os.environ.get("LOCALAPPDATA", "")
     if not local or not os.path.isdir(os.path.join(local, "Packages")):
-        return False
+        return ""
     key = _norm(local)
     if key in _VIRTUALIZED:
         return _VIRTUALIZED[key]
     name = "uabs-msix-probe-" + uuid.uuid4().hex
     probe = os.path.join(local, name)
-    hit = False
+    hit = ""
     try:
         os.mkdir(probe)
     except OSError:
-        return False
+        return ""
     try:
-        for _, cache in caches(local):
+        for pkg, cache in caches(local):
             red = os.path.join(cache, "Local", name)
             if os.path.isdir(red):
-                hit = True
+                hit = hit or pkg
                 try:
                     os.rmdir(red)
                 except OSError:
@@ -97,6 +98,11 @@ def is_virtualized(local: str | None = None) -> bool:
             pass
     _VIRTUALIZED[key] = hit
     return hit
+
+
+def is_virtualized(local: str | None = None) -> bool:
+    """True when new top-level AppData entries of this process land in a package cache."""
+    return bool(redirect_package(local))
 
 
 def _side(path: str, local: str, roaming: str):
@@ -173,18 +179,19 @@ def _wmi_run(command: str) -> bool:
 
 
 def shadow_of(path: str, local: str | None = None, roaming: str | None = None):
-    """The redirected copy that shadows this top-level AppData folder, if any."""
+    """The redirected copy that shadows this top-level AppData folder, if any.
+
+    Only this process's own package redirect can hide the real folder from it; a copy another
+    packaged app left in its own LocalCache is invisible here and never blocks a write."""
     local = local or os.environ.get("LOCALAPPDATA", "")
     roaming = roaming or os.environ.get("APPDATA", "")
     s = _side(path, local, roaming)
-    if not s:
+    own = redirect_package(local)
+    if not s or not own:
         return None
     side, top, _ = s
-    for _, cache in caches(local):
-        red = os.path.join(cache, side, top)
-        if os.path.exists(red):
-            return red
-    return None
+    red = os.path.join(local, "Packages", own, "LocalCache", side, top)
+    return red if os.path.exists(red) else None
 
 
 def ensure_real_dir(path: str) -> str:
