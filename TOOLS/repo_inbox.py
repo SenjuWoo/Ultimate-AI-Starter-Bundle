@@ -177,8 +177,10 @@ def _author(node):
 def collect(repo, runner=default_runner, limit=30):
     """The inbox as a dict. Raises Undetermined when the repository cannot be read."""
     owner, name = repo.split("/", 1)
-    code, out, err = _gh(runner, ["api", "graphql", "-f", "query=" + QUERY, "-F", "owner=" + owner,
-                                  "-F", "name=" + name, "-F", "n=%d" % limit])
+    # -f keeps owner and name strings (a repository named 2048 must not become an Int);
+    # -F only for the number.
+    code, out, err = _gh(runner, ["api", "graphql", "-f", "query=" + QUERY, "-f", "owner=" + owner,
+                                  "-f", "name=" + name, "-F", "n=%d" % limit])
     if code != 0:
         raise Undetermined(_failure(_text(err) + " " + _text(out)))
     try:

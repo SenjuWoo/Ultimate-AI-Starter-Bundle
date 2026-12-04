@@ -196,6 +196,9 @@ class ExitTests(unittest.TestCase):
         secret = [c for c in fake.calls if "secret-scanning" in " ".join(c)]
         self.assertTrue(secret and "hide_secret=true" in secret[0][3] and "length" in secret[0])
         self.assertNotIn("body", ri.QUERY)
+        query = next(c for c in fake.calls if c[1:3] == ["api", "graphql"])
+        self.assertIn("-f", query[query.index("name=widget") - 1:query.index("name=widget")],
+                      "owner and name stay strings (-f), or a repository named 2048 fails")
 
 
 class SanitiseTests(unittest.TestCase):
