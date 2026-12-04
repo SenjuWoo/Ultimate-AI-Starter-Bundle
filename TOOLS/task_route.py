@@ -30,6 +30,11 @@ RE_SECURITY = re.compile(r"\b(auth|oauth|login|password|payment|pii|gdpr|owasp|s
 # "token" alone is ambiguous: LLM token budgets are a cost topic, not a security one.
 RE_TOKEN_COST = re.compile(r"\b(token (usage|budget|cost|count|limit|spend)|context (window|tokens)|"
                            r"tokens? per|prompt tokens|reduce tokens|cheaper tokens)\b", re.I)
+# Work on what waits in the repository itself. Bare "issue" is too broad ("fix this
+# issue" is a bug report to the agent, not GitHub work), so it needs a qualifier.
+RE_GITHUB = re.compile(r"\b(pull requests?|PRs?|open issues|issues? #?\d+|issue (tracker|queue|list)|"
+                       r"github (issues?|alerts?|inbox)|dependabot|code[- ]scanning|secret[- ]scanning|"
+                       r"repo inbox|triage (the )?issues)\b", re.I)
 RE_AUTONOMY = re.compile(r"\b(unattended|overnight|walk away|autonomous|while i'?m (away|out)|no questions)\b", re.I)
 RE_VAGUE = re.compile(r"^\s*(make it better|improve (this|it)|clean (this|it) up|somehow|maybe)\b|"
                       r"\b(i think|not sure|something like|vague|idea)\b", re.I)
@@ -76,6 +81,7 @@ def signals(text):
         "game": bool(RE_GAME.search(text)),
         "security": bool(RE_SECURITY.search(text)),
         "token_cost": bool(RE_TOKEN_COST.search(text)),
+        "github": bool(RE_GITHUB.search(text)),
         "autonomy": bool(RE_AUTONOMY.search(text)),
         "vague": bool(RE_VAGUE.search(text)),
         "multi": bool(RE_MULTI.search(text)),
@@ -106,7 +112,7 @@ def route(text, provider=None, home=None):
         checkpoints = "ask once, then proceed"
     elif s["release"] and (s["security"] or s["large"] or s["multi"]):
         primary, why = "lifecycle", "change reaches release, security or several phases"
-        specialists += ["release-checklist", "ci-convergence"]
+        specialists += ["release-checklist", "ci-convergence", "repo-inbox"]
         checkpoints = "phase gates"
     elif s["autonomy"] and (s["feature"] or s["large"] or s["multi"] or s["detail"] >= 2):
         primary, why = "superpowers-autonomous", "long, authorised run with a clear goal"
@@ -155,6 +161,8 @@ def route(text, provider=None, home=None):
             checkpoints = "ask once, then phase gates"
     if s["game"] and not creative:
         specialists.append("capability-routing")
+    if s["github"] and not creative and "repo-inbox" not in specialists:
+        specialists.append("repo-inbox")
     if s["design"] and not creative and "impeccable" not in specialists:
         specialists.append("impeccable")
 
@@ -184,6 +192,7 @@ FALLBACKS = {
     "visual-verification": ["dogfood"],
     "one-shot-completion": ["executing-plans"],
     "check-work": ["check-work"],
+    "repo-inbox": ["github-fleet-maintenance"],
 }
 
 BUNDLE_SKILLS = Path(__file__).resolve().parents[1] / "_CANONICAL-SKILLS"

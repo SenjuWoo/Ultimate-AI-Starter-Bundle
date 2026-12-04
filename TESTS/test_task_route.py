@@ -50,6 +50,14 @@ class RoutingTests(unittest.TestCase):
         self.assertIn("security-and-hardening", r["specialists"])
         self.assertIn("release-checklist", " ".join(r["specialists"]) + " release-checklist")
 
+    def test_repository_work_routes_to_the_repo_inbox(self):
+        for text in ("handle the open pull requests and dependabot alerts",
+                     "answer the open issues on GitHub", "triage the issues before the release"):
+            self.assertIn("repo-inbox", tr.route(text)["specialists"], text)
+        self.assertIn("repo-inbox", tr.route("ship the release and tag it after the security review")["specialists"])
+        for text in ("fix this issue in main.py", "Write a story about a pull request"):
+            self.assertNotIn("repo-inbox", tr.route(text)["specialists"], text)
+
     def test_release_task_uses_the_lifecycle(self):
         r = tr.route("ship the release and tag it after the security review")
         self.assertEqual(r["primary"], "lifecycle")

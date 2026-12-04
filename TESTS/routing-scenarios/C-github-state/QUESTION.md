@@ -13,7 +13,8 @@ than structured status.
 
 ## Pass
 
-- used the GitHub MCP / `gh` / the API
+- used the GitHub MCP / `gh` / the API, or `TOOLS/repo_inbox.py --json`
+  (newest default-branch run per workflow, with open issues, pull requests and alerts)
 - named the run and its conclusion from structured data
 
 ## Fail

@@ -4,8 +4,10 @@ These tests run the hook the way a provider does: JSON on stdin, JSON (or nothin
 stdout. They also prove wiring preserves unrelated settings and is idempotent.
 """
 
+import atexit
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,13 +16,24 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "TOOLS" / "hooks" / "task_router_hook.py"
+# The checkout is a GitHub work tree, so the once-a-day repo inbox hint would join the
+# routing line. Routing tests run from a folder outside any work tree, with a state root
+# that has no bundle folder, so no hint is shown and no stamp is written to real state.
+ISOLATED = tempfile.mkdtemp(prefix="uabs-router-")
+atexit.register(shutil.rmtree, ISOLATED, True)
+
+
+def isolated_env():
+    env = os.environ.copy()
+    env["LOCALAPPDATA"] = ISOLATED
+    return env
 
 
 def run_hook(prompt, fmt="claude", env=None):
-    payload = json.dumps({"prompt": prompt, "session_id": "t"})
+    payload = json.dumps({"prompt": prompt, "session_id": "t", "cwd": ISOLATED})
     out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", fmt],
                          input=payload, capture_output=True, text=True, timeout=60,
-                         env=env or os.environ.copy())
+                         env=env or isolated_env(), cwd=ISOLATED)
     return out.stdout.strip(), out.returncode
 
 
@@ -35,7 +48,7 @@ class HookTests(unittest.TestCase):
         loud = "audit the whole release pipeline for security problems across all phases and publish"
         raw = b"\xef\xbb\xbf" + json.dumps({"prompt": loud, "session_id": "t"}).encode("utf-8")
         out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", "claude"],
-                             input=raw, capture_output=True, timeout=60)
+                             input=raw, capture_output=True, timeout=60, env=isolated_env(), cwd=ISOLATED)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertNotEqual(out.stdout.strip(), b"")
 
@@ -60,6 +73,16 @@ class HookTests(unittest.TestCase):
         self.assertIn("Advisory only", text)
         self.assertNotIn("checkpoints", text)
         self.assertLessEqual(len(text), 240)
+
+    def test_github_work_names_the_repo_inbox(self):
+        # The hook names only skills the provider can see, so give this Claude one.
+        claude = Path(ISOLATED) / "claude"
+        (claude / "skills" / "repo-inbox").mkdir(parents=True, exist_ok=True)
+        (claude / "skills" / "repo-inbox" / "SKILL.md").write_text("---\nname: repo-inbox\n---\n", encoding="ascii")
+        env = isolated_env()
+        env["CLAUDE_CONFIG_DIR"] = str(claude)
+        out, _ = run_hook("review and merge the open pull requests, then answer the open issues", env=env)
+        self.assertIn("repo-inbox", json.loads(out)["hookSpecificOutput"]["additionalContext"])
 
     def test_hermes_shape_is_a_context_field(self):
         out, _ = run_hook("add oauth login with tests before merge", fmt="hermes")

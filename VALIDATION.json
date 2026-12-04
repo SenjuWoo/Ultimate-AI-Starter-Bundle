@@ -3,9 +3,9 @@
  "version": "8.54.10",
  "generated": "2026-12-03",
  "release_tag": "v8.54.10",
- "canonical_skills": 81,
+ "canonical_skills": 82,
  "provider_trees": 6,
- "registry_entries": 81,
+ "registry_entries": 82,
  "gates": [
   "TESTS/test_audit_regressions.py",
   "TESTS/Test-Pack.ps1",
