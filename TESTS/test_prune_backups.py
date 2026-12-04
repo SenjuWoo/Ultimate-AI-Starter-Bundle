@@ -211,6 +211,9 @@ def main() -> int:
         for i, v in enumerate(["3.0.0", "3.1.0", "3.2.0"]):              # the folder of an old zip is still here
             touch(repo / "snapshots" / v / "a.txt", 100, age=i)
         touch(repo / "snapshots" / "3.0.0.snapshot.zip", 70)
+        for i, v in enumerate(["2.0.0", "2.1.0", "2.2.0"]):              # zips only, every one tagged
+            git(repo, "tag", "v" + v)
+            touch(repo / "releases" / ("Tool %s.snapshot.zip" % v), 40, age=i)
         names = ["triage-336611756b2d4fb8bf6bf42275ac0baf", "aob-gen-265e55b3047b4e8c88500ff5fe13d730",
                  "rea-545bd512-2194-410c-9495-a38013b3a79c"]
         for i, h in enumerate(names):
@@ -227,6 +230,9 @@ def main() -> int:
               "an old snapshot zip without a tag stays, with the reason")
         check(kept.get("artifacts/v1.5.0") == "newest 1 of 6" and kept.get("artifacts/v1.4.0") == "newest 2 of 6",
               "the newest version folders stay: zips and folders are one family")
+        check("releases/Tool 2.0.0.snapshot.zip" in gone and kept.get("releases/Tool 2.2.0.snapshot.zip") == "newest 1 of 3"
+              and kept.get("releases/Tool 2.1.0.snapshot.zip") == "newest 2 of 3",
+              "in a zip-only family the newest two stay even with tags; the third goes")
         check("snapshots/3.0.0" in gone and kept.get("snapshots/3.0.0.snapshot.zip", "").startswith("its folder is still here"),
               "a zip this run would write is never a candidate in that run")
         check(not any(p.startswith("sandbox/") for p in gone) and not any(p.startswith("sandbox/") for p in kept),

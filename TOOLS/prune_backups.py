@@ -367,7 +367,8 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
             else:
                 remove.append(dict(row, why="older than the newest %d" % keep))
     remove.sort(key=lambda r: -r["bytes"])
-    kept.sort(key=lambda r: (r["kind"], r["path"]))
+    # Releases and snapshots first: the text report shows only the first 40 kept rows.
+    kept.sort(key=lambda r: (r["kind"] not in ("release", "snapshot"), r["kind"], r["path"]))
     owner = sorted(n for n in os.listdir(root) if MAINTAIN.match(n) and (root / n).is_file())
     for pile in piles:
         pile["owner"] = "the project's own maintenance command%s owns it" % (
