@@ -336,6 +336,14 @@ def cmd_status(root):
         print("state current task: %s" % state["CURRENT TASK"])
     if state.get("NEXT ACTION"):
         print("state next action: %s" % state["NEXT ACTION"])
+    # "Complete" is not "good": show the quality record beside the plan. It is
+    # informational here and never changes this command's exit code.
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import quality_record
+        print(quality_record.status_line(root))
+    except Exception:
+        pass
     return report(root, tasks, problems, state, git_sha(root))
 
 

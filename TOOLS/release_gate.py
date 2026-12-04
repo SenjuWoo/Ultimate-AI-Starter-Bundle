@@ -146,6 +146,7 @@ def checks(root=ROOT):
         T("backup pruning", "test_prune_backups.py"),
         T("verify cache", "test_verify_cache.py"),
         T("repo inbox", "test_repo_inbox.py"),
+        T("quality record", "test_quality_record.py"),
         T("catalog pin refresh", "test_catalog_refresh.py"),
         # CI runs the pack gate one shard per Python and builds Core in its own steps.
         Check("pack gate", pw + ["TESTS/Test-Pack.ps1"], slow=True, shards=PACK_SHARDS),

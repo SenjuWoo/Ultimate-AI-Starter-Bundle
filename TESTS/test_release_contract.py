@@ -6998,6 +6998,14 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     routing = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
     assert "never sends a third attempt to the tier that failed" in routing, "a failing tier gets the same package again"
     assert "Judgment-heavy work stays with the strongest model" in routing, "judgment-heavy work is handed to a cold agent"
+    # 2026-12-04: a chat sat idle through a 25-minute mod cook although the owner's
+    # lessons were waiting; the owner also wants waiting kept when work needs the
+    # run's output. And a finished plan was read as a good result.
+    assert "does not depend on its result" in routing and "waiting is right" in routing, "background-wait rule lost its dependency guard"
+    assert "Done is not good" in routing and "quality_record.py" in routing, "routing lost the quality record"
+    assert "quality_record.py" in read(ROOT / "INSTALL-AIO.ps1"), "the quality record tool is not installed beside the task controller"
+    gate = read(ROOT / "TOOLS" / "hooks" / "completeness_gate.py")
+    assert "no QUALITY.md for" in gate and "QUALITY.md assesses" in gate, "a release can ship without a fresh quality record"
     # 2026-12-02: with no tools list the builders inherited every app UI tool
     # (Artifact, the in-app browser, widgets, session cards) and started at ~75k
     # tokens, re-read on every request. They keep every working tool and MCP.

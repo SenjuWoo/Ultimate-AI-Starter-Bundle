@@ -1,3 +1,26 @@
+## 8.56.0 (2026-12-04)
+
+- **Finished is not the same as good: projects keep an honest quality record.** A
+  model that built a project, or leans on the owner's similar projects, tends to grade
+  its own work high, and a plan with every task complete was read as a good result.
+  `quality_record.py init|check|status` writes and validates `QUALITY.md` beside
+  STATE.md: the version and commit it assessed, a verdict (broken, prototype,
+  usable-with-gaps, solid, excellent), the bar it was measured against, and a 1-5
+  score with evidence for each dimension. The check rejects a score with no evidence, a
+  4 or 5 backed only by reading the code, a verdict above what the lowest score allows,
+  a record with no weakest point or no "Not checked" section, and reports the record
+  stale when the version or any source file changed since the assessed commit.
+  `task_state.py status` shows the record beside the plan, the installer puts the tool
+  in the task controller's folder, and the machine map names it.
+- **A release needs a fresh quality record.** The completeness gate, which already
+  stops a version bump with no changelog entry, now also stops one with no `QUALITY.md`
+  or one that assesses an older version.
+- **Background runs: do the independent work, keep waiting when it is needed.** While
+  a long build runs, the main chat does only work that does not depend on its result
+  and that was already asked for (lessons, docs, changelog, the quality record, the
+  next independent package); work that needs the run's output waits for it, and with
+  nothing independent left, waiting is right. 82 canonical skills total.
+
 ## 8.55.7 (2026-12-04)
 
 - **The CI waiter no longer gives up seconds after a push.** On a branch with required

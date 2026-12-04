@@ -257,7 +257,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 71969,
-  "sha256": "4c06ef310734d633cd9098a1c44bd98b3089496df077fa64cb3973ba2016d2f2"
+  "sha256": "1bcd50171955d599f7c80c74107b477eae01f77e8c1efc9e181d237833d7b6c6"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -267,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1369,
-  "sha256": "e0c54d06d10f73df2dd49ecc5331b114c6594d25f5e2d2641cb834c3a6e45aca"
+  "sha256": "8971e0fe5c0b47a4116984d48a377df71c0f5872ac933296659bc15e60fd975f"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -277,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 43523,
-  "sha256": "1f12d9bf1aebac2396df01279b3f01a91c619b9920c2b3fd373439a28cbe6356"
+  "sha256": "db91939b50ff7af4e6114945ff5b39a4aeacd9f114cec1ad3daddb44e294c005"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -361,8 +361,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-team/AGENT-TEAM.md",
-  "size": 7072,
-  "sha256": "c82a5b6824deaaf419915a3d183c666501d4914228379e2d4c759c42b6dd604a"
+  "size": 8126,
+  "sha256": "fa67d80079b954e85e8c0dd543827bd38ae5b57659a42f39cfb619cf0b961213"
  },
  {
   "path": "BUNDLED-TOOLS/lm-studio/Get-KvBudget.ps1",
@@ -4951,8 +4951,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 434555,
-  "sha256": "fe56103018be2046e996a1dd3384f0f679fabef0342d65c1364be40b89444747"
+  "size": 436214,
+  "sha256": "f37604b8cc642d0a5d2dcefce361f5a2b476706b55f797a0c3a2bf95e850a16a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4971,8 +4971,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 205952,
-  "sha256": "3ab57f3b4544618f5b05d29dbf3807b528278deb47bc79f43d3243a804186594"
+  "size": 205973,
+  "sha256": "53f810c1cf7e40a4b356a07d4671baa258895eff8ad1d86ed0f53812d3bc79d7"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5001,8 +5001,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 3205,
-  "sha256": "4d427cc250d19917859725a61978a6dc4d79812f7605a24e4cb11fe0843c5aff"
+  "size": 3667,
+  "sha256": "15370a3ac9739a9fcabd9bf97251976aecd6be7ab9b14c1a491cab319ef6722b"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5112,22 +5112,22 @@
  {
   "path": "README.md",
   "size": 19434,
-  "sha256": "8e7c42bfc3d33058691aeac8882682bad106ef3e8e9a400e74b08d92d7879eed"
+  "sha256": "ebaea1a1bd66804948f5e42567ddb949458e00bdb45e76b0aae7b7ae139b9f6d"
  },
  {
   "path": "START-HERE.bat",
   "size": 1243,
-  "sha256": "d921749a9aa7f5408b839a4a36254c8c05ac0ee458edb4a11a6dfdd1c90cdaa1"
+  "sha256": "90274c1afc5444544d13d7a829001ea3bc550ca2973a53c6faab799f10b838db"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "ae384644aeb2401340cc122264851a627c0494416a22d69abacc5350c7c0ed3f"
+  "sha256": "9c8191a441b6666514a67592573994d25237af4f46d675a671d2504f6df91491"
  },
  {
   "path": "STATE.md",
-  "size": 28703,
-  "sha256": "1d71856c5481f68d767329756f1b712e771870e03b9ce94a1f3bfac85a41faef"
+  "size": 28919,
+  "sha256": "26f6a6b98b04f690b5222b3c6bf96e8868d26d4a1e69032e33672080ea0a80dd"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5686,8 +5686,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 405224,
-  "sha256": "f796b721c8451ed1e27c7495f272f51568f6bb7c87b27d7b70534165925ff003"
+  "size": 406043,
+  "sha256": "c4ba06d13dee94382639104b685b2235938415a3f54f8844f9b6472c3260855d"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5796,8 +5796,8 @@
  },
  {
   "path": "TOOLS/Build-MachineMap.ps1",
-  "size": 12743,
-  "sha256": "6500fce713cfe76f32513091b42ddcfb3dd3f110b98d93b06d0e8c4c9b332138"
+  "size": 12828,
+  "sha256": "508ccfc90e7167ad457fbd99ad48b16489c5b94f4687a9a091b84879119d484d"
  },
  {
   "path": "TOOLS/Build-Release.ps1",
@@ -6131,8 +6131,8 @@
  },
  {
   "path": "TOOLS/hooks/completeness_gate.py",
-  "size": 21753,
-  "sha256": "d6a04910774da2097f5540eb8405e0788a9c3549e7a4f8c81adca1373099f6a9"
+  "size": 23415,
+  "sha256": "4717eff1e51aa2e8f3c397c8acf99d1b8c929b8e9117e337974feda90968eec6"
  },
  {
   "path": "TOOLS/hooks/hermes_gateway_guard.py",
@@ -6256,8 +6256,8 @@
  },
  {
   "path": "TOOLS/release_gate.py",
-  "size": 30501,
-  "sha256": "fdf5c02074fe3d59c46cc080bb772dfe99956d3932f60f25b0c5d8554a6b428c"
+  "size": 30557,
+  "sha256": "0060cdb1329d7a2ca612f0eba9f419e772a4933af58fc206c6ed28557898b886"
  },
  {
   "path": "TOOLS/release_provenance.py",
@@ -6286,8 +6286,8 @@
  },
  {
   "path": "TOOLS/task_state.py",
-  "size": 20634,
-  "sha256": "2c3f10a370716cbea78bb9ac14634b253e990f1be548489358387c3c63822192"
+  "size": 20977,
+  "sha256": "6f1359819a534c25d35b1050fe46a40ea512e95262057eae9d440391c0d1c95b"
  },
  {
   "path": "TOOLS/uabs_hermes_openrouter_catalog.py",
@@ -6352,12 +6352,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "5e0ba823fe7c63e85f484e259c1db7b16a35b4a389bfca24e98b741e699308f0"
+  "sha256": "12be1acc7a1b8305b265152f68a5d5459b3f7db1d02698d8163e8ed82958e191"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "b94e29b4a816cb6a3815bbce16085afd709249c338275b385169b3da096aee49"
+  "sha256": "0ef556e3270f785e6415b1e0884ced77b2a6bee023c3787d93eb816a547472c1"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",

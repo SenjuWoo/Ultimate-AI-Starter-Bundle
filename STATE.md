@@ -42,7 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: none queued; 8.55.7 is published, installed and doctor PASS (PLAN.md T76-T80). Install takes about 23 minutes on this PC: 6 min final check, 5 min silent after the app check, 3 min connecting apps; not tuned (speed is the owner's last priority). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
+- Next action: release 8.56.0 (quality record: gate, push, CI, release, install, doctor). Install takes about 23 minutes on this PC: 6 min final check, 5 min silent after the app check, 3 min connecting apps; not tuned (speed is the owner's last priority). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
   SOUL.md paragraphs repeated in AIO-INSTRUCTION.md stay in both files on purpose; do not dedupe them.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
@@ -59,6 +59,9 @@
   measured. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.56.0 (2026-12-04): QUALITY.md quality record (quality_record.py init|check|status), the completeness gate
+requires a fresh one for a release, task_state shows it, background-wait rule keeps dependent work waiting.
 
 8.55.7 (2026-12-04): `Wait-External.ps1` treats unreported required checks as pending when nothing has
 reported yet (it answered "none" seconds after a push on a protected branch).
