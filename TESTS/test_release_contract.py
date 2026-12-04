@@ -1874,12 +1874,18 @@ def test_windows_ci_and_ps51_static_contract() -> None:
     assert "if ($LASTEXITCODE -ne 0)" in remote and "Fail ('installer exit code: '" in remote, (
         "remote installer must fail closed on child installer error")
     ci = read(ROOT / ".github" / "workflows" / "ci.yml")
-    for cmd in (
-        "python TESTS/test_release_contract.py",
-        "python TESTS/test_hermes_bootstrap.py",
-        "python TOOLS/build_release.py",
-    ):
-        assert cmd in ci, f"Windows CI does not execute release contract: {cmd}"
+    assert "python TOOLS/build_release.py" in ci, "Windows CI does not build the Core artifact"
+    # CI's contract step runs the gate's own table, so check the step calls it
+    # with an exit check and that the table holds these contracts as CI rows.
+    step = ci.split("- name: Release contracts", 1)[-1].split("\n      - name:", 1)[0]
+    assert "python TOOLS/release_gate.py --ci-contracts" in step and "$LASTEXITCODE -ne 0" in step, (
+        "Windows CI does not run the release contract table with an exit check")
+    spec = importlib.util.spec_from_file_location("release_gate_ci", ROOT / "TOOLS" / "release_gate.py")
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    ci_rows = {c.cmd[1] for c in gate.checks(ROOT) if c.ci and isinstance(c.cmd, list)}
+    for script in ("TESTS/test_release_contract.py", "TESTS/test_hermes_bootstrap.py", "TESTS/test_msix_redirect.py"):
+        assert script in ci_rows, f"Windows CI does not execute release contract: {script}"
 
     doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     assert "System.Collections.Generic.List[string]" in doctor, "doctor uses an ambiguous abbreviated generic type"

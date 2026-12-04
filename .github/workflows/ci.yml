@@ -114,89 +114,13 @@ jobs:
           .\TESTS\Test-Pack.ps1 -Shard $shard
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # One table: TOOLS/release_gate.py lists every contract once, for the
+      # local gate and for this step. Each step's exit code is checked; a
+      # failure prints that step's whole output and fails the job.
       - name: Release contracts
         shell: powershell
         run: |
-          python TESTS/test_workspace_ownership.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_product_delivery.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_release_provenance.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_release_contract.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_gateway_guard_lifecycle.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_version_bump.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_skill_creator_eval.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_skill_trigger_parser.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_companion_registry.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_app_paths.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_hermes_memory.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_skill_scope.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_upstream_drift.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_recommended_skills.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_skill_routing.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_task_route.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_task_router_hook.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_msix_redirect.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_claude_context_audit.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_ponytail_mode.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_ponytail_integration.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_line_endings.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $base = git describe --tags --abbrev=0 2>$null
-          if ($LASTEXITCODE -eq 0 -and $base) {
-            python TOOLS/check_line_endings.py --base $base
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-          python TESTS/test_task_state.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_lesson.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_provider_routing.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_knowledge_contract.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_shared_shell.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_hermes_bootstrap.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_privacy_boundary.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_ai_attribution.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_mcp_protocol.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_ponytail_auto.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_free_game_tools.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_gate_parity.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_stop_hook_guard.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_field_report.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_machine_lock.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python TESTS/test_prune_backups.py
+          python TOOLS/release_gate.py --ci-contracts
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Deterministic Core artifact and extracted pack gate
