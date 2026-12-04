@@ -100,6 +100,37 @@ class BatchLaunchers(AwkwardFolder):
             self.assertNotRegex(text, r"(?<!\r)\n", name + " has a bare LF, which cmd can misparse")
 
 
+@unittest.skipUnless(WINDOWS, "cmd.exe launcher contract")
+class ForgeShims(AwkwardFolder):
+    """A forge command by name reaches its launcher from an awkward folder, whether
+    the shim starts it directly (plain ASCII path) or through the table (here)."""
+
+    def run_shim(self, target_dir, shim_dir):
+        app_paths = load_tool("awkward_app_paths", ROOT / "TOOLS" / "app_paths.py")
+        forge = target_dir / "forge.cmd"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        forge.write_bytes(b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n'
+                          b'if not "%~1"=="a b" exit /b 11\r\nif not "%~2"=="x&y" exit /b 12\r\n'
+                          b'if not "%~3"=="!z" exit /b 13\r\nif not "%~4"=="(p)" exit /b 14\r\nexit /b 7\r\n')
+        app_paths.write_launchers(str(shim_dir), {"demo-forge": {"path": str(forge)}})
+        line = '"%s" "a b" "x&y" "!z" "(p)"' % (shim_dir / "demo-forge.cmd")
+        env = dict(os.environ, UABS_PYTHON=sys.executable)
+        done = subprocess.run('"%s" /d /v:off /s /c "%s"' % (os.environ["COMSPEC"], line), env=env,
+                              capture_output=True, timeout=120)
+        return done, (shim_dir / "demo-forge.cmd").read_bytes()
+
+    def test_a_non_ascii_owner_path_keeps_the_table_form_and_still_runs(self):
+        done, shim = self.run_shim(self.folder / "owner", self.folder / "bin")
+        self.assertEqual(done.returncode, 7, done)
+        self.assertNotIn(b"goto uabs_table", shim, "a non-ASCII path must not be written into the batch file")
+
+    def test_a_plain_owner_path_with_bang_space_and_parentheses_runs_directly(self):
+        plain = Path(self.temp.name).resolve() / "!Sky tools (x)"
+        done, shim = self.run_shim(plain / "owner", plain / "bin")
+        self.assertEqual(done.returncode, 7, done)
+        self.assertIn(b"goto uabs_table", shim)
+
+
 class ShellCommandLines(unittest.TestCase):
     """Every cmd /c the bundle builds is immune to a delayed-expansion default."""
 
