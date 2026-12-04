@@ -145,6 +145,27 @@ class Policy(unittest.TestCase):
             self.assertNotIn("adult-character-sheet", ss.members(policy, family, installed))
         self.assertIn("replica-recon", policy["families"]["replica"]["keep_described"])
 
+    def test_installed_forge_pack_list_wins_over_the_fallback(self):
+        """Skyrim Forge 6.15 moved seven skills to houseCARL and renamed oar-authoring;
+        the Forge's PACK.json is the source, PACKS.json only the fallback."""
+        with tempfile.TemporaryDirectory() as forge:
+            pack = os.path.join(forge, "integrations", "skyrim-pack")
+            os.makedirs(pack)
+            with open(os.path.join(pack, "PACK.json"), "w", encoding="utf-8") as handle:
+                json.dump({"skills": ["skyrim-brand-new"],
+                           "housecarl": {"skills": {"names": ["open-animation-replacer"]}}}, handle)
+            with mock.patch.dict(os.environ, {"SKYRIM_FORGE_ROOT": forge}):
+                names = set(ss.load_policy()["families"]["skyrim"]["names"])
+            self.assertEqual(names, {"skyrim-brand-new", "open-animation-replacer"})
+            with open(os.path.join(pack, "PACK.json"), "w", encoding="utf-8") as handle:
+                handle.write("{broken")
+            with mock.patch.dict(os.environ, {"SKYRIM_FORGE_ROOT": forge}):
+                fallback = set(ss.load_policy()["families"]["skyrim"]["names"])
+        with mock.patch.dict(os.environ, {"SKYRIM_FORGE_ROOT": ""}):
+            self.assertEqual(set(ss.load_policy()["families"]["skyrim"]["names"]), fallback)
+        self.assertIn("open-animation-replacer", fallback)
+        self.assertNotIn("oar-authoring", fallback)
+
 
 class Robustness(unittest.TestCase):
     def test_unparseable_settings_are_refused_not_overwritten(self):

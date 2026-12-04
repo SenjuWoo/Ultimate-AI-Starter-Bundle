@@ -50,6 +50,8 @@ SUCCESSORS = {
     "skyrim-skse": "skse-plugin-authoring",
     "skyrim-forge-bridge": "skyrim-forge",
     "spookys-automod-toolkit": "skyrim-forge",
+    # Skyrim Forge 6.15 retired it; houseCARL ships the OAR skill under its new name.
+    "oar-authoring": "open-animation-replacer",
     # Moved to the owner's forges, which ship their own (richer) copies.
     "roblox-game-development": "ai-tooling-stack",
     "saints-row-modding": "ai-tooling-stack",
@@ -221,7 +223,10 @@ def main() -> int:
     current = {d for d in os.listdir(CANON)
                if os.path.isdir(os.path.join(CANON, d))}
     # Derived history plus declared absorptions; both are stale on a machine.
-    packs = json.loads((Path(ROOT) / 'BUNDLED-TOOLS/PACKS.json').read_text(encoding='utf-8-sig'))
+    # The committed PACKS.json list, never the installed Forge's PACK.json: this
+    # output is committed and must not depend on the machine that generated it.
+    # Clean-StaleState.ps1 skips the installed Forge's own names at run time.
+    packs =json.loads((Path(ROOT) / 'BUNDLED-TOOLS/PACKS.json').read_text(encoding='utf-8-sig'))
     external = {name for pack in packs['packs'].values() if pack.get('owner') for name in pack['skills']}
     retired = sorted(((ever | set(ABSORBED)) - current) - external)
 

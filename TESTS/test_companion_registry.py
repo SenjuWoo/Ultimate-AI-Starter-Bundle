@@ -523,6 +523,93 @@ def test_directory_index_reports_truncation():
         assert "stopped at 3" in err.getvalue(), err.getvalue()
 
 
+def test_one_launcher_listed_in_several_forms_is_one_command():
+    """Minecraft Forge 1.10 lists `launchers: [Minecraft-Forge.ps1, Minecraft-Forge.cmd]`;
+    both normalised to the name `minecraft-forge` and the manifest was refused as
+    "declared twice". The form present in the folder wins, then .cmd over .ps1."""
+    entry = {"launchers": ["Demo-Forge.ps1", "Demo-Forge.cmd", "demo-forge.py"]}
+    assert reg.normalize_entry("demo-forge", entry)["launch"] == [
+        {"name": "demo-forge", "launcher": "Demo-Forge.cmd"}]
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _forge(tmp)
+        open(os.path.join(root, "Demo-Forge.ps1"), "w").close()   # a checkout ships only the script
+        assert reg.normalize_entry("demo-forge", entry, root)["launch"] == [
+            {"name": "demo-forge", "launcher": "Demo-Forge.ps1"}]
+        open(os.path.join(root, "Demo-Forge.cmd"), "w").close()   # the install adds the batch file
+        assert reg.normalize_entry("demo-forge", entry, root)["launch"] == [
+            {"name": "demo-forge", "launcher": "Demo-Forge.cmd"}]
+        manifest = {"schema": 1, "id": "demo-forge", "entry": {
+            "repository": "https://github.com/SenjuWoo/Demo-Forge", "install": "see README",
+            "markers": ["demo.cmd"], "doctor": ["python", "-m", "demoforge", "doctor"],
+            "launchers": ["Demo-Forge.ps1", "Demo-Forge.cmd"], "platforms": ["windows"]}}
+        with open(os.path.join(root, reg.MANIFEST), "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh)
+        data = reg.merge_local(_data(), [tmp])
+        assert data["self_registered"].get("demo-forge") == root, data["local_skipped"]
+
+
+def test_a_doctor_may_be_the_forge_own_launcher_and_runs_from_an_awkward_path():
+    """AssetForge declares `doctor: ["assetforge", "doctor", "--json"]`; the registry
+    refused it ("doctor interpreter is not allowed"). Its own launcher name is
+    allowed and resolved inside the owner; any other program stays refused."""
+    import subprocess
+    entry = dict(_manifest()["entry"], doctor={"entrypoint": ["demoforge", "doctor", "--json"]})
+    reg.validate(_data(companions={"demo-forge": entry}))
+    for argv in (["cmd.exe", "/c", "doctor"], ["otherforge", "doctor"], ["C:/Windows/notepad.exe"]):
+        try:
+            reg.validate(_data(companions={"demo-forge": dict(entry, doctor={"entrypoint": argv})}))
+        except reg.RegistryError as exc:
+            assert "interpreter" in str(exc), exc
+        else:
+            raise AssertionError("an arbitrary doctor program was accepted: %r" % argv)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _forge(tmp, folder=os.path.join(AWKWARD, "Demo-Forge"))
+        with open(os.path.join(root, "demo.cmd"), "w", encoding="ascii", newline="\r\n") as fh:
+            fh.write("@echo off\necho ran:%~1:%~2:%CD%\nexit /b 3\n")
+        plan = reg.doctor_command(entry, root)
+        assert plan["argv"] == [os.path.join(root, "demo.cmd"), "doctor", "--json"], plan
+        if os.name == "nt":
+            done = subprocess.run(plan["argv"], cwd=plan["cwd"], capture_output=True, timeout=60)
+            assert done.returncode == 3, done
+            out = done.stdout.decode("utf-8", "replace").strip()
+            assert out.startswith("ran:doctor:--json:"), out
+        ps1 = dict(entry, launch=[{"name": "demoforge", "launcher": "tools/demo.ps1"}])
+        plan = reg.doctor_command(ps1, root)
+        assert plan["argv"][:5] == ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"], plan
+        assert plan["argv"][5:] == [os.path.join(root, "tools", "demo.ps1"), "doctor", "--json"], plan
+
+
+def test_system_roots_cannot_exhaust_the_budget_before_a_named_root():
+    """F5: AppData\\Local alone holds about 9,400 folders and ate the whole cap. The
+    named roots walk first on their own budget; the cut names the root it stopped in."""
+    import contextlib
+    import io
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as tmp:
+        wide = os.path.join(tmp, "profile")
+        for n in range(8):
+            os.makedirs(os.path.join(wide, "app%d" % n, "sub"))
+        named = os.path.join(tmp, "tools")
+        owner = os.path.join(named, "deep", "Demo")
+        os.makedirs(owner)
+        open(os.path.join(owner, "demo.exe"), "w").close()
+        saved = reg.DIRECTORY_CAP
+        reg.DIRECTORY_CAP = 4
+        reg._INDEX_CACHE.clear()
+        err = io.StringIO()
+        try:
+            with patch.object(reg, "SYSTEM_ROOTS", (wide,)), contextlib.redirect_stderr(err):
+                # The profile folder listed first, as DEFAULT_ROOTS used to be ordered.
+                row = reg.status([wide, named], _data())["demo"]
+                cut = reg.index_cut([wide, named])
+        finally:
+            reg.DIRECTORY_CAP = saved
+            reg._INDEX_CACHE.clear()
+        assert row["path"] == owner, row
+        assert cut == [wide], cut
+        assert wide in err.getvalue(), err.getvalue()
+
+
 def test_print_manifest_round_trips():
     import contextlib
     import io
