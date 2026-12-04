@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.55.3 at `c186631`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 |
+| Released | v8.55.4 at `1bd70c8`; CI, Push on main and Release green on that SHA (12/12 checks), release assets match SHA256SUMS.txt, alerts 0/0/0, installed, doctor PASS |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,8 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: PLAN.md T75 (8.55.4 release: gate, push, exact-SHA CI, release, install, doctor);
-  resume with `python TOOLS/task_state.py resume --root .`. Owner decision pending: six SOUL.md
+- Next action: none queued; 8.55.4 is published, installed and doctor PASS (PLAN.md T67-T75). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision pending: six SOUL.md
   paragraphs are repeated verbatim in AIO-INSTRUCTION.md (about 3.5 KB wired twice into every
   provider file); left as written until the owner says.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
@@ -61,6 +60,10 @@
   measured. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.55.4 (2026-12-04): Antigravity preamble overflow into its second rules file, prune build-input guard and
+more backup kinds, local-only forges register, hook regex-escape fix, 11 lessons folded in, five dead Hermes
+profile copies removed; gate 53/53 PASS in 139 s (baseline FAIL at 157 s on the owner edit).
 
 8.55.3 (2026-12-04): one PreToolUse process per tool call (`pre_tool_hook.py`) instead of four; subagents
 and Fable main chats no longer call the advisor (109 of 148 logged calls were subagents). Open: Hermes ignores

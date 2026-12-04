@@ -45,7 +45,7 @@ goal: Owner upgrade of v8.55.3 to 8.55.4: commit the owner's preamble/prompt edi
 | T72 | [implementer] companion_registry registers a local-only forge | complete | T67 | `cmd:python TESTS/test_companion_registry.py` | `cmd:python TESTS/test_companion_registry.py @ e6c42d4 exit=0` |
 | T73 | [worker] Docs lessons: verifier, environment-parity, forge-standard, spid filters, Nexus changelog, windows-workspace-ops; close each lesson with `lesson.py done` | complete | T67 | `cmd:python TESTS/test_lesson.py` | `cmd:python TESTS/test_lesson.py @ e6c42d4 exit=0` |
 | T74 | [worker] 2-PREAMBLES/README table; ORGANIZATION.md and Guide.md outside the repo | complete | T67 | `cmd:python TOOLS/verify_docs.py` | `cmd:python TOOLS/verify_docs.py @ e6c42d4 exit=0` |
-| T75 | [runner] 8.55.4: version, CHANGELOG, STATE, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | pending | T68,T69,T70,T71,T72,T73,T74 | `cmd:python TOOLS/release_gate.py` | - |
+| T75 | [runner] 8.55.4: version, CHANGELOG, STATE, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T68,T69,T70,T71,T72,T73,T74 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ e6c42d4 exit=0` |
 
 ## Assumptions (fastest check)
 - Antigravity loads `~/.gemini/AGENTS.md` as an always-on rules file next to `~/.gemini/config/AGENTS.md`: the profile already lives there since 8.5x and the doctor reads it; confirmed only by the existing design, not by a fresh Antigravity session.
