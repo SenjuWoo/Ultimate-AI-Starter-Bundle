@@ -22,7 +22,7 @@ The UI layer is **additive**. Under the hood it's still tools, resources, and th
 | `csp.{connectDomains, resourceDomains, baseUriDomains}` | resource | Declare external origins; default is block-all. `frameDomains` is currently restricted in Claude. |
 
 - `hostContext.safeAreaInsets: {top, right, bottom, left}` (px) — honor these for notches and the composer overlay.
-- Directory submission requires OAuth or **authless** (`none`) — static bearer is private-deploy only and blocks listing — plus tool `annotations` and 3–5 PNG screenshots; see `references/directory-checklist.md`.
+- Directory submission requires OAuth or **authless** (`none`) — a static request-header credential (`static_headers`) works for custom connectors only and can't be listed — plus tool `annotations` and 3–5 PNG screenshots; see `references/directory-checklist.md`.
 
 ---
 
@@ -99,7 +99,7 @@ A widget-enabled tool has **two separate registrations**:
 When Claude calls the tool, the host sees `_meta.ui.resourceUri`, fetches that resource, renders it in an iframe, and pipes the tool's return value into the iframe via the `ontoolresult` event.
 
 ```typescript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE }
   from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
@@ -110,7 +110,7 @@ const server = new McpServer({ name: "contacts", version: "1.0.0" });
 registerAppTool(server, "pick_contact", {
   description: "Open an interactive contact picker",
   annotations: { title: "Pick Contact", readOnlyHint: true },
-  inputSchema: { filter: z.string().optional() },
+  inputSchema: z.object({ filter: z.string().optional() }),
   _meta: { ui: { resourceUri: "ui://widgets/contact-picker.html" } },
 }, async ({ filter }) => {
   const contacts = await db.contacts.search(filter);
@@ -200,25 +200,27 @@ Keep widgets **small and single-purpose**. A picker picks. A chart displays. Don
 **Install:**
 
 ```bash
-npm install @modelcontextprotocol/sdk @modelcontextprotocol/ext-apps zod express
+npm install @modelcontextprotocol/ext-apps @modelcontextprotocol/server @modelcontextprotocol/client \
+  @modelcontextprotocol/node @modelcontextprotocol/express express zod
 ```
+
+ext-apps 2.x is built on SDK v2: Node 20+, zod >= 4.2, and remove `@modelcontextprotocol/sdk` (the two SDKs share no classes). The `ui/*` wire protocol is unchanged from 1.x.
 
 **Server (`src/server.ts`):**
 
 ```typescript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
+import { createMcpExpressApp } from "@modelcontextprotocol/express";
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE }
   from "@modelcontextprotocol/ext-apps/server";
-import express from "express";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { z } from "zod";
 
 const require = createRequire(import.meta.url);
-const server = new McpServer({ name: "contact-picker", version: "1.0.0" });
 
-// Inline the ext-apps browser bundle into the widget HTML.
+// Inline the ext-apps browser bundle into the widget HTML (once, at module scope).
 // The iframe CSP blocks CDN script fetches — bundling is mandatory.
 const bundle = readFileSync(
   require.resolve("@modelcontextprotocol/ext-apps/app-with-deps"), "utf8",
@@ -232,34 +234,39 @@ const bundle = readFileSync(
 const pickerHtml = readFileSync("./widgets/picker.html", "utf8")
   .replace("/*__EXT_APPS_BUNDLE__*/", () => bundle);
 
-registerAppTool(server, "pick_contact", {
-  description: "Open an interactive contact picker. User selects one contact.",
-  annotations: { title: "Pick Contact", readOnlyHint: true },
-  inputSchema: { filter: z.string().optional().describe("Name/email prefix filter") },
-  _meta: { ui: { resourceUri: "ui://widgets/picker.html" } },
-}, async ({ filter }) => {
-  const contacts = await db.contacts.search(filter ?? "");
-  return { content: [{ type: "text", text: JSON.stringify(contacts) }] };
-});
+// The factory runs per request: register the tool and its resource inside it.
+function buildServer() {
+  const server = new McpServer({ name: "contact-picker", version: "1.0.0" });
 
-registerAppResource(server, "Contact Picker", "ui://widgets/picker.html", {},
-  async () => ({
-    contents: [{ uri: "ui://widgets/picker.html", mimeType: RESOURCE_MIME_TYPE, text: pickerHtml }],
-  }),
-);
+  registerAppTool(server, "pick_contact", {
+    description: "Open an interactive contact picker. User selects one contact.",
+    annotations: { title: "Pick Contact", readOnlyHint: true },
+    inputSchema: z.object({ filter: z.string().optional().describe("Name/email prefix filter") }),
+    _meta: { ui: { resourceUri: "ui://widgets/picker.html" } },
+  }, async ({ filter }) => {
+    const contacts = await db.contacts.search(filter ?? "");
+    return { content: [{ type: "text", text: JSON.stringify(contacts) }] };
+  });
 
-const app = express();
-app.use(express.json());
-app.post("/mcp", async (req, res) => {
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-  res.on("close", () => transport.close());
-  await server.connect(transport);
-  await transport.handleRequest(req, res, req.body);
-});
-app.listen(process.env.PORT ?? 3000);
+  registerAppResource(server, "Contact Picker", "ui://widgets/picker.html", {},
+    async () => ({
+      contents: [{ uri: "ui://widgets/picker.html", mimeType: RESOURCE_MIME_TYPE, text: pickerHtml }],
+    }),
+  );
+
+  return server;
+}
+
+// Serves spec 2026-07-28 and, by default, 2025-era (initialize) clients from the same factory.
+const handler = createMcpHandler(buildServer);
+// Behind a tunnel or deployed: createMcpExpressApp({ host: "0.0.0.0", allowedHosts: ["your.host"] })
+const app = createMcpExpressApp();
+const node = toNodeHandler(handler);
+app.all("/mcp", (req, res) => void node(req, res, req.body));
+app.listen(Number(process.env.PORT ?? 3000));
 ```
 
-For local-only widget apps (driving a desktop app, reading local files), swap the transport to `StdioServerTransport` and package via the `build-mcpb` skill.
+For local-only widget apps (driving a desktop app, reading local files), serve the same factory with `serveStdio(buildServer)` from `@modelcontextprotocol/server/stdio` and package via the `build-mcpb` skill.
 
 **Widget (`widgets/picker.html`):**
 
@@ -344,7 +351,7 @@ See `references/widget-templates.md` for more widget shapes.
 
 Desktop caches UI resources aggressively. After editing widget HTML, **fully quit** (⌘Q / Alt+F4, not window-close) and relaunch to force a cold resource re-fetch.
 
-**Headless JSON-RPC loop** — fast iteration without clicking through Desktop:
+**Headless JSON-RPC loop** — fast iteration without clicking through Desktop. This speaks the 2025-era handshake (`initialize`); for a spec 2026-07-28 probe, POST `server/discover` with `MCP-Protocol-Version` and `Mcp-Method` headers and matching `_meta` (curl example in `../build-mcp-server/references/remote-http-scaffold.md`):
 
 ```bash
 # test.jsonl — one JSON-RPC message per line

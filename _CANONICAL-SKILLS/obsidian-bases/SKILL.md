@@ -10,7 +10,7 @@ description: Create and edit Obsidian Bases (.base files) with views, filters, f
 1. **Create the file**: Create a `.base` file in the vault with valid YAML content
 2. **Define scope**: Add `filters` to select which notes appear (by tag, folder, property, or date)
 3. **Add formulas** (optional): Define computed properties in the `formulas` section
-4. **Configure views**: Add one or more views (`table`, `cards`, `list`, or `map`) with `order` specifying which properties to display
+4. **Configure views**: Add one or more views (`table`, `cards`, `list`, `map`, or `kanban`) with `order` specifying which properties to display
 5. **Validate**: Verify the file is valid YAML with no syntax errors. Check that all referenced properties and formulas exist. Common issues: unquoted strings containing special YAML characters, mismatched quotes in formula expressions, referencing `formula.X` without defining `X` in `formulas`
 6. **Test in Obsidian**: Open the `.base` file in Obsidian to confirm the view renders correctly. If it shows a YAML error, check quoting rules below
 
@@ -47,10 +47,10 @@ summaries:
 
 # Define one or more views
 views:
-  - type: table | cards | list | map
+  - type: table | cards | list | map | kanban
     name: "View Name"
     limit: 10                    # Optional: limit results
-    groupBy:                     # Optional: group results
+    groupBy:                     # Optional: group results (kanban, built in since 1.14, needs it for columns)
       property: property_name
       direction: ASC | DESC
     filters:                     # View-specific filters follow the same rules
@@ -492,8 +492,8 @@ formulas:
 
 ## References
 
-- [Bases Syntax](https://help.obsidian.md/bases/syntax)
-- [Functions](https://help.obsidian.md/bases/functions)
-- [Views](https://help.obsidian.md/bases/views)
-- [Formulas](https://help.obsidian.md/formulas)
+- [Bases Syntax](https://obsidian.md/help/bases/syntax)
+- [Functions](https://obsidian.md/help/bases/functions)
+- [Views](https://obsidian.md/help/bases/views)
+- [Formulas](https://obsidian.md/help/formulas)
 - [Complete Functions Reference](references/FUNCTIONS_REFERENCE.md)

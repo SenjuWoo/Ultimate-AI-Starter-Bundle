@@ -5,7 +5,7 @@ directory. Each item is a hard review criterion.
 
 | Area | Requirement |
 |---|---|
-| **Auth** | OAuth (DCR or CIMD) or **`none`** (authless). Static bearer tokens are private-deploy only and block listing. Authless is valid for public-data servers — the server holds any upstream API keys. |
+| **Auth** | OAuth (CIMD or DCR) or **`none`** (authless). A static request-header credential (`static_headers`) works for custom connectors only and blocks listing. Authless is valid for public-data servers — the server holds any upstream API keys. |
 | **Tool annotations** | Every tool sets `annotations.title` plus the relevant hints: `readOnlyHint: true` for fetch/search tools, `destructiveHint` / `idempotentHint` for writes, `openWorldHint: true` if the tool reaches an external system. |
 | **Tool names** | ≤ 64 characters, snake/kebab case. |
 | **Widget layout** | Inline height ≤ 500px, no nested scroll containers, 44pt minimum touch targets, WCAG-AA contrast in both themes. |

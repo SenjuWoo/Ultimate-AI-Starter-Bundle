@@ -6,7 +6,7 @@ Tool schemas and descriptions are prompt engineering. They land directly in Clau
 
 If this server will be submitted to the Anthropic Directory, the following are pass/fail review criteria (full list: https://claude.com/docs/connectors/building/review-criteria):
 
-- Every tool **must** include `readOnlyHint`, `destructiveHint`, and `title` annotations — these determine auto-permissions in Claude.
+- Every tool **must** include a `title` and the applicable hint: `readOnlyHint: true` for read-only tools, `destructiveHint: true` for tools that modify or delete data — these determine auto-permissions in Claude.
 - Tool names **must** be ≤64 characters.
 - Read and write operations **must** be in separate tools. A single tool accepting both GET and POST/PUT/PATCH/DELETE is rejected — documenting safe vs unsafe within one tool's description does not satisfy this.
 - Tool descriptions **must not** instruct Claude how to behave (e.g. "always do X", "you must call Y first", overriding system instructions, promoting products) — treated as prompt injection at review.
@@ -137,8 +137,8 @@ Hints the host uses for UX — red confirm button for destructive, auto-approve 
 ```typescript
 server.registerTool("delete_file", {
   description: "Delete a file",
-  inputSchema: { path: z.string() },
-  annotations: { destructiveHint: true, idempotentHint: false },
+  inputSchema: z.object({ path: z.string() }),
+  annotations: { title: "Delete file", destructiveHint: true, idempotentHint: false },
 }, handler);
 ```
 
@@ -159,8 +159,8 @@ Pair with the read/write split advice in `build-mcpb/references/local-security.m
 ```typescript
 server.registerTool("get_weather", {
   description: "Get current weather",
-  inputSchema: { city: z.string() },
-  outputSchema: { temp: z.number(), conditions: z.string() },
+  inputSchema: z.object({ city: z.string() }),
+  outputSchema: z.object({ temp: z.number(), conditions: z.string() }),
 }, async ({ city }) => {
   const data = await fetchWeather(city);
   return {
