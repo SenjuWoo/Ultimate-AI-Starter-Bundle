@@ -5,6 +5,8 @@ goal: Owner upgrade of v8.54.10 to 8.55.0: fold in the lesson inbox, fix every v
 | Measure | Value |
 |---|---|
 | `python TOOLS/release_gate.py` | PASS, 46 checks, 460 s, serial, no per-step time, no failures list |
+| Gate time by step (second run, machine busy) | pack gate 301 s of 438 s; privacy boundary 25; Core artifact 22; ponytail integration 17; apps by name 15; the other 41 steps 58 s together |
+| `UABS-Doctor.ps1` | PASS, 206 s |
 | CI / Release on d7d57ee | green; open Dependabot / code-scanning / secret-scanning alerts 0 / 0 / 0 |
 | Open issues / pull requests | 0 / 0 |
 | Lesson inbox (`lessons/`) | 40 unread files, 33 KB |
@@ -55,8 +57,9 @@ goal: Owner upgrade of v8.54.10 to 8.55.0: fold in the lesson inbox, fix every v
 | T53 | [implementer] Safe pin refresh: `audit_catalog_versions.py --verify/--apply` (age, publisher, install scripts, handshake, tool-list diff), refresh the stale pins that pass, weekly CI report (F8) | pending | - | `cmd:python .github/scripts/check_versions.py` | - |
 | T54 | [researcher x4, then main] Skills freshness: verify time-sensitive facts against primary sources, fix what is wrong (F14) | pending | T47 | `cmd:python TOOLS/audit_skills.py _CANONICAL-SKILLS` | - |
 | T55 | Doctor names a server registered both at user scope and in the toolbox, with its tool count and the park command (F12) | pending | - | `cmd:powershell -NoProfile -File TESTS/Test-DoctorProviderScope.ps1` | - |
+| T59 | [implementer] `graph_roots.py --refresh`: re-point a code graph whose folder was renamed, re-index one source owner at a time, report what moved (doctor warning: Cyberpunk-Forge, illusion-forge) | pending | - | `cmd:python TESTS/test_graph_roots.py` | - |
 | T56 | Two additive AIO sentences (D1), prompts' orient step, PROMPTS/README, private copies, ORGANIZATION.md (F9, F13) | pending | T51, T52 | `cmd:powershell -NoProfile -File TESTS/Test-PreamblePreservation.ps1` | - |
-| T57 | Version 8.55.0, CHANGELOG, STATE.md, README/GUIDE, MANIFEST | pending | T47, T48, T49, T50, T51, T52, T53, T54, T55, T56 | `cmd:python .github/scripts/check_versions.py` | - |
+| T57 | Version 8.55.0, CHANGELOG, STATE.md, README/GUIDE, MANIFEST | pending | T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T59 | `cmd:python .github/scripts/check_versions.py` | - |
 | T58 | Full gate, provider-hidden run, verifier, push, exact-SHA CI, alerts, release assets, install, doctor | pending | T57 | `cmd:python TOOLS/release_gate.py` | - |
 
 ## Assumptions (fastest check)
