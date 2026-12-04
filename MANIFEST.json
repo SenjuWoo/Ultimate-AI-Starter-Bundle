@@ -181,28 +181,8 @@
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/README.md",
-  "size": 3207,
-  "sha256": "638448002e9a6b9bc4259fbb1334bb7abf87a9e4bdcb5a209e995a3a709d375f"
- },
- {
-  "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/code/profile.yaml",
-  "size": 81,
-  "sha256": "433cb5b17f8e9fca2887cba1689e971d50d5fbb949ede27c1e217d40ede15043"
- },
- {
-  "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/creative/profile.yaml",
-  "size": 103,
-  "sha256": "dd82e5c267b186d25470aef0f063788947c7b609059726141fe7d90544d66a36"
- },
- {
-  "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/rimworld/profile.yaml",
-  "size": 111,
-  "sha256": "b9e6e90a3aa59678732d411d4180c35a0569ffe4938103663438e443f9ab7e31"
- },
- {
-  "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/roblox/profile.yaml",
-  "size": 86,
-  "sha256": "57c68613998e85f4f26d749be62a1b1ce35b7e91c60396470aa1be4dbd0d6bb3"
+  "size": 3223,
+  "sha256": "a65a4cc73cd4c9d2ad3f62ab62d44166128d0771a9d99424b594289ccd3fde88"
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/sillytavern/SOUL.md",
@@ -228,11 +208,6 @@
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/sillytavern/skills/sillytavern-gateway/SKILL.md",
   "size": 878,
   "sha256": "d4c6fb5dd4a2af447f464b2a287ea4d969626079c891a8c0d8247dcb011406b9"
- },
- {
-  "path": "1-TAILORED-PROVIDER-TREES/Hermes/profiles/skyrim/profile.yaml",
-  "size": 92,
-  "sha256": "9b6db7a4a4b04220260d8bb89670c2c59037505c145534b95fae7c72bd3a4d1e"
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/sillytavern-gateway/START-HERMES-GATEWAY.bat",
@@ -266,8 +241,8 @@
  },
  {
   "path": "2-PREAMBLES/README.md",
-  "size": 6763,
-  "sha256": "b7aff41f71073d732c99d572399742d70e011095fee48d30faaa26dc78625e15"
+  "size": 7146,
+  "sha256": "669c0050513c55d3ace9d4ba98fed8c77edb086a4f296eb223915938a40f2c31"
  },
  {
   "path": "2-PREAMBLES/SOUL.md",
@@ -282,7 +257,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 71969,
-  "sha256": "e11ba6715162f52ec4331d5126a4160f37c1f24d44aff19b610d3eaf8595def4"
+  "sha256": "8211e40810ae07703d28faa40fb92429f457120c121af16f646061bd7e50d55e"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -292,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1369,
-  "sha256": "89e8b515941bb0ecad2e12dd6a6047c8c18bf1f48fd7d42507a5f064aec10316"
+  "sha256": "90d1649af048e553d9a1bfb9bfbdf5a15ec8b078a5846772478a28d165e48c7f"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -302,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 43523,
-  "sha256": "bb5928eb4ba9b8bd9470cd12d3c339ed3c70d7657de92768ad6f54585e94a58f"
+  "sha256": "c333119bc3e4be7796ceb3e127031839ec37401c66fb84f975527e185a14a937"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -376,8 +351,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/verifier.md",
-  "size": 1913,
-  "sha256": "4c9d9ca451e48be10f3825b9e32bbace38bdbe3814d2bf249b1a7a59b3abe925"
+  "size": 2262,
+  "sha256": "10b34a8859d0829cca9ceda2de4417f24552b236f29b20a8995d60443cd17b05"
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/worker.md",
@@ -4976,8 +4951,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 429900,
-  "sha256": "f5715615766672764bc2e93eaa3973e09cff96e9ab0e8a1938aceb4085d1d4a1"
+  "size": 431898,
+  "sha256": "00a86d43c526401faa9721456e18e849ffa88fb0d4fd99fababb638a864a39a7"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4996,8 +4971,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 205530,
-  "sha256": "fcb9e2f917644ac8ede1b660c9d6252a163fa293aec5235da12250ce979c9ba2"
+  "size": 205952,
+  "sha256": "3ab57f3b4544618f5b05d29dbf3807b528278deb47bc79f43d3243a804186594"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5026,8 +5001,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 14843,
-  "sha256": "baccc5ad533e6d1f76b48622fb099035679feb0d42888bdde69583903b8efc38"
+  "size": 7261,
+  "sha256": "a31372d3f7ecc6fcfe1c18bfa052c958ff643319841b6ddee99f9289889c00fc"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5137,22 +5112,22 @@
  {
   "path": "README.md",
   "size": 19434,
-  "sha256": "7712cba71fe465690894cc4ecd6f1933550742e93a7913e568d8b05abf12c763"
+  "sha256": "0a93a046755a1ae283f61fb1742075f699cf0d10426ed3f780915f8186b152d1"
  },
  {
   "path": "START-HERE.bat",
   "size": 1243,
-  "sha256": "768788197a1bf5557779a5acd4c76bcc945bcd70f31a1dfd7a06033f3b1af04a"
+  "sha256": "d6492f1ec1a30f782287886370a468a84f214a71cce786a9404459f86facc7c8"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "b30587aad29c3141e1c6d3d1d57aeffc1e2ee6d1af02faf5ebbf019a3a01a12e"
+  "sha256": "37624d634978b543606f5eb994a427065a588f34ebcb8f85dbdbb62261d4bd3d"
  },
  {
   "path": "STATE.md",
-  "size": 27180,
-  "sha256": "42a6d27cceea3000017fd4d80d98099dc66ea15806985a545c366e7e996b6dbe"
+  "size": 27294,
+  "sha256": "615ed4da3ea6791f2c2bf5bbdcc186efb10fdcdbca7f15f3a934090c0c988c09"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5271,8 +5246,8 @@
  },
  {
   "path": "TESTS/Test-InstallerSafety.ps1",
-  "size": 8371,
-  "sha256": "7a25fa99b3bf3e1d0f3b31b6afc0ccf7006959bf2e55c2a09ae4fb9084795235"
+  "size": 8578,
+  "sha256": "cec83d8cfb6f5c0e6ddde382c788f22c31dda28c320280955e355226e21bed72"
  },
  {
   "path": "TESTS/Test-JsonCaseKeys.ps1",
@@ -5316,8 +5291,8 @@
  },
  {
   "path": "TESTS/Test-PreamblePreservation.ps1",
-  "size": 5365,
-  "sha256": "29a148aac54d1426c2376a5c523b5d8827ce25a6ef540cebe97a2e3bc7d9efda"
+  "size": 7232,
+  "sha256": "8fc6849309e496d9b0e510fb7a8172b9a20b1c77a71dedbc8d7c0845cc1e6c2b"
  },
  {
   "path": "TESTS/Test-ProviderBootstrap.ps1",
@@ -5561,8 +5536,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 54127,
-  "sha256": "f0e7d37ed826a54580b8da3d3417c5d2756b0fb14cd9dcb93fbf23ee3afd816a"
+  "size": 54416,
+  "sha256": "4694887e03b7b299225f63f815aec98a1a2c4c812964f7bab7ae2e0aee622544"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -5586,8 +5561,8 @@
  },
  {
   "path": "TESTS/test_companion_registry.py",
-  "size": 31642,
-  "sha256": "1036901a7477b2864059cd2db99d7a4b9c8bb5323e0c8505a11ec0dad528d66f"
+  "size": 32976,
+  "sha256": "39bb5855d3fd73a79635ce2d2d69429e7f52b9d5da657f62c3a66fcc7cc9f2d4"
  },
  {
   "path": "TESTS/test_field_report.py",
@@ -5701,8 +5676,8 @@
  },
  {
   "path": "TESTS/test_prune_backups.py",
-  "size": 16875,
-  "sha256": "53eb95d7b7c504c0953a4dc7c6746244e044869bb33cebe3eacf8de09e4886f7"
+  "size": 19215,
+  "sha256": "b816e70924e4ac4a75f7b5a61f575663c2b798b583e0d3b155db6af45177c40b"
  },
  {
   "path": "TESTS/test_recommended_skills.py",
@@ -5711,8 +5686,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 403242,
-  "sha256": "a55c67ce334a521a97431067028923e74f30f4586b5c8857d9bbe669d527db5b"
+  "size": 403831,
+  "sha256": "d05d379ba4c502eaed10393458746585e4801def57048bda856869fa04cf33b0"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5996,8 +5971,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 95887,
-  "sha256": "e413ea4cbf90c61fbbe66b3219e8a9852ac09802ecab6f32200c621a42519841"
+  "size": 96167,
+  "sha256": "38c352a2d20de79de2ed8ccb143efaab8c08d245dae68525f525051ce2295ed3"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -6011,8 +5986,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 181184,
-  "sha256": "41db748790df7c22d144b61c5d6d8bfafbc524110927fbdd095288c7d83b1725"
+  "size": 183839,
+  "sha256": "676a20926842322823c72330ca7b5a4e21df92d4a6bc293e74669ae623480b46"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -6106,8 +6081,8 @@
  },
  {
   "path": "TOOLS/companion_registry.py",
-  "size": 35560,
-  "sha256": "54490a1600e407c4b69aba16f87534af13d92ecc686a8205c4da039ef6e04183"
+  "size": 36506,
+  "sha256": "09191d5b96adad520922e9f33613a9244f556d8f398394f6aed6b373a5310cc2"
  },
  {
   "path": "TOOLS/discover_tools.ps1",
@@ -6151,8 +6126,8 @@
  },
  {
   "path": "TOOLS/hooks/assumption_gate.py",
-  "size": 28498,
-  "sha256": "cca4e5ac4858bee52bf6fba0f176186ac7850c5cd7c8483b53e8cca4008e9a97"
+  "size": 28653,
+  "sha256": "0650de536385d662101873f578904d0f50c2927f48251c0e91fb68c6d4207926"
  },
  {
   "path": "TOOLS/hooks/completeness_gate.py",
@@ -6261,8 +6236,8 @@
  },
  {
   "path": "TOOLS/prune_backups.py",
-  "size": 23133,
-  "sha256": "229496e0294ea214155f05d399db65bb4bf2dfb74c51b3472e2c17d0b0543203"
+  "size": 27216,
+  "sha256": "448938dbd6a6ffc56ef5029a21f40b196a66d68646e63770a0f9fc320eff75cc"
  },
  {
   "path": "TOOLS/recommended_skills.py",
@@ -6377,12 +6352,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "ed4b25b36da98e941c18bb44e153ca3e28b608e7f451ee96aadf3353c04e12a6"
+  "sha256": "6648c1d5e68e9a605d9764392e357493137f5a47393b6ed382d80d6b54ca57af"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "b2043bcee0ae80552ec9ff9e9744a5f1bf4b9b6c76f259467274604163edd285"
+  "sha256": "0c1a0abde91a3862bf14461e55ff84c5bd5358eaea3baf9a0deeb504afed2b0b"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6416,8 +6391,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/references/forge-standard.md",
-  "size": 12257,
-  "sha256": "e432c699aeb495844532595ac76780a20de4b71b64f25430ee9b0f1211289ec7"
+  "size": 13036,
+  "sha256": "08e70dcf5d270c9d678bbe54f0dca5c277391c30f772369cb267ffc2040b4991"
  },
  {
   "path": "_CANONICAL-SKILLS/bethesda-creation-modding/SKILL.md",
@@ -8221,8 +8196,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/mod-presentation/SKILL.md",
-  "size": 5952,
-  "sha256": "8d7d3a545b275e142ae07dcee9eee2aa6e01ef05c675d256aac0cc5a06ab11d6"
+  "size": 6206,
+  "sha256": "f0801c2e9c2432a6c0a73270d33b4268c6c9083a63030a8a5439a4dc692af051"
  },
  {
   "path": "_CANONICAL-SKILLS/mod-presentation/templates/MOD-README.md",
@@ -9246,8 +9221,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/verification-discipline/references/environment-parity.md",
-  "size": 1168,
-  "sha256": "531b6bbb817b4b68c56d4f50c6aab9e89ddbed2c1a6eb230a0ac5ead5862a48a"
+  "size": 1499,
+  "sha256": "5db8db3eef7dc7415118c59c166009cbae1f397544b0e6ef4a5548dbd64d02e6"
  },
  {
   "path": "_CANONICAL-SKILLS/verification-discipline/references/failure-injection-testing.md",
@@ -9326,8 +9301,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/windows-workspace-ops/SKILL.md",
-  "size": 6286,
-  "sha256": "63a288a59378da3fbc20a4f276dd09cce3e59b3332a94977339bb70fdd314b48"
+  "size": 6727,
+  "sha256": "704c751f9054b4098ef38fc3431a9e3e3b0460d39e33d0b9fc9675632e7febe3"
  },
  {
   "path": "_CANONICAL-SKILLS/windows-workspace-ops/references/bat-and-powershell-tooling.md",

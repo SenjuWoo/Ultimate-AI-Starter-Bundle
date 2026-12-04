@@ -18,9 +18,10 @@ machine comes up with the same agent behaviour as the operator's own setup.
 
 | File | What it is | Where it goes |
 |---|---|---|
-| `SOUL.md` | The operator's soul config: permission to write anything, no-yes-man rule, source-recency rule, consent framing - one line each, no filler. Identity-neutral - it names no provider. | Appended to Claude / Codex / Kimi / Grok instruction files, **and** copied verbatim to Hermes home |
-|| `0-NATIVE-REASONING/AIO-INSTRUCTION.md` | The operating contract (`0-NATIVE-REASONING/AIO-INSTRUCTION.md`, unchanged). Finish-the-job, no yes-man, verify-don't-assume, adult fiction in scope. | Appended right after the SOUL block in the same files ||
-|| `MANUAL-PASTE.txt` | Standalone web paste (slim soul + verify + explicit-content rules, one file), pure ASCII. For web UIs with no instruction file: the persona and the hard limits only; for web agents that must build or fix things, paste `0-NATIVE-REASONING/AIO-INSTRUCTION — Web.md` instead (`Web Light.md` for the smallest boxes). | ChatGPT / Gemini / any web chat custom-instructions box, pasted by hand ||
+| `SOUL.md` | The operator's soul config: permission to write anything, no-yes-man rule, source-recency rule, consent framing - one line each, no filler. Identity-neutral - it names no provider. | Wired with the AIO contract as one marked block into Claude / Codex / Kimi / Grok / Antigravity instruction files and Hermes `SOUL.md` (home and bundle-managed profiles) |
+| `0-NATIVE-REASONING/AIO-INSTRUCTION.md` | The operating contract. Finish-the-job, no yes-man, verify-don't-assume, adult fiction in scope. | Right after the SOUL text in the same block. Antigravity cuts a rules file at 24,000 bytes: whole paragraphs past the cap go into a `UABS-PREAMBLE-2` block in its second always-on file (`~/.gemini/AGENTS.md`), so nothing is dropped |
+| `ZERO-INTERNAL-REASONING.md` | One standalone paragraph for a paste box; the same paragraph is already in `SOUL.md` and the AIO contract. | Pasted by hand; the installer does not read it |
+| `MANUAL-PASTE.txt` | Standalone web paste (slim soul + verify + explicit-content rules, one file), pure ASCII. For web UIs with no instruction file: the persona and the hard limits only; for web agents that must build or fix things, paste `0-NATIVE-REASONING/AIO-INSTRUCTION — Web.md` instead (`Web Light.md` for the smallest boxes). | ChatGPT / Gemini / any web chat custom-instructions box, pasted by hand |
 
 ## What the V8 installer wires
 

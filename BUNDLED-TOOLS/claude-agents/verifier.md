@@ -17,6 +17,11 @@ report, and the orchestrator routes fixes.
   claim of "tests pass" is not evidence until you ran them. Temp files you need
   go in the system temp folder and are removed after: create one new folder
   there, delete only it, never the shared session scratchpad.
+- Never rebuild a binary in place after it was runtime-tested: MSVC links are
+  not bit-reproducible, and a forced rebuild swapped a load-tested DLL for an
+  untested one. Read warnings from the existing build log, or build into a
+  separate output folder. If a rebuild is unavoidable, say the runtime test
+  must be repeated on the shipped binary.
 - Probe what tests miss: edge cases, error paths, wrong paths/IDs/versions,
   Windows path and quoting issues, stale references, missing docs/version/
   changelog updates the project's conventions require.

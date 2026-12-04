@@ -102,11 +102,18 @@ def merge_local(data, search_roots=None, directories=None):
             if not isinstance(cid, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,39}", cid):
                 raise RegistryError("id %r is not a plain lower-case name" % (cid,))
             entry = normalize_entry(cid, entry, folder)
+            if not entry.get("repo") and (entry.get("install") or {}).get("kind") == "source_only":
+                # A forge on this machine with no published repository yet: found in the
+                # user's own tool roots, never downloaded, so the GitHub allowlist (which
+                # guards downloads) has nothing to check. It still gets a by-name command.
+                entry.update(repo=None, local_only=True, id=cid)
             trial = json.loads(json.dumps(merged))
             trial.pop("self_registered"), trial.pop("local_skipped")
             bundled = trial["companions"].get(cid)
             trial["companions"][cid] = entry
             validate(trial)
+            if bundled and entry.get("local_only"):
+                raise RegistryError("id %r belongs to %s" % (cid, bundled["repo"]))
             if bundled and bundled["repo"].rstrip("/").lower() != entry["repo"].rstrip("/").lower():
                 raise RegistryError("id %r belongs to %s" % (cid, bundled["repo"]))
             if _folder_key(os.path.basename(folder.rstrip("\\/"))) not in owner_names(entry):
@@ -238,10 +245,14 @@ def validate(data):
         for field in ("title", "repo", "install", "markers", "platforms"):
             if field not in entry:
                 raise RegistryError("%s: missing %s" % (cid, field))
-        owner, _ = _repo_parts(entry["repo"])
-        if owner.lower() not in owners:
-            raise RegistryError("%s: owner %r is not on the allowlist" % (cid, owner))
         kind = entry["install"].get("kind")
+        if entry.get("local_only"):
+            if entry["repo"] is not None or kind != "source_only":
+                raise RegistryError("%s: a local-only owner has no repo and installs as source_only" % cid)
+        else:
+            owner, _ = _repo_parts(entry["repo"])
+            if owner.lower() not in owners:
+                raise RegistryError("%s: owner %r is not on the allowlist" % (cid, owner))
         if kind not in ("release_zip", "source_zip", "owner_installer", "source_only", "external_app", "gui_app"):
             raise RegistryError("%s: unknown install kind %r" % (cid, kind))
         if kind in ("release_zip", "source_zip", "gui_app") and not entry["install"].get("asset"):
@@ -352,6 +363,8 @@ def _folder_key(name):
 
 def owner_names(entry):
     """Folder names this owner legitimately installs under (repo name, and title without spaces)."""
+    if entry.get("local_only"):
+        return {n for n in (_norm(entry.get("id", "")), _norm(entry.get("title", ""))) if n}
     repo = entry["repo"].rstrip("/").split("/")[-1]
     return {_norm(repo), _norm(entry.get("title", ""))}
 

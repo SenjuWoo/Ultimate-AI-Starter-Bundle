@@ -31,7 +31,14 @@ What is judged, per project folder:
   backupdir dated copies inside a backup folder (bak, backup(s), workspace-backup:
             folders and files; old, recovery: folders and backup-named files only), and
             dated folders whose name says backup (install-backup-20261126); grouped by name
-            with the stamp stripped, the newest --keep-backups and the oldest stay.
+            with the stamp stripped, the newest --keep-backups and the oldest stay. An
+            app's "<App> Backups" folder counts, and so do dashed stamps (2026-12-03-101010).
+  blend     x.blend1, x.blend2 ... beside a live x.blend: Blender's copies of older saves.
+
+A file the project's tracked scripts, tests or configs name (a release zip the build pins)
+is kept as a "build input"; prose files (Markdown, text, changelogs) do not pin anything.
+Clones inside folders the project ignores (work/ref/<repo>) are never touched but listed
+under "ignored_clones", so the owner can delete them by hand.
 
 Left to the owner tool: copies inside a backup folder named by a hash or GUID
 (ue4ss-9a01e35f..., aob-gen-<guid>) are never judged here: a hash tells apart targets (two
@@ -72,7 +79,8 @@ ARCHIVE = re.compile(r"(?i)\.(zip|7z|rar|exe|msi)$")
 VERSION = re.compile(r"(?i)(?<![0-9.])v?(\d+(?:\.\d+){1,3})(?![0-9])")
 SNAPSHOT_PARENT = re.compile(r"(?i)^(versions|releases|snapshots)$")
 PROJECT_MARKERS = ("CURRENT.txt", "STATE.md", "WORKSPACE_OWNERSHIP.md")
-_STAMP_SRC = r"\d{8}(?:[-_T]?\d{4,6})?"
+# 20261203, 20261203-101010 and the dashed form update tools write: 2026-12-03-101010.
+_STAMP_SRC = r"(?:\d{8}|\d{4}-\d{2}-\d{2})(?:[-_T]?\d{4,6})?"
 STAMP = re.compile(_STAMP_SRC)
 # The suffix after .bak/.old/... is only a counter or a stamp, so notes.old.txt is not a backup.
 BACKUP_FILE = re.compile(
@@ -80,7 +88,10 @@ BACKUP_FILE = re.compile(
     r"|(?:\." + _STAMP_SRC + r")?\.(?:bak|old|orig|prev|backup)(?:[-_.]?(?:" + _STAMP_SRC + r"|\d{1,3}))?"
     r"|~)$")
 # A container holds dated copies; it is never removed itself.
-CONTAINER_ANY = re.compile(r"(?i)^(_?bak|backups?|workspace-backup)$")   # stamped folders and files judged
+# "<App> Backups" (an app's own update backups beside it) is a backup folder too.
+CONTAINER_ANY = re.compile(r"(?i)^(_?bak|backups?|workspace-backup|.+[ _-]backups?)$")   # stamped folders and files judged
+# Blender writes x.blend1, x.blend2 ... beside x.blend on every save: copies of an older save.
+BLEND_BACKUP = re.compile(r"(?i)^(?P<base>.+\.blend)\d+$")
 CONTAINER_DIRS = re.compile(r"(?i)^(_?old|recovery)$")                   # stamped folders, backup-named files
 BACKUP_WORD = re.compile(r"(?i)backup|(?:^|[-_.])bak(?:$|[-_.])|before-")
 # A copy named by a hash or GUID (aob-gen-265e55b3..., ue4ss-9a01e35f...). Checked before
@@ -190,6 +201,24 @@ def _tracked_files(repo: Path) -> set[str]:
             for r in out.stdout.decode("utf-8", "replace").split("\0") if r}
 
 
+def _named_in_sources(repo: Path, names: set[str]) -> set[str]:
+    """Which of these file names the repository's tracked scripts, tests and configs mention.
+
+    Prose (Markdown, text, changelogs) is left out: a changelog naming an old zip is history,
+    a build script naming it is an input."""
+    if not names:
+        return set()
+    args = ["grep", "-I", "-h", "-o", "-F"]
+    for n in sorted(names):
+        args += ["-e", n]
+    args += ["--", ".", ":(exclude)*.md", ":(exclude)*.txt", ":(exclude)*.rst", ":(exclude)CHANGELOG*"]
+    try:
+        out = _git(args, repo)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {line.strip() for line in out.stdout.decode("utf-8", "replace").splitlines()} & names
+
+
 def _repo_top(path: Path) -> Path | None:
     """The repository holding path, None when there is none; raises when Git is unreadable."""
     try:
@@ -241,6 +270,7 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
     groups: dict[tuple, list[Path]] = {}
     current: set[str] = set()
     piles: list[dict] = []
+    blends: list[Path] = []
 
     def add(kind, key, path):
         groups.setdefault((kind,) + key, []).append(path)
@@ -300,6 +330,10 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
                 continue
             if in_release_dir and ARCHIVE.search(f) and VERSION.search(f):
                 add("release", (str(here), _family(f)), p)
+                continue
+            b = BLEND_BACKUP.match(f)
+            if b and (here / b.group("base")).is_file():
+                blends.append(p)   # the live .blend beside it is the current state
                 continue
             m = BACKUP_FILE.match(f)
             if m and m.group("base") and not f.startswith("."):
@@ -366,6 +400,20 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
                 kept.append(dict(row, why=why))
             else:
                 remove.append(dict(row, why="older than the newest %d" % keep))
+    for p in blends:
+        row = {"kind": "backup", "path": p.relative_to(root).as_posix(), "bytes": _size(p)}
+        why = protected(p)
+        if why:
+            kept.append(dict(row, why=why))
+        else:
+            remove.append(dict(row, why="Blender's copy of an older save of " + BLEND_BACKUP.match(p.name).group("base")))
+    # A file the project's build or tests name (a release zip pinned as an input, by
+    # name or path) is an input, not an old copy: 2026-12-03 a prune removed a zip that
+    # build_release.py pinned by sha and every test failed. Prose files do not count.
+    named = _named_in_sources(top, {Path(r["path"]).name for r in remove}) if top is not None else set()
+    for r in [r for r in remove if Path(r["path"]).name in named]:
+        remove.remove(r)
+        kept.append(dict(r, why="build input: named in the project's tracked scripts or tests"))
     remove.sort(key=lambda r: -r["bytes"])
     # Releases and snapshots first: the text report shows only the first 40 kept rows.
     kept.sort(key=lambda r: (r["kind"] not in ("release", "snapshot"), r["kind"], r["path"]))
@@ -373,8 +421,24 @@ def scan(root: Path, keep_releases: int = 2, keep_backups: int = 1, now: float |
     for pile in piles:
         pile["owner"] = "the project's own maintenance command%s owns it" % (
             (" (" + ", ".join(owner) + ")") if owner else "")
+    # A clone inside a folder the project ignores (work/ref/<repo>) is never touched here,
+    # but "0 items" would hide 200 MB of it: report it for the owner to delete by hand.
+    clones = []
+    nested = [r for r in dict.fromkeys(repos) if r != top]
+    if top is not None and nested:
+        try:
+            out = subprocess.run(
+                ["git", "-C", str(top), "check-ignore", "--stdin"], capture_output=True, timeout=120,
+                input="\n".join(os.path.relpath(str(r), str(top)).replace("\\", "/") for r in nested).encode("utf-8"))
+            ignored = {os.path.normcase(os.path.normpath(os.path.join(str(top), line)))
+                       for line in out.stdout.decode("utf-8", "replace").splitlines() if line.strip()}
+        except (OSError, subprocess.SubprocessError):
+            ignored = set()
+        for r in nested:
+            if os.path.normcase(os.path.normpath(str(r))) in ignored:
+                clones.append({"path": r.relative_to(root).as_posix(), "bytes": _size(r)})
     return {"root": str(root), "remove": remove, "kept": kept, "reclaim_bytes": sum(r["bytes"] for r in remove),
-            "left_to_owner": piles}
+            "left_to_owner": piles, "ignored_clones": clones}
 
 
 def _force_remove(func, path, _exc):
@@ -491,6 +555,11 @@ def main(argv=None) -> int:
             for pile in piles:
                 print("    %-9s %9s  %s  (%d entries; %s)" % ("pile", _human(pile["bytes"]), pile["path"],
                                                            pile["entries"], pile["owner"]))
+        clones = rep.get("ignored_clones", [])
+        if clones:
+            print("  clones inside ignored folders (never touched; delete by hand when no longer needed):")
+            for c in clones:
+                print("    %-9s %9s  %s" % ("clone", _human(c["bytes"]), c["path"]))
         for err in rep.get("errors", []):
             print("  error: " + err)
     if len(reports) > 1:

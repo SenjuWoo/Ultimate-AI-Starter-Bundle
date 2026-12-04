@@ -432,6 +432,9 @@ class HookFastPath(unittest.TestCase):
             (assumption, lambda c: bool(assumption.DRIVE_RE.search(c) or assumption.WIN_HOME_RE.search(c)),
              ["type " + drive, "dir " + home, "dir C:/" + stranger + "/x"]),
         ]
+        # A regex escape before the colon is not a drive (a log-time pattern was rejected as drive D:).
+        stamp = "re.compile(r'" + (self.BS + "d") * 2 + ":" + (self.BS + "d") * 2 + ":" + (self.BS + "d") * 2 + "')"
+        self.assertIsNone(assumption.DRIVE_RE.search(stamp), stamp)
         for module, acts_on, commands in cases:
             for command in commands:
                 self.assertTrue(acts_on(command), "sample no longer triggers its gate: " + command)

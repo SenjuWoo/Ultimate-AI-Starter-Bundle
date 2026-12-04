@@ -42,14 +42,15 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: none queued. 8.55.0 to 8.55.3 are published, installed and doctor PASS; PLAN.md T47-T66
-  are complete with evidence. A new task starts a new PLAN.md goal; resume with
-  `python TOOLS/task_state.py resume --root .`.
+- Next action: PLAN.md T75 (8.55.4 release: gate, push, exact-SHA CI, release, install, doctor);
+  resume with `python TOOLS/task_state.py resume --root .`. Owner decision pending: six SOUL.md
+  paragraphs are repeated verbatim in AIO-INSTRUCTION.md (about 3.5 KB wired twice into every
+  provider file); left as written until the owner says.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
-- Open: Antigravity main rules file has about 0.4 KB of headroom under its 24,000-byte
-  cap (8.55.0 added two preamble sentences); the next preamble sentence needs a second split. Skyrim Forge
+- Open: Antigravity reading its second rules file (`~/.gemini/AGENTS.md`) for the preamble overflow
+  is assumed from the profile design, not checked in a fresh Antigravity session. Skyrim Forge
   field report asks it to carry its pack rules in skyrim-tool-router. Catalog pins: 5 were only too new on
   2026-12-03 (`python TOOLS/audit_catalog_versions.py --verify --apply` adopts them once three days old; the
   weekly pins workflow, not yet run on GitHub, will open its issue for them), 3 declined with the reason in the row. `--quick` skips unrelated tests but not wall time until `Test-Pack.ps1` sections declare

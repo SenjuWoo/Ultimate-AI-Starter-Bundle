@@ -444,6 +444,25 @@ def test_a_hand_written_shorthand_manifest_still_registers():
         assert "demo-forge" not in data["companions"], "shorthand bypassed the owner allowlist"
 
 
+def test_a_local_only_forge_without_a_repository_registers():
+    """2026-12-04: a source_only forge with no GitHub repository yet (repo null) was skipped
+    ("repo must be https://github.com/..."), so it never got a by-name command. It is found in
+    the user's own roots and never downloaded; it registers, but cannot claim a bundled id."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _forge(tmp, manifest=_manifest(repo=None))
+        data = reg.merge_local(_data(), [tmp])
+        assert data["self_registered"].get("demo-forge") == root, data["local_skipped"]
+        assert data["companions"]["demo-forge"]["local_only"] is True
+        assert reg.status([tmp], data)["demo-forge"]["state"] == "INSTALLED_UNVERIFIED"
+    with tempfile.TemporaryDirectory() as tmp:
+        _forge(tmp, manifest=_manifest(repo=None, install={"kind": "release_zip", "asset": "x.zip"}))
+        assert "demo-forge" not in reg.merge_local(_data(), [tmp])["companions"], "only source_only may omit the repo"
+    with tempfile.TemporaryDirectory() as tmp:
+        _forge(tmp, folder="Demo", manifest=dict(_manifest(repo=None, title="Demo"), id="demo"))
+        data = reg.merge_local(_data(), [tmp])
+        assert data["companions"]["demo"].get("local_only") is None, "a local-only manifest took a bundled id"
+
+
 def test_a_self_registered_forge_must_be_an_allowlisted_owner_in_its_own_folder():
     with tempfile.TemporaryDirectory() as tmp:
         _forge(tmp, manifest=_manifest(repo="https://github.com/evil/Demo-Forge"))

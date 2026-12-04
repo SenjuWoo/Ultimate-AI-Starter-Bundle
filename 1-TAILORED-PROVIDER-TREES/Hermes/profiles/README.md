@@ -19,8 +19,8 @@ Existing models, reasoning, memory limits and tool filters are preserved.
 | rimworld | Existing RimWorldForge profile | Core updated, external server retained unchanged |
 | sillytavern | `TOOLS\Install-SillyTavernGateway.ps1` | None. Vision, image generation, web, file, memory, and three roleplay skills. Coding tools and the pack MCP servers stay off. |
 
-Run `hermes -p code` (or the other name). Profile YAML files here document native
-descriptions; they are not live configs. Migration runs with Hermes closed
+Run `hermes -p code` (or the other name). The migrator sets each profile's native
+description; only the `sillytavern` template ships here. Migration runs with Hermes closed
 (`START-HERE.bat`): the app rewrites its config on exit, and the migrator refuses
 to write while it is open. RimWorldForge is a separate installation:
 the bundle does not download it or guess its location.

@@ -43,6 +43,17 @@ An agent calls the CLI many times per task, so cold start counts:
   need a process. It also checks that the runtime each launcher and venv
   (`pyvenv.cfg`) was bound to still exists, and fails the toolchain group with
   the fix when it does not.
+- A game forge's `doctor` compares the mod loader's file date with the game
+  executable's (a loader older than the exe after a game patch is the usual
+  cause of a crash at start, with or without mods) and reads the loader's last
+  session log for a crash. It reports both as fields, for example
+  `loader.older_than_game` and `last_session.crashed`.
+- A forge that writes Nexus page text also writes a separate Nexus/Vortex
+  changelog paste file: one line per change with the group name as a prefix
+  ("Fixed: ..."), sub-items folded into the parent line, no blank lines,
+  headings or list markers. The Nexus "Add changelog" box (also shown by
+  Vortex) turns every line break into a bullet. Fallout 4 Forge 0.3.1 does
+  this (`test_nexus_changelog_is_one_line_per_change`).
 
 ## Sources of truth
 

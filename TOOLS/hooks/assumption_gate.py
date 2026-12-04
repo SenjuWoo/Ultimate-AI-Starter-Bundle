@@ -138,7 +138,9 @@ CONFIG_SUFFIXES = {
 #     `def p(d):\n` both contain `f:\` and `d):\`, and both were flagged as
 #     drives until this was tightened. The cost is missing a bare `D:\Games`,
 #     which is the right trade: a gate that cries wolf gets switched off.
-DRIVE_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]):[\\/]+[A-Za-z0-9_.$~ %-]+[\\/]+")
+#   * a backslash before the letter is a regex or string escape, not a drive:
+#     a log-time pattern `\d\d:\d\d` read as drive D: and rejected a file.
+DRIVE_RE = re.compile(r"(?<![A-Za-z0-9\\])([A-Za-z]):[\\/]+[A-Za-z0-9_.$~ %-]+[\\/]+")
 WIN_HOME_RE = re.compile(r"[A-Za-z]:[\\/]Users[\\/]([A-Za-z0-9._-]+)", re.I)
 POSIX_HOME_RE = re.compile(r"/home/([a-z0-9._-]+)", re.I)
 

@@ -97,6 +97,13 @@ the local version folder is the source of truth for a release. Verified flow:
   the shell until it times out. A Windows path in a Python heredoc string
   silently turns `\b`, `\r`, `\t` into control characters; use the Edit tool,
   a raw string or `chr(92)`.
+- In the agent's Git Bash tool a doubled backslash in a heredoc can land
+  single even under a quoted `'EOF'` (a regex `\b` became byte 0x08). Write
+  any file with backslashes (regexes, Windows paths) with the Write or Edit
+  tool, never a heredoc.
+- From Python on Windows `subprocess.run(['bash', ...])` resolves to the
+  System32 `bash.exe` (WSL), not Git Bash. Port the helper to Python or
+  resolve Git Bash from git's install folder.
 - Git Bash `sed -i` can rewrite a whole CRLF file as LF. After any shell edit,
   check `git diff --stat`: a whole-file change means the line endings flipped.
 - Windows PowerShell 5.1: never `2>&1` on a native command. It wraps each

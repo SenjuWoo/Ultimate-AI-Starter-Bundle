@@ -71,6 +71,25 @@ try {
     if ($after.Contains($soul) -or -not $after.Contains($personalRule)) { throw 'Managed boundary failed to replace old text or preserve personal text' }
     if ([regex]::Matches($after, '<!-- UABS-PREAMBLE -->').Count -ne 1) { throw 'Managed preamble boundary duplicated' }
     Write-Output 'PASS source revision replaces only its managed preamble'
+    # A capped file (Antigravity, 24,000 bytes) keeps SOUL plus whole AIO paragraphs
+    # under the cap; the rest lands in the second file. Every paragraph exactly once.
+    $paras = @(1..12 | ForEach-Object { "PARA-$_ " + ('word ' * 40).Trim() })
+    [IO.File]::WriteAllText($aioFile, ($paras -join "`n`n"), $utf8)
+    $capped = Join-Path $scratch 'capped.md'
+    $second = Join-Path $scratch 'second.md'
+    [IO.File]::WriteAllText($capped, $prefix, $utf8)
+    [IO.File]::WriteAllText($second, '<!-- UABS-PROFILE -->' + "`r`nmy profile`r`n" + '<!-- /UABS-PROFILE -->', $utf8)
+    Install-UabsPreambleBlock -Path $capped -SoulFile $soulFile -AioFile $aioFile -MaxBytes 1500 -OverflowPath $second
+    $a = [IO.File]::ReadAllText($capped); $b = [IO.File]::ReadAllText($second)
+    if ([IO.File]::ReadAllBytes($capped).Length -gt 1500) { throw 'Capped file is over its cap' }
+    if (-not $b.Contains('my profile') -or -not $a.Contains($prefix)) { throw 'Split lost user content' }
+    foreach ($p in $paras) { if (([regex]::Matches($a + $b, [regex]::Escape($p))).Count -ne 1) { throw "Split lost or doubled: $($p.Substring(0,7))" } }
+    if ($a.IndexOf('PARA-1 ') -lt 0 -or $b.IndexOf('PARA-12 ') -lt 0) { throw 'Split order wrong' }
+    Install-UabsPreambleBlock -Path $capped -SoulFile $soulFile -AioFile $aioFile -MaxBytes 1500 -OverflowPath $second
+    if ([IO.File]::ReadAllText($capped) -cne $a -or [IO.File]::ReadAllText($second) -cne $b) { throw 'Split is not idempotent' }
+    Install-UabsPreambleBlock -Path $capped -SoulFile $soulFile -AioFile $aioFile -MaxBytes 100000 -OverflowPath $second
+    if ([IO.File]::ReadAllText($second).Contains('UABS-PREAMBLE-2') -or -not [IO.File]::ReadAllText($second).Contains('my profile')) { throw 'Overflow not removed under the cap' }
+    Write-Output 'PASS capped file overflows whole paragraphs into the second file'
 } finally {
     # This exact GUID directory was created by this test under OS temp.
     Remove-Item -LiteralPath $scratch -Recurse -Force

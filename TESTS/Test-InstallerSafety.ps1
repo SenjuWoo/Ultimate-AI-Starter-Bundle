@@ -55,7 +55,9 @@ try {
   $nullBackup = @(Get-ChildItem -LiteralPath (Join-Path $PackRoot 'TOOLS'), $PackRoot -Filter '*.ps1' | Select-String -Pattern 'File\]::Replace\([^)]*,\s*\$null\s*\)' | ForEach-Object { $_.Filename + ':' + $_.LineNumber })
   Assert (-not $nullBackup.Count) ('File.Replace never gets a $null backup path (' + ($nullBackup -join ', ') + ')')
   $probe = Join-Path $fixture 'probe.txt'; [IO.File]::WriteAllText($probe, 'a'); $probeTmp = $probe + '.tmp'; [IO.File]::WriteAllText($probeTmp, 'b')
-  $replaced = $true; try { [IO.File]::Replace($probeTmp, $probe, [NullString]::Value) } catch { $replaced = $false }
+  # A scanner can hold the fresh file for a moment while the parallel gate runs: retry a sharing violation.
+  $replaced = $false
+  foreach ($try in 1..5) { try { [IO.File]::Replace($probeTmp, $probe, [NullString]::Value); $replaced = $true; break } catch [IO.IOException] { Start-Sleep -Milliseconds 200 } catch { break } }
   Assert ($replaced -and [IO.File]::ReadAllText($probe) -eq 'b') 'File.Replace with [NullString]::Value swaps in place'
 
   # --- T06: Update-From-GitHub forwards -Force to the bundle update -----------
