@@ -43,7 +43,7 @@ Works with any MCP host (Claude, Cursor, Codex, Grok, …) once the server is re
 
 ## Grok: MCP only. Never wrap Grok inference.
 
-**Do not run `headroom wrap grok`, and do not set `GROK_MODELS_BASE_URL`, unless
+**Do not run `headroom wrap grok` or `headroom wrap grok-build`, and do not set `GROK_MODELS_BASE_URL`, unless
 the user has an `XAI_API_KEY`.**
 
 Headroom's Grok proxy forwards to `https://api.x.ai` and authenticates with
@@ -96,6 +96,7 @@ grok-4.5, check in this order:
 2. A `function grok` in the PowerShell profile calling `headroom wrap grok` → rename/remove it
 3. `~/.headroom/deploy/default/manifest.json` with `grok` / `grok_build` in `targets` → `headroom install remove --profile default` (the deploy re-applies those env vars on every health check)
 4. `~/.grok/models_cache.json` with `origin` pointing at `127.0.0.1` → delete it so Grok refetches the real catalog
+5. `[model.grok-build] base_url` pointing at `127.0.0.1` in `~/.grok/config.toml` (written by `headroom wrap grok-build`) → `headroom unwrap grok-build`, or restore `config.toml.headroom-backup`
 
 Then start a **new** shell and run `grok`.
 

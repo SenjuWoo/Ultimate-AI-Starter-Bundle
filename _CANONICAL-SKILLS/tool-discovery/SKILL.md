@@ -207,7 +207,7 @@ It prints FOUND / MISSING for each general tool and never modifies the system.
   `%LOCALAPPDATA%\Programs\codebase-memory-mcp\codebase-memory-mcp.exe`
 - Verify: `codebase-memory-mcp.exe --version`
 - Install: https://github.com/DeusData/codebase-memory-mcp  
-  PowerShell installer from upstream `install.ps1` (optionally `--ui`)
+  PowerShell installer from upstream `install.ps1` (options `--skip-config`, `--dir=<path>`; the dashboard is the runtime flag `--ui=true`, not an installer option)
 - Provider wiring: MCP server entry must point at the **exe** with adequate startup timeout (Grok often needs 90s+)
 - Grok repair helper ships in pack: `TOOLS\Fix-Grok-Codebase-Memory-Direct.ps1` (resolves the exe itself; `-ExePath` overrides)
 - Fallback: ripgrep / codebase explore without graph
@@ -236,7 +236,7 @@ It prints FOUND / MISSING for each general tool and never modifies the system.
 ### CodeBurn
 
 - Verify: `npx codeburn --help` or `codeburn --help`
-- Install: https://github.com/getagentseal/codeburn — `npx codeburn` or `npm i -g codeburn` (Node 22.13+)
+- Install: https://github.com/getagentseal/codeburn — `npx codeburn` or `npm i -g codeburn` (Node 22.15+)
 - Purpose: local AI token/cost dashboards and waste scans — not a build tool
 - Fallback: skip cost analytics
 

@@ -18,8 +18,9 @@ description: MCP server hangs, fails, or reads unavailable - handshake checks, p
    - Also `~/.grok/logs/unified.jsonl` (`session.create.*` carries `mcp_server_count`)
    - Ask the user what the client UI shows (`/mcps` in Grok). Zero output + "unavailable" ≠ slow start — it is usually an instant death.
 2. **Reproduce the spawn manually.** Run the exact configured command with a JSON-RPC `initialize` probe and a timeout:
-   `printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"probe","version":"1"}}}\n' | timeout 25 <command>`
-   Must return JSON, not hang. Also probe `tools/list`.
+   `printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"probe","version":"1"}}}\n' | timeout 25 <command>`
+   Must return JSON, not hang. Also probe `tools/list`. A server built only for
+   spec 2026-07-28 has no `initialize`: probe it with `server/discover` instead.
 3. **Check the config the client actually uses.** Precedence differs per client — see `references/providers-windows.md`.
 4. **Look for the classic killers** (below), then apply the matching fix.
 

@@ -83,7 +83,8 @@ every later request re-reads whatever it pulled in.
 Cache rules and prices depend on the provider, model and billing plan. Do not
 apply one API's rates to another API or a subscription quota. For example,
 Anthropic's standard API cache writes are 1.25x base input for five minutes
-or 2x for one hour, and reads 0.1x; verify current applicable pricing first.
+or 2x for one hour, and reads 0.1x or less depending on the model; verify
+current applicable pricing first.
 Output is not made free by caching an input prefix.
 
 Keep durable instructions/tool definitions stable and put changing task state

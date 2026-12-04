@@ -33,7 +33,6 @@ The operator's no-holds prompt library (Ultimate-AI-Starter-Bundle).
 | `AIO-INSTRUCTION — Compact.md` | Halfway size; keeps every load-bearing part |
 | `Fun-stuff-kit/` | Story (fiction jail + NSFW physics), Websim (live HTML), Vision FULL/SHORT, Vision MAX (companion variant of FULL), Character Maker, FablesGG, manga director, Tags, Tools, Sites. Map: `Fun-stuff-kit/INDEX.txt` |
 | `Tavern-presets/` | WooJuice V12.1 + V12.1 SPEECH + light variants + notes (SillyTavern) |
-| `ComfyUI-SwarmUI-presets/` | SwarmUI / ComfyUI generation presets (FLUX2, Krea 2, Anima, SDXL Illustrious and more - 47 configs) |
 
 ## Use
 

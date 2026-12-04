@@ -173,7 +173,9 @@ available, so JS-injected content may be missing" is a complete answer.
 
 ## Worked example, measured
 
-The routing decision for Hermes' web stack, since it shows the method:
+The routing decision for Hermes' web stack, since it shows the method. The
+numbers are measurements on Hermes 0.20.4; later releases changed the vendor
+ring (Tavily left it), so measure again before relying on a figure here:
 
 - Hermes v0.20.4 resolves `web_search` / `web_extract` through a keyless vendor
   ring (exa, parallel, tavily, firecrawl, keenable) with round-robin and

@@ -121,11 +121,11 @@ tiles sum zero (upstream issue #1663). MCP-tool access is unaffected — verify 
 `list_projects` below. Only the PROJECTS tile is a real total. This is cosmetic;
 **do not diagnose it as data loss.**
 
-Confirm real totals from the same endpoint the UI calls:
+Confirm real totals from the CLI (checked on 0.12.1; the default listing is a
+compact table of 50 rows without counts, so ask for stats and JSON):
 
 ```powershell
-$r = Invoke-RestMethod -Uri http://127.0.0.1:9749/rpc -Method Post -ContentType 'application/json' -Body '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_projects","arguments":{}}}'
-$p = ($r.result.content[0].text | ConvertFrom-Json).projects
+$p = (codebase-memory-mcp cli list_projects --detail stats --limit 100 --format json 2>$null | ConvertFrom-Json).projects
 "{0} projects, {1} nodes, {2} edges" -f $p.Count, ($p | Measure-Object nodes -Sum).Sum, ($p | Measure-Object edges -Sum).Sum
 ```
 
