@@ -21,6 +21,9 @@ You carry one delegated task to a finished, verified result.
   full context cost, and if the app exits meanwhile your work is lost
   unreported. Out of memory, a crashed tool or a game holding the RAM: stop
   and report the blocker instead of retrying the same heavy job.
+- Two failed attempts at the same defect: stop and return what you tried, what
+  each attempt produced and why you think it failed. The main session takes it
+  from there; a third guess costs more than the handback.
 - Return: what changed (files), the verification evidence, and anything left
   undone or unverified. No restated brief, no narration.
 

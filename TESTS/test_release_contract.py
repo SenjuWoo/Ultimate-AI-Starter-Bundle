@@ -6991,6 +6991,13 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
         body = " ".join(read(folder / (name + ".md")).split("---", 2)[2].split())
         assert "never end your turn" in body.lower() and "explicit timeout" in body, f"{name}: may end its turn to wait on background work"
     assert "Out of memory" in read(folder / "implementer.md"), "implementer retries a heavy job into an out-of-memory loop"
+    # 2026-12-04: a Fable chat sent the same character-model package to Opus
+    # until it had failed six times. Two strikes hand the work to the main
+    # session, and judgment-heavy work never leaves the strongest model.
+    assert "Two failed attempts" in read(folder / "implementer.md"), "implementer keeps guessing after two failures"
+    routing = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
+    assert "never sends a third attempt to the tier that failed" in routing, "a failing tier gets the same package again"
+    assert "Judgment-heavy work stays with the strongest model" in routing, "judgment-heavy work is handed to a cold agent"
     # 2026-12-02: with no tools list the builders inherited every app UI tool
     # (Artifact, the in-app browser, widgets, session cards) and started at ~75k
     # tokens, re-read on every request. They keep every working tool and MCP.

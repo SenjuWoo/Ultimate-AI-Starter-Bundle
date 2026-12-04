@@ -402,10 +402,16 @@ def _prune_old_runs(keep_days=2.0):
     """
     cutoff = time.time() - keep_days * 86400
     temp = Path(tempfile.gettempdir())
-    for p in list(temp.glob("uabs-gate-*")) + [q for q in temp.glob("ug*") if re.fullmatch(r"ug[a-z0-9_]{8}", q.name)]:
+    # `uabs-*` covers the log folders and every fixture a test or tool left in
+    # the temp root when it was interrupted (485 entries had piled up).
+    for p in list(temp.glob("uabs-*")) + [q for q in temp.glob("ug*") if re.fullmatch(r"ug[a-z0-9_]{8}", q.name)]:
         try:
-            if p.is_dir() and p.stat().st_mtime < cutoff:
+            if p.stat().st_mtime >= cutoff:
+                continue
+            if p.is_dir():
                 _rmtree(p)
+            else:
+                p.unlink()
         except OSError:
             pass
 

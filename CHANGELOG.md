@@ -1,3 +1,22 @@
+## 8.55.6 (2026-12-04)
+
+- **Two strikes, then the strongest model does the work.** A Fable chat sent one
+  character-model package to the Opus builder until it had failed six times. A FAIL
+  verdict, a result the user rejects or an agent that stops unfinished now each count as
+  a strike; after the second the main session takes the package itself and never sends
+  a third attempt to the tier that failed. Judgment-heavy work (character and likeness
+  modeling, art direction, matching a reference, a bug with no known cause) stays with
+  the strongest model from the start; only its mechanical parts are handed down. The
+  builder agent returns after two failed attempts at the same defect instead of guessing
+  again.
+- **The gate sweeps every bundle fixture out of the temp folder.** Interrupted tests had
+  left 485 `uabs-*` entries there; the gate removed only its own log folders. Entries
+  older than two days are now removed whatever made them.
+- **Audit, no change needed:** all six Claude hooks answer in 65-280 ms, exit 0 on empty,
+  malformed and wrong-typed input, and respect `stop_hook_active`; across 50 recent
+  sessions the Stop hooks blocked 11 of 570 stops, never more than twice in a row.
+  82 canonical skills total.
+
 ## 8.55.5 (2026-12-04)
 
 - **Subagents no longer stall the chat by stopping to wait.** A builder agent ended its
