@@ -84,6 +84,17 @@ def payload(done, what):
         detail = (done.stderr or "").strip() or (done.stdout or "").strip()
         raise RuntimeError("%s exited %d: %s" % (what, done.returncode, detail[-300:]))
     text = done.stdout or ""
+    # The last line that is a JSON object is the result (what Setup-CodebaseMemory-Index.ps1
+    # reads); progress lines may precede it. Fall back to the first object in the text.
+    for line in reversed(text.splitlines()):
+        if line.lstrip().startswith("{"):
+            try:
+                value = json.loads(line)
+            except ValueError:
+                break
+            if isinstance(value, dict):
+                return value
+            break
     start = text.find("{")
     if start < 0:
         raise RuntimeError("%s returned no JSON" % what)
@@ -276,12 +287,16 @@ def build_report(cli, search_roots):
     except (OSError, ValueError) as exc:  # RegistryError is a ValueError
         companions = {}
         notes.append("companion registry not read: %s" % exc)
+    # Name the repair command only where --refresh would act; say why where it would refuse.
     for row in rows:
-        row["repair"] = (REPAIR if (not row["exists"] and row["moved_to"])
-                         else REPAIR + " --stale" if row["behind_seconds"] is not None else None)
+        target = row["moved_to"] if not row["exists"] else row["root"] if row["behind_seconds"] is not None else None
+        blocked = refusal(target, search_roots) if target else None
+        row["repair_blocked"] = blocked
+        row["repair"] = None if (blocked or not target) else REPAIR if not row["exists"] else REPAIR + " --stale"
     owners = unindexed(companions, projects, directories)
     for owner in owners:
-        owner["repair"] = REPAIR if owner["checkout"] else None
+        owner["repair_blocked"] = refusal(owner["checkout"], search_roots) if owner["checkout"] else None
+        owner["repair"] = REPAIR if owner["checkout"] and not owner["repair_blocked"] else None
     return {"available": True, "projects": rows, "unindexed": owners, "stale_checked": stale_note is None,
             "notes": notes, "search_roots": list(search_roots)}
 
@@ -495,6 +510,8 @@ def print_report(report):
     for row in report["projects"]:
         if not row["exists"]:
             label = "MOVED" if row["moved_to"] else "MISSING"
+        elif row.get("stale_error"):
+            label = "?"  # index time unknown: never print "ok" for a graph that was not checked
         else:
             label = "STALE" if row["behind_seconds"] is not None else "ok"
         print("%-9s %-28s %s" % (label, row["name"], row["root"]))
@@ -507,22 +524,30 @@ def print_report(report):
             print("          no checkout with its name under the declared tool roots")
         elif label == "STALE":
             print("          indexed %s, newest commit %s later" % (row["indexed_at"], age(row["behind_seconds"])))
+        elif label == "?":
+            print("          not checked: %s" % row["stale_error"])
+        if row.get("repair_blocked"):
+            print("          --refresh will not touch it: %s" % row["repair_blocked"])
     for owner in report["unindexed"]:
         print("%-9s %-28s %s" % ("UNINDEXED", owner["name"], owner["checkout"] or "; ".join(owner["checkouts"])))
         if not owner["checkout"]:
             print("          owner %s has %d checkouts, none chosen" % (owner["id"], len(owner["checkouts"])))
+        elif owner.get("repair_blocked"):
+            print("          --refresh will not touch it: %s" % owner["repair_blocked"])
     for note in report["notes"]:
         print("note: %s" % note)
     rows = report["projects"]
     moved = sum(1 for r in rows if not r["exists"] and r["moved_to"])
     missing = sum(1 for r in rows if not r["exists"])
     stale = sum(1 for r in rows if r["behind_seconds"] is not None)
-    ready = sum(1 for o in report["unindexed"] if o["checkout"])
-    print("\n%d project(s): %d missing root (%d moved), %d stale; %d owner(s) without a graph"
-          % (len(rows), missing, moved, stale, len(report["unindexed"])))
-    if moved or ready:
-        print("repair: %s%s" % (REPAIR, "   (add --stale to re-index stale graphs too)" if stale else ""))
-    elif stale:
+    unchecked = sum(1 for r in rows if r["exists"] and r.get("stale_error"))
+    fixable = sum(1 for r in rows if r.get("repair") == REPAIR) + sum(1 for o in report["unindexed"] if o["repair"])
+    fixable_stale = sum(1 for r in rows if r.get("repair") == REPAIR + " --stale")
+    print("\n%d project(s): %d missing root (%d moved), %d stale, %d not checked; %d owner(s) without a graph"
+          % (len(rows), missing, moved, stale, unchecked, len(report["unindexed"])))
+    if fixable:
+        print("repair: %s%s" % (REPAIR, "   (add --stale to re-index stale graphs too)" if fixable_stale else ""))
+    elif fixable_stale:
         print("repair: %s --stale" % REPAIR)
 
 
@@ -532,7 +557,8 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true", help="machine-readable report")
     ap.add_argument("--strict", action="store_true", help="report mode: exit 1 when any root is missing")
     ap.add_argument("--exe", help="codebase-memory executable (default: discover it)")
-    ap.add_argument("--roots", action="append", default=[], help="extra directory to search for a moved project")
+    ap.add_argument("--roots", action="append", default=[], help="extra tool root: searched for moved projects and owners, "
+                         "and allowed as an index location by --refresh")
     ap.add_argument("--refresh", action="store_true", help="repair what the report finds")
     ap.add_argument("--stale", action="store_true", help="with --refresh: also re-index stale graphs")
     ap.add_argument("--dry-run", action="store_true", help="with --refresh: print the plan, change nothing")

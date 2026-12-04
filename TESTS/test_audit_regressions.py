@@ -909,6 +909,20 @@ class GraphRoots(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("outside the declared tool roots", out)
         self.assertEqual(len(self.calls("index_repository")), before)
+        # The report does not name a command that would refuse; it says why instead.
+        import json
+        row = json.loads(self.run_main("--json")[1])["projects"][0]
+        self.assertIsNone(row["repair"])
+        self.assertIn("outside the declared tool roots", row["repair_blocked"])
+
+    def test_a_graph_whose_status_check_fails_is_not_reported_ok(self):
+        root = self.checkout(self.AWKWARD, "Odd-Forge")
+        self.write_state({"Odd-Forge": {"root_path": root}})  # no indexed_at: the fake CLI's index_status crashes
+        self.commit_at(root, "2026-12-01T00:00:00Z")
+        code, out = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertRegex(out, r"(?m)^\?\s+Odd-Forge")
+        self.assertIn("not checked: index_status exited", out)
 
     def test_a_failed_backup_writes_nothing(self):
         self.scenario()

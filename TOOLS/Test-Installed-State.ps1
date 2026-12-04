@@ -1517,7 +1517,8 @@ if ($graphPython -and (Test-Path -LiteralPath $graphScript -PathType Leaf)) {
     $graphRepair = 'Run `python TOOLS\graph_roots.py --refresh` in the bundle.'
     foreach ($row in @($graphReport.projects | Where-Object { -not $_.exists })) {
       if ($row.moved_to) {
-        Warn ("code graph '{0}' points at a folder that is gone: {1}; the project is now at {2}. {3}" -f $row.name, $row.root, $row.moved_to, $graphRepair)
+        $graphFix = if ($row.repair_blocked) { '--refresh will not index it there: ' + $row.repair_blocked + '.' } else { $graphRepair }
+        Warn ("code graph '{0}' points at a folder that is gone: {1}; the project is now at {2}. {3}" -f $row.name, $row.root, $row.moved_to, $graphFix)
         $graphKind = 'moved'
       } else {
         $graphCands = @($row.candidates | Where-Object { $_ })
@@ -1528,13 +1529,22 @@ if ($graphPython -and (Test-Path -LiteralPath $graphScript -PathType Leaf)) {
       $staleGraphRoots += [ordered]@{ kind = $graphKind; name = $row.name; root = $row.root; moved_to = $row.moved_to }
     }
     $graphBehind = @($graphReport.projects | Where-Object { $_.exists -and $null -ne $_.behind_seconds })
-    if ($graphBehind.Count) {
-      $graphBehindList = @($graphBehind | ForEach-Object { '{0} ({1}d)' -f $_.name, [math]::Round($_.behind_seconds / 86400, 1) }) -join ', '
-      Warn ('{0} code graph(s) are older than the newest commit in their root: {1}. Run `python TOOLS\graph_roots.py --refresh --stale` in the bundle.' -f $graphBehind.Count, $graphBehindList)
-      foreach ($row in $graphBehind) { $staleGraphRoots += [ordered]@{ kind = 'stale'; name = $row.name; root = $row.root; behind_seconds = $row.behind_seconds } }
+    $graphFixable = @($graphBehind | Where-Object { -not $_.repair_blocked })
+    if ($graphFixable.Count) {
+      $graphBehindList = @($graphFixable | ForEach-Object { '{0} ({1}d)' -f $_.name, [math]::Round($_.behind_seconds / 86400, 1) }) -join ', '
+      Warn ('{0} code graph(s) are older than the newest commit in their root: {1}. Run `python TOOLS\graph_roots.py --refresh --stale` in the bundle.' -f $graphFixable.Count, $graphBehindList)
+    }
+    foreach ($row in @($graphBehind | Where-Object { $_.repair_blocked })) {
+      Warn ("code graph '{0}' is {1}d older than the newest commit in {2}, and --refresh will not index it there: {3}." -f $row.name, [math]::Round($row.behind_seconds / 86400, 1), $row.root, $row.repair_blocked)
+    }
+    foreach ($row in $graphBehind) { $staleGraphRoots += [ordered]@{ kind = 'stale'; name = $row.name; root = $row.root; behind_seconds = $row.behind_seconds; repair_blocked = $row.repair_blocked } }
+    foreach ($row in @($graphReport.projects | Where-Object { $_.exists -and $_.stale_error })) {
+      Warn ("code graph '{0}' was not checked against its code: {1}" -f $row.name, $row.stale_error)
+      $staleGraphRoots += [ordered]@{ kind = 'unchecked'; name = $row.name; root = $row.root }
     }
     foreach ($owner in @($graphReport.unindexed | Where-Object { $_ -and $_.checkout })) {
-      Warn ("owner '{0}' has a source checkout ({1}) and no code graph. {2}" -f $owner.id, $owner.checkout, $graphRepair)
+      $graphFix = if ($owner.repair_blocked) { '--refresh will not index it there: ' + $owner.repair_blocked + '.' } else { $graphRepair }
+      Warn ("owner '{0}' has a source checkout ({1}) and no code graph. {2}" -f $owner.id, $owner.checkout, $graphFix)
       $staleGraphRoots += [ordered]@{ kind = 'unindexed'; name = $owner.name; root = $owner.checkout }
     }
   }
