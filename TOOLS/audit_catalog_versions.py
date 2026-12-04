@@ -609,10 +609,20 @@ def handshake(component: dict, old: str, new: str, workdir: Path, timeout: int,
         return {"status": "failed", "reason": f"could not prepare the server: {exc}"}
     new_r = run_handshake(*new_cmd, workdir, env, timeout)
     if not new_r.get("ok"):
+        why = str(new_r.get("reason"))
         if needs_key:
-            return {"status": "not-possible",
-                    "reason": f"needs {key}; servers are started without keys ({str(new_r.get('reason'))[:160]})"}
-        return {"status": "failed", "reason": f"{new} did not answer initialize + tools/list: {str(new_r.get('reason'))[:240]}"}
+            # A keyless start is only "not possible" when the failure is the missing
+            # key: the error names it, or the pinned release fails the same way.
+            # Anything else (a crash at startup) is a real failure and holds the row.
+            if key.lower() in why.lower():
+                return {"status": "not-possible",
+                        "reason": f"needs {key}; servers are started without keys ({why[:160]})"}
+            old_r = run_handshake(*old_cmd, workdir, env, timeout)
+            if not old_r.get("ok"):
+                return {"status": "not-possible",
+                        "reason": f"needs {key}; servers are started without keys and the pinned {old} "
+                                  f"fails the same way ({why[:120]})"}
+        return {"status": "failed", "reason": f"{new} did not answer initialize + tools/list: {why[:240]}"}
     old_r = run_handshake(*old_cmd, workdir, env, timeout)
     if not old_r.get("ok"):
         return {"status": "failed", "new_tools": [t["name"] for t in new_r.get("per_tool") or []],
