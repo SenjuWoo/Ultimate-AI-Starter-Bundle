@@ -310,7 +310,7 @@ if ($LASTEXITCODE -eq 0 -and $runtimeVersionOut -match 'FORGE RUNTIME VERSION GA
 
 if (Use-Section '6. Gate self-tests') {
 $gateDir = Join-Path $PackRoot 'TOOLS\hooks'
-foreach ($g in @('completeness_gate.py', 'assumption_gate.py', 'rtk_safe_hook.py', 'hermes_gateway_guard.py')) {
+foreach ($g in @('completeness_gate.py', 'assumption_gate.py', 'rtk_safe_hook.py', 'hermes_gateway_guard.py', 'pre_tool_hook.py')) {
     $gp = Join-Path $gateDir $g
     if (-not (Test-Path -LiteralPath $gp)) { Bad "$g missing"; continue }
     if (-not $py) { Bad "python not found; $g --selftest skipped"; continue }

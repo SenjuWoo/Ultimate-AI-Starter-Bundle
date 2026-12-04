@@ -2,6 +2,7 @@
 name: runner
 description: Haiku command runner - runs builds, test suites, linters, validators, git/gh queries, tool --help or version probes and long logs, and returns only the verdict plus the lines that matter, so noisy output never enters the main context. Give it the exact commands and the working folder. It does not edit files or fix anything.
 tools: Bash, PowerShell, Read, Grep, Glob
+disallowedTools: advisor
 model: haiku
 effort: low
 omitClaudeMd: true

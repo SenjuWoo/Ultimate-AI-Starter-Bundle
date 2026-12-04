@@ -53,6 +53,14 @@ try {
     )
   }
   Assert (@(Get-UabsGrokHookIssues -Inspection $inspection).Count -eq 1) 'Inherited duplicate was not detected.'
+  # The single PreToolUse dispatcher is a managed bundle hook as well.
+  $savedHooks = $inspection.hooks
+  $inspection.hooks = @(
+    [pscustomobject]@{event='pre_tool_use'; target='& "python.exe" "pre_tool_hook.py" --pre';source=$savedHooks[0].source},
+    [pscustomobject]@{event='pre_tool_use'; target='"python.exe" "pre_tool_hook.py" --pre';source=$savedHooks[1].source}
+  )
+  Assert (@(Get-UabsGrokHookIssues -Inspection $inspection).Count -eq 1) 'An inherited duplicate PreToolUse dispatcher was not detected.'
+  $inspection.hooks = $savedHooks
   $inspection.externalCompat.cells[0].enabled = $false
   Assert (@(Get-UabsGrokHookIssues -Inspection $inspection).Count -eq 0) 'Disabled discovery was misreported as active.'
   $inspection.hooks[0].target = '"python.exe" "completeness_gate.py" --stop'

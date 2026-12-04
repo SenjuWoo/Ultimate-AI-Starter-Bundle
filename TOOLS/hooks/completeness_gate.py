@@ -322,13 +322,18 @@ def findings(root: Path) -> list[str]:
     return problems
 
 
-def read_input(timeout: float = 2.0) -> dict:
-    """The hook payload as a dict; empty when absent, late or malformed."""
-    raw = (_RAW if _RAW is not None else _read_stdin(timeout)).decode("utf-8-sig", "replace")
+def parse_payload(raw: bytes) -> dict:
+    """Payload bytes as a dict; empty when absent or malformed."""
+    text = raw.decode("utf-8-sig", "replace")
     try:
-        return json.loads(raw) if raw.strip() else {}
+        return json.loads(text) if text.strip() else {}
     except Exception:
         return {}
+
+
+def read_input(timeout: float = 2.0) -> dict:
+    """The hook payload as a dict; empty when absent, late or malformed."""
+    return parse_payload(_RAW if _RAW is not None else _read_stdin(timeout))
 
 
 def command_text(payload: dict) -> str:
@@ -341,24 +346,52 @@ def command_text(payload: dict) -> str:
     return ""
 
 
-def mode_pre(payload: dict, cwd: Path) -> int:
+def pre_decision(payload: dict, cwd: Path) -> dict | None:
+    """The PreToolUse answer for one payload, or None to stay silent."""
     text = command_text(payload)
     if not text or not any(pattern.search(text) for pattern in PUSH_PATTERNS):
-        return 0
+        return None
     root = repo_root(command_dir(text, cwd))
     if root is None:
-        return 0
+        return None
     problems = findings(root)
     if not problems:
-        return 0
+        return None
     reason = ("This release is not finished:\n- " + "\n- ".join(problems) +
               "\nFix those, then run the same command again.")
-    print(json.dumps({"hookSpecificOutput": {
+    return {"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
         "permissionDecisionReason": reason,
-    }}))
+    }}
+
+
+def mode_pre(payload: dict, cwd: Path) -> int:
+    answer = pre_decision(payload, cwd)
+    if answer:
+        print(json.dumps(answer))
     return 0
+
+
+def payload_cwd(payload: dict) -> Path:
+    # A host may report cwd in a shape this interpreter cannot resolve (a POSIX
+    # path under Windows, for one). Falling back keeps the gate working instead
+    # of silently disabling it, which is the failure mode that matters.
+    reported = payload.get("cwd")
+    return Path(reported) if reported and Path(reported).is_dir() else Path(os.getcwd())
+
+
+def answer_pre(raw: bytes) -> dict | None:
+    """The --pre answer for payload bytes already read, or None.
+
+    The one --pre path: main() prints it, pre_tool_hook.py calls it in-process.
+    Any error is silence, exactly as the standalone process fails open.
+    """
+    try:
+        payload = parse_payload(raw)
+        return pre_decision(payload, payload_cwd(payload))
+    except Exception:
+        return None
 
 
 def mode_stop(payload: dict, cwd: Path) -> int:
@@ -466,15 +499,14 @@ def main() -> int:
     args = set(sys.argv[1:])
     if "--selftest" in args:
         return selftest()
+    if "--pre" in args:
+        answer = answer_pre(_RAW if _RAW is not None else _read_stdin())
+        if answer:
+            print(json.dumps(answer))
+        return 0
     payload = read_input()
-    # A host may report cwd in a shape this interpreter cannot resolve (a POSIX
-    # path under Windows, for one). Falling back keeps the gate working instead
-    # of silently disabling it, which is the failure mode that matters.
-    reported = payload.get("cwd")
-    cwd = Path(reported) if reported and Path(reported).is_dir() else Path(os.getcwd())
+    cwd = payload_cwd(payload)
     try:
-        if "--pre" in args:
-            return mode_pre(payload, cwd)
         if "--stop" in args:
             return mode_stop(payload, cwd)
     except Exception:

@@ -219,23 +219,32 @@ def selftest() -> int:
     return 0
 
 
-def main() -> int:
-    if "--selftest" in sys.argv:
-        return selftest()
-    raw = (_RAW if _RAW is not None else _read_stdin()).decode("utf-8-sig", "replace")
+def answer_pre(raw_bytes: bytes) -> dict | None:
+    """The rewrite answer for payload bytes already read, or None.
+
+    The one --pre path: main() prints it, pre_tool_hook.py calls it in-process.
+    """
+    raw = raw_bytes.decode("utf-8-sig", "replace")
     try:
         payload = json.loads(raw) if raw.strip() else {}
     except Exception:
-        return 0
+        return None
     if not isinstance(payload, dict):
-        return 0
+        return None
     data = tool_input(payload)
     command = command_text(data)
     if not eligible(command):
-        return 0
+        return None
     changed = rewrite(command)
-    if changed:
-        print(json.dumps(modification(payload, data, changed), separators=(",", ":")))
+    return modification(payload, data, changed) if changed else None
+
+
+def main() -> int:
+    if "--selftest" in sys.argv:
+        return selftest()
+    answer = answer_pre(_RAW if _RAW is not None else _read_stdin())
+    if answer:
+        print(json.dumps(answer, separators=(",", ":")))
     return 0
 
 

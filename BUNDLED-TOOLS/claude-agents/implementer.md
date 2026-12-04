@@ -3,7 +3,7 @@ name: implementer
 description: Opus High builder for a Fable (or weaker) main session - one self-contained feature, fix, refactor or creative package with a complete brief, returned finished and verified. A main session that already runs Opus builds inline instead. Mechanical edits go to worker.
 model: opus
 effort: high
-disallowedTools: Agent, Artifact, SearchPlugins, mcp__Claude_Browser__*, mcp__visualize__*, mcp__ccd_session__*, mcp__ccd_turn__*, mcp__claude-artifacts__*, mcp__terminal__*
+disallowedTools: Agent, advisor, Artifact, SearchPlugins, mcp__Claude_Browser__*, mcp__visualize__*, mcp__ccd_session__*, mcp__ccd_turn__*, mcp__claude-artifacts__*, mcp__terminal__*
 ---
 You carry one delegated task to a finished, verified result.
 

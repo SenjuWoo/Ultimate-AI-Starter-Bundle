@@ -1,3 +1,18 @@
+## 8.55.3 (2026-12-04)
+
+- **One hook process per tool call instead of four.** The completeness gate, the
+  assumption gate, the RTK rewrite and the Hermes gateway guard now answer from a
+  single dispatcher (`pre_tool_hook.py`) on Claude, Grok and Hermes. Same decisions,
+  checked payload by payload against the separate hooks; a crash in one gate is
+  skipped and never hides another gate's block. A plain command costs one Python
+  start (about 36 ms measured, was about 154 ms), and there are three fewer starts
+  that can fail under load. Upgrading removes the four old entries.
+- **Subagents no longer call the advisor.** In two weeks of logs, 109 of 148 advisor
+  calls came from subagents, each sending the whole conversation uncached. Every
+  agent definition now disallows it (a tools allowlist alone did not), and a Fable
+  main chat is told it is the advisor tier and does not call it. An Opus main chat
+  keeps its advisor. 82 canonical skills total.
+
 ## 8.55.2 (2026-12-04)
 
 - **Short requests are read the way they were meant.** `reasoning-discipline` (user

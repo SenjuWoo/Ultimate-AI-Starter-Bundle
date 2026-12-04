@@ -15,7 +15,10 @@ Two things make this worth a script rather than a text append:
    merges one key, and writes back.
 
 Usage:
-    hermes_wire.py <hermes-exe> <python-exe> <gate.py> [--remove] [--all-tools] [--pre-only] [--approve]
+    hermes_wire.py <hermes-exe> <python-exe> <gate.py> [--remove] [--all-tools] [--pre-only|--stop-only] [--approve]
+
+--stop-only keeps only the gate's pre_verify entry: its pre_tool_call entry and
+approval are retired because pre_tool_hook.py now runs that check.
 """
 from __future__ import annotations
 
@@ -245,6 +248,29 @@ def selftest() -> int:
                 {"command": personal, "future": "keep"}, {"command": chained}]}}:
             print("HERMES WIRE SELFTEST: FAIL - custom hook with same basename was removed")
             return 1
+        # --stop-only retires the gate's own pre entry and approval; its
+        # pre_verify entry is (re)written and a personal entry survives.
+        stop_command = f'"python" "{gate.as_posix()}" --stop'
+        cfg.write_text(yaml.safe_dump({"hooks": {
+            "pre_tool_call": [{"matcher": "terminal", "command": command}, {"command": personal}],
+            "pre_verify": [{"command": stop_command}]}}), encoding="utf-8")
+        (base / "shell-hooks-allowlist.json").write_text(json.dumps({"approvals": [
+            {"event": "pre_tool_call", "command": command}]}), encoding="utf-8")
+        with patch(__name__ + ".config_path", return_value=cfg), patch.object(
+                sys, "argv", [__file__, "unused-hermes", "python", str(gate), "--stop-only", "--approve"]):
+            if main() != 0:
+                print("HERMES WIRE SELFTEST: FAIL - stop-only execution")
+                return 1
+        result = yaml.safe_load(cfg.read_text(encoding="utf-8"))
+        if result != {"hooks": {"pre_tool_call": [{"command": personal}],
+                                "pre_verify": [{"command": stop_command, "timeout": 40}]}}:
+            print("HERMES WIRE SELFTEST: FAIL - stop-only kept the pre entry or lost pre_verify")
+            return 1
+        approvals = json.loads((base / "shell-hooks-allowlist.json").read_text(encoding="utf-8"))["approvals"]
+        if any(e.get("command") == command for e in approvals) or not any(
+                e.get("command") == stop_command and e.get("event") == "pre_verify" for e in approvals):
+            print("HERMES WIRE SELFTEST: FAIL - stop-only approvals")
+            return 1
         untouched_yaml = b'# Personal comments\r\npersonal: "keep"\r\n'
         untouched_allowlist = b'{ "approvals": [{ "event": "pre_tool_call", "command": "personal" }] }'
         cfg.write_bytes(untouched_yaml)
@@ -410,7 +436,7 @@ def main() -> int:
     if "--selftest" in sys.argv:
         return selftest()
     if len(sys.argv) < 4:
-        print("usage: hermes_wire.py <hermes-exe> <python-exe> <gate.py> [--remove] [--pre-only] [--approve] [--config <config.yaml>]")
+        print("usage: hermes_wire.py <hermes-exe> <python-exe> <gate.py> [--remove] [--pre-only|--stop-only] [--approve] [--config <config.yaml>]")
         return 0
     # Hermes's own interpreter ships ruamel as hermes_yaml, not PyYAML. Returning
     # success on that ImportError left the hooks unwired while the installer passed.
@@ -427,6 +453,7 @@ def main() -> int:
     hermes, python, gate = sys.argv[1], sys.argv[2], sys.argv[3]
     remove = "--remove" in sys.argv
     pre_only = "--pre-only" in sys.argv
+    stop_only = "--stop-only" in sys.argv and not pre_only
 
     global MARKER
     MARKER = Path(gate).name  # only ever touch the entries for THIS gate
@@ -517,7 +544,8 @@ def main() -> int:
         # shape it does not recognise anyway.
         if "--all-tools" not in sys.argv:
             entry = {"matcher": "terminal", **entry}
-        hooks.setdefault("pre_tool_call", []).append(entry)
+        if not stop_only:
+            hooks.setdefault("pre_tool_call", []).append(entry)
         if not pre_only:
             hooks.setdefault("pre_verify", []).append({
                 "command": stop_command,
@@ -567,7 +595,9 @@ def main() -> int:
     approve = "--approve" in sys.argv and not remove
     approval_ok = True
     if approve or remove:
-        approval_ok = update_allowlist(cfg, pre_command, Path(gate), "pre_tool_call", approve=approve)
+        # A stop-only gate's old pre_tool_call approval goes with its entry.
+        approval_ok = update_allowlist(cfg, pre_command, Path(gate), "pre_tool_call",
+                                       approve=approve and not stop_only)
         if not pre_only:
             approval_ok = update_allowlist(cfg, stop_command, Path(gate), "pre_verify", approve=approve) and approval_ok
     ok = ok and approval_ok
