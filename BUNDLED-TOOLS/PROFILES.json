@@ -117,6 +117,24 @@
         ],
         "detect": null,
         "note": "Explicit Melty mashup publishing only (an authenticated remote server). Never the default home for mods; the toolbox starts it on demand from the parked entry."
+      },
+      {
+        "id": "gimp-mcp",
+        "title": "GIMP MCP",
+        "keywords": [
+          "gimp",
+          "image",
+          "photo",
+          "raster",
+          "layer",
+          "cutout",
+          "background"
+        ],
+        "match": [
+          "gimp-mcp"
+        ],
+        "detect": null,
+        "note": "Raster image edits in GIMP with no window (cutout, background removal, text, layers). AssetForge ships the launcher (assetforge gimp-mcp) and the gimp-cutout and gimp-text recipes; the toolbox starts it on demand from the parked entry."
       }
     ]
   },

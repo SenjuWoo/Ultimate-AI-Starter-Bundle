@@ -614,7 +614,9 @@ def test_system_roots_cannot_exhaust_the_budget_before_a_named_root():
             reg._INDEX_CACHE.clear()
         assert row["path"] == owner, row
         assert cut == [wide], cut
-        assert wide in err.getvalue(), err.getvalue()
+        # A cut whole-profile folder is reported through index_cut() and the JSON
+        # warning; stderr stays quiet, since every real machine is over that budget.
+        assert err.getvalue() == "", err.getvalue()
 
 
 def test_print_manifest_round_trips():
