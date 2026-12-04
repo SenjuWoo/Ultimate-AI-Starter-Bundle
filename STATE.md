@@ -42,9 +42,8 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: none queued; 8.55.4 is published, installed and doctor PASS (PLAN.md T67-T75). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision pending: six SOUL.md
-  paragraphs are repeated verbatim in AIO-INSTRUCTION.md (about 3.5 KB wired twice into every
-  provider file); left as written until the owner says.
+- Next action: none queued; 8.55.4 is published, installed and doctor PASS (PLAN.md T67-T75). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
+  SOUL.md paragraphs repeated in AIO-INSTRUCTION.md stay in both files on purpose; do not dedupe them.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
