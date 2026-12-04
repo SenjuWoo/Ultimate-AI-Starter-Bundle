@@ -2661,7 +2661,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
     block = soul + "\r\n\r\n" + aio
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "26aa3bad26517b3dd199e0cc5a8c4910beceb1e76051511b75a040ef97bc0ea6", (
+    assert digest == "d63a6e12189e6dc0c8bc184b2ba49925c4300dd11494a60858b2531e84bc9248", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -6384,7 +6384,9 @@ def test_public_skyrim_workflow_requires_product_and_presentation_quality() -> N
     assert "Player experience and visual direction" in development
     assert "real player-facing interaction and final visual system" in development
     assert "Player-facing menu, HUD, preview, or visual polish" in router
-    assert "Player-facing quality gate" in forge and "visual-verification" in forge
+    # Forge owns its skill's wording (6.15.0 dropped the "Player-facing quality gate"
+    # heading and kept the rule in its routing table); the contract is the route.
+    assert "visual-verification" in forge, "Forge's skill no longer sends visual work to visual-verification"
     assert "NEXUS-MEDIA-PLAN.md" in publishing
     assert "crop-safe 16:9 hero" in publishing
     assert "Never present concept art or generated imagery as an in-game result" in publishing

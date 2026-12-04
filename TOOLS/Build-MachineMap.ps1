@@ -107,7 +107,9 @@ Add 'This bundle' @((Short $PackRoot))
 # this absolute path instead of guessing where the bundle lives.
 $taskCopy = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\tools\task_state.py'
 $taskPath = if (Test-Path -LiteralPath $taskCopy -PathType Leaf) { $taskCopy } else { Join-Path $PackRoot 'TOOLS\task_state.py' }
-Add 'Task controller' @('python ' + (Short $taskPath) + ' next|status|resume|handoff --root <project>')
+# The repository inbox reader and the evidence-reuse runner are installed beside
+# it; one line names all three, because this text rides on every request.
+Add 'Task controller' @('python ' + (Short $taskPath) + ' next|status|resume|handoff --root <project>; same folder: repo_inbox.py --json (what waits on this repository), verify_cache.py run -- <command> (reuses a pass on this exact tree)')
 # Workspace upkeep runs from the bundle checkout: one rollback kept, lessons to their owner.
 Add 'Workspace upkeep' @(
   ('python ' + (Short (Join-Path $PackRoot 'TOOLS\prune_backups.py')) + ' <project> [--apply] (keeps current + one rollback, zips old version folders)'),
@@ -173,6 +175,15 @@ for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i].StartsWith('- Tool root
 if ($text.Length -gt $budget -and $rootsAt -ge 0 -and $roots.Count) {
   $rootNames = @($roots | ForEach-Object { ($_ -split '=', 2)[0] } | Sort-Object -Unique)
   $lines[$rootsAt] = '- Tool roots (env vars; read the value): ' + ($rootNames -join '; ')
+  $text = $header + ($lines -join "`n") + "`n"
+}
+# Still over (a long bundle path is repeated on several lines): name it once.
+$packShort = Short $PackRoot
+if ($text.Length -gt $budget -and $packShort.Length -gt 10) {
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i].StartsWith('- This bundle: ')) { $lines[$i] = '- This bundle (<bundle> below): ' + $packShort }
+    else { $lines[$i] = $lines[$i].Replace($packShort + '\', '<bundle>\') }
+  }
   $text = $header + ($lines -join "`n") + "`n"
 }
 if ($Print) { Write-Output $text; return }
