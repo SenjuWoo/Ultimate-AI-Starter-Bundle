@@ -1,3 +1,13 @@
+## 8.55.1 (2026-12-03)
+
+- **The installer window keeps its own name.** Kimi's version check renames the
+  console window to "kimi-code" and leaves it that way, so the installer (and the
+  doctor) looked like a Kimi terminal; closing that window ended the install at its
+  second step. The installer now titles its window "... installing, keep this window
+  open", and it, the provider check and the doctor put the title back after every
+  provider program they run. Checked in a real console: title unchanged after the
+  provider check, renamed by a bare `kimi --version`. 82 canonical skills total.
+
 ## 8.55.0 (2026-12-03)
 
 An owner pass over the whole pack: the lesson inbox folded in, every defect it and a

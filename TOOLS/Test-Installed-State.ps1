@@ -12,6 +12,7 @@ param(
 $ErrorActionPreference='Stop'
 if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+Set-UabsConsoleTitle  # this window keeps the title it has now
 # Join-Path, not Join-UabsPath: the helper lives inside the file being sourced.
 # Needed for Test-UabsServerDeclared in the capability-state section -- without it
 # every component reports "registered: none", which is a wrong answer rather
@@ -203,6 +204,7 @@ if(-not $SkipSkills){
       $versionExit = $LASTEXITCODE
     }
     $ErrorActionPreference=$prevEap
+    Restore-UabsConsoleTitle  # a provider's version probe can rename the window (Kimi does)
     if($versionExit -ne 0){Err "$provider executable failed its local startup probe."}
     if ($provider -eq 'Hermes' -and ($startupProbe -join "`n") -match 'Error processing line[^\r\n]*uabs_hermes_openrouter_catalog\.pth') {
       Err 'Hermes starts with a failing bundle-owned catalog hook; repair its editable package metadata before treating the startup as healthy.'

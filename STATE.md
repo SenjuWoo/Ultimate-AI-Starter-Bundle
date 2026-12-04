@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.54.10 at `6ae7124`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 |
+| Released | v8.55.0 at `8f662f0`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,8 +42,9 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: PLAN.md T58 (release 8.55.0: push, exact-SHA checks, alerts, release assets, install,
-  doctor). T47-T57 and T59 are complete with evidence in PLAN.md. Resume with
+- Next action: PLAN.md T58 (release 8.55.1, the installer window-title fix: push, exact-SHA checks,
+  alerts, release assets, install, doctor). 8.55.0 is published; T47-T66 are complete with evidence
+  in PLAN.md. Resume with
   `python TOOLS/task_state.py resume --root .`; first unfinished row wins.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
@@ -60,6 +61,9 @@
   measured. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.55.1 (2026-12-03): the installer, provider check and doctor keep their window title (Kimi's version
+probe renamed it to "kimi-code"; the window was closed as a stray terminal and the install died at step 2).
 
 8.55.0 (2026-12-03): owner upgrade. Repository inbox (`TOOLS/repo_inbox.py`, skill `repo-inbox`, hook hint,
 prompts, one preamble sentence); verified pin refresh (`audit_catalog_versions.py --verify/--apply`, 7 pins

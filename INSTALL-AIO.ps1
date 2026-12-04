@@ -334,6 +334,7 @@ function Invoke-UabsChildScript {
   try { $lines = @(& $psExe -NoProfile -ExecutionPolicy Bypass -File $File @ArgList 2>&1 | ForEach-Object { [string]$_ }) }
   finally { $ErrorActionPreference = $prevEap }
   $code = $LASTEXITCODE
+  Restore-UabsConsoleTitle
   Add-UabsDetails -Title $Title -Lines $lines
   if ($code -ne 0 -and -not $NoTail) { Show-UabsTail -Lines $lines }
   $script:UabsLastChildOutput = $lines
@@ -607,6 +608,9 @@ function Find-UabsBunExecutable {
 # One version source: VERSION.txt. A hardcoded copy here went stale on every
 # bump and made a correct install fail its own final check.
 $BundleVersion = ([IO.File]::ReadAllText((Join-Path $PackRoot 'VERSION.txt'))).Trim()
+# This window says what it is for the whole run; a provider program that renames it
+# (Kimi's version probe does) made it look like that app's terminal, and closing it ends the install.
+Set-UabsConsoleTitle ('Ultimate AI Starter Bundle v' + $BundleVersion + ' - installing, keep this window open')
 if ($BundleVersion.StartsWith('v') -or $BundleVersion.StartsWith('V')) { $BundleVersion = $BundleVersion.Substring(1) }
 
 Write-Host ""
@@ -3386,6 +3390,7 @@ if ($Providers -contains 'Claude' -and -not $SkipClaudeAgents) {
   Write-Host '     everyday fixes: Opus at High - it asks Fable by itself when stuck.'
   Write-Host '     Not Sonnet as the main chat. Details: PROMPTS\README.md'
 }
+Set-UabsConsoleTitle ('Ultimate AI Starter Bundle v' + $BundleVersion + ' - install finished')
 Write-Host ''
 Write-Host '  To update later, run START-HERE.bat again.' -ForegroundColor DarkGray
 Write-Host ('  Log: ' + $installLogPath) -ForegroundColor DarkGray

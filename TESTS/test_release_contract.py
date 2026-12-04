@@ -3363,6 +3363,7 @@ def main() -> int:
         test_agent_route_hook_warns_and_spawn_audit_counts,
         test_pack_guidance_stays_out_of_always_on_instructions,
         test_capped_instruction_file_keeps_profile_apart,
+        test_bundle_windows_keep_their_own_title,
         # v7.9.8 -- the starter template is not a place to register MCP servers,
         # and the routing decision has to be measurable.
         test_starter_templates_declare_no_mcp_servers,
@@ -7074,6 +7075,30 @@ def test_capped_instruction_file_keeps_profile_apart() -> None:
     assert "-not $profileFile -and -not $SkipProfile" in installer
     doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     assert "instructions_max_bytes" in doctor
+
+
+def test_bundle_windows_keep_their_own_title() -> None:
+    """A provider program can rename the console (`kimi --version` leaves "kimi-code").
+
+    The installer window then reads as that app's terminal and gets closed, which
+    ends the install. Runners have no provider apps, so the wiring is pinned here;
+    the behaviour was checked in a real console on a machine with Kimi installed.
+    """
+    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
+    for name in ("function Get-UabsConsoleTitle", "function Set-UabsConsoleTitle", "function Restore-UabsConsoleTitle"):
+        assert name in common, name
+    assert "function Write-UabsStep([string]$m) { Restore-UabsConsoleTitle;" in common
+    bootstrap = read(ROOT / "TOOLS" / "Ensure-Provider-CLIs.ps1")
+    probe = bootstrap.index("& $exe --version")
+    assert "Set-UabsConsoleTitle" in bootstrap[:probe], "the title must be remembered before the first probe"
+    assert "Restore-UabsConsoleTitle" in bootstrap[probe:probe + 400], "and put back after each probe"
+    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    probe = doctor.index("& $exe --version")
+    assert "Set-UabsConsoleTitle" in doctor[:probe] and "Restore-UabsConsoleTitle" in doctor[probe:probe + 400]
+    installer = read(ROOT / "INSTALL-AIO.ps1")
+    assert "installing, keep this window open')" in installer
+    child = installer.index("function Invoke-UabsChildScript")
+    assert "Restore-UabsConsoleTitle" in installer[child:child + 1200], "a child script can run a provider program"
 
 
 if __name__ == "__main__":

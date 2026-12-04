@@ -51,6 +51,7 @@ goal: Owner upgrade of v8.54.10 to 8.55.0: fold in the lesson inbox, fix every v
 - F19 The weekly pin workflow counted every stale pin, so pins this release had evaluated and declined (licence change, removed tool, major jump) would open an issue no session can close and keep the repository inbox non-empty.
 - F20 The catalog said REA 6.9.0; its owner kit (Reverse THIS! 1.23.0) pins rea-agents 7.0.0.
 - F21 Verifier (PASS, minor): the repo-inbox skill let any bot pull request merge on green checks; exit 0 in a folder with no GitHub repository read as "inbox clear"; a doc still said 81 skills; the changelog date was UTC, not local.
+- F22 Owner report during the 8.55.0 install: "it opened kimi code terminal again I closed it". Measured in a real console: `kimi --version` (the startup probe in `Ensure-Provider-CLIs.ps1` and the doctor) sets the console title to "kimi-code" and leaves it; claude and grok do not. The installer window was the thing closed (exit 0xC000013A at step 2, nothing written).
 
 ## Implementation queue
 | ID | Task | Status | Depends on | Verify | Evidence |
@@ -73,7 +74,8 @@ goal: Owner upgrade of v8.54.10 to 8.55.0: fold in the lesson inbox, fix every v
 | T63 | Pin audit: a release already evaluated and declined, or a row another project owns, is not open drift; the weekly issue lists only what a session can act on (F19) | complete | T53 | `cmd:python TESTS/test_catalog_refresh.py` | `cmd:python TESTS/test_catalog_refresh.py @ 901298b exit=0` |
 | T64 | Catalog REA row follows its owner pin, Reverse THIS! 1.23.0: 7.0.0 (F20) | complete | - | `cmd:python TOOLS/audit_catalog_versions.py --self-test` | `cmd:python TOOLS/audit_catalog_versions.py --self-test @ 901298b exit=0` |
 | T65 | Verifier findings: bot pull-request rule limited to dependency bots, no-repository exit named in the skill, skill-count sentence, release date (F21) | complete | T52 | `cmd:python TESTS/test_repo_inbox.py` | `cmd:python TESTS/test_repo_inbox.py @ 901298b exit=0` |
-| T58 | Full gate, provider-hidden run, verifier, push, exact-SHA CI, alerts, release assets, install, doctor | pending | T57, T60, T61, T62, T63, T64, T65 | `cmd:python TOOLS/release_gate.py` | - |
+| T66 | Installer, provider check and doctor keep their window title: Kimi's version probe renamed the installer window to "kimi-code", the owner closed it as a stray terminal and the install died (F22); ships as 8.55.1 | complete | - | `cmd:python TESTS/test_release_contract.py` | `-` |
+| T58 | Full gate, provider-hidden run, verifier, push, exact-SHA CI, alerts, release assets, install, doctor | pending | T57, T60, T61, T62, T63, T64, T65, T66 | `cmd:python TOOLS/release_gate.py` | - |
 
 ## Assumptions (fastest check)
 - Test-Pack shards isolate their state well enough to run side by side on one machine: run shards 1-4 at once and compare the 129 check lines with the serial run.
