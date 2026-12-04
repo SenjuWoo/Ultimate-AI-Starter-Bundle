@@ -490,6 +490,9 @@ class ReleaseGateScope(unittest.TestCase):
         (root / "VERSION").write_text(new + "\n", encoding="utf-8")
         if changelog:
             (root / "CHANGELOG.md").write_text(f"## {new}\n\n## {old}\n", encoding="utf-8")
+        # These cases judge the README and changelog; the release's quality record
+        # is current so it adds no finding of its own.
+        (root / "QUALITY.md").write_text(f"Version: {new}\n", encoding="utf-8")
         git("add", "-A")
         git("commit", "-q", "-m", "bump")
         return root

@@ -5110,6 +5110,11 @@
   "sha256": "157fa6ab6cc0c2a934e46bc5f9924d517c29ee9a5012ade05a086474eee8fe9c"
  },
  {
+  "path": "QUALITY.md",
+  "size": 2856,
+  "sha256": "c517d088400cafac5d83c485f04edeaf19dd934fa9cd7ee8a70c5e45055bf5c5"
+ },
+ {
   "path": "README.md",
   "size": 19434,
   "sha256": "ebaea1a1bd66804948f5e42567ddb949458e00bdb45e76b0aae7b7ae139b9f6d"
