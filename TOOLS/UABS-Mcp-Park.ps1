@@ -212,6 +212,137 @@ function Find-UabsGlobalScopeLeaks {
   return $leaks
 }
 
+# ---- registered machine-wide AND startable by the toolbox --------------------
+
+function Get-UabsMcpLaunchSpec {
+  <# command, args and url of one provider entry, from its launch fields only
+     (never env or headers). JSON entries read their definition; TOML/YAML parse
+     the launch text Get-UabsMcpLaunchText returns. #>
+  param($Entry)
+  if ($Entry.Style -eq 'json') {
+    $d = $Entry.Definition
+    if (-not ($d -is [System.Collections.IDictionary])) { return @{ Command = ''; Args = @(); Url = '' } }
+    return @{ Command = [string]$d['command']; Args = @($d['args'] | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ }); Url = [string]$d['url'] }
+  }
+  $text = Get-UabsMcpLaunchText -Entry $Entry
+  $sep = if ($Entry.Style -eq 'toml') { '=' } else { ':' }
+  $strings = {
+    param([string]$s)
+    $found = @([regex]::Matches($s, '"((?:[^"\\]|\\.)*)"|''([^'']*)''') | ForEach-Object {
+      if ($_.Groups[1].Success) { $_.Groups[1].Value.Replace('\"', '"').Replace('\\', '\') } else { $_.Groups[2].Value }
+    })
+    if (-not $found.Count) {
+      # YAML may leave scalars and "- item" list entries unquoted.
+      $found = @(($s -split "`r?`n") | ForEach-Object { ($_ -replace '^\s*-\s*', '').Trim() } | Where-Object { $_ -and $_ -notin @('[', ']', '[]') })
+    }
+    return ,$found
+  }
+  $spec = @{ Command = ''; Args = @(); Url = '' }
+  foreach ($field in @('command', 'args', 'url')) {
+    $m = [regex]::Match($text, '(?ms)^[ \t]*' + $field + '[ \t]*' + $sep + '[ \t]*(?<v>\[[^\]]*\]|[^\r\n]*(?:\r?\n[ \t]+-[^\r\n]*)*)')
+    if (-not $m.Success) { continue }
+    $vals = & $strings $m.Groups['v'].Value
+    # Hashtable keys ignore case: 'command' sets Command.
+    if ($field -eq 'args') { $spec['Args'] = @($vals) } elseif ($vals.Count) { $spec[$field] = [string]$vals[0] }
+  }
+  return $spec
+}
+
+function Get-UabsToolboxServers {
+  <# What the toolbox can start, read the way uabs_toolbox/catalog.py reads it: every
+     profile server with a command or url (PROFILES.json, which the installer copies
+     to toolbox-profiles.json), then every parked copy (parked-mcp.json). #>
+  param([string]$PackRoot)
+  $out = @()
+  $path = Join-UabsPath $PackRoot 'BUNDLED-TOOLS\PROFILES.json'
+  if (Test-UabsPath -LiteralPath $path -PathType Leaf) {
+    $doc = [IO.File]::ReadAllText($path) | ConvertFrom-Json
+    foreach ($p in @($doc.profiles)) {
+      foreach ($s in @($p.servers)) {
+        if (-not $s.id -or -not ($s.command -or $s.url)) { continue }
+        $base = @($s.args | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+        $variants = @(,$base)
+        if ($s.global_args) { $variants += ,@($base + @($s.global_args | ForEach-Object { [string]$_ })) }
+        $out += [pscustomobject]@{ Id = [string]$s.id; Title = [string]$p.title; Profile = [string]$p.id
+          Command = [string]$s.command; ArgSets = $variants; Url = [string]$s.url }
+      }
+    }
+  }
+  try { $store = Read-UabsParkStore } catch { $store = $null }
+  if ($store) {
+    foreach ($e in @($store['entries'])) {
+      $sid = [string]$e['rule']; if (-not $sid) { $sid = [string]$e['id'] }
+      if (-not $sid -or @($out | Where-Object { $_.Id -eq $sid }).Count) { continue }
+      $pseudo = if ($e['style'] -eq 'json') { [pscustomobject]@{ Style = 'json'; Definition = $e['definition'] } }
+                else { [pscustomobject]@{ Style = [string]$e['style']; Text = [string]$e['block'] } }
+      $spec = Get-UabsMcpLaunchSpec -Entry $pseudo
+      if (-not ($spec.Command -or $spec.Url)) { continue }
+      $out += [pscustomobject]@{ Id = $sid; Title = $sid; Profile = ''; Command = $spec.Command; ArgSets = @(,@($spec.Args)); Url = $spec.Url }
+    }
+  }
+  return $out
+}
+
+function ConvertTo-UabsLaunchKey([string]$Text) {
+  <# One spelling for a launch token: variables expanded, one slash style, one case. #>
+  return ([Environment]::ExpandEnvironmentVariables([string]$Text).Trim().Replace('/', '\')).ToLowerInvariant()
+}
+
+function Find-UabsToolboxDuplicates {
+  <# Machine-wide entries the toolbox can also start, so the same tool list is sent
+     with every chat for nothing. Matched on what the entry launches (command and
+     arguments, or url) like the guard, or on the toolbox id it was registered under.
+     Never reported: entries switched off, the always-on core (context7, headroom,
+     toolbox; github while it is core), ids in UABS_KEEP_GLOBAL_MCP, Hermes YAML
+     (its native profiles are owned elsewhere) and entries the guard rules already
+     report as leaks. Read-only. #>
+  param([string]$PackRoot, [string[]]$Providers = @('Claude', 'Codex', 'Grok', 'Kimi', 'Antigravity'))
+  $toolbox = @(Get-UabsToolboxServers -PackRoot $PackRoot)
+  if (-not $toolbox.Count) { return @() }
+  $keep = @(Get-UabsKeepGlobalIds)
+  $core = @('context7', 'headroom', 'toolbox')
+  $githubCore = $null
+  $selected = @($Providers | Where-Object { $_ -ne 'Hermes' })
+  $leakKeys = @(Find-UabsGlobalScopeLeaks -PackRoot $PackRoot -Providers $selected | ForEach-Object { $_.Provider + '/' + $_.Id })
+  $found = @()
+  foreach ($e in @(Get-UabsGlobalMcpEntries -Providers $selected)) {
+    if ($e.Disabled -or $e.Style -eq 'yaml') { continue }
+    if ($core -contains $e.Id -or $leakKeys -contains ($e.Provider + '/' + $e.Id)) { continue }
+    $spec = Get-UabsMcpLaunchSpec -Entry $e
+    $eCmd = ConvertTo-UabsLaunchKey $spec.Command
+    $eLeaf = [IO.Path]::GetFileNameWithoutExtension($eCmd)
+    $eArgs = (@($spec.Args | ForEach-Object { ConvertTo-UabsLaunchKey $_ }) -join "`n")
+    $hit = $null; $how = ''
+    foreach ($t in $toolbox) {
+      if ($spec.Url -and $t.Url -and (ConvertTo-UabsLaunchKey $spec.Url).TrimEnd('\') -eq (ConvertTo-UabsLaunchKey $t.Url).TrimEnd('\')) { $hit = $t; $how = 'launch'; break }
+      if ($eCmd -and $t.Command) {
+        $tCmd = ConvertTo-UabsLaunchKey $t.Command
+        foreach ($set in @($t.ArgSets)) {
+          $tArgs = (@($set | ForEach-Object { ConvertTo-UabsLaunchKey $_ }) -join "`n")
+          if ($tArgs -ne $eArgs) { continue }
+          # Same executable, or (the variable naming its folder unset here) the same
+          # program file with the same non-empty arguments.
+          if ($tCmd -eq $eCmd -or ($eArgs -and $eLeaf -and $eLeaf -eq [IO.Path]::GetFileNameWithoutExtension($tCmd))) { $hit = $t; $how = 'launch'; break }
+        }
+        if ($hit) { break }
+      }
+    }
+    if (-not $hit) {
+      $hit = @($toolbox | Where-Object { $_.Id -eq $e.Id }) | Select-Object -First 1
+      if ($hit) { $how = 'id' }
+    }
+    if (-not $hit) { continue }
+    if ($keep -contains $e.Id -or $keep -contains $hit.Id) { continue }
+    if ($hit.Id -like 'github*' -or $e.Id -eq 'github') {
+      if ($null -eq $githubCore) { $githubCore = -not (Test-UabsGithubMcpParked) }
+      if ($githubCore) { continue }
+    }
+    $rule = @{ id = $hit.Id; title = $hit.Title; match = @(); detect = $null; profile = $hit.Profile; note = ''; only_if = '' }
+    $found += [pscustomobject]@{ Provider = $e.Provider; Id = $e.Id; ToolboxId = $hit.Id; MatchedBy = $how; Rule = $rule; Entry = $e }
+  }
+  return $found
+}
+
 # ---- the park store ----------------------------------------------------------
 
 function Get-UabsParkStorePath { Join-UabsPath (Get-UabsStateRoot) 'parked-mcp.json' }
@@ -243,8 +374,15 @@ function Invoke-UabsParkGlobalMcp {
   <# Park every leak. The exact copy is saved and re-read BEFORE anything is
      removed; if it does not verify, nothing is removed. Returns the leaks acted
      on (or, with -CheckOnly, the ones that would be). #>
-  param([string]$PackRoot, [string[]]$Providers = @('Claude', 'Codex', 'Grok', 'Kimi', 'Antigravity'), [switch]$CheckOnly)
+  param([string]$PackRoot, [string[]]$Providers = @('Claude', 'Codex', 'Grok', 'Kimi', 'Antigravity'), [switch]$CheckOnly,
+        [string[]]$ToolboxIds)
   $leaks = @(Find-UabsGlobalScopeLeaks -PackRoot $PackRoot -Providers $Providers | Where-Object { $_.Entry.Style -ne 'yaml' })
+  # Opt-in only (-Park -Server <id>): a machine-wide entry the toolbox can also start.
+  # The unattended installer never passes this, so its parking set stays the guard rules.
+  if (@($ToolboxIds).Count) {
+    $leaks += @(Find-UabsToolboxDuplicates -PackRoot $PackRoot -Providers $Providers |
+      Where-Object { $ToolboxIds -contains $_.Id -or $ToolboxIds -contains $_.ToolboxId })
+  }
   if (-not $leaks.Count -or $CheckOnly) { return $leaks }
 
   $store = Read-UabsParkStore

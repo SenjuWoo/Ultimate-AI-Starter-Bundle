@@ -730,6 +730,21 @@ try {
   elseif (-not @($leaks | Where-Object { $_.Entry.Style -ne 'yaml' }).Count) { Write-UabsOk 'no editable provider config registers a task-specific MCP server machine-wide' }
 } catch { Warn ('MCP scope check could not run: ' + $_.Exception.Message) }
 
+# ---- Registered machine-wide AND startable by the toolbox --------------------
+# The toolbox starts profile servers (skyrim-forge, serena ...) on demand, so a
+# machine-wide registration of the same server only adds its tool list to every
+# chat. Warn, never change: the user parks it or keeps it on purpose.
+$toolboxDuplicates = @()
+try {
+  . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
+  $dupProviders = @($Providers | Where-Object { $_ -in @('Claude','Codex','Grok','Kimi','Antigravity') })
+  foreach ($dup in @(Find-UabsToolboxDuplicates -PackRoot $PackRoot -Providers $dupProviders)) {
+    Warn ("{0}: {1} is registered machine-wide and in the toolbox; its tool list is sent with every chat. Park it: TOOLS\Set-McpProfile.ps1 -Park -Server {1}. Keep it: UABS_KEEP_GLOBAL_MCP={1}" -f $dup.Provider, $dup.Id)
+    $toolboxDuplicates += [ordered]@{ provider = $dup.Provider; id = $dup.Id; toolbox_id = $dup.ToolboxId; matched_by = $dup.MatchedBy; config = $dup.Entry.Path }
+  }
+  if (-not $toolboxDuplicates.Count) { Write-UabsOk 'no MCP server is registered machine-wide while the toolbox can start it' }
+} catch { Warn ('toolbox duplicate check could not run: ' + $_.Exception.Message) }
+
 # ---- npm launchers: the first one on PATH is the one that runs ----------------
 # CodeBurn 0.9.23 in the user npm prefix shadowed the 0.9.27 this pack installed
 # in another prefix, and nothing here looked at launchers. Judge what actually
@@ -1527,6 +1542,7 @@ $report['grok_hook_issues'] = @($grokHookIssues)
 $report['claude_agent_issues'] = @($agentIssues)
 $report['codex_hook_issues'] = @($codexHookIssues)
 $report['mcp_launch_path_issues'] = @($mcpPathIssues)
+$report['toolbox_duplicate_mcp'] = @($toolboxDuplicates)
 $report['stale_graph_roots'] = @($staleGraphRoots)
 $report['dead_path_entries'] = @($deadPathEntries)
 $report['app_name_issues'] = @($appNameIssues)

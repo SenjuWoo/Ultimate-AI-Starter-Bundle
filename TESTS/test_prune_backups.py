@@ -2,6 +2,9 @@
 newest and the original of each backup, and never touches Git history, vendor trees, hash-named
 copies or files that only look like backups."""
 
+import contextlib
+import io
+import json
 import os
 import stat
 import subprocess
@@ -90,7 +93,11 @@ def main() -> int:
         check(freed == rep["reclaim_bytes"] - archive.stat().st_size, "freed space counts the zip that was written")
         check((proj / "dist" / "MyMod-v1.10.0.zip").exists() and (proj / "config.json.bak-20261200").exists(),
               "apply keeps what the report kept")
-        check(not pb.scan(proj)["remove"], "a second run finds nothing (the zip is not judged again)")
+        os.utime(archive, (OLD, OLD))                                    # as if written days ago
+        again = pb.scan(proj)
+        check(not again["remove"], "a second run finds nothing (the zip without a Git tag stays)")
+        check({r["path"]: r["why"] for r in again["kept"]}.get("dist/versions/0.9.0.snapshot.zip") == "no Git tag for this version",
+              "the zip joins its folders' family and says why it stays")
 
     # 2. A snapshot-folder project root (FaceForge layout): version copies, root installers, CURRENT.txt.
     with tempfile.TemporaryDirectory() as tmp:
@@ -186,6 +193,84 @@ def main() -> int:
         freed, errors = pb.apply(rep)
         check(not errors and not (proj / "x.cfg.bak-2").exists(), "a read-only backup is removed: %s" % errors)
     check(pb.main([str(Path(tempfile.gettempdir()) / "no-such-project-x9")]) == 2, "a missing folder exits 2")
+
+    # 6. Snapshot zips: one family with the version folders; an old zip goes only when Git has its tag.
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp) / "Forge"
+        init_repo(repo)
+        touch(repo / "STATE.md", 5)
+        git(repo, "add", "STATE.md")
+        git(repo, "commit", "-qm", "x")
+        git(repo, "tag", "v1.0.0")
+        git(repo, "tag", "1.1.0")                                       # a tag without the v counts too
+        git(repo, "tag", "v3.0.0")
+        for i, v in enumerate(["1.0.0", "1.1.0", "1.2.0", "1.3.0"]):
+            touch(repo / "artifacts" / ("v%s.snapshot.zip" % v), 1000, age=i)
+        for i, v in enumerate(["1.4.0", "1.5.0"]):
+            touch(repo / "artifacts" / ("v" + v) / "a.txt", 100, age=10 + i)
+        for i, v in enumerate(["3.0.0", "3.1.0", "3.2.0"]):              # the folder of an old zip is still here
+            touch(repo / "snapshots" / v / "a.txt", 100, age=i)
+        touch(repo / "snapshots" / "3.0.0.snapshot.zip", 70)
+        names = ["triage-336611756b2d4fb8bf6bf42275ac0baf", "aob-gen-265e55b3047b4e8c88500ff5fe13d730",
+                 "rea-545bd512-2194-410c-9495-a38013b3a79c"]
+        for i, h in enumerate(names):
+            touch(repo / "sandbox" / "backups" / h / "x.bin", 300, age=i)
+        touch(repo / "maintain.cmd", 5)
+
+        rep = pb.scan(repo)
+        gone = {r["path"] for r in rep["remove"]}
+        kept = {r["path"]: r["why"] for r in rep["kept"]}
+        check({"artifacts/v1.0.0.snapshot.zip", "artifacts/v1.1.0.snapshot.zip"} <= gone,
+              "an old snapshot zip with a Git tag (v1.0.0 or 1.1.0) is a candidate; got %s" % sorted(gone))
+        check(kept.get("artifacts/v1.2.0.snapshot.zip") == "no Git tag for this version"
+              and kept.get("artifacts/v1.3.0.snapshot.zip") == "no Git tag for this version",
+              "an old snapshot zip without a tag stays, with the reason")
+        check(kept.get("artifacts/v1.5.0") == "newest 1 of 6" and kept.get("artifacts/v1.4.0") == "newest 2 of 6",
+              "the newest version folders stay: zips and folders are one family")
+        check("snapshots/3.0.0" in gone and kept.get("snapshots/3.0.0.snapshot.zip", "").startswith("its folder is still here"),
+              "a zip this run would write is never a candidate in that run")
+        check(not any(p.startswith("sandbox/") for p in gone) and not any(p.startswith("sandbox/") for p in kept),
+              "hash-named copies are not judged (a digit run in a hash is not a date)")
+        piles = rep["left_to_owner"]
+        check(len(piles) == 1 and piles[0]["path"] == "sandbox/backups" and piles[0]["entries"] == 3
+              and piles[0]["bytes"] == 900 and piles[0]["names"] == sorted(names) and "maintain.cmd" in piles[0]["owner"],
+              "the hash-named pile is named with its entry count, size and owner: %s" % piles)
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = pb.main([str(repo)])
+        text = out.getvalue()
+        check(code == 0 and "left to the owner tool" in text and "sandbox/backups" in text and "3 entries" in text,
+              "the text report names the pile: %s" % text)
+        check("no Git tag for this version" in text and "kept:" in text, "the text report shows what was kept and why")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = pb.main([str(repo), "--json"])
+        check(code == 0 and json.loads(out.getvalue())["left_to_owner"][0]["entries"] == 3, "JSON carries left_to_owner")
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = pb.main([str(repo), "--apply"])
+        check(code == 0, "apply exits 0")
+        check(not (repo / "artifacts" / "v1.0.0.snapshot.zip").exists() and not (repo / "artifacts" / "v1.1.0.snapshot.zip").exists(),
+              "apply removes the tagged old zips")
+        check(all((repo / "artifacts" / n).exists() for n in ("v1.2.0.snapshot.zip", "v1.3.0.snapshot.zip", "v1.4.0", "v1.5.0")),
+              "apply keeps untagged zips and the newest folders")
+        check(not (repo / "snapshots" / "3.0.0").exists() and (repo / "snapshots" / "3.0.0.snapshot.zip").is_file()
+              and (repo / "snapshots" / "3.1.0").is_dir(), "the old folder is zipped and its zip survives the run")
+        with zipfile.ZipFile(repo / "snapshots" / "3.0.0.snapshot.zip") as zf:
+            check(zf.read("3.0.0/a.txt") == b"x" * 100, "the zip written this run holds the folder")
+        check(all((repo / "sandbox" / "backups" / h / "x.bin").is_file() for h in names), "apply leaves the hash-named pile alone")
+
+    # 7. A pile alone is never reported as a bare "0 item(s)".
+    with tempfile.TemporaryDirectory() as tmp:
+        proj = Path(tmp) / "Kit"
+        touch(proj / "sandbox" / "backups" / "ue4ss-9a01e35f0b1c4d2e8f7a6b5c4d3e2f1a" / "f", 50)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            pb.main([str(proj)])
+        head = out.getvalue().splitlines()[0]
+        check("0 item(s)" in head and "1 folder(s) left to the owner tool" in head and "maintenance command owns it" in out.getvalue(),
+              "a pile is in the headline even with nothing to remove: %s" % out.getvalue())
 
     for line in failures:
         print("FAIL: " + line)
