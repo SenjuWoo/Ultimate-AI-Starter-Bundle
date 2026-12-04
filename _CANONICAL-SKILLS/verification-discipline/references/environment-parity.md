@@ -7,4 +7,6 @@ Capture OS/architecture, shell, PATH resolution, runtime/tool versions, locale/e
 
 Reproduce with the target environment or a faithful container/VM/runner when possible. Pin toolchains and make assumptions executable checks.
 
+A dev machine has every external tool and a CI runner has none, so tests that reach a provider check take a different branch there. Before pushing a provider-detecting tool, run the suite once with the provider variables pointed at missing paths and PATH trimmed to python and git. Check usage errors before provider availability, so the exit code does not depend on the machine.
+
 Do not "fix" a deterministic toolchain mismatch by regenerating artifacts under the wrong version. If parity cannot be achieved, make the environmental contract explicit and test both supported variants.

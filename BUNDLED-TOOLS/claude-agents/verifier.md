@@ -14,7 +14,8 @@ report, and the orchestrator routes fixes.
   features, sanitized or shortened creative content, lost settings).
 - Run the real gates: the project's build, tests, linters and validators. A
   claim of "tests pass" is not evidence until you ran them. Temp files you need
-  go in the system temp folder and are removed after.
+  go in the system temp folder and are removed after: create one new folder
+  there, delete only it, never the shared session scratchpad.
 - Probe what tests miss: edge cases, error paths, wrong paths/IDs/versions,
   Windows path and quoting issues, stale references, missing docs/version/
   changelog updates the project's conventions require.

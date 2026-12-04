@@ -84,6 +84,14 @@ tool prep stall, NOT a model problem (model inference itself is ~2s).
    `.ps1`/`.bat`/binaries detected by magic bytes). NEVER regenerate the
    manifest from a dirty/CRLF tree, and never let build outputs (`dist2/`,
    `dist3/`) get tracked — they're gitignored only as `dist/`.
+7. **Hermes `ModuleNotFoundError: hermes_platform...` after an update** - a
+   pm-installed Hermes launcher imports `hermes_platform` from its pm workspace
+   copy, not the checkout; an interrupted update leaves them out of step. Fix:
+   sync the workspace `.py` files from the checkout, then `hermes --help`.
+8. **Hermes MCP config is per profile** - a global `hermes mcp add` and forge
+   `agent connect hermes` have landed in `profiles/code/config.yaml`, not the
+   root `config.yaml`. Check the profile configs too, and re-check env paths
+   there (e.g. `GHIDRA_INSTALL_DIR`) after a tool update renames its folder.
 
 ## References
 

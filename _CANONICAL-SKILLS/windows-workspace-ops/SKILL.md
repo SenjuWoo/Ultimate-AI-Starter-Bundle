@@ -32,6 +32,10 @@ methods.
   - Reusable helper: `scripts/create_junction.py <target> <link>`.
 - Re-create junctions after ANY copy/move/rename of a version folder
   (absolute targets go stale) before configuring or building.
+- Where a directory symlink fails with EPERM (no admin or Developer Mode; Node
+  `fs.symlinkSync(target, link, 'dir')`), make a junction instead (Node's
+  `'junction'` type, `New-Item -ItemType Junction`, or the helper above). Node
+  `lstat`/`realpath` treat it as a link, so link checks still pass.
 
 ## Quoting paths that contain `!`
 
@@ -90,7 +94,9 @@ the local version folder is the source of truth for a release. Verified flow:
   `git status` alone; always diff before staging.
 - Multi-line scripts: write them to a file with the editor tool and run the
   file. Long heredocs break on quoting and backslashes, and a lost `EOF` hangs
-  the shell until it times out.
+  the shell until it times out. A Windows path in a Python heredoc string
+  silently turns `\b`, `\r`, `\t` into control characters; use the Edit tool,
+  a raw string or `chr(92)`.
 - Git Bash `sed -i` can rewrite a whole CRLF file as LF. After any shell edit,
   check `git diff --stat`: a whole-file change means the line endings flipped.
 - Windows PowerShell 5.1: never `2>&1` on a native command. It wraps each

@@ -32,7 +32,7 @@ responses two to three times and missed advisor calls.
 | What | Value | What the bundle does |
 | --- | --- | --- |
 | Share of load: cache re-reads / cache writes / output / advisor | 68% / 17% / 12% / 3.5% (7-day: advisor 6.7%) | Context size and request count are the levers; output is not. |
-| Main request context with `autoCompactWindow` 750000 | median 287k, p90 507k; 40% of re-read tokens above 400k | Claude Code's `auto` compacts near 367k (measured after the switch: compactions at ~365k, back to ~120k). The doctor warns on any window above 400k. |
+| Main request context with `autoCompactWindow` 750000 | median 287k, p90 507k; 40% of re-read tokens above 400k | Claude Code's `auto` compacts near 367k (measured after the switch: compactions at ~365k, back to ~120k). The doctor warns on any window above 400k. A per-model value does not retire the top-level key: it still applies to every model without one. |
 | Fresh main session baseline | ~100k tokens | About half is the desktop app's own tool schemas; the bundle's part (skill listing, CLAUDE.md, MCP names, agent listing, hooks) is ~20%. |
 | `implementer` / `worker` first request | ~75k tokens | With no tools list they inherited every app UI tool. They now carry `disallowedTools` for those; verifier and researcher already started at ~25k. |
 | Advisor calls | 101, ~209k uncached input each, two thirds from subagents | Worker can no longer call it; the routing text states the cost. |
@@ -85,6 +85,8 @@ not a bill. Plans and providers price these differently.
   Delegation goes down a tier, never sideways: a subagent starts cold with its
   own cache, so an Opus session builds inline rather than paying a second Opus
   to re-read the same files.
+  A Claude desktop session reads `~/.claude/agents/` at start: an edited or
+  new agent file applies from the next session.
   The doctor checks the tiers are current and the block appears once and matches the bundle; a
   same-named file is backed up once before it is replaced, and
   `-SkipClaudeAgents` removes the agents and the block.
