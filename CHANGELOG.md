@@ -1,3 +1,17 @@
+## 8.55.5 (2026-12-04)
+
+- **Subagents no longer stall the chat by stopping to wait.** A builder agent ended its
+  turn with "Waiting." on its own background jobs about 40 times in one session; each
+  stop woke the main chat at full context cost, and when the app exited under memory
+  pressure (a game and Blender filling the RAM) the agent died with no result and the
+  chat sat idle. The implementer, worker, runner and verifier now run long commands in
+  the foreground with an explicit timeout (or wait with Monitor in the same turn) and
+  never end their turn to wait; the implementer stops and reports an out-of-memory
+  failure instead of retrying it. The team rules tell the main chat that a `stopped ...
+  previous session ended` notice means unknown progress: check the agent's work, then
+  finish or resume it, and check free RAM before a heavy job. A contract pins both. 82 canonical skills
+  total.
+
 ## 8.55.4 (2026-12-04)
 
 - **Antigravity no longer loses the end of the preamble.** Antigravity cuts each rules

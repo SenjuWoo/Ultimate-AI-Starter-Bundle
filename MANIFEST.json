@@ -257,7 +257,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 71969,
-  "sha256": "8211e40810ae07703d28faa40fb92429f457120c121af16f646061bd7e50d55e"
+  "sha256": "531abec0ab7a651f1c26c0c650b5470a86dc21c5ca006ba86a5505f72f17f380"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -267,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1369,
-  "sha256": "90d1649af048e553d9a1bfb9bfbdf5a15ec8b078a5846772478a28d165e48c7f"
+  "sha256": "92bafa3c932a2d8d6237984229590f50e14bf40ed22cfdec340de166083b4242"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -277,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 43523,
-  "sha256": "c333119bc3e4be7796ceb3e127031839ec37401c66fb84f975527e185a14a937"
+  "sha256": "979ed713890336e37b44db2b7bb16a29971add5da306899a91c004dd37421c0f"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -331,8 +331,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/implementer.md",
-  "size": 1374,
-  "sha256": "f6645f83449e241408e5c44ac72996983ce3db3034d1d549fca41e85769221c6"
+  "size": 1886,
+  "sha256": "0ca728821395354aaf2d6b1008d6b68bbb485c1885f24e4093e612bfad7d09fc"
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/planner.md",
@@ -346,23 +346,23 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/runner.md",
-  "size": 1517,
-  "sha256": "2c7dfbdebf12d87156d4d4e16a7d79853d7ad3fccfc494d7767193be5385b0c3"
+  "size": 1690,
+  "sha256": "6bdc0c8a1da9b8adbdb05adad964e499d60bf84c51ffc6c0904bbc87439893db"
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/verifier.md",
-  "size": 2262,
-  "sha256": "10b34a8859d0829cca9ceda2de4417f24552b236f29b20a8995d60443cd17b05"
+  "size": 2430,
+  "sha256": "08abb78ecab5fa1aff14dce241eb699f34b865930fe736ab383ece8741fee72a"
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/worker.md",
-  "size": 1408,
-  "sha256": "d246612b0e06c6e08e322ecd85a23ba861bb81682a8e8ac38a8227a963abb911"
+  "size": 1567,
+  "sha256": "a136ede49fc0e1bbb87fb92be7f1910aec61773a2bbaf0d40151bf7dc2fca38c"
  },
  {
   "path": "BUNDLED-TOOLS/claude-team/AGENT-TEAM.md",
-  "size": 5719,
-  "sha256": "7358484842ebb8a3298be49a3b160b763be9ddac5e601bcf7a7a19ac7f6797e0"
+  "size": 6257,
+  "sha256": "ba361c6e98739c4a8ea05c03e790463fbe962c9bf21c1b2aeb6ff17478a4f6d2"
  },
  {
   "path": "BUNDLED-TOOLS/lm-studio/Get-KvBudget.ps1",
@@ -4951,8 +4951,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 431898,
-  "sha256": "00a86d43c526401faa9721456e18e849ffa88fb0d4fd99fababb638a864a39a7"
+  "size": 432825,
+  "sha256": "8744a4cbb0126ba16b7436af8a32f50fb9f74f5d9f53da9c88ceaa227d0f3a40"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5112,22 +5112,22 @@
  {
   "path": "README.md",
   "size": 19434,
-  "sha256": "0a93a046755a1ae283f61fb1742075f699cf0d10426ed3f780915f8186b152d1"
+  "sha256": "1953b6fa8d6b29048f98496c9637b44a7d10c4c6b7a9674a391c0f645efc6394"
  },
  {
   "path": "START-HERE.bat",
   "size": 1243,
-  "sha256": "d6492f1ec1a30f782287886370a468a84f214a71cce786a9404459f86facc7c8"
+  "sha256": "8ad8bcf43041459fcf93a8ebbe3fba9682602347aaff3f5cb9c367e5b951166b"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "37624d634978b543606f5eb994a427065a588f34ebcb8f85dbdbb62261d4bd3d"
+  "sha256": "776f89996b63c349c56b288a5a850921a2fb5bfd9e8f38ea3ce4e3084632170d"
  },
  {
   "path": "STATE.md",
-  "size": 27598,
-  "sha256": "d03d82c421e9675001238acd7a561822f85d7345a399624f37f6ebf0c171739c"
+  "size": 28125,
+  "sha256": "7f9bac82e29a0d9bd729e2a0e3fad641a94124a57a9008bb5e92199031d3cb6a"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5346,8 +5346,8 @@
  },
  {
   "path": "TESTS/Test-UserProfile.ps1",
-  "size": 11656,
-  "sha256": "47f1a7ee1bba040a0563e150ab157e985394b17de18b4db87936a6e762704e91"
+  "size": 11902,
+  "sha256": "3f5c052b5a80dc8f690b975d510e23f30de661efdd4725c8024fe859be12d85b"
  },
  {
   "path": "TESTS/Test-VersionProbes.ps1",
@@ -5686,8 +5686,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 403831,
-  "sha256": "d05d379ba4c502eaed10393458746585e4801def57048bda856869fa04cf33b0"
+  "size": 404552,
+  "sha256": "2ae241ff9627fd94eee651ce096dd0eb274d7e9ac42a791cdc9d79663d10a8b6"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6352,12 +6352,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "6648c1d5e68e9a605d9764392e357493137f5a47393b6ed382d80d6b54ca57af"
+  "sha256": "9fb15a72104a5f651b51c3435455ddac68cdc922eaa2b243ae97f4f1d7e98554"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "0c1a0abde91a3862bf14461e55ff84c5bd5358eaea3baf9a0deeb504afed2b0b"
+  "sha256": "c0e1aeac69604e369f8aa37b3b94ecdc2b1963c87a227cdab577e545a167c44c"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
