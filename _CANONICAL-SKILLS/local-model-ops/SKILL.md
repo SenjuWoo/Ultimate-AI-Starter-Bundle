@@ -138,9 +138,9 @@ Three rules that survive contact with hardware:
 3. **Leave real headroom.** A card sitting at 94% has no room for a browser,
    let alone a game. Set a TTL so the model unloads when idle.
 
-LM Studio's `--estimate-only` reports weights only and self-labels
-`Confidence: LOW`. It does not model the KV cache, so do not use it to size a
-context change. Load it and read the VRAM.
+LM Studio's `lms load --estimate-only <model> --context-length N` is an
+estimate (newer builds count the context length, older ones weights only). Do
+not size a context change from it alone. Load it and read the VRAM.
 
 ## Free web access, without an API bill
 

@@ -264,7 +264,7 @@ and do not reach for machinery a file read would have finished.
    with no capability.
 2. **Is it pinned?** `@latest` lets a server change its tool surface
    mid-session, and npx will reuse a broken cache. Pin the exact version.
-3. **Can it be scoped?** The GitHub server has 20 toolsets; this pack loads five.
+3. **Can it be scoped?** The GitHub server has more than 20 toolsets; this pack loads five.
    Prefer a flag that narrows the surface over accepting all of it.
 4. **Is it project-scoped or machine-wide?** If it is only useful inside one
    kind of project, it belongs in a profile, and the profile must be written

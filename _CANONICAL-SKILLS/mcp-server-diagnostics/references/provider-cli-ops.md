@@ -31,8 +31,8 @@ Never present a mechanism as fact until a probe or log line confirms it.
 | Grok | `~/.grok/config.toml` → `[mcp_servers.<name>]` | Native sections persist. The bundle sets `[compat.claude] mcps = false`, so discovered Claude entries are not active |
 
 All `npx`-based servers must be **version-pinned** in every config
-(`firecrawl-mcp@3.24.0`, `@upstash/context7-mcp@4.0.4`,
-`@modelcontextprotocol/server-sequential-thinking@2026.7.4`). GitHub is the
+(the exact versions are the `pin` values in `BUNDLED-TOOLS/CATALOG.json`,
+never a number copied from a document). GitHub is the
 bundle's official versioned binary, not an npm reference server. Unpinned npx
 entries cold-resolve on first spawn and can blow past a 30s startup timeout.
 
