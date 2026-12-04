@@ -42,19 +42,33 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: PLAN.md T47-T58 (owner upgrade to 8.55.0). Baseline at d7d57ee: gate PASS 46 checks in 460 s,
-  40 unread lessons, 17 stale pins, 3 forge manifests rejected. Resume with
+- Next action: PLAN.md T58 (release 8.55.0: push, exact-SHA checks, alerts, release assets, install,
+  doctor). T47-T57 and T59 are complete with evidence in PLAN.md. Resume with
   `python TOOLS/task_state.py resume --root .`; first unfinished row wins.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
-- Open: Antigravity main rules file has about 1.5 KB of headroom under its 24,000-byte
-  cap after the profile split; a longer preamble needs a second split. Skyrim Forge field report asks it to carry
-  its pack rules in skyrim-tool-router. Catalog pins stale=14 (8.53.5) - refresh with handshake/payload verification
-  per pin; runtime delegation behaviour in new chats not measured. Never pre-push a
-  release tag: the Release workflow creates it after exact-SHA CI.
+- Open: Antigravity main rules file has about 0.4 KB of headroom under its 24,000-byte
+  cap (8.55.0 added two preamble sentences); the next preamble sentence needs a second split. Skyrim Forge
+  field report asks it to carry its pack rules in skyrim-tool-router. Catalog pins held=8 with the reason in
+  each row (`python TOOLS/audit_catalog_versions.py --verify` re-judges them; most were only too new on
+  2026-12-03). `--quick` skips unrelated tests but not wall time until `Test-Pack.ps1` sections declare
+  inputs; pack shard 1 is twice the others. The bundle's own toolbox and `mcp_handshake.py` speak the
+  2025 initialize handshake (every current host still does). Vendored Obsidian skills trail upstream.
+  `generate_retired_skills.py` would add `unrestraint-packs` (no successor recorded); the committed list
+  leaves it out on purpose until the owner decides. Runtime delegation behaviour in new chats not
+  measured. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.55.0 (2026-12-04): owner upgrade. Repository inbox (`TOOLS/repo_inbox.py`, skill `repo-inbox`, hook hint,
+prompts, one preamble sentence); verified pin refresh (`audit_catalog_versions.py --verify/--apply`, 7 pins
+plus Universal Modder and the game-dev pack adopted, 8 held, weekly `pins.yml` issue); gate on one table
+shared with CI, parallel with shards, per-step seconds, `failures`, `--json`, `--quick`, `--reuse`
+(`TOOLS/verify_cache.py`); registry accepts forge manifests it skipped, direct forge shims, prune families,
+doctor names a duplicate machine-wide server, `graph_roots.py --refresh`, GIMP toolbox rule, MSIX shadow
+fix, 31 lessons folded in, skills checked against current sources (MCP spec 2026-07-28 and SDK v2 among
+them), machine map holds its cap. Lessons dropped into comfy-forge and skyrim-forge.
 
 8.54.10 (2026-12-03): backup retention. `TOOLS/prune_backups.py` (report, `--apply`), installer cleanup
 prunes dated snapshot families in both pack backup roots (`-KeepSnapshots 1`), AIO BUILD HYGIENE says one

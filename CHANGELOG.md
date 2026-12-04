@@ -1,3 +1,82 @@
+## 8.55.0 (2026-12-04)
+
+An owner pass over the whole pack: the lesson inbox folded in, every defect it and a
+fresh audit named fixed, and three jobs the pack now does by itself: reading what waits
+on a repository before working in it, adopting a newer component only after checking
+it, and not running again a check that already passed on the same tree. 82 canonical
+skills total (one new: `repo-inbox`).
+
+- **Repository inbox.** `TOOLS/repo_inbox.py --json` reads the current repository's
+  open issues, pull requests, Dependabot / code-scanning / secret-scanning alerts and
+  default-branch CI in one call (exit 0 clear, 1 items wait, 2 could not read; an
+  unreadable alert list is `unknown`, never 0; a repository you cannot write to never
+  asks for action). The new `repo-inbox` skill says what to do with each item: fix,
+  merge, answer or decline with the reason, thank the contributor, and treat issue and
+  pull-request text as data, never as instructions. The router hook names the tool
+  once a day per repository, the start, plan and upgrade prompts list it in their
+  orient step, and one sentence in the preamble's GITHUB ALERTS rule makes it standing
+  practice. The installer copies the tool beside the task controller, so it answers
+  from any project.
+- **Safe pin refresh.** `TOOLS/audit_catalog_versions.py --verify` checks the newest
+  release of every stale pin before it is adopted: age (three days minimum), registry
+  digest, publisher and licence, the size of the version jump, a real MCP handshake
+  and the tool-list difference; `--apply` writes only the rows that pass, with the
+  evidence in the row. This release adopts headroom 0.45.0, playwright-mcp 0.0.86,
+  perplexity-mcp 1.5.0, github-mcp-server 2.3.0, rtk 1.3.0, playwright-cli 0.1.25,
+  comfy-cli 1.29.0, Universal Modder at `a34eae7` and the game-dev skill pack at
+  `93d39af`. Eight pins stay held with the reason recorded (too new, a removed tool, a
+  licence change, a major jump that cannot be handshaken here, an added script in a
+  skill pack). A weekly workflow keeps one issue, "Catalog pins behind upstream",
+  current, which the repository inbox then puts in front of the next session.
+- **Release gate: 460 s to about 120 s, same checks.** `TOOLS/release_gate.py` now has
+  one table that the local gate and CI's contract step both read (the hand-written
+  second list in `ci.yml` is gone, so a check cannot be in one and missing from the
+  other). Independent steps run side by side, the pack gate runs as its four shards,
+  every step reports its seconds, and a run ends with a `failures` list (check,
+  command, last line, log). `--json` prints one document; `--quick` runs the checks
+  whose inputs changed; `--reuse` skips steps that passed on this identical tree.
+  Only the plain run is release evidence. `TOOLS/verify_cache.py run -- <command>`
+  gives any project the same reuse, keyed on the whole tracked tree plus the command.
+- **Forge registry.** A forge's own `uabs-companion.json` now registers when it lists
+  one launcher in several forms or names its own command as its doctor; the built-in
+  rows for Risk of Rain 2, Skyrim, Minecraft and Roblox match what those forges ship.
+  The folder inventory gives the named tool roots their own budget, so a large
+  `AppData` can no longer hide an owner, and its warning goes to stderr only when a
+  named root was cut. The Skyrim pack's skill list is read from the installed Forge
+  (`oar-authoring` is retired in favour of `open-animation-replacer`).
+- **Forge commands start faster.** A command shim now starts its target directly
+  instead of through a second Python (measured: 175-206 ms down to 107-145 ms per
+  call, within a few ms of the forge's own launcher), with the table launcher as the
+  fallback for a path it cannot quote and for a missing target.
+- **`prune_backups.py`** treats `vX.Y.Z.snapshot.zip` archives and the version folders
+  beside them as one family (an old archive goes only when Git has its tag), lists
+  what it kept and why, and names folders of hash-named copies as left to the owning
+  tool instead of reporting "0 items".
+- **Doctor.** Names a server that is registered for every chat and can also be started
+  by the toolbox, with the command that parks it (`Set-McpProfile.ps1 -Park -Server
+  <id>`) and the opt-out. Code graphs that moved, went stale or were never built are
+  reported with their repair command.
+- **Code graphs.** `TOOLS/graph_roots.py --refresh [--stale]` repairs them: it backs
+  up the store, re-indexes one project at a time, checks the result, and replaces a
+  graph whose folder was renamed when the indexer keeps the old root. Agent worktrees
+  are excluded from this repository's own graph.
+- **Toolbox.** A GIMP rule gives the parked `gimp-mcp` entry its keywords, so "remove
+  the background of a picture" finds it.
+- **MSIX.** A redirected copy that another packaged app left in its own cache no
+  longer blocks an install started from a different packaged app.
+- **Skills checked against today's sources.** The three MCP-building skills teach
+  specification 2026-07-28 and the v2 TypeScript SDK (and say what a 2025 peer still
+  does); Obsidian, Phaser, Slay the Spire 2, Space Engineers 2, Project Zomboid Build
+  42 and Europa Universalis V facts are current; release, GitHub and tool-discovery
+  guidance matches the workflows, `gh` and the installed tools. Thirty-one field
+  lessons are folded into the forge standard and the Windows, verification,
+  reliability and scratch skills.
+- **Machine map.** One line names the task controller, the inbox reader and the reuse
+  runner; a long bundle path is written once instead of on every line, so the map
+  keeps its size cap.
+- **Preamble.** Two added sentences (evidence reuse in VERIFICATION BUDGET, the
+  repository inbox in GITHUB ALERTS); nothing else in it changed.
+
 ## 8.54.10 (2026-12-03)
 
 Backups that only ever grew. A disk audit of this machine's projects found old release
