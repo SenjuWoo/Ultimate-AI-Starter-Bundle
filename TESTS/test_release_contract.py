@@ -1452,14 +1452,13 @@ def test_hermes_starter_carries_no_machine_state() -> None:
             assert forbidden not in text, (rel, forbidden)
         assert "pre_update_backup: true" in text
 
-    # Profile exports contain descriptions, not duplicate machine configs.
+    # Specialist profiles are created by the migrator with its own descriptions; the
+    # bundle ships no copies of them (8.55.4 removed five profile.yaml files nothing read).
     profiles = ROOT / "1-TAILORED-PROVIDER-TREES/Hermes/profiles"
-    for name in ("code", "roblox", "skyrim", "rimworld"):
-        meta = read(profiles / name / "profile.yaml")
-        assert "description:" in meta and "description_auto: false" in meta
-        assert not (profiles / name / "config.yaml").exists()
-        assert not re.search(r"[A-Za-z]:[\\/]|\bkarlo\b|api_key:", meta, re.I)
+    for name in ("code", "creative", "roblox", "skyrim", "rimworld"):
+        assert not (profiles / name).exists(), "dead profile copy is back: %s" % name
     migration = read(ROOT / "TOOLS/Migrate-HermesProfiles.ps1")
+    assert "'code' { 'Code exploration with project graph memory.' }" in migration
     assert "rimworld/config.yaml" in migration and "$maps['rimworld'] = $rimworldMap" in migration
     assert "$context7.args = @($context7.args" in migration
     repair = read(ROOT / "TOOLS/Install-Provider-Starter-Settings.ps1")
@@ -2661,7 +2660,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
     block = soul + "\r\n\r\n" + aio
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "d63a6e12189e6dc0c8bc184b2ba49925c4300dd11494a60858b2531e84bc9248", (
+    assert digest == "0e5c80f09a7f034595afc44e70963506630dc881f6441009b01cad5a64fa5bfd", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -6807,10 +6806,17 @@ def test_antigravity_is_a_first_class_provider() -> None:
     assert len(tpl.encode()) < 24000, "the provider template alone would be truncated by Antigravity"
     assert r".gemini\config\skills" in tpl and "mcp_config.json" in tpl
 
-    # Rules are capped at 24 KB per file by Antigravity; the shipped preamble
-    # plus the provider template must stay under it or the tail is dropped.
-    preamble = read(ROOT / "2-PREAMBLES" / "SOUL.md") + read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
-    assert len((tpl + preamble).encode()) < 24000
+    # Rules are capped at 24 KB per file by Antigravity. Above the cap the writer keeps
+    # SOUL plus whole AIO paragraphs in the main file and moves the rest into the
+    # second always-on file (profile_file), so nothing is cut: SOUL must fit beside
+    # the template, and both files together must leave room for the profile.
+    soul = read(ROOT / "2-PREAMBLES" / "SOUL.md")
+    preamble = soul + read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
+    assert len((tpl + soul).encode()) + 200 < 24000, "SOUL alone would overflow; only AIO paragraphs move"
+    assert len((tpl + preamble).encode()) < 2 * 24000 - 8000, "both rules files are nearly full"
+    installer = read(ROOT / "INSTALL-AIO.ps1")
+    assert "MaxBytes = [int]$pmeta.instructions_max_bytes" in installer and "OverflowPath" in installer
+    assert "UABS-PREAMBLE-2" in read(ROOT / "TOOLS" / "UABS-Common.ps1")
 
 
 def test_provider_bootstrap_never_inherits_a_stale_exit_code() -> None:

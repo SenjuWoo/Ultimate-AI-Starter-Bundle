@@ -98,6 +98,10 @@ part of the design and disclosed.
 - Use BBCode for the description: `[img]`, `[b]`, `[list]`, `[size]`,
   `[center]`, `[url]`, `[spoiler]`. Keep image URLs absolute.
 - Put the version and date in text, not baked into the image.
+- Changelog for the Nexus "Add changelog" box (Vortex shows it too): one line
+  per change with the group as a prefix ("Fixed: ..."), sub-items folded into
+  the parent line, no blank lines, headings or list markers. Every line break
+  becomes a bullet.
 - Set the media permissions and credits before publishing, not after.
 
 Templates live in this skill's `templates/`: `MOD-README.md`,

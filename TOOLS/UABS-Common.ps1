@@ -2289,7 +2289,13 @@ function Install-UabsPreambleBlock {
     [string]$Path,
     [string]$SoulFile,
     [string]$AioFile,
-    [switch]$Force
+    [switch]$Force,
+    # An app that cuts its instruction file at a byte cap (Antigravity: 24,000)
+    # gets SOUL plus as many whole AIO paragraphs as fit; the rest goes into a
+    # marked UABS-PREAMBLE-2 block in its second always-on file, so no
+    # paragraph is silently dropped. Under the cap no second block exists.
+    [int]$MaxBytes = 0,
+    [string]$OverflowPath
   )
   if (-not (Test-Path -LiteralPath $SoulFile)) { throw 'preamble SOUL file missing: ' + $SoulFile }
   if (-not (Test-Path -LiteralPath $AioFile))  { throw 'preamble AIO file missing: ' + $AioFile }
@@ -2354,6 +2360,42 @@ function Install-UabsPreambleBlock {
   }
   $remaining = $remaining.TrimEnd("`r", "`n")
   $new = if ($remaining) { $remaining + $nl + $nl + $block + $nl } else { $block + $nl }
+  $overflow = ''
+  if ($origBom) { $MaxBytes -= 3 }   # the cap counts the file on disk, BOM included
+  if ($MaxBytes -gt 0 -and $OverflowPath -and [Text.Encoding]::UTF8.GetByteCount($new) -gt $MaxBytes) {
+    $paragraphs = @([regex]::Split($aio, '\r?\n[ \t]*\r?\n') | ForEach-Object { ($_.Trim() -split '\r?\n') -join $nl } | Where-Object { $_ })
+    $prefix = if ($remaining) { $remaining + $nl + $nl } else { '' }
+    $kept = $soul
+    $i = 0
+    while ($i -lt $paragraphs.Count) {
+      $try = $kept + $nl + $nl + $paragraphs[$i]
+      $candidate = $prefix + '<!-- UABS-PREAMBLE -->' + $nl + $try + $nl + '<!-- /UABS-PREAMBLE -->' + $nl
+      if ([Text.Encoding]::UTF8.GetByteCount($candidate) -gt $MaxBytes) { break }
+      $kept = $try
+      $i++
+    }
+    $new = $prefix + '<!-- UABS-PREAMBLE -->' + $nl + $kept + $nl + '<!-- /UABS-PREAMBLE -->' + $nl
+    $overflow = '<!-- UABS-PREAMBLE-2 -->' + $nl + ($paragraphs[$i..($paragraphs.Count - 1)] -join ($nl + $nl)) + $nl + '<!-- /UABS-PREAMBLE-2 -->'
+  }
+  if ($OverflowPath) {
+    $managed2 = '(?ms)(?:\r?\n)?^[ \t]*<!-- UABS-PREAMBLE-2 -->[ \t]*\r?\n.*?^[ \t]*<!-- /UABS-PREAMBLE-2 -->[ \t]*(?:\r?\n|$)'
+    $opre = ''
+    $obom = $false
+    if (Test-Path -LiteralPath $OverflowPath -PathType Leaf) {
+      $opre = [IO.File]::ReadAllText($OverflowPath)
+      $ob = [IO.File]::ReadAllBytes($OverflowPath)
+      $obom = ($ob.Length -ge 3 -and $ob[0] -eq 0xEF -and $ob[1] -eq 0xBB -and $ob[2] -eq 0xBF)
+    }
+    $obody = ([regex]::Replace($opre, $managed2, '')).Trim("`r", "`n")
+    $onew = if ($overflow) { if ($obody) { $obody + $nl + $nl + $overflow + $nl } else { $overflow + $nl } } elseif ($obody) { $obody + $nl } else { '' }
+    if ($onew -cne $opre -and ($overflow -or $opre)) {
+      if ($opre) { Copy-Item -LiteralPath $OverflowPath -Destination ($OverflowPath + '.before-soul-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
+      $odir = Split-Path $OverflowPath -Parent
+      if ($odir -and -not (Test-Path -LiteralPath $odir)) { New-Item -ItemType Directory -Force -Path $odir | Out-Null }
+      [IO.File]::WriteAllText($OverflowPath, $onew, (New-Object System.Text.UTF8Encoding $obom))
+      Write-UabsOk ('preamble overflow {0}: {1}' -f $(if ($overflow) { 'wired' } else { 'removed' }), $OverflowPath)
+    }
+  }
     if (-not $Force -and $new -ceq $pre) {
       Write-UabsOk ('preamble unchanged (already current): ' + $Path)
       return

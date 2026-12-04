@@ -9,4 +9,6 @@ Reproduce with the target environment or a faithful container/VM/runner when pos
 
 A dev machine has every external tool and a CI runner has none, so tests that reach a provider check take a different branch there. Before pushing a provider-detecting tool, run the suite once with the provider variables pointed at missing paths and PATH trimmed to python and git. Check usage errors before provider availability, so the exit code does not depend on the machine.
 
+When hiding provider apps for that run, point each provider home variable (for example `HERMES_HOME`) at a fresh throwaway folder under `%TEMP%` and delete it afterwards. A check finds hermes by install path, not PATH, and Hermes builds a full home (about 427 MB of bin, installs and uv cache) in a missing folder on first start.
+
 Do not "fix" a deterministic toolchain mismatch by regenerating artifacts under the wrong version. If parity cannot be achieved, make the environmental contract explicit and test both supported variants.

@@ -1,3 +1,31 @@
+## 8.55.4 (2026-12-04)
+
+- **Antigravity no longer loses the end of the preamble.** Antigravity cuts each rules
+  file at 24,000 bytes and the preamble had grown past it (26,660 bytes with its
+  template). The writer now keeps the soul and as many whole contract paragraphs as fit
+  in the main file and puts the rest in a marked block in Antigravity's second
+  always-on rules file; under the cap there is no second block. The doctor checks both
+  files. Every other provider's preamble is byte-identical.
+- **Backup pruning keeps build inputs and finds more waste.** A file the project's
+  tracked scripts, tests or configs name (a release zip the build pins) is kept as a
+  build input; changelog mentions do not count. `<App> Backups` folders with dashed
+  stamps (`update-2026-12-03-101010`) and Blender `.blend1` copies are judged, and
+  clones inside ignored folders are listed (never touched).
+- **A forge with no GitHub repository yet registers by name.** A local `source_only`
+  forge (`repo: null`) is found in the user's own tool roots and gets its command; it
+  cannot take a bundled owner's id.
+- **The path check no longer reads a regex as a drive.** `\d\d:\d\d` in source was
+  rejected as drive D:; a backslash before the letter is an escape, not a drive.
+- **Field lessons folded in:** the verifier never rebuilds a runtime-tested binary in
+  place; CI-parity runs point provider homes at a throwaway temp folder; forge doctors
+  compare the mod loader's date with the game executable and read the last session's
+  crash; Nexus/Vortex changelog text is one line per change; Git Bash heredocs can
+  halve backslashes and `subprocess(['bash'])` on Windows is WSL. Two Skyrim lessons
+  went to their owner.
+- **Removed:** five Hermes `profile.yaml` copies nothing read (the migrator sets the
+  descriptions itself; one had already drifted). `1-TAILORED-PROVIDER-TREES` stays: the
+  installer copies its provider-home templates. 82 canonical skills total.
+
 ## 8.55.3 (2026-12-04)
 
 - **One hook process per tool call instead of four.** The completeness gate, the

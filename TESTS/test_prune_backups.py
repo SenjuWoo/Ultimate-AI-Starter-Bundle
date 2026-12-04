@@ -278,6 +278,37 @@ def main() -> int:
         check("0 item(s)" in head and "1 folder(s) left to the owner tool" in head and "maintenance command owns it" in out.getvalue(),
               "a pile is in the headline even with nothing to remove: %s" % out.getvalue())
 
+    # 8. Field lessons 2026-12-04: "<App> Backups/update-YYYY-MM-DD-HHMMSS" folders, Blender
+    # .blend1 copies, a release zip the build pins, clones under an ignored scratch folder.
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp) / "Mod"
+        init_repo(repo)
+        touch(repo / "STATE.md", 5)
+        for i, stamp in enumerate(("2026-12-01-101010", "2026-12-02-101010", "2026-12-03-101010")):
+            touch(repo / "Grabber Backups" / ("update-" + stamp) / "a.bin", 100, age=i)
+        touch(repo / "work" / "scene.blend", 50)
+        touch(repo / "work" / "scene.blend1", 40)
+        for i, v in enumerate(("3.1.0", "3.1.1", "3.1.2", "3.2.0", "3.3.0")):
+            touch(repo / "releases" / ("Mod-%s.zip" % v), 30, age=i)
+        (repo / "build_release.py").write_text("PINNED = 'releases/Mod-3.1.1.zip'\n", encoding="utf-8")
+        (repo / "CHANGELOG.md").write_text("3.1.0 shipped as Mod-3.1.0.zip\n", encoding="utf-8")
+        (repo / ".gitignore").write_text("work/\nreleases/\nGrabber Backups/\n", encoding="utf-8")
+        init_repo(repo / "work" / "ref" / "upstream")
+        touch(repo / "work" / "ref" / "upstream" / "big.bin", 500)
+        git(repo, "add", "STATE.md", "build_release.py", "CHANGELOG.md", ".gitignore")
+        git(repo, "commit", "-qm", "init")
+        rep = pb.scan(repo)
+        gone = {r["path"] for r in rep["remove"]}
+        kept = {r["path"]: r["why"] for r in rep["kept"]}
+        check("Grabber Backups/update-2026-12-02-101010" in gone and "Grabber Backups/update-2026-12-03-101010" not in gone,
+              "dashed update-* stamps inside '<App> Backups' are judged: %s" % sorted(gone))
+        check("work/scene.blend1" in gone, "a .blend1 beside its .blend is reclaimable: %s" % sorted(gone))
+        check(kept.get("releases/Mod-3.1.1.zip", "").startswith("build input"), "a zip the build names is kept: %s" % kept)
+        check("releases/Mod-3.1.0.zip" in gone, "a changelog mention does not pin a zip: %s" % sorted(gone))
+        check([c["path"] for c in rep["ignored_clones"]] == ["work/ref/upstream"] and rep["ignored_clones"][0]["bytes"] >= 500,
+              "a clone under an ignored folder is reported: %s" % rep["ignored_clones"])
+        check((repo / "work" / "ref" / "upstream" / "big.bin").is_file(), "the clone itself is untouched by a scan")
+
     for line in failures:
         print("FAIL: " + line)
     print("prune backups: %s" % ("FAIL" if failures else "OK"))

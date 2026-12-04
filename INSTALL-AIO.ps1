@@ -2059,8 +2059,14 @@ if (-not $ToolsOnly -and -not $SkipPreamble) {
       Write-UabsWarn ("$prov preamble skipped: 2-PREAMBLES or 0-NATIVE-REASONING/AIO-INSTRUCTION.md missing")
       continue
     }
+    # A capped instruction file (Antigravity) overflows into the provider's
+    # second always-on file instead of losing the end of the preamble.
+    $capArgs = @{}
+    if ($pmeta.instructions_max_bytes -and $pmeta.profile_file) {
+      $capArgs = @{ MaxBytes = [int]$pmeta.instructions_max_bytes; OverflowPath = [IO.Path]::GetFullPath((Join-Path (Split-Path $target -Parent) $pmeta.profile_file)) }
+    }
     try {
-      Install-UabsPreambleBlock -Path $target -SoulFile $soulF -AioFile $aioF -Force:$ForcePreamble
+      Install-UabsPreambleBlock -Path $target -SoulFile $soulF -AioFile $aioF -Force:$ForcePreamble @capArgs
     } catch {
       Write-UabsWarn ("$prov preamble failed: " + $_.Exception.Message)
     }

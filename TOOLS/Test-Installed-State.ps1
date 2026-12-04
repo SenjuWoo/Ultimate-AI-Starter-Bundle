@@ -911,9 +911,13 @@ foreach ($p in @($Providers)) {
   $cap = $catalog.providers.$p.instructions_max_bytes
   if (-not $cap) { continue }
   try { $h = Get-UabsProviderHome -Provider $p -Catalog $catalog } catch { continue }
-  $inst = Join-Path $h $catalog.providers.$p.instructions
-  if ((Test-Path -LiteralPath $inst -PathType Leaf) -and (Get-Item -LiteralPath $inst).Length -gt $cap) {
-    Warn ('{0} instructions are {1} bytes, over the app''s {2}-byte cap; the tail is cut off. Re-run the installer (it keeps the profile in a separate file) and trim personal text from {3}.' -f $p, (Get-Item -LiteralPath $inst).Length, $cap, $inst)
+  $capped = @(Join-Path $h $catalog.providers.$p.instructions)
+  # The second always-on file holds the profile and any preamble overflow; it has the same cap.
+  if ($catalog.providers.$p.profile_file) { $capped += [IO.Path]::GetFullPath((Join-Path $h $catalog.providers.$p.profile_file)) }
+  foreach ($inst in $capped) {
+    if ((Test-Path -LiteralPath $inst -PathType Leaf) -and (Get-Item -LiteralPath $inst).Length -gt $cap) {
+      Warn ('{0} instructions are {1} bytes, over the app''s {2}-byte cap; the tail is cut off. Re-run the installer (it splits the preamble across both rules files) and trim personal text from {3}.' -f $p, (Get-Item -LiteralPath $inst).Length, $cap, $inst)
+    }
   }
 }
 
