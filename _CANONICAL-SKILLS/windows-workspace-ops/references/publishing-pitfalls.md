@@ -7,7 +7,7 @@ Check BEFORE assuming create+push:
 
 ```bash
 git ls-remote https://github.com/<owner>/<repo>.git          # refs/tags exist?
-gh repo view <owner>/<repo> --json defaultBranch,isEmpty,licenseInfo
+gh repo view <owner>/<repo> --json defaultBranchRef,isEmpty,licenseInfo
 ```
 
 In an existing local clone, prove what is actually un-pushed:

@@ -22,7 +22,7 @@ methods.
 - **`cmd /c mklink /J` from bash is unreliable here:** the spawned cmd can run
   with the wrong CWD (junction lands at the drive root) and MSYS mangles
   `Z:\...` backslash targets into `/z/Z:/...`. Do not fight it.
-- **Reliable, no-admin method (Python 3.12+):**
+- **Reliable, no-admin method (a private CPython helper; check it exists on your Python):**
   `python -c "import _winapi; _winapi.CreateJunction(r'TARGET', r'LINK')"`
   - `_winapi.CreateJunction(src, dst)`: `dst` is the link, `src` the target.
   - Verify: `os.path.exists(dst + r'\install\lib\cmake\CommonLibSSE')` (any
