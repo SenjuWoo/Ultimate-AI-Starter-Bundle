@@ -27,7 +27,9 @@ skills total (one new: `repo-inbox`).
   `93d39af`. Eight pins stay held with the reason recorded (too new, a removed tool, a
   licence change, a major jump that cannot be handshaken here, an added script in a
   skill pack). A weekly workflow keeps one issue, "Catalog pins behind upstream",
-  current, which the repository inbox then puts in front of the next session.
+  current, which the repository inbox then puts in front of the next session. A
+  release already evaluated and declined (until upstream moves again) and a row
+  another project owns are listed there but do not keep it open.
 - **Release gate: 460 s to about 120 s, same checks.** `TOOLS/release_gate.py` now has
   one table that the local gate and CI's contract step both read (the hand-written
   second list in `ci.yml` is gone, so a check cannot be in one and missing from the

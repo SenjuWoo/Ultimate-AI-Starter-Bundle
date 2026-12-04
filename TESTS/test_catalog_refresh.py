@@ -273,6 +273,28 @@ def test_json_document_and_exit_codes():
     assert "pull_request" not in workflow, "the drift report must not run for pull requests"
 
 
+def test_a_declined_release_or_an_owner_row_is_not_open_drift():
+    """Only a pin a session can still act on keeps the weekly issue open."""
+    age = "published 2026-12-03, 0.6 days old (minimum 3)"
+    too_new = {"evaluation": f"2026-11-01: 1.0.0 checked (a). 2026-12-03: 1.1.0 not adopted ({age})."}
+    licence = {"evaluation": f"2026-12-03: 1.1.0 not adopted ({age}; licence changed: MIT -> GPL-3.0-or-later)."}
+    older = {"evaluation": "2026-12-03: 1.1.0 not adopted (removed or renamed: find_tools). 2026-12-09: 1.2.0 adopted (x)."}
+    assert cat.declined_reason(too_new, "1.1.0") is None, "a release that was only too new must come back"
+    assert cat.declined_reason(licence, "1.1.0") == "licence changed: MIT -> GPL-3.0-or-later"
+    assert cat.declined_reason(older, "1.1.0") == "removed or renamed: find_tools"
+    assert cat.declined_reason(older, "1.3.0") is None, "a newer upstream release is a new question"
+    assert cat.declined_reason({}, "1.1.0") is None
+    pins = [{"id": "open", "status": "stale"},
+            {"id": "no", "status": "stale", "declined": "licence changed"},
+            {"id": "theirs", "status": "stale", "owner": "other-forge"},
+            {"id": "ok", "status": "current"}]
+    assert [p["id"] for p in pins if cat.needs_action(p)] == ["open"]
+    summary = cat._document(pins, [])["summary"]
+    assert (summary["stale"], summary["declined"], summary["owner"], summary["current"]) == (1, 1, 1, 1)
+    workflow = (ROOT / ".github" / "workflows" / "pins.yml").read_text(encoding="utf-8")
+    assert 'p.get("declined") or p.get("owner")' in workflow, "the issue must not stay open over settled rows"
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

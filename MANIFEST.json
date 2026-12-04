@@ -4976,8 +4976,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 427180,
-  "sha256": "c2ef9303a2e040639d90ae1f72d3c8d27799e7e72215ca51758f2c6a5469844e"
+  "size": 427329,
+  "sha256": "f1c71fa03b3e0f6fcf5779528e0c3ee6bf0d6b1030e823443a50139600a25687"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5571,8 +5571,8 @@
  },
  {
   "path": "TESTS/test_catalog_refresh.py",
-  "size": 17414,
-  "sha256": "b17fb8cd83f8110a3a9a5c3813f9866a8d901e56d38b0554e29ee45c3cece049"
+  "size": 19064,
+  "sha256": "d338b1a259ad90dd0d14cc856dbd71aea7586df577f76b54682a31b4e5b15ac8"
  },
  {
   "path": "TESTS/test_claude_context_audit.py",
@@ -6061,8 +6061,8 @@
  },
  {
   "path": "TOOLS/audit_catalog_versions.py",
-  "size": 59069,
-  "sha256": "d1af1a744d1defe085fbd47f0824344ef2300a71d047b0e316e19a5d6179b321"
+  "size": 61196,
+  "sha256": "f106236e8714cec489b18a3ac1ff2cd94a2852a77b54c12996272f163d9a0617"
  },
  {
   "path": "TOOLS/audit_maintainability.py",

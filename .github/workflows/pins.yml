@@ -79,7 +79,11 @@ jobs:
           found = json.loads(gh("issue", "list", "--state", "open", "--search", f'"{TITLE}" in:title',
                                 "--json", "number,title", "--limit", "20"))
           issue = next((i["number"] for i in found if i["title"] == TITLE), None)
-          stale = [p for p in doc.get("pins", []) if p.get("status") == "stale"]
+          behind = [p for p in doc.get("pins", []) if p.get("status") == "stale"]
+          # Settled rows do not keep the issue open: a release already evaluated and declined
+          # (until upstream moves again) and a row another project owns.
+          settled = [p for p in behind if p.get("declined") or p.get("owner")]
+          stale = [p for p in behind if p not in settled]
           errors = [p for p in doc.get("pins", []) if p.get("status") == "error"]
 
           if not stale:
@@ -101,6 +105,10 @@ jobs:
                     for p in stale]
           summary = doc.get("summary", {})
           lines += ["", f"Summary: {', '.join(f'{k}={v}' for k, v in summary.items())}."]
+          if settled:
+              lines += ["", "Behind upstream but settled, listed for the record: "
+                        + ", ".join(f"`{p['id']}` ({'declined' if p.get('declined') else 'owner ' + str(p.get('owner'))})"
+                                    for p in settled) + "."]
           if errors or doc.get("mismatches"):
               lines += ["", "Registry errors or pin mismatches this run (exit 2): "
                         + ", ".join([p["id"] for p in errors] + list(doc.get("mismatches", []))) + "."]
