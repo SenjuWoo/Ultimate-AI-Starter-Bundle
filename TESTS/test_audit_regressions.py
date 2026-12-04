@@ -675,10 +675,19 @@ elif tool == "index_repository":
     if name in state.get("fail", []):
         sys.stderr.write("Pipeline failed\n")
         sys.exit(3)
+    if name in state.get("unchanged", []) and name in projects:
+        # The real indexer: every file unchanged, so the graph (old root included) stays.
+        print(json.dumps({"project": name, "status": "indexed", "nodes": 10, "edges": 20}))
+        sys.exit(0)
     projects[name] = {"root_path": flags["--repo-path"].replace("\\", "/"), "indexed_at": state["now"]}
     with open(state_path, "w", encoding="utf-8") as fh:
         json.dump(state, fh)
     print(json.dumps({"project": name, "status": "indexed", "nodes": 10, "edges": 20}))
+elif tool == "delete_project":
+    projects.pop(flags["--project"])
+    with open(state_path, "w", encoding="utf-8") as fh:
+        json.dump(state, fh)
+    print(json.dumps({"project": flags["--project"], "status": "deleted"}))
 else:
     sys.exit(2)
 '''
@@ -899,21 +908,38 @@ class GraphRoots(unittest.TestCase):
         self.assertIn("FAILED", out)
         self.assertIn("Pipeline failed", out)
         self.assertIn("reindexed  illusion-forge", out)
-        # A stale graph outside the declared tool roots is skipped, never indexed.
+        # A graph the store already holds is re-indexed at its own root, wherever that is:
+        # the owner chose that root. Only a NEW root must sit under the declared tool roots
+        # (test_refusal covers that). The real store has the bundle itself outside them.
         self.companions = {}
         elsewhere = self.checkout("elsewhere", "Outside-Forge")
         self.write_state({"Outside-Forge": {"root_path": elsewhere, "indexed_at": self.INDEXED}})
         self.commit_at(elsewhere, "2026-12-01T00:00:00Z")
-        before = len(self.calls("index_repository"))
-        code, out = self.run_main("--refresh", "--stale")
-        self.assertEqual(code, 1, out)
-        self.assertIn("outside the declared tool roots", out)
-        self.assertEqual(len(self.calls("index_repository")), before)
-        # The report does not name a command that would refuse; it says why instead.
         import json
         row = json.loads(self.run_main("--json")[1])["projects"][0]
-        self.assertIsNone(row["repair"])
-        self.assertIn("outside the declared tool roots", row["repair_blocked"])
+        self.assertIsNone(row["repair_blocked"], row)
+        self.assertIn("--stale", row["repair"])
+        before = len(self.calls("index_repository"))
+        code, out = self.run_main("--refresh", "--stale")
+        self.assertEqual(code, 0, out)
+        self.assertIn("reindexed  Outside-Forge", out)
+        self.assertEqual(len(self.calls("index_repository")), before + 1)
+
+    def test_a_renamed_folder_with_unchanged_files_gets_its_graph_replaced(self):
+        """Measured on codebase-memory-mcp 0.12.1: index_repository on a renamed folder whose
+        files did not change keeps the graph as it was, old root included, so the first
+        real --refresh reported illusion-forge as FAILED. The graph is replaced once."""
+        moved, _, _ = self.scenario(unchanged=["illusion-forge"])
+        code, out = self.run_main("--refresh")
+        self.assertEqual(code, 0, out)
+        self.assertIn("reindexed  illusion-forge", out)
+        self.assertEqual(len(self.calls("delete_project")), 1, out)
+        import json
+        state = json.loads(self.state.read_text(encoding="utf-8"))
+        self.assertEqual(os.path.normcase(os.path.normpath(state["projects"]["illusion-forge"]["root_path"])),
+                         os.path.normcase(moved))
+        # The backup was taken before anything was deleted.
+        self.assertEqual(sum(1 for line in out.splitlines() if line.startswith("backup ")), 1, out)
 
     def test_a_graph_whose_status_check_fails_is_not_reported_ok(self):
         root = self.checkout(self.AWKWARD, "Odd-Forge")
