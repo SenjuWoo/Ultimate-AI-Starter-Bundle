@@ -1,6 +1,6 @@
 # MCPB Manifest Schema (v0.4)
 
-Validated against `github.com/anthropics/mcpb/schemas/mcpb-manifest-v0.4.schema.json`. The schema uses `additionalProperties: false` — unknown keys are rejected. Add `"$schema"` to your manifest for editor validation.
+Validated against `github.com/modelcontextprotocol/mcpb/schemas/mcpb-manifest-v0.4.schema.json`. The schema uses `additionalProperties: false` — unknown keys are rejected. Add `"$schema"` to your manifest for editor validation.
 
 ---
 
@@ -49,7 +49,7 @@ Validated against `github.com/anthropics/mcpb/schemas/mcpb-manifest-v0.4.schema.
 
 | Field | Description |
 |---|---|
-| `type` | `"node"`, `"python"`, or `"binary"` |
+| `type` | `"node"`, `"python"`, `"binary"`, or `"uv"` (v0.4+: Python deps from `pyproject.toml`, installed by the host with UV; `mcp_config` optional; don't ship `server/lib/` or `server/venv/`) |
 | `entry_point` | Relative path to main file. Informational. |
 | `mcp_config.command` | Executable to launch. |
 | `mcp_config.args` | Argv array. Use `${__dirname}` for bundle-relative paths. |
@@ -129,7 +129,7 @@ Validated against `github.com/anthropics/mcpb/schemas/mcpb-manifest-v0.4.schema.
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/anthropics/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
   "manifest_version": "0.4",
   "name": "hello",
   "version": "0.1.0",

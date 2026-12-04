@@ -41,38 +41,20 @@ def safe_join(root: Path, user_path: str) -> Path:
 
 ---
 
-## Roots — ask the host, don't hardcode
+## Allowed directories — config first, Roots only for older hosts
 
-Before hardcoding `ROOT` from a config env var, check if the host supports `roots/list`. This is the spec-native way to get user-approved workspace boundaries.
+Take the allowed directories from configuration: an MCPB `user_config` entry of `type: "directory"` (native folder picker) passed through `mcp_config.env`, or an explicit tool parameter.
 
 ```typescript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-
-const server = new McpServer({ name: "...", version: "..." });
-
-let allowedRoots: string[] = [];
-server.server.oninitialized = async () => {
-  const caps = server.getClientCapabilities();
-  if (caps?.roots) {
-    const { roots } = await server.server.listRoots();
-    allowedRoots = roots.map(r => new URL(r.uri).pathname);
-  } else {
-    allowedRoots = [process.env.ROOT_DIR ?? process.cwd()];
-  }
-};
+// ROOT_DIR is set from user_config in manifest.json -> server.mcp_config.env
+const allowedRoots = [process.env.ROOT_DIR ?? process.cwd()];
 ```
 
 ```python
-# fastmcp — inside a tool handler
-async def my_tool(ctx: Context) -> str:
-    try:
-        roots = await ctx.list_roots()
-        allowed = [urlparse(r.uri).path for r in roots]
-    except Exception:
-        allowed = [os.environ.get("ROOT_DIR", os.getcwd())]
+allowed = [os.environ.get("ROOT_DIR", os.getcwd())]
 ```
 
-If roots are available, use them. If not, fall back to config. Either way, validate every path against the allowed set.
+Roots (`roots/list`) is deprecated in spec 2026-07-28 (SEP-2577) and `notifications/roots/list_changed` is removed; a 2026-07-28 connection has no `initialize`, so an "on initialized, call `listRoots()`" hook never runs there. If you must honor host roots for 2025-era hosts, TS SDK v2 keeps the deprecated `server.server.listRoots()`; FastMCP 4 removed `ctx.list_roots()`. Either way, validate every path against the allowed set.
 
 ---
 

@@ -189,8 +189,8 @@ Reviewed in [[Meeting Notes 2024-01-10#Decisions]].
 
 ## References
 
-- [Obsidian Flavored Markdown](https://help.obsidian.md/obsidian-flavored-markdown)
-- [Internal links](https://help.obsidian.md/links)
-- [Embed files](https://help.obsidian.md/embeds)
-- [Callouts](https://help.obsidian.md/callouts)
-- [Properties](https://help.obsidian.md/properties)
+- [Obsidian Flavored Markdown](https://obsidian.md/help/obsidian-flavored-markdown)
+- [Internal links](https://obsidian.md/help/links)
+- [Embed files](https://obsidian.md/help/embeds)
+- [Callouts](https://obsidian.md/help/callouts)
+- [Properties](https://obsidian.md/help/properties)

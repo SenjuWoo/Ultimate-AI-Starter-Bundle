@@ -50,7 +50,7 @@ def get_settings() -> str:
 RFC 6570 templates let one registration serve many URIs:
 
 ```typescript
-import { ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ResourceTemplate } from "@modelcontextprotocol/server";
 
 server.registerResource(
   "file",
@@ -70,7 +70,9 @@ def read_file(path: str) -> str:
 
 ### Subscriptions
 
-Resources can notify the client when they change. Declare `subscribe: true` in capabilities, then emit `notifications/resources/updated`. The host re-reads. Useful for log tails, live dashboards, watched files.
+Resources can notify the client when they change. Declare `resources: { subscribe: true }` in capabilities, then emit `notifications/resources/updated`. The host re-reads. Useful for log tails, live dashboards, watched files.
+
+How the client opts in depends on the era. On spec 2026-07-28 it opens one `subscriptions/listen` stream and names URIs in its `resourceSubscriptions` filter (`resources/subscribe` / `unsubscribe` and the GET stream are gone); with the TS SDK v2 `createMcpHandler`, publish through `handler.notify.resourceUpdated(uri)` (also `toolsChanged()`, `promptsChanged()`, `resourcesChanged()`), not the per-request server instance. A 2025-era client calls `resources/subscribe` per URI, and the server tracks subscribers per connection.
 
 ---
 
@@ -86,7 +88,7 @@ server.registerPrompt(
   {
     title: "Summarize document",
     description: "Generate a concise summary of the given text",
-    argsSchema: { text: z.string(), max_words: z.string().optional() },
+    argsSchema: z.object({ text: z.string(), max_words: z.string().optional() }),
   },
   ({ text, max_words }) => ({
     messages: [{
