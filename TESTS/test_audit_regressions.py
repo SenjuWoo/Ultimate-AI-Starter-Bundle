@@ -647,15 +647,68 @@ class HookPayloadRobustness(unittest.TestCase):
             self.assertEqual(backup.read_bytes(), first.encode("utf-8"))
 
 
-class GraphRoots(unittest.TestCase):
-    """A moved project must be reported, with where it went, and never repaired silently."""
+FAKE_CBM = r'''"""Stand-in for codebase-memory-mcp: a JSON state file instead of a graph store."""
+import json, os, sys
+state_path = os.environ["FAKE_CBM_STATE"]
+with open(state_path, encoding="utf-8") as fh:
+    state = json.load(fh)
+args = sys.argv[1:]
+with open(state_path + ".log", "a", encoding="utf-8") as fh:
+    fh.write(json.dumps(args) + "\n")
+tool, flags = args[2], dict(zip(args[3::2], args[4::2]))
+projects = state["projects"]
+if tool == "list_projects":
+    rows = [{"name": n, "root_path": p["root_path"]} for n, p in sorted(projects.items())]
+    offset, size = int(flags.get("--offset", 0)), state.get("page_size", 50)
+    print(json.dumps({"projects": rows[offset:offset + size], "has_more": offset + size < len(rows)}))
+elif tool == "index_status":
+    p = projects.get(flags["--project"])
+    if p is None:
+        sys.stderr.write("project not found\n")
+        sys.exit(1)
+    out = {"project": flags["--project"], "status": "ready", "root_path": p["root_path"]}
+    if state.get("expose_time", True):
+        out["indexed_at"] = p["indexed_at"]
+    print(json.dumps(out))
+elif tool == "index_repository":
+    name = flags["--name"]
+    if name in state.get("fail", []):
+        sys.stderr.write("Pipeline failed\n")
+        sys.exit(3)
+    projects[name] = {"root_path": flags["--repo-path"].replace("\\", "/"), "indexed_at": state["now"]}
+    with open(state_path, "w", encoding="utf-8") as fh:
+        json.dump(state, fh)
+    print(json.dumps({"project": name, "status": "indexed", "nodes": 10, "edges": 20}))
+else:
+    sys.exit(2)
+'''
 
-    AWKWARD = "!Sky tools (x) \u00e9"
+
+class GraphRoots(unittest.TestCase):
+    """Moved, stale and unindexed graphs are reported, and --refresh repairs them safely.
+
+    A fake CLI (a Python script on a temp path) stands in for codebase-memory-mcp;
+    the store, the backups and the tool roots are temp folders. No real store is touched.
+    """
+
+    AWKWARD = "!Sky tools (x) é"
+    INDEXED = "2026-11-26T06:00:00Z"
 
     def setUp(self):
         self.tool = load_tool("graph_roots", ROOT / "TOOLS/graph_roots.py")
+        self.tool.registry._INDEX_CACHE.clear()
         self.temp = tempfile.TemporaryDirectory(prefix="uabs graph ")
         self.root = Path(self.temp.name)
+        self.tools = self.root / self.AWKWARD
+        self.tools.mkdir()
+        self.store = self.root / "store"
+        self.store.mkdir()
+        self.backups = self.root / "backups"
+        self.fake = self.root / "fake_cbm.py"
+        self.fake.write_text(FAKE_CBM, encoding="ascii")
+        self.state = self.root / "state.json"
+        self.companions = {}
+        self.commits = {}
 
     def tearDown(self):
         self.temp.cleanup()
@@ -665,26 +718,227 @@ class GraphRoots(unittest.TestCase):
         (path / ".git").mkdir(parents=True)
         return str(path)
 
-    def test_missing_root_names_the_one_checkout_it_moved_to(self):
-        moved = self.checkout(self.AWKWARD)
-        directories = self.tool.registry.directory_index([str(self.root)])
-        rows = self.tool.audit([{"name": "Demo-Forge", "root_path": str(self.root / "old" / "Demo-Forge")},
-                                {"name": "here", "root_path": moved}], directories)
-        self.assertEqual(rows[0], {"name": "Demo-Forge", "root": str(self.root / "old" / "Demo-Forge"),
-                                   "exists": False, "moved_to": moved})
+    def write_state(self, projects, **extra):
+        import json
+        state = {"projects": projects, "now": "2026-12-03T12:00:00Z"}
+        state.update(extra)
+        self.state.write_text(json.dumps(state), encoding="utf-8")
+
+    def calls(self, tool=None):
+        import json
+        log = Path(str(self.state) + ".log")
+        rows = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+        return [row for row in rows if tool is None or row[2] == tool]
+
+    def commit_at(self, root, text):
+        self.commits[os.path.normcase(os.path.normpath(root))] = self.tool.parse_time(text)
+
+    def run_main(self, *args):
+        """main() against the fake CLI with temp roots, a temp registry and patched git times."""
+        roots = lambda extra=None: [str(self.tools)] + list(extra or [])
+        load = lambda **kw: {"companions": self.companions}
+        commit = lambda root: self.commits.get(os.path.normcase(os.path.normpath(root)))
+        env = {"FAKE_CBM_STATE": str(self.state), "CBM_CACHE_DIR": str(self.store)}
+        with patch.object(self.tool.registry, "roots", roots), patch.object(self.tool.registry, "load", load), \
+                patch.object(self.tool, "newest_commit", commit), patch.dict(os.environ, env), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            code = self.tool.main(["--exe", str(self.fake), "--backup-dir", str(self.backups)] + list(args)
+                                  if "--refresh" in args else ["--exe", str(self.fake)] + list(args))
+        return code, out.getvalue()
+
+    def make_db(self, name, value):
+        import sqlite3
+        con = sqlite3.connect(str(self.store / name))
+        con.execute("create table t (v text)")
+        con.execute("insert into t values (?)", (value,))
+        con.commit()
+        con.close()
+
+    # ---------- report ----------
+
+    def test_renamed_folder_is_found_after_normalising_case_and_separators(self):
+        illusion = self.checkout(self.AWKWARD, "Illusion-Forge")
+        cyber = self.checkout(self.AWKWARD, "Cyberpunk_Forge.v2")
+        directories = self.tool.registry.directory_index([str(self.tools)])
+        self.assertEqual(self.tool.relocated(str(self.root / "old" / "Illusion forge"), directories), illusion)
+        self.assertEqual(self.tool.relocated(str(self.root / "old" / "cyberpunk forge v2").replace("\\", "/"),
+                                             directories), cyber)
+        rows = self.tool.audit([{"name": "illusion-forge", "root_path": str(self.root / "old" / "Illusion forge")},
+                                {"name": "here", "root_path": illusion}], directories)
+        self.assertEqual((rows[0]["exists"], rows[0]["moved_to"], rows[0]["candidates"]), (False, illusion, [illusion]))
         self.assertTrue(rows[1]["exists"])
         self.assertIsNone(rows[1]["moved_to"])
 
-    def test_two_possible_new_homes_are_not_guessed(self):
-        self.checkout("a")
-        self.checkout("b")
-        directories = self.tool.registry.directory_index([str(self.root)])
-        self.assertIsNone(self.tool.relocated(str(self.root / "old" / "Demo-Forge"), directories))
+    def test_two_possible_new_homes_are_listed_not_guessed(self):
+        a = self.checkout(self.AWKWARD + "/a", "Demo Forge")
+        b = self.checkout(self.AWKWARD + "/b", "demo_forge")
+        directories = self.tool.registry.directory_index([str(self.tools)])
+        old = str(self.root / "old" / "Demo-Forge")
+        self.assertIsNone(self.tool.relocated(old, directories))
+        self.write_state({"Demo-Forge": {"root_path": old, "indexed_at": self.INDEXED}})
+        code, out = self.run_main("--refresh", "--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("2 checkouts carry its name", out)
+        self.assertIn(a, out)
+        self.assertIn(b, out)
+        self.assertEqual(self.calls("index_repository"), [])
 
     def test_a_same_named_folder_without_git_is_not_the_project(self):
-        (self.root / "runtime" / "Demo-Forge").mkdir(parents=True)
-        directories = self.tool.registry.directory_index([str(self.root)])
+        (self.tools / "runtime" / "Demo-Forge").mkdir(parents=True)
+        directories = self.tool.registry.directory_index([str(self.tools)])
         self.assertIsNone(self.tool.relocated(str(self.root / "old" / "Demo-Forge"), directories))
+
+    def test_stale_graph_reports_how_far_behind_and_the_repair_command(self):
+        import json
+        behind = self.checkout(self.AWKWARD, "Behind-Forge")
+        current = self.checkout(self.AWKWARD, "Current-Forge")
+        self.write_state({"Behind-Forge": {"root_path": behind, "indexed_at": self.INDEXED},
+                          "Current-Forge": {"root_path": current, "indexed_at": self.INDEXED}}, page_size=1)
+        self.commit_at(behind, "2026-11-29T09:30:00Z")
+        self.commit_at(current, "2026-11-25T00:00:00Z")
+        code, out = self.run_main("--json")
+        report = json.loads(out)
+        rows = {row["name"]: row for row in report["projects"]}
+        self.assertEqual(code, 0)
+        self.assertEqual(len(rows), 2, "the second page of list_projects was dropped")
+        self.assertEqual(rows["Behind-Forge"]["behind_seconds"], 3 * 86400 + 3 * 3600 + 30 * 60)
+        self.assertEqual(rows["Behind-Forge"]["repair"], "python TOOLS/graph_roots.py --refresh --stale")
+        self.assertIsNone(rows["Current-Forge"]["behind_seconds"])
+        self.assertTrue(report["stale_checked"])
+        code, out = self.run_main()
+        self.assertIn("STALE", out)
+        self.assertIn("newest commit 3d 3h later", out)
+        # A CLI that gives no index time: say so, and do not guess.
+        self.write_state({"Behind-Forge": {"root_path": behind, "indexed_at": self.INDEXED}}, expose_time=False)
+        report = json.loads(self.run_main("--json")[1])
+        self.assertFalse(report["stale_checked"])
+        self.assertIsNone(report["projects"][0]["behind_seconds"])
+        self.assertTrue(any("no index time" in note for note in report["notes"]))
+
+    def test_owner_with_a_checkout_and_no_graph_is_unindexed(self):
+        import json
+        known = self.checkout(self.AWKWARD, "Known-Forge")
+        self.checkout(self.AWKWARD, "Demo-Forge")
+        by_root = self.checkout(self.AWKWARD, "Rooted-Forge")
+        self.companions = {
+            "demo-forge": {"repo": "https://github.com/someone/Demo-Forge", "title": "Demo Forge"},
+            "known-forge": {"repo": "https://github.com/someone/KnownForge", "title": "Known Forge"},
+            "rooted-forge": {"repo": "https://github.com/someone/Rooted-Forge", "title": "Rooted Forge"},
+            "absent-forge": {"repo": "https://github.com/someone/Absent-Forge", "title": "Absent Forge"},
+        }
+        self.write_state({"Known-Forge": {"root_path": known, "indexed_at": self.INDEXED},
+                          "something-else": {"root_path": by_root, "indexed_at": self.INDEXED}})
+        report = json.loads(self.run_main("--json")[1])
+        self.assertEqual([(o["id"], o["name"], o["checkout"]) for o in report["unindexed"]],
+                         [("demo-forge", "Demo-Forge", str(self.tools / "Demo-Forge"))])
+        self.assertEqual(report["unindexed"][0]["repair"], "python TOOLS/graph_roots.py --refresh")
+
+    # ---------- repair ----------
+
+    def scenario(self, **extra):
+        """One moved graph, one unindexed owner, one stale graph; two databases in the store."""
+        moved = self.checkout(self.AWKWARD, "Illusion-Forge")
+        owner = self.checkout(self.AWKWARD, "GPU-Forge")
+        stale = self.checkout(self.AWKWARD, "Gta-Forge")
+        self.companions = {"gpu-forge": {"repo": "https://github.com/someone/GPU-Forge", "title": "gpu-forge"}}
+        self.write_state({"illusion-forge": {"root_path": str(self.tools / "Illusion forge").replace("\\", "/"),
+                                             "indexed_at": self.INDEXED},
+                          "Gta-Forge": {"root_path": stale.replace("\\", "/"), "indexed_at": self.INDEXED}}, **extra)
+        self.commit_at(stale, "2026-12-01T00:00:00Z")
+        self.make_db("illusion-forge.db", "graph")
+        self.make_db("_config.db", "config")
+        return moved, owner, stale
+
+    def test_refresh_dry_run_prints_the_plan_and_changes_nothing(self):
+        moved, owner, _ = self.scenario()
+        code, out = self.run_main("--refresh", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("would back up %s" % self.store, out)
+        self.assertIn("would reindex  illusion-forge", out)
+        self.assertIn(moved, out)
+        self.assertIn("would index    GPU-Forge", out)
+        self.assertIn("left as they are (add --stale): Gta-Forge", out)
+        self.assertEqual(self.calls("index_repository"), [])
+        self.assertFalse(self.backups.exists())
+        code, out = self.run_main("--refresh", "--dry-run", "--stale")
+        self.assertIn("would reindex  Gta-Forge", out)
+
+    def test_refresh_reindexes_under_the_same_name_backs_up_once_and_keeps_two(self):
+        import json
+        import sqlite3
+        moved, owner, stale = self.scenario()
+        self.backups.mkdir()
+        for old in ("cbm-store-20200101-000000", "cbm-store-20200102-000000", "cbm-store-20200103-000000.partial"):
+            (self.backups / old).mkdir()
+        code, out = self.run_main("--refresh", "--stale")
+        self.assertEqual(code, 0, out)
+        indexed = self.calls("index_repository")
+        self.assertEqual(sorted((dict(zip(c[3::2], c[4::2]))["--name"], dict(zip(c[3::2], c[4::2]))["--repo-path"])
+                                for c in indexed),
+                         sorted([("illusion-forge", moved), ("GPU-Forge", owner), ("Gta-Forge", stale.replace("\\", "/"))]))
+        self.assertTrue(all(dict(zip(c[3::2], c[4::2]))["--mode"] == "moderate" for c in indexed))
+        self.assertEqual(sum(1 for line in out.splitlines() if line.startswith("backup ")), 1, out)
+        kept = sorted(p.name for p in self.backups.iterdir())
+        self.assertEqual(len(kept), 2, kept)
+        self.assertEqual(kept[0], "cbm-store-20200102-000000")
+        fresh = self.backups / kept[1]
+        self.assertEqual(sorted(p.name for p in fresh.iterdir()), ["_config.db", "illusion-forge.db"])
+        con = sqlite3.connect(str(fresh / "illusion-forge.db"))
+        self.assertEqual(con.execute("select v from t").fetchall(), [("graph",)])
+        con.close()
+        state = json.loads(self.state.read_text(encoding="utf-8"))
+        self.assertEqual(os.path.normcase(os.path.normpath(state["projects"]["illusion-forge"]["root_path"])),
+                         os.path.normcase(moved))
+        self.assertIn("reindexed  illusion-forge", out)
+        self.assertIn("indexed    GPU-Forge", out)
+
+    def test_a_failed_index_or_an_unsafe_root_exits_1_with_the_reason(self):
+        self.scenario(fail=["GPU-Forge"])
+        code, out = self.run_main("--refresh")
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAILED", out)
+        self.assertIn("Pipeline failed", out)
+        self.assertIn("reindexed  illusion-forge", out)
+        # A stale graph outside the declared tool roots is skipped, never indexed.
+        self.companions = {}
+        elsewhere = self.checkout("elsewhere", "Outside-Forge")
+        self.write_state({"Outside-Forge": {"root_path": elsewhere, "indexed_at": self.INDEXED}})
+        self.commit_at(elsewhere, "2026-12-01T00:00:00Z")
+        before = len(self.calls("index_repository"))
+        code, out = self.run_main("--refresh", "--stale")
+        self.assertEqual(code, 1, out)
+        self.assertIn("outside the declared tool roots", out)
+        self.assertEqual(len(self.calls("index_repository")), before)
+
+    def test_a_failed_backup_writes_nothing(self):
+        self.scenario()
+        for db in self.store.iterdir():
+            db.unlink()
+        code, out = self.run_main("--refresh")
+        self.assertEqual(code, 1, out)
+        self.assertIn("backup of the graph store", out)
+        self.assertEqual(self.calls("index_repository"), [])
+
+    def test_guards_refuse_drives_staging_assets_and_folders_outside_git(self):
+        roots = [str(self.tools)]
+        refusal = self.tool.refusal
+        self.assertIn("drive root", refusal(os.path.abspath(os.sep), roots))
+        self.assertIn("outside", refusal(self.checkout("elsewhere"), roots))
+        self.assertIn("staging", refusal(self.checkout(self.AWKWARD + "/Vortex/skyrimse/mods"), roots))
+        mo2 = self.tools / "MO2"
+        mo2.mkdir()
+        (mo2 / "ModOrganizer.ini").write_text("", encoding="ascii")
+        self.assertIn("Mod Organizer", refusal(self.checkout(self.AWKWARD + "/MO2/mods"), roots))
+        self.assertIn("asset tree", refusal(self.checkout(self.AWKWARD + "/Demo", "Textures"), roots))
+        (self.tools / "plain").mkdir()
+        self.assertIn("not inside a Git checkout", refusal(str(self.tools / "plain"), roots))
+        self.assertIsNone(refusal(self.checkout(self.AWKWARD), roots))
+
+    def test_bad_input_exits_2(self):
+        for args in (["--stale"], ["--dry-run"], ["--refresh", "--json"]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+                self.tool.main(args)
+            self.assertEqual(caught.exception.code, 2, args)
 
     @unittest.skipUnless(os.name == "nt", "fake CLI is a Windows batch file")
     def test_cli_listing_is_parsed_and_a_failing_cli_is_reported_not_trusted(self):
@@ -694,16 +948,19 @@ class GraphRoots(unittest.TestCase):
         fake = self.root / "fake-cbm.cmd"
         fake.write_text("@echo off\necho " + listing + "\n", encoding="ascii")
         self.assertEqual(self.tool.list_projects(str(fake)), [{"name": "p", "root_path": gone.replace(chr(92), "/")}])
-        with contextlib.redirect_stdout(io.StringIO()) as out:
-            code = self.tool.main(["--exe", str(fake), "--strict", "--json"])
+        self.fake = fake
+        code, out = self.run_main("--strict", "--json")
         self.assertEqual(code, 1)
-        self.assertFalse(json.loads(out.getvalue())["projects"][0]["exists"])
+        self.assertFalse(json.loads(out)["projects"][0]["exists"])
         broken = self.root / "broken-cbm.cmd"
         broken.write_text("@echo off\nexit /b 3\n", encoding="ascii")
-        with contextlib.redirect_stdout(io.StringIO()) as out:
-            code = self.tool.main(["--exe", str(broken), "--strict", "--json"])
-        report = json.loads(out.getvalue())
+        self.fake = broken
+        code, out = self.run_main("--strict", "--json")
+        report = json.loads(out)
         self.assertEqual((code, report["available"], report["projects"]), (0, False, []))
+        code, out = self.run_main("--refresh")
+        self.assertEqual(code, 1)
+        self.assertIn("not repaired", out)
 
     def test_absent_cli_is_a_clean_skip(self):
         with patch.object(self.tool, "find_cli", lambda explicit=None: None):

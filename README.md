@@ -84,7 +84,8 @@ installed runtime as one owner:
 ```
 python TOOLS/companion_registry.py --verify     # NOT_FOUND / DISCOVERED / INSTALLED_UNVERIFIED
 python TOOLS/companion_registry.py --print-doctor skyrim-forge --json   # its doctor as argv + working directory
-python TOOLS/graph_roots.py                     # code-graph projects whose folder has moved
+python TOOLS/graph_roots.py                     # code graphs that moved, fell behind or are missing
+python TOOLS/graph_roots.py --refresh --dry-run # the repair plan; drop --dry-run to repair
 python TOOLS/field_report.py <owner-id> --title "<what failed>"   # record a forge defect in that forge's folder
 ```
 

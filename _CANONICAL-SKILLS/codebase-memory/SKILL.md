@@ -36,11 +36,10 @@ first `index_repository` on any repo.
 3. `search_graph(label="Function", name_pattern=".*Pattern.*")` — find code
 4. `get_code_snippet(qualified_name="project.path.FuncName")` — read source
 
-For a moved project, verify its owner record and existing `.cbmignore`, back up
-the local graph store with a consistent SQLite backup, then re-index using the
-same stable project name and the new root. Verify `list_projects` and a source
-query afterwards. Check the returned project identity too: naming overrides can
-interact with existing registrations. Do not delete the old graph first. Keep
+A moved, stale (commits newer than the index) or unindexed owner graph: run
+`python TOOLS/graph_roots.py --refresh [--stale]` in the bundle (`--dry-run`
+first). It backs up the store, re-indexes under the same name and checks the
+root; then run a source query. Do not delete the old graph first. Keep
 one backup: once the re-index is verified, delete older store copies (the
 installer's cleanup keeps the newest per family; each copy is hundreds of MB).
 Exclude private recovery folders, personal configuration, caches and generated
@@ -75,8 +74,8 @@ fixed surface is ~6,260. Use Claude/Grok/trusted Codex project scope or Hermes' 
 
 `list_projects` returns each project's `root_path`. A moved or renamed repo
 leaves a healthy-looking graph pointing at the old path — every query then
-answers about a tree that no longer exists. Back up the store, verify the current
-source owner, and refresh that stable project name before retiring any old graph.
+answers about a tree that no longer exists. `python TOOLS/graph_roots.py` reports
+moved, stale and unindexed graphs; `--refresh` repairs them under the same name.
 Check the returned identity, root and source query; node counts alone prove little.
 An installed binary package with JSON/XML documentation is not a source checkout.
 It can produce a large graph while exposing no functions from the actual program.
