@@ -329,6 +329,10 @@
       "superseded_by": "verification-discipline"
     },
     {
+      "name": "oar-authoring",
+      "superseded_by": "open-animation-replacer"
+    },
+    {
       "name": "oxygen-not-included-modding",
       "superseded_by": "unity-mod-frameworks"
     },

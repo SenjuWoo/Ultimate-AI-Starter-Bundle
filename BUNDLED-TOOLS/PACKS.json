@@ -12,6 +12,7 @@
         "skyrim-forge",
         "housecarl"
       ],
+      "skills_source": "integrations/skyrim-pack/PACK.json in the installed Forge (SKYRIM_FORGE_ROOT): its skills plus housecarl.skills.names. The list below is the fallback when no Forge is installed.",
       "skills": [
         "skyrim-tooling-stack",
         "biped-slot-reference",
@@ -20,14 +21,9 @@
         "facegen-diagnostics",
         "fictional-adult-modding",
         "housecarl",
-        "kid-authoring",
         "mantella-config",
-        "mutagen-reference",
-        "oar-authoring",
+        "mcm-helper-authoring",
         "papyrus-optimization",
-        "papyrus-reference",
-        "skse-plugin-authoring",
-        "skypatcher-authoring",
         "skyrim-animation-behaviors",
         "skyrim-assets-pbr",
         "skyrim-audio",
@@ -35,6 +31,7 @@
         "skyrim-code-review",
         "skyrim-container-distribution",
         "skyrim-crash-diagnostics",
+        "skyrim-data-frameworks",
         "skyrim-distr-kid-validation",
         "skyrim-distribution-pipeline",
         "skyrim-esp-vmad-renaming",
@@ -59,8 +56,14 @@
         "skyrim-tool-router",
         "skyrim-versioned-workspace",
         "skyrim-voiced-dialogue",
-        "spid-authoring",
-        "tool-output-awareness"
+        "tool-output-awareness",
+        "kid-authoring",
+        "mutagen-reference",
+        "open-animation-replacer",
+        "papyrus-reference",
+        "skse-plugin-authoring",
+        "skypatcher-authoring",
+        "spid-authoring"
       ],
       "detect": {
         "steam_appids": [

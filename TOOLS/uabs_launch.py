@@ -2,9 +2,12 @@
 
 `app_paths.py --fix` copies this file next to `launchers.json` in the bundle's
 command folder and writes one tiny `<name>.cmd` and one `<name>` shell script
-per entry. Both call this file, so the real location lives in one JSON table:
-a moved checkout is repaired by rewriting the table, and no path is embedded in
-a batch file where the console code page or a `!` could damage it.
+per entry. The table is the one source of truth: a moved checkout is repaired
+by rewriting it. The shell script always calls this file. The `.cmd` starts the
+target itself when its recorded path is plain ASCII without `%` (one process
+fewer per command) and calls this file when the target is gone, so the user
+still gets the repair hint; any other path keeps the table form, where the
+console code page cannot damage it.
 
     python uabs_launch.py <name> [arguments...]
 """
