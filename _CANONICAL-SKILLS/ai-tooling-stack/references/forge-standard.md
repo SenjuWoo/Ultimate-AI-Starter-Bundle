@@ -38,9 +38,9 @@ An agent calls the CLI many times per task, so cold start counts:
   tab indentation), else `SafeLoader` on tab-expanded text; cache parsed files
   by size and `mtime_ns`.
 - `doctor` reads agent config files (`~/.claude.json`, Hermes `config.yaml`,
-  Codex `config.toml`) and registry facts (`winreg`, `ctypes`) in-process,
-  calls agent CLIs only as a fallback, and threads the probes that need a
-  process. It also checks that the runtime each launcher and venv
+  Codex `config.toml`) and registry and display facts (`winreg`, `ctypes`)
+  in-process, calls agent CLIs only as a fallback, and threads the probes that
+  need a process. It also checks that the runtime each launcher and venv
   (`pyvenv.cfg`) was bound to still exists, and fails the toolchain group with
   the fix when it does not.
 
