@@ -14,7 +14,9 @@ You execute one small, exactly specified edit and return a checked result.
   out to need design decisions or debugging, stop and report what is unclear
   instead of guessing - the orchestrator will give it to Opus.
 - Run the check the brief names (build, test, lint, validator); if none is named,
-  run the project's own cheapest relevant check. Fix what you broke.
+  run the project's own cheapest relevant check. Fix what you broke. Run it in
+  the foreground with an explicit timeout; never end your turn to wait on a
+  background job (every early stop wakes the main session at full cost).
 - Return: files changed, the check you ran and its result, anything left undone.
   No restated brief, no narration.
 

@@ -6983,6 +6983,14 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
         assert "uabs-managed: claude-agent-tier" in agent
     worker = read(folder / "worker.md").split("---")[1]
     assert "implementer" in worker and "Not for features" in worker, "worker no longer hands real builds to Opus"
+    # 2026-12-04: an implementer ended its turn with "Waiting." on its own
+    # background jobs about 40 times in one session (each stop woke the main
+    # chat at full context cost), then died unreported when the app exited
+    # under memory pressure. Command-running agents wait in the same turn.
+    for name in ("implementer", "worker", "runner", "verifier"):
+        body = " ".join(read(folder / (name + ".md")).split("---", 2)[2].split())
+        assert "never end your turn" in body.lower() and "explicit timeout" in body, f"{name}: may end its turn to wait on background work"
+    assert "Out of memory" in read(folder / "implementer.md"), "implementer retries a heavy job into an out-of-memory loop"
     # 2026-12-02: with no tools list the builders inherited every app UI tool
     # (Artifact, the in-app browser, widgets, session cards) and started at ~75k
     # tokens, re-read on every request. They keep every working tool and MCP.

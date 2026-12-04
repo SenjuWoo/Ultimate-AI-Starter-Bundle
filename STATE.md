@@ -42,7 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: none queued; 8.55.4 is published, installed and doctor PASS (PLAN.md T67-T75). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
+- Next action: release 8.55.5 (subagent stall fix: gate, push, CI, release, install, doctor). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
   SOUL.md paragraphs repeated in AIO-INSTRUCTION.md stay in both files on purpose; do not dedupe them.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
@@ -59,6 +59,12 @@
   measured. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.55.5 (2026-12-04): subagent stall fix. Evidence (Kia Stinger session): the implementer ended its turn
+"Waiting." on its own background jobs ~40 times (each woke the main chat), then died with no result when
+Claude Code exited under memory pressure (1.4 GB free of 32: Cyberpunk, Blender, Java; GPU TDR in the
+System log minutes later). No bundle hook was involved. Command-running agents now wait in the same turn
+with an explicit timeout; AGENT-TEAM.md covers the `stopped ... previous session ended` notice and RAM.
 
 8.55.4 (2026-12-04): Antigravity preamble overflow into its second rules file, prune build-input guard and
 more backup kinds, local-only forges register, hook regex-escape fix, 11 lessons folded in, five dead Hermes
