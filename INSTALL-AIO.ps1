@@ -2978,7 +2978,11 @@ try {
 try {
   $taskDir = Join-Path $stateDir 'tools'
   New-Item -ItemType Directory -Force -Path $taskDir | Out-Null
-  Copy-Item -LiteralPath (Join-Path $PackRoot 'TOOLS\task_state.py') -Destination (Join-Path $taskDir 'task_state.py') -Force
+  # The same holds for the repository inbox reader and the evidence-reuse runner:
+  # the preamble names them, so they must answer from any project.
+  foreach ($taskTool in @('task_state.py', 'repo_inbox.py', 'verify_cache.py')) {
+    Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
+  }
 } catch { Write-UabsWarn ('Task controller copy failed: ' + $_.Exception.Message) }
 
 # A partial run must update what it touched without forgetting everything else.
