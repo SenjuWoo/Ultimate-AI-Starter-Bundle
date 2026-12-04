@@ -1,0 +1,118 @@
+name: Catalog pins
+
+# Weekly drift report for the third-party versions pinned in
+# BUNDLED-TOOLS/CATALOG.json. It keeps ONE issue, "Catalog pins behind
+# upstream", current: created or edited while pins are stale, closed with a
+# comment once none are. It only reports. Adopting a newer release is
+# `python TOOLS/audit_catalog_versions.py --verify --apply`, run in a session
+# (docs/TOOL-EVALUATIONS.md, "Refreshing a pin").
+#
+# It never runs for pull requests, so it can never become a required check, and
+# the job stays green whatever the audit finds: exit 1 (stale pins) is the
+# normal report, and exit 2 (a registry error) neither fails the job nor closes
+# the issue.
+
+on:
+  schedule:
+    - cron: "41 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: catalog-pins
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Catalog pins behind upstream
+    # Scheduled workflows also run on forks; only this repository reports.
+    if: github.repository == 'SenjuWoo/Ultimate-AI-Starter-Bundle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Audit catalog pins
+        id: audit
+        env:
+          # api.github.com only; the audit never prints it.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python TOOLS/audit_catalog_versions.py --json > "$RUNNER_TEMP/pins.json"
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "audit exit code: $code"
+          exit 0
+      - name: Update the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          AUDIT_CODE: ${{ steps.audit.outputs.code }}
+        run: |
+          python - "$RUNNER_TEMP/pins.json" <<'EOF'
+          import json, os, subprocess, sys
+
+          TITLE = "Catalog pins behind upstream"
+          code = os.environ.get("AUDIT_CODE", "")
+          try:
+              with open(sys.argv[1], encoding="utf-8") as handle:
+                  doc = json.load(handle)
+          except (OSError, ValueError) as exc:
+              print(f"no audit document (exit {code}): {exc}; issue left as it is")
+              sys.exit(0)
+
+          def gh(*args):
+              return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+          def short(value):
+              text = str(value or "-")
+              return text[:12] if len(text) == 40 else text
+
+          found = json.loads(gh("issue", "list", "--state", "open", "--search", f'"{TITLE}" in:title',
+                                "--json", "number,title", "--limit", "20"))
+          issue = next((i["number"] for i in found if i["title"] == TITLE), None)
+          stale = [p for p in doc.get("pins", []) if p.get("status") == "stale"]
+          errors = [p for p in doc.get("pins", []) if p.get("status") == "error"]
+
+          if not stale:
+              if code == "0" and issue:
+                  gh("issue", "close", str(issue), "--comment",
+                     "Every catalog pin matches upstream (weekly `audit_catalog_versions.py --json`).")
+                  print(f"closed #{issue}")
+              else:
+                  print(f"nothing stale (exit {code}); issue {'#%s ' % issue if issue else ''}left as it is")
+              sys.exit(0)
+
+          lines = [
+              "Weekly `python TOOLS/audit_catalog_versions.py --json` found catalog pins behind upstream.",
+              "",
+              "| id | pinned | latest | source |",
+              "|---|---|---|---|",
+          ]
+          lines += [f"| `{p['id']}` | {short(p.get('pinned'))} | {short(p.get('latest'))} | {p.get('source', '-')} |"
+                    for p in stale]
+          summary = doc.get("summary", {})
+          lines += ["", f"Summary: {', '.join(f'{k}={v}' for k, v in summary.items())}."]
+          if errors or doc.get("mismatches"):
+              lines += ["", "Registry errors or pin mismatches this run (exit 2): "
+                        + ", ".join([p["id"] for p in errors] + list(doc.get("mismatches", []))) + "."]
+          lines += ["",
+                    "Adopt in a session: `python TOOLS/audit_catalog_versions.py --verify --apply` checks each",
+                    "newest release (age, registry facts, jump class, MCP tool diff) and writes only the ones",
+                    "that pass. Rows owned by another project are reported, never changed here.",
+                    "", f"Updated {doc.get('generated', '')}."]
+          body = "\n".join(lines)
+          if issue:
+              gh("issue", "edit", str(issue), "--body", body)
+              print(f"edited #{issue}: {len(stale)} stale")
+          else:
+              print(gh("issue", "create", "--title", TITLE, "--body", body).strip())
+          EOF

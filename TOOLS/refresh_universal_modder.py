@@ -135,6 +135,11 @@ PATCHES: list[tuple[str, str, str]] = [
      '    assert any("code block" in f for f in fails) and any("FAL_KEY" in f for f in fails)\n',
      '    assert any("code block" in f for f in fails) and any("credential" in f for f in fails)\n'
      '    assert all("FAL_KEY" not in f for f in fails)\n'),
+    # a34eae7's .env-template cases expect the pattern name; UABS reports only that
+    # credential material was found, never which key matched.
+    ("tests/test_um.py",
+     'BY_NAME, BY_CONTENT = "env file (secrets?)", "FAL_KEY assignment"\n',
+     'BY_NAME, BY_CONTENT = "env file (secrets?)", "possible credential material in"  # UABS: no pattern name\n'),
     # The subset ships no upstream session hooks.
     ("tests/test_um.py",
      '@pytest.mark.skipif(not shutil.which("cygpath"), reason="Git Bash / MSYS only")\n',
