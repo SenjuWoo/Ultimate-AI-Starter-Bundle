@@ -13,3 +13,5 @@ PRIVATE-TWEAKS/
 .grok/
 .serena/
 BUNDLED-TOOLS/offline/
+# Agent worktrees are full copies of this tree; indexing them multiplies every symbol.
+.claude/
