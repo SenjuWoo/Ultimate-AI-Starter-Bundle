@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.55.4 at `1bd70c8`; CI, Push on main and Release green on that SHA (12/12 checks), release assets match SHA256SUMS.txt, alerts 0/0/0, installed, doctor PASS |
+| Released | v8.55.5 at `784aa6f`; CI and Push on main green on that SHA (11/11 checks), Release workflow green, release assets match SHA256SUMS.txt, alerts clean |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,7 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: release 8.55.5 (subagent stall fix: gate, push, CI, release, install, doctor). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
+- Next action: release 8.55.6 (two-strike escalation, temp sweep: gate, push, CI, release, install, doctor). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
   SOUL.md paragraphs repeated in AIO-INSTRUCTION.md stay in both files on purpose; do not dedupe them.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
@@ -59,6 +59,9 @@
   measured. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.55.6 (2026-12-04): two-strike escalation to the main session, judgment-heavy work stays with the strongest
+model, builder returns after two failed attempts, gate sweeps all `uabs-*` temp fixtures. Hook audit: no change.
 
 8.55.5 (2026-12-04): subagent stall fix. Evidence (Kia Stinger session): the implementer ended its turn
 "Waiting." on its own background jobs ~40 times (each woke the main chat), then died with no result when
