@@ -61,3 +61,12 @@ public surface lives in `release-checklist`.
 ## Public does not mean private
 
 GitHub README, CHANGELOG, release bodies and docs are public even though an agent can edit them later. They may carry versions and per-release facts. They may not carry personal names, machine paths, drive letters, home folders, this PC's layout, or session stories. Those stay in the private profile or a local handoff. Say what the product did. A public repository login already used as the author is not personal data.
+
+## Copy the user will paste somewhere
+
+Text written for the user to post - a chat-server announcement, a guide for a community, an article for a model-sharing site - is delivered ready to paste:
+
+- One fenced code block per destination, holding the whole text, so one copy takes all of it. Never split one post across several blocks or mix prose between them.
+- No fenced block inside that block: a nested fence ends it early and the copy stops there. Use indentation or the destination's own markup instead, and write in the markup the destination renders.
+- Keep under the destination's length limit; when the text is longer, split at a section break into numbered blocks and say how many there are.
+- Written in the user's voice, carrying the opinions and results the user stated. Commentary, sources and caveats go outside the block.

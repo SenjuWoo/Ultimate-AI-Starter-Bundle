@@ -186,6 +186,16 @@ if ($text.Length -gt $budget -and $packShort.Length -gt 10) {
   }
   $text = $header + ($lines -join "`n") + "`n"
 }
+# Still over: the root names themselves are the growth. Keep as many as fit and
+# count the rest; every one is still listed by `Get-ChildItem Env:`.
+if ($text.Length -gt $budget -and $rootsAt -ge 0 -and $roots.Count) {
+  $rootNames = @($roots | ForEach-Object { ($_ -split '=', 2)[0] } | Sort-Object -Unique)
+  for ($keep = $rootNames.Count - 1; $keep -ge 0 -and $text.Length -gt $budget; $keep--) {
+    $shown = @($rootNames | Select-Object -First $keep)
+    $lines[$rootsAt] = '- Tool roots (env vars; read the value): ' + (@($shown + ('+' + ($rootNames.Count - $keep) + ' more in Env:')) -join '; ')
+    $text = $header + ($lines -join "`n") + "`n"
+  }
+}
 if ($Print) { Write-Output $text; return }
 New-Item -ItemType Directory -Force -Path $ProfileRoot | Out-Null
 if ($games.Count) {
