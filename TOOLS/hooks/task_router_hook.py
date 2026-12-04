@@ -16,6 +16,7 @@ security or game-modding. One line, no methodology prose, no second router.
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -28,7 +29,7 @@ sys.path.insert(0, str(HERE.parent))
 import task_route as tr  # noqa: E402
 
 HIGH_VALUE = {"security-and-hardening", "capability-routing", "impeccable", "release-checklist",
-              "visual-verification", "observability-and-instrumentation"}
+              "visual-verification", "observability-and-instrumentation", "repo-inbox"}
 
 
 def _prompt(payload):
@@ -64,6 +65,117 @@ def line_for(prompt, provider=None):
     return "; ".join(parts)[:240 - len(suffix)] + suffix
 
 
+# Repo inbox hint. Once a day per GitHub repository, tell the agent to read what is
+# waiting there (TOOLS/repo_inbox.py) before it starts. This runs on every prompt, so
+# the steady state is a few stat calls and one small file read: .git/config is read
+# directly (no git process, no network) and the "already hinted" stamp is one file's
+# mtime, so parallel sessions never race on a shared JSON document.
+INBOX_TTL = 24 * 60 * 60
+RE_GIT_ORIGIN = re.compile(r'(?ms)^[ \t]*\[remote[ \t]+"origin"\][ \t]*$(.*?)(?=^[ \t]*\[|\Z)')
+RE_GIT_URL = re.compile(r"(?m)^[ \t]*url[ \t]*=[ \t]*(\S+)")
+RE_GITHUB = re.compile(r"^(?:(?:https?|ssh|git)://(?:[^@/]+@)?github\.com(?::\d+)?/|[^@/\s]+@github\.com:)"
+                       r"([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:\.git)?/?$", re.I)
+
+
+def _state_dir():
+    """The bundle's state folder, the same root ponytail_auto and the installer use."""
+    base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+    return os.path.join(base, "Ultimate-AI-Starter-Bundle")
+
+
+def _git_config(start):
+    """Path of the config that holds this work tree's remotes, or None outside a work tree."""
+    here = os.path.abspath(start)
+    while True:
+        dot = os.path.join(here, ".git")
+        if os.path.isdir(dot):
+            return os.path.join(dot, "config")
+        if os.path.isfile(dot):  # linked worktree or submodule: "gitdir: <path>"
+            try:
+                with open(dot, encoding="utf-8", errors="replace") as fh:
+                    line = fh.readline().strip()
+            except OSError:
+                return None
+            if not line.startswith("gitdir:"):
+                return None
+            gitdir = os.path.normpath(os.path.join(here, line[7:].strip()))
+            common = os.path.join(gitdir, "commondir")
+            if os.path.isfile(common):
+                try:
+                    with open(common, encoding="utf-8", errors="replace") as fh:
+                        gitdir = os.path.normpath(os.path.join(gitdir, fh.readline().strip()))
+                except OSError:
+                    return None
+            return os.path.join(gitdir, "config")
+        parent = os.path.dirname(here)
+        if parent == here:
+            return None
+        here = parent
+
+
+def github_origin(start):
+    """'owner/name' when `start` is inside a work tree whose origin is on github.com."""
+    config = _git_config(start)
+    if not config:
+        return None
+    try:
+        with open(config, encoding="utf-8", errors="replace") as fh:
+            text = fh.read(65536)
+    except OSError:
+        return None
+    section = RE_GIT_ORIGIN.search(text)
+    url = RE_GIT_URL.search(section.group(1)) if section else None
+    m = RE_GITHUB.match(url.group(1).strip('"')) if url else None
+    return "%s/%s" % (m.group(1), m.group(2)) if m else None
+
+
+def _inbox_tool():
+    """Installed copy beside task_state.py first, then the checkout's TOOLS folder."""
+    for candidate in (HERE.parent / "tools" / "repo_inbox.py", HERE.parent / "repo_inbox.py"):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def inbox_hint(prompt, cwd=None, state_dir=None, now=None):
+    """One line naming the inbox tool, at most once per repository per 24 hours, else ''."""
+    import time
+    if not prompt.strip() or MACHINE_MESSAGE.match(prompt):
+        return ""
+    # Not work: a creative deliverable (the router's own test). No hint for a story.
+    if tr.RE_CREATIVE.search(prompt) and not (tr.RE_IMPLEMENTATION.search(prompt) or tr.RE_CONCRETE.search(prompt)):
+        return ""
+    try:
+        repo = github_origin(cwd or os.getcwd())
+    except (OSError, ValueError):
+        return ""
+    if not repo:
+        return ""
+    state = state_dir or _state_dir()
+    stamp = os.path.join(state, "repo-inbox-hints", repo.replace("/", "__").lower())
+    now = time.time() if now is None else now
+    try:
+        if now - os.stat(stamp).st_mtime < INBOX_TTL:
+            return ""
+    except OSError:
+        pass
+    tool = _inbox_tool()
+    # Never create the bundle's top-level state folder from a hook: inside an MSIX
+    # app that write lands in a redirect copy no other process sees (msix_redirect.py).
+    # A folder inside an existing top-level folder is written for real.
+    if tool is None or not os.path.isdir(state):
+        return ""
+    try:
+        os.makedirs(os.path.dirname(stamp), exist_ok=True)
+        with open(stamp, "a", encoding="ascii"):
+            pass
+        os.utime(stamp, (now, now))
+    except OSError:
+        return ""  # unrecorded means it would repeat every prompt; stay quiet instead
+    return ('Repo inbox: before work, run `python "%s" --json` once for %s and handle what is open '
+            "(skill repo-inbox)." % (tool, repo))
+
+
 def emit(raw, fmt="hermes"):
     try:
         payload = json.loads(raw or "{}")
@@ -71,7 +183,11 @@ def emit(raw, fmt="hermes"):
         return ""
     if not isinstance(payload, dict):
         return ""
-    text = line_for(_prompt(payload), provider="claude" if fmt == "claude" else "hermes")
+    prompt = _prompt(payload)
+    text = line_for(prompt, provider="claude" if fmt == "claude" else "hermes")
+    cwd = payload.get("cwd")
+    hint = inbox_hint(prompt, cwd if isinstance(cwd, str) and cwd else None)
+    text = "\n".join(part for part in (text, hint) if part)
     if not text:
         return ""
     if fmt == "claude":
