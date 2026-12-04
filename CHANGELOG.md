@@ -1,4 +1,4 @@
-## 8.55.0 (2026-12-04)
+## 8.55.0 (2026-12-03)
 
 An owner pass over the whole pack: the lesson inbox folded in, every defect it and a
 fresh audit named fixed, and three jobs the pack now does by itself: reading what waits

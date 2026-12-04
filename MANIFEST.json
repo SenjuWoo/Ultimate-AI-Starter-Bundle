@@ -4977,7 +4977,7 @@
  {
   "path": "CHANGELOG.md",
   "size": 427180,
-  "sha256": "c52d0097dcc8ea8b9bd9545c7c9d18973fe1ae252fcb6c705968355cc194b925"
+  "sha256": "c2ef9303a2e040639d90ae1f72d3c8d27799e7e72215ca51758f2c6a5469844e"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5152,7 +5152,7 @@
  {
   "path": "STATE.md",
   "size": 26339,
-  "sha256": "4c61c9d2e8682e65ac3c14f6168474311e6098657957bdc2faa06bfe68ee7e85"
+  "sha256": "152c0f018d504aa503a0f7a986c119b35a046600b0d3af36d2ae2b67ec093018"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -8571,8 +8571,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/repo-inbox/SKILL.md",
-  "size": 2666,
-  "sha256": "d89d3da70edb56c68c72e47d1f0d36441fe413a866a4b203d0c206cf5b7e14fb"
+  "size": 2887,
+  "sha256": "9657cbe7dafc76c4684b01cce7fd740a82811c414226cccde531e18f98d26b4f"
  },
  {
   "path": "_CANONICAL-SKILLS/repo-inbox/references/replies.md",
@@ -9441,8 +9441,8 @@
  },
  {
   "path": "docs/RECOMMENDED-GAME-DEV-SKILLS.md",
-  "size": 7706,
-  "sha256": "2ff143c9339935e03c439e920405e2e1256b10394a9aa322e6030a2b5b94f601"
+  "size": 7699,
+  "sha256": "021a2aa04c5e2ef31d3338af6cd6997e6f588b2cc909d14a1bd5207a40ceea00"
  },
  {
   "path": "docs/RECOMMENDED-SKILLS-PACKS.md",
