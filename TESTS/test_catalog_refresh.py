@@ -148,6 +148,30 @@ def test_github_release_falls_back_through_tags():
     assert release["tag_name"] == "1.2.0" and calls[-1].endswith("/tags/1.2.0"), calls
 
 
+# A key-required server started without its key is "not possible" only when the
+# failure names the key or the pinned release fails the same way; a crash is a failure.
+KEY_CASES = [
+    ("error names the key", {"ok": False, "reason": "exit [stderr: DEMO_API_KEY is required]"}, None, "not-possible"),
+    ("pinned fails the same way", {"ok": False, "reason": "exited early"}, {"ok": False, "reason": "exited early"}, "not-possible"),
+    ("new crashes, pinned answers", {"ok": False, "reason": "SyntaxError at startup"}, {"ok": True, "per_tool": []}, "failed"),
+]
+
+
+def test_key_required_handshake_needs_evidence_of_the_key():
+    real_launch, real_run = cat.launch_spec, cat.run_handshake
+    with tempfile.TemporaryDirectory() as tmp:
+        for label, new_r, old_r, want in KEY_CASES:
+            answers = {"2.0.0": new_r, "1.0.0": old_r}
+            cat.launch_spec = lambda comp, ver, workdir, asset=None: ("npx", [ver])
+            cat.run_handshake = lambda command, args, workdir, env, timeout: answers[args[0]]
+            try:
+                got = cat.handshake({"id": "demo", "api_key_env": "DEMO_API_KEY", "key_required": True},
+                                    "1.0.0", "2.0.0", Path(tmp), 5)
+            finally:
+                cat.launch_spec, cat.run_handshake = real_launch, real_run
+            assert got["status"] == want, (label, got)
+
+
 def test_swap_version_touches_only_the_named_package():
     assert cat.swap_version("-y @scope/srv@1.0.0", "@scope/srv", "1.0.0", "1.0.1") == "-y @scope/srv@1.0.1"
     assert cat.swap_version("pkg[mcp]==1.0.0", "pkg", "1.0.0", "1.1.0") == "pkg[mcp]==1.1.0"
