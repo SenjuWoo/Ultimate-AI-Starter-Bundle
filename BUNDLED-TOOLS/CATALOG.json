@@ -5,7 +5,7 @@
       "name": "REA (Reverse Engineer Anything)",
       "kind": "cli-optional",
       "install": "manual",
-      "version": "6.9.0",
+      "version": "7.0.0",
       "license": "MIT",
       "github": {
         "owner": "morluto",
@@ -31,7 +31,7 @@
       "scope_note": "Reverse THIS! owns the REA pin, installer and analysis guidance. The bundle supplies shared Node/Python/compilers and discovery only.",
       "owner": "reverse-this",
       "note": "Owned by SenjuWoo/reverse-this. Use its Install-Modkit.ps1 -Only rea; reuse a verified existing REA. Never run provider setup from the general bundle.",
-      "evaluation": "2026-11-13: installed through reverse-this (Install-Modkit.ps1 -Only rea). `rea doctor` accepts the kit's Ghidra 12.2 with JDK 25 (\"compatible 12.x (>=12.1) release, verified build 12.1.4\"), so the 6.8.0 Ghidra 12.2 warning no longer applies."
+      "evaluation": "2026-11-13: installed through reverse-this (Install-Modkit.ps1 -Only rea). `rea doctor` accepts the kit's Ghidra 12.2 with JDK 25 (\"compatible 12.x (>=12.1) release, verified build 12.1.4\"), so the 6.8.0 Ghidra 12.2 warning no longer applies. 2026-12-03: row aligned to the owner pin: Reverse THIS! 1.23.0 pins rea-agents 7.0.0 with npm integrity in its own catalog."
     },
     {
       "id": "reverse-this",
