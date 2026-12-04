@@ -24,7 +24,7 @@ skills total (one new: `repo-inbox`).
   evidence in the row. This release adopts headroom 0.45.0, playwright-mcp 0.0.86,
   perplexity-mcp 1.5.0, github-mcp-server 2.3.0, rtk 1.3.0, playwright-cli 0.1.25,
   comfy-cli 1.29.0, Universal Modder at `a34eae7` and the game-dev skill pack at
-  `93d39af`. Eight pins stay held with the reason recorded (too new, a removed tool, a
+  `93d39af`; the REA row follows its owner's pin (7.0.0). Eight pins stay held with the reason recorded (too new, a removed tool, a
   licence change, a major jump that cannot be handshaken here, an added script in a
   skill pack). A weekly workflow keeps one issue, "Catalog pins behind upstream",
   current, which the repository inbox then puts in front of the next session. A

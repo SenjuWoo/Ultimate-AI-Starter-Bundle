@@ -281,8 +281,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
-  "size": 71845,
-  "sha256": "c912ffb8f74358bd1742b66507864e02b80c104b8b2931a4cfe413ee79d7f8c8"
+  "size": 71969,
+  "sha256": "ebca59aaa75dc7052ff5b83664eedb822344ec20688e21cec8fa9ff8817d244b"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -4976,8 +4976,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 427329,
-  "sha256": "f1c71fa03b3e0f6fcf5779528e0c3ee6bf0d6b1030e823443a50139600a25687"
+  "size": 427374,
+  "sha256": "93a1bcfe6b2c422c4821f04dbf2474f81121c5631dd42876813768add72d635b"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
