@@ -23,80 +23,32 @@ This is the highest-leverage one-liner in the spec. If Claude keeps misusing you
 
 ---
 
-## Sampling — delegate LLM calls to the host
+## Sampling, Roots, Logging — deprecated in spec 2026-07-28
 
-If your tool logic needs LLM inference (summarize, classify, generate), don't ship your own model client. Ask the host to do it.
+SEP-2577 deprecated all three. They keep working through the deprecation window (at least twelve months), but new servers should not adopt them:
 
-```typescript
-// Inside a tool handler
-const result = await extra.sendRequest({
-  method: "sampling/createMessage",
-  params: {
-    messages: [{ role: "user", content: { type: "text", text: `Summarize: ${doc}` } }],
-    maxTokens: 500,
-  },
-}, CreateMessageResultSchema);
-```
+| Feature | Use instead | Older peer (2025-11-25) |
+|---|---|---|
+| **Sampling** (borrow the host's LLM) | Call an LLM provider API directly | TS v2 `ctx.mcpReq.requestSampling(params)` (deprecated; throws on 2026 requests — there, embed it in an `input_required` result). FastMCP 4 removed `ctx.sample`. |
+| **Roots** (host-approved directories) | Tool parameters, resource URIs or server config (MCPB `user_config`) | `server.server.listRoots()` (deprecated). FastMCP 4 removed `ctx.list_roots`. `notifications/roots/list_changed` is removed in 2026-07-28. |
+| **Logging** (`notifications/message`) | `stderr` on stdio, OpenTelemetry for remote | TS v2 `ctx.mcpReq.log(level, data)` (deprecated). FastMCP `await ctx.info("Processing", extra={"count": 42})`. |
 
-```python
-# fastmcp
-response = await ctx.sample("Summarize this document", context=doc)
-```
+Logging on 2026-07-28: `logging/setLevel` is removed; the client sets the level per request with `io.modelcontextprotocol/logLevel` in `_meta`, and a server MUST NOT emit `notifications/message` for a request without it. Levels follow syslog: `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert`, `emergency`.
 
-**Requires client support** — check `clientCapabilities.sampling` first. Model preference hints are substring-matched (`"claude-3-5"` matches any Claude 3.5 variant).
-
----
-
-## Roots — query workspace boundaries
-
-Instead of hardcoding a root directory, ask the host which directories the user approved.
-
-```typescript
-const caps = server.getClientCapabilities();
-if (caps?.roots) {
-  const { roots } = await server.server.listRoots();
-  // roots: [{ uri: "file:///home/user/project", name: "My Project" }]
-}
-```
-
-```python
-roots = await ctx.list_roots()
-```
-
-Particularly relevant for MCPB local servers — see `build-mcpb/references/local-security.md`.
-
----
-
-## Logging — structured, level-aware
-
-Better than stderr for remote servers. Client can filter by level.
-
-```typescript
-// In a tool handler
-await extra.sendNotification({
-  method: "notifications/message",
-  params: { level: "info", logger: "my-tool", data: { msg: "Processing", count: 42 } },
-});
-```
-
-```python
-await ctx.info("Processing", count=42)   # also: ctx.debug, ctx.warning, ctx.error
-```
-
-Levels follow syslog: `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert`, `emergency`. Client sets minimum via `logging/setLevel`.
+Roots matter most for MCPB local servers — see `build-mcpb/references/local-security.md`.
 
 ---
 
 ## Progress — for long-running tools
 
-Client sends a `progressToken` in request `_meta`. Server emits progress notifications against it.
+Client sends a `progressToken` in request `_meta`. Server emits progress notifications against it on the same request's response stream.
 
 ```typescript
-async (args, extra) => {
-  const token = extra._meta?.progressToken;
+async (args, ctx) => {
+  const token = ctx.mcpReq._meta?.progressToken;
   for (let i = 0; i < 100; i++) {
     if (token !== undefined) {
-      await extra.sendNotification({
+      await ctx.mcpReq.notify({
         method: "notifications/progress",
         params: { progressToken: token, progress: i, total: 100, message: `Step ${i}` },
       });
@@ -122,13 +74,15 @@ async def long_task(ctx: Context) -> str:
 Long tools should check the SDK-provided `AbortSignal`:
 
 ```typescript
-async (args, extra) => {
+async (args, ctx) => {
   for (const item of items) {
-    if (extra.signal.aborted) throw new Error("Cancelled");
+    if (ctx.mcpReq.signal.aborted) throw new Error("Cancelled");
     await process(item);
   }
 }
 ```
+
+On 2026-07-28 Streamable HTTP the client cancels by closing that request's response stream; 2025-era connections and stdio send `notifications/cancelled`. The signal fires either way.
 
 fastmcp handles this via asyncio cancellation — no explicit check needed if your handler is properly async.
 
@@ -139,10 +93,12 @@ fastmcp handles this via asyncio cancellation — no explicit check needed if yo
 If you've registered prompts or resource templates with arguments, you can offer autocomplete:
 
 ```typescript
+import { completable } from "@modelcontextprotocol/server";
+
 server.registerPrompt("query", {
-  argsSchema: {
+  argsSchema: z.object({
     table: completable(z.string(), async (partial) => tables.filter(t => t.startsWith(partial))),
-  },
+  }),
 }, ...);
 ```
 
@@ -155,10 +111,10 @@ Low priority unless your prompts have many valid values.
 | Feature | Server declares | Client must support | Fallback if not |
 |---|---|---|---|
 | `instructions` | implicit | — | — (always works) |
-| Logging | `logging: {}` | — | stderr |
+| Logging (deprecated) | `logging: {}` | — | stderr |
 | Progress | — | sends `progressToken` | silently skip |
-| Sampling | — | `sampling: {}` | bring your own LLM |
+| Sampling (deprecated) | — | `sampling: {}` | bring your own LLM |
 | Elicitation | — | `elicitation: {}` | return text, ask Claude to relay |
-| Roots | — | `roots: {}` | config env var |
+| Roots (deprecated) | — | `roots: {}` | config env var |
 
-Check client caps via `server.getClientCapabilities()` (TS) or `ctx.session.client_params.capabilities` (fastmcp) before using the bottom three.
+Client capabilities: on 2026-07-28 they ride in every request's `_meta` (`io.modelcontextprotocol/clientCapabilities`; TS v2 exposes the envelope as `ctx.mcpReq.envelope`) and the SDK rejects an embedded request the client can't serve with `-32021`. On 2025-era connections `server.getClientCapabilities()` (TS, deprecated, initialize-scoped) still works. fastmcp: branch on `ctx.request_context.protocol_version`.

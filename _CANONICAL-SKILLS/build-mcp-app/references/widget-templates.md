@@ -171,7 +171,7 @@ const { App } = globalThis.ExtApps;
 </script>
 ```
 
-Server side, emit progress via `extra.sendNotification({ method: "notifications/progress", ... })` — see `apps-sdk-messages.md`.
+Server side, emit progress via `ctx.mcpReq.notify({ method: "notifications/progress", ... })` — see `apps-sdk-messages.md`.
 
 ---
 
@@ -182,7 +182,7 @@ Display widgets don't call `sendMessage` — they render and sit there. The tool
 ```typescript
 registerAppTool(server, "show_chart", {
   description: "Render a revenue chart",
-  inputSchema: { range: z.enum(["week", "month", "year"]) },
+  inputSchema: z.object({ range: z.enum(["week", "month", "year"]) }),
   _meta: { ui: { resourceUri: "ui://widgets/chart.html" } },
 }, async ({ range }) => {
   const data = await fetchRevenue(range);

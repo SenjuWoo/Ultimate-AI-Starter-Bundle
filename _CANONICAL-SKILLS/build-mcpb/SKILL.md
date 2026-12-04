@@ -6,9 +6,9 @@ version: 0.1.0
 
 # Build an MCPB (Bundled Local MCP Server)
 
-MCPB is a local MCP server **packaged with its runtime**. The user installs one file; it runs without needing Node, Python, or any toolchain on their machine. It's the sanctioned way to distribute local MCP servers.
+MCPB is a local MCP server **packaged with its runtime**. The user installs one file; it runs without needing Node, Python, or any toolchain on their machine. It's the single-click install path for Claude Desktop, for internal use or private distribution.
 
-> MCPB is the **secondary** distribution path. Anthropic recommends remote MCP servers for directory listing — see https://claude.com/docs/connectors/building/what-to-build.
+> The connector directory **no longer accepts MCPB** (desktop extension listings are deprecated). To distribute a local server through the directory, include it in a plugin; for broad reach build a remote server — see https://claude.com/docs/connectors/building/mcpb and https://claude.com/docs/connectors/building/what-to-build.
 
 **Use MCPB when the server must run on the user's machine** — reading local files, driving a desktop app, talking to localhost services, OS-level APIs. If your server only hits cloud APIs, you almost certainly want a remote HTTP server instead (see `build-mcp-server`). Don't pay the MCPB packaging tax for something that could be a URL.
 
@@ -33,7 +33,7 @@ The host reads `manifest.json`, launches `server.mcp_config.command` as a **stdi
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/anthropics/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
   "manifest_version": "0.4",
   "name": "local-files",
   "version": "0.1.0",
@@ -66,7 +66,7 @@ The host reads `manifest.json`, launches `server.mcp_config.command` as a **stdi
 }
 ```
 
-**`server.type`** — `node`, `python`, or `binary`. Informational; the actual launch comes from `mcp_config`.
+**`server.type`** — `node`, `python`, `binary`, or `uv` (v0.4+). Informational for the first three; the actual launch comes from `mcp_config`. With `uv`, dependencies live in `pyproject.toml`, the host installs them with UV, and `mcp_config` is optional.
 
 **`server.mcp_config`** — the literal command/args/env to spawn. Use `${__dirname}` for bundle-relative paths and `${user_config.<key>}` to substitute install-time config. **There's no auto-prefix** — the env var names your server reads are exactly what you put in `env`.
 
@@ -79,8 +79,8 @@ The host reads `manifest.json`, launches `server.mcp_config.command` as a **stdi
 The server itself is a standard stdio MCP server. Nothing MCPB-specific in the tool logic.
 
 ```typescript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -89,42 +89,48 @@ import { homedir } from "node:os";
 // ROOT_DIR comes from what you put in manifest's server.mcp_config.env — no auto-prefix
 const ROOT = (process.env.ROOT_DIR ?? join(homedir(), "Documents"));
 
-const server = new McpServer({ name: "local-files", version: "0.1.0" });
+function buildServer() {
+  const server = new McpServer({ name: "local-files", version: "0.1.0" });
 
-server.registerTool(
-  "list_files",
-  {
-    description: "List files in a directory under the configured root.",
-    inputSchema: { path: z.string().default(".") },
-    annotations: { readOnlyHint: true },
-  },
-  async ({ path }) => {
-    const entries = await readdir(join(ROOT, path), { withFileTypes: true });
-    const list = entries.map(e => ({ name: e.name, dir: e.isDirectory() }));
-    return { content: [{ type: "text", text: JSON.stringify(list, null, 2) }] };
-  },
-);
+  server.registerTool(
+    "list_files",
+    {
+      description: "List files in a directory under the configured root.",
+      inputSchema: z.object({ path: z.string().default(".") }),
+      annotations: { title: "List files", readOnlyHint: true },
+    },
+    async ({ path }) => {
+      const entries = await readdir(join(ROOT, path), { withFileTypes: true });
+      const list = entries.map(e => ({ name: e.name, dir: e.isDirectory() }));
+      return { content: [{ type: "text", text: JSON.stringify(list, null, 2) }] };
+    },
+  );
 
-server.registerTool(
-  "read_file",
-  {
-    description: "Read a file's contents. Path is relative to the configured root.",
-    inputSchema: { path: z.string() },
-    annotations: { readOnlyHint: true },
-  },
-  async ({ path }) => {
-    const text = await readFile(join(ROOT, path), "utf8");
-    return { content: [{ type: "text", text }] };
-  },
-);
+  server.registerTool(
+    "read_file",
+    {
+      description: "Read a file's contents. Path is relative to the configured root.",
+      inputSchema: z.object({ path: z.string() }),
+      annotations: { title: "Read file", readOnlyHint: true },
+    },
+    async ({ path }) => {
+      const text = await readFile(join(ROOT, path), "utf8");
+      return { content: [{ type: "text", text }] };
+    },
+  );
 
-const transport = new StdioServerTransport();
-await server.connect(transport);
+  return server;
+}
+
+// One instance per connection; the opening exchange picks spec 2026-07-28 or the 2025-era handshake.
+serveStdio(buildServer);
 ```
+
+TS SDK v2 (`@modelcontextprotocol/server`) needs Node 20+ and zod >= 4.2. A hand-wired `server.connect(new StdioServerTransport())` still works but speaks only the 2025-era protocol.
 
 **Sandboxing is entirely your job.** There is no manifest-level sandbox — the process runs with full user privileges. Validate paths, refuse to escape `ROOT`, allowlist spawns. See `references/local-security.md`.
 
-Before hardcoding `ROOT` from a config env var, check if the host supports `roots/list` — the spec-native way to get user-approved directories. See `references/local-security.md` for the pattern.
+Take the allowed directory from `user_config` (as above) or a tool parameter. Roots (`roots/list`) is deprecated in spec 2026-07-28 and only reaches 2025-era hosts — see `references/local-security.md`.
 
 ---
 

@@ -12,7 +12,7 @@ not the host's.
 
 | Symptom | Root cause | Fix |
 |---|---|---|
-| Widget renders as blank rectangle, no error | CSP `script-src` blocks esm.sh fetching transitive `@modelcontextprotocol/sdk` deps | Inline the `ext-apps/app-with-deps` bundle into the HTML |
+| Widget renders as blank rectangle, no error | CSP `script-src` blocks esm.sh fetching transitive SDK deps (`@modelcontextprotocol/client` / `core` in ext-apps 2.x) | Inline the `ext-apps/app-with-deps` bundle into the HTML |
 | `window.open()` does nothing | Sandbox lacks `allow-popups` | Use `app.openLink({ url })` |
 | `<a target="_blank">` does nothing | Same | `e.preventDefault()` + `app.openLink({ url })` on click |
 | External `<img src>` broken | CSP `img-src` + referrer hotlink blocking | Fetch server-side, ship as `data:` URL in the tool result payload |
@@ -24,7 +24,7 @@ not the host's.
 ## Inlining the ext-apps bundle
 
 `@modelcontextprotocol/ext-apps` ships a self-contained browser build at the
-`app-with-deps` export (~300KB). It's minified ESM ending in `export{…}`; to
+`app-with-deps` export (~500KB in 2.0.4). It's minified ESM ending in `export{…}`; to
 use it from an inline `<script type="module">` block, rewrite the export
 statement into a global assignment at build time:
 

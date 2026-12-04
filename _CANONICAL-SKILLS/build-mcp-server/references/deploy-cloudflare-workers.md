@@ -14,93 +14,88 @@ npm create cloudflare@latest -- my-mcp-server \
 cd my-mcp-server
 ```
 
-This pulls a minimal template with the right deps (`agents`, `zod`) and a working `wrangler.jsonc`.
+This pulls a minimal template with the right deps (`@modelcontextprotocol/server`, `agents`, `zod`) and a working `wrangler.jsonc`.
 
 ---
 
 ## `src/index.ts`
 
-Replace the template's calculator example with your tools. Use `registerTool()` (same API as the Express scaffold — the `McpServer` instance is identical):
+Replace the template's calculator example with your tools. `createMcpHandler` from `agents/mcp/server` is stateless: it builds a fresh SDK v2 `McpServer` from your factory on every request, so no Durable Object or session is needed. Register tools inside the factory (same `registerTool()` API as the Express scaffold):
 
 ```typescript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { McpAgent } from "agents/mcp";
+import { McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 
-export class MyMCP extends McpAgent {
-  server = new McpServer(
+function createServer() {
+  const server = new McpServer(
     { name: "my-service", version: "0.1.0" },
     { instructions: "Prefer search_items before get_item — IDs aren't guessable." },
   );
 
-  async init() {
-    this.server.registerTool(
-      "search_items",
-      {
-        description: "Search items by keyword. Returns up to `limit` matches.",
-        inputSchema: {
-          query: z.string().describe("Search keywords"),
-          limit: z.number().int().min(1).max(50).default(10),
-        },
-        annotations: { readOnlyHint: true },
-      },
-      async ({ query, limit }) => {
-        const results = await upstreamApi.search(query, limit);
-        return { content: [{ type: "text", text: JSON.stringify(results, null, 2) }] };
-      },
-    );
-  }
+  server.registerTool(
+    "search_items",
+    {
+      description: "Search items by keyword. Returns up to `limit` matches.",
+      inputSchema: z.object({
+        query: z.string().describe("Search keywords"),
+        limit: z.number().int().min(1).max(50).default(10),
+      }),
+      annotations: { title: "Search items", readOnlyHint: true },
+    },
+    async ({ query, limit }) => {
+      const results = await upstreamApi.search(query, limit);
+      return { content: [{ type: "text", text: JSON.stringify(results, null, 2) }] };
+    },
+  );
+
+  return server;
 }
+
+const handler = createMcpHandler(createServer); // serves the default route "/mcp"
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    const url = new URL(request.url);
-    if (url.pathname === "/mcp") {
-      return MyMCP.serve("/mcp").fetch(request, env, ctx);
-    }
-    return new Response("Not found", { status: 404 });
+    return handler(request, env, ctx);
   },
-};
+} satisfies ExportedHandler<Env>;
 ```
 
-`McpAgent` is Cloudflare's wrapper — it handles the streamable-HTTP transport, session routing, and Durable Object plumbing. Your code only touches `this.server`, which is the same `McpServer` class from the SDK. Everything in `tool-design.md` and `server-capabilities.md` applies unchanged.
+Note the call shape: Cloudflare's handler is `handler(request, env, ctx)`; the SDK's own `createMcpHandler` (in `remote-http-scaffold.md`) is `handler.fetch(request)`. Don't mix them. Keep data that must outlive a request in a binding (KV, D1, a Durable Object). Everything in `tool-design.md` and `server-capabilities.md` applies unchanged.
+
+Migrating an existing `McpAgent` server: `McpAgent` is deprecated and feature-frozen (Agents SDK v0.20.0); follow Cloudflare's "Migrate to MCP SDK v2" guide.
 
 ---
 
 ## `wrangler.jsonc`
 
-The template ships this. The Durable Objects block is **boilerplate** — `McpAgent` uses DO for session state. You don't interact with it directly.
+The template ships this — no Durable Object bindings:
 
 ```jsonc
 {
   "name": "my-mcp-server",
   "main": "src/index.ts",
-  "compatibility_date": "2025-03-10",
+  "compatibility_date": "2026-07-02",
   "compatibility_flags": ["nodejs_compat"],
-  "migrations": [{ "new_sqlite_classes": ["MyMCP"], "tag": "v1" }],
-  "durable_objects": {
-    "bindings": [{ "class_name": "MyMCP", "name": "MCP_OBJECT" }]
-  }
+  "observability": { "enabled": true }
 }
 ```
-
-If you rename the `MyMCP` class, update both `new_sqlite_classes` and `class_name` to match.
 
 ---
 
 ## Run and deploy
 
 ```bash
-npx wrangler dev     # → http://localhost:8787/mcp
+npx wrangler dev     # → http://localhost:<port>/mcp (wrangler prints the port)
 npx wrangler deploy  # → https://my-mcp-server.<account>.workers.dev/mcp
 ```
 
 `wrangler deploy` prints the live URL. That's the URL users paste into Claude.
 
-Secrets (upstream API keys): `npx wrangler secret put UPSTREAM_API_KEY`, then read `env.UPSTREAM_API_KEY` inside `init()`.
+Secrets (upstream API keys): `npx wrangler secret put UPSTREAM_API_KEY`, then read it in the factory via `import { env } from "cloudflare:workers"` (`env.UPSTREAM_API_KEY`).
 
 ---
 
 ## OAuth
 
-Cloudflare ships `@cloudflare/workers-oauth-provider` — a drop-in that handles the authorization server side (CIMD/DCR endpoints, token issuance, consent UI). It wraps your `McpAgent` and gates `/mcp` behind a token check. See `auth.md` for the protocol details; the CF template `cloudflare/ai/demos/remote-mcp-github-oauth` shows the wiring.
+Cloudflare ships `@cloudflare/workers-oauth-provider`: build an authorization server Worker with `OAuthAuthorizationServer`, then wrap your `createMcpHandler` in an `OAuthResourceServer`, which validates each request's token with the authorization server over a Service Binding. Tools read the signed-in user with `getMcpAuthContext()` from `agents/mcp/server`. See `auth.md` for the protocol details and Cloudflare's MCP Authorization guide for both Workers.

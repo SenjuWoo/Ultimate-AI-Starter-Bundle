@@ -8,14 +8,16 @@ your tools consume, and egress bandwidth for large `callServerTool` payloads.
 
 In authless mode there is no token and stateless transport gives no session
 ID. Traffic from claude.ai is proxied through Anthropic's egress — every web
-user arrives from the same small set of IPs:
+user arrives from the same small set of IPs (Anthropic's outbound ranges):
 
 ```
 160.79.104.0/21
-2607:6bc0::/48
+153.61.208.0/20
 ```
 
-(See https://platform.claude.com/docs/en/api/ip-addresses.)
+(See https://platform.claude.com/docs/en/api/ip-addresses. `2607:6bc0::/48` and
+the smaller IPv4 blocks on that page are Anthropic's *inbound* addresses, not
+the source of MCP tool calls.)
 
 Claude Desktop, Claude Code, and other hosts connect **directly from the
 user's machine**, so those *do* have distinct per-user IPs. Per-IP limiting
@@ -26,7 +28,7 @@ trigger to add OAuth.
 ## Tiered token-bucket (per-replica backstop)
 
 ```ts
-const ANTHROPIC_CIDRS = ["160.79.104.0/21", "2607:6bc0::/48"];
+const ANTHROPIC_CIDRS = ["160.79.104.0/21", "153.61.208.0/20"];
 const TIERS = {
   anthropic: { capacity: 600, refillPerSec: 100 }, // shared pool
   other:     { capacity: 30,  refillPerSec: 2   }, // per-IP
@@ -48,7 +50,7 @@ Cloudflare → origin LB) and **never `true` in production**.
 
 ## Hard-allowlisting Anthropic IPs is a product decision
 
-Blocking everything outside `160.79.104.0/21` locks out Desktop, Claude Code,
+Blocking everything outside Anthropic's outbound ranges locks out Desktop, Claude Code,
 and every other MCP host. Use the CIDRs to **tier** rate limits, not to gate
 access, unless claude.ai-only is an explicit goal.
 
