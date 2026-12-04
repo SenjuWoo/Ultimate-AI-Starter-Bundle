@@ -42,7 +42,7 @@ This determines the tool-design pattern — see Phase 3.
 
 ### 4. Does a tool need mid-call user input or rich display?
 
-- **Simple structured input** (pick from list, enter a value, confirm) → **Elicitation** — spec-native, zero UI code. *Host support is rolling out* (Claude Code ≥2.1.76) — always pair with a capability check and fallback. On spec 2026-07-28 the tool returns an `input_required` result instead of pushing a request. See `references/elicitation.md`.
+- **Simple structured input** (pick from list, enter a value, confirm) → **Elicitation** — spec-native, zero UI code. *Host support is rolling out* (Claude Code ≥2.1.76) — clients without the capability get a refusal, so plan a non-elicitation path. On spec 2026-07-28 the tool returns an `input_required` result instead of pushing a request. See `references/elicitation.md`.
 - **Rich/visual UI** (charts, custom pickers with search, live dashboards) → **MCP app widgets** — iframe-based, needs `@modelcontextprotocol/ext-apps`. See `build-mcp-app` skill.
 - **Neither** → plain tool returning text/JSON.
 
@@ -76,7 +76,7 @@ A hosted service speaking MCP over streamable HTTP. This is the **recommended pa
 
 If a tool just needs the user to confirm, pick an option, or fill a short form, **elicitation** does it with zero UI code. The server sends a flat JSON schema; the host renders a native form. Spec-native, no extra packages.
 
-**Caveat:** Host support is new (Claude Code shipped it in v2.1.76; Desktop unconfirmed). A client that doesn't declare the capability gets a refusal, not a form, so always have a fallback. Spec 2026-07-28 replaced the mid-call push (`elicitation/create`) with Multi Round-Trip Requests: the tool returns `input_required` and the client retries with the answers; 2025-era clients still get the push. SDK v2's `inputRequired(...)` serves both — see `references/elicitation.md` for the canonical pattern. This is the right spec-correct approach; host coverage will catch up.
+**Caveat:** Host support is new (Claude Code shipped it in v2.1.76; Desktop unconfirmed). A client that doesn't declare the capability gets a refusal from the SDK, not a form, so give the tool a non-elicitation path too. Spec 2026-07-28 replaced the mid-call push (`elicitation/create`) with Multi Round-Trip Requests: the tool returns `input_required` and the client retries with the answers; 2025-era clients still get the push. SDK v2's `inputRequired(...)` serves both — see `references/elicitation.md` for the canonical pattern. This is the right spec-correct approach; host coverage will catch up.
 
 Escalate to `build-mcp-app` widgets when you need: nested/complex data, scrollable/searchable lists, visual previews, live updates.
 
@@ -218,6 +218,6 @@ Once the server runs:
 - `references/tool-design.md` — writing tool descriptions and schemas Claude understands well
 - `references/auth.md` — OAuth, CIMD, DCR, token storage patterns
 - `references/resources-and-prompts.md` — the two non-tool primitives
-- `references/elicitation.md` — spec-native user input mid-tool (capability check + fallback)
+- `references/elicitation.md` — spec-native user input mid-tool (`input_required` on 2026-07-28, push on 2025-era, no-elicitation path)
 - `references/server-capabilities.md` — instructions, progress, cancellation; sampling, roots, logging (deprecated in 2026-07-28)
 - `references/versions.md` — version-sensitive claims ledger (check when updating)

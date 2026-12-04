@@ -11,7 +11,7 @@ Elicitation lets a server pause mid-tool-call and ask the user for structured in
 - **Spec 2026-07-28 (current):** no server-to-client requests. The tool *returns* an `input_required` result (`resultType: "input_required"`, embedded `inputRequests`); the client asks the user and retries the same call with `inputResponses`. This is the Multi Round-Trip Requests (MRTR) pattern. Correlate across rounds with `requestState`; `notifications/elicitation/complete` and URL-mode `elicitationId` are gone.
 - **2025-11-25 and earlier:** the server pushes `elicitation/create` mid-call and blocks on the answer (v2 TS: `ctx.mcpReq.elicitInput()`; it throws on a 2026-07-28 request).
 
-## ⚠️ Check capability first — support is new
+## ⚠️ Capability and host support — support is new
 
 Host support is very recent:
 
@@ -21,7 +21,7 @@ Host support is very recent:
 | Claude Desktop | Unconfirmed — likely not yet or very recent |
 | claude.ai | Unknown |
 
-**A client that didn't declare the `elicitation` capability gets no form.** On 2026-07-28 the SDK rejects the call with `-32021` (missing required client capability) before anything is sent; on 2025-era connections the TS SDK's legacy shim returns a clean `isError` tool result. Have a text fallback.
+**A client that didn't declare the `elicitation` capability gets no form.** On 2026-07-28 the SDK rejects the call with `-32021` (missing required client capability) before anything is sent; on 2025-era connections the TS SDK's legacy shim returns a clean `isError` tool result. The SDK does this outside your handler, so plan the no-elicitation path in the tool design (see below).
 
 ### The canonical pattern (TS SDK v2 — write once, serves both eras)
 
@@ -53,7 +53,7 @@ server.registerTool("delete_all", {
 });
 ```
 
-On a 2025-era connection the SDK's legacy shim turns the same `inputRequired(...)` into a real `elicitation/create` push — over stdio (`serveStdio`) or a sessionful legacy wiring. Behind `createMcpHandler`'s stateless legacy fallback there is no return path, so 2025-era clients get the capability refusal there. Fallback text for clients without elicitation: "Confirmation required. Please ask the user: 'Delete all items? This cannot be undone.' Then call this tool again with their answer."
+On a 2025-era connection the SDK's legacy shim turns the same `inputRequired(...)` into a real `elicitation/create` push — over stdio (`serveStdio`) or a sessionful legacy wiring. Behind `createMcpHandler`'s stateless legacy fallback there is no return path, so 2025-era clients get the capability refusal there. Because the refusal happens before your result reaches the wire, the handler can't return fallback text to a client without elicitation. If such clients matter, add an explicit argument (e.g. `confirm: z.boolean().optional()`) and say in the description that Claude should ask the user in chat and pass it when no form appears.
 
 ```python
 # fastmcp 4 — handshake-era connections (<= 2025-11-25) only. On 2026-07-28 ctx.elicit raises;
