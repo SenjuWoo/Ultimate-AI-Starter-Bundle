@@ -20,7 +20,7 @@ Every version-sensitive claim in this skill, in one place. When updating the ski
 
 ```bash
 # Current spec revision
-curl -s https://modelcontextprotocol.io/specification/versioning.md | grep -i "current"
+curl -sL https://modelcontextprotocol.io/specification/versioning.md | grep -i "current"
 
 # SDK and ext-apps latest
 npm view @modelcontextprotocol/server version
