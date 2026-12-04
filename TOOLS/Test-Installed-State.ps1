@@ -258,13 +258,11 @@ if(-not $SkipSkills){
 
     $preserved=@(Get-UabsPreservedSkillNames -Provider $provider -SkillsDir $destSkills)
     $skyrimPackSkills=New-Object System.Collections.Generic.HashSet[string]([StringComparer]::OrdinalIgnoreCase)
-    $packsPath=Join-Path $PackRoot 'BUNDLED-TOOLS\PACKS.json'
-    if(Test-Path -LiteralPath $packsPath -PathType Leaf){
-      try{
-        $packsDoc=[IO.File]::ReadAllText($packsPath) | ConvertFrom-Json
-        foreach($sk in @($packsDoc.packs.skyrim.skills)){if($sk){[void]$skyrimPackSkills.Add([string]$sk)}}
-      }catch{}
-    }
+    # The installed Forge's PACK.json when present, else the fallback list (Get-UabsPackCatalog decides).
+    try{
+      $packsDoc=Get-UabsPackCatalog -PackRoot $PackRoot
+      if($packsDoc){foreach($sk in @($packsDoc.packs.skyrim.skills)){if($sk){[void]$skyrimPackSkills.Add([string]$sk)}}}
+    }catch{}
     $ledgerDigests=@{}
     $ledgerPath=Join-Path (Get-UabsStateRoot) ('managed-skills\' + $provider.ToLowerInvariant() + '.json')
     if(Test-Path -LiteralPath $ledgerPath -PathType Leaf){

@@ -871,9 +871,28 @@ function Get-UabsCompanionLatest {
   return [pscustomobject]$record
 }
 
+function Get-UabsForgePackManifestSkills {
+  <# The Skyrim pack's skills as the installed Forge declares them in
+     integrations\skyrim-pack\PACK.json: `skills` plus `housecarl.skills.names`
+     (the ones its Install-Skyrim-Pack.ps1 takes from the houseCARL release).
+     $null when no Forge is installed or its PACK.json is missing or unreadable;
+     callers then use the fallback list in BUNDLED-TOOLS\PACKS.json. #>
+  $root = $env:SKYRIM_FORGE_ROOT
+  if (-not $root) { $root = [Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT', 'User') }
+  if (-not $root) { return $null }
+  $path = Join-Path $root 'integrations\skyrim-pack\PACK.json'
+  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
+  try { $doc = [IO.File]::ReadAllText($path) | ConvertFrom-Json } catch { return $null }
+  $names = @(@($doc.skills) + @($doc.housecarl.skills.names) | Where-Object { $_ -is [string] -and $_ -match '^[A-Za-z0-9][A-Za-z0-9._-]*$' } | Select-Object -Unique)
+  if (-not $names.Count) { return $null }
+  return ,$names
+}
+
 function Get-UabsForgePackSkillNames {
   # The skills the installed Forge ships in its pack. Forge owns that list, so the
   # bundle reads it at install time instead of keeping a copy that goes stale.
+  $declared = Get-UabsForgePackManifestSkills
+  if ($declared) { return @($declared) }
   $root = $env:SKYRIM_FORGE_ROOT
   if (-not $root) { $root = [Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT', 'User') }
   if (-not $root) { return @() }
@@ -1195,6 +1214,15 @@ function Get-UabsPackCatalog([string]$PackRoot) {
   if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
   $doc = [IO.File]::ReadAllText($path) | ConvertFrom-Json
   if ($doc.schema -ne 1 -or -not $doc.packs) { throw ('Invalid pack catalog: ' + $path) }
+  # The installed Forge's PACK.json is the source of the Skyrim pack's skills; the
+  # list in PACKS.json only stands in when no Forge (or no readable PACK.json) is here.
+  $declared = Get-UabsForgePackManifestSkills
+  foreach ($prop in @($doc.packs.PSObject.Properties)) {
+    if ($declared -and $prop.Value.owner -eq 'skyrim-forge') {
+      $prop.Value.skills = @($declared)
+      $prop.Value | Add-Member -NotePropertyName skills_from -NotePropertyValue 'installed Forge PACK.json' -Force
+    }
+  }
   return $doc
 }
 

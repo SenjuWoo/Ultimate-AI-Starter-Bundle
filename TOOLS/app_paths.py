@@ -694,20 +694,95 @@ def read_table(shim_dir):
 
 
 def shims_complete(shim_dir, launchers):
-    wanted = [uabs_launch.TABLE, "uabs_launch.py"]
-    for name in launchers:
-        wanted += [name + ".cmd", name]
-    return all(os.path.isfile(os.path.join(shim_dir, item)) for item in wanted)
+    """Every file is present and every shim is the one write_launchers() would write now.
+
+    Comparing content, not only presence, makes an installer rewrite shims of an
+    older format (or for a target that moved) once."""
+    wanted = {uabs_launch.TABLE: None, "uabs_launch.py": None}
+    for name, entry in launchers.items():
+        wanted[name + ".cmd"] = cmd_shim(name, entry)
+        wanted[name] = SH_SHIM.format(name=name)
+    for item, text in wanted.items():
+        path = os.path.join(shim_dir, item)
+        if not os.path.isfile(path):
+            return False
+        if text is not None:
+            try:
+                with open(path, "rb") as handle:
+                    if handle.read() != text.encode("ascii"):
+                        return False
+            except OSError:
+                return False
+    return True
 
 
+# The table form: one interpreter start to read launchers.json, then the target.
+# Always correct, and the fallback of the direct form below.
+CMD_TABLE = ("set \"UABS_PY=%UABS_PYTHON%\"\r\n"
+             "if not defined UABS_PY set \"UABS_PY=python\"\r\n"
+             "\"%UABS_PY%\" -I \"%~dp0uabs_launch.py\" {name} %*\r\n"
+             "exit /b %ERRORLEVEL%\r\n")
 CMD_SHIM = ("@echo off\r\n"
-            "setlocal EnableExtensions DisableDelayedExpansion\r\n"
-            "set \"UABS_PY=%UABS_PYTHON%\"\r\n"
-            "if not defined UABS_PY set \"UABS_PY=python\"\r\n"
-            "\"%UABS_PY%\" -I \"%~dp0uabs_launch.py\" {name} %*\r\n"
-            "exit /b %ERRORLEVEL%\r\n")
+            "setlocal EnableExtensions DisableDelayedExpansion\r\n" + CMD_TABLE)
 SH_SHIM = ("#!/bin/sh\n"
            "exec \"${{UABS_PYTHON:-python}}\" -I \"$(dirname \"$0\")/uabs_launch.py\" {name} \"$@\"\n")
+
+
+def _batch_safe(path):
+    """A path cmd.exe reads back unchanged inside double quotes in an ASCII batch file.
+
+    `%` would be expanded and a non-ASCII letter depends on the console code page;
+    `!` is literal with delayed expansion off, and `&`, `^`, `(`, `)` are literal
+    inside quotes. Anything else keeps the table form."""
+    return bool(path) and all(32 <= ord(ch) < 127 for ch in path) and not any(ch in path for ch in '%"')
+
+
+def cmd_shim(name, entry):
+    """The `<name>.cmd` for one launchers.json entry.
+
+    When the recorded path is safe to embed, the shim starts the target itself
+    (one process fewer than the table form) and falls back to uabs_launch.py, which
+    prints the repair hint, when the target is gone. `goto` rather than a
+    parenthesised block, so an argument holding `)` cannot end a block early."""
+    path = entry.get("path") or ""
+    kind = uabs_launch.kind_of(path, entry.get("kind"))
+    head = ("@echo off\r\n"
+            "setlocal EnableExtensions DisableDelayedExpansion\r\n"
+            "if not exist \"{path}\" goto uabs_table\r\n").format(path=path)
+    if not _batch_safe(path):
+        return CMD_SHIM.format(name=name)
+    if kind == "cmd":
+        # No `call`: control passes to the target, so its arguments are not parsed
+        # a second time and its exit code is the shim's. No endlocal first: nothing
+        # was set, and it would bring back a caller's delayed expansion before this
+        # line runs, which eats a `!` in the path (the table form also starts the
+        # target with delayed expansion off).
+        body = "\"{path}\" %*\r\n".format(path=path)
+    elif kind == "exe":
+        body = "\"{path}\" %*\r\nexit /b %ERRORLEVEL%\r\n".format(path=path)
+    elif kind == "ps1":
+        shell = entry.get("shell") or "powershell.exe"
+        if not _batch_safe(shell):
+            return CMD_SHIM.format(name=name)
+        body = ("\"{shell}\" -NoProfile -ExecutionPolicy Bypass -File \"{path}\" %*\r\n"
+                "exit /b %ERRORLEVEL%\r\n").format(shell=shell, path=path)
+    elif kind == "py":
+        python = entry.get("python")
+        if python:
+            if not _batch_safe(python):
+                return CMD_SHIM.format(name=name)
+            body = ("if not exist \"{python}\" goto uabs_table\r\n"
+                    "\"{python}\" \"{path}\" %*\r\n"
+                    "exit /b %ERRORLEVEL%\r\n").format(python=python, path=path)
+        else:
+            # The interpreter uabs_launch.py would use: UABS_PYTHON, else python on PATH.
+            body = ("set \"UABS_PY=%UABS_PYTHON%\"\r\n"
+                    "if not defined UABS_PY set \"UABS_PY=python\"\r\n"
+                    "\"%UABS_PY%\" \"{path}\" %*\r\n"
+                    "exit /b %ERRORLEVEL%\r\n").format(path=path)
+    else:
+        return CMD_SHIM.format(name=name)
+    return head + body + ":uabs_table\r\n" + CMD_TABLE.format(name=name)
 
 
 def write_launchers(shim_dir, launchers, remove=()):
@@ -725,9 +800,9 @@ def write_launchers(shim_dir, launchers, remove=()):
     with open(temp, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(table, handle, indent=1, sort_keys=True)
     os.replace(temp, os.path.join(shim_dir, uabs_launch.TABLE))
-    for name in launchers:
+    for name, entry in launchers.items():
         with open(os.path.join(shim_dir, name + ".cmd"), "w", encoding="ascii", newline="") as handle:
-            handle.write(CMD_SHIM.format(name=name))
+            handle.write(cmd_shim(name, entry))
         with open(os.path.join(shim_dir, name), "w", encoding="ascii", newline="") as handle:
             handle.write(SH_SHIM.format(name=name))
 

@@ -38,6 +38,10 @@ DEFAULT_ROOTS = (
     os.environ.get("ProgramFiles", ""),
     os.environ.get("ProgramFiles(x86)", ""),
 )
+# Whole-profile and system folders among the defaults. They hold thousands of
+# unrelated folders, so the inventory walks them after the named tool roots and
+# on a budget of their own: their size can never hide an owner the user named.
+SYSTEM_ROOTS = tuple(root for root in DEFAULT_ROOTS if root and os.path.basename(root) != "Skyrim-Tools")
 
 # User-declared tool roots live outside the shipped bundle: one absolute path per line, '#' comments.
 # The bundle carries no maintainer paths, so a public checkout matches nobody's private layout.
@@ -124,6 +128,14 @@ def merge_local(data, search_roots=None, directories=None):
 # because two forges would claim the same name.
 _GENERIC_LAUNCHERS = {"start-here", "install", "uninstall", "verify", "setup", "update", "build"}
 _INTERPRETERS = ("python", "python3", "powershell", "pwsh")
+# Launcher forms, fastest start first: a batch file or program runs directly,
+# a script needs its interpreter started first.
+_LAUNCHER_PREFERENCE = (".cmd", ".exe", ".bat", ".ps1", ".py")
+
+
+def _launch_names(entry):
+    """The by-name commands an entry declares for itself."""
+    return {str(item.get("name")) for item in entry.get("launch") or [] if isinstance(item, dict)}
 
 
 def normalize_entry(cid, entry, folder=None):
@@ -144,25 +156,36 @@ def normalize_entry(cid, entry, folder=None):
                        if w.lower().endswith((".ps1", ".bat", ".cmd", ".py"))), None)
         entry["install"] = ({"kind": "owner_installer", "entrypoint": script, "note": install}
                             if script else {"kind": "source_only", "note": install})
+    launchers = entry.pop("launchers", None)
+    if "launch" not in entry and isinstance(launchers, list):
+        # One command per name. A forge lists the same launcher in several forms
+        # (`Minecraft-Forge.ps1` and `Minecraft-Forge.cmd`); the form present in
+        # this folder wins, then the one that starts fastest.
+        chosen, order = {}, []
+        for item in launchers:
+            stem, ext = os.path.splitext(os.path.basename(str(item)))
+            name = stem.lower()
+            if ext.lower() in _LAUNCHER_PREFERENCE and name not in _GENERIC_LAUNCHERS \
+                    and re.fullmatch(r"[a-z0-9][a-z0-9-]{1,39}", name):
+                rank = (not (folder and os.path.isfile(os.path.join(folder, str(item)))),
+                        _LAUNCHER_PREFERENCE.index(ext.lower()))
+                if name not in chosen:
+                    order.append(name)
+                if name not in chosen or rank < chosen[name][0]:
+                    chosen[name] = (rank, str(item))
+        entry["launch"] = [{"name": name, "launcher": chosen[name][1]} for name in order]
     doctor = entry.get("doctor")
     if isinstance(doctor, list) and doctor:
         head = str(doctor[0])
         if head in _INTERPRETERS:
-            entry["doctor"] = {"entrypoint": doctor}
+            entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
         elif folder and os.path.isfile(os.path.join(folder, "src", head, "__main__.py")):
             entry["doctor"] = {"entrypoint": ["python", "-m", head] + [str(p) for p in doctor[1:]]}
+        elif head in _launch_names(entry):
+            # The forge's own command with no module of that name: run its launcher.
+            entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
         else:
             entry["doctor"] = {"note": "run: " + " ".join(str(p) for p in doctor)}
-    launchers = entry.pop("launchers", None)
-    if "launch" not in entry and isinstance(launchers, list):
-        launch = []
-        for item in launchers:
-            stem, ext = os.path.splitext(os.path.basename(str(item)))
-            name = stem.lower()
-            if ext.lower() in (".cmd", ".bat", ".ps1", ".py", ".exe") and name not in _GENERIC_LAUNCHERS \
-                    and re.fullmatch(r"[a-z0-9][a-z0-9-]{1,39}", name):
-                launch.append({"name": name, "launcher": str(item)})
-        entry["launch"] = launch
     caps = entry.get("capabilities")
     if isinstance(caps, list):
         entry["capabilities"] = {"cli": str(caps[0])} if caps else {}
@@ -236,8 +259,13 @@ def validate(data):
         if cwd is not None:
             _check_relative(cid, cwd, "doctor cwd")
         cmd = (entry.get("doctor") or {}).get("entrypoint")
-        if cmd is not None:
-            if not isinstance(cmd, list) or not cmd or cmd[0] not in ("python", "python3", "powershell", "pwsh"):
+        if isinstance(cmd, list) and cmd and cmd[0] not in _INTERPRETERS and cmd[0] in _launch_names(entry):
+            # The forge's own command (`assetforge doctor --json`): doctor_command()
+            # resolves the name to that entry's launcher file inside the owner root.
+            if not all(isinstance(part, str) for part in cmd):
+                raise RegistryError("%s: doctor arguments must be strings" % cid)
+        elif cmd is not None:
+            if not isinstance(cmd, list) or not cmd or cmd[0] not in _INTERPRETERS:
                 raise RegistryError("%s: doctor interpreter is not allowed" % cid)
             scripts = [part for part in cmd[1:] if part.endswith((".py", ".ps1"))]
             if len(scripts) > 1 or (not scripts and "-m" not in cmd):
@@ -294,6 +322,10 @@ def roots(extra=None):
         with open(PROFILE_ROOTS, encoding="utf-8-sig") as fh:
             declared += [line.strip() for line in fh
                          if line.strip() and not line.lstrip().startswith("#")]
+    # The Forge parent: the folder an installed Skyrim Forge sits in holds its sibling tools.
+    forge = os.environ.get("SKYRIM_FORGE_ROOT", "").strip()
+    if forge:
+        declared.append(os.path.dirname(os.path.normpath(os.path.expanduser(os.path.expandvars(forge)))))
     for root in list(extra or []) + declared + list(DEFAULT_ROOTS):
         root = os.path.expanduser(os.path.expandvars(root)) if root else ""
         norm = os.path.normcase(os.path.realpath(root)) if root else ""
@@ -356,27 +388,13 @@ SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "build", "d
              "artifacts", "cache", "caches", "local-only", "private-tweaks", "textures", "meshes"}
 
 
-def _subdirs(root, depth=3):
-    """Breadth-first subdirectories, bounded. A moved owner is usually one level
-    down; a whole-drive walk is not worth the seconds it costs."""
-    level = [root]
-    for _ in range(depth):
-        nxt = []
-        for parent in level:
-            for name in sorted(_children(parent)):
-                candidate = os.path.join(parent, name)
-                if name.lower() not in SKIP_DIRS and os.path.isdir(candidate) and not os.path.islink(candidate):
-                    nxt.append(candidate)
-        for candidate in nxt:
-            yield candidate
-        level = nxt
-
-
 _INDEX_CACHE = {}
-# Upper bound on folders inventoried per report. Reaching it is reported (stderr
-# once, `index_truncated()`, and a JSON `warnings` entry), never silent.
+# Upper bound on folders inventoried per tier and report: once for the named
+# tool roots, once for the whole-profile SYSTEM_ROOTS. Reaching it is reported
+# (stderr once, `index_truncated()`, `index_cut()` and a JSON `warnings` entry
+# naming the root that was cut), never silent.
 DIRECTORY_CAP = 5000
-_TRUNCATED = set()
+_TRUNCATED = {}
 _WARNED = set()
 
 
@@ -389,16 +407,15 @@ def directory_index(search_roots):
     # load() and status() ask for the same roots within one process; walk once.
     key = _index_key(search_roots)
     if key not in _INDEX_CACHE:
-        result, truncated = _directory_index(search_roots)
+        result, cut = _directory_index(search_roots)
         _INDEX_CACHE[key] = result
-        if truncated:
-            message = ("companion_registry: folder inventory stopped at %d entries; owners deeper "
-                       "in these roots may be reported missing: %s\n"
-                       % (DIRECTORY_CAP, "; ".join(search_roots)))
+        if cut:
+            message = ("companion_registry: folder inventory stopped at %d entries in %s; owners deeper "
+                       "there may be reported missing\n" % (DIRECTORY_CAP, "; ".join(cut)))
             if message not in _WARNED:  # once per process, however the roots were spelled
                 _WARNED.add(message)
                 sys.stderr.write(message)
-            _TRUNCATED.add(key)
+            _TRUNCATED[key] = cut
     return list(_INDEX_CACHE[key])
 
 
@@ -407,23 +424,69 @@ def index_truncated(search_roots):
     return _index_key(search_roots) in _TRUNCATED
 
 
+def index_cut(search_roots):
+    """The roots whose walk the cap stopped before it was complete."""
+    return list(_TRUNCATED.get(_index_key(search_roots), []))
+
+
+def _plain(path):
+    return os.path.normcase(os.path.normpath(os.path.abspath(path)))
+
+
 def _directory_index(search_roots):
-    seen, result = set(), []
-    for root in search_roots:
-        for candidate in _with_root(root):
+    """Named tool roots first, then SYSTEM_ROOTS, each tier on its own budget.
+
+    Within a tier every root is walked a level at a time, so one large root
+    cannot use the whole budget before its neighbours' top levels are seen.
+    """
+    system = {_plain(os.path.expanduser(os.path.expandvars(root))) for root in SYSTEM_ROOTS}
+    named = [root for root in search_roots if _plain(root) not in system]
+    wide = [root for root in search_roots if _plain(root) in system]
+    skip = {_plain(root) for root in named}  # walked already; not again from inside a profile folder
+    seen, result, cut = set(), [], []
+    for tier, avoid in ((named, ()), (wide, skip)):
+        count, pending = 0, set()
+        for root, candidate, unfinished in _walk_tier(tier, avoid):
             key = os.path.normcase(os.path.realpath(candidate))
             if key in seen:
                 continue
             seen.add(key)
             result.append(candidate)
-            if len(result) >= DIRECTORY_CAP:
-                return result, True
-    return result, False
+            count += 1
+            if count >= DIRECTORY_CAP:
+                pending = set(unfinished)
+                break
+        cut += [root for root in tier if root in pending]
+    return result, cut
 
 
-def _with_root(root):
-    yield root
-    yield from _subdirs(root)
+def _walk_tier(tier, avoid=(), depth=3):
+    """(root, folder, roots not yet fully walked) for each root and its subfolders, a level at a time.
+
+    Breadth-first and bounded: a moved owner is usually one level down, and a
+    whole-drive walk is not worth the seconds it costs."""
+    levels = [(root, [root]) for root in tier]
+    unfinished = set(tier)
+    for root in tier:
+        yield root, root, unfinished
+    for _ in range(depth):
+        following = []
+        for root, level in levels:
+            nxt = []
+            for parent in level:
+                for name in sorted(_children(parent)):
+                    candidate = os.path.join(parent, name)
+                    if name.lower() in SKIP_DIRS or not os.path.isdir(candidate) or os.path.islink(candidate):
+                        continue
+                    if avoid and _plain(candidate) in avoid:
+                        continue
+                    nxt.append(candidate)
+                    yield root, candidate, unfinished
+            following.append((root, nxt))
+            if not nxt:
+                unfinished.discard(root)
+        levels = following
+    unfinished.clear()
 
 
 def _is_checkout(path):
@@ -464,6 +527,18 @@ def doctor_command(entry, owner_root):
     if not isinstance(argv, list) or not argv or not owner_root:
         return None
     argv = list(argv)
+    launcher = next((item["launcher"] for item in entry.get("launch") or []
+                     if isinstance(item, dict) and item.get("name") == argv[0]), None)
+    if argv[0] not in _INTERPRETERS and launcher:
+        # A doctor named after the forge's own command runs that launcher file.
+        path = os.path.normpath(os.path.join(owner_root, launcher.replace("/", os.sep)))
+        ext = os.path.splitext(path)[1].lower()
+        if ext == ".ps1":
+            argv = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path] + argv[1:]
+        elif ext == ".py":
+            argv = ["python", path] + argv[1:]
+        else:
+            argv = [path] + argv[1:]
     if argv[0] in ("python", "python3"):
         # An owner that ships its own environment is diagnosed with that interpreter.
         for relative in (os.path.join(".venv", "Scripts", "python.exe"), os.path.join(".venv", "bin", "python")):
@@ -605,8 +680,8 @@ def main(argv=None):
                "self_registered": data.get("self_registered") or {},
                "local_skipped": data.get("local_skipped") or []}
         if index_truncated(search_roots):
-            doc["warnings"] = ["folder inventory stopped at %d entries; results may be incomplete"
-                               % DIRECTORY_CAP]
+            doc["warnings"] = ["folder inventory stopped at %d entries in %s; results may be incomplete"
+                               % (DIRECTORY_CAP, "; ".join(index_cut(search_roots)))]
         print(json.dumps(doc, indent=1))
         return 0
     own = data.get("self_registered") or {}
