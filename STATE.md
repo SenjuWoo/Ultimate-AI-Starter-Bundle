@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.55.1 at `705dec0`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 |
+| Released | v8.55.2 at `71b416e`; CI, Push on main and Release green on that SHA, release assets match SHA256SUMS.txt, alerts 0 |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,7 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: none queued. 8.55.0 and 8.55.1 are published, installed and doctor PASS; PLAN.md T47-T66
+- Next action: none queued. 8.55.0, 8.55.1 and 8.55.2 are published, installed and doctor PASS; PLAN.md T47-T66
   are complete with evidence. A new task starts a new PLAN.md goal; resume with
   `python TOOLS/task_state.py resume --root .`.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
@@ -60,6 +60,9 @@
   measured. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.55.2 (2026-12-04): user-intent reading rules and the paste-ready copy rule (from the owner's chat
+export), machine map trims root names to stay under its cap (failed the profile gate on this PC at 3005).
 
 8.55.1 (2026-12-03): the installer, provider check and doctor keep their window title (Kimi's version
 probe renamed it to "kimi-code"; the window was closed as a stray terminal and the install died at step 2).
