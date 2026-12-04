@@ -1874,12 +1874,18 @@ def test_windows_ci_and_ps51_static_contract() -> None:
     assert "if ($LASTEXITCODE -ne 0)" in remote and "Fail ('installer exit code: '" in remote, (
         "remote installer must fail closed on child installer error")
     ci = read(ROOT / ".github" / "workflows" / "ci.yml")
-    for cmd in (
-        "python TESTS/test_release_contract.py",
-        "python TESTS/test_hermes_bootstrap.py",
-        "python TOOLS/build_release.py",
-    ):
-        assert cmd in ci, f"Windows CI does not execute release contract: {cmd}"
+    assert "python TOOLS/build_release.py" in ci, "Windows CI does not build the Core artifact"
+    # CI's contract step runs the gate's own table, so check the step calls it
+    # with an exit check and that the table holds these contracts as CI rows.
+    step = ci.split("- name: Release contracts", 1)[-1].split("\n      - name:", 1)[0]
+    assert "python TOOLS/release_gate.py --ci-contracts" in step and "$LASTEXITCODE -ne 0" in step, (
+        "Windows CI does not run the release contract table with an exit check")
+    spec = importlib.util.spec_from_file_location("release_gate_ci", ROOT / "TOOLS" / "release_gate.py")
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    ci_rows = {c.cmd[1] for c in gate.checks(ROOT) if c.ci and isinstance(c.cmd, list)}
+    for script in ("TESTS/test_release_contract.py", "TESTS/test_hermes_bootstrap.py", "TESTS/test_msix_redirect.py"):
+        assert script in ci_rows, f"Windows CI does not execute release contract: {script}"
 
     doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     assert "System.Collections.Generic.List[string]" in doctor, "doctor uses an ambiguous abbreviated generic type"
@@ -6889,8 +6895,20 @@ def test_ci_runs_every_pack_gate_section_once_per_push() -> None:
     assert sorted(s for _, s in legs) == ["1", "2", "3", "4"], f"CI shards are not one per job: {legs}"
     assert sorted(v for v, _ in legs) == ["3.12", "3.13", "3.14", "3.15"], "a required Pack gate job name changed"
     assert "-in 'schedule', 'workflow_dispatch') { 0 }" in ci and "Test-Pack.ps1 -Shard $shard" in ci
-    gate = read(ROOT / "TOOLS" / "release_gate.py")
-    assert "-Shard" not in gate, "the local release gate must run every section"
+    # The local gate runs every section: unsharded with --jobs 1, or all four
+    # shards side by side in a parallel run (never a subset).
+    spec = importlib.util.spec_from_file_location("release_gate_shards", ROOT / "TOOLS" / "release_gate.py")
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    table = gate.checks(ROOT)
+    pack = [c for c in table if c.name == "pack gate"]
+    assert len(pack) == 1 and "-Shard" not in pack[0].cmd, "the table's pack gate row must be unsharded"
+    assert tuple(pack[0].shards) == (1, 2, 3, 4), "a parallel gate run must cover all four shards"
+    serial = [c.cmd for c in gate.expand(table, 1) if c.name.startswith("pack gate")]
+    assert serial == [pack[0].cmd], "--jobs 1 must run the pack gate once, unsharded"
+    parallel = [c.cmd for c in gate.expand(table, 4) if c.name.startswith("pack gate")]
+    assert sorted(cmd[-1] for cmd in parallel) == ["1", "2", "3", "4"] and all(cmd[-2] == "-Shard" for cmd in parallel), (
+        "a parallel gate run must start each shard exactly once")
 
 
 def test_claude_subagent_tiers_match_model_to_work() -> None:
