@@ -501,7 +501,24 @@ function Test-UabsPathWithin([string]$Path, [string]$Root) {
   } catch { return $false }
 }
 
-function Write-UabsStep([string]$m) { Write-Host ("==> " + $m) -ForegroundColor Cyan }
+# A child program can rename the console window and leave it that way (measured:
+# `kimi --version` leaves "kimi-code"). An installer window that reads as another
+# app's terminal gets closed, which kills the install. The script that owns the
+# window keeps its title: remember it once, put it back after anything that runs
+# a provider program. No console (redirected, hidden host) is not an error.
+function Get-UabsConsoleTitle { try { return [string]$Host.UI.RawUI.WindowTitle } catch { return '' } }
+function Set-UabsConsoleTitle([string]$Title) {
+  # No argument: keep the title the window has now.
+  if (-not $Title) { $Title = Get-UabsConsoleTitle }
+  $global:UabsConsoleTitle = $Title
+  Restore-UabsConsoleTitle
+}
+function Restore-UabsConsoleTitle {
+  if (-not $global:UabsConsoleTitle) { return }
+  try { if ([string]$Host.UI.RawUI.WindowTitle -cne $global:UabsConsoleTitle) { $Host.UI.RawUI.WindowTitle = $global:UabsConsoleTitle } } catch {}
+}
+
+function Write-UabsStep([string]$m) { Restore-UabsConsoleTitle; Write-Host ("==> " + $m) -ForegroundColor Cyan }
 function Write-UabsOk([string]$m)   { Write-Host ("  OK  " + $m) -ForegroundColor Green }
 function Write-UabsWarn([string]$m) { Write-Host ("  !!  " + $m) -ForegroundColor Yellow }
 # A normal condition worth one line (skipped by design, optional, already done):

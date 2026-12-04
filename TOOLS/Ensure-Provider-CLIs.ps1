@@ -101,6 +101,8 @@ $installers = @{
   Hermes = 'https://hermes-agent.nousresearch.com/install.ps1'
 }
 $results = @()
+# A provider's version probe can rename this window (Kimi does); it is put back after each one.
+Set-UabsConsoleTitle
 foreach ($provider in $Providers) {
   Refresh-ProcessPath
   $exe = Resolve-UabsProviderExe -Provider $provider
@@ -148,7 +150,7 @@ foreach ($provider in $Providers) {
       & $exe --version 2>&1 | Out-Host
       $probeExit = $LASTEXITCODE
     }
-  } finally { $ErrorActionPreference = $previous }
+  } finally { $ErrorActionPreference = $previous; Restore-UabsConsoleTitle }
   if ($probeExit -ne 0) { throw "$provider local startup probe failed with exit code $probeExit." }
   # Literal verification contracts kept visible for audit tooling:
   # claude --version | codex --version | grok --version | kimi --version | hermes --help

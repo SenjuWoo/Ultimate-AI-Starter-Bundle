@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 71969,
-  "sha256": "ebca59aaa75dc7052ff5b83664eedb822344ec20688e21cec8fa9ff8817d244b"
+  "sha256": "52346b057cd82b9cbdb046fd04d10d741254b04a86a82ec8a31774e8d12826dd"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -292,7 +292,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1369,
-  "sha256": "efb729d8723cbf2da34035bab552d022d113be413dcfb6cf7c15b72dce729df2"
+  "sha256": "263bc0b750072532970f8b70509815d98e291d8069996543080193a4b0e95894"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -302,7 +302,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 43523,
-  "sha256": "43a3901d83a8941fb087795ced129dfb3355e8ae0e04a4464f544e5ed3ce91f9"
+  "sha256": "ebf7af3cba70824dad233739085b7ddbf3b60b83d078fac62d1c53fae35e73e2"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4976,8 +4976,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 427374,
-  "sha256": "93a1bcfe6b2c422c4821f04dbf2474f81121c5631dd42876813768add72d635b"
+  "size": 427985,
+  "sha256": "9bad59fca67709968fb735815802f559d3d76b6ed8afa73cd5a51657f8c66b74"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4996,8 +4996,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 205105,
-  "sha256": "e87b57a66141d08b71c4ff8bd2b18e41095b0d5edcae1402e50d71fae4034d29"
+  "size": 205530,
+  "sha256": "fcb9e2f917644ac8ede1b660c9d6252a163fa293aec5235da12250ce979c9ba2"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5026,8 +5026,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 14070,
-  "sha256": "f2f160f72604fd91e80791c3ddf798172794a767b71a0c1917ca395ee200279a"
+  "size": 14735,
+  "sha256": "b0427a87dc2db9c4fb583165e1cd3b7b8123b5edf6a2859d76573d932fea3c44"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5137,22 +5137,22 @@
  {
   "path": "README.md",
   "size": 19434,
-  "sha256": "ec40a1356b6831acf054d22b2c83b9cc973b45b7ac7f45a62c82b77c1edc0fca"
+  "sha256": "3098ee09e136db4a5f9209ca94e11b1b823bc31eb13c4dad2f30c0e1dc6712de"
  },
  {
   "path": "START-HERE.bat",
   "size": 1243,
-  "sha256": "a856b5b1b530bb0dc61d8da33a175090c205977fbf4796b709eb0c87cff78b3f"
+  "sha256": "1e0543d13cd492fd349fac8ef6e4c42182f94c3afda9fde5ef130d9d6ab28545"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "8462b45c0dc6b7045cd5c06881059628684d458d6f48ad0fcb53ea9ace967972"
+  "sha256": "c8f2654a113991d78ce94837e80b37e1abee6d6386d9743009a3a3e7ab363cf8"
  },
  {
   "path": "STATE.md",
-  "size": 26339,
-  "sha256": "152c0f018d504aa503a0f7a986c119b35a046600b0d3af36d2ae2b67ec093018"
+  "size": 26600,
+  "sha256": "a7ba294a89b63e50ced5450d8c2ba16ea93d3e504507c9ac9662afb380adc078"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5706,8 +5706,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 398910,
-  "sha256": "370b8f03610019c215fd7b63853e25ad3eabbd9643123a314553f201a9046ad1"
+  "size": 400520,
+  "sha256": "e2152aea8c11aba6e07e87a10490ace60609482dbdea9ed1a20031f59159533d"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5851,8 +5851,8 @@
  },
  {
   "path": "TOOLS/Ensure-Provider-CLIs.ps1",
-  "size": 8678,
-  "sha256": "17b85a5977fa11c416a74bc9275f27cf5a07830f72e35f6bd54f0b9d41548234"
+  "size": 8821,
+  "sha256": "41493608689eeeed0653e3d389e0cf440c81366361e96db973d0bd2d28c8d0c2"
  },
  {
   "path": "TOOLS/Ensure-SerenaHermes.ps1",
@@ -5991,8 +5991,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 95717,
-  "sha256": "80640c387219327ebc115fea547737b3eb4bf05aaa653995455ef26f6b9936c0"
+  "size": 95873,
+  "sha256": "69cc443d64bff5b7ac0a7059ab910131e272200a5f92bc7fe89fe0be7c8775c6"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -6006,8 +6006,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 180166,
-  "sha256": "d9934f305820e6584112a5c2254677d38fd2808c569de3dc55d09d8454891b62"
+  "size": 181148,
+  "sha256": "1cdaeaebfdd8e887a2d73b0a6a93b604bcf080a00a97aff390a18434eab96b7a"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -6367,12 +6367,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "06e90b61ed18ceb14b435a6b636ef1b139190290e9aabd2e09126aecafd548a1"
+  "sha256": "1461d41ebcd631b48f5143a20f091a7f642e3898bdac098f29af8ff1d2d89e82"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "9d92e1570e07bd7731514aedd744caf67b9361d772c263fa30075b52e7e49094"
+  "sha256": "8af0b62b746a82d897b132f729b0b733da030f129f05a7b0f37fcb63e6c65a70"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
