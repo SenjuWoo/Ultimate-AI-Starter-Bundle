@@ -42,9 +42,9 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: release 8.54.10 (PLAN.md T46: backup retention, prune tool), install, doctor,
-  check the Antigravity main rules file is still under 24,000 bytes (the AIO grew again).
-  Project prune `--apply` runs only on the folders the user approves from the dry run.
+- Next action: PLAN.md T47-T58 (owner upgrade to 8.55.0). Baseline at d7d57ee: gate PASS 46 checks in 460 s,
+  40 unread lessons, 17 stale pins, 3 forge manifests rejected. Resume with
+  `python TOOLS/task_state.py resume --root .`; first unfinished row wins.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
