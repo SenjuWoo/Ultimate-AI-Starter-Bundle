@@ -11,6 +11,8 @@ You delegate tasks to specialized agents with isolated context. By precisely cra
 
 When you have multiple unrelated failures (different test files, different subsystems, different bugs), investigating them sequentially wastes time. Each investigation is independent and can happen in parallel.
 
+**Cold-start cost gate:** every agent starts cold — no shared cache, full brief and file re-reads (measured 0.5-0.9M cache-write tokens per same-tier Claude spawn, 2026-12-04 audit). Dispatch only when parallelism or a fresh context pays for that: the independent domains below, context-flooding recon, or an independent review. Trivial, coupled, or own-model work stays inline; speed alone never justifies a spawn.
+
 **Core principle:** Dispatch one agent per independent problem domain. Let them work concurrently.
 
 ## When to Use

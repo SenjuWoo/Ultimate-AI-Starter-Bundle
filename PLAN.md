@@ -38,6 +38,8 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T92 | [runner] 8.56.4: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T91 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 18af14850ac9 exit=0` |
 | T93 | [implementer] Enable-step rule (AIO + contract needle/hash), Hermes toolbox path in capability-profiles, doctor Blender-addon warning | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ 18af14850ac9 exit=0` |
 | T94 | [runner] 8.56.5: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T93 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 18af14850ac9 exit=0` |
+| T95 | [implementer] Agent economics paragraph + contract needles/hash in AIO; cold-start gate in dispatching-parallel-agents | complete | - | `cmd:python TESTS/test_release_contract.py` | `-` |
+| T96 | [runner] 8.56.6: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T95 | `cmd:python TOOLS/release_gate.py` | `-` |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.
