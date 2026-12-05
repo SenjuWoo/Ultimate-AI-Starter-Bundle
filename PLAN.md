@@ -44,6 +44,8 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T98 | [runner] 8.56.7: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T97 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 93e9de4a31c3 exit=0` |
 | T99 | [implementer] Pocock head-to-head evaluation; adopt tdd/diagnosing-bugs/research/prototype/code-review/grilling/improve-codebase-architecture into curated pack at pin f72828b, docs+TOOL-EVALUATIONS updated | complete | - | `cmd:python TESTS/test_recommended_skills.py` | `cmd:python TESTS/test_recommended_skills.py @ 93e9de4a31c3 exit=0` |
 | T100 | [runner] 8.56.8: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T99 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 93e9de4a31c3 exit=0` |
+| T101 | [implementer] Integrate pocock winners into canonical TDD/systematic-debugging/code-review/research-verification; new canonical prototype/grilling/improve-codebase-architecture; upstream-issue tweaks applied; pack entries removed, counts 82->85 | complete | - | `cmd:python TESTS/test_release_contract.py` | `-` |
+| T102 | [runner] 8.56.9: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T101 | `cmd:python TOOLS/release_gate.py` | `-` |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.
