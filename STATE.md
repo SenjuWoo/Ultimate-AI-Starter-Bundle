@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.56.7 at `cdd8b8c`; CI, Push on main and Release green on that SHA (12/12 checks), release assets match SHA256SUMS.txt, alerts 0/0/0, installed, doctor PASS |
+| Released | v8.56.8 at `fe24ce8`; CI, Push on main and Release green on that SHA (12/12 checks), release assets match SHA256SUMS.txt, alerts 0/0/0, installed, doctor PASS |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,7 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: none queued; 8.56.7 is published, installed and doctor PASS (PLAN.md T76-T98). Quality record: QUALITY.md (usable-with-gaps). Install takes about 23 minutes on this PC: 6 min final check, 5 min silent after the app check, 3 min connecting apps; not tuned (speed is the owner's last priority). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
+- Next action: none queued; 8.56.8 is published, installed and doctor PASS (PLAN.md T76-T100). Quality record: QUALITY.md (usable-with-gaps). Install takes about 23 minutes on this PC: 6 min final check, 5 min silent after the app check, 3 min connecting apps; not tuned (speed is the owner's last priority). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
   SOUL.md paragraphs repeated in AIO-INSTRUCTION.md stay in both files on purpose; do not dedupe them.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
