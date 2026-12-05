@@ -63,6 +63,8 @@
 
 ## History
 
+8.56.4 (2026-12-05): preview-before-bake (after each visual change, show the updated preview before baking/packaging/shipping; iterate on the preview, bake only the approved version). Reported from a Marvel Rivals mod session where model changes were baked instead of previewed; maintainer lesson dropped to MarvelRivals-Forge (its `mrforge mesh preview` already exists - the loop now requires using it after changes, not only before building).
+
 8.56.3 (2026-12-05): forget-me-not gate (owner forge verify + conflict scan vs the installed set before mod/project work is called done, new mods scanned before packaging, classes checked or NOT RUN recorded; traps stay in lessons/STATE/forge verify data). Motivated by `mrforge conflicts` finding dozens of live overlaps in the installed Marvel Rivals set, duplicates included; a maintainer lesson went to MarvelRivals-Forge.
 
 8.56.2 (2026-12-05): checkpoint gates (confirm cost once before big/long work with preview + estimate; re-confirm only on drift; never per local commit; direction checks show the artifact), cross-owner edit boundary (lesson/field report unless defect proven and fix verified with owner's tests), Hermes deny translation in pre_tool_hook (completeness/assumption gates were inert under Hermes), installer auto-refreshes stale code graphs, pins blender-mcp 2.5.0 (GPL-3.0-or-later component from 2.4.0, owner-approved after wheel inspection; --allow-licence added to the auditor) and super-mcp-router 2.9.6, Obsidian skills refreshed from upstream (bases examples moved to references/EXAMPLES.md), pack-gate section 1 split across shards 1/4/2.

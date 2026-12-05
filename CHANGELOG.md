@@ -1,3 +1,13 @@
+## 8.56.4 (2026-12-05)
+
+- **Preview before baking.** After each change to something visual, agents
+  now show the updated preview (render or screenshot) before baking,
+  packaging, or shipping, and iterate on the preview; only the approved
+  version gets baked. Reported from a live mod session where model changes
+  were answered with a baked build instead of a look at the result; the
+  forge that session used already shipped the preview command - the loop
+  now requires using it. 82 canonical skills total.
+
 ## 8.56.3 (2026-12-05)
 
 - **Forget-me-not gate.** Before mod or project work is called done, agents
