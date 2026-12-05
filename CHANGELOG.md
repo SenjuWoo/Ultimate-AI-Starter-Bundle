@@ -1,3 +1,31 @@
+## 8.56.2 (2026-12-05)
+
+- **Checkpoints, not per-commit asking.** Big or long work now opens with a
+  one-screen checkpoint (goal, plan, effort estimate, risks, and the
+  rough-draft preview artifact itself) and re-confirms only when the
+  implementation drifts from the approved plan; local commits and in-plan
+  fixes never stop to ask, and an approved plan is standing permission for
+  autonomous runs. Direction checks show the preview artifact, not a
+  description of it. Work stays inside the current project's root: another
+  owner's tree gets a lesson or field report unless the defect is proven
+  (reproduced, root-caused) and the fix verified with its own tests.
+- **The completeness and assumption gates now block under Hermes too.** Their
+  denies were emitted in Claude's shape, which Hermes ignores; the dispatcher
+  now translates them into Hermes' block form with every reason attached, so
+  a refused push, publish, or piped download actually stops the call.
+- **Catalog pins adopted: blender-mcp 2.5.0 and super-mcp-router 2.9.6.**
+  blender-mcp adds generate_image and generate_video (asked-for only, on the
+  user's own provider key, saved as files); its licence changed from MIT to
+  GPL-3.0-or-later from 2.4.0, adopted after inspecting the wheel -
+  component-only, and the MIT-era 2.2.9 remains the previous pin in history.
+  The freshness auditor gained `--allow-licence` for recorded owner
+  exceptions. The installer now refreshes stale code graphs itself instead
+  of only warning about them at the final check.
+- **Obsidian skills refreshed from upstream**, with the bases examples moved
+  to a reference file to stay under the 500-line skill cap, and the pack
+  gate's skill-health section split across CI shards so no single shard is
+  the outlier. 82 canonical skills total.
+
 ## 8.56.1 (2026-12-05)
 
 - **MCP path repair follows packaged-app (MSIX) updates.** When a packaged app

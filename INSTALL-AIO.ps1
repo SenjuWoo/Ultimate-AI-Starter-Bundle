@@ -3314,6 +3314,19 @@ if (Test-Path -LiteralPath $ponyScript -PathType Leaf) {
   }
 }
 
+# Stale code graphs refresh themselves here instead of warning on every
+# install: the doctor below used to only name them. graph_roots.py backs the
+# store up first and reindexes only roots whose newest commit is newer.
+$graphScript = Join-Path $PackRoot 'TOOLS\graph_roots.py'
+if (Test-Path -LiteralPath $graphScript -PathType Leaf) {
+  Write-UabsStep 'Refreshing stale code graphs'
+  if (Invoke-UabsNative (Get-UabsPythonExecutable) @($graphScript, '--refresh', '--stale')) {
+    Write-UabsOk 'Code graphs refreshed where stale'
+  } else {
+    Write-UabsWarn 'Code graph refresh failed (details log); run later: python TOOLS\graph_roots.py --refresh --stale'
+  }
+}
+
 # Final fail-closed proof. Avoid -Switch:$false because powershell.exe -File on
 # Windows PowerShell 5.1 cannot bind explicit Boolean values to [switch].
 $doctorScript = Join-Path $PackRoot 'TOOLS\Test-Installed-State.ps1'

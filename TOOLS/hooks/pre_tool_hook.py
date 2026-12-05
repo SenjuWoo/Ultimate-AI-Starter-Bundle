@@ -267,6 +267,22 @@ def combine(payload: dict, answers: list):
         obj, key = _deny_slot(merged, hermes)
         obj[key] = "\n\n".join(reasons)
         return merged
+    if hermes:
+        # The completeness and assumption gates answer in Claude's shape under
+        # every host; Hermes reads only top-level action/decision, so their
+        # denies were inert there (the gateway guard and rtk hook already
+        # answer in Hermes shape themselves). Translate the deny instead of
+        # passing it through; deny still beats a rewrite, as for Claude.
+        reasons = []
+        denied = False
+        for answer in spoken:
+            if _deny_slot(answer, False):
+                denied = True
+            reason = _any_deny_reason(answer)
+            if reason and reason not in reasons:
+                reasons.append(reason)
+        if denied:
+            return {"action": "block", "message": "\n\n".join(reasons) or "blocked by a bundle gate"}
     rewrites = [answer for answer in spoken if _is_rewrite(answer, hermes)]
     if rewrites:
         return rewrites[0]
@@ -310,8 +326,12 @@ def selftest() -> int:
     mixed = combine(hermes, [("a", deny("one")), ("g", block)])
     if mixed.get("action") != "block" or "one" not in mixed.get("message", "") or "guard" not in mixed["message"]:
         failures.append("a Hermes block did not carry every reason")
-    if combine(hermes, [("a", deny("one")), ("r", modify)]) != modify:
-        failures.append("Hermes lost the rewrite it acts on")
+    translated = combine(hermes, [("a", deny("one"))])
+    if translated.get("action") != "block" or translated.get("message") != "one":
+        failures.append("a Claude-shaped deny was not translated for Hermes")
+    mixed = combine(hermes, [("a", deny("one")), ("r", modify)])
+    if mixed.get("action") != "block" or "one" not in mixed.get("message", ""):
+        failures.append("a translated Hermes deny did not beat a rewrite")
 
     class Crash:
         @staticmethod

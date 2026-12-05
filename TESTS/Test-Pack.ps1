@@ -54,12 +54,13 @@ $py = if ($pythonExe) { [pscustomobject]@{ Source = $pythonExe } } else { $null 
 function Section($t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
 function Bad($m) { Write-Host "  FAIL $m" -ForegroundColor Red; $script:fail++ }
 function Good($m) { Write-Host "  ok   $m" -ForegroundColor Green }
-# Section number -> shard, balanced on measured CI seconds (about 85 s each):
+# Section number -> shard, balanced on measured CI seconds (about 85 s each;
+# section 1's sub-gates split as 1/1b/1c onto shards 1/4/2 so shard 1 is not the outlier):
 # 1 | 2-12 | 13-16 | 17 and later. A new section joins by its number.
 $script:sectionsRun = 0
 function Use-Section($t) {
     $n = [int]([regex]::Match($t, '^\d+').Value)
-    $in = if ($n -le 1) { 1 } elseif ($n -le 12) { 2 } elseif ($n -le 16) { 3 } else { 4 }
+    $in = if ($t -like '1b.*') { 4 } elseif ($t -like '1c.*') { 2 } elseif ($n -le 1) { 1 } elseif ($n -le 12) { 2 } elseif ($n -le 16) { 3 } else { 4 }
     if ($Shard -ne 0 -and $Shard -ne $in) { return $false }
     $script:sectionsRun++
     Section $t
@@ -127,6 +128,9 @@ if ($py) {
     }
 }
 
+}
+
+if (Use-Section '1b. Installer, hook and update gates') {
 $stderrGate = Join-Path $PackRoot 'TESTS\Test-HermesNativeStderr.ps1'
 if (-not (Test-Path -LiteralPath $stderrGate)) { Bad 'Hermes native stderr regression missing' }
 else {
@@ -152,6 +156,9 @@ else { Bad ('Bundle self-update gate failed:' + [Environment]::NewLine + $selfUp
 $jsonCaseOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-JsonCaseKeys.ps1') -PackRoot $PackRoot 2>&1 | Out-String
 if ($LASTEXITCODE -eq 0 -and $jsonCaseOut -match 'JSON CASE-KEY GATE: PASS') { Good 'Provider JSON with case-variant keys: byte-exact round trip, scoped add/remove' }
 else { Bad ('JSON case-key gate failed:' + [Environment]::NewLine + $jsonCaseOut) }
+}
+
+if (Use-Section '1c. Packs, discovery and profile gates') {
 $packsOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-Packs.ps1') -PackRoot $PackRoot 2>&1 | Out-String
 if ($LASTEXITCODE -eq 0 -and $packsOut -match 'PACKS GATE: PASS') { Good 'Content packs: detection, remembered choices, instruction blocks, skill retirement' }
 else { Bad ('Packs gate failed:' + [Environment]::NewLine + $packsOut) }

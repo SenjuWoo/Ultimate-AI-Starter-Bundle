@@ -51,9 +51,10 @@ def claude(command: str | None = None, tool: str = "Bash", cwd: str | None = Non
                        "tool_name": tool, "tool_input": data}).encode("utf-8")
 
 
-def hermes(command: str) -> bytes:
+def hermes(command: str, cwd=None) -> bytes:
     return json.dumps({"hook_event_name": "pre_tool_call", "tool_name": "terminal",
-                       "tool_input": {"command": command}, "session_id": "t", "cwd": str(ROOT)}).encode("utf-8")
+                       "tool_input": {"command": command}, "session_id": "t",
+                       "cwd": str(cwd or ROOT)}).encode("utf-8")
 
 
 def deny_reason(answer, hermes_host: bool):
@@ -115,6 +116,37 @@ class DispatchParity(unittest.TestCase):
     def test_hermes_named_profile_replace(self):
         answer = self.assert_parity(hermes(NAMED_REPLACE), hermes_host=True, expect_deny=True)
         self.assertEqual(answer.get("action"), "block")
+
+    def test_hermes_claude_shaped_deny_is_translated(self):
+        # The completeness and assumption gates answer in Claude's shape under
+        # every host; Hermes reads only top-level action/decision, so the
+        # dispatcher must translate their deny or it never blocks in Hermes.
+        code, answer, err = run("pre_tool_hook.py", hermes(PIPE_TO_SHELL))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(answer.get("action"), "block")
+        self.assertIn("pipes remote content", answer.get("message", ""))
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_hermes_completeness_deny_is_translated(self):
+        with tempfile.TemporaryDirectory(prefix="uabs dispatch ") as tmp:
+            repo = Path(tmp)
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                               cwd=repo, check=True, capture_output=True)
+
+            git("init", "-q")
+            (repo / "VERSION").write_text("1.0.0\n", encoding="utf-8")
+            (repo / "CHANGELOG.md").write_text("## 1.0.0\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "first")
+            (repo / "VERSION").write_text("1.0.1\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "bump")
+            code, answer, err = run("pre_tool_hook.py", hermes("git pu" + "sh origin main", cwd=repo))
+            self.assertEqual(code, 0, err)
+            self.assertEqual(answer.get("action"), "block")
+            self.assertIn("has no entry for 1.0.1", answer.get("message", ""))
 
     def test_every_reason_of_several_denies(self):
         answer = self.assert_parity(claude(NAMED_REPLACE + " && " + PIPE_TO_SHELL), expect_deny=True)

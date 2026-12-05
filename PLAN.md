@@ -28,6 +28,10 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T82 | [implementer] Bundle's own QUALITY.md for 8.56.0, assessed from this session's evidence | complete | T81 | `cmd:python TOOLS/quality_record.py check --root .` | `cmd:python TOOLS/quality_record.py check --root . @ f17ac0eacbfa exit=0` |
 | T83 | [implementer] MCP path repair: MSIX underscore-version folders resolved via Get-AppxPackage; directory literals beside repaired commands repoint; regression cases | complete | - | `cmd:powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-McpProfiles.ps1` | `cmd:powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-McpProfiles.ps1 @ f17ac0eacbfa exit=0` |
 | T84 | [runner] 8.56.1: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T83 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ f17ac0eacbfa exit=0` |
+| T85 | [implementer] Checkpoint gates: one-screen plan checkpoint with preview + estimate before big/long work, drift re-check only, cross-owner edit boundary (AIO + writing/executing-plans + contract needles) | complete | - | `cmd:python TESTS/test_release_contract.py` | `-` |
+| T86 | [implementer] Hermes deny translation in pre_tool_hook dispatcher (completeness/assumption gates inert under Hermes); dispatch tests | complete | - | `cmd:python TESTS/test_pre_tool_dispatch.py` | `-` |
+| T87 | [implementer] Pins blender-mcp 2.5.0 (GPL-3.0-or-later, --allow-licence) + super-mcp-router 2.9.6; Obsidian skills refreshed; pack-gate section 1 shard split; installer refreshes stale code graphs | complete | - | `cmd:python TOOLS/audit_catalog_versions.py --self-test` | `-` |
+| T88 | [runner] 8.56.2: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T85,T86,T87 | `cmd:python TOOLS/release_gate.py` | `-` |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.

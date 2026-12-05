@@ -176,7 +176,10 @@ If you find issues, fix them inline. No need to re-review — just fix and move 
 ## Execution Handoff
 
 After saving and self-reviewing the plan, link it for your human partner
-to read. If they have already explicitly supplied an execution method, ask
+to read. Present it as a one-screen checkpoint: goal, tasks, effort
+estimate, risks, and the rough-draft preview artifact itself where one
+exists (a mock, outline, or sample - the artifact, not a description).
+If they have already explicitly supplied an execution method, ask
 them to review the plan and confirm it captures what they want; wait for that
 review before implementation, then use the preserved method. Otherwise, ask
 them to review the plan and choose an execution method before implementation.

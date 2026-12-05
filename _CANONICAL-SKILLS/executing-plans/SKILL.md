@@ -36,11 +36,14 @@ as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
 going. Deviating from the plan without a ledgered ruling is a decision made
 in secret.
 
-Four things stop you, and only these: an irreversible or destructive
+Five things stop you, and only these: an irreversible or destructive
 operation; a security-sensitive action; a side effect outside this worktree
 that norms say you ask about first (a merge, a push to a shared branch, a
-publish); and a plan so broken that every path forward is a guess. For
-those, stop and ask.
+publish); a plan so broken that every path forward is a guess; and drift
+from the approved plan (a new subsystem, effort far past the estimate, a
+different approach than the plan approved) - show plan-vs-actual and ask.
+For those, stop and ask. Work inside the approved plan, including local
+commits, never stops to ask.
 
 ## When to Use
 
