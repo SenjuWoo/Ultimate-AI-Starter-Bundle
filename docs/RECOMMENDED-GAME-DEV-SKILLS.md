@@ -11,7 +11,7 @@ new skill scripts are standard-library checkers with no network, process or dele
 | Field | Value |
 |---|---|
 | Upstream | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) |
-| Pinned revision | `93d39af1870675611f2542b4aa417cd42b2314a0` (2026-11-30) |
+| Pinned revision | `523eb36dee00ab9c4c1d7a5eff1406e49ea5bc10` (2026-12-05) |
 | License | Apache-2.0, with attribution and trademark notes in `NOTICE` |
 | Size | 80 `SKILL.md` files (79 skills plus the router), about 4.7 MB |
 | Layout | `skills/<category>/<skill>/SKILL.md`, categories `godot` (16), `unity` (9), `unreal` (6), `web-engines` (6), `other-engines` (12), `genres` (9), `disciplines` (15), `workflows` (5), `ebitengine` (1), plus `router/` |
@@ -41,7 +41,7 @@ that ships updates every week.
 ```sh
 git clone https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git
 cd awesome-gamedev-agent-skills
-git checkout 93d39af1870675611f2542b4aa417cd42b2314a0   # the reviewed revision
+git checkout 523eb36dee00ab9c4c1d7a5eff1406e49ea5bc10   # the reviewed revision
 python scripts/validate-skills.py                        # the project's own gate
 ```
 

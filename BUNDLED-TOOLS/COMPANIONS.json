@@ -776,7 +776,7 @@
     "awesome-gamedev-agent-skills": {
       "title": "awesome-gamedev-agent-skills",
       "repo": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
-      "pin": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "pin": "523eb36dee00ab9c4c1d7a5eff1406e49ea5bc10",
       "license": "Apache-2.0",
       "engines": [
         "godot",
