@@ -59,7 +59,12 @@
   would add `unrestraint-packs` (no successor recorded in its map); the committed list leaves it out on
   purpose (owner decision 2026-12-05). Runtime delegation behaviour in new chats still not directly
   observed; the doctor spawn audit (2026-12-05) shows no same-tier spawns since the routing text landed.
-  Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
+  Designed (folds into the next release): a forget-me-not gate - before mod/project work is called
+  done, run the owner forge's verify and conflict scan against the installed set (new mods scanned
+  against installed mods before packaging) and record the classes checked or NOT RUN; known-traps
+  stay in lessons/, STATE dead-ends and forge verify code, loaded on demand, not carried as prompt
+  prose. `mrforge conflicts` on 2026-12-05 found dozens of live overlaps among installed Marvel
+  Rivals mods, duplicates included. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
 
