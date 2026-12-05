@@ -420,6 +420,33 @@ $afterAmbig = Invoke-RepairInSandbox -Root $ambigRoot -DeadPath $deadAmbig
 if ($afterAmbig -match 'cccccccccccccccc') { Good 'two candidates are reported, not guessed between' }
 else { Bad 'an ambiguous dead path was rewritten anyway' }
 
+# MSIX layout: the version folder is replaced wholesale (Codex 26.1120 ->
+# 26.1123). The .exe literals resolve through the underscore-version rule,
+# and the directory literals beside them (NODE_REPL_NODE_MODULE_DIRS, the
+# trusted-code list) must follow, or node_repl starts without its modules.
+$msixRoot = Join-Path $sandbox 'repair-msix'
+$msixLive = Join-Path $msixRoot 'ZqApp_1.2.0_x64__pub\app\resources\cua_node\bin'
+New-FakeExe (Join-Path $msixLive 'node_repl.exe')
+New-Item -ItemType Directory -Force -Path (Join-Path $msixLive 'node_modules') | Out-Null
+$msixDeadBase = Join-Path $msixRoot 'ZqApp_1.0.0_x64__pub\app\resources\cua_node\bin'
+$msixCodexDir = Join-Path $msixRoot '.codex'
+New-Item -ItemType Directory -Force -Path $msixCodexDir | Out-Null
+Set-Utf8NoBom -Path (Join-Path $msixCodexDir 'config.toml') -Text (
+  "[mcp_servers.node_repl]`r`ncommand = '" + (Join-Path $msixDeadBase 'node_repl.exe') + "`r`n[mcp_servers.node_repl.env]`r`nNODE_REPL_NODE_MODULE_DIRS = '" + (Join-Path $msixDeadBase 'node_modules') + "'`r`nNODE_REPL_TRUSTED_CODE_PATHS = 'C:\\Users\\somebody\\.codex;" + (Join-Path $msixDeadBase 'node_modules') + "'`r`n")
+$savedMsix = @{ U = $env:USERPROFILE; L = $env:LOCALAPPDATA; H = $env:HERMES_HOME }
+try {
+  $env:USERPROFILE = $msixRoot
+  $env:LOCALAPPDATA = Join-Path $msixRoot 'LocalAppData'
+  $env:HERMES_HOME = Join-Path $env:LOCALAPPDATA 'hermes'
+  New-Item -ItemType Directory -Force -Path $env:LOCALAPPDATA | Out-Null
+  & (Join-Path $PackRoot 'TOOLS\Repair-McpPaths.ps1') -Apply -Quiet *> $null
+} finally {
+  $env:USERPROFILE = $savedMsix.U; $env:LOCALAPPDATA = $savedMsix.L; $env:HERMES_HOME = $savedMsix.H
+}
+$afterMsix = [IO.File]::ReadAllText((Join-Path $msixCodexDir 'config.toml'))
+if ($afterMsix -notmatch 'ZqApp_1\.0\.0' -and $afterMsix -match 'ZqApp_1\.2\.0') { Good 'MSIX command and directory literals both repoint to the live version' }
+else { Bad ('MSIX dead folder survived the repair: ' + ($afterMsix -replace "`r?`n", ' ')) }
+
 # A Hermes profile server pinned to Hermes's own rotating environment
 # (installs\<id>\environments\<hash>\venv) failed a real install: three live
 # sibling environments made the hash rule ambiguous, so nothing was repaired.

@@ -60,6 +60,8 @@
 
 ## History
 
+8.56.1 (2026-12-05): MCP path repair follows MSIX underscore-version folders. A packaged Codex update replaced its install folder wholesale; the installed-state doctor failed on the dead MCP paths and the repair tool answered "no replacement found" (hyphen-version rule only, and WindowsApps cannot be listed by a normal user). The resolver now asks Get-AppxPackage for the live folder, and directory literals beside a repaired command repoint too. Live Codex config repaired (4 commands + module directory, backups kept); regression cases in Test-Pack section 8 and Test-McpProfiles.
+
 8.56.0 (2026-12-04): QUALITY.md quality record (quality_record.py init|check|status), the completeness gate
 requires a fresh one for a release, task_state shows it, background-wait rule keeps dependent work waiting.
 
