@@ -63,6 +63,8 @@
 
 ## History
 
+8.56.6 (2026-12-05): agent economics in the always-loaded contract (quality > efficiency > speed; every spawn starts cold at a measured 0.5-0.9M cache-write tokens on Claude same-tier, so spawn only for 2+ independent packages, context-flooding recon, or fresh-context review; trivial/coupled/own-model work stays inline in every app, tier named on every spawn). Previously this lived only in Claude's agent-team block and on-demand skills, so Hermes/Codex/Grok/Kimi chats never saw it. Same cold-start gate added to dispatching-parallel-agents.
+
 8.56.5 (2026-12-05): missing-from-catalog is an enable step, not a fallback (activate profile / toolbox start / owning CLI, report what was enabled; silent script degradation is a defect) - reported from a Blender session that rationalized background bpy scripts while Blender MCP sat one toolbox call away, then connected end to end on the owner's prompt. Capability-profiles recipe spells out the Hermes toolbox path; doctor warns when Blender exists without its MCP addon.
 
 8.56.4 (2026-12-05): preview-before-bake (after each visual change, show the updated preview before baking/packaging/shipping; iterate on the preview, bake only the approved version). Reported from a Marvel Rivals mod session where model changes were baked instead of previewed; maintainer lesson dropped to MarvelRivals-Forge (its `mrforge mesh preview` already exists - the loop now requires using it after changes, not only before building).

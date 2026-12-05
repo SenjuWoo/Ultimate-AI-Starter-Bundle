@@ -2660,7 +2660,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
     block = soul + "\r\n\r\n" + aio
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "df6de517a7f928e8c687724abb1c0142de144ad5d5ac9b3d033abbcdb27cc29d", (
+    assert digest == "e19fab30b2fd84d8d46be9ad69700c09f96742c5330a972057d3c2975881fcf2", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2770,7 +2770,7 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     for needle in ("prompt-cache locality", "cached-input tokens", "Installed is not enabled",
                    "exact commit SHA", "terminal successful state",
                    "TOOL HORIZON", "SAFE-TOOLS.md", "docs/TOOL-EVALUATIONS.md",
-                   "CHECKPOINTS:", "FORGET-ME-NOT GATE:", "before baking, packaging, or shipping", "Missing from this chat's catalog is an enable step", "is re-verified before it is folded in", "another forge/tool owner's tree gets a lesson/field report, not an edit"):
+                   "CHECKPOINTS:", "AGENT ECONOMICS:", "0.5-0.9M cache-write", "FORGET-ME-NOT GATE:", "before baking, packaging, or shipping", "Missing from this chat's catalog is an enable step", "is re-verified before it is folded in", "another forge/tool owner's tree gets a lesson/field report, not an edit"):
         assert needle in prompt, f"AIO prompt lost its efficiency/release contract: {needle}"
     compact = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md")
     assert "SAFE-TOOLS.md" in compact, "the compact contract dropped the external-tool verdict file"

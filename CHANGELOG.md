@@ -1,3 +1,16 @@
+## 8.56.6 (2026-12-05)
+
+- **Agent economics in the always-loaded contract.** Priority is now stated
+  everywhere, not only in Claude's agent-team block: quality first,
+  efficiency second, speed last - speed never buys skipped verification or
+  a cold spawn. Every agent starts with cold caches and re-reads its files
+  (measured 0.5-0.9M cache-write tokens per same-tier Claude spawn), so
+  spawns must pay: 2+ independent packages sharing no files, context-flooding
+  recon, or a fresh-context review. Trivial, coupled, or own-model work
+  stays inline in every app, with the tier named on every spawn. The
+  dispatching-parallel-agents skill carries the same cold-start gate.
+  82 canonical skills total.
+
 ## 8.56.5 (2026-12-05)
 
 - **Missing from the catalog is an enable step, not a fallback.** Reported
