@@ -1,3 +1,18 @@
+## 8.56.5 (2026-12-05)
+
+- **Missing from the catalog is an enable step, not a fallback.** Reported
+  from a real Blender session: the chat's catalog had no Blender MCP tools
+  (the server lives in another profile / behind the toolbox), and the agent
+  worked around it with background scripts instead of enabling anything,
+  until the user said to load it - after which toolbox find/describe/call,
+  launching Blender, and a live code ping connected it end to end. The
+  contract now requires the enable attempt (profile activation, toolbox
+  start, or owning CLI), reported by name; degrading silently to scripts is
+  a defect. The capability-profiles recipe spells out the Hermes path. The
+  installed-state doctor also warns when Blender is present but its MCP
+  addon is not, with the exact install-addon command. 82 canonical skills
+  total.
+
 ## 8.56.4 (2026-12-05)
 
 - **Preview before baking.** After each change to something visual, agents

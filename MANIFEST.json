@@ -41,8 +41,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 22936,
-  "sha256": "29b969048ff57b5269e674ae8cdcbb5373a1511362b933e28339910ffd531628"
+  "size": 23523,
+  "sha256": "cde91314715d7a5eebe4d667c82593069210af2ef029a860ecc0603b688dd4f4"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -257,7 +257,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 72619,
-  "sha256": "5a7c1779b8fb4f0fa4189cdfa3f67a299c9750b04433b00e16cb2ed13584a5f0"
+  "sha256": "412abd772b3a580e90b80f8ed904bb6a21153edf9468993c027b5bdba5922cd6"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -267,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1369,
-  "sha256": "741d546c7d1065c22aff971e6cdc9971baf25e63b265755719e5a6687b112a65"
+  "sha256": "3f52f80fbaa98cbb6d65710600449e75e0ab5ce7d739370cd030e9ca0b7d272b"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -277,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 43824,
-  "sha256": "8e903f1f29999263aa2bb169728d17ecc6857082bac6e587891dd09733228c94"
+  "sha256": "2f69043bf1cca225bdacad5d77cf6405709c15cc485a6bd529f770fc8183342a"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4951,8 +4951,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 440274,
-  "sha256": "9e5a90c9dd666c17367f62c28d0454ae98dc946aa9ff224e12a43885f58a116c"
+  "size": 441137,
+  "sha256": "8af8650d87ec850e643ed468f91c7bbffc46db73ccf711636e9d0d1e58fa0c9f"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5001,8 +5001,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 6715,
-  "sha256": "25301bd9904d1733364ab5dbda06a53984ba0b34fa041a1e5005a0f1e5ce671e"
+  "size": 7119,
+  "sha256": "207be8075ae9a406b06490e9c41f52ce5d70f4b1d6554fcbc635f8966681a667"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5112,27 +5112,27 @@
  {
   "path": "QUALITY.md",
   "size": 3474,
-  "sha256": "ab91a370427f2e3c25d3f0baeec022bdf31e5ce9191b56cba79481421bafaa17"
+  "sha256": "fdb669350deb68b8c452eb3af5ae94e9ecb25dc1e3c5499e3aa8ab219314bbb5"
  },
  {
   "path": "README.md",
   "size": 19434,
-  "sha256": "af5d635b58c6fc7cee3b6def5370d5666493ebe9ccadfe44b1bd72bd1938f441"
+  "sha256": "80ef3ac63badbdd8b305a7f999b451f1ecdb559278fe75de4ad71f4dc64cef55"
  },
  {
   "path": "START-HERE.bat",
   "size": 1243,
-  "sha256": "f18db0a7d582f9ce7a1c9e35378de1c20cbe35248efc23ec60067624dad0dfcc"
+  "sha256": "1e1ccb689ad53f1ed1684a4c8cd53f7e036a79a1c47fa2a35910f896846a62b5"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "8537fee0c4a8038862bea8db06c4a5d1b22f0b7971aab2616ca313426fb92d14"
+  "sha256": "5f7b1dba9c123dbb362da1be884c3efe3bdff2d824086e231b20141aa06a885e"
  },
  {
   "path": "STATE.md",
-  "size": 31379,
-  "sha256": "ca858223077f7eeb4d4eeca87eeb123c9c6edd7522c966d0e612c3cd0d39b656"
+  "size": 31858,
+  "sha256": "b6b9ba7a45f15361c93af6b2add17c07a4a10d1d8d909d1d9ad6fe38b8d2cdb9"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5696,8 +5696,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 406218,
-  "sha256": "7a63bac144ee99eeee27f717c276c7d81c6b5142ce2f4e4365525b494e88b4b2"
+  "size": 406313,
+  "sha256": "40911a7a614bf49a663c1bb71418162684f60de269b49fb59a095dd3463f56c2"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5981,8 +5981,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 96167,
-  "sha256": "38c352a2d20de79de2ed8ccb143efaab8c08d245dae68525f525051ce2295ed3"
+  "size": 97735,
+  "sha256": "79288f888376bc0c93ccb24803182a262c89d1f580396a9af02ab925b9c23db1"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -6367,12 +6367,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "a8da0b58f964828845add70051292373874d32e0a6e3ef373d8f57189ddebc5b"
+  "sha256": "5f3c383b5bb49084aa17549ba8796736180b9ada476e2ebfa37c4041fe05079c"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "8f2b2b8aa9fb98283836203e4bfd7a6f26b3dd97b1c86d9a504bf8946b9737bc"
+  "sha256": "905f96bca3c1cafdbc4aecc0eac51a9698ac9521be8dbff143f3894e57569024"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6576,8 +6576,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/capability-profiles/SKILL.md",
-  "size": 16143,
-  "sha256": "6d0e8c58a3d1a37d4e146539bc2931394413aab960371ed9c583a4147b73f935"
+  "size": 16587,
+  "sha256": "71c613c0986b74552d7bebe36a3a4bfbbc446292d56a013c78eb04f6ed77c449"
  },
  {
   "path": "_CANONICAL-SKILLS/capability-profiles/references/task-recipes.json",
