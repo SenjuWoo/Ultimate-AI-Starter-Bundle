@@ -1568,6 +1568,28 @@ if ($graphPython -and (Test-Path -LiteralPath $graphScript -PathType Leaf)) {
     }
   }
 }
+# Blender's MCP addon is the editor side of the engine-blender profile: without
+# it the pinned server starts but reaches no scene, and chats fall back to raw
+# scripts without saying so. Warn only - installing the addon (uvx install-addon)
+# and enabling it in Blender are editor-side steps the doctor must not fake.
+$blenderBase = Join-Path $env:APPDATA 'Blender Foundation\Blender'
+if (Test-Path -LiteralPath $blenderBase -PathType Container) {
+  $blenderAddonRoots = @()
+  if ($env:BLENDER_USER_ADDONS) { $blenderAddonRoots += $env:BLENDER_USER_ADDONS }
+  if ($env:BLENDERMCP_ADDONS_DIR) { $blenderAddonRoots += $env:BLENDERMCP_ADDONS_DIR }
+  foreach ($vdir in @(Get-ChildItem -LiteralPath $blenderBase -Directory -ErrorAction SilentlyContinue)) {
+    $blenderAddonRoots += (Join-Path $vdir.FullName 'scripts\addons')
+    $blenderAddonRoots += (Join-Path $vdir.FullName 'extensions\user_default')
+  }
+  $blenderAddonFound = $false
+  foreach ($aroot in $blenderAddonRoots) {
+    if (Test-Path -LiteralPath (Join-Path $aroot 'blender_mcp.py') -PathType Leaf) { $blenderAddonFound = $true; break }
+  }
+  if (-not $blenderAddonFound) {
+    $blenderPin = ($catalog.components | Where-Object { $_.id -eq 'blender-mcp' } | Select-Object -First 1).version
+    Warn ("Blender MCP addon not found under {0}: live Blender control (engine-blender profile) cannot connect to a scene. Run `uvx mcp-for-blender@{1} install-addon --addons-dir <Blender user folder>\<version>\scripts\addons`, then enable Interface: MCP for Blender in Blender." -f $blenderBase, $blenderPin)
+  }
+}
 $report=[ordered]@{version=$packBare;checked_utc=[DateTime]::UtcNow.ToString('o');errors=@($errors);warnings=@($warnings);reverse_this=$reverseHealth;rtk_runtime=$rtkRuntime;capability_states=@($capabilityStates);hermes_tool_budgets=@($hermesBudgets);hermes_plugin_issues=@($hermesPluginIssues);hermes_discouraged_plugin_issues=@($hermesDiscouragedPluginIssues);hermes_hook_issues=@($hermesHookIssues);codex_skill_index=$script:codexSkillIndex;ai_autostarts=@($autostartReport);hook_misdirection=@($hookMisdirection);shadowed_tools=@($shadowReport)}
 $report['result'] = if ($errors.Count) { 'FAIL' } else { 'PASS' }
 $reportPath=Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\installed-state-doctor.json'

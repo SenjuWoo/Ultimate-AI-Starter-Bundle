@@ -180,6 +180,13 @@ changes need the app closed and a restart before they take effect. An agent
 running inside Hermes cannot close it: hand the step over explicitly instead of
 claiming it applied.
 
+In a Hermes chat whose profile lacks a needed server, start it in the same
+chat via toolbox `find`/`describe`/`call` (names exactly as find returns them;
+the server's own tool names are not in this chat's catalog to describe), or use
+the owning CLI. Do not degrade to scripts silently: prove the channel end to
+end (for Blender: status, launch Blender if nothing is connected, live code
+ping) before ever reporting the capability unavailable.
+
 The `cloud` profile (Supabase) was withdrawn in 7.9.7: it was the only profile
 here that needed an account and a personal access token, against this pack's
 default of free, local, keyless and no signup. A machine that had it enabled
