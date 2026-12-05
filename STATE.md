@@ -47,19 +47,23 @@
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
-- Open: Antigravity reading its second rules file (`~/.gemini/AGENTS.md`) for the preamble overflow
-  is assumed from the profile design, not checked in a fresh Antigravity session. Skyrim Forge
-  field report asks it to carry its pack rules in skyrim-tool-router. Catalog pins: on 2026-12-05 verify, context7, chrome-devtools-mcp, shadcn-mcp, blender-mcp and
-  windows-mcp still HOLD on release age and super-mcp-router 2.9.6 PASSes
-  (`python TOOLS/audit_catalog_versions.py --verify --apply` adopts PASS rows once three days old; the
-  weekly pins workflow, not yet run on GitHub, will open its issue), 2 declined with the reason in the row. `--quick` skips unrelated tests but not wall time until `Test-Pack.ps1` sections declare
-  inputs; pack shard 1 is twice the others. The bundle's own toolbox and `mcp_handshake.py` speak the
-  2025 initialize handshake (every current host still does). Vendored Obsidian skills trail upstream.
-  `generate_retired_skills.py` would add `unrestraint-packs` (no successor recorded); the committed list
-  leaves it out on purpose until the owner decides. Runtime delegation behaviour in new chats not
-  measured. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
+- Open: Antigravity reading its second rules file (`~/.gemini/AGENTS.md`) in a fresh session is still
+  unchecked; the files themselves are verified on disk (second file carries the preamble block, both
+  under their caps, doctor PASS 2026-12-05). Catalog pins: context7, chrome-devtools-mcp, shadcn-mcp
+  and windows-mcp HOLD on release age (published 2026-12-04; adopt once three days old, then the weekly
+  pins workflow - not yet run on GitHub - opens its issue); blender-mcp adopted at 2.5.0 under
+  GPL-3.0-or-later by owner decision (see History). `--quick` skips unrelated tests but not wall time
+  until `Test-Pack.ps1` sections declare inputs. The bundle's own toolbox and `mcp_handshake.py` speak
+  the 2025 initialize handshake (every current host still does). Obsidian skills refreshed from upstream
+  2026-12-05; upstream's obsidian-headless and knap skills are not vendored. `generate_retired_skills.py`
+  would add `unrestraint-packs` (no successor recorded in its map); the committed list leaves it out on
+  purpose (owner decision 2026-12-05). Runtime delegation behaviour in new chats still not directly
+  observed; the doctor spawn audit (2026-12-05) shows no same-tier spawns since the routing text landed.
+  Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.56.2 (2026-12-05): checkpoint gates (confirm cost once before big/long work with preview + estimate; re-confirm only on drift; never per local commit; direction checks show the artifact), cross-owner edit boundary (lesson/field report unless defect proven and fix verified with owner's tests), Hermes deny translation in pre_tool_hook (completeness/assumption gates were inert under Hermes), installer auto-refreshes stale code graphs, pins blender-mcp 2.5.0 (GPL-3.0-or-later component from 2.4.0, owner-approved after wheel inspection; --allow-licence added to the auditor) and super-mcp-router 2.9.6, Obsidian skills refreshed from upstream (bases examples moved to references/EXAMPLES.md), pack-gate section 1 split across shards 1/4/2.
 
 8.56.1 (2026-12-05): MCP path repair follows MSIX underscore-version folders. A packaged Codex update replaced its install folder wholesale; the installed-state doctor failed on the dead MCP paths and the repair tool answered "no replacement found" (hyphen-version rule only, and WindowsApps cannot be listed by a normal user). The resolver now asks Get-AppxPackage for the live folder, and directory literals beside a repaired command repoint too. Live Codex config repaired (4 commands + module directory, backups kept); regression cases in Test-Pack section 8 and Test-McpProfiles.
 

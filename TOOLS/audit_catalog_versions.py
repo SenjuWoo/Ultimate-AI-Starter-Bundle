@@ -5,7 +5,7 @@ Report mode (default) only reads. `--verify [id ...]` judges the newest release
 of each stale pin without installing anything machine-wide and gives PASS, HOLD
 or OWNER with reasons: release age, registry facts old vs new (integrity,
 maintainers, install scripts, licence, deprecation/yank, publisher, assets),
-the jump class (a major jump is HOLD unless --allow-major names the row) and,
+the jump class (a major jump or licence change is HOLD unless --allow-major/--allow-licence names the row) and,
 for MCP servers, the tool names old vs new from an initialize + tools/list
 handshake run in one new temp folder. `--apply` writes each PASS into
 CATALOG.json (version plus every launch spec that carries it, offline asset
@@ -439,7 +439,7 @@ def _licence_text(licence) -> str:
 
 
 def judge(component: dict, target: dict, facts: dict, handshake: dict | None, *,
-          now: datetime, min_age_days: float, allow_major=()) -> tuple[str, list[dict]]:
+          now: datetime, min_age_days: float, allow_major=(), allow_licence=()) -> tuple[str, list[dict]]:
     """Pure: catalog row + registry facts + handshake -> (verdict, checks)."""
     checks: list[dict] = []
 
@@ -476,6 +476,7 @@ def judge(component: dict, target: dict, facts: dict, handshake: dict | None, *,
 
     # b. registry facts, old vs new
     kind, o, n = facts.get("kind"), facts.get("old") or {}, facts.get("new") or {}
+    lic_ok = bool({str(component.get("id")), str(target.get("id"))} & {str(x) for x in allow_licence})
     if kind == "npm":
         add("integrity", "pass" if n.get("integrity") else "hold",
             "npm integrity present" + (", signed" if n.get("signed") else "") if n.get("integrity")
@@ -487,18 +488,18 @@ def judge(component: dict, target: dict, facts: dict, handshake: dict | None, *,
         add("install-scripts", "hold" if added else "pass",
             f"new install script(s): {', '.join(added)}" if added
             else "no install script" if not n.get("scripts") else "install scripts unchanged")
-        add("licence", "pass" if o.get("license") == n.get("license") else "hold",
+        add("licence", "pass" if o.get("license") == n.get("license") or lic_ok else "hold",
             f"licence {n.get('license')} unchanged" if o.get("license") == n.get("license")
-            else f"licence changed: {o.get('license')} -> {n.get('license')}")
+            else f"licence changed: {o.get('license')} -> {n.get('license')}" + (" (allowed by --allow-licence)" if lic_ok else ""))
         add("deprecated", "hold" if n.get("deprecated") else "pass",
             f"deprecated: {n['deprecated']}" if n.get("deprecated") else "not deprecated")
     elif kind == "pypi":
         add("yanked", "hold" if n.get("yanked") else "pass", "yanked" if n.get("yanked") else "not yanked")
         add("sha256", "pass" if n.get("sha256") else "hold",
             "sha256 digests present" if n.get("sha256") else "a release file has no sha256 digest")
-        add("licence", "pass" if o.get("license") == n.get("license") else "hold",
+        add("licence", "pass" if o.get("license") == n.get("license") or lic_ok else "hold",
             "licence unchanged" if o.get("license") == n.get("license")
-            else f"licence changed: {_licence_text(o.get('license'))} -> {_licence_text(n.get('license'))}")
+            else f"licence changed: {_licence_text(o.get('license'))} -> {_licence_text(n.get('license'))}" + (" (allowed by --allow-licence)" if lic_ok else ""))
         same_author = (o.get("author"), o.get("author_email")) == (n.get("author"), n.get("author_email"))
         add("author", "pass" if same_author else "hold",
             "author unchanged" if same_author else f"author changed: {o.get('author')} -> {n.get('author')}")
@@ -726,7 +727,7 @@ def fetch_asset(component: dict, new: str, facts: dict, workdir: Path, timeout: 
 
 
 def verify_target(component: dict, target: dict, *, timeout: int, workdir: Path, min_age_days: float,
-                  allow_major=(), now: datetime | None = None, fetch=None,
+                  allow_major=(), allow_licence=(), now: datetime | None = None, fetch=None,
                   do_handshake: bool = True, handshake_timeout: int = 120) -> dict:
     now = now or datetime.now(timezone.utc)
     facts: dict = {}
@@ -752,7 +753,7 @@ def verify_target(component: dict, target: dict, *, timeout: int, workdir: Path,
         if component.get("mcp") and do_handshake and facts.get("kind") in ("npm", "pypi", "github"):
             asset_path = Path(facts["asset"]["path"]) if (facts.get("asset") or {}).get("path") else None
             hs = handshake(component, old, new, workdir, handshake_timeout, asset_path)
-    verdict, checks = judge(component, target, facts, hs, now=now, min_age_days=min_age_days, allow_major=allow_major)
+    verdict, checks = judge(component, target, facts, hs, now=now, min_age_days=min_age_days, allow_major=allow_major, allow_licence=allow_licence)
     out = dict(target, verdict=verdict, checks=checks,
                reasons=[c["detail"] for c in checks if c["result"] != "pass"] or [c["detail"] for c in checks],
                unknown=any(c["result"] == "unknown" for c in checks),
@@ -1029,6 +1030,17 @@ def self_test() -> None:
     assert pin_mismatches({"components": [{"id": "u", "install": "unity-package", "version": "1.11.1",
                                            "github": {"owner": "o", "repo": "r"},
                                            "npx_args": ["-y", "unity-mcp-cli@0.91.0"]}]}) == []
+    _now = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    _comp = {"id": "thing"}
+    _tgt = {"id": "thing", "status": "stale", "pinned": "1.0.0", "latest": "1.1.0"}
+    _facts = {"kind": "pypi", "published": "2026-11-20T00:00:00+00:00",
+              "old": {"license": {"expression": "MIT"}, "author": "A", "author_email": "a@x.y"},
+              "new": {"license": {"expression": "GPL-3.0-or-later"}, "author": "A",
+                      "author_email": "a@x.y", "yanked": False, "sha256": "x"}}
+    _v, _c = judge(_comp, _tgt, _facts, None, now=_now, min_age_days=3)
+    assert _v == "HOLD" and any(c["check"] == "licence" and c["result"] == "hold" for c in _c)
+    _v, _c = judge(_comp, _tgt, _facts, None, now=_now, min_age_days=3, allow_licence=("thing",))
+    assert _v == "PASS" and any(c["check"] == "licence" and c["result"] == "pass" for c in _c)
     print("catalog freshness self-test PASS")
 
 
@@ -1054,7 +1066,7 @@ def verify_main(args, catalog: dict, mismatches: list[str], results: list[dict])
             if not args.json:
                 print(f"verifying {target['id']} {target['pinned']} -> {target.get('latest')} ...", flush=True)
             verdicts.append(verify_target(component, target, timeout=args.timeout, workdir=workdir,
-                                          min_age_days=args.min_age_days, allow_major=args.allow_major,
+                                          min_age_days=args.min_age_days, allow_major=args.allow_major, allow_licence=args.allow_licence,
                                           do_handshake=not args.skip_handshake,
                                           handshake_timeout=args.handshake_timeout))
         # The row's dated lines use the local calendar day, like the rest of the catalog.
@@ -1127,6 +1139,8 @@ def main() -> int:
     parser.add_argument("--verify", nargs="*", metavar="ID",
                         help="judge the newest release of each stale pin (all, or the ids named)")
     parser.add_argument("--apply", action="store_true", help="with --verify: write PASS rows and HOLD reasons")
+    parser.add_argument("--allow-licence", action="append", default=[], metavar="ID",
+                    help="let a licence change on this row pass (repeatable)")
     parser.add_argument("--allow-major", action="append", default=[], metavar="ID",
                         help="let a major jump of this row pass (repeatable)")
     parser.add_argument("--min-age-days", type=float, default=3.0,
