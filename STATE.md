@@ -63,6 +63,8 @@
 
 ## History
 
+8.56.8 (2026-12-05): mattpocock/skills head-to-head evaluation adopted into the curated pocock pack (pin f72828b): tdd, diagnosing-bugs, research, prototype, code-review, grilling, improve-codebase-architecture - each objectively sharper than or filling a gap vs its bundle equivalent, all namespaced pocock-* and on-request only, canonical copies stay defaults. Skipped with reasons in docs/RECOMMENDED-SKILLS-PACKS.md (handoff/implement/implement-spec/wayfinder: bundle PLAN/STATE/task-controller substrate owns planning/resume/execution).
+
 8.56.7 (2026-12-05): skill-pack precedence (packs are libraries, not authorities: contract wins over any loaded skill's workflow; canonical copy wins over plugin copy on shared names for bundle workflows). Audited: superpowers plugin's 15 skills all duplicate canonical names (bundle-adapted copies are the tuned ones); mattpocock/addy packs were never vendored wholesale - curated namespaced subsets with duplicate owners skipped, receipt-based install/remove. Coexistence documented in docs/RECOMMENDED-SKILLS-PACKS.md.
 
 8.56.6 (2026-12-05): agent economics in the always-loaded contract (quality > efficiency > speed; every spawn starts cold at a measured 0.5-0.9M cache-write tokens on Claude same-tier, so spawn only for 2+ independent packages, context-flooding recon, or fresh-context review; trivial/coupled/own-model work stays inline in every app, tier named on every spawn). Previously this lived only in Claude's agent-team block and on-demand skills, so Hermes/Codex/Grok/Kimi chats never saw it. Same cold-start gate added to dispatching-parallel-agents.

@@ -38,7 +38,7 @@ from pathlib import Path
 PACKS = {
     "pocock": {
         "repo": "mattpocock/skills",
-        "pin": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+        "pin": "f72828b1963140a33111a18bb3c4c64ebac305bc",
         "license": "MIT",
         "prefix": "pocock-",
         # Chosen for gaps the bundle does not already own; see
@@ -50,6 +50,13 @@ PACKS = {
             "engineering/triage",
             "engineering/retro",
             "productivity/writing-for-agents",
+            "engineering/tdd",
+            "engineering/diagnosing-bugs",
+            "engineering/research",
+            "engineering/prototype",
+            "engineering/code-review",
+            "productivity/grilling",
+            "engineering/improve-codebase-architecture",
         ],
         "root_references": [],
     },

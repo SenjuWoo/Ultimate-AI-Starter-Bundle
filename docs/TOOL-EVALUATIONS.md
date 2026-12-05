@@ -1208,6 +1208,7 @@ host application is needed.
 | Universal Modder source | c1dff21 -> 3c4ac6c | re-vendored by `TOOLS/refresh_universal_modder.py` (20 patches re-applied); new code reads and writes local files only; wheel byte-identical twice; upstream suite 227 passed |
 | awesome-gamedev-agent-skills | 19d93f9 -> c6ca6c4 | 66 commits, two new skills; new skill scripts are standard-library checkers |
 | mattpocock/skills | 4ae2317 -> 5863806 | two commits, both in an in-progress skill the bundle does not install |
+| mattpocock/skills | 5863806 -> f72828b | head-to-head evaluation 2026-12-05: tdd, diagnosing-bugs, research, prototype, code-review, grilling and improve-codebase-architecture adopted into the curated pocock subset (namespaced, on request; canonical bundle copies stay the defaults); handoff, implement, implement-spec and wayfinder skipped - the bundle's machine-checked planning/resume substrate owns those jobs |
 
 **Unity MCP 1.x needs a different entry.** The plugin now gives each project a
 port derived from its path and stores it in

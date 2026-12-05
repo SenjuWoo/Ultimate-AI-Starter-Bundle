@@ -1,3 +1,20 @@
+## 8.56.8 (2026-12-05)
+
+- **Matt Pocock's skills, evaluated head-to-head and adopted where better.**
+  Seven upstream skills join the curated, namespaced pocock pack (on
+  request, pinned, removable; canonical bundle copies stay the defaults):
+  `tdd` (pre-agreed seams, anti-tautology rules, vertical slices),
+  `diagnosing-bugs` (red-capable feedback loop before hypotheses),
+  `research` (background agent to one cited markdown file), `prototype`
+  (logic/UI branches, capture-to-throwaway-branch), `code-review` (two-axis
+  Standards/Spec since a fixed point), `grilling` (frontier-rounds stress
+  interview, user-invoked only) and `improve-codebase-architecture`
+  (hot-spot exploration, deletion test, visual report). Skipped with
+  reasons: handoff, implement, implement-spec and wayfinder, whose jobs the
+  bundle's machine-checked PLAN/STATE/task-controller substrate already
+  owns. The pack pin moves to the current upstream HEAD. 82 canonical
+  skills total.
+
 ## 8.56.7 (2026-12-05)
 
 - **Skill packs are libraries, not authorities.** The superpowers plugin's
