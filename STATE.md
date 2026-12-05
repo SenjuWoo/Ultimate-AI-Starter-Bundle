@@ -63,6 +63,8 @@
 
 ## History
 
+8.56.7 (2026-12-05): skill-pack precedence (packs are libraries, not authorities: contract wins over any loaded skill's workflow; canonical copy wins over plugin copy on shared names for bundle workflows). Audited: superpowers plugin's 15 skills all duplicate canonical names (bundle-adapted copies are the tuned ones); mattpocock/addy packs were never vendored wholesale - curated namespaced subsets with duplicate owners skipped, receipt-based install/remove. Coexistence documented in docs/RECOMMENDED-SKILLS-PACKS.md.
+
 8.56.6 (2026-12-05): agent economics in the always-loaded contract (quality > efficiency > speed; every spawn starts cold at a measured 0.5-0.9M cache-write tokens on Claude same-tier, so spawn only for 2+ independent packages, context-flooding recon, or fresh-context review; trivial/coupled/own-model work stays inline in every app, tier named on every spawn). Previously this lived only in Claude's agent-team block and on-demand skills, so Hermes/Codex/Grok/Kimi chats never saw it. Same cold-start gate added to dispatching-parallel-agents.
 
 8.56.5 (2026-12-05): missing-from-catalog is an enable step, not a fallback (activate profile / toolbox start / owning CLI, report what was enabled; silent script degradation is a defect) - reported from a Blender session that rationalized background bpy scripts while Blender MCP sat one toolbox call away, then connected end to end on the owner's prompt. Capability-profiles recipe spells out the Hermes toolbox path; doctor warns when Blender exists without its MCP addon.

@@ -1,3 +1,15 @@
+## 8.56.7 (2026-12-05)
+
+- **Skill packs are libraries, not authorities.** The superpowers plugin's
+  fifteen process skills share names with the bundle's adapted canonical
+  copies, and the mattpocock/addy packs are curated, namespaced subsets that
+  skip every skill with an existing owner here. The contract now states the
+  precedence explicitly: where a loaded skill's workflow conflicts with it
+  (checkpoints, agent economics, verification budget, ownership), the
+  contract wins, and where a canonical and a plugin copy share a name, the
+  canonical copy wins for bundle workflows. The recommended-packs guide
+  documents the same coexistence rules. 82 canonical skills total.
+
 ## 8.56.6 (2026-12-05)
 
 - **Agent economics in the always-loaded contract.** Priority is now stated

@@ -40,6 +40,8 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T94 | [runner] 8.56.5: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T93 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 29a50e44a4ea exit=0` |
 | T95 | [implementer] Agent economics paragraph + contract needles/hash in AIO; cold-start gate in dispatching-parallel-agents | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ 29a50e44a4ea exit=0` |
 | T96 | [runner] 8.56.6: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T95 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 29a50e44a4ea exit=0` |
+| T97 | [implementer] Skill-pack precedence in AIO + contract needle/hash; superpowers coexistence bullet in RECOMMENDED-SKILLS-PACKS | complete | - | `cmd:python TESTS/test_release_contract.py` | `-` |
+| T98 | [runner] 8.56.7: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T97 | `cmd:python TOOLS/release_gate.py` | `-` |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.
