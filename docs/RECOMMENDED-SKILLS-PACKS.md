@@ -1,7 +1,7 @@
 # Recommended skill packs: mattpocock/skills and addyosmani/agent-skills
 
-Both repositories are MIT, actively maintained, and larger than they look: 39 and 25
-`SKILL.md` files. Installing them wholesale would put 64 extra skill descriptions in
+Both repositories are MIT, actively maintained, and larger than they look: 40 and 25
+`SKILL.md` files. Installing them wholesale would put 65 extra skill descriptions in
 front of every request and duplicate owners the bundle already has (code review,
 debugging, TDD, planning, review). So the bundle does **not** vendor them. It offers a
 curated, namespaced subset that is installed on request, pinned, and removable.
@@ -32,7 +32,14 @@ receipt lists and puts the backup back.
 | pocock `triage` | `systematic-debugging` | **install** | Issue triage and severity is not the same job as root-causing one bug. |
 | pocock `retro` | none | **install** | No post-task retrospective owner. |
 | pocock `writing-for-agents` | `skill-creator` | **install** | Wording of pointers and instructions; `skill-creator` covers packaging, not prose. |
-| pocock `tdd`, `code-review`, `implement`, `research`, `grill-with-docs`, `grilling`, `wizard`, `wayfinder`, `pr`, `prototype`, `improve-codebase-architecture`, `implement-spec`, `to-tickets`, `handoff`, `teach`, `ask-matt`, `wait-what`, `to-questionnaire`, `setup-*`, `loop-me`, `software-factory`, `chief-of-staff`, `writing-*` | Superpowers TDD/debugging/planning/review, `brainstorming`, `handoff`, `state-resumption`, `writing-plans` | **skip** | Duplicates of owners that already exist, or interactive workflows (`grilling`, `wizard`) that must not become mandatory. |
+| pocock `tdd` | `test-driven-development` | **install** | Pre-agreed seams, anti-tautology rules and vertical tracer slices are sharper than the generic loop; the canonical copy stays the default, this is the opt-in specialist. |
+| pocock `diagnosing-bugs` | `systematic-debugging` | **install** | Feedback-loop-first discipline (a red-capable command before any hypothesis, loop tightening, secret redaction) vs phase process; opt-in for hard bugs. |
+| pocock `research` | none direct | **install** | Background-agent research to one cited markdown file. The bundle owns verification discipline, not this dispatch pattern. |
+| pocock `prototype` | `spike` | **install** | Logic/UI branch split, surface-the-state and capture-to-a-throwaway-branch rules the generic spike lacks. |
+| pocock `code-review` | `code-review-skill` | **install** | Two-axis review since a fixed point (documented standards with a smell baseline, plus the originating spec), run as parallel sub-agents. |
+| pocock `grilling` | `brainstorming` (different job) | **install** | Frontier-rounds stress interview with a recommended answer per question; user-invoked only, never mandatory - the bundle checkpoint stays the default gate. |
+| pocock `improve-codebase-architecture` | `codebase-design` (vocabulary) | **install** | The process half: hot-spot exploration, the deletion test, and a visual HTML report of deepening candidates. User-invoked. |
+| pocock `implement`, `grill-with-docs`, `wizard`, `wayfinder`, `pr`, `implement-spec`, `to-tickets`, `handoff`, `teach`, `ask-matt`, `wait-what`, `to-questionnaire`, `setup-*`, `loop-me`, `software-factory`, `chief-of-staff`, `writing-*` | Superpowers TDD/debugging/planning/review, `brainstorming`, `handoff`, `state-resumption`, `writing-plans` | **skip** | Duplicates of owners that already exist (execution, handoff and planning substrates are the bundle's own, machine-checked), or interactive workflows (`wizard`) that must not become mandatory. |
 | addy `security-and-hardening` | none | **install** | Real gap: the bundle has review checklists but no security owner. |
 | addy `performance-optimization` | none | **install** | Real gap; includes a measurement checklist. |
 | addy `observability-and-instrumentation` | `observability-first` (debugging discipline) | **install** | Different job: instrumenting a product vs debugging a failure. |
@@ -91,7 +98,7 @@ never returns a skill that does not exist.
 
 | Pack | Licence | Pin |
 | --- | --- | --- |
-| `mattpocock/skills` | MIT | `5863806dd4e15c63174bee4e7515a4256792ecfa` |
+| `mattpocock/skills` | MIT | `f72828b1963140a33111a18bb3c4c64ebac305bc` |
 | `addyosmani/agent-skills` | MIT | `301b02b12bff98e4688e6984af6556802322bbde` |
 
 Both require their copyright and permission notice when redistributed. The pinned
