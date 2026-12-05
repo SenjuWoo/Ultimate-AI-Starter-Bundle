@@ -5001,8 +5001,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 9363,
-  "sha256": "4f0e59eeda02dd1a1d6ff830851b640f828e4af908e2b24177a6a5254d1b8adf"
+  "size": 9407,
+  "sha256": "1bd4ab533af54d0f175036e01f7f7d53481432a0c81aabac2dc70615c7dc8aeb"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5111,8 +5111,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 3474,
-  "sha256": "f65c30ce9194b35ecb68cc9d947ab4d5d30bcee15fc32cea3fc91ea5d1f0b63d"
+  "size": 3514,
+  "sha256": "c1b536bb153c83564269c8e8867140e17616fb50329c7c0a5aa6aedc1b6c8dee"
  },
  {
   "path": "README.md",
