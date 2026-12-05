@@ -1,3 +1,21 @@
+## 8.56.10 (2026-12-05)
+
+- **Skill precedence made explicit.** Superpowers checked against upstream:
+  installed copies are v7.0.2 everywhere, which is upstream's latest tag —
+  no update owed. The clash was authority, not freshness: all 15 superpowers
+  skills duplicate canonical names, and the contract only said "prefer the
+  canonical copy for bundle workflows". The AIO now states SKILL PRECEDENCE:
+  canonical bundle skills lead every chat; load the canonical twin, never
+  the namespaced plugin copy, even when a plugin bootstrap names its own.
+  Technical method defers to the engineers' craft as adapted inside the
+  canonical copies; how work is confirmed, bought, verified and owned stays
+  governed by this contract (checkpoints, verification budget, agent
+  economics, ownership, install-and-forget) over every skill copy.
+  `verification-before-completion` gains the matching bundle precedence
+  note: milestone-gate evidence on the exact tree counts as fresh — the
+  budget outranks the re-run ritual, not the evidence rule. Contract
+  needles pin both AIO sentences. 85 canonical skills total.
+
 ## 8.56.9 (2026-12-05)
 
 - **Pocock winners integrated into the canonical skills.** Where the
