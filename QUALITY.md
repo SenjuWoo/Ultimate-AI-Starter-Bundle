@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.2
-Commit: f17ac0eacbfa
+Commit: 4d85ff2599b6
 Date: 2026-12-05
 Assessor: the session that built 8.56.2, from runs measured in that session (release gate, dispatch tests, live MCP repair, installed-state doctor), not from memory of writing it
 Verdict: usable-with-gaps
