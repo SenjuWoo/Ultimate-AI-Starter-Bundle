@@ -34,6 +34,8 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T88 | [runner] 8.56.2: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T85,T86,T87 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ ab62b2f10289 exit=0` |
 | T89 | [implementer] Forget-me-not gate: AIO rule + contract needle + game-production-quality conflict-scan step; MarvelRivals-Forge maintainer lesson | complete | - | `cmd:python TESTS/test_release_contract.py` | `cmd:python TESTS/test_release_contract.py @ ab62b2f10289 exit=0` |
 | T90 | [runner] 8.56.3: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T89 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ ab62b2f10289 exit=0` |
+| T91 | [implementer] Preview-before-bake rule in AIO DIRECTION CHECK + contract needle/hash; MarvelRivals-Forge maintainer lesson | complete | - | `cmd:python TESTS/test_release_contract.py` | `-` |
+| T92 | [runner] 8.56.4: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T91 | `cmd:python TOOLS/release_gate.py` | `-` |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.

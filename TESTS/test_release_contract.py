@@ -2660,7 +2660,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
     block = soul + "\r\n\r\n" + aio
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "307fd26a9e31276e390899c341c32593718017d21c778c03fef28380bfcf2841", (
+    assert digest == "cce2975e486a302806b64bd1af9f6be8eb5fb98b7be8bd51035ec8614290767a", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2770,7 +2770,7 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     for needle in ("prompt-cache locality", "cached-input tokens", "Installed is not enabled",
                    "exact commit SHA", "terminal successful state",
                    "TOOL HORIZON", "SAFE-TOOLS.md", "docs/TOOL-EVALUATIONS.md",
-                   "CHECKPOINTS:", "FORGET-ME-NOT GATE:", "another forge/tool owner's tree gets a lesson/field report, not an edit"):
+                   "CHECKPOINTS:", "FORGET-ME-NOT GATE:", "before baking, packaging, or shipping", "another forge/tool owner's tree gets a lesson/field report, not an edit"):
         assert needle in prompt, f"AIO prompt lost its efficiency/release contract: {needle}"
     compact = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md")
     assert "SAFE-TOOLS.md" in compact, "the compact contract dropped the external-tool verdict file"
