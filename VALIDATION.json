@@ -1,11 +1,11 @@
 {
  "pack": "Ultimate AI Starter Bundle",
- "version": "8.56.8",
+ "version": "8.56.9",
  "generated": "2026-12-05",
- "release_tag": "v8.56.8",
- "canonical_skills": 82,
+ "release_tag": "v8.56.9",
+ "canonical_skills": 85,
  "provider_trees": 6,
- "registry_entries": 82,
+ "registry_entries": 85,
  "gates": [
   "TESTS/test_audit_regressions.py",
   "TESTS/Test-Pack.ps1",

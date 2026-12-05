@@ -128,6 +128,44 @@ For each file, check:
    - 🔄 Request Changes (must address)
 4. Offer to pair if complex
 
+## Two-axis review since a fixed point
+
+For a branch or PR-sized diff, review two independent axes separately —
+never let one axis pass mask the other:
+
+1. **Pin the fixed point.** `git rev-parse <fixed-point>` (commit, tag, branch,
+   PR base), then `git diff <fixed-point>...HEAD` for the scope, including
+   untracked files. Verify the rev-parse and that the diff is non-empty
+   before thinking.
+2. **Standards axis.** Repo-documented standards first (contributing rules,
+   `CODING_STANDARDS.md`, `.editorconfig`, lint configs, instruction files),
+   then the smell baseline below. Repo standards override the baseline
+   everywhere they conflict; document smells as judgement calls only when
+   they are not already captured by tooling, and skip anything tooling
+   enforces. Smell baseline: *Shotgun Surgery* (one change forces edits
+   across many modules), *Divergent Change* (one module edited for many
+   unrelated reasons), *Speculative Generality* (unused hooks/options for
+   futures that never arrive), *Refused Bequest* (subclass ignores most of
+   what it inherits), plus *Middle Man*, *Feature Envy*, *Inappropriate
+   Intimacy*, *Mysterious Name*, *Duplicated Code*, *Primitive Obsession*,
+   *Dead Code*, *Laziness*, and the test smells: tautological or
+   implementation-coupled tests, and mocks that don't match the real
+   dependency's behavior.
+3. **Spec axis.** Identify the originating spec/issue/PR description, then
+   check: missing requirements, unrequested scope, wrong implementation of
+   a stated requirement. Quote the spec line for each finding. For behavior
+   changes also trace one concrete timeline through the new code (something
+   happening _during_ something else, a restart, the end state): text-only
+   review passes race and restart bugs that a timeline catches, and a diff
+   that was never run is a claim, not a review.
+
+Run the axes as two parallel agents only when the diff is big enough to pay
+the cold-start cost (see AGENT ECONOMICS in the contract; under about 20
+changed lines, always inline both axes in the main context). Standards first in the report, then Spec,
+each finding labelled by axis — never aggregate counts across the two.
+
+Adapted from mattpocock/skills `code-review` (MIT).
+
 ## Review Techniques
 
 ### Technique 1: The Checklist Method

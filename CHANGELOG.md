@@ -1,3 +1,21 @@
+## 8.56.9 (2026-12-05)
+
+- **Pocock winners integrated into the canonical skills.** Where the
+  evaluation found Pocock objectively sharper, the bundle copies now carry
+  the adapted substance by default in every install: test-driven-development
+  is rebuilt around pre-agreed seams, anti-tautology rules and vertical
+  slices (with the bundle verification budget still governing); systematic
+  debugging is rebuilt feedback-loop-first (red-capable loop, minimise,
+  ranked falsifiable hypotheses shown to the user, tagged instrumentation,
+  correct-seam regression test, cleanup checklist); code-review gains the
+  two-axis Standards/Spec method since a fixed point; research-verification
+  gains the background-research dispatch pattern. Three gap-fillers join the
+  canonical tree outright: `prototype` (logic/UI throwaway branches),
+  `grilling` (frontier-rounds stress interview, user-invoked), and
+  `improve-codebase-architecture` (hot-spot scan, deletion test, visual
+  HTML report). The seven corresponding pocock pack entries are removed -
+  one owner per job now. 85 canonical skills total.
+
 ## 8.56.8 (2026-12-05)
 
 - **Matt Pocock's skills, evaluated head-to-head and adopted where better.**

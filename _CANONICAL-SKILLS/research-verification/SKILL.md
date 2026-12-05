@@ -6,13 +6,12 @@ description: Use when answering niche, changing, disputed, technical, product, p
 # Research Verification
 
 ## Core rule
-Prefer a current **primary source** for factual mechanics, then use independent sources to **corroborate** where stakes or ambiguity justify it.
+Prefer a current **primary source** for factual mechanics; **corroborate** independently where stakes or ambiguity justify it.
 
 ## Workflow
 - Identify which claims are time-sensitive and set a **freshness** requirement.
-- Search broadly enough to discover terminology, then open the highest-authority source.
+- Search broadly for terminology, then open the highest-authority source.
 - Compare publication date with the date the event/change actually occurred.
-- Distinguish docs, source code, release notes, issue reports, community anecdotes, and marketing claims.
 - For software behavior, source/tests can outweigh stale prose documentation.
 - Resolve conflicts explicitly instead of silently choosing one result.
 
@@ -24,7 +23,7 @@ Weaker agents fail this by defaulting to recall. Work down until the question is
 
 1. **Run it.** Actual runtime output, a test, a repro. Beats every document.
 2. **Read the local source**, including the installed package's own code and tests.
-3. **Ask the installed tool.** `--help`, `--version`, `<cmd> list`. It is the truth for the version actually on this machine, which is the version that matters.
+3. **Ask the installed tool.** `--help`, `--version`, `<cmd> list` — truth for the version on this machine.
 4. **Official upstream** source, release notes, changelog, issue tracker.
 5. **Context7** for current library/framework documentation.
 6. **Web search / Firecrawl** for discovery, when you do not yet know the terminology or where the answer lives.
@@ -42,9 +41,9 @@ Research in proportion to **uncertainty × consequence × freshness**:
 
 - high uncertainty + material consequence + information that changes → research
 - stable fact, or an answer that cannot change the implementation → continue
-- already answered by local source, runtime output or `--help` → do not open a browser
+- already answered locally → do not browse
 
-When the authoritative source is unavailable, state the limitation and reduce confidence rather than laundering a secondary claim into certainty.
+When the authoritative source is unavailable, state the limit and lower confidence.
 
 ## Escalate the capability, do not tune the weak one
 
@@ -58,6 +57,14 @@ needs a click, login, or scroll   -> browser interaction, not a guessed URL
 docs contradict installed runtime -> the runtime wins, not a third blog post
 ```
 
-Two failures of the same shape settle it; a third try at that class is a
-decision to keep failing. Only "wrong class" justifies switching — not a missing
-credential, not a rate limit. `capability-routing` owns the full ladder.
+Two failures of the same shape settle it; a third try at that class keeps failing. Only "wrong class" justifies switching — `capability-routing` owns the ladder.
+
+## Background research pattern
+
+For reading legwork across many sources, delegate to a fresh background
+agent: one focused question, primary sources, one cited markdown file saved
+where the repo keeps notes (ask where, when no convention exists). Then
+verify its load-bearing claims with the workflow above before relying on
+them — delegation changes who reads, not the evidence bar.
+
+Adapted from mattpocock/skills `research` (MIT).
