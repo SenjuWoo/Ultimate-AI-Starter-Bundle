@@ -41,8 +41,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 22148,
-  "sha256": "f29c9d96393a9adfee2bb7d029aaa727680b1205b9e66c4223bfe9f680140dab"
+  "size": 22751,
+  "sha256": "e1391ca9643fa8c8685d29bd29b1c9886df0af9d7cf2b820140b11062f8281fa"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -257,7 +257,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 72619,
-  "sha256": "5512b5e6229c8390d876bd94aded0a4b179a7a3f7f98c68d49942a652ec2c607"
+  "sha256": "3a531a2713f7d2fc782e6909cfb021b1741dd1a2005c0d9990ba1b4033baa9e4"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -267,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1369,
-  "sha256": "510cf9e89bb5fcba95e335e24e56ceadb48974e8105858e72a1c2047c2caaab4"
+  "sha256": "1cc09d52c7e1ccba7a338492032adaa58eeb228581d94c00f467b628bf112e17"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -277,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 43824,
-  "sha256": "4d551518c742960adb4aceca1cdfa0dcad25097a0e209b031ce0e4d241801567"
+  "sha256": "bda98c3d3381e10133292776557efb2f9f49cd7737566399b44739cba5c9b406"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4951,8 +4951,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 438942,
-  "sha256": "a19808db79a4d73debeafb042e9017e56e45ddb45cc90c8e25df80d590d6858a"
+  "size": 439751,
+  "sha256": "3535aa377eef0bc5482ce443f3bf5bb16eb2e8ca2212deac6d07780848e14808"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5001,8 +5001,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 5678,
-  "sha256": "9ec9d9a7e7b24f3924fd16452a76e763258ec6f052347fa0b7a19a3080142c21"
+  "size": 6092,
+  "sha256": "70fd9ccada9ad4c723b7861c643f706b3afa8d7104a060fff46dec51075fd2df"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5111,28 +5111,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 3456,
-  "sha256": "9dae93c1dfc7b1e95a4d3e65232b0a058f3c27ab7543d45f773231b92ba7d79b"
+  "size": 3474,
+  "sha256": "c4967fc1f989a0ae79037cd5658faf62025388481b6864c832890bfb74fe3ac9"
  },
  {
   "path": "README.md",
   "size": 19434,
-  "sha256": "e67a859664770a3a8bfbb0308045806c8e3f361d103b817fe5f1f339b27aed07"
+  "sha256": "0f1c51ad4222c133d2378bf15cca934afb9bcaa9f825ecc1cd4df779be11d602"
  },
  {
   "path": "START-HERE.bat",
   "size": 1243,
-  "sha256": "1bec69583fa3ce74080c352b286f4958d18176be1fad8d9356fad2972574b7dc"
+  "sha256": "7acdf6554d7019df2d9dc04d4fbd6c360745b6995c3b879562d7905b6fc9c285"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "a9fca32e61de14bf47dc5705fb06d59aafb635a9433020d357c7445f3aad7fa5"
+  "sha256": "ebe4108f50e9d23013d0c2d03431a0099aa8ae494cf4abc34bba25b636613590"
  },
  {
   "path": "STATE.md",
-  "size": 31031,
-  "sha256": "c56335fb3d1531238a0321ebc347f4bc4be7d03c861abda00e1fffa909a9a0eb"
+  "size": 30931,
+  "sha256": "02b085948272a000270a5bdd96b5e5b9d3000a6fedeb98c18b6fa96d0999a571"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5696,8 +5696,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 406154,
-  "sha256": "d1b8eacba15492eda1bbf134ce05b433b4ae6e650554cc0af5d015f546602126"
+  "size": 406177,
+  "sha256": "9185dee253b65a0327633c23f7afaba28121d61b0e4f33e5af1b3a70b2f5dff4"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6367,12 +6367,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "746f8825972c7f80f374bc423d5dd5c92d3a2e04292d37776bc0375a2764bd99"
+  "sha256": "b044daac1b17615a3b541537c342fb47b4c09de4d99ae7fce521515ebc0b535e"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "a6902b29cb0e678fc234bdc1ceb6b940e7707bbdd811a6db8c9653c103c57baf"
+  "sha256": "de8cfce7c4f71d3bc4dc6bac7f9b19cd27f2390997600f47b6a3417f9a8a37b0"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -7246,8 +7246,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/game-production-quality/SKILL.md",
-  "size": 3623,
-  "sha256": "a9759e9840003c1bfdfdfdf258da95e180e6da7aa9cb610d9025c6b129df291d"
+  "size": 3659,
+  "sha256": "9b977406c2d30df4f87eb1b3ac49607d5a0b5b13e62062863c77a2814b8012fb"
  },
  {
   "path": "_CANONICAL-SKILLS/game-production-quality/references/feel-world-and-experience.md",

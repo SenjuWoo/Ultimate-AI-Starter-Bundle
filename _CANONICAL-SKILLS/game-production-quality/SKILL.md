@@ -35,8 +35,8 @@ This skill decides *what matters*; the forge supplies *how*.
 - Never trade readable feedback (hit, damage, cooldown, danger) for frame rate.
 - Degrade gracefully when an asset is missing or streamed out; test that path.
 - Every optimization is measurable and reversible. Record the before and after.
-- Never impose an arbitrary polygon, part, draw-call or memory number. Budgets are
-  derived from the target device and the frame time, and they are per project.
+- Never impose an arbitrary polygon, part, draw-call or memory number. Budgets
+  derive from target device and frame time, per project.
 
 ## Route the question
 
@@ -57,8 +57,9 @@ fix the cause, then verify the player-visible result.
 
 ## Verification
 
-A quality claim needs evidence: a frame-time capture, a before/after screenshot, a
-recorded playtest, or a passing automated scenario. "Should be faster" is not a result.
-Pair every visual change with `visual-verification`; pair every performance change with
-the same benchmark on the same device and scene. Run the critical player journey after
-the change, not only the effect you touched.
+A quality claim needs evidence: frame-time capture, before/after screenshot,
+recorded playtest, or passing automated scenario. Pair visual changes with
+`visual-verification`, performance changes with the same benchmark on the same
+device/scene, and run the critical player journey, not only the touched effect.
+Mods: run the forge conflict scan vs the installed set before packaging and at
+done (`mrforge conflicts`); record classes checked or NOT RUN.

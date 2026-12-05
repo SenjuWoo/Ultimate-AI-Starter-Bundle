@@ -32,6 +32,8 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T86 | [implementer] Hermes deny translation in pre_tool_hook dispatcher (completeness/assumption gates inert under Hermes); dispatch tests | complete | - | `cmd:python TESTS/test_pre_tool_dispatch.py` | `cmd:python TESTS/test_pre_tool_dispatch.py @ 4d85ff2599b6 exit=0` |
 | T87 | [implementer] Pins blender-mcp 2.5.0 (GPL-3.0-or-later, --allow-licence) + super-mcp-router 2.9.6; Obsidian skills refreshed; pack-gate section 1 shard split; installer refreshes stale code graphs | complete | - | `cmd:python TOOLS/audit_catalog_versions.py --self-test` | `cmd:python TOOLS/audit_catalog_versions.py --self-test @ 4d85ff2599b6 exit=0` |
 | T88 | [runner] 8.56.2: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T85,T86,T87 | `cmd:python TOOLS/release_gate.py` | `cmd:python TOOLS/release_gate.py @ 4d85ff2599b6 exit=0` |
+| T89 | [implementer] Forget-me-not gate: AIO rule + contract needle + game-production-quality conflict-scan step; MarvelRivals-Forge maintainer lesson | complete | - | `cmd:python TESTS/test_release_contract.py` | `-` |
+| T90 | [runner] 8.56.3: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on the exact SHA, release, install, doctor | complete | T89 | `cmd:python TOOLS/release_gate.py` | `-` |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.
