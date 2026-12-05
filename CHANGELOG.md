@@ -1,3 +1,18 @@
+## 8.56.1 (2026-12-05)
+
+- **MCP path repair follows packaged-app (MSIX) updates.** When a packaged app
+  updates, its whole install folder is replaced and the folder name carries the
+  version with underscores plus architecture and publisher suffixes. Configs
+  kept pointing at the deleted folder, and the repair tool found no
+  replacement: it only knew hyphen-version folders, and the protected install
+  folder cannot be listed by a normal user anyway. The repair now resolves
+  underscore-version package folders through the package manager, and the
+  directory references beside a repaired command (module-directory and
+  trusted-path lists) repoint with it instead of silently pointing into the
+  deleted tree. Found by the installed-state doctor failing on a live machine
+  after such an update; regression cases cover both folder shapes. 82 canonical
+  skills total.
+
 ## 8.56.0 (2026-12-04)
 
 - **Finished is not the same as good: projects keep an honest quality record.** A

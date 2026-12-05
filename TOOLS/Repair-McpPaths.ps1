@@ -166,7 +166,18 @@ function Resolve-LivePath([string]$dead) {
   $norm = Get-NormalPath $dead
   $parts = $norm -split '\\'
   for ($i = 0; $i -lt $parts.Count; $i++) {
-    if ($parts[$i] -notmatch '^(?<stem>.+?)-(?<ver>\d+(?:\.\d+)*)$') { continue }
+    # Two version-stamped shapes: this pack's Name-1.2.3, and an MSIX package
+    # folder Name_1.2.3_x64__publisher (Codex lives at
+    # OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0 and an app update replaces
+    # the whole folder). The MSIX shape matched neither rule below: the regex
+    # wanted a '-', and a normal user cannot list WindowsApps, so even a
+    # matching sibling scan found nothing. Get-AppxPackage names the live
+    # folder without listing it.
+    $isMsix = $false
+    if ($parts[$i] -match '^(?<stem>.+?)-(?<ver>\d+(?:\.\d+)*)$') {
+    } elseif ($parts[$i] -match '^(?<stem>.+?)_(?<ver>\d+(?:\.\d+)*)_(?<suffix>.+)$') {
+      $isMsix = $true
+    } else { continue }
     $stem = $Matches['stem']
     $parent = ($parts[0..($i - 1)] -join '\')
     if (-not $parent -or -not (Test-Path -LiteralPath $parent)) { continue }
@@ -175,7 +186,8 @@ function Resolve-LivePath([string]$dead) {
     $tail = $tailParts -join '\'
     $cands = @()
     foreach ($d in (Get-ChildItem -LiteralPath $parent -Directory -ErrorAction SilentlyContinue)) {
-      if ($d.Name -notmatch ('^' + [regex]::Escape($stem) + '-(?<ver>\d+(?:\.\d+)*)$')) { continue }
+      $sibPat = if ($isMsix) { '^' + [regex]::Escape($stem) + '_(?<ver>\d+(?:\.\d+)*)_.+$' } else { '^' + [regex]::Escape($stem) + '-(?<ver>\d+(?:\.\d+)*)$' }
+      if ($d.Name -notmatch $sibPat) { continue }
       $full = if ($tail) { Join-Path $d.FullName $tail } else { $d.FullName }
       if (-not (Test-Path -LiteralPath $full)) { continue }
       $v = $null
@@ -187,6 +199,24 @@ function Resolve-LivePath([string]$dead) {
     }
     if ($cands.Count) {
       return (($cands | Sort-Object Version -Descending)[0]).Full
+    }
+    if ($isMsix -and (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue)) {
+      # WindowsApps cannot be listed by a normal user, so the sibling scan
+      # above sees nothing even when the new package is installed (Codex after
+      # an app update: every config pointed at the old folder while the new
+      # one sat installed). Ask the package manager for this stem instead; a
+      # tail that exists under its InstallLocation is proof, not a guess.
+      $appxCands = @()
+      foreach ($pkg in @(Get-AppxPackage -Name $stem -ErrorAction SilentlyContinue)) {
+        $full = if ($tail) { Join-Path $pkg.InstallLocation $tail } else { $pkg.InstallLocation }
+        if (-not (Test-Path -LiteralPath $full)) { continue }
+        $v = $null
+        $vs = [string]$pkg.Version
+        while (($vs -split '\.').Count -lt 2) { $vs = $vs + '.0' }
+        if (-not [version]::TryParse($vs, [ref]$v)) { continue }
+        $appxCands += [pscustomobject]@{ Version = $v; Full = $full }
+      }
+      if ($appxCands.Count) { return (($appxCands | Sort-Object Version -Descending)[0]).Full }
     }
     # No version-stamped sibling found. The user may have renamed the folder
     # to drop the version suffix (Skyrim-Forge-5.1.6 -> Skyrim-Forge), which
@@ -459,6 +489,40 @@ foreach ($c in $configs) {
     $newText = [regex]::Replace($newText, [regex]::Escape($deadStyled) + '(?=[\\/;"''\r\n]|$)',
       [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $liveStyled })
     $changed = $true
+    $repairs++
+  }
+  # Directory references in the MSIX layout. The pass above keys on a content
+  # hash folder (cua_node\<hash>); an MSIX install names the folder by version
+  # (OpenAI.Codex_26.1120..._x64__publisher\cua_node\bin\node_modules) and the
+  # file pass already repaired the .exe literals inside such a tree while the
+  # directory literals (NODE_REPL_NODE_MODULE_DIRS, the trusted-code list)
+  # still pointed into the deleted old folder. Same resolver, same proof rule
+  # (the replacement tail must exist), applied to dead directory literals;
+  # anything unresolved is left alone rather than counted, because a config
+  # may legitimately name optional folders that are not installed.
+  $rxDirRoot = [regex]'(?i)(?<p>[A-Za-z]:[\\/][^"''\r\n;:<>|*?]+)'
+  $dirSeen = New-Object 'System.Collections.Generic.HashSet[string]'
+  foreach ($m in [regex]::Matches($newText, $rxDirRoot)) {
+    $deadDir = $m.Groups['p'].Value.TrimEnd()
+    if ($deadDir.Length -gt 400) { continue }
+    if (-not $dirSeen.Add((Get-NormalPath $deadDir).ToLowerInvariant())) { continue }
+    $dirExists = $false
+    try { $dirExists = Test-Path -LiteralPath (Get-NormalPath $deadDir) } catch { $dirExists = $false }
+    if ($dirExists) { continue }
+    # MSIX folders only: a generic dead directory (an old forge root named in
+    # some config note) is not this script's to repoint, and resolving every
+    # dead literal costs a full tool-root walk per config.
+    $hasMsix = @($deadDir -split '[\\/]' | Where-Object { $_ -match '^.+?_\d+(?:\.\d+)*_.+$' }).Count -gt 0
+    if (-not $hasMsix) { continue }
+    $liveDir = Resolve-LivePath $deadDir
+    if (-not $liveDir -or -not (Test-Path -LiteralPath $liveDir -PathType Container)) { continue }
+    $liveDirStyled = ConvertTo-ConfigLiteral -LivePath $liveDir -DeadLiteral $deadDir
+    Write-Host ("{0,-7} REPOINT" -f $c.Name) -ForegroundColor Yellow
+    Write-Host ("          folder $deadDir") -ForegroundColor DarkYellow
+    Write-Host ("          to     $liveDirStyled") -ForegroundColor DarkYellow
+    $newText = $newText.Replace($deadDir, $liveDirStyled)
+    $changed = $true
+    $problems++
     $repairs++
   }
 

@@ -544,6 +544,21 @@ else {
             if ($got -eq $liveExe) { Good 'resolver picks highest version that really exists' }
             else { Bad "resolver returned '$got', expected '$liveExe'" }
 
+            # MSIX shape: Name_1.0.0_x64__publisher -> Name_1.2.0_x64__publisher.
+            # An app update replaces the whole WindowsApps folder (Codex
+            # 26.1120 -> 26.1123 left every config pointing at the old one and
+            # the resolver answering "no replacement found" while the new
+            # package sat installed; listing WindowsApps is denied to a normal
+            # user, so the Get-AppxPackage fallback carries this case live).
+            $msixLiveDir = Join-Path (Join-Path $sandbox 'ZqApp_1.2.0_x64__pub') 'bin'
+            New-Item -ItemType Directory -Force -Path $msixLiveDir | Out-Null
+            $msixLiveExe = Join-Path $msixLiveDir 'tool.exe'
+            Set-Content -LiteralPath $msixLiveExe -Value 'x'
+            $msixLiveExe = (Get-Item -LiteralPath $msixLiveExe).FullName
+            $gotMsix = Resolve-LivePath (Join-Path (Join-Path (Join-Path $sandbox 'ZqApp_1.0.0_x64__pub') 'bin') 'tool.exe')
+            if ($gotMsix -eq $msixLiveExe) { Good 'resolver follows an MSIX underscore-version folder' }
+            else { Bad "MSIX resolver returned '$gotMsix', expected '$msixLiveExe'" }
+
             # A tool that moved to a different tree: the old path is under one
             # root, the live copy under another. This is the RobloxForge bug --
             # sibling-only search said "no replacement found" while the server
