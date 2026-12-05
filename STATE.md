@@ -59,14 +59,11 @@
   would add `unrestraint-packs` (no successor recorded in its map); the committed list leaves it out on
   purpose (owner decision 2026-12-05). Runtime delegation behaviour in new chats still not directly
   observed; the doctor spawn audit (2026-12-05) shows no same-tier spawns since the routing text landed.
-  Designed (folds into the next release): a forget-me-not gate - before mod/project work is called
-  done, run the owner forge's verify and conflict scan against the installed set (new mods scanned
-  against installed mods before packaging) and record the classes checked or NOT RUN; known-traps
-  stay in lessons/, STATE dead-ends and forge verify code, loaded on demand, not carried as prompt
-  prose. `mrforge conflicts` on 2026-12-05 found dozens of live overlaps among installed Marvel
-  Rivals mods, duplicates included. Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
+  Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.56.3 (2026-12-05): forget-me-not gate (owner forge verify + conflict scan vs the installed set before mod/project work is called done, new mods scanned before packaging, classes checked or NOT RUN recorded; traps stay in lessons/STATE/forge verify data). Motivated by `mrforge conflicts` finding dozens of live overlaps in the installed Marvel Rivals set, duplicates included; a maintainer lesson went to MarvelRivals-Forge.
 
 8.56.2 (2026-12-05): checkpoint gates (confirm cost once before big/long work with preview + estimate; re-confirm only on drift; never per local commit; direction checks show the artifact), cross-owner edit boundary (lesson/field report unless defect proven and fix verified with owner's tests), Hermes deny translation in pre_tool_hook (completeness/assumption gates were inert under Hermes), installer auto-refreshes stale code graphs, pins blender-mcp 2.5.0 (GPL-3.0-or-later component from 2.4.0, owner-approved after wheel inspection; --allow-licence added to the auditor) and super-mcp-router 2.9.6, Obsidian skills refreshed from upstream (bases examples moved to references/EXAMPLES.md), pack-gate section 1 split across shards 1/4/2.
 

@@ -1,3 +1,17 @@
+## 8.56.3 (2026-12-05)
+
+- **Forget-me-not gate.** Before mod or project work is called done, agents
+  now run the owner forge's verify and conflict/overlap scan against what is
+  already installed (same-path assets, load-order and slot collisions, shared
+  names) and check the project's lessons and STATE dead-ends; the classes
+  checked - or NOT RUN - are recorded in the evidence. New mods are scanned
+  against the installed set before packaging, not after a remake. The
+  knowledge stays in lessons, STATE and forge verify code loaded on demand,
+  never as a carried checklist, and a forge with no conflict scan gets a
+  lesson for its maintainer. Motivating evidence: one scan of a live mod
+  folder found dozens of overlapping packages, duplicates included. 82
+  canonical skills total.
+
 ## 8.56.2 (2026-12-05)
 
 - **Checkpoints, not per-commit asking.** Big or long work now opens with a
