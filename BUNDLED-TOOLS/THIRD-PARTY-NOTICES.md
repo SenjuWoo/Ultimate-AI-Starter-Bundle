@@ -19,6 +19,7 @@ of every dependency. Preserve all included licences and attribution.
 | `superpowers` | [Superpowers](https://github.com/obra/superpowers) | MIT |
 | `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | MIT |
 | `codeburn` | [CodeBurn](https://github.com/getagentseal/codeburn) | MIT |
+| `cli-anything-hub` | [CLI-Anything Hub](https://github.com/HKUDS/CLI-Anything) | MIT (wheel); Apache-2.0 (repo) |
 | `impeccable` | [Impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 |
 | `code-review-skill` | [Code Review Skill](https://github.com/awesome-skills/code-review-skill) | MIT |
 | `obsidian-skills` | [Obsidian Skills (kepano)](https://github.com/kepano/obsidian-skills) | MIT |
@@ -31,7 +32,7 @@ of every dependency. Preserve all included licences and attribution.
 | `serena` | [Serena](https://github.com/oraios/serena) | See upstream LICENSE |
 | `chrome-devtools-mcp` | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Apache-2.0 |
 | `shadcn-mcp` | [shadcn registry MCP](https://github.com/shadcn-ui/ui) | MIT |
-| `blender-mcp` | [Blender MCP](https://github.com/ahujasid/mcp-for-blender) | MIT |
+| `blender-mcp` | [Blender MCP](https://github.com/ahujasid/mcp-for-blender) | GPL-3.0-or-later |
 | `godot-mcp` | [Godot MCP](https://github.com/Coding-Solo/godot-mcp) | MIT |
 | `unity-mcp` | [Unity MCP](https://github.com/IvanMurzak/Unity-MCP) | Apache-2.0 |
 | Hermes native Unity bridge | [MCP for Unity](https://github.com/CoplayDev/unity-mcp) | MIT |

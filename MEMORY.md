@@ -15,6 +15,7 @@ Source routing only. Progress belongs in STATE.md; machine paths/preferences bel
 | catalog:blender-mcp | Talks to an addon inside a running Blender | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:chrome-devtools-mcp | Reads a live Chrome: console, network, performance traces, rendered DOM | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:claude-mem | CLAUDE CODE ONLY | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
+| catalog:cli-anything-hub | Hub manager only (126 KB wheel): cli-hub installs per-app harnesses on demand (40+ apps) | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:code-review-skill | GENERIC languages only (C++, C#, PowerShell, Python, JS...) | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:codebase-memory | Installed globally but absent from global/default MCP sets | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:codeburn | Prefer npx codeburn (no large desktop bundle) | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |

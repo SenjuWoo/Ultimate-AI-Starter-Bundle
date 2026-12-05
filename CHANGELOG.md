@@ -1,3 +1,42 @@
+## 8.56.11 (2026-12-05)
+
+- **Blender MCP vertex-edit guidance, and the catalog licence corrected.** A
+  live-project agent reported `vert.co` is a copy in safe-mode execute and
+  edits silently no-op. Measured on Blender 5.3.0 through the 2.5.0 addon's
+  own exec path with safe mode on: safe mode is not the trap — its validator
+  passes mesh, BMesh and `foreach_set` edits and `mode_set` alike, and
+  rejects only loudly. In Object mode `vert.co` returns a fresh Vector proxy
+  whose mutations write through, for mesh and BMesh vertices alike, so the
+  reported diagnosis is wrong there. The silent no-ops are Edit mode (mesh
+  vertex edits read back changed within the same call, then revert when the
+  mode flushes to the mesh) and copies (an evaluated depsgraph mesh or an
+  `obj.to_mesh()` result never reaches the original datablock). The catalog
+  `scope_note` and the `engine-blender` profile note now carry the safe
+  sequence — Object mode first, edit the original `obj.data`, assign `v.co`
+  back, re-read the original after any mode change — matching AssetForge
+  0.12.3. Also fixed: the catalog and third-party notices still labelled
+  blender-mcp MIT at 2.5.0; it is GPL-3.0-or-later since 2.4.0.
+  Skill count unchanged: 85 canonical skills total.
+
+- **Tools\Github triage executed, licensing checked.** CLI-Anything is now a
+  proper bundle citizen: catalog component `cli-anything-hub` 0.4.1 with the
+  pinned 126 KB wheel as offline asset (repo Apache-2.0, wheel MIT; isolated
+  venv trial passed — hub list plus audacity harness install; per-harness
+  adoption stays gated on smoke tests because the headline harnesses
+  duplicate forge/MCP paths). NVIDIA/skills (Apache-2.0) placed in GPU-Forge
+  `reference/` as a gitignored local copy; Opus video prompts (MIT) placed
+  in Video-Forge `reference/`; both forges committed locally only — this
+  session pushed no forge. awesome-gamedev COMPANIONS pin bumped to current
+  main (`523eb36`). gimp-mcp's checkout lives in AssetForge `.tools/`
+  (0.9.0 = PyPI latest). Confirmed deadweight deleted: CLI-Anything and
+  awesome-gamedev snapshot folders (pins/pip carry them now) and the
+  img2threejs clone (canonical skill + installed copies live; its field
+  report preserved in AssetForge's inbox). Roqer (AGPL-3.0) stays a local
+  reference in Tools\Github, never bundled. Fyrox-mcp-free and
+  wallpaper-engine-mcp upstreams no longer exist on GitHub — closed
+  unrecoverable (wallpaper facts already live in Wallpaper-Forge). Full
+  verdicts in docs/TOOL-EVALUATIONS.md. 85 canonical skills total.
+
 ## 8.56.10 (2026-12-05)
 
 - **Skill precedence made explicit.** Superpowers checked against upstream:
