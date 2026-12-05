@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.56.8 at `fe24ce8`; CI, Push on main and Release green on that SHA (12/12 checks), release assets match SHA256SUMS.txt, alerts 0/0/0, installed, doctor PASS |
+| Released | v8.56.9 at `a5952b8`; CI, Push on main and Release green on that SHA (12/12 checks), Core asset sha256 matches SHA256SUMS.txt; superseded by 8.56.10 before install |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -62,6 +62,8 @@
   Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.56.10 (2026-12-05): superpowers audit - installed copies v7.0.2 in Hermes/Claude/bundle-src = upstream latest tag, catalog pin current, no update owed. Clash was authority: all 15 superpowers skills duplicate canonical names and plugins bootstrap-load their own copies. AIO gains SKILL PRECEDENCE (canonical bundle skills lead every chat; load canonical twin, never namespaced plugin copy; technical craft defers to engineers as adapted in canonical copies; contract clauses outrank every copy), pinned by contract needles. verification-before-completion gains bundle precedence note (milestone-gate evidence on exact tree counts as fresh; budget outranks re-run ritual). 8.56.9 shipped first (tag at a5952b8, assets verified) and is superseded by this release for install purposes.
 
 8.56.9 (2026-12-05): pocock winners integrated into canonical copies (install-and-forget, one owner per job): test-driven-development rebuilt on seams/tautology/vertical slices with bundle verification precedence; systematic-debugging rebuilt feedback-loop-first (redact, tight loop, minimise, ranked falsifiable hypotheses shown to user, tagged instrumentation, correct-seam regression, cleanup) with upstream-issue tweaks applied (false-green probes, spec-as-agreed-seams, mock drift, small-diff inline review, runtime-timeline axis, grilling fact-fallback/frontier/numbering rules); code-review gains two-axis method; research-verification gains background-research pattern; new canonical prototype, grilling, improve-codebase-architecture (82 -> 85 skills). Corresponding pocock pack entries removed.
 

@@ -140,3 +140,12 @@ Another check, not a content stop:
 - Paraphrases and synonyms
 - Implications of success
 - ANY communication suggesting completion/correctness
+
+## Bundle precedence
+
+The evidence rule stands. Under this bundle's verification budget, "fresh
+verification evidence" means the milestone gate's output on this exact tree
+(or the cached verdict for the identical tree via `verify_cache.py run`) —
+not a re-run per message. A passed check on this exact tree is not rerun to
+satisfy the letter of this skill; the budget outranks the ritual, the
+evidence requirement does not.

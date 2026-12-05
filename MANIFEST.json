@@ -41,8 +41,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 24395,
-  "sha256": "051b621f25430e6fa597367e5c2c88b03dcccbd5d2ace11b2f36dacf805a59dc"
+  "size": 25020,
+  "sha256": "3f6764c6978a7438686befd23dd4f003e5f6b1bc9f355776a850aac11e36cda0"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -256,8 +256,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
-  "size": 72619,
-  "sha256": "02044ff06599ece5799f6cc5881b99dcde6a93f01eb7552af70549965b568540"
+  "size": 72621,
+  "sha256": "0ab467386a4f3c851c4b47621b95267979ec566a6287422a42c6284f9a7b8e9e"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -266,8 +266,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
-  "size": 1369,
-  "sha256": "23462991a17eb6a5a1bfe000d8c768083b731e1714d0bd2af59c336c503127e1"
+  "size": 1370,
+  "sha256": "34684d86da5531d958252da91c91cacbb327fed841e01bfefef1ee51b97ac4f8"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -276,8 +276,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
-  "size": 43824,
-  "sha256": "945093f007b53e08ada0eb0c65371c521134d60a2afaef76f83f24e19eb37fc7"
+  "size": 43826,
+  "sha256": "8c86b144d6eaac05cc76a7eb1b671ce8f6a14eeba8acb9dc63e4ca714bf084ad"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4951,8 +4951,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 444665,
-  "sha256": "678ac46c7deab2d183242ccbf4a4e16163eed8475d3203139479db06339e4bb1"
+  "size": 445799,
+  "sha256": "4845d5487c36ef67507439cfa0c6d8d749993698238eef264058b58998e59a6a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5001,8 +5001,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 9407,
-  "sha256": "1bd4ab533af54d0f175036e01f7f7d53481432a0c81aabac2dc70615c7dc8aeb"
+  "size": 9865,
+  "sha256": "8592cfb812d981d1f11dca10b99364c64d07bed34efec5e095832a3db2966312"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5111,28 +5111,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 3514,
-  "sha256": "c1b536bb153c83564269c8e8867140e17616fb50329c7c0a5aa6aedc1b6c8dee"
+  "size": 3516,
+  "sha256": "1cb124542433bc876babae07220dbf54a00c947dc680c7f76d96bef5bf535ed5"
  },
  {
   "path": "README.md",
-  "size": 19434,
-  "sha256": "bdb72daaa928ebeed66ef2c97f206d299ffdb34adcdfcc1b292de572c22b20dc"
+  "size": 19436,
+  "sha256": "ad63a043262094d8424b46f9623e0d1c0686ac942a9ffcf72273cd298a22b9b6"
  },
  {
   "path": "START-HERE.bat",
-  "size": 1243,
-  "sha256": "3f14361437aed1481b5d2f2d14fa75d36119d4e41eff4abefdc1a921d7c41336"
+  "size": 1244,
+  "sha256": "8742499ab302b3ec1f0102adb004eca5a3a4790be645c2186cd97e62ee3a76ef"
  },
  {
   "path": "START-HERE.txt",
-  "size": 4017,
-  "sha256": "edf31e6162e66e4d210d6bfe9b33b053ad4f6e702b1a8989f1a342e24bc3a1d8"
+  "size": 4018,
+  "sha256": "8115d34441b5a7c2aafa9fa8127aba228921dc821f7a456dc0327a3fbafe5c96"
  },
  {
   "path": "STATE.md",
-  "size": 34286,
-  "sha256": "fef3fe1fc019184c84b583503cf01d53f2df09468056d9a321bdab5d6b451918"
+  "size": 35079,
+  "sha256": "66d3e21198dd886c0474fd72ada8857d3ff8dde3737691523118f76aa21d3399"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5696,8 +5696,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 406403,
-  "sha256": "0dedf9fc8cabdc75de7529e5f98daeed5afae6114946096285f3de69ebb24b84"
+  "size": 406456,
+  "sha256": "81a9a82df530bded65403e245178425766a98d5555d316f2ad24f695e138bce4"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6366,13 +6366,13 @@
  },
  {
   "path": "VALIDATION.json",
-  "size": 2364,
-  "sha256": "11955f7c5fe2b5bb74bbe00c52400077cda935183aa040f4257f06fc8cac5fa5"
+  "size": 2366,
+  "sha256": "185178804a34c4d763c6169293ed294e3fd1b7a6845ee463ef01a51784da5d50"
  },
  {
   "path": "VERSION.txt",
-  "size": 9,
-  "sha256": "99660da486ee231d0d01256f000415de3b46459834ef25177d897c61d5f49fbc"
+  "size": 10,
+  "sha256": "3330d78fc67c2bcab4a8c612036502c0053600f4152783381f46f8f665c0c6d0"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -9251,8 +9251,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/verification-before-completion/SKILL.md",
-  "size": 5102,
-  "sha256": "012727cdedde53f8a7d6daad6c17a493435e1b0ff3f37a12fae5b82d4db84721"
+  "size": 5529,
+  "sha256": "fbec88e13e29967abc94f3b93a1d375e4827e75b94e232b8498bacd17af41e55"
  },
  {
   "path": "_CANONICAL-SKILLS/verification-discipline/SKILL.md",
