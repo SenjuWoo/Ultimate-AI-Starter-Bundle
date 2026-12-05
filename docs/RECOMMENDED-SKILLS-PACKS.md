@@ -77,6 +77,12 @@ never returns a skill that does not exist.
 
 - Not a second router: the packs add no always-on instructions and no plugin. They appear
   as ordinary skills only after you install them.
+- Not a rival to the superpowers process skills: the bundle ships adapted canonical
+  copies of those names (planning, execution, debugging, review) tuned to this
+  contract - checkpoints, agent economics, verification budget, ownership. Where a
+  plugin copy and a canonical copy share a name, the canonical copy wins for bundle
+  workflows, and the contract wins over any loaded skill's workflow. The curated
+  subsets above likewise skip every skill whose owner already exists here.
 - Not a fork: nothing is edited, so updating means running `install` again at a new pin.
 - Not automatic updates: the pin in `TOOLS/recommended_skills.py` is the recorded
   revision; `TOOLS/check_upstream_drift.py` reports when upstream has moved.

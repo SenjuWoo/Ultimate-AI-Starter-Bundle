@@ -41,8 +41,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 24099,
-  "sha256": "3dd32d7ffe50758457597688a93497271d3ae5ec0365fd3d52a5aec085c7f605"
+  "size": 24395,
+  "sha256": "051b621f25430e6fa597367e5c2c88b03dcccbd5d2ace11b2f36dacf805a59dc"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -257,7 +257,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 72619,
-  "sha256": "bd8d88d44fe1829fc7b7832c5762c93a21f0c94afd7366caa79331ffca0fa0ff"
+  "sha256": "4094b19a7107c9a92ce0dc0afc8209c96e0b786b09331d3cc48a4cb54b9cfc54"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -267,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1369,
-  "sha256": "7b882894941ca7b13f34594f32b421e3651e5821bbe17c94a656173181823c67"
+  "sha256": "6666b01ba223f36fdba6e0d00fbea7eff6fa4bb7af41bc5b4b937f6bb9fd772f"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -277,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 43824,
-  "sha256": "3f7a854dacf10695190ccbc6a3b09773df368f1c89847631baaeb4c060906b3f"
+  "sha256": "64203c6514a813cb7ab8114ed7de8916daf49cf2281dca5673696719c0df2d9d"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4951,8 +4951,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 441859,
-  "sha256": "6debf77fc5f9270a60fb375a72d6c667d8b395cf9b59918fa108e80f4f48ec63"
+  "size": 442556,
+  "sha256": "2dc6947856c7a557b4f850fc337652a5d0769b2b32b8ab9b270ee20371e2897a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5001,8 +5001,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 7738,
-  "sha256": "7d02f577d3c1f7352441104a55c3e40e5d7ad6039dd06ba694b4f2d89d1f7996"
+  "size": 8134,
+  "sha256": "4b7cb24f797f060baa14560b905836207fd409fb2ce36513f9430465dd5dbfe7"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5112,27 +5112,27 @@
  {
   "path": "QUALITY.md",
   "size": 3474,
-  "sha256": "4d28a1909cfc940b7b47fc5c015e2559c0bcb990d935397429fc56edc2b42e44"
+  "sha256": "1662a9f289b291a2969596582de0a2e70b2d90a8cc83d4fc9eb5b28119bcc001"
  },
  {
   "path": "README.md",
   "size": 19434,
-  "sha256": "9a225be345055c4477e17a9154ddfcb14426329957beba9f3ac4eb3ea3007461"
+  "sha256": "5e847a6c8ea26adf6f2c78472884164bf32acff9a79d50cbbd0498391dc9063a"
  },
  {
   "path": "START-HERE.bat",
   "size": 1243,
-  "sha256": "3c83db0b5c1ea5be485560b0b5240ebbeee781ab433cc092ee29c6d5875cf8ba"
+  "sha256": "6a94779e01d11d85a3964e137f090ab1a9392ac94b04a843d9c76b94c5696051"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "3fef2f752f315974e250982b5f84dfbc73a65a0d35ba4f8457bdf2c183f47fda"
+  "sha256": "b3d6bc3a48d19aae9f0c965e2c85fe0019de19a6175637b55bda3b7696888f7a"
  },
  {
   "path": "STATE.md",
-  "size": 32407,
-  "sha256": "144396dea7267a76a55c0c206ef9f650711134a84e424fa615c5e16770a3d65f"
+  "size": 32932,
+  "sha256": "49f16bbfe179db8e9aef34f154a09d486197b7c0f7547d7237984199bcb27aa8"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5696,8 +5696,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 406357,
-  "sha256": "7f6883e1e748e5aea761b99fccf878d289690ceed8d93c0d3849424dbfe2630e"
+  "size": 406403,
+  "sha256": "0dedf9fc8cabdc75de7529e5f98daeed5afae6114946096285f3de69ebb24b84"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6367,12 +6367,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "60145ec508daa43242754fe54328626eaf81717f0c8a257f57eb7286de3d6a29"
+  "sha256": "394c5c70f19a18e52dd619a33cab29df86a75b2e39ebe24c655fbab3d2ca9049"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "a92c38e6c5d63a216baf424218772b84d2dd6f29b755a96f0ba5a66a2fc3ad26"
+  "sha256": "df2b6b942dd11ea547ab6a2a573d1695b400caf503ac576653fec781a99820ed"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -9451,8 +9451,8 @@
  },
  {
   "path": "docs/RECOMMENDED-SKILLS-PACKS.md",
-  "size": 7236,
-  "sha256": "c1fe591c0d0fa50ae5ed9a599102e9edac5463b101584abd7c35c2c15ae45264"
+  "size": 7722,
+  "sha256": "702157348b484d4da7b132424a8dbdaac7dec4065ea28756333efcc774cdb23a"
  },
  {
   "path": "docs/TASK-ROUTING.md",
