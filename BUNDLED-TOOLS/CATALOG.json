@@ -596,7 +596,7 @@
       "mcp": true,
       "license": "MIT",
       "version": "4.7.0",
-      "evaluation": "2026-12-03:4.9.3 not adopted (published 2026-12-03, 0.6 days old (minimum 3)).",
+      "evaluation": "2026-12-03:4.9.3 not adopted (published 2026-12-03, 0.6 days old (minimum 3)). 2026-12-05: 4.9.5 not adopted (published 2026-12-05, 0.2 days old (minimum 3)).",
       "github": {
         "owner": "upstash",
         "repo": "context7"
@@ -693,8 +693,8 @@
       "kind": "mcp-npx",
       "mcp": true,
       "license": "Apache-2.0",
-      "version": "1.13.0",
-      "evaluation": "2026-12-03:1.15.0 not adopted (published 2026-12-02, 1.5 days old (minimum 3)).",
+      "version": "1.15.0",
+      "evaluation": "2026-12-03:1.15.0 not adopted (published 2026-12-02, 1.5 days old (minimum 3)). 2026-12-05: 1.15.0 adopted after audit_catalog_versions.py --verify (published 2026-12-02, 3.6 days old (minimum 3); npm integrity present, signed; maintainers unchanged; no install script; licence Apache-2.0 unchanged; not deprecated; minor jump; tools/list 33 -> 33 tools; schema bytes 32,302 -> 33,210).",
       "github": {
         "owner": "ChromeDevTools",
         "repo": "chrome-devtools-mcp"
@@ -703,7 +703,7 @@
       "npx_command": "npx",
       "npx_args": [
         "-y",
-        "chrome-devtools-mcp@1.13.0",
+        "chrome-devtools-mcp@1.15.0",
         "--no-usage-statistics"
       ],
       "profile": "web",
@@ -741,7 +741,7 @@
         "component-registry"
       ],
       "scope_note": "Resolves registries from the project's components.json, so it is meaningless outside a shadcn project and is written project-scoped only. Measured 2026-09-02: 7 tools, 4,495 schema bytes, ~1,124 schema tokens (bytes/4; actual usage unmeasured). 2026-10-02 refresh: 4.21.1: initialize/tools-list PASS; 7 tools, 4,495 compact UTF-8 schema bytes. Schema bytes are transport measurements, not billed-token savings. 2026-10-10: 4.21.4 Windows initialize/tools-list PASS; 7 advertised tools, 4,495 compact UTF-8 schema bytes (transport bytes, not billed tokens). No credentialed calls, GUI/editor actions or inference exercised.",
-      "evaluation": "2026-11-13: 4.23.0 advertises the same 7 tools as 4.22.1 (4,495 -> 4,327 schema bytes). No install scripts, MIT unchanged. 2026-12-03:4.24.0 not adopted (published 2026-12-03, 0.6 days old (minimum 3))."
+      "evaluation": "2026-11-13: 4.23.0 advertises the same 7 tools as 4.22.1 (4,495 -> 4,327 schema bytes). No install scripts, MIT unchanged. 2026-12-03:4.24.0 not adopted (published 2026-12-03, 0.6 days old (minimum 3)). 2026-12-05: 4.24.1 not adopted (published 2026-12-04, 1.7 days old (minimum 3))."
     },
     {
       "id": "blender-mcp",
@@ -887,8 +887,8 @@
       "kind": "mcp-uvx",
       "mcp": true,
       "license": "MIT",
-      "version": "0.8.9",
-      "evaluation": "2026-12-03:0.9.1 not adopted (published 2026-12-02, 1.5 days old (minimum 3)).",
+      "version": "0.9.1",
+      "evaluation": "2026-12-03:0.9.1 not adopted (published 2026-12-02, 1.5 days old (minimum 3)). 2026-12-05: 0.9.1 adopted after audit_catalog_versions.py --verify (published 2026-12-02, 3.6 days old (minimum 3); not yanked; sha256 digests present; licence unchanged; author unchanged; minor jump; tools/list 21 -> 21 tools; schema bytes 27,432 -> 28,469).",
       "github": {
         "owner": "CursorTouch",
         "repo": "Windows-MCP"
@@ -898,7 +898,7 @@
       "npx_args": [
         "--python",
         "3.14",
-        "windows-mcp@0.8.9",
+        "windows-mcp@0.9.1",
         "serve"
       ],
       "profile": "windows",
@@ -1016,7 +1016,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "8.56.12",
+  "pack_version": "8.56.13",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1106,7 +1106,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "8.56.12",
+  "catalog_version": "8.56.13",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

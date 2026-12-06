@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.56.12
+Version: 8.56.13
 Commit: c7b50e795f2b
 Date: 2026-12-05
-Assessor: the session that built 8.56.12, from runs measured in that session (targeted tests, MCP profile gate, live field_report --list and playwright Resolve checks, release gate, CI on the exact SHA, installed-state doctor), not from memory of writing it
+Assessor: the session that built 8.56.13, from runs measured in that session (baseline release gate PASS on the pre-fix tree, targeted lesson/machine-lock/gate-parity tests, catalog audit --verify handshakes for the two adopted pins, release gate, CI on the exact SHA, installed-state doctor), not from memory of writing it
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 

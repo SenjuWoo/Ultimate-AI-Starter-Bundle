@@ -49,9 +49,11 @@
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
 - Open: Antigravity reading its second rules file (`~/.gemini/AGENTS.md`) in a fresh session is still
   unchecked; the files themselves are verified on disk (second file carries the preamble block, both
-  under their caps, doctor PASS 2026-12-05). Catalog pins: context7, chrome-devtools-mcp, shadcn-mcp
-  and windows-mcp HOLD on release age (published 2026-12-04; adopt once three days old, then the weekly
-  pins workflow - not yet run on GitHub - opens its issue); blender-mcp adopted at 2.5.0 under
+  under their caps, doctor PASS 2026-12-05). Catalog pins: chrome-devtools-mcp 1.15.0 and windows-mcp
+  0.9.1 adopted 2026-12-05 after `audit_catalog_versions.py --verify --apply` (3.6 days old; integrity,
+  licence, jump and tools/list handshake PASS); context7 4.9.5 (0.2 days) and shadcn-mcp 4.24.1
+  (1.7 days) HOLD on release age with evaluations recorded - adopt once three days old, then the weekly
+  pins workflow (first dispatched with 8.56.13) opens its issue; blender-mcp adopted at 2.5.0 under
   GPL-3.0-or-later by owner decision (see History). `--quick` skips unrelated tests but not wall time
   until `Test-Pack.ps1` sections declare inputs. The bundle's own toolbox and `mcp_handshake.py` speak
   the 2025 initialize handshake (every current host still does). Obsidian skills refreshed from upstream
@@ -62,6 +64,8 @@
   Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.56.13 (2026-12-05): three bundle lessons closed — machine_lock stale-takeover race fixed (replacement lock created while holding the takeover guard, losers wait for the guard and re-read under it, Windows PermissionError on guard/lock create treated as contention; test is 10 rounds x 8 agents and fails on any contender exception, 12/12 local runs clean), release_gate serializes concurrent local runs (machine_lock `release-gate` with pid holder and 4 h TTL; a second gate exits 3 before running steps, JSON busy doc, `--list` lock-free; each step gets its own UABS_LOCK_DIR), and Install-UabsRtkExecutable's rollback restore retries transient sharing violations (the actual mechanism behind the two-gates fixture sighting, reproduced solo in the 8.56.13 gate run; standalone cache gate 5/5 after), lesson_inbox inbox() now reads the legacy docs/lessons/ inbox through the shared `_lesson_files()`. Catalog pins: chrome-devtools-mcp 1.15.0 and windows-mcp 0.9.1 adopted via audit_catalog_versions.py --verify (3.6 days old, handshake PASS); context7 4.9.5 (0.2 d) and shadcn-mcp 4.24.1 (1.7 d) HOLD evaluations recorded. Baseline gate before fixes: PASS, 51 checks in 130.8 s on the shared Python; a gate run under the Hermes venv Python fails skill-creator eval on missing PyYAML (environment repaired with pip + PyYAML 6.0.3, not a tree defect).
 
 8.56.12 (2026-12-05): nine bundle lessons closed — field_report.py --list dual-identity UnknownOwner crash fixed (module self-alias, LessonError normalization in resolve_root, both catches; subprocess regression), prune_backups no longer judges game install content trees (chars/stages/sound in SKIP; test case 9), playwright-mcp wiring probes stock Chrome/Edge for --executable-path when PLAYWRIGHT_MCP_EXECUTABLE_PATH is unset at both sites (env still wins; live-verified on this Chrome-less PC); MSIX path-repair and cross-owner lessons verified already folded in 8.56.1/8.56.2 and closed. Other forges' lesson inboxes untouched (owner sessions).
 

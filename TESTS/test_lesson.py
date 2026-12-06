@@ -178,6 +178,23 @@ class InboxTests(unittest.TestCase):
             self.assertEqual(code, 0, out)
             self.assertIn("texture import ignores the srgb flag", out)
 
+    def test_inbox_sees_a_legacy_docs_lessons_file(self):
+        # done() accepts any folder named lessons; inbox must list the legacy
+        # docs/lessons/ inbox too, or a file there is invisible yet deletable.
+        with tempfile.TemporaryDirectory() as d:
+            legacy = Path(d) / "docs" / "lessons" / "legacy.md"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_text("# legacy finding\n\n- Owner: proj\n- Kind: defect\n", encoding="utf-8")
+            code, out = run(d, "inbox", d)
+            self.assertEqual(code, 0, out)
+            self.assertIn("legacy finding", out)
+            self.assertIn("docs/lessons/legacy.md", out.replace("\\", "/"))
+            code, out = run(d, "done", legacy)
+            self.assertEqual(code, 0, out)
+            self.assertFalse(legacy.exists())
+            code, out = run(d, "inbox", d)
+            self.assertNotIn("legacy finding", out)
+
     def test_high_confidence_needs_evidence(self):
         with tempfile.TemporaryDirectory() as d:
             code, out = self.drop(d, "--confidence", "high")

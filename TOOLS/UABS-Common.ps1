@@ -782,10 +782,22 @@ function Install-UabsRtkExecutable {
     return @{ status='installed'; root=$parent; exe=$Destination; version=$version; backup=$(if ($hadPrevious) { $backup } else { $null }) }
   } catch {
     # Roll back only our exact replacement; never clobber a concurrent writer.
-    if ($committed -and (Test-Path -LiteralPath $Destination -PathType Leaf) -and
-        (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash -eq $digest) {
-      if ($hadPrevious) { [IO.File]::Replace($backup, $Destination, [NullString]::Value) }
-      else { [IO.File]::Delete($Destination) }
+    # The restore itself can hit a transient sharing violation (an AV scan
+    # holding the just-replaced exe), so retry it briefly: a failed restore
+    # must not mask the original error or leave the bad bytes installed.
+    if ($committed -and (Test-Path -LiteralPath $Destination -PathType Leaf)) {
+      for ($attempt = 0; $attempt -lt 10; $attempt++) {
+        try {
+          if ((Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash -eq $digest) {
+            if ($hadPrevious) { [IO.File]::Replace($backup, $Destination, [NullString]::Value) }
+            else { [IO.File]::Delete($Destination) }
+          }
+          break
+        } catch {
+          if ($attempt -eq 9) { throw }
+          Start-Sleep -Milliseconds 100
+        }
+      }
     }
     throw
   } finally {

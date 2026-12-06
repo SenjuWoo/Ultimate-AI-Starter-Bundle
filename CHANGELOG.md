@@ -1,3 +1,39 @@
+## 8.56.13 (2026-12-05)
+
+- **Three bundle lessons closed: machine-lock race, concurrent gates, lesson inbox.**
+  `machine_lock.py` takeover deleted the stale lock, dropped the guard, and only
+  then created the replacement in the caller's next loop iteration; a contender
+  that had lost the guard could create the file in that gap, so two agents both
+  returned True (seen once on CI). Takeover now creates the replacement while
+  holding the guard, losers wait for the guard and re-read under it, and Windows
+  sharing violations (`PermissionError` on guard/lock create) are treated as
+  contention, not crashes — a contender must lose cleanly. The same sharing
+  violation could break `Install-UabsRtkExecutable`'s rollback: its restore
+  `[IO.File]::Replace` threw under scan load, masking the post-check error and
+  leaving the rejected bytes installed (the actual mechanism behind the
+  two-gates sighting, reproduced solo in a gate run); the restore now retries
+  briefly, still only over our exact replacement. The test runs 10
+  contention rounds of 8 agents and fails on any contender exception (12/12
+  local runs clean, no tracebacks). Two local release gates at once could fail
+  each other's fixtures, which reads as a product failure; the gate now takes
+  the machine_lock resource `release-gate` (pid holder, 4 h TTL), a second
+  invocation exits 3 before running any step (JSON mode reports a busy doc),
+  `--list` stays lock-free, and each step runs with its own `UABS_LOCK_DIR` so
+  the gate's own lock tests never contend with the outer gate — pinned in
+  `TESTS/test_gate_parity.py`. `lesson_inbox.inbox()` scanned only
+  `<root>/lessons/` while `done()` also accepts the legacy `docs/lessons/`
+  inbox, so a legacy file was invisible to inbox yet deletable by done; both
+  (and drop's duplicate scan) now share `_lesson_files()`, pinned by an
+  InboxTests case.
+- **Catalog pins adopted: chrome-devtools-mcp 1.15.0, windows-mcp 0.9.1.**
+  `audit_catalog_versions.py --verify --apply`: both 3.6 days old with
+  integrity/signature, licence, maintainer/author and jump-class PASS and
+  unchanged tools/list counts (33 and 21; schema bytes 32,302 -> 33,210 and
+  27,432 -> 28,469). context7 4.9.5 (0.2 days) and shadcn-mcp 4.24.1 (1.7 days)
+  recorded HOLD evaluations; firecrawl-mcp (tool renamed) and unity-mcp (major
+  jump) holds stand, as do the recorded housecarl/impeccable/omni holds.
+  Skill count unchanged: 85 canonical skills total.
+
 ## 8.56.12 (2026-12-05)
 
 - **Nine bundle lessons closed: three defects fixed live, two verified already folded.**
