@@ -219,14 +219,14 @@
       "mcp": true,
       "offline_asset": "codebase-memory-mcp-windows-amd64.zip",
       "kind": "mcp-binary",
-      "profile": "code-intel",
+      "profile": "code-graph",
       "auto_register": false,
       "asset_match": [
         "codebase-memory-mcp-windows-amd64.zip"
       ],
       "install": "zip-extract",
       "exe_rel": "codebase-memory-mcp.exe",
-      "scope_note": "Installed globally but absent from global/default MCP sets. Claude, Grok and trusted Codex projects get it through code-intel; Hermes through its native code profile. Kimi needs explicit global opt-in. NEVER enable --ui / install.ps1 --ui (Windows Codebase Discovery Open-With). auto_index=false auto_watch=false watcher_enabled=false. Recorded 0.12.1: 17 tools, 20,814 schema bytes, ~5,204 schema tokens (bytes/4), not a per-turn bill. The 9749 dashboard is served by a standalone keepalive host (TOOLS/Start-CodebaseMemory-UI.ps1); MCP clients keep args=[].",
+      "scope_note": "Installed globally but absent from global/default MCP sets. Claude, Grok and trusted Codex projects get it through code-graph; Hermes through its native code profile only when the component is explicitly installed (opt-in since 8.56.15). Kimi needs explicit global opt-in. NEVER enable --ui / install.ps1 --ui (Windows Codebase Discovery Open-With). auto_index=false auto_watch=false watcher_enabled=false. Recorded 0.12.1: 17 tools, 20,814 schema bytes, ~5,204 schema tokens (bytes/4), not a per-turn bill. The 9749 dashboard is served by a standalone keepalive host (TOOLS/Start-CodebaseMemory-UI.ps1); MCP clients keep args=[].",
       "server_id": "codebase-memory-mcp",
       "version": "0.12.1",
       "release_tag": "v0.12.1"
@@ -257,7 +257,7 @@
         "headroom-ai-*.tgz"
       ],
       "scope_note": "Core MCP remains three tools. Windows initialize/tools-list measured 2026-09-28 at 0.39.1: 1,250 compact schema bytes (~313 bytes/4 estimate, not billing). No hosted inference or proxy traffic was used in this test. 2026-10-10: 0.40.0 Windows initialize/tools-list PASS; 3 advertised tools, 1,250 compact UTF-8 schema bytes (transport bytes, not billed tokens). No credentialed calls, GUI/editor actions or inference exercised.",
-      "evaluation": "2026-11-13: 0.44.0 (wheel matches the GitHub and PyPI SHA-256) advertises the same 3 MCP tools and 1,250 schema bytes as 0.41.0 after the 0.43 port to MCP SDK 2.x; compress, retrieve-by-hash and stats returned identical results on the same 8,006-token input. The 0.44 packaging change only drops PyTorch from the `all` extra; the bundle installs `[mcp]`. 2026-12-03:0.45.0 adopted after audit_catalog_versions.py --verify (published 2026-11-22, 12.0 days old (minimum 3); not yanked; sha256 digests present; licence unchanged; author unchanged; headroom_ai-0.45.0-cp310-abi3-win_amd64.whl downloaded, 15,895,937 bytes, sha256 9ddcf12e6a70c73525783a7db31b7261a612215e47dcedec2e94d72260aa2648 (matches upstream digest); minor jump; tools/list 3 -> 3 tools; schema bytes 1,250 -> 1,250)."
+      "evaluation": "2026-11-13: 0.44.0 (wheel matches the GitHub and PyPI SHA-256) advertises the same 3 MCP tools and 1,250 schema bytes as 0.41.0 after the 0.43 port to MCP SDK 2.x; compress, retrieve-by-hash and stats returned identical results on the same 8,006-token input. The 0.44 packaging change only drops PyTorch from the `all` extra; the bundle installs `[mcp]`. 2026-12-03:0.45.0 adopted after audit_catalog_versions.py --verify (published 2026-11-22, 12.0 days old (minimum 3); not yanked; sha256 digests present; licence unchanged; author unchanged; headroom_ai-0.45.0-cp310-abi3-win_amd64.whl downloaded, 15,895,937 bytes, sha256 9ddcf12e6a70c73525783a7db31b7261a612215e47dcedec2e94d72260aa2648 (matches upstream digest); minor jump; tools/list 3 -> 3 tools; schema bytes 1,250 -> 1,250). 2026-12-06: demoted to OPT-IN ONLY (removed from installer default extras, the code-graph profile and default Hermes registration; new opt-in code-graph profile with no auto-detection). Evidence: arXiv:2603.27277 graph-only QA 83% vs 92%; silent-stale/dynamic-wiring failure class (upstream #2585/#1429/#1660; paired local test 2026-12-06). Operator quality-first rule: proven quality risk beats token savings; skill guardrails (source-read positives, grep-confirm negatives) remain mandatory when opted in."
     },
     {
       "install": "skills-copy",
@@ -595,8 +595,8 @@
       "kind": "mcp-npx",
       "mcp": true,
       "license": "MIT",
-      "version": "4.7.0",
-      "evaluation": "2026-12-03:4.9.3 not adopted (published 2026-12-03, 0.6 days old (minimum 3)). 2026-12-05: 4.9.5 not adopted (published 2026-12-05, 0.2 days old (minimum 3)).",
+      "version": "4.9.5",
+      "evaluation": "2026-12-03:4.9.3 not adopted (published 2026-12-03, 0.6 days old (minimum 3)). 2026-12-05: 4.9.5 not adopted (published 2026-12-05, 0.2 days old (minimum 3)). 2026-12-06: 4.9.5 rechecked (0.4 days old (minimum 3)); signed integrity, maintainers unchanged, MIT licence unchanged, minor jump, tools/list 2 -> 2 - held on age only. 2026-12-06: 4.9.5 adopted after audit_catalog_versions.py --verify (published 2026-12-05, 0.4 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; minor jump; tools/list 2 -> 2 tools; schema bytes 5,221 -> 5,599).",
       "github": {
         "owner": "upstash",
         "repo": "context7"
@@ -605,7 +605,7 @@
       "npx_command": "npx",
       "npx_args": [
         "-y",
-        "@upstash/context7-mcp@4.7.0"
+        "@upstash/context7-mcp@4.9.5"
       ],
       "auto_register": true,
       "api_key_env": "CONTEXT7_API_KEY",
@@ -722,7 +722,7 @@
       "kind": "mcp-npx",
       "mcp": true,
       "license": "MIT",
-      "version": "4.23.0",
+      "version": "4.24.1",
       "github": {
         "owner": "shadcn-ui",
         "repo": "ui"
@@ -731,7 +731,7 @@
       "npx_command": "npx",
       "npx_args": [
         "-y",
-        "shadcn@4.23.0",
+        "shadcn@4.24.1",
         "mcp"
       ],
       "profile": "web",
@@ -741,7 +741,7 @@
         "component-registry"
       ],
       "scope_note": "Resolves registries from the project's components.json, so it is meaningless outside a shadcn project and is written project-scoped only. Measured 2026-09-02: 7 tools, 4,495 schema bytes, ~1,124 schema tokens (bytes/4; actual usage unmeasured). 2026-10-02 refresh: 4.21.1: initialize/tools-list PASS; 7 tools, 4,495 compact UTF-8 schema bytes. Schema bytes are transport measurements, not billed-token savings. 2026-10-10: 4.21.4 Windows initialize/tools-list PASS; 7 advertised tools, 4,495 compact UTF-8 schema bytes (transport bytes, not billed tokens). No credentialed calls, GUI/editor actions or inference exercised.",
-      "evaluation": "2026-11-13: 4.23.0 advertises the same 7 tools as 4.22.1 (4,495 -> 4,327 schema bytes). No install scripts, MIT unchanged. 2026-12-03:4.24.0 not adopted (published 2026-12-03, 0.6 days old (minimum 3)). 2026-12-05: 4.24.1 not adopted (published 2026-12-04, 1.7 days old (minimum 3))."
+      "evaluation": "2026-11-13: 4.23.0 advertises the same 7 tools as 4.22.1 (4,495 -> 4,327 schema bytes). No install scripts, MIT unchanged. 2026-12-03:4.24.0 not adopted (published 2026-12-03, 0.6 days old (minimum 3)). 2026-12-05: 4.24.1 not adopted (published 2026-12-04, 1.7 days old (minimum 3)). 2026-12-06: 4.24.1 rechecked (1.8 days old (minimum 3)); signed integrity, maintainers unchanged, MIT licence unchanged, minor jump, tools/list 7 -> 7 - held on age only. 2026-12-06: 4.24.1 adopted after audit_catalog_versions.py --verify (published 2026-12-04, 1.8 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; minor jump; tools/list 7 -> 7 tools; schema bytes 4,327 -> 4,327)."
     },
     {
       "id": "blender-mcp",
@@ -1016,7 +1016,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "8.56.14",
+  "pack_version": "8.56.15",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1106,7 +1106,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "8.56.14",
+  "catalog_version": "8.56.15",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

@@ -832,18 +832,29 @@ $claudeServers = @((Get-UabsBoxClaude $box).projects.$($box.Proj).mcpServers.PSO
 Is (@($claudeServers | Where-Object { $_ -eq 'serena' }).Count) 1 'a second run does not duplicate the JSON entry'
 
 # ---- repair an already-enabled partial profile ------------------------------
+# code-graph carries codebase-memory since 8.56.15 (opt-in; code-intel is Serena-only).
+# Enable it whole, then construct the partial state -Repair exists to heal: profile
+# recorded for Claude, server unwired from the project config and the state servers.
 $rbox = New-UabsTestBox
 [void](Invoke-UabsProfile -Box $rbox -Arguments @('-Auto', '-Path', $rbox.Proj) -ProviderList 'Claude')
-if (-not (Test-UabsBoxProjectServer $rbox $rbox.Proj 'codebase-memory-mcp')) { Good 'the fixture starts with a partial code-intel profile' }
-else { Bad 'the partial-profile fixture unexpectedly registered codebase-memory' }
 Set-Utf8NoBom -Path (Join-Path $rbox.Home '.local\bin\codebase-memory-mcp.exe') -Text 'stub'
+[void](Invoke-UabsProfile -Box $rbox -Arguments @('-Enable', 'code-graph', '-Path', $rbox.Proj) -ProviderList 'Claude')
+$rclaude = Get-UabsBoxClaude $rbox
+$rclaude.projects.$($rbox.Proj).mcpServers.PSObject.Properties.Remove('codebase-memory-mcp') | Out-Null
+Set-Utf8NoBom -Path (Join-Path $rbox.Home '.claude.json') -Text ($rclaude | ConvertTo-Json -Depth 12)
+$rstate0 = Get-UabsBoxText (Join-Path $rbox.Local 'Ultimate-AI-Starter-Bundle\mcp-profiles.json') | ConvertFrom-Json
+$rentry = $rstate0.profiles.'code-graph'.projects.$($rbox.Proj)
+$rentry.servers = @($rentry.servers | Where-Object { $_ -ne 'codebase-memory-mcp' })
+Set-Utf8NoBom -Path (Join-Path $rbox.Local 'Ultimate-AI-Starter-Bundle\mcp-profiles.json') -Text ($rstate0 | ConvertTo-Json -Depth 12)
+if (-not (Test-UabsBoxProjectServer $rbox $rbox.Proj 'codebase-memory-mcp')) { Good 'the fixture starts with a partial code-graph profile' }
+else { Bad 'the partial-profile fixture unexpectedly registered codebase-memory' }
 $out = Invoke-UabsProfile -Box $rbox -Arguments @('-Repair')
 if (Test-UabsBoxProjectServer $rbox $rbox.Proj 'codebase-memory-mcp') { Good '-Repair adds a newly available server to an already-enabled profile' }
 else { Bad "-Repair left codebase-memory missing from the recorded project: $out" }
 $rstate = Get-UabsBoxText (Join-Path $rbox.Local 'Ultimate-AI-Starter-Bundle\mcp-profiles.json') | ConvertFrom-Json
-if (@($rstate.profiles.'code-intel'.projects.$($rbox.Proj).servers) -contains 'codebase-memory-mcp') { Good '-Repair records the complete server set' }
+if (@($rstate.profiles.'code-graph'.projects.$($rbox.Proj).servers) -contains 'codebase-memory-mcp') { Good '-Repair records the complete server set' }
 else { Bad '-Repair rewired the server but left stale partial state' }
-if (((@($rstate.profiles.'code-intel'.projects.$($rbox.Proj).providers) -join ',') -eq 'Claude') -and
+if (((@($rstate.profiles.'code-graph'.projects.$($rbox.Proj).providers) -join ',') -eq 'Claude') -and
     -not (Test-Path -LiteralPath (Join-Path $rbox.Proj '.grok\config.toml') -PathType Leaf)) {
   Good '-Repair does not widen a Claude-only scope into other selected providers'
 } else { Bad '-Repair widened the recorded provider scope' }

@@ -4,21 +4,21 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.56.14
-Commit: 71daf6cc3bc9
+Version: 8.56.15
+Commit: b3bccccf3208b5c89b4ef8a3e10895271c2c1514
 Date: 2026-12-06
-Assessor: the session that built 8.56.14, from runs measured in that session (8.56.13 release gate + CI on the exact SHA + installed-state doctor, START-HERE.bat bad-arg probe, release gate, CI on the exact SHA, installed-state doctor), not from memory of writing it
+Assessor: the session that built 8.56.15, from runs measured in that session (release gate PASS 51 checks, 198/198 contracts, live catalog audit with --verify --apply, upstream GitHub/npm verification, MCP tools/list A/B diffs, paired graph-vs-grep test, primary-source evidence sweep), not from memory of writing it
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Works as asked (install, providers, hooks, task controller, release path) | 4 | cmd: release gate PASS (51 checks, 198 contracts); run: 8.56.1 install wired all six apps and the installed-state doctor passed; run: after a packaged Codex update the doctor failed on dead MCP paths, the repaired repair tool repointed 4 commands plus their module directory to the live folder and the doctor error cleared; cmd: pre-tool dispatch tests pass with Hermes-shape denies translated and honoured |
-| Output quality (do the rules make agents work better) | 3 | user: the owner hit stalled chats, a builder failing six times and an idle 25-minute cook in this session; the fixes ship now but their effect in fresh chats is not measured |
-| Robustness (bad input, crashes, other apps) | 4 | cmd: all six Claude hooks exit 0 on empty, malformed and wrong-typed input in 65-280 ms; run: 570 Stop fires in 50 sessions, 11 blocks, never more than two in a row |
-| Code and data health | 3 | seen: 485 test fixtures had piled up in Temp, the CI waiter answered "no CI" right after a push, a machine-map test failed on a host with many tool roots, and a packaged-app update left Codex MCP configs pointing at a deleted folder the repair tool could not resolve; each fixed only when found |
-| Install, docs and packaging | 3 | run: install takes about 23 minutes (6 min final check, 5 min silent after the app check); cmd: docs gate and release metadata PASS |
-| Evidence (claims backed by runs) | 4 | cmd: CI 12/12 on the release SHA, release assets match SHA256SUMS.txt, alerts 0/0/0 |
+| Works as asked (install, providers, hooks, task controller, release path) | 4 | cmd: release gate PASS (51 checks, 198 contracts) on the final 8.56.15 tree; cmd: audit_catalog_versions --verify --apply PASS x2 (context7 4.9.5, shadcn-mcp 4.24.1 adopted on measured tools/list diffs); run: MCP profile, doctor-scope and task-recipe suites PASS in gate shards |
+| Output quality (do the rules make agents work better) | 3 | compare: primary-source evidence sweep in docs/TOOL-EVALUATIONS.md (codebase-memory -9 points QA graph-only, context-file/persona/multi-agent studies, JetBrains RTK paired benchmark); run: paired local test (graph 2/4 clean vs grep 4/4) drove the codebase-memory opt-in demotion; effect in fresh chats still unmeasured |
+| Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS including hook and doctor suites; run: silent-stale/dynamic-wiring failure class reproduced locally (confident-zero graph trace) and removed from the default path by the opt-in demotion |
+| Code and data health | 3 | seen: the MCP-profile test fixture broke on the code-graph profile move and was rewritten to construct partial state directly; edited-JSON line-ending diff noise; each found by the gate and fixed same session |
+| Install, docs and packaging | 3 | run: install about 23 minutes measured on 8.56.14 (8.56.15 install pending at assessment time); cmd: docs gate and release metadata PASS inside the release gate |
+| Evidence (claims backed by runs) | 3 | cmd: gate PASS, contracts 198/198, catalog audit and upstream A/B diffs measured this session; CI on the exact release SHA, release assets and the installed-state doctor for 8.56.15 are still pending at assessment time |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -26,15 +26,17 @@ comparing the result, not from reading the code. The verdict can be no better
 than the lowest score allows.
 
 ## Weakest points
-- Routing and agent rules are text; whether models follow the new two-strike, wait and quality rules is unmeasured.
+- Routing and agent rules are text; whether models follow them in fresh chats is unmeasured.
 - Install time: about 23 minutes on a fast PC, much of it silent.
-- Defects keep surfacing only when the owner reports them; no routine session-log audit runs on its own.
+- The AIO preamble duplicates its SOUL paragraphs in installed provider files (measured 2x, about 10.7K tokens in one provider CLAUDE.md); dedupe is the evidence favourite but kept off by operator decision.
 
 ## Not checked
+- CI on the exact 8.56.15 release SHA, release assets, install and installed-state doctor (pending at assessment time).
 - A fresh chat following the two-strike, background-wait and quality-record rules.
 - Fresh-machine install and uninstall (no clean VM).
 - Antigravity reading its second rules file in a live session.
 - Hermes native-plugin refresh and profile migration while Hermes is running (deferred by design; existing plugins, skills and hooks keep working, and a later install with Hermes closed applies it).
 
 ## Next to raise the score
-- Measure the new routing rules in real sessions (spawn audit and transcript scan), then cut the silent install minutes.
+- Measure the routing rules in real sessions (spawn audit and transcript scan), then cut the silent install minutes.
+- Revisit the preamble duplicates with the operator once fresh-chat sessions are measured.

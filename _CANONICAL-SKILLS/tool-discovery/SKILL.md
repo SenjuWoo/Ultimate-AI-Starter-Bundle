@@ -220,6 +220,8 @@ It prints FOUND / MISSING for each general tool and never modifies the system.
   `pip install "headroom-ai[mcp]"` or `"headroom-ai[proxy]"` then `headroom mcp install` where supported
 - Tools (when MCP up): compress / retrieve / session stats
 - Fallback: work without compression; warn on large contexts
+- Quality guardrail: compression is lossy — never decide or cite from compressed
+  text without retrieving the original and verifying there
 
 ### Superpowers
 

@@ -154,9 +154,11 @@ its historical 4,590 schema bytes are not evidence of better answers.
 | `game-skyrim-load-order` | houseCARL against a real MO2 instance/Vortex shim | `HOUSECARL_MCP` + instance env |
 | `game-roblox` | Roblox Forge analysis, planning, review, receipts | discovered Roblox Forge checkout |
 | `game-saints-row` | Saints Row assets, XTBL, builds, dependency checks | discovered Saints Row Forge checkout |
-| `code-intel` | codebase-memory graph + Serena LSP symbol navigation/edits | installed graph server; uv for Serena |
+| `game-minecraft` | Blockbench .bbmodel editing/animation MCP + Minecraft source/mapping lookup MCP | Forge projects (`mcforge-project.json`); servers provisioned by `minecraft-forge ai-tools --install` (pinned; Blockbench one is GPL-3.0, external) |
+| `code-intel` | Serena LSP symbol navigation/edits | uv for Serena |
+| `code-graph` | codebase-memory repository graph — OPT-IN ONLY, never auto-detected (8.56.15: graph-only exploration measured -9 points of answer quality; dynamic wiring invisible) | CODEBASE_MEMORY_MCP installed explicitly |
 | `web` | Chrome DevTools: console, network, performance traces, live DOM; shadcn registry | Google Chrome |
-| `engine-blender` | live Blender scene control | Blender + its addon running |
+| `engine-blender` | live Blender scene control | Blender + its addon running; alternatives forge-provisioned by AssetForge (Blender Lab MCP addon 1.0.3 — official docs search, shares socket 9876 with mcp-for-blender, no safe-mode guard — and DCC-MCP Blender 0.2.30 behind its 9765 gateway) |
 | `engine-godot` | run projects, read scene trees, capture runtime errors | `GODOT_PATH` |
 | `engine-unity` | live Unity editor control | the Unity package installed in that project |
 
@@ -164,7 +166,7 @@ its historical 4,590 schema bytes are not evidence of better answers.
 
 Hermes has a smaller native topology: `default` is the always-on core (context7,
 headroom and the toolbox; GitHub only where `gh` is not signed in), `code`
-adds codebase-memory and Serena when installed, `roblox` adds the official Roblox Studio MCP, `skyrim`
+adds Serena when installed, `roblox` adds the official Roblox Studio MCP, `skyrim`
 adds houseCARL, and `creative` adds Blender MCP plus MCP for Unity. Use `hermes -p code` in a code repository; its ~6,260 schema-token
 estimate (CBM + Serena) is not a bill, and its servers are absent from ordinary Hermes sessions.
 The Skyrim toolset includes both specialists: houseCARL through the
