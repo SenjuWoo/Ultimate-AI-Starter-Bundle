@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "8.56.18",
-  "pack_version": "8.56.18",
+  "catalog_version": "8.56.19",
+  "pack_version": "8.56.19",
   "updated_utc": "2026-10-18",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
@@ -135,6 +135,34 @@
         ],
         "detect": null,
         "note": "Raster image edits in GIMP with no window (cutout, background removal, text, layers). AssetForge ships the launcher (assetforge gimp-mcp) and the gimp-cutout and gimp-text recipes; the toolbox starts it on demand from the parked entry."
+      },
+      {
+        "id": "craft-anything",
+        "title": "Craft Anything",
+        "keywords": [
+          "craft",
+          "reverse engineering",
+          "binary analysis"
+        ],
+        "match": [
+          "craft-anything"
+        ],
+        "detect": null,
+        "note": "Reverse-engineering toolkit MCP from the Reverse-this sandbox. The toolbox starts it on demand; parking it machine-wide keeps Grok's six-server budget for the always-on core."
+      },
+      {
+        "id": "rea",
+        "title": "REA tools",
+        "keywords": [
+          "rea",
+          "reverse engineering",
+          "binary"
+        ],
+        "match": [
+          "rea-mcp"
+        ],
+        "detect": null,
+        "note": "Reverse-engineering agent MCP (rea-mcp.cmd from the Reverse-this sandbox). The toolbox starts it on demand; parking it machine-wide keeps Grok's six-server budget for the always-on core."
       }
     ]
   },
