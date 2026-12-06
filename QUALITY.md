@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.12
-Commit: eefd162d5b14
+Commit: c7b50e795f2b
 Date: 2026-12-05
 Assessor: the session that built 8.56.12, from runs measured in that session (targeted tests, MCP profile gate, live field_report --list and playwright Resolve checks, release gate, CI on the exact SHA, installed-state doctor), not from memory of writing it
 Verdict: usable-with-gaps
