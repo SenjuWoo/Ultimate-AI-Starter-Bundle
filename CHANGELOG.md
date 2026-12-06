@@ -1,3 +1,28 @@
+## 8.56.12 (2026-12-05)
+
+- **Nine bundle lessons closed: three defects fixed live, two verified already folded.**
+  `field_report.py --list` crashed with UnknownOwner for every registry owner not
+  installed on the machine (three sightings): run as a script the module is `__main__`
+  while `lesson_inbox` imports a second copy, so neither exception class matched the
+  other's except. The script now registers itself under its import name,
+  `resolve_root` normalizes UnknownOwner to `LessonError` by class name, and
+  `open_reports`/`main` catch both; `TESTS/test_field_report.py` gains a subprocess
+  `--list` regression and a not-installed ghost owner, and `record()` now raises the
+  normalized `LessonError`. `prune_backups.py` judged a game install's content trees
+  (`chars/`, `stages/`, `sound/`) and slated character authors' own `.bak` files for
+  removal on a non-git install root; those trees are now skipped like vendor trees
+  (no git or `.gitignore` gating), pinned by case 9 in `TESTS/test_prune_backups.py`.
+  playwright-mcp registered without `PLAYWRIGHT_MCP_EXECUTABLE_PATH` defaults to the
+  Google Chrome channel and cannot start where Chrome is absent; both wiring sites
+  (`Resolve-UabsServerArgs` and the installer extras branch) now probe a stock Chrome
+  then Edge exe for `--executable-path` when the variable is unset, warned at write
+  time, the variable always winning — covered in `TESTS/Test-McpProfiles.ps1` and
+  verified live on a Chrome-less machine resolving `msedge.exe`. The MSIX MCP
+  path-repair lesson (folded in 8.56.1) and the cross-owner proof lesson (folded in
+  8.56.2) were verified present in code and closed without changes. Other owners'
+  lesson inboxes are untouched: their own sessions fold those in.
+  Skill count unchanged: 85 canonical skills total.
+
 ## 8.56.11 (2026-12-05)
 
 - **Blender MCP vertex-edit guidance, and the catalog licence corrected.** A

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "8.56.11",
-  "pack_version": "8.56.11",
+  "catalog_version": "8.56.12",
+  "pack_version": "8.56.12",
   "updated_utc": "2026-10-18",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
@@ -381,7 +381,7 @@
           "requires": {
             "command": "npx"
           },
-          "requires_note": "Claude is excluded because it already has a browser pane. Set PLAYWRIGHT_MCP_EXECUTABLE_PATH before enabling to use Opera GX, Edge, Brave, or Vivaldi instead of the default Chrome channel.",
+          "requires_note": "Claude is excluded because it already has a browser pane. Set PLAYWRIGHT_MCP_EXECUTABLE_PATH before enabling to use Opera GX, Edge, Brave, or Vivaldi instead of the default Chrome channel. Unset, the wiring auto-detects a stock Chrome/Edge exe for --executable-path.",
           "measured_cost": {
             "tools": 24,
             "schema_bytes": 18502,

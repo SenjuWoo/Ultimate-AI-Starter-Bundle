@@ -53,7 +53,7 @@ owner tool. Never touched: anything Git tracks in the project or in a repository
 inside it, and a version or backup folder that holds a repository of its own; a project
 whose Git cannot be read (it is skipped, not guessed); anything changed in the last 15
 minutes; links and junctions; vendor, third-party, external, deps, node_modules and .git
-trees; a backup folder itself; snapshot zips outside a version family (anywhere a version
+trees; a game install's content trees (chars/, stages/, sound/); a backup folder itself; snapshot zips outside a version family (anywhere a version
 folder would not be judged). Exit 0, 1 when something was skipped or could not be removed,
 2 on bad input.
 """
@@ -73,7 +73,11 @@ import zipfile
 from pathlib import Path
 
 SKIP = {".git", "node_modules", "__pycache__", ".gradle", ".venv", "venv", "site-packages", ".cache", "library", "obj",
-        "vendor", "third_party", "third-party", "thirdparty", "external", "externals", "deps"}
+        "vendor", "third_party", "third-party", "thirdparty", "external", "externals", "deps",
+        # A game install's content trees ship other authors' .bak copies beside their
+        # content (chars/*.bak and friends); this tool judges a project's own backups,
+        # never an install's content, git-tracked or not (lessons 2026-12-04/05).
+        "chars", "stages", "sound"}
 DIST = re.compile(r"(?i)^(dist|release|releases|package|packages|out|publish|nexus|upload|uploads|artifacts)$")
 ARCHIVE = re.compile(r"(?i)\.(zip|7z|rar|exe|msi)$")
 VERSION = re.compile(r"(?i)(?<![0-9.])v?(\d+(?:\.\d+){1,3})(?![0-9])")
