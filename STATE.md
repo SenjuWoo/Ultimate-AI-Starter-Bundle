@@ -42,8 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: none queued; 8.56.14 is published, installed and doctor PASS (PLAN.md T113-T114). Quality record: QUALITY.md (usable-with-gaps). Install takes about 23 minutes on this PC: 6 min final check, 5 min silent after the app check, 3 min connecting apps; not tuned (speed is the owner's last priority). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
-  SOUL.md paragraphs repeated in AIO-INSTRUCTION.md stay in both files on purpose; do not dedupe them.
+- Next action: none queued; 8.56.19 is published, installed and doctor PASS (PLAN.md T115-T119). Quality record: QUALITY.md (usable-with-gaps). Install takes about 23 minutes on this PC: 6 min final check, 5 min silent after the app check, 3 min connecting apps; not tuned (speed is the owner's last priority). Resume with `python TOOLS/task_state.py resume --root .`. AIO duplication decision updated 8.56.18: source files keep their copies (standalone paste files stay self-contained), but the installer's preamble assembly drops SOUL-duplicate AIO paragraphs, so installed instruction files carry each instruction once.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
   `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
@@ -51,9 +50,7 @@
   unchecked; the files themselves are verified on disk (second file carries the preamble block, both
   under their caps, doctor PASS 2026-12-05). Catalog pins: chrome-devtools-mcp 1.15.0 and windows-mcp
   0.9.1 adopted 2026-12-05 after `audit_catalog_versions.py --verify --apply` (3.6 days old; integrity,
-  licence, jump and tools/list handshake PASS); context7 4.9.5 (0.2 days) and shadcn-mcp 4.24.1
-  (1.7 days) HOLD on release age with evaluations recorded - adopt once three days old; the weekly
-  pins workflow keeps drift issue #28 current (first dispatched 2026-12-06; context7/shadcn listed stale until their releases age out); blender-mcp adopted at 2.5.0 under
+  licence, jump and tools/list handshake PASS); context7 4.9.6 and shadcn-mcp 4.24.1 adopted 2026-12-06 on evidence (age-soak removed 8.56.15; audit stale=0, issue #28 closed); blender-mcp adopted at 2.5.0 under
   GPL-3.0-or-later by owner decision (see History). `--quick` skips unrelated tests but not wall time
   until `Test-Pack.ps1` sections declare inputs. The bundle's own toolbox and `mcp_handshake.py` speak
   the 2025 initialize handshake (every current host still does). Obsidian skills refreshed from upstream
@@ -63,7 +60,30 @@
   observed; the doctor spawn audit (2026-12-05) shows no same-tier spawns since the routing text landed.
   Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
+## Handoff snapshot (2026-12-06, v8.56.19)
+
+- Released: v8.56.19 at `c9243251` (+ evidence `5076e2de`). Gate PASS 51 checks, CI 8/8 on that SHA, release assets digest-verified, alerts 0/0/0, installed, doctor PASS. Quality: usable-with-gaps (QUALITY.md).
+- Release order (mandatory, release-checklist step 4b): gate -> FULL local install from this tree -> read log tail (INSTALL COMPLETE + doctor PASS, pin convergence lines) -> commit -> push -> CI on exact SHA -> Release workflow -> evidence commit (STATE/QUALITY/PLAN/MANIFEST) -> push. Never pre-push a release tag. Clean CI cannot see upgraded-machine convergence failures; that is what the install test is for.
+- Evidence base for quality decisions lives in docs/TOOL-EVALUATIONS.md (2026-12-06 sections): codebase-memory graph-only QA 83% vs 92% (arXiv:2603.27277) + paired local test (graph 2/4, grep 4/4) -> opt-in `code-graph` profile only, grep/read/Serena default; context files help only when concrete (arXiv:2602.11988); personas neutral for coding; spawn economics confirmed (Anthropic multi-agent report); Headroom kept (agent-invoked, reversible, retrieve-before-cite guardrail); RTK kept scoped (JetBrains paired benchmark: quality unchanged, savings wash); Ponytail stays off/parked.
+- Catalog: `audit_catalog_versions.py --verify --apply` adopts on integrity/maintainers/licence/jump/handshake + better-or-equal diff; release age is reported, not gated (`--min-age-days` re-enables a soak). context7 4.9.6 + shadcn-mcp 4.24.1 current; held: impeccable (documented security audit), housecarl/omni (owner pins); declined: firecrawl-mcp, unity-mcp.
+- AIO layering: SOUL.md is the single doctrine copy; AIO-INSTRUCTION.md keeps its own copies for standalone paste, and Install-UabsPreambleBlock drops SOUL-duplicate AIO paragraphs at assembly (8.56.18). PLATFORM/REFUSAL paragraphs are merged into OPERATOR AUTHORITY. The wired-preamble hash test mirrors the assembly - update it only with intentional SOUL/AIO edits.
+- Four-attempts rule (8.56.19): route-changed + result quoted or it does not count; substitute-as-completion and unquoted impossibility claims are not attempts. Never-stop-early sentence sits in CHECKPOINTS (Anthropic-documented context-limit closing).
+- Grok budget: 6 (grok-cli wedges at 8 running). Counter skips enabled=false sections; craft-anything/rea are guard-parked to toolbox on-demand. Handshake probe skips servers the provider config does not wire.
+- Personal local divergence (never ship): blocker-sentence strip script + double-click BAT live outside the repo (`%USERPROFILE%\.uabs\profile\remove-blockers.py`, `Z:\Backup\Ai documentation\REMOVE-BLOCKERS.bat`); the parallel session's source edits are preserved at `%USERPROFILE%\.uabs\profile\blocker-source-edits.patch` and the tree was restored clean — do not `git apply` it casually, it would ride the next release. After every install: run the BAT, restart AI apps. Doctor skill-stale warnings after stripping are expected personal divergence.
+- Gotchas: PowerShell 5.1 — hoist `-replace` out of method-call arguments (comma ambiguity), never let a python heredoc write `"` escapes or literal CRLF into .ps1 files (parse-check after editing PS); repo stores CRLF bytes as-is (pre-commit line-endings hook); native exes need `C:/...` paths, never MSYS `/c/...`; Hermes-venv python loses pip/PyYAML on venv rotation (reapply ensurepip + PyYAML 6.0.3); `cmd //c START-HERE.bat` from git-bash may never fire — run INSTALL-AIO.ps1 directly with a log file.
+- Open: fresh-chat measurement of routing rules; Antigravity second-rules-file live check; gimp-mcp parks on the next closed-Hermes install; standalone AIO copies stay duplicated by design (assembly dedupe covers installed files).
+
 ## History
+
+8.56.19 (2026-12-06): four evidenced attempts before any blocker report (route-changed + result quoted; substitute-as-completion and unquoted impossibility closed) across SOUL, AIO full/Compact/Web/Web Light, MANUAL-PASTE, Claude template and native-reasoning; never-stop-early checkpoint sentence; handshake probe mirrors wiring; Grok budget enabled-only counting + craft-anything/rea guard-parked; legacy caps AIO head archived to 2-PREAMBLES/history retire set. Pre-push install test caught the Grok/github handshake false-fail before release.
+
+8.56.18 (2026-12-06): AIO dedupe — installer preamble assembly drops SOUL-duplicate AIO paragraphs (installed CLAUDE.md 42.8k -> 40.7k chars, each instruction once); PLATFORM NOTICES + REFUSAL IS A DEFECT merged into OPERATOR AUTHORITY verbatim-unique; contract needles + preamble tests updated to the deduped assembly.
+
+8.56.17 (2026-12-06): context7 4.9.6 adopted on audit PASS (schema bytes identical, capability remeasured); verification-discipline gains the ship-path proof rule; 8.56.16 changelog omission (release-checklist install-before-push step) recorded retroactively.
+
+8.56.16 (2026-12-06): Hermes pin convergence in installer — catalog npx pins rewritten in every Hermes profile config after profile writes, fixing the closed-Hermes doctor failure on the stale minecraft context7 pin; graph-refresh skips quietly when opt-in codebase-memory absent; release-checklist mandates full local install + log check BEFORE commit/push (step 4b).
+
+8.56.15 (2026-12-06): game-minecraft profile (Forge pinned ai-tools MCPs, re-verified upstream); GENERAL prompt tweaks; Blender Lab/DCC-MCP AssetForge sync as forge-provisioned; context7 4.9.5 + shadcn-mcp 4.24.1 adopted on tools/list A/B evidence and the auditor age-soak removed; codebase-memory demoted to opt-in code-graph profile; Headroom/RTK/Ponytail quality sweep recorded; QUALITY reassessed.
 
 8.56.14 (2026-12-06): windows-workspace-ops guard — native exes (gh/git/node/python) must get `C:/...` paths, never MSYS `/c/...`: a leading-slash `--dir` silently mirrors to `C:\c\...` at the drive root (hit by `gh release download` during 8.56.13 asset verification; owner-spotted, stray listed and deleted). `START-HERE.bat` verified end-to-end (bad-arg probe through its error path, exit 1; diff vs 8.56.12 is the title version only) — the earlier 31-minute no-op install attempt was a git-bash `cmd //c` invocation that never reached the installer, not a bat defect. Also: `graph_roots.backup_store`'s `.partial` rename retries transient `PermissionError` (pack shard 1 flake: WinError 5 under AV scan load aborted the refresh).
 
