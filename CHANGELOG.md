@@ -1,3 +1,25 @@
+## 8.56.14 (2026-12-06)
+
+- **windows-workspace-ops path guard: native exes get `C:/...`, never MSYS `/c/...`.**
+  A `gh release download --dir /c/Users/...` from Git Bash passed the MSYS path
+  verbatim to the native exe, which rooted it on the current drive and silently
+  created `C:\c\Users\...` while reporting success (owner-spotted; the stray
+  held only the misdirected outputs and was deleted after listing). Neither gh
+  nor `START-HERE.bat` was at fault: the bat was verified end-to-end (a bad-arg
+  probe through its error path; its diff from 8.56.12 is the title version
+  only), and the earlier 31-minute no-op install attempt was a git-bash
+  `cmd //c` invocation that never reached the installer. The skill now states
+  the rule for gh/git/node/python (not just Python), names the drive-root
+  mirror failure mode, and the remedy (list first, delete only verified
+  misdirected output).
+- **Graph-store backup rename retries transient sharing violations.**
+  `graph_roots.backup_store` renamed the just-written `.partial` backup
+  directory with a single `os.replace`; under load an AV scan holding a file
+  inside it made the rename fail with WinError 5 and aborted the refresh
+  (pack shard 1 flake). The rename now retries briefly on `PermissionError`,
+  still failing loudly after the budget.
+  Skill count unchanged: 85 canonical skills total.
+
 ## 8.56.13 (2026-12-05)
 
 - **Three bundle lessons closed: machine-lock race, concurrent gates, lesson inbox.**

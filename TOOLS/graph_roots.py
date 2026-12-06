@@ -37,6 +37,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -425,7 +426,17 @@ def backup_store(store, root, keep=KEEP_BACKUPS):
                     target.close()
             finally:
                 source.close()
-        os.replace(partial, final)
+        # Renaming the just-written backup directory can hit a transient
+        # sharing violation (an AV scan holding a file inside it); retry
+        # briefly instead of failing the whole refresh over a settled rename.
+        for attempt in range(10):
+            try:
+                os.replace(partial, final)
+                break
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.1)
     except BaseException:
         shutil.rmtree(partial, ignore_errors=True)
         raise

@@ -52,8 +52,8 @@
   under their caps, doctor PASS 2026-12-05). Catalog pins: chrome-devtools-mcp 1.15.0 and windows-mcp
   0.9.1 adopted 2026-12-05 after `audit_catalog_versions.py --verify --apply` (3.6 days old; integrity,
   licence, jump and tools/list handshake PASS); context7 4.9.5 (0.2 days) and shadcn-mcp 4.24.1
-  (1.7 days) HOLD on release age with evaluations recorded - adopt once three days old, then the weekly
-  pins workflow (first dispatched with 8.56.13) opens its issue; blender-mcp adopted at 2.5.0 under
+  (1.7 days) HOLD on release age with evaluations recorded - adopt once three days old; the weekly
+  pins workflow keeps its drift issue current; blender-mcp adopted at 2.5.0 under
   GPL-3.0-or-later by owner decision (see History). `--quick` skips unrelated tests but not wall time
   until `Test-Pack.ps1` sections declare inputs. The bundle's own toolbox and `mcp_handshake.py` speak
   the 2025 initialize handshake (every current host still does). Obsidian skills refreshed from upstream
@@ -64,6 +64,8 @@
   Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
 
 ## History
+
+8.56.14 (2026-12-06): windows-workspace-ops guard — native exes (gh/git/node/python) must get `C:/...` paths, never MSYS `/c/...`: a leading-slash `--dir` silently mirrors to `C:\c\...` at the drive root (hit by `gh release download` during 8.56.13 asset verification; owner-spotted, stray listed and deleted). `START-HERE.bat` verified end-to-end (bad-arg probe through its error path, exit 1; diff vs 8.56.12 is the title version only) — the earlier 31-minute no-op install attempt was a git-bash `cmd //c` invocation that never reached the installer, not a bat defect. Also: `graph_roots.backup_store`'s `.partial` rename retries transient `PermissionError` (pack shard 1 flake: WinError 5 under AV scan load aborted the refresh).
 
 8.56.13 (2026-12-05): three bundle lessons closed — machine_lock stale-takeover race fixed (replacement lock created while holding the takeover guard, losers wait for the guard and re-read under it, Windows PermissionError on guard/lock create treated as contention; test is 10 rounds x 8 agents and fails on any contender exception, 12/12 local runs clean), release_gate serializes concurrent local runs (machine_lock `release-gate` with pid holder and 4 h TTL; a second gate exits 3 before running steps, JSON busy doc, `--list` lock-free; each step gets its own UABS_LOCK_DIR), and Install-UabsRtkExecutable's rollback restore retries transient sharing violations (the actual mechanism behind the two-gates fixture sighting, reproduced solo in the 8.56.13 gate run; standalone cache gate 5/5 after), lesson_inbox inbox() now reads the legacy docs/lessons/ inbox through the shared `_lesson_files()`. Catalog pins: chrome-devtools-mcp 1.15.0 and windows-mcp 0.9.1 adopted via audit_catalog_versions.py --verify (3.6 days old, handshake PASS); context7 4.9.5 (0.2 d) and shadcn-mcp 4.24.1 (1.7 d) HOLD evaluations recorded. Baseline gate before fixes: PASS, 51 checks in 130.8 s on the shared Python; a gate run under the Hermes venv Python fails skill-creator eval on missing PyYAML (environment repaired with pip + PyYAML 6.0.3, not a tree defect).
 
