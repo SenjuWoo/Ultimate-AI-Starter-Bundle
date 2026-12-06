@@ -256,8 +256,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
-  "size": 77408,
-  "sha256": "4c04db2ec64115f5167854402eb6d7bedcc93a39ec7cd5d6af24a8cf5d2a2e55"
+  "size": 77717,
+  "sha256": "ddcbdf60c647f0fbe202b74dbe61750ee2812947d848daf86ed4382fa1d21e8a"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -267,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1550,
-  "sha256": "8de989bf7ad3a741c699081c8b67f4c371db15fd8bd3b7668cb4df4a9015bd28"
+  "sha256": "85fe648273a8f517d4f477de8108dde1a46775d6f80cfaa2b12d4e3a9f26cc17"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -277,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 49461,
-  "sha256": "bff8f1472ef3970ede089562d29b67e9d7135352350ddd8b68ec2e524eeca2c0"
+  "sha256": "09cc9bb42d9612fe1777e6719b3d8c8bc9ae2fcadea5d06068d88f13a2a51255"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -312,7 +312,7 @@
  {
   "path": "BUNDLED-TOOLS/capability-records/context7.json",
   "size": 838,
-  "sha256": "61e22c2f08cd6822802986d40face0241d8eb34e4e4828969da4e15de320846e"
+  "sha256": "c3e9c3f38759109f92f46d83a463698abc4abb5115907caa27ca1476d414c254"
  },
  {
   "path": "BUNDLED-TOOLS/capability-records/firecrawl-mcp.json",
@@ -4956,8 +4956,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 460542,
-  "sha256": "880260fba1d9860f778361b29c623419e2c8362112de90a3f74aaaf005a32cd3"
+  "size": 461436,
+  "sha256": "d7f5e87cefb5bb8d2bcd9b8c00f6e56c53b8c91494274154bfbc50bd122de642"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5006,8 +5006,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 15926,
-  "sha256": "26ad288ea2986d4f8d6d2c56b668a245a1403bc90a9ff9425c965f1b7fe38afa"
+  "size": 16325,
+  "sha256": "41894ed995b96946906d01a5f91ae6dbea4287545ebfb4bd68bb841e9f8e1fdc"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5116,23 +5116,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 4103,
-  "sha256": "e59a7979efe40ab1a1b23637a589cbe46d071b3ec1a42db3dc56a9013b03bbbd"
+  "size": 4040,
+  "sha256": "640e85add41f7d71b812e95a8c7a4bb02ca2d6b5e33efb86d148dc41ea7386be"
  },
  {
   "path": "README.md",
   "size": 19575,
-  "sha256": "4f3854a7880aeca3e95928f5d0945d3cb5c43fd6b6f420ab3591f3a2e7409084"
+  "sha256": "47c78da198f51d64d98cfba7f2adeb1a2148bf4d4c507c93ea00edabc32ba39d"
  },
  {
   "path": "START-HERE.bat",
   "size": 1244,
-  "sha256": "5bee498ec093a68444e994d39009f3bb020f0adb3b02eabddd505ee665751d27"
+  "sha256": "fb20559724968075b387fdc61600e823a228af80055a67d0312a822b47503f36"
  },
  {
   "path": "START-HERE.txt",
   "size": 4018,
-  "sha256": "95e7f33bf2fc2746f00e6b49807bcf09b176bb6e2406b6d8647b6049fea539c5"
+  "sha256": "aba41df4c0649fdeda6660abff754b08628da2f54bb185bd3090556e26a8a2a5"
  },
  {
   "path": "STATE.md",
@@ -5187,7 +5187,7 @@
  {
   "path": "TESTS/Test-DoctorProviderScope.ps1",
   "size": 15268,
-  "sha256": "5731c8dccd706a2c0ff36aff687e26bde285744591b7f7b46436e603ed316d23"
+  "sha256": "58d0eb8b69a2786e349fb339a1596fd6afe929b8aeebaee9289b62fa540e4464"
  },
  {
   "path": "TESTS/Test-ForgeRootResolution.ps1",
@@ -5272,7 +5272,7 @@
  {
   "path": "TESTS/Test-McpPark.ps1",
   "size": 13452,
-  "sha256": "69b4194ab6194670b825bd36a8069ce3e914f70bf7abdfaa05e0a7441ccec487"
+  "sha256": "d68b66925a7be9a530233adbc8cac2d33220c9c65c4c762952e9c205a27497e6"
  },
  {
   "path": "TESTS/Test-McpProfiles.ps1",
@@ -6372,12 +6372,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2366,
-  "sha256": "2dacdfd459f221480a0ecbb55742bd13db76b11406a4888e58d46fa9a4995dc8"
+  "sha256": "b31ee51a23a79a70a9180fac24f088b6d19cca6b2473fd79ac8e26db6ac8769f"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "992db4b183ec867334c580bf723857d52802cb42a57979e2650bc73c9f310e46"
+  "sha256": "7b89e06f5f0baee53a83ba499a53fa1f92efe3877be361fc308871dd068a55cc"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -9261,8 +9261,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/verification-discipline/SKILL.md",
-  "size": 5038,
-  "sha256": "f2916adbb2a4d31b814e3d3f2a261abe8a174dbe38af565f900a680de0041cbf"
+  "size": 5569,
+  "sha256": "001e0437c873a70e518118008d70cf59d7fae2226308865f48b36c2c4e50d4af"
  },
  {
   "path": "_CANONICAL-SKILLS/verification-discipline/references/artifact-proof.md",

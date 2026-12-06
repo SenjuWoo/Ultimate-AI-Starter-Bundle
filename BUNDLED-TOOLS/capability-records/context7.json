@@ -1,7 +1,7 @@
 {
   "component": "context7",
-  "command": "npx -y @upstash/context7-mcp@4.9.5",
-  "tested_utc": "2026-12-06T07:53:51Z",
+  "command": "npx -y @upstash/context7-mcp@4.9.6",
+  "tested_utc": "2026-12-06T16:33:30Z",
   "credentials": "none (environment reduced to 24 process variables)",
   "tools": 2,
   "schema_bytes": 5605,

@@ -14,6 +14,7 @@ A green run proves only what it actually exercised.
 - While iterating, run one fast targeted check. Run the full suite at milestones and before release, not after every edit.
 - Stop once the claim is proven. A failing check is fixed at its cause, not surrounded with more tests.
 - Test what you just built. A stale build output, an old install or a cached package costs whole loops; check the artifact's time or hash before reading a result from it.
+- Ship-path proof before publication: when the deliverable is an installer, setup, mod or forge release, run the actual user path locally on this machine (real upgraded state, not a clean sandbox) and read its log/verifier/doctor output BEFORE pushing or publishing. Clean CI cannot see convergence failures on an already-installed machine (stale pins, live registrations, deferred migrations); sandbox tests passing is not install proof. Bundle instalment: `release-checklist` step 4b.
 - Before pushing a tool that detects external providers, run the suite once with the providers hidden (`references/environment-parity.md`); CI runners have none of them.
 - When a check that passed starts failing, diff against the last green run (inputs, versions, outputs) before guessing at causes.
 - Noisy measurements (benchmarks, frame times, stability runs) get a repeat count and a pass threshold decided before the run. One sample is not a result; the full repeat set runs at milestones, not after every edit.
