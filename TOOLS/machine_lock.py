@@ -89,20 +89,35 @@ def stale(info: dict, now: float | None = None) -> str:
     return ""
 
 
-def _take_over(path: Path, holder: str, now: float) -> bool:
+def _take_over(path: Path, holder: str, now: float, info: dict | None = None) -> bool:
     """Remove a stale or own lock. A short-lived side file makes the check-and-remove
-    atomic, so two agents that both saw the same stale lock cannot both win."""
+    atomic, so two agents that both saw the same stale lock cannot both win.
+
+    With `info`, the replacement lock is created while the guard is still held:
+    the gap between unlinking the stale file and creating the new one is where a
+    second winner used to slip in (the loser, woken from its guard sleep, created
+    the file first and both sides returned True). Contenders that lose the guard
+    wait briefly for the holder to finish, then re-read under the guard and lose
+    cleanly instead of racing the create."""
     guard = path.with_suffix(".takeover")
-    try:
-        fd = os.open(str(guard), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        try:  # a guard left by a process that died mid-takeover
-            if now - guard.stat().st_mtime > 30:
-                guard.unlink()
-        except OSError:
-            pass
-        time.sleep(0.2)
-        return False
+    deadline = time.time() + 2.0
+    while True:
+        try:
+            fd = os.open(str(guard), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            break
+        except (FileExistsError, PermissionError):
+            # PermissionError is the same signal on Windows: the guard exists
+            # and its holder still has it open (a sharing violation, not a
+            # missing file). Both mean "someone else is taking over now".
+            try:  # a guard left by a process that died mid-takeover
+                if now - guard.stat().st_mtime > 30:
+                    guard.unlink()
+                    continue
+            except OSError:
+                pass
+            if time.time() >= deadline:
+                return False
+            time.sleep(0.01)
     os.close(fd)
     try:
         current = _load(path)  # re-read under the guard: another agent may have won already
@@ -111,6 +126,16 @@ def _take_over(path: Path, holder: str, now: float) -> bool:
                 path.unlink()
             except FileNotFoundError:
                 pass
+            except PermissionError:
+                return False  # a writer still has the old file open; re-read next round
+            if info is None:
+                return True
+            try:
+                fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except (FileExistsError, PermissionError):
+                return False  # a late newcomer created it in the gap; that holder owns it
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(info, handle)
             return True
         return False
     finally:
@@ -129,10 +154,11 @@ def acquire(resource: str, holder: str, ttl: int = 3600, pid: int | None = None)
     for _ in range(5):
         try:
             fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
+        except (FileExistsError, PermissionError):
             current = _load(path)
             if current is None or stale(current, now) or current.get("holder") == info["holder"]:
-                _take_over(path, info["holder"], now)
+                if _take_over(path, info["holder"], now, info):
+                    return True, info
                 continue
             return False, current
         with os.fdopen(fd, "w", encoding="utf-8") as handle:

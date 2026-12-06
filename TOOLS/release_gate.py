@@ -26,6 +26,13 @@ Register a new test with one line in CHECKS, e.g.
     T("repo inbox", "test_repo_inbox.py"),
 `T()` rows run here and in CI; quick mode derives their inputs from the test's
 imports and path literals (see `derived_inputs`).
+
+One full gate runs at a time per machine (machine_lock resource
+`release-gate`): two overlapping local gates read the same tree and the same
+installed cache, and each can fail the other's fixtures, which reads as a
+product failure. A second invocation reports busy and exits 3 without running
+steps; `--list` stays lock-free. Each step runs with its own UABS_LOCK_DIR, so
+the gate's own lock tests never contend with the outer gate.
 """
 
 import argparse
@@ -48,10 +55,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import machine_lock  # noqa: E402
 import verify_cache  # noqa: E402
 
+# One full gate at a time per machine: two overlapping local gates read the
+# same tree and the same installed cache, and each can fail the other's
+# fixtures, which reads as a product failure. The holder names its pid, so a
+# gate that dies leaves a lock the next run takes over as "process gone".
+GATE_LOCK_RESOURCE = "release-gate"
+GATE_LOCK_TTL = 4 * 3600
+
+
+def _gate_lock_holder() -> str:
+    return "release-gate pid %d root %s" % (os.getpid(), ROOT)
+
+
+def _acquire_gate_lock():
+    holder = _gate_lock_holder()
+    ok, info = machine_lock.acquire(GATE_LOCK_RESOURCE, holder, ttl=GATE_LOCK_TTL, pid=os.getpid())
+    return ok, holder, info
+
+
+def _release_gate_lock(holder: str) -> None:
+    try:
+        machine_lock.release(GATE_LOCK_RESOURCE, holder)
+    except Exception:
+        pass  # releasing must never mask the gate verdict; a lost release goes stale by pid
+
 # The gate's own machinery: a change here runs every check in --quick.
-GATE_FILES = ("TOOLS/release_gate.py", "TOOLS/verify_cache.py")
+GATE_FILES = ("TOOLS/release_gate.py", "TOOLS/verify_cache.py", "TOOLS/machine_lock.py")
 # Test-Pack.ps1 shards (its Use-Section map). A parallel run starts all four
 # side by side; --jobs 1 runs the pack gate unsharded, as before.
 PACK_SHARDS = (1, 2, 3, 4)
@@ -426,6 +458,10 @@ def run_row(row, root, run_dir):
     tmp = Path(tempfile.mkdtemp(prefix="ug"))
     env = os.environ.copy()
     env["TEMP"] = env["TMP"] = str(tmp)
+    # Steps get their own lock directory: fixture locks (and any nested
+    # gate invocation) must not contend with this gate's own lock.
+    if "UABS_LOCK_DIR" not in env:
+        env["UABS_LOCK_DIR"] = str(tmp / "locks")
     start = time.monotonic()
     try:
         if callable(c.cmd):
@@ -560,6 +596,23 @@ def main(argv=None):
             print("%-32s %s  [%s]" % (c.name, display(c.cmd), ", ".join(flags)))
         return 0
 
+    lock_ok, lock_holder, lock_info = _acquire_gate_lock()
+    if not lock_ok:
+        busy = ("another release gate is already running (held by %s since %s); "
+                "wait for it to finish instead of running two gates over one tree" % (
+                    lock_info.get("holder", "unknown"), lock_info.get("since", "?")))
+        if args.json:
+            busy_doc = {"result": "FAIL", "mode": "busy", "release_proof": False,
+                        "seconds": 0, "jobs": jobs, "logs": None, "checks": [],
+                        "failures": [{"check": "release gate lock",
+                                      "command": "machine_lock acquire release-gate", "exit": 3,
+                                      "cause": busy, "log": None}],
+                        "summary": busy}
+            print(json.dumps(busy_doc, indent=2))
+        else:
+            print("release gate: " + busy, flush=True)
+        return 3
+
     started = time.monotonic()
     plan = expand(table, jobs)
     plan += [Check("extra: %s" % cmd, cmd, parallel=False, shell=True) for cmd in args.extra]
@@ -650,6 +703,7 @@ def main(argv=None):
                "failures": [failure(r) for r in failures],
                "summary": last}
         print(json.dumps(doc, indent=2))
+        _release_gate_lock(lock_holder)
         return first.exit if first else 0
 
     timed = sorted((r for r in rows if r.status in ("pass", "fail")), key=lambda r: -r.seconds)[:5]
@@ -668,6 +722,7 @@ def main(argv=None):
     else:
         print("failures: none")
     print(last, flush=True)
+    _release_gate_lock(lock_holder)
     return first.exit if first else 0
 
 

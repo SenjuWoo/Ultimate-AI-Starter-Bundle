@@ -7,7 +7,7 @@ its `lessons/` folder before working, folds in what holds, and deletes the file:
 an incorporated lesson is a duplicate of the fix.
 
     drop(owner, kind, title, ...)   -> writes <owner root>/lessons/<stamp>-<kind>-<slug>.md
-    inbox(owner)                    -> the open lessons of one owner
+    inbox(owner)                    -> the open lessons of one owner (`lessons/` and the legacy `docs/lessons/`)
     done(path, into)                -> deletes a lesson once it is folded in (or rejected)
 
 Owners are 'bundle', a companion registry id (`companion_registry.py --verify`),
@@ -147,11 +147,26 @@ def parse(path: Path) -> dict:
     return row
 
 
+def _lesson_files(root: Path) -> list[Path]:
+    """Open lesson files under an owner root: `lessons/` plus the legacy
+    `docs/lessons/` inbox that done() has always accepted (parent named
+    `lessons` at depth 2). inbox() used to scan only the first folder, so a
+    legacy file was invisible to inbox yet deletable by done()."""
+    files, seen = [], set()
+    for folder in (root / DIR, root / "docs" / DIR):
+        if not folder.is_dir():
+            continue
+        for p in sorted(folder.glob("*.md")):
+            if p.name.lower() == "readme.md" or p in seen:
+                continue
+            seen.add(p)
+            files.append(p)
+    return files
+
+
 def inbox(owner: str, data=None, search_roots=None, bundle_root=None) -> list[dict]:
     label, root = resolve_root(owner, data, search_roots, bundle_root)
-    folder = root / DIR
-    rows = [parse(p) for p in sorted(folder.glob("*.md")) if p.name.lower() != "readme.md"] \
-        if folder.is_dir() else []
+    rows = [parse(p) for p in _lesson_files(root)]
     # Entries left in an older FIELD-REPORTS.md stay visible until the owner clears them.
     legacy = root / "FIELD-REPORTS.md"
     if legacy.is_file():
@@ -199,8 +214,7 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
     stamp = now.isoformat(timespec="seconds")
     agent = _one_line(agent or os.environ.get("UABS_AGENT") or "unknown agent")
     folder = root / DIR
-    open_rows = [parse(p) for p in sorted(folder.glob("*.md")) if p.name.lower() != "readme.md"] \
-        if folder.is_dir() else []
+    open_rows = [parse(p) for p in _lesson_files(root)]
     twin = None if force else _duplicate(open_rows, title, target)
     if twin:
         path = Path(twin["path"])

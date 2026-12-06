@@ -128,6 +128,12 @@ def behaviour_failures():
     failures = []
     py = sys.executable
     C = release_gate.Check
+    # Synthetic gate runs take the release-gate lock like real ones; give them
+    # a private lock directory so they never contend with an outer gate.
+    import os, tempfile
+    _lock_tmp = tempfile.TemporaryDirectory()
+    _old_lock_dir = os.environ.get("UABS_LOCK_DIR")
+    os.environ["UABS_LOCK_DIR"] = _lock_tmp.name
 
     def step(name, code=0, text="", sleep=0.0, **kw):
         body = "import sys,time; time.sleep(%r); print(%r); sys.exit(%d)" % (sleep, text or name + " done", code)
@@ -175,6 +181,29 @@ def behaviour_failures():
     code, out, err = run_gate([step("contract", ci=True)], ["--ci-contracts"])
     if code != 0 or "CI CONTRACTS: PASS (1 checks)" not in out:
         failures.append("--ci-contracts PASS line missing: %r" % out[-200:])
+
+    # One gate at a time: under a held release-gate lock, main() refuses before
+    # running any step (exit 3, JSON mode still machine-readable), and a
+    # finished run releases its lock.
+    lock = release_gate.machine_lock
+    lock.acquire(release_gate.GATE_LOCK_RESOURCE, "other gate", ttl=3600, pid=os.getpid())
+    code, out, err = run_gate([step("a")], ["--json"])
+    try:
+        doc = json.loads(out)
+        busy_ok = code == 3 and doc["result"] == "FAIL" and doc["mode"] == "busy" and not doc["checks"]
+    except Exception:
+        busy_ok = False
+    if not busy_ok:
+        failures.append("a second gate did not refuse cleanly under a held lock: code=%r out=%r" % (code, out[-200:]))
+    lock.release(release_gate.GATE_LOCK_RESOURCE, "other gate")
+    run_gate([step("a")], ["--json"])
+    if lock.read(release_gate.GATE_LOCK_RESOURCE) is not None:
+        failures.append("a finished gate run left its lock held")
+    if _old_lock_dir is None:
+        os.environ.pop("UABS_LOCK_DIR", None)
+    else:
+        os.environ["UABS_LOCK_DIR"] = _old_lock_dir
+    _lock_tmp.cleanup()
     return failures
 
 

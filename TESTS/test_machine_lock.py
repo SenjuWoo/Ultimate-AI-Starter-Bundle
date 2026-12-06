@@ -59,23 +59,30 @@ def main() -> int:
         check(ml.main(["acquire", "!!!", "--holder", "x"]) == 2, "an empty resource name exits 2")
 
         # Two agents that both saw one stale lock: only one wins the takeover.
-        (Path(tmp) / "race.json").write_text(json.dumps({"resource": "race", "holder": "old", "pid": 0,
-                                                         "since": "x", "expires": time.time() - 1}), encoding="utf-8")
+        # Several rounds: the old unlink-then-create gap let a second winner
+        # through occasionally (seen on CI), so one round was not proof.
         import threading
-        wins, barrier = [], threading.Barrier(8)
+        for round_no in range(10):
+            (Path(tmp) / "race.json").write_text(json.dumps({"resource": "race", "holder": "old", "pid": 0,
+                                                             "since": "x", "expires": time.time() - 1}), encoding="utf-8")
+            wins, errors, barrier = [], [], threading.Barrier(8)
 
-        def contend(i):
-            barrier.wait()
-            if ml.acquire("race", "agent %d" % i)[0]:
-                wins.append(i)
-        threads = [threading.Thread(target=contend, args=(i,)) for i in range(8)]
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
-        check(len(wins) == 1, "exactly one agent wins a stale lock, got %d" % len(wins))
+            def contend(i):
+                barrier.wait()
+                try:
+                    if ml.acquire("race", "agent %d" % i)[0]:
+                        wins.append(i)
+                except Exception as exc:  # a contender must lose cleanly, never crash out
+                    errors.append(repr(exc))
+            threads = [threading.Thread(target=contend, args=(i,)) for i in range(8)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+            check(len(wins) == 1, "exactly one agent wins a stale lock (round %d), got %d" % (round_no, len(wins)))
+            check(not errors, "no contender raised (round %d): %s" % (round_no, errors[:2]))
+            ml.release("race")
         check(not list(Path(tmp).glob("*.takeover")), "no takeover guard is left behind")
-        ml.release("race")
 
     for line in failures:
         print("FAIL: " + line)
