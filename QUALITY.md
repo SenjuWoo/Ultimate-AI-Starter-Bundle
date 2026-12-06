@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.15
-Commit: b3bccccf3208b5c89b4ef8a3e10895271c2c1514
+Commit: ca67c5ca2e2f
 Date: 2026-12-06
 Assessor: the session that built 8.56.15, from runs measured in that session (release gate PASS 51 checks, 198/198 contracts, live catalog audit with --verify --apply, upstream GitHub/npm verification, MCP tools/list A/B diffs, paired graph-vs-grep test, primary-source evidence sweep), not from memory of writing it
 Verdict: usable-with-gaps
@@ -17,8 +17,8 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Output quality (do the rules make agents work better) | 3 | compare: primary-source evidence sweep in docs/TOOL-EVALUATIONS.md (codebase-memory -9 points QA graph-only, context-file/persona/multi-agent studies, JetBrains RTK paired benchmark); run: paired local test (graph 2/4 clean vs grep 4/4) drove the codebase-memory opt-in demotion; effect in fresh chats still unmeasured |
 | Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS including hook and doctor suites; run: silent-stale/dynamic-wiring failure class reproduced locally (confident-zero graph trace) and removed from the default path by the opt-in demotion |
 | Code and data health | 3 | seen: the MCP-profile test fixture broke on the code-graph profile move and was rewritten to construct partial state directly; edited-JSON line-ending diff noise; each found by the gate and fixed same session |
-| Install, docs and packaging | 3 | run: install about 23 minutes measured on 8.56.14 (8.56.15 install pending at assessment time); cmd: docs gate and release metadata PASS inside the release gate |
-| Evidence (claims backed by runs) | 3 | cmd: gate PASS, contracts 198/198, catalog audit and upstream A/B diffs measured this session; CI on the exact release SHA, release assets and the installed-state doctor for 8.56.15 are still pending at assessment time |
+| Install, docs and packaging | 3 | run: install about 23 minutes, measured on 8.56.14 and again on 8.56.15 (INSTALL-EXIT=0, doctor PASS); cmd: docs gate and release metadata PASS inside the release gate |
+| Evidence (claims backed by runs) | 4 | cmd: CI 8/8 jobs on ca67c5ca, release v8.56.15 assets match SHA256SUMS.txt, alerts 0/0/0; run: installed-state doctor PASS on 8.56.15 after the local codebase-memory nuke (registered_for empty); gate PASS 51 checks, contracts 198/198 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -31,7 +31,7 @@ than the lowest score allows.
 - The AIO preamble duplicates its SOUL paragraphs in installed provider files (measured 2x, about 10.7K tokens in one provider CLAUDE.md); dedupe is the evidence favourite but kept off by operator decision.
 
 ## Not checked
-- CI on the exact 8.56.15 release SHA, release assets, install and installed-state doctor (pending at assessment time).
+- Nothing carried over: 8.56.15 CI, release assets, install and doctor completed after the assessment (see the Evidence row).
 - A fresh chat following the two-strike, background-wait and quality-record rules.
 - Fresh-machine install and uninstall (no clean VM).
 - Antigravity reading its second rules file in a live session.

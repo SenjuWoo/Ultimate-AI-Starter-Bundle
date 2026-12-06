@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.56.14 at `7076c1c2`; CI (run 47612964245) and Release (run 47613362752) green on that SHA (12/12 checks), release assets published, alerts 0/0/0, installed, doctor PASS |
+| Released | v8.56.15 at `ca67c5ca`; CI (run 47625394218) and Release (run 47625798794) green on that SHA (8/8 CI jobs), release assets published (digests match SHA256SUMS), alerts 0/0/0, installed, doctor PASS after the local codebase-memory nuke |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
