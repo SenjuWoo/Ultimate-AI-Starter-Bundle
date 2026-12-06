@@ -3,6 +3,7 @@ from outside and not dropped. Temp owners only; no real forge is touched."""
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -11,10 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "TOOLS"))
 
 import field_report as fr  # noqa: E402
+import lesson_inbox  # noqa: E402
 
 DATA = {"schema": 1, "owner_allowlist": ["github.com/SenjuWoo/"], "companions": {"demo-forge": {
     "title": "Demo Forge", "repo": "https://github.com/SenjuWoo/Demo-Forge",
-    "install": {"kind": "source_only", "asset": None}, "markers": ["demo.cmd"], "platforms": ["windows"]}}}
+    "install": {"kind": "source_only", "asset": None}, "markers": ["demo.cmd"], "platforms": ["windows"]},
+    "ghost-forge": {
+    "title": "Ghost Forge", "repo": "https://github.com/SenjuWoo/Ghost-Forge",
+    "install": {"kind": "source_only", "asset": None}, "markers": ["ghost.cmd"], "platforms": ["windows"]}}}
 
 
 def owner(tmp, git=True):
@@ -83,15 +88,17 @@ def main():
         check(not (root / ".git").exists(), "no .git is invented for an owner that has none")
 
     with tempfile.TemporaryDirectory() as tmp:
+        # resolve_root normalizes owner_root's UnknownOwner to LessonError, so
+        # record() raises that for both an unknown id and a missing install.
         try:
             fr.record("nope", title="x", data=DATA, search_roots=[tmp], today="2026-11-15")
-        except fr.UnknownOwner as exc:
+        except lesson_inbox.LessonError as exc:
             check("demo-forge" in str(exc), "an unknown owner names the known ones")
         else:
             failures.append("an unknown owner was accepted")
         try:
             record(tmp)
-        except fr.UnknownOwner as exc:
+        except lesson_inbox.LessonError as exc:
             check("not found" in str(exc), "an owner that is not on this machine is named")
         else:
             failures.append("a report was written for an owner that is not installed")
@@ -106,6 +113,21 @@ def main():
         doc = json.loads(out.getvalue())
         check(code == 0 and Path(doc["path"]).parent == Path(tmp).resolve() / "lessons" and Path(doc["path"]).is_file(),
               "bundle defects are recorded in the bundle")
+
+    # Regression (2026-12-05): --list as a script crashed with UnknownOwner for
+    # every registry owner not installed here, because the script module and
+    # the imported copy carried different exception classes. Subprocess exit 0
+    # and parseable JSON, whatever this machine's registry holds.
+    proc = subprocess.run([sys.executable, str(ROOT / "TOOLS" / "field_report.py"), "--list", "--json"],
+                          capture_output=True, text=True, timeout=120)
+    try:
+        json.loads(proc.stdout)
+        parsed = True
+    except ValueError:
+        parsed = False
+    check(proc.returncode == 0 and parsed,
+          "field_report.py --list exits 0 with JSON on a machine with uninstalled owners (rc=%s, stderr=%s)"
+          % (proc.returncode, proc.stderr.strip()[:200]))
 
     for line in failures:
         print("FAIL: " + line)

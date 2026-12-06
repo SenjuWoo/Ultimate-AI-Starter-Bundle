@@ -52,6 +52,8 @@ goal: Final technical pass after v8.55.4: stop subagent stalls and repeated chea
 | T106 | [runner] 8.56.11: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on exact SHA, release, install, doctor | complete | T105 | `cmd:python TOOLS/release_gate.py @ eefd162d5b14 exit=0` | `-` |
 | T107 | [implementer] Tools\Github triage: CLI-Anything catalog wheel + offline asset (trial PASS), GPU-Forge/Video-Forge placements local-only (no forge pushes), gamedev pin stays sibling-bumped section; merged with sibling Blender 8.56.11 work | complete | - | `cmd:python TESTS/test_release_contract.py @ eefd162d5b14 exit=0` | `-` |
 | T108 | [runner] 8.56.11 (merged train): version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push bundle, CI on exact SHA, release, install, doctor | complete | T105, T107 | `cmd:python TOOLS/release_gate.py @ eefd162d5b14 exit=0` | `-` |
+| T109 | [implementer] Close nine bundle lessons: field_report --list dual-identity crash (sys.modules alias + LessonError normalization + subprocess regression), prune_backups install content trees (chars/stages/sound SKIP, case 9), playwright-mcp stock-browser probe at both wiring sites (Test-McpProfiles section); MSIX-repair and cross-owner lessons verified already folded (8.56.1/8.56.2) | complete | - | `cmd:python TESTS/test_field_report.py` | `-` |
+| T110 | [runner] 8.56.12: version, CHANGELOG, STATE, QUALITY, MANIFEST, gate, push, CI on exact SHA, release, install, doctor | pending | T109 | `cmd:python TOOLS/release_gate.py` | `-` |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.

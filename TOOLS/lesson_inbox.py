@@ -96,7 +96,16 @@ def resolve_root(owner: str, data=None, search_roots=None, bundle_root=None) -> 
         return path.name, path
     import field_report  # registry owners: the same resolution field reports use
     # resolve(): an 8.3 short path (RUNNER~1) and its long form must name one folder
-    return owner, Path(field_report.owner_root(owner, data, search_roots, bundle_root)).resolve()
+    try:
+        root = field_report.owner_root(owner, data, search_roots, bundle_root)
+    except Exception as exc:
+        # field_report run as a script can raise its own copy's UnknownOwner
+        # (see the sys.modules alias there); normalize by class name so every
+        # caller catches the one LessonError instead of a lookalike class.
+        if type(exc).__name__ == "UnknownOwner":
+            raise LessonError(str(exc)) from exc
+        raise
+    return owner, Path(root).resolve()
 
 
 def _exclude(root: Path) -> None:

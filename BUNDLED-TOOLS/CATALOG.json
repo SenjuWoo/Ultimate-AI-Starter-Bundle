@@ -504,7 +504,7 @@
         "browser-automation"
       ],
       "offline_asset": null,
-      "scope_note": "Browser automation for CLIs with no built-in browser. Claude Code already ships a browser pane, so it is skipped there. Never used for Nexus lookups - houseCARL does those keylessly. Measured 2026-09-02: 24 tools, 18,502 schema bytes, ~4,626 schema tokens (bytes/4; actual usage unmeasured). BROWSER CHOICE: with no flags, playwright-mcp defaults to the Google Chrome channel and prompts you to install Chrome. To use your own browser (Opera GX, Edge, Brave, Vivaldi, ...), set user env PLAYWRIGHT_MCP_EXECUTABLE_PATH to the browser exe BEFORE running the installer - the wiring appends --executable-path automatically. Example (Opera GX): setx PLAYWRIGHT_MCP_EXECUTABLE_PATH \"%LOCALAPPDATA%\\Programs\\Opera GX\\opera.exe\". To change later, edit the args in your provider's MCP config (Grok/Codex config.toml, Kimi ~/.kimi-code/mcp.json). Pinned, not @latest: an unpinned npx server can change its tool surface mid-session, and npx will happily reuse a broken cache. Update measured 2026-09-28 at 0.0.82: initialize/tools-list PASS, 25 tools, 20,102 compact UTF-8 schema bytes. Editor/browser tool actions were not part of this handshake. 2026-10-02 refresh: 0.0.83: initialize/tools-list PASS; 25 tools, 20,286 compact UTF-8 schema bytes. Schema bytes are transport measurements, not billed-token savings.",
+      "scope_note": "Browser automation for CLIs with no built-in browser. Claude Code already ships a browser pane, so it is skipped there. Never used for Nexus lookups - houseCARL does those keylessly. Measured 2026-09-02: 24 tools, 18,502 schema bytes, ~4,626 schema tokens (bytes/4; actual usage unmeasured). BROWSER CHOICE: with no flags, playwright-mcp defaults to the Google Chrome channel and prompts you to install Chrome. To use your own browser (Opera GX, Edge, Brave, Vivaldi, ...), set user env PLAYWRIGHT_MCP_EXECUTABLE_PATH to the browser exe BEFORE running the installer - the wiring appends --executable-path automatically. With the variable unset, the wiring probes Program Files for a stock Chrome, then Edge, and passes that exe instead (warned at install time). Example (Opera GX): setx PLAYWRIGHT_MCP_EXECUTABLE_PATH \"%LOCALAPPDATA%\\Programs\\Opera GX\\opera.exe\". To change later, edit the args in your provider's MCP config (Grok/Codex config.toml, Kimi ~/.kimi-code/mcp.json). Pinned, not @latest: an unpinned npx server can change its tool surface mid-session, and npx will happily reuse a broken cache. Update measured 2026-09-28 at 0.0.82: initialize/tools-list PASS, 25 tools, 20,102 compact UTF-8 schema bytes. Editor/browser tool actions were not part of this handshake. 2026-10-02 refresh: 0.0.83: initialize/tools-list PASS; 25 tools, 20,286 compact UTF-8 schema bytes. Schema bytes are transport measurements, not billed-token savings.",
       "evaluation": "2026-11-13: 0.0.85 advertises the same 25 tools as 0.0.83 (20,286 -> 21,177 schema bytes; browser_find, browser_network_requests, browser_tabs, browser_take_screenshot and browser_wait_for descriptions grew). No install scripts, Apache-2.0 unchanged. 2026-12-03:0.0.86 adopted after audit_catalog_versions.py --verify (published 2026-11-18, 15.3 days old (minimum 3); npm integrity present, signed; maintainers unchanged; no install script; licence Apache-2.0 unchanged; not deprecated; patch jump; tools/list 25 -> 25 tools; schema bytes 21,177 -> 21,199)."
     },
     {
@@ -1016,7 +1016,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "8.56.11",
+  "pack_version": "8.56.12",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1106,7 +1106,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "8.56.11",
+  "catalog_version": "8.56.12",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

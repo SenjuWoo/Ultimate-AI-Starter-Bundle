@@ -27,6 +27,12 @@ sys.path.insert(0, HERE)
 
 import companion_registry  # noqa: E402
 
+# Run as a script this module is __main__, and lesson_inbox imports it again as
+# field_report: two module copies would mean two UnknownOwner classes and an
+# except in one would never catch the other's raise. Register this copy under
+# its import name so both spellings are the same module.
+sys.modules.setdefault("field_report", sys.modules[__name__])
+
 INBOX = "FIELD-REPORTS.md"
 FIELDS = (("version", "Version"), ("command", "Command"), ("expected", "Expected"),
           ("actual", "Actual"), ("workaround", "Workaround"), ("found_in", "Found while"))
@@ -101,10 +107,10 @@ def open_reports(data=None, search_roots=None, bundle_root=None):
     for cid, explicit in owners:
         try:
             root = lesson_inbox.resolve_root(cid, data, roots, explicit)[1]
-        except UnknownOwner:
+            # inbox() also lists entries left in an older FIELD-REPORTS.md.
+            titles = [r["title"] for r in lesson_inbox.inbox(cid, data, roots, explicit) if r.get("kind") == "defect"]
+        except (UnknownOwner, lesson_inbox.LessonError):
             continue
-        # inbox() also lists entries left in an older FIELD-REPORTS.md.
-        titles = [r["title"] for r in lesson_inbox.inbox(cid, data, roots, explicit) if r.get("kind") == "defect"]
         if titles:
             found[cid] = {"path": os.path.join(root, lesson_inbox.DIR), "titles": titles}
     return found
@@ -137,10 +143,11 @@ def main(argv=None):
         return 0
     if not args.owner or not args.title:
         ap.error("give an owner id and --title, or --list")
+    import lesson_inbox
     try:
         result = record(args.owner, args.title, bundle_root=args.bundle_root,
                         **{key: getattr(args, key) for key, _ in FIELDS})
-    except (UnknownOwner, companion_registry.RegistryError) as exc:
+    except (UnknownOwner, lesson_inbox.LessonError, companion_registry.RegistryError) as exc:
         print(json.dumps({"error": str(exc)}) if args.json else str(exc))
         return 2
     print(json.dumps(result, indent=1) if args.json else "%s: %s" % (result["state"], result["path"]))

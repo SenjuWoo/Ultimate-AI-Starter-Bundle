@@ -2655,7 +2655,19 @@ if (-not $SkillsOnly) {
             }
             Write-UabsOk ("$id extra args from $extraEnv : " + (($npxArgs | Select-Object -Skip $comp.npx_args.Count) -join ' '))
           } else {
-            Write-UabsWarn "${id}: $extraEnv not set - using defaults ($($comp.id) may fall back to Google Chrome; set it to your browser exe to override)"
+            # No override: a --executable-path server (playwright-mcp) defaults to
+            # the Chrome channel and fails where Chrome is absent, so probe a
+            # stock Chrome/Edge instead of registering a server that cannot start.
+            $browserExe = $null
+            if (@($comp.extra_args_template) -contains '--executable-path') { $browserExe = Find-UabsBrowserExe }
+            if ($browserExe) {
+              foreach ($part in @($comp.extra_args_template)) {
+                $npxArgs += ($part -replace [regex]::Escape('{value}'), $browserExe)
+              }
+              Write-UabsWarn "${id}: $extraEnv not set - auto-detected stock browser for --executable-path: $browserExe (set $extraEnv to override)"
+            } else {
+              Write-UabsWarn "${id}: $extraEnv not set - using defaults ($($comp.id) may fall back to Google Chrome; set it to your browser exe to override)"
+            }
           }
         }
         $regs = @()

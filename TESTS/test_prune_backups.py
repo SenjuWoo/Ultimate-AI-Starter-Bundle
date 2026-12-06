@@ -309,6 +309,23 @@ def main() -> int:
               "a clone under an ignored folder is reported: %s" % rep["ignored_clones"])
         check((repo / "work" / "ref" / "upstream" / "big.bin").is_file(), "the clone itself is untouched by a scan")
 
+    # 9. A game install is not a project: authors' .bak copies under chars/, stages/ and
+    # sound/ are content, not this project's backups (lessons 2026-12-04 and 2026-12-05;
+    # plain folder, no git, so nothing protects them but the skip). A .bak outside those
+    # trees in the same folder is still judged.
+    with tempfile.TemporaryDirectory() as tmp:
+        proj = Path(tmp) / "GameInstall"
+        for sub, name in (("chars", "hero.zip.bak"), ("stages", "arena.pak.bak"), ("sound", "song.ogg.bak")):
+            for i, suffix in enumerate(("", "2", "3")):
+                touch(proj / sub / (name + suffix), 10, age=i)
+        for i, suffix in enumerate(("", "2", "3")):
+            touch(proj / ("notes.txt.bak" + suffix), 10, age=i)
+        rep = pb.scan(proj)
+        gone = {r["path"] for r in rep["remove"]}
+        check(not any(p.startswith(("chars/", "stages/", "sound/")) for p in gone),
+              "install content trees are never judged: %s" % sorted(gone))
+        check("notes.txt.bak2" in gone, "a backup outside the content trees is still judged: %s" % sorted(gone))
+
     for line in failures:
         print("FAIL: " + line)
     print("prune backups: %s" % ("FAIL" if failures else "OK"))

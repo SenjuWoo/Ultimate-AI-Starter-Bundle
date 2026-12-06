@@ -620,6 +620,29 @@ function Test-UabsServerRequirement {
   return @{ Ok = $true; Reason = '' }
 }
 
+function Find-UabsBrowserExe {
+  <# Stock-browser probe for servers whose extra arg is a browser exe
+     (playwright-mcp's --executable-path): with no env override the server
+     defaults to the Google Chrome channel and fails outright on a machine
+     with no Chrome (Edge-only Windows installs). Chrome first, then Edge,
+     ProgramFiles and ProgramFiles(x86) each; $null when neither exists.
+     -Roots is injectable so tests can use stub trees. #>
+  param([string[]]$Roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}))
+  $relative = @(
+    'Google\Chrome\Application\chrome.exe',
+    'Microsoft\Edge\Application\msedge.exe'
+  )
+  foreach ($rel in $relative) {
+    foreach ($root in $Roots) {
+      if ($root) {
+        $candidate = Join-UabsPath $root $rel
+        if (Test-UabsPath -LiteralPath $candidate -PathType Leaf) { return $candidate }
+      }
+    }
+  }
+  return $null
+}
+
 function Resolve-UabsServerArgs {
   param($Server, [string]$Provider, [string]$ProjectPath, [string]$Scope = 'project')
   # Not $args: that is an automatic variable inside a function.
@@ -641,6 +664,17 @@ function Resolve-UabsServerArgs {
   }
   if ($Server.Contains('extra_args_env') -and $Server['extra_args_env']) {
     $extra = [Environment]::GetEnvironmentVariable($Server['extra_args_env'])
+    if (-not $extra -and $Server.Contains('extra_args_template') -and $Server['extra_args_template'] -and
+        @($Server['extra_args_template']) -contains '--executable-path') {
+      # The value is a browser exe (playwright-mcp): with the env var unset the
+      # server defaults to the Chrome channel and dies where Chrome is absent.
+      # Probe a stock browser instead of writing an entry that cannot start;
+      # the env var always wins when it is set.
+      $extra = Find-UabsBrowserExe
+      if ($extra -and (Get-Command Write-UabsWarn -ErrorAction SilentlyContinue)) {
+        Write-UabsWarn ("{0}: {1} unset - auto-detected stock browser for --executable-path: {2} (set {1} to override)" -f $Server['command'], $Server['extra_args_env'], $extra)
+      }
+    }
     if ($extra -and $Server.Contains('extra_args_template')) {
       foreach ($part in @($Server['extra_args_template'])) {
         $argv += ([string]$part).Replace('{value}', $extra)

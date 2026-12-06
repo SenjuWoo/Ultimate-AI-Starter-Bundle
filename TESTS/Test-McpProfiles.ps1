@@ -323,6 +323,25 @@ Is (Find-UabsServerByPackage -ConfigText $yaml -PackageBase (Get-UabsNpxPackageB
 $json = '{"mcpServers":{"web":{"command":"npx","args":["-y","@playwright/mcp@0.0.79"]},"other":{"command":"z","args":[]}}}'
 Is (Find-UabsServerByPackage -ConfigText $json -PackageBase '@playwright/mcp') 'web' 'finds a JSON entry by package'
 
+# ------------------------------------------------------- stock browser probe ----
+# playwright-mcp defaults to the Google Chrome channel, which cannot start on a
+# Chrome-less machine (Edge-only Windows). The wiring probes Chrome then Edge
+# for --executable-path when PLAYWRIGHT_MCP_EXECUTABLE_PATH is unset, so the
+# probe's order and empty result are pinned here with stub trees.
+Section 'stock browser probe'
+$pfRoot = Join-Path $sandbox 'pf64'; $pf86Root = Join-Path $sandbox 'pf86'
+$edgeStub = Join-Path $pfRoot 'Microsoft\Edge\Application\msedge.exe'
+$chromeStub = Join-Path $pf86Root 'Google\Chrome\Application\chrome.exe'
+foreach ($stub in @($edgeStub, $chromeStub)) {
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $stub) | Out-Null
+  New-Item -ItemType File -Force -Path $stub | Out-Null
+}
+Is (Find-UabsBrowserExe -Roots @($pfRoot, $pf86Root)) $chromeStub 'Chrome wins over Edge, in either root'
+Remove-Item -LiteralPath $chromeStub
+Is (Find-UabsBrowserExe -Roots @($pfRoot, $pf86Root)) $edgeStub 'Edge is found when Chrome is absent'
+Remove-Item -LiteralPath $edgeStub
+Is (Find-UabsBrowserExe -Roots @()) $null 'no stock browser probes to nothing; the caller keeps its defaults'
+
 # ------------------------------------------------------------ Grok budget ----
 Section 'Grok inheritance and budget'
 
