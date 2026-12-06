@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.14
-Commit: c6b1cf02885b
+Commit: 71daf6cc3bc9
 Date: 2026-12-06
 Assessor: the session that built 8.56.14, from runs measured in that session (8.56.13 release gate + CI on the exact SHA + installed-state doctor, START-HERE.bat bad-arg probe, release gate, CI on the exact SHA, installed-state doctor), not from memory of writing it
 Verdict: usable-with-gaps
