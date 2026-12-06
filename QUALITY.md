@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.13
-Commit: c7b50e795f2b
+Commit: c6b1cf02885b
 Date: 2026-12-05
 Assessor: the session that built 8.56.13, from runs measured in that session (baseline release gate PASS on the pre-fix tree, targeted lesson/machine-lock/gate-parity tests, catalog audit --verify handshakes for the two adopted pins, release gate, CI on the exact SHA, installed-state doctor), not from memory of writing it
 Verdict: usable-with-gaps
