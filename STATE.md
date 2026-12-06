@@ -31,7 +31,7 @@
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next version | the next patch after `VERSION.txt`; nothing to edit here |
 | Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.56.13 at `5af85dd1`; CI (run 47606185397) and Release (run 47606611736) green on that SHA (12/12 checks), release assets published (Core zip SHA-256 re-verified after download), alerts 0/0/0, installed, doctor PASS |
+| Released | v8.56.14 at `7076c1c2`; CI (run 47612964245) and Release (run 47613362752) green on that SHA (12/12 checks), release assets published, alerts 0/0/0, installed, doctor PASS |
 | Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
 
 - Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
@@ -42,7 +42,7 @@
   opt-in and are not implied by deterministic tests.
 - Re-index a source owner after structural changes, with a consistent database
   backup first. Verify its current root and a source query afterward.
-- Next action: none queued; 8.56.13 is published, installed and doctor PASS (PLAN.md T111-T112). Quality record: QUALITY.md (usable-with-gaps). Install takes about 23 minutes on this PC: 6 min final check, 5 min silent after the app check, 3 min connecting apps; not tuned (speed is the owner's last priority). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
+- Next action: none queued; 8.56.14 is published, installed and doctor PASS (PLAN.md T113-T114). Quality record: QUALITY.md (usable-with-gaps). Install takes about 23 minutes on this PC: 6 min final check, 5 min silent after the app check, 3 min connecting apps; not tuned (speed is the owner's last priority). Resume with `python TOOLS/task_state.py resume --root .`. Owner decision (2026-12-04): the six
   SOUL.md paragraphs repeated in AIO-INSTRUCTION.md stay in both files on purpose; do not dedupe them.
 - Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
   (zips), `START-HERE.bat` (install). Install logs:
@@ -53,7 +53,7 @@
   0.9.1 adopted 2026-12-05 after `audit_catalog_versions.py --verify --apply` (3.6 days old; integrity,
   licence, jump and tools/list handshake PASS); context7 4.9.5 (0.2 days) and shadcn-mcp 4.24.1
   (1.7 days) HOLD on release age with evaluations recorded - adopt once three days old; the weekly
-  pins workflow keeps its drift issue current; blender-mcp adopted at 2.5.0 under
+  pins workflow keeps drift issue #28 current (first dispatched 2026-12-06; context7/shadcn listed stale until their releases age out); blender-mcp adopted at 2.5.0 under
   GPL-3.0-or-later by owner decision (see History). `--quick` skips unrelated tests but not wall time
   until `Test-Pack.ps1` sections declare inputs. The bundle's own toolbox and `mcp_handshake.py` speak
   the 2025 initialize handshake (every current host still does). Obsidian skills refreshed from upstream
