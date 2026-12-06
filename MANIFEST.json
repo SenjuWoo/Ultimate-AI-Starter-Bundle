@@ -257,7 +257,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 75869,
-  "sha256": "982ed389eaf51da77d581ff89d3bf726a295c2b96d4381ab7acc0ad19a1461c9"
+  "sha256": "54e520e8575023eccfa55fc030ee492579a17c20713c86e5a4ecde93198cedc5"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -267,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1550,
-  "sha256": "b35c85a8f95bc8fe946083ba65f67197aea63b01b5fa559f20acde9a09ea8961"
+  "sha256": "569739e9e7f82c1648840daea38f92c09cc02d05b1978d2897c8da6d54074f0d"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -277,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 44240,
-  "sha256": "547fa48cadf78b1ea8f4d90688135f901896475c7f4911d7ab6a7d4bed1ef99d"
+  "sha256": "b577e0f3db1d97d90af88002b59c8d21c30ba166961bd43c8bd844645df19899"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4956,8 +4956,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 452759,
-  "sha256": "264aa9be5717f77df8eff60765232fd19a7490bae5f528c093f6d7338308e8e6"
+  "size": 454146,
+  "sha256": "d013bb61b1b4f8ce71e9b79e61fb8f610d73cd0515aa0ad08f1ec315cc6d633d"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5006,8 +5006,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 12898,
-  "sha256": "7de6976c641504d17bc58a2e1b2a29dfafc1c4a73e085d1e6895b985f2cf0477"
+  "size": 13557,
+  "sha256": "eb281d42bbcd41ec6ebf1ec7f49ecf6651598d0b1d1ee58fc00d1a94ef724eed"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5116,28 +5116,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 3642,
-  "sha256": "9745aebcf939ffdf65c00de648b242d29456ba3e6cd3f221915701bfbf455ccb"
+  "size": 3585,
+  "sha256": "8cb8099525f7227a05fc9f58b368d1d4f1c0543c3d9e856f6f7c019716e771ff"
  },
  {
   "path": "README.md",
   "size": 19575,
-  "sha256": "8277a9050178d6f8304543353e23f760bcd2216a7ef706f91fb39cdf7661f4c5"
+  "sha256": "eb898e2a6caec1ec36ea7c3ec73a00d795ca153db698d22a0fb4a80cd66faae2"
  },
  {
   "path": "START-HERE.bat",
   "size": 1244,
-  "sha256": "f8bf450b8028001ccc2f03adfb8e77800eee9e338746271889f9fe2f7a4d2764"
+  "sha256": "d67ae3d767b982455b7cf3f2bc96041790cc253ec9496db2c054f4d207b543aa"
  },
  {
   "path": "START-HERE.txt",
   "size": 4018,
-  "sha256": "e7128099ee5c92350d17d6fcf396126333db674ba8ab84d974439be964c94169"
+  "sha256": "4b7efb782ee4b4248b2b68d9504442491135141b2b26ae525c8af8bbc44e8de9"
  },
  {
   "path": "STATE.md",
-  "size": 38953,
-  "sha256": "3f05ccb34a85b5b2b68bf5752a02fc697770261c27a920d5cca04262f792f2b8"
+  "size": 39695,
+  "sha256": "7b7cd7254d78024e013cbf277dc0f54468f997b041bee8e34806950f69aad154"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -6126,8 +6126,8 @@
  },
  {
   "path": "TOOLS/graph_roots.py",
-  "size": 29901,
-  "sha256": "d12db15b2f2506ee191c412eb89efde0bd22017e7be712e6ad44a0e8feb43d4c"
+  "size": 30345,
+  "sha256": "1f6dfc53ba157f1ef244cffe3892b68999530adf48e2b2a2faf2c5e1fd11450e"
  },
  {
   "path": "TOOLS/hermes_memory.py",
@@ -6372,12 +6372,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2366,
-  "sha256": "ca04e7ae216bc003e26dc1b5cd658c2613f94caa7ba349f39971c2c2e8e5838c"
+  "sha256": "f905d47817da6a2784cb59cf49b3608777632a4e4c4f55024397c88ccdcee7fc"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "ad5fda867fc7afdf5cbbf108549e444c14a54df59a0aeb3b21426760470613af"
+  "sha256": "82cbe447c8fb78b89646357fb719923864c4f2fc2587ea367ee89aa9a1d100d1"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -9366,13 +9366,13 @@
  },
  {
   "path": "_CANONICAL-SKILLS/windows-workspace-ops/SKILL.md",
-  "size": 6727,
-  "sha256": "704c751f9054b4098ef38fc3431a9e3e3b0460d39e33d0b9fc9675632e7febe3"
+  "size": 6934,
+  "sha256": "860681d9d764cf5900e3c06702bf8438b62dd755063af8174cde7440921d0fd9"
  },
  {
   "path": "_CANONICAL-SKILLS/windows-workspace-ops/references/bat-and-powershell-tooling.md",
-  "size": 3405,
-  "sha256": "9ca52b509a3b3709d016fa360fa40b61891e8af8740c4339942ca7361613a638"
+  "size": 3927,
+  "sha256": "b5c7648e320960895e9ad1ee5ed4d916ef1682da6bcdf46fc22b21a7ea64b93c"
  },
  {
   "path": "_CANONICAL-SKILLS/windows-workspace-ops/references/git-push-recovery.md",

@@ -90,6 +90,9 @@ the local version folder is the source of truth for a release. Verified flow:
   `references/bat-and-powershell-tooling.md`.
 - `gh run watch` on a queued run can block: give it a few seconds first, or
   run it as a background process with notify on completion.
+- Passing an MSYS `/c/...` path to a native exe (gh/git/node/python) silently
+  creates a `C:\c\...` mirror at the drive root: native tools get `C:/...`
+  paths (`references/bat-and-powershell-tooling.md`).
 - A fresh Windows clone is LF on disk: do not judge "modified" files by
   `git status` alone; always diff before staging.
 - Multi-line scripts: write them to a file with the editor tool and run the

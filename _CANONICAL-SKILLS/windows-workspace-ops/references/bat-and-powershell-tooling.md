@@ -42,8 +42,16 @@ not just the working source tree.
 
 - Extract a release archive and exercise its real entry point. Verify its
   dependencies and data files are present in that archive.
-- Native Windows Python needs Windows paths, not MSYS `/z/...` paths; convert
-  explicitly or use relative names from the intended working directory.
+- Native Windows programs do not translate MSYS paths from Git Bash: pass
+  `C:/...` (or relative names from the intended working directory), never
+  `/c/...` or `/z/...`, to gh, git, node or python. A leading-slash path is
+  rooted on the current drive, so `--dir /c/Users/x/out` on a native exe
+  silently creates `C:\c\Users\x\out` and reports success (hit 2026-12-06
+  with `gh release download`). Bash builtins and GNU tools take MSYS paths
+  fine; only native exes need the conversion.
+- If a stray `<drive>:\c\...` mirror appears, list it first: delete it only
+  when it holds solely the misdirected outputs (compare against the intended
+  target), never on sight.
 - Match the exact output when parsing test results. Check process exit codes
   as well; empty output must never count as a pass.
 - GNU `sha256sum` escapes filenames containing backslashes. Use its `-c`
