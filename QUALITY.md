@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.18
-Commit: eef85d82
+Commit: 520eae26682c
 Date: 2026-12-06
 Assessor: the session that built 8.56.18, from runs measured in that session (8.56.17 gate/CI/release/doctor evidence, AIO duplication audit with exact counts, Anthropic prompting/context-engineering primaries), not from memory of writing it
 Verdict: usable-with-gaps
@@ -18,7 +18,7 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS including hook and doctor suites; run: silent-stale/dynamic-wiring failure class reproduced locally (confident-zero graph trace) and removed from the default path by the opt-in demotion |
 | Code and data health | 3 | seen: the MCP-profile test fixture broke on the code-graph profile move and was rewritten to construct partial state directly; edited-JSON line-ending diff noise; each found by the gate and fixed same session |
 | Install, docs and packaging | 3 | run: install about 23 minutes, measured on 8.56.14 and again on 8.56.15 (INSTALL-EXIT=0, doctor PASS); cmd: docs gate and release metadata PASS inside the release gate |
-| Evidence (claims backed by runs) | 4 | cmd: CI 8/8 jobs on 8c1c1baf, release v8.56.17 assets match SHA256SUMS.txt, alerts 0/0/0, catalog audit stale=0; run: pre-push local install INSTALL COMPLETE + doctor PASS (all Hermes configs converged to context7 4.9.6); gate PASS 51 checks, contracts 198/198 |
+| Evidence (claims backed by runs) | 4 | cmd: CI 8/8 jobs on 520eae26, release v8.56.18 assets match SHA256SUMS.txt, alerts 0/0/0, catalog audit stale=0; run: pre-push local install INSTALL COMPLETE + doctor PASS with deduped preamble wired (CLAUDE.md 42.8k->40.7k chars, each instruction once); gate PASS 51 checks, contracts 198/198 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
