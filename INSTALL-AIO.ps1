@@ -3243,6 +3243,49 @@ if (-not $ToolsOnly) {
         Write-UabsWarn 'Serena Hermes registration failed; run TOOLS\Ensure-SerenaHermes.ps1 after restart'
       }
     }
+    # Catalog pin convergence for Hermes profile configs. The migrator copies
+    # server specs from the default profile, so a custom profile can keep a
+    # stale npx pin after a catalog bump and the final doctor then fails the
+    # whole install (8.56.15 shipped exactly that: minecraft profile pinned
+    # context7 4.7.0 against catalog 4.9.5). Rewrite pinned versions to the
+    # catalog pins here, after every profile write above. Text-only, backed
+    # up per file, and safe while Hermes runs (unlike migrator CLI writes).
+    try {
+      $pinRoot = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
+      if (-not $pinRoot -and $env:HERMES_HOME) { $pinRoot = $env:HERMES_HOME }
+      if ($pinRoot) {
+        $pinCatalog = [IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json')) | ConvertFrom-Json
+        $pinPairs = @()
+        foreach ($pinId in @('context7', 'shadcn-mcp')) {
+          $pinComp = @($pinCatalog.components | Where-Object { $_.id -eq $pinId }) | Select-Object -First 1
+          if (-not $pinComp) { continue }
+          $pinSpec = @($pinComp.npx_args | Where-Object { $_ -match '@[0-9]+\.[0-9]+\.[0-9]+$' }) | Select-Object -First 1
+          if ($pinSpec) { $pinPairs += @{ Id = $pinId; Spec = [string]$pinSpec } }
+        }
+        $pinFiles = @()
+        $homePinCfg = Join-Path $pinRoot 'config.yaml'
+        if (Test-Path -LiteralPath $homePinCfg -PathType Leaf) { $pinFiles += $homePinCfg }
+        $pinDir = Join-Path $pinRoot 'profiles'
+        if (Test-Path -LiteralPath $pinDir -PathType Container) {
+          foreach ($pinPd in @(Get-ChildItem -LiteralPath $pinDir -Directory -ErrorAction SilentlyContinue)) {
+            $pinPc = Join-Path $pinPd.FullName 'config.yaml'
+            if (Test-Path -LiteralPath $pinPc -PathType Leaf) { $pinFiles += $pinPc }
+          }
+        }
+        foreach ($pinFile in $pinFiles) {
+          $pinText = [IO.File]::ReadAllText($pinFile); $pinNew = $pinText
+          foreach ($pair in $pinPairs) {
+            $pinPkg = ($pair.Spec -split '@[0-9]')[0]
+            $pinNew = [regex]::Replace($pinNew, [regex]::Escape($pinPkg) + '@[0-9]+\.[0-9]+\.[0-9]+', $pair.Spec)
+          }
+          if ($pinNew -ne $pinText) {
+            Copy-Item -LiteralPath $pinFile -Destination ($pinFile + '.bak-uabs-pin') -Force
+            [IO.File]::WriteAllText($pinFile, $pinNew)
+            Write-UabsOk ('Hermes pin converged to catalog: ' + $pinFile)
+          }
+        }
+      }
+    } catch { Write-UabsWarn ('Hermes pin convergence: ' + $_.Exception.Message) }
   }
 
   $sillyGateway = Join-Path $PackRoot 'TOOLS\Install-SillyTavernGateway.ps1'
@@ -3332,10 +3375,14 @@ if (Test-Path -LiteralPath $ponyScript -PathType Leaf) {
 $graphScript = Join-Path $PackRoot 'TOOLS\graph_roots.py'
 if (Test-Path -LiteralPath $graphScript -PathType Leaf) {
   Write-UabsStep 'Refreshing stale code graphs'
-  if (Invoke-UabsNative (Get-UabsPythonExecutable) @($graphScript, '--refresh', '--stale')) {
-    Write-UabsOk 'Code graphs refreshed where stale'
+  if (Find-UabsCodebaseMemoryExe) {
+    if (Invoke-UabsNative (Get-UabsPythonExecutable) @($graphScript, '--refresh', '--stale')) {
+      Write-UabsOk 'Code graphs refreshed where stale'
+    } else {
+      Write-UabsWarn 'Code graph refresh failed (details log); run later: python TOOLS\graph_roots.py --refresh --stale'
+    }
   } else {
-    Write-UabsWarn 'Code graph refresh failed (details log); run later: python TOOLS\graph_roots.py --refresh --stale'
+    Write-UabsOk 'Code graphs skipped (codebase-memory is opt-in and not installed)'
   }
 }
 

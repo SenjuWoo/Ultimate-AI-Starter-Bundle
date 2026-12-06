@@ -18,12 +18,14 @@ each step reads the repo's actual files.
 Sync the live install through the ownership-aware installer (for skills only:
 `powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1 -SkillsOnly -SkipNativePlugins -SkipStarterSettings -SkipPreamble -SkipCleanup`).
 Use the selected providers; preserve local override hashes and native-owned skills.
-Sync the local bundle, then commit -> push -> converge CI
-on the exact pushed SHA -> tag -> publish -> verify the shipped bytes (steps
-5-7). The installer never closes running AI apps. Hermes native plugin refresh
-and profile migration defer while Hermes is live; existing plugins and skills
-remain available. Apply profile changes with Hermes closed, and report any
-remaining deferral rather than calling it applied.
+Sync the local bundle, run the FULL installer locally from this tree, and
+read its log (INSTALL COMPLETE + final doctor PASS) BEFORE committing. A
+clean-machine CI install cannot see upgraded-machine convergence failures
+(stale pins in existing Hermes profiles, live registrations), and an
+open-Hermes run defers profile migration, so report any remaining deferral
+rather than calling it applied. Only then commit -> push -> converge CI on
+the exact pushed SHA -> tag -> publish -> verify the shipped bytes (steps
+5-7). The installer never closes running AI apps.
 
 Put planned changes and local evidence in the release commit. Keep final
 publication receipts in release assets/job records and local diagnostics; fold
@@ -91,6 +93,18 @@ verifier — a manifest that "looks fine" but was never verified is not proof.
     powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1
 
 A local PASS is necessary but NOT sufficient — see step 5.
+
+## 4b. Install-test from this tree, before pushing
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1
+
+Read the log tail: `INSTALL COMPLETE` and the final installed-state doctor
+PASS are required before step 5. This is the only step that exercises
+convergence on an already-installed machine. 8.56.15 shipped a stale Hermes
+profile pin (context7 4.7.0 vs catalog 4.9.5) that a clean CI install and an
+open-Hermes (deferred-migration) install both passed, and only the closed
+install failed. Catalog npx pins now converge in the installer itself, but
+the install test stays: it is the proof, not the hope.
 
 ## 5. Push, then converge CI for the exact pushed commit
 
