@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.16
-Commit: 7e7de9db
+Commit: cb5c85e9b583
 Date: 2026-12-06
 Assessor: the session that built 8.56.16, from runs measured in that session (8.56.15 gate/CI/release/doctor evidence, closed-install failure log reproduced and fixed by Hermes pin convergence, local install from the source tree with doctor PASS before pushing), not from memory of writing it
 Verdict: usable-with-gaps
@@ -18,7 +18,7 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS including hook and doctor suites; run: silent-stale/dynamic-wiring failure class reproduced locally (confident-zero graph trace) and removed from the default path by the opt-in demotion |
 | Code and data health | 3 | seen: the MCP-profile test fixture broke on the code-graph profile move and was rewritten to construct partial state directly; edited-JSON line-ending diff noise; each found by the gate and fixed same session |
 | Install, docs and packaging | 3 | run: install about 23 minutes, measured on 8.56.14 and again on 8.56.15 (INSTALL-EXIT=0, doctor PASS); cmd: docs gate and release metadata PASS inside the release gate |
-| Evidence (claims backed by runs) | 3 | run: local install from the source tree completed with doctor PASS and the stale Hermes minecraft pin converged (the exact 8.56.15 closed-install failure, fixed and re-tested before push); cmd: gate PASS on this tree; CI on the exact 8.56.16 SHA still pending at assessment time |
+| Evidence (claims backed by runs) | 4 | cmd: CI 8/8 jobs on cb5c85e9, release v8.56.16 assets match SHA256SUMS.txt, alerts 0/0/0; run: pre-push local install from the source tree INSTALL COMPLETE + doctor PASS with the stale minecraft Hermes pin converged by the installer itself; gate PASS 51 checks, contracts 198/198 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
