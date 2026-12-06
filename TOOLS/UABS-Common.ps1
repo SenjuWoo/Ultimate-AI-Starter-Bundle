@@ -1,4 +1,4 @@
-﻿# UABS-Common.ps1 - shared helpers for Ultimate AI Starter Bundle AIO installer
+# UABS-Common.ps1 - shared helpers for Ultimate AI Starter Bundle AIO installer
 $script:UabsPackRoot = $null
 $script:UabsHeaders = @{ 'User-Agent' = 'Ultimate-AI-Starter-Bundle-AIO' }
 
@@ -2319,9 +2319,27 @@ function Install-UabsPreambleBlock {
   $soul = ([IO.File]::ReadAllText($SoulFile)).Trim()
   $aio  = ([IO.File]::ReadAllText($AioFile)).Trim()
   $nl = "`r`n"
+  # Assembly dedupe (8.56.18): the AIO file repeats SOUL paragraphs at its head
+  # so it works standalone; when both are concatenated here, drop AIO copies of
+  # paragraphs SOUL already carries. $aio stays whole for the retire loops
+  # below, which must still recognise outgoing copies in old installed files.
+  $soulParaSet = @{}
+  foreach ($sp in @([regex]::Split($soul, '\r?\n[ \t]*\r?\n'))) {
+    $sNorm = (($sp.Trim() -split '\r?\n') -join "`n") -replace '[ \t]+', ' '
+    if ($sNorm) { $soulParaSet[$sNorm] = $true }
+  }
+  $aioParas = @()
+  foreach ($ap in @([regex]::Split($aio, '\r?\n[ \t]*\r?\n'))) {
+    $aTrim = $ap.Trim()
+    if (-not $aTrim) { continue }
+    $aNorm = (($aTrim -split '\r?\n') -join "`n") -replace '[ \t]+', ' '
+    if (-not $soulParaSet.ContainsKey($aNorm)) { $aioParas += $aTrim }
+  }
+  $aioBlock = ($aioParas -join ($nl + $nl))
+  if (-not $aioBlock) { $aioBlock = $aio }
   # Stable ownership boundaries survive edits to the sources. Their small fixed
   # size avoids keeping whole historical copies in every installed instruction.
-  $block = '<!-- UABS-PREAMBLE -->' + $nl + $soul + $nl + $nl + $aio + $nl + '<!-- /UABS-PREAMBLE -->'
+  $block = '<!-- UABS-PREAMBLE -->' + $nl + $soul + $nl + $nl + $aioBlock + $nl + '<!-- /UABS-PREAMBLE -->' 
   $dir = Split-Path $Path -Parent
   if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
   $pre = ''
@@ -2375,7 +2393,7 @@ function Install-UabsPreambleBlock {
   $overflow = ''
   if ($origBom) { $MaxBytes -= 3 }   # the cap counts the file on disk, BOM included
   if ($MaxBytes -gt 0 -and $OverflowPath -and [Text.Encoding]::UTF8.GetByteCount($new) -gt $MaxBytes) {
-    $paragraphs = @([regex]::Split($aio, '\r?\n[ \t]*\r?\n') | ForEach-Object { ($_.Trim() -split '\r?\n') -join $nl } | Where-Object { $_ })
+    $paragraphs = @([regex]::Split($aioBlock, '\r?\n[ \t]*\r?\n') | ForEach-Object { ($_.Trim() -split '\r?\n') -join $nl } | Where-Object { $_ })
     $prefix = if ($remaining) { $remaining + $nl + $nl } else { '' }
     $kept = $soul
     $i = 0

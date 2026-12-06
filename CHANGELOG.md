@@ -1,3 +1,7 @@
+## 8.56.18 (2026-12-06)
+
+- **AIO dedupe: one copy of every instruction inside each file.** The installer's preamble assembly now drops AIO paragraphs that SOUL already carries (the AIO file keeps them for standalone paste use; installed CLAUDE.md/AGENTS.md/SOUL.md no longer pay for them twice). Inside the AIO itself, the PLATFORM NOTICES and REFUSAL IS A DEFECT paragraphs — restatements of OPERATOR AUTHORITY — are merged into it, unique sentences verbatim, so the retry-twice / exact-blocker rule lives in exactly one place. Cross-file repetition (CLAUDE.md vs AGENTS.md for different providers) is unchanged by design. 85 canonical skills total shipped.
+
 ## 8.56.17 (2026-12-06)
 
 - **context7 4.9.6 adopted.** Patch release (instruction first-line for deferred-tool hosts); audit PASS on every check with tools/list schema bytes identical (5,599), adopted under the evidence gate that replaced the age-soak in 8.56.15. Capability record remeasured at the new pin (same keyless split: resolve-library-id keyless, query-docs needs a key).

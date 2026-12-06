@@ -41,8 +41,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 25020,
-  "sha256": "3f6764c6978a7438686befd23dd4f003e5f6b1bc9f355776a850aac11e36cda0"
+  "size": 24463,
+  "sha256": "39410645c8a912325255aadc5c32f3c02fc3f92e7322144516926df27abee437"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -257,7 +257,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 77717,
-  "sha256": "ddcbdf60c647f0fbe202b74dbe61750ee2812947d848daf86ed4382fa1d21e8a"
+  "sha256": "b386a9c4fbcdd38876269f283dcdd03dfba6374c1c79cf0c9d3aed935ae3a9a3"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -267,7 +267,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1550,
-  "sha256": "85fe648273a8f517d4f477de8108dde1a46775d6f80cfaa2b12d4e3a9f26cc17"
+  "sha256": "4dacc17b558833b8b7f11d62d7f0c5237722a84ce8b62d197faf4ffde5fa9f01"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -277,7 +277,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 49461,
-  "sha256": "09cc9bb42d9612fe1777e6719b3d8c8bc9ae2fcadea5d06068d88f13a2a51255"
+  "sha256": "0f4a0502a13570a9ed26529b92f9c23ce83737d4c940f8f5b874fa48c3fda671"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4956,8 +4956,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 461436,
-  "sha256": "d7f5e87cefb5bb8d2bcd9b8c00f6e56c53b8c91494274154bfbc50bd122de642"
+  "size": 462104,
+  "sha256": "76d557c5f296600317359e4e5b1ad5162b2932839dac5d9909bd5c85e9eb2860"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5006,8 +5006,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 16419,
-  "sha256": "74a665a7e208260ab9defe44be9b12a013f079d462d3c4fec9df2ffaa8ea4967"
+  "size": 16824,
+  "sha256": "d8cf54f6b9ee331ea25e5b2b4820218fe000263c40875f7eecbac9edd4997da6"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5116,23 +5116,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 4042,
-  "sha256": "cd01dcddded28477dd6eff46512b972c7498ad2fd9135c897d9fdf60b3898016"
+  "size": 4029,
+  "sha256": "ada7126ced136cd978d8c9f5c164b5cf3c4145068c4151a68db0667e0d7f1cdc"
  },
  {
   "path": "README.md",
   "size": 19575,
-  "sha256": "47c78da198f51d64d98cfba7f2adeb1a2148bf4d4c507c93ea00edabc32ba39d"
+  "sha256": "30cc033a8f498710b96e215b485ff52e9a32e8116d43bf8f7777bdd9a5099f66"
  },
  {
   "path": "START-HERE.bat",
   "size": 1244,
-  "sha256": "fb20559724968075b387fdc61600e823a228af80055a67d0312a822b47503f36"
+  "sha256": "5b6198c7b357883d63bd52992f676bfab9f71fe424e64468a09155a810d1c322"
  },
  {
   "path": "START-HERE.txt",
   "size": 4018,
-  "sha256": "aba41df4c0649fdeda6660abff754b08628da2f54bb185bd3090556e26a8a2a5"
+  "sha256": "fd2a1a29c98686ff097a9ae78d8e8b310f7d4e2080fe96b877272c201d4785d5"
  },
  {
   "path": "STATE.md",
@@ -5291,8 +5291,8 @@
  },
  {
   "path": "TESTS/Test-Pack.ps1",
-  "size": 78543,
-  "sha256": "213396a771614b5a1f855d6d29e23ebb6b883e19cd8cd2e0236052a275a75bd4"
+  "size": 79450,
+  "sha256": "1673c7341aa02cd37b0a99c007c932efc2e1a1750946b4684a7d5f195b6f6e4a"
  },
  {
   "path": "TESTS/Test-Packs.ps1",
@@ -5701,8 +5701,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 406456,
-  "sha256": "81a9a82df530bded65403e245178425766a98d5555d316f2ad24f695e138bce4"
+  "size": 406931,
+  "sha256": "badd9e44042bd59f9059a50b01dc93ea339fbb78230ce94a29d8fd5223247a37"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6001,8 +6001,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 184293,
-  "sha256": "eaf333ad6247518849c8436512ec12c6d7cde7f8d2171a1df6b0723f0761ce9b"
+  "size": 188786,
+  "sha256": "16efbc219ab97fc8ce64d47889d9a12198ffe4067e9120315b6abd2467cf1f87"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -6372,12 +6372,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2366,
-  "sha256": "b31ee51a23a79a70a9180fac24f088b6d19cca6b2473fd79ac8e26db6ac8769f"
+  "sha256": "74587b749f4033a4a4deebe0ae45de0da53fde30e967c5c0bf6666bfafa7fc8f"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "7b89e06f5f0baee53a83ba499a53fa1f92efe3877be361fc308871dd068a55cc"
+  "sha256": "bd814234b0fc66a7c4291d7ea82371198b5f0688fd3e64adb0c19c64c61bee41"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",

@@ -2560,7 +2560,7 @@ def test_preamble_has_stable_ownership_boundaries() -> None:
     """Short fixed boundaries permit safe replacement after source text changes.
     The migration still recognizes complete historical owned text."""
     common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-    assert "$block = '<!-- UABS-PREAMBLE -->' + $nl + $soul + $nl + $nl + $aio + $nl + '<!-- /UABS-PREAMBLE -->'" in common, (
+    assert "$block = '<!-- UABS-PREAMBLE -->' + $nl + $soul + $nl + $nl + $aioBlock + $nl + '<!-- /UABS-PREAMBLE -->'" in common, (
         "the preamble writer lost its bounded owned block"
     )
     assert "$open = '<!-- ULTIMATE-AI-STARTER-BUNDLE SOUL" not in common, (
@@ -2658,9 +2658,15 @@ def test_wired_preamble_prefix_is_stable() -> None:
     """
     soul = read(ROOT / "2-PREAMBLES" / "SOUL.md").strip()
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
-    block = soul + "\r\n\r\n" + aio
+    # Mirror Install-UabsPreambleBlock assembly dedupe (8.56.18): AIO paragraphs
+    # that SOUL already carries are dropped from the wired block.
+    def _norm(para: str) -> str:
+        return re.sub(r"[ \t]+", " ", "\n".join(para.strip().splitlines()))
+    soul_paras = {_norm(p) for p in re.split(r"\n[ \t]*\n", soul) if p.strip()}
+    kept = [p.strip() for p in re.split(r"\n[ \t]*\n", aio) if p.strip() and _norm(p) not in soul_paras]
+    block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "29fe1e99cdd9c17083bd1eba226324de3e21e37e4463b7b080b2ef1d273927fd", (
+    assert digest == "c3b4212a720f80b1b548146cac3dcd5293d7e44956e2ed9ed4a8da2eac1bce62", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2677,7 +2683,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     start = common.find("function Install-UabsPreambleBlock")
     end = common.find("function Remove-UabsHermesForeignHarnessDirs")
     body = common[start:end]
-    assert "$block = '<!-- UABS-PREAMBLE -->' + $nl + $soul + $nl + $nl + $aio + $nl + '<!-- /UABS-PREAMBLE -->'" in body
+    assert "$block = '<!-- UABS-PREAMBLE -->' + $nl + $soul + $nl + $nl + $aioBlock + $nl + '<!-- /UABS-PREAMBLE -->'" in body
     assert "-Provider" not in body, "the preamble writer branches on provider"
     assert "$nl = \"`r`n\"" in body, "the wired prefix newline is no longer CRLF"
 

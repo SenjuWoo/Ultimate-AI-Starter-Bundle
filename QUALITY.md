@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.56.17
-Commit: 8c1c1baf36d8
+Version: 8.56.18
+Commit: eef85d82
 Date: 2026-12-06
-Assessor: the session that built 8.56.17, from runs measured in that session (8.56.16 gate/CI/release/doctor evidence, pre-push install-test workflow applied first time, context7 4.9.6 audit PASS + capability remeasure), not from memory of writing it
+Assessor: the session that built 8.56.18, from runs measured in that session (8.56.17 gate/CI/release/doctor evidence, AIO duplication audit with exact counts, Anthropic prompting/context-engineering primaries), not from memory of writing it
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 
