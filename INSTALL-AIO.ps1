@@ -3341,6 +3341,29 @@ if (-not $ToolsOnly) {
     foreach ($prov in $Providers) {
       if ($prov -eq 'Grok' -and $SkipGrokMcp) { continue }
       foreach ($serverName in $coreMcp) {
+        if ($serverName -eq 'github') {
+          $ghCfgPaths = @{
+            Claude = (Join-Path $HOME '.claude.json')
+            Codex = (Join-Path $HOME '.codex\config.toml')
+            Grok = (Join-Path $HOME '.grok\config.toml')
+            Kimi = (Join-Path $HOME '.kimi-code\mcp.json')
+            Antigravity = (Join-Path $HOME '.gemini\config\mcp_config.json')
+          }
+          $ghCfg = $null
+          if ($prov -eq 'Hermes') {
+            $ghRoot = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
+            if ($ghRoot) { $ghCfg = Join-Path $ghRoot 'config.yaml' }
+          } elseif ($ghCfgPaths.ContainsKey($prov)) { $ghCfg = $ghCfgPaths[$prov] }
+          $ghWired = $false
+          if ($ghCfg -and (Test-Path -LiteralPath $ghCfg -PathType Leaf)) {
+            $ghText = [IO.File]::ReadAllText($ghCfg)
+            $ghWired = ($ghText -match '\[mcp_servers\.github\]') -or ($ghText -match '"github"\s*:') -or ($ghText -match '(?m)^[ 	]*github\s*:')
+          }
+          if (-not $ghWired) {
+            Write-UabsOk ("$prov/github not wired (parked or over the provider tool budget); handshake skipped")
+            continue
+          }
+        }
         $handshakeOk = $false
         foreach ($attempt in 1..2) {
           # A first failure is retried silently; only the final one shows its output.

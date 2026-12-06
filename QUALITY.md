@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.56.18
-Commit: 520eae26682c
+Version: 8.56.19
+Commit: 6af0e275
 Date: 2026-12-06
-Assessor: the session that built 8.56.18, from runs measured in that session (8.56.17 gate/CI/release/doctor evidence, AIO duplication audit with exact counts, Anthropic prompting/context-engineering primaries), not from memory of writing it
+Assessor: the session that built 8.56.19, from runs measured in that session (8.56.18 gate/CI/release/doctor evidence, Anthropic long-horizon guidance + arXiv:2611.19911 persistence study, retry-wording sweep across all instruction files), not from memory of writing it
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 

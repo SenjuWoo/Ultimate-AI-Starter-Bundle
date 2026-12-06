@@ -54,7 +54,10 @@ function Test-UabsGhReady {
   $gh = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $gh) { return $false }
   $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  try { & $gh.Source auth status 2>&1 | Out-Null } finally { $ErrorActionPreference = $prev }
+  try {
+    & $gh.Source auth status 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Start-Sleep -Milliseconds 600; & $gh.Source auth status 2>&1 | Out-Null }
+  } finally { $ErrorActionPreference = $prev }
   return ($LASTEXITCODE -eq 0)
 }
 

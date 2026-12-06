@@ -100,7 +100,15 @@ function Get-UabsGrokMcpCount {
   $names = @()
   foreach ($cfg in $files) {
     if (-not (Test-UabsPath -LiteralPath $cfg -PathType Leaf)) { continue }
-    foreach ($m in [regex]::Matches([IO.File]::ReadAllText($cfg), '(?m)^\[mcp_servers\.(?<n>[^\].]+)\]')) {
+    $cfgText = [IO.File]::ReadAllText($cfg)
+    $ms = [regex]::Matches($cfgText, '(?m)^\[mcp_servers\.(?<n>[^\].]+)\]')
+    for ($mi = 0; $mi -lt $ms.Count; $mi++) {
+      $m = $ms[$mi]
+      $mend = if ($mi + 1 -lt $ms.Count) { $ms[$mi + 1].Index } else { $cfgText.Length }
+      $mbody = $cfgText.Substring($m.Index, $mend - $m.Index)
+      # A disabled section costs no slot at runtime (robloxforge sits in the
+      # global config enabled=false); counting it starved the always-on core.
+      if ($mbody -match '(?m)^\s*enabled\s*=\s*false') { continue }
       $names += $m.Groups['n'].Value
     }
   }
