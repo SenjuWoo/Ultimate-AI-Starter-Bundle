@@ -143,7 +143,7 @@ try {
 {
   "numStartups": 1,
   "mcpServers": {
-    "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.7.0"] },
+    "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.9.5"] },
     "headroom": { "command": "C:\\fx\\headroom.exe", "args": ["mcp", "serve"] },
     "toolbox": { "command": "C:\\fx\\uabs-toolbox.exe", "args": [] },
     "github": { "command": "GH", "args": ["stdio", "--toolsets", "context,repos,pull_requests,actions,issues"] },
@@ -219,7 +219,7 @@ args = []
   $env:UABS_GH_READY = '0'; $env:UABS_KEEP_GLOBAL_MCP = 'none-x'
 
   # Clean configs: an empty list, the OK line, and JSON writes [].
-  [IO.File]::WriteAllText($claudeCfg, '{ "mcpServers": { "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.7.0"] } } }')
+  [IO.File]::WriteAllText($claudeCfg, '{ "mcpServers": { "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.9.5"] } } }')
   [IO.File]::WriteAllText($codexCfg, "model = `"x`"`n")
   $script:dupWarnings = @(); $script:dupOk = @()
   $rows = @(& $dupCheck -PackRoot $PackRoot -Providers $dupSelected)

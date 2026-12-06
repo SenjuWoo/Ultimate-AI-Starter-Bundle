@@ -8,12 +8,25 @@ description: Use when exploring a codebase graph, tracing callers/dependencies, 
 Use the graph for structural questions when its root and indexed source are
 current. Use text search for exact text and unsupported languages. Savings
 depend on the query and index coverage; do not infer a token bill from tool size.
+The evaluation behind the tool (31 real repositories, arXiv:2603.27277) measured
+about 10x fewer tokens and 2.1x fewer tool calls than file-by-file exploration, at
+83% vs 92% answer quality — so navigate and structure with the graph, then read
+the source snippet before answering from it. A zero-caller or not-found graph
+result is not proof of anything: dynamic dispatch (argparse `set_defaults`,
+entry-point registries), subprocess/script invocation and dot-sourcing are
+invisible to the graph, so confirm every negative with text search — and treat
+an index older than the newest commit as no graph at all.
 
 **Two halves to this skill.** Querying (below) is easy. **Indexing is where it goes
 wrong** — a careless `index_repository` on a Skyrim mod tree produces a 200,000-node
 graph of animation files that costs tokens on every query and answers nothing. Read
 [references/indexing-and-install.md](references/indexing-and-install.md) before your
 first `index_repository` on any repo.
+
+Opt-in only: this server is not installed or registered by default since
+8.56.15 — install the `codebase-memory` component or enable the `code-graph`
+profile explicitly. The default navigation path is Serena plus text search;
+see docs/TOOL-EVALUATIONS.md (2026-12-06) for the evidence and tradeoff.
 
 ## Quick Decision Matrix
 

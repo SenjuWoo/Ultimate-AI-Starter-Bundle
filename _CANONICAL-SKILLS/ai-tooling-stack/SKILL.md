@@ -15,7 +15,7 @@ proof that a tool is installed, enabled or healthy. Preserve models, reasoning, 
 | Task | First route |
 |---|---|
 | AI setup, workspace hygiene, settled project results | `project-intel`, `capability-profiles`, `tool-discovery` |
-| Source navigation and impact | `codebase-memory`; index source, never asset or dependency trees |
+| Source navigation and impact | Serena + text search by default; codebase-memory only via the opt-in `code-graph` profile; index source, never asset or dependency trees |
 | Current library/API documentation | Context7, else the vendor's primary docs |
 | Context and token management | `headroom`, `token-efficiency`; measure real usage, not schema bytes as billed tokens |
 | Coding, tests, releases | `coding-discipline`, `check-work`, `release-checklist`, authenticated `gh` |
@@ -38,7 +38,7 @@ the bundle keeps no second copy. If the forge is absent, say which repository ow
 | GTA V mods: ScriptHookV asi, SHVDN, Lua/FiveM, Menyoo XML, RPF archives, models, maps/MLO, anims; GTA VI PC readiness | `Gta-Forge` | `gtaforge doctor`, then `gtaforge plan "<task>"`; skill `gta-forge` (its `Install.ps1`); needs your GTA V install | `UABS_TOOL_ROOTS` |
 | Marvel Rivals skin mods: recolors, retextures, material tints and glow, mesh edits (Blender + UE 5.3.2) | `MarvelRivals-Forge` | `mrforge doctor`, then `mrforge plan "<task>"`; skill `marvelrivals-forge` (`Install.ps1 -Skills`); needs your Marvel Rivals install with the ASI loader | `UABS_TOOL_ROOTS` |
 | Roblox games, Luau, Studio | `RobloxForge` | `Install.ps1` (installs its 25 skills; router `roblox-game-development`), `rbforge doctor --no-probe --json`, `rbforge docs search` | `ROBLOX_FORGE_ROOT` |
-| Minecraft Java: NeoForge, Fabric, Forge (7 targets) | `Minecraft-Forge` | release ZIP + `.sha256`; `minecraft-forge doctor` | `UABS_TOOL_ROOTS` |
+| Minecraft Java: NeoForge, Fabric, Forge (7 targets) | `Minecraft-Forge` | release ZIP + `.sha256`; `minecraft-forge doctor`; optional pinned MCPs via `minecraft-forge ai-tools` (Blockbench headless .bbmodel editing/animation + modding source lookup; bundle profile `game-minecraft`) | `UABS_TOOL_ROOTS` |
 | RimWorld 1.6 | `RimWorldForge` | `START-HERE.bat`, `rwforge doctor`, `rwforge capabilities`; skill `rimworld-forge` | `UABS_TOOL_ROOTS` |
 | Saints Row: The Third / IV | `SaintsRowForge` | `START-HERE.bat`; `srforge doctor`; `AI-INTEGRATION.md`, `knowledge/` | `%LOCALAPPDATA%\SaintsRowForge` |
 | VRChat avatar from Blender/XPS/MMD/VRM/Source | `AvatarForge` | release ZIP, `INSTALL-TOOLS.bat`; skill `avatarforge` | the user's install |

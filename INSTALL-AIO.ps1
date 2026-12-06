@@ -27,9 +27,10 @@
 
 .PARAMETER Components
   Base components to install. V8 adds the full optional catalog unless
-  -CoreOnly is passed. codebase-memory is in the default extras (it is a
-  ~5,204-token code-profile schema, under the 10k budget); -CoreOnly opts out,
-  and -Components codebase-memory forces it back. Accepts arrays or
+  -CoreOnly is passed. codebase-memory is OPT-IN ONLY since 8.56.15 (quality
+  over tokens: arXiv:2603.27277 measured -9 points of answer quality for
+  graph-only exploration, and dynamic/stale wiring is invisible to it);
+  -Components codebase-memory installs it explicitly. Accepts arrays or
   comma-separated names through -File.
 
 .PARAMETER WorkspaceRoot
@@ -208,7 +209,6 @@ $Components = @($Components | ForEach-Object { $_ -split ',' } | ForEach-Object 
 $namedRepair = $ToolsOnly -and $PSBoundParameters.ContainsKey('Components') -and @($Components).Count
 if (-not $CoreOnly -and -not $namedRepair) {
   $Components = @($Components) + @(
-    'codebase-memory',
     'code-review-skill', 'obsidian-skills',
     'playwright-mcp', 'firecrawl-mcp', 'perplexity-mcp'
   ) | Select-Object -Unique
@@ -3226,7 +3226,7 @@ if (-not $ToolsOnly) {
     # The migrator refuses while a live gateway is up; this supported fallback
     # still gives the default code profile its graph server on a one-click run.
     $ensureCbm = Join-Path $PackRoot 'TOOLS\Ensure-CodebaseMemoryHermes.ps1'
-    if (Test-Path -LiteralPath $ensureCbm -PathType Leaf) {
+    if ((@($Components) -contains 'codebase-memory') -and (Test-Path -LiteralPath $ensureCbm -PathType Leaf)) {
       $ensureCode = Invoke-UabsChildScript -Title 'Codebase-memory Hermes entry' -File $ensureCbm -ArgList @()
       if ($ensureCode -eq 0) {
         Write-UabsOk 'codebase-memory-mcp registered in the Hermes code profile'

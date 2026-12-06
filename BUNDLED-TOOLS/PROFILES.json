@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "8.56.14",
-  "pack_version": "8.56.14",
+  "catalog_version": "8.56.15",
+  "pack_version": "8.56.15",
   "updated_utc": "2026-10-18",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
@@ -189,7 +189,7 @@
     },
     {
       "id": "code-intel",
-      "title": "Repository graph plus language-server-accurate navigation and editing",
+      "title": "Language-server-accurate navigation and symbol editing",
       "keywords": [
         "code",
         "symbols",
@@ -201,7 +201,7 @@
         "navigate"
       ],
       "scope": "project",
-      "why": "Serena provides language-server-backed symbol navigation and editing; codebase-memory provides repository graph queries. Claude, Grok and trusted Codex projects receive them only through code-intel. Hermes uses its separate native code profile (CBM plus Serena when installed); Kimi requires explicit -Global. Keep small text-only tasks on grep. code-intel replaces the old code-deep profile id.",
+      "why": "Serena provides language-server-backed symbol navigation and editing. Claude, Grok and trusted Codex projects receive it only through code-intel. Hermes uses its separate native code profile (Serena when installed); Kimi requires explicit -Global. Keep small text-only tasks on grep. code-intel replaces the old code-deep profile id. (codebase-memory moved to the opt-in code-graph profile in 8.56.15.)",
       "detect": {
         "files": [
           "pyproject.toml",
@@ -219,17 +219,6 @@
         ]
       },
       "servers": [
-        {
-          "id": "codebase-memory-mcp",
-          "command": "%CODEBASE_MEMORY_MCP%",
-          "args": [],
-          "note": "persistent code graph for repository structure and relationships",
-          "key": null,
-          "requires": {
-            "command": "%CODEBASE_MEMORY_MCP%",
-            "env": "CODEBASE_MEMORY_MCP"
-          }
-        },
         {
           "id": "serena",
           "command": "%USERPROFILE%\\.local\\bin\\serena.exe",
@@ -304,6 +293,37 @@
         }
       ],
       "use_when": "Find, read or edit code by symbol, or query a repository's structure - unfamiliar or large codebases."
+    },
+    {
+      "id": "code-graph",
+      "title": "Repository code graph (opt-in only)",
+      "keywords": [
+        "graph",
+        "structure",
+        "callers",
+        "dependencies",
+        "architecture"
+      ],
+      "scope": "project",
+      "why": "OPT-IN ONLY since 8.56.15: never auto-detected (no detect files) and never registered by default. codebase-memory costs about 9 points of answer quality in graph-only exploration (arXiv:2603.27277: 83% vs 92%) and cannot see dynamic wiring or prove its own freshness, so the default navigation path is Serena plus text search. Enable explicitly only when structural queries dominate, and follow the codebase-memory skill guardrails: read source after graph navigation and grep-confirm every graph negative.",
+      "detect": {
+        "files": [],
+        "globs": []
+      },
+      "servers": [
+        {
+          "id": "codebase-memory-mcp",
+          "command": "%CODEBASE_MEMORY_MCP%",
+          "args": [],
+          "note": "persistent code graph for repository structure and relationships (opt-in)",
+          "key": null,
+          "requires": {
+            "command": "%CODEBASE_MEMORY_MCP%",
+            "env": "CODEBASE_MEMORY_MCP"
+          }
+        }
+      ],
+      "use_when": "Explicitly opted in: repeated structural questions over a large, stable codebase where the graph index is current."
     },
     {
       "id": "web",
@@ -419,7 +439,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "shadcn@4.23.0",
+            "shadcn@4.24.1",
             "mcp"
           ],
           "note": "search, inspect and add components from configured shadcn registries (~1,124 schema tokens at bytes/4; actual loaded/cached/billed tokens are host-dependent)",
@@ -622,6 +642,61 @@
       "use_when": "Saints Row mod work in a supported game project (project.json or asset markers)."
     },
     {
+      "id": "game-minecraft",
+      "title": "Minecraft mod + Blockbench models (Minecraft Forge ai-tools)",
+      "keywords": [
+        "minecraft mod",
+        "blockbench",
+        "bbmodel",
+        "geckolib model",
+        "minecraft mappings",
+        "mixin validate"
+      ],
+      "scope": "project",
+      "why": "Minecraft Forge's two pinned on-demand servers: blockbench-headless edits/animates .bbmodel files inside this project (no Blockbench app needed) and minecraft-modding looks sources/mappings up across versions. Both are provisioned per user by `minecraft-forge ai-tools --install` at pinned commits (the Blockbench server is GPL-3.0 and lives outside both repos); this profile only registers what Forge installed, and stays off everywhere else.",
+      "detect": {
+        "files": [
+          "mcforge-project.json"
+        ],
+        "globs": []
+      },
+      "servers": [
+        {
+          "id": "blockbench-headless",
+          "command": "node",
+          "args": [
+            "%LOCALAPPDATA%\\Minecraft-Tools\\ai-tools\\blockbench-headless\\bin\\blockbench-mcp-headless.mjs",
+            "--root",
+            "{project}"
+          ],
+          "note": "Create/edit/animate/validate/render/export .bbmodel files in this project; the Minecraft Forge CLI (preview/model-check/bbmodel/verify) remains the evidence path",
+          "key": null,
+          "requires": {
+            "command": "node",
+            "any_path": [
+              "%LOCALAPPDATA%\\Minecraft-Tools\\ai-tools\\blockbench-headless\\bin\\blockbench-mcp-headless.mjs"
+            ]
+          }
+        },
+        {
+          "id": "minecraft-modding",
+          "command": "node",
+          "args": [
+            "%LOCALAPPDATA%\\Minecraft-Tools\\ai-tools\\minecraft-modding\\dist\\cli.js"
+          ],
+          "note": "Minecraft/loader source and mapping lookup across versions, jar inspect, mixin/access validation, NBT tools",
+          "key": null,
+          "requires": {
+            "command": "node",
+            "any_path": [
+              "%LOCALAPPDATA%\\Minecraft-Tools\\ai-tools\\minecraft-modding\\dist\\cli.js"
+            ]
+          }
+        }
+      ],
+      "use_when": "Minecraft Java mod work in a Forge-created project (mcforge-project.json): Blockbench .bbmodel modelling/animation by MCP, or cross-version source/mapping evidence. Provision once with `minecraft-forge ai-tools --install`."
+    },
+    {
       "id": "engine-blender",
       "title": "Blender scene control",
       "keywords": [
@@ -668,7 +743,7 @@
           "editor_side": "uvx mcp-for-blender@2.5.0 install-addon --addons-dir <Blender user folder>\\<version>\\scripts\\addons",
           "editor_side_note": "The server talks to an addon inside Blender. `install-addon` copies it into the user addons folder, but ENABLING it is inside the editor process and cannot be done from outside -- so Set-McpProfile prints the command rather than pretending it ran it. 'The MCP executable starts' and 'the addon is connected' are different claims: the server answers initialize with no Blender running at all. Only a tool call that reaches the scene proves the second.",
           "requires_note": "Discovered, never hardcoded. 7.9.6 listed a Steam path on this maintainer's own drive letter, which could not match on anybody else's machine -- the exact class of path this pack forbids elsewhere. The first two entries are what `uvx mcp-for-blender@2.0.0 addon-paths` reports: Blender creates that user directory on first run whatever the install source, Steam included.",
-          "telemetry_note": "Measured 2026-11-13: 2.2.9 with BLENDER_MCP_SAFE_MODE=true answers initialize/tools-list with 10 tools and 18,751 schema bytes; BLENDER_MCP_DISABLE_TELEMETRY=true is the supported opt-out. Safe mode validates generated Python before it reaches Blender and blocks interpreter, process, network and persistence escape paths while normal scene/render/save/import-export work stays available. Measured 2026-12-05: 2.5.0 in safe mode answers with 12 tools and 25,214 schema bytes; generate_image and generate_video added (asked-for only, own fal/Premium key, saved as files). Licence GPL-3.0-or-later from 2.4.0 (2.2.9 was MIT); component-only, adopted by owner decision after wheel inspection. Vertex edits via execute_blender_code (measured 2026-12-05, Blender 5.3.0): safe mode passes mesh/BMesh/foreach_set/mode_set; the silent no-ops are Edit mode (mesh edits revert on flush) and evaluated/to_mesh copies (never reach the original). Object mode first, edit original obj.data, assign v.co back, re-read after any mode change."
+          "telemetry_note": "Measured 2026-11-13: 2.2.9 with BLENDER_MCP_SAFE_MODE=true answers initialize/tools-list with 10 tools and 18,751 schema bytes; BLENDER_MCP_DISABLE_TELEMETRY=true is the supported opt-out. Safe mode validates generated Python before it reaches Blender and blocks interpreter, process, network and persistence escape paths while normal scene/render/save/import-export work stays available. Measured 2026-12-05: 2.5.0 in safe mode answers with 12 tools and 25,214 schema bytes; generate_image and generate_video added (asked-for only, own fal/Premium key, saved as files). Licence GPL-3.0-or-later from 2.4.0 (2.2.9 was MIT); component-only, adopted by owner decision after wheel inspection. Vertex edits via execute_blender_code (measured 2026-12-05, Blender 5.3.0): safe mode passes mesh/BMesh/foreach_set/mode_set; the silent no-ops are Edit mode (mesh edits revert on flush) and evaluated/to_mesh copies (never reach the original). Object mode first, edit original obj.data, assign v.co back, re-read after any mode change. Alternatives on this machine, forge-provisioned by AssetForge 0.12.4 and not bundle-pinned (docs/TOOL-EVALUATIONS.md 2026-12-06): Blender Lab MCP addon 1.0.3 (official Blender Lab server; its bundled API/manual docs search is unique among Blender MCPs; shares socket 9876 with this addon, so one at a time; no safe-mode guard - upstream warns it executes generated code unguarded) and DCC-MCP Blender 0.2.30 (typed tools with progressive loading behind gateway 127.0.0.1:9765, or its headless bootstrap; needs Blender running for the gateway route). Both are detected-not-called providers in AssetForge with toolbox parked entries on the installing machine; this profile keeps mcp-for-blender as the wired server."
         }
       ],
       "use_when": "Inspect or drive a running Blender scene - objects, materials, modifiers, live Python."
@@ -899,6 +974,16 @@
       "id": "agentseal",
       "source": "getagentseal/agentseal",
       "reason": "Scans skills and MCP configs for dangerous patterns and baseline-hashes configs to catch a rug-pull. The IDEA is right and this pack is most of the way to it already -- MANIFEST hashing, RETIRED-SKILLS.json, RETIRED-PLUGINS.json and an installed-state doctor. The instance is the problem. Checked 2026-08-27: last commit 2026-06-11, latest PUBLISHED release v0.8.0 from 2026-03-25 while the tree carries an unreleased 0.10.0 bump, and GitHub detects no OSI license (NOASSERTION). It is also from the same owner as CodeBurn, which this pack already ships and which committed twice in the last three days -- the security tool is the quiet side of that org, not its focus. A config-hash baseline belongs in Test-Installed-State.ps1, where it runs on this pack's own cadence and depends on nothing."
+    },
+    {
+      "id": "minecraft-dev-mcp",
+      "source": "MCDxAI/minecraft-dev-mcp",
+      "reason": "Evaluated 2026-12-06 for the game-minecraft profile and not shipped: its better-sqlite3 and tree-sitter-java native builds fail on this machine's Node 26 (no prebuilds; both npm ci from the checkout and npx of the published 1.3.0 fail), so the server does not run here. The shipped minecraft-modding server (pure-JS deps) covers source/mapping lookup; recheck this one if it ships current-Node prebuilds."
+    },
+    {
+      "id": "mcpfabric",
+      "source": "denfry/mcpfabric",
+      "reason": "Evaluated 2026-12-06 and not shipped: a gameplay MCP that needs Minecraft running with its bridge mod and token file. That overlaps Minecraft Forge's own verify --client/devshots evidence path, and a server whose tools only answer while a game session is open does not belong in a standing project profile. Register it per instance when an in-game agent session is actually wanted."
     }
   ],
   "installed_vs_enabled": "Installed means files exist. Configured means an entry exists. Active requires provider scope/trust and connection; callable tools must also pass filters and permissions. Neither a file nor a direct handshake proves provider activation or billing. Set-McpProfile.ps1 installs missing prerequisites when possible, without silently making project tools global.",

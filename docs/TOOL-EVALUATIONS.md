@@ -1285,3 +1285,177 @@ What stays manual: commit-pinned content (Universal Modder source and the recomm
 - **Fyrox-mcp-free / wallpaper-engine-mcp: unrecoverable.** Exhaustive search 2026-12-05 (repo/code/user search, PyPI, local caches, Downloads): no upstream exists (EeehGiji account 404; the only Fyrox MCP on GitHub is DrYaling's different Rust project). Wallpaper facts already extracted in Wallpaper-Forge `data/we-facts.json` with THIRD-PARTY credit. Closed unless copies surface.
 - **Kept live:** blender-skills + teardown clones (AssetForge-discovered via TOOL-ROOTS declared roots, at upstream HEAD; teardown checkout carries the `node_modules` AssetForge build/capture scripts run from), binary tools FModel GUI / repak-gui / CLibDT (recorded in PROJECTS.md; CLibDT is Skyrim-Forge-owned).
 - Licensing rule applied throughout: every placement above is permissive (Apache-2.0/MIT) with license files retained in-tree; the one AGPL item was deliberately kept out of bundle and forge histories.
+
+## 2026-12-06 — Blender Lab MCP + DCC-MCP Blender: forge-provisioned, not bundle-pinned
+
+AssetForge 0.12.4 installed and live-tested both on this machine (Blender 5.3.0) and filed the sync to the bundle
+(`lessons/20261206-015542-defect-assetforge-0-12-4-catalog-blender-18d7.md`, closed with this entry). Verdict for
+the bundle: **record, do not pin.** Both are Blender addons with server venvs their owner forge provisions under its
+own `.tools/`; like the Minecraft `game-minecraft` profile in the same release, the bundle names them in the
+`engine-blender` profile note instead of carrying catalog downloads. Toolbox parked entries already start them on
+demand here; a fresh machine gets them through AssetForge's own install/detection, not this pack.
+
+- **Blender Lab MCP** — official Blender Lab server (blender.org/lab/mcp-server, source at projects.blender.org/lab/blender_mcp),
+  addon **1.0.3** (latest release linked from blender.org, checked 2026-12-06), GPL-3.0-or-later.
+  Live-tested evidence (AssetForge 0.12.4): 26 tools / 22,076 schema bytes; `execute_blender_code`, scene summary and
+  the bundled API-RST/manual docs search all answered on Blender 5.3.0, including through the toolbox in a fresh chat.
+  Caveats that keep `mcp-for-blender` (safe mode) the wired profile server: the Lab addon shares socket **9876** with
+  it (one at a time), and upstream warns the Lab server executes generated code **unguarded** — no safe-mode validator.
+- **DCC-MCP Blender** — dcc-mcp/dcc-mcp-blender, **v0.2.30** (latest tag, checked on GitHub 2026-12-06), MIT source
+  (extension archive GPL-3.0-or-later), very active (pushed 2026-12-06).
+  Live-tested evidence (AssetForge 0.12.4): upstream suite 2,634 passed; headless bootstrap (51 skills, typed
+  `list_addons`) and GUI gateway on 127.0.0.1:9765 (search -> slug -> call) both worked on Blender 5.3.0;
+  wheel/zip digests matched the GitHub release digests.
+  Caveat: the gateway route needs Blender running with the extension enabled; the headless bootstrap is the alternative.
+
+## 2026-12-06 — Catalog freshness recheck (context7, shadcn-mcp)
+
+`audit_catalog_versions.py --verify` on both stale pins: HOLD on **age only** — context7 4.9.5 published 2026-12-05
+(0.4 days old), shadcn-mcp 4.24.1 published 2026-12-04 (1.8 days old), both under the 3-day soak. Integrity (npm
+signed), maintainers, licence (MIT, unchanged), deprecation and jump class (minor) all pass, and the tools/list
+handshakes are unchanged (context7 2 -> 2 tools; shadcn 7 -> 7). Both stay on their current pins (4.7.0 / 4.23.0)
+until the releases age out; the dated HOLD lines are written into CATALOG.json by `--verify --apply`. Report mode
+shows every other tracked pin current (20 current, 4 held with recorded reasons, 2 declined, 1 skipped); the pocock
+recommendation-pack pin `f72828b` is still upstream HEAD (mattpocock/skills, checked 2026-12-06).
+
+## 2026-12-06 — Evidence recheck: what primary sources prove (and what they do not)
+
+Primary sources fetched this day. Quality first: where evidence trades tokens against quality, the bundle keeps the
+quality side and records the trade instead of hiding it.
+
+- **Codebase-memory (code graph MCP): KEEP, with the source-read guardrail.** The 31-repository evaluation behind the
+  tool (Vogel et al., arXiv:2603.27277) measured about 10x fewer tokens and 2.1x fewer tool calls than file-by-file
+  exploration, at **83% vs 92% answer quality**; graph-native queries (hub detection, caller ranking) match or beat the
+  explorer on 19 of 31 languages. The upstream "120x" figure is a five-query comparison, not a general token bill.
+  The canonical skill now states the rule the study supports: graph to navigate and structure, read the source before
+  answering from it. Local check same day: one structural query returned 20 symbol rows (files, lines, in/out degrees)
+  in a single call — pointers, not answers.
+- **Instruction files (AGENTS.md / CLAUDE.md / always-loaded preambles): CONCRETE beats GENERIC.** Gloaguen et al.
+  (arXiv:2602.11988, SWE-bench + CTXbench) found context files do not generally raise task success while costing over
+  20% more; developer-committed files were +2.4% (not significant), LLM-generated ones marginally negative, repository
+  overviews unhelpful, while literal instructions were well followed. Lulla et al. (arXiv:2601.20404, 124 PRs,
+  observational) associated AGENTS.md with 28.6% lower median runtime and 16.6% fewer output tokens at comparable
+  completion. A controlled ablation (arXiv:2607.27250) bounded any correctness effect to at most 10-15 points and found
+  the surviving efficiency signal in concrete runtime/command warnings. Bundle consequence, kept as designed: shipped
+  instructions carry commands, paths, prohibitions and verify steps, with no repository-overview filler, and the
+  project template ships no LLM-generated instruction file. Recorded open item: duplicated preamble paragraphs spend
+  attention budget (context rot: Anthropic, "Effective context engineering", 2025; Chroma context-rot report, 2025) and
+  the evidence favours deduplication, but the operator keeps the repeats deliberately; revisit only on operator
+  instruction.
+- **Persona/role lines in prompts: NEUTRAL, keep short.** Zheng et al. (arXiv:2311.10054, 162 personas, 2,410 questions)
+  found no reliable objective-task gain from system personas. EMNLP 2025 (ACL Anthology 2025.emnlp-main.136) found expert
+  personas usually positive-or-null but irrelevant persona details can cost up to about 30 points. A 2026 persona study
+  (ACL Anthology 2026.emnlp-main.14) found personas help alignment-style tasks and hurt knowledge/coding tasks, with
+  longer persona prompts damaging more. Bundle consequence: template opening lines are one-line scope framing (whose
+  design it is, what must not change), not expertise claims; the load-bearing text is the concrete steps. No persona
+  text was added on this evidence.
+- **Multi-agent delegation economics: CONFIRMED.** Anthropic's multi-agent research report (2025-06-13) measured +90.2%
+  over a single agent on a breadth-first research eval at roughly 15x chat tokens (single agents about 4x), and notes
+  most coding is far less parallelizable than research. Anthropic's later multi-agent guidance puts typical overhead at
+  3-10x tokens with thoroughness, not speed, as the benefit. The bundle rule — spawn only for 2+ file-independent
+  packages, context-flooding recon, or a fresh-context review; trivial, coupled or own-model work stays inline — stands.
+- **Skills and external notes: CONFIRMED PATTERN.** Anthropic's Agent Skills documentation and engineering post describe
+  progressive disclosure (frontmatter metadata, then SKILL.md, then references on demand) and keep SKILL.md under 500
+  lines; this pack's maintainability audit enforces the same bound. The context-engineering post names the smallest
+  high-signal token set as the goal and note-taking/external memory as the long-horizon pattern — the STATE.md/PLAN.md
+  substrate here.
+- **Tool loading: ON-DEMAND CONFIRMED.** Anthropic, "Introducing advanced tool use": five common MCP servers reached
+  about 55K tokens of definitions before a task started (134K seen internally), so its Tool Search Tool loads definitions
+  on demand. The bundle equivalent — scoped MCP profiles and parked toolbox entries started per task — is the same shape.
+
+Sources: arXiv:2603.27277, arXiv:2602.11988, arXiv:2601.20404, arXiv:2607.27250, arXiv:2311.10054; ACL Anthology
+2025.emnlp-main.136 and 2026.emnlp-main.14; anthropic.com/engineering/multi-agent-research-system,
+anthropic.com/engineering/advanced-tool-use, anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills,
+anthropic.com/research/effective-context-engineering-for-ai-agents, platform.claude.com Agent Skills best practices.
+
+### Paired local test and the keep/remove tradeoff verdict (2026-12-06)
+
+Same repository (this pack), same agent, four tasks — cross-module callers, constant localization, a PowerShell
+function lookup with its callers, and script-invocation wiring — graph tools against grep/read. Graph: two clean
+(Exact definition with in/out degrees; a constant found inside a 39-hit result page), one confident zero (argparse
+`set_defaults` dispatch traced as 0 callers; dynamic wiring is invisible to the graph), one not-applicable error
+(subprocess and CI script invocation has no function node). Grep/read: 4/4 correct in a single 1,144-character
+output. This matches the literature shape: graph wins on structural positives, grep wins on text and dynamic
+wiring, and a competent grep baseline is far cheaper than the paper's free-roaming explorer (independent benchmark:
+geometric mean 2.0x token saving for the graph on relationship queries, file search 1.9x cheaper on text-pattern
+search — cthulhu666/benchmark-codebase-memory-mcp).
+
+Verdict under the operator's rule (remove only if the quality loss is large, on the order of 20%): **not met, so
+codebase-memory stays — with both confirmations mandatory.** Measured graph-only quality delta is 9 points on
+question answering (83 vs 92) and near zero when positives are source-verified and negatives grep-confirmed, for
+2-10x fewer tokens on structural queries. Upstream issues #2585 (snippets sliced by stale line numbers), #1429
+(false freshness on nested repos) and #1660 (session-scoped watcher never refreshes headless/subagent indexes)
+document the silent-stale failure class the guardrails exist for: stale index means no graph, and a graph negative
+is never accepted as evidence. Index cost is not amortised across every task: reindex only owners whose structure
+is actually queried (see the skill's indexing reference). Adjacent lossy mechanisms audited same day: Headroom
+compression is agent-invoked only (no auto-compress hook) and now carries a retrieve-before-you-cite guardrail in
+tool-discovery; RTK output filtering stays scoped to git status and human-facing test runs by contract; Ponytail
+stays parked/off.
+
+### Addendum same day: operator decision (opt-in, not keep-as-default)
+
+The operator's rule after the paired test: a proven ~10% quality risk is concerning even when tokens are saved, so
+codebase-memory is **opt-in only** in the shipped bundle (removed from installer default extras, the `code-intel`
+profile and default Hermes registration; new `code-graph` profile with no auto-detection) and **removed on the
+operator's own machine** (registrations and binary). The guardrails above remain mandatory whenever it is opted in.
+Rechecked under the same rule: **Ponytail** — the author's rebuilt agentic benchmark (2026-06-18, written to answer
+an independent critique) executes produced code adversarially and found safety guards preserved (100% safe) with
+cuts concentrated where over-building traps exist; no proven quality/creativity harm over the removal bar, and the
+bundle already ships it off/parked by default (`ponytail: off`), so it stays opt-in-only as designed. **Headroom** —
+no source showed quality harm from the bundle's wiring (agent-invoked MCP tools, no auto-compression hook), so it
+stays always-on with the retrieve-before-you-cite guardrail. **RTK** stays scoped by contract to git status and
+human-facing test runs (diff/show/log/find/search/read/curl/gh always raw).
+
+### Sweep addendum: Headroom, RTK and the rest of the always-on surface (2026-12-06)
+
+Every always-on or default mechanism was rechecked for proven quality/creativity harm (removal bar: proven harm on
+the order of 15%+; proven moderate risk: opt-in). Findings:
+
+- **Headroom (context compression MCP): KEEP always-on registration, guardrail mandatory.** Author accuracy evals show
+  no degradation (GSM8K 0.870 -> 0.870, TruthfulQA 0.530 -> 0.560, SQuAD v2 97% at 19% compression, BFCL 97% at 32%;
+  N=100 each, suite tier 1). An independent pilot on a real agentic workload (headroom issue #645) measured genuine
+  on-wire savings averaging 10.2% (fleet median 4.8%, matching the vendor's own telemetry claim) at about +0.9s/turn
+  CPU latency; accuracy was not measured there. Code and grep output pass through uncompressed in the vendor's own
+  benchmarks (Python source 0.0% saved). The wider compression literature is ratio- and task-dependent: extractive
+  compression holds quality up to 10x on summarisation/QA/code-generation (arXiv:2407.08892; 30,000-run study
+  arXiv:2604.02985), while aggressive abstractive compression of whole prompts on complex multi-hop tasks loses
+  3-55% relative performance and grounding (arXiv:2503.19114). The bundle wiring is the safe corner of that space:
+  MCP tools the agent invokes explicitly, reversible CCR cache with retrieve, never the proxy/wrap path. No proven
+  quality harm in this configuration; the tool-discovery retrieve-before-you-cite guardrail stands.
+- **RTK (token filter): KEEP scoped contract; quality-neutral proven, savings overstated upstream.** JetBrains'
+  paired benchmark (blog.jetbrains.com, 2026-07: 425 trials, SkillsBench 86 tasks, Claude Sonnet 5 at low and high
+  effort, rtk v0.43.0 as shipped) found task quality unchanged in both arms at both efforts (5 better / 4 worse /
+  71 tie low; 5 / 4 / 62 high; sign test p=1.0) — while measured cost was +7.6% at low effort and flat at high
+  effort against the advertised 60-90% savings, because the hook sees only about a fifth of tool-result bytes
+  (cap about 3% of input tokens). The upstream harness analysis (rtk FIX_PERF.md) separately found the broken
+  `find`/`wc` pipe class (substituted lossy summaries breaking output contracts; errors 5 vs 0 on its favourable
+  task). The bundle contract already excludes exactly that surface (find/search/read/diff/show/log/curl/gh, pipes
+  and machine-readable output stay raw; RTK only for standalone git status and human-facing pytest/cargo/go runs),
+  so the proven-neutral core is what remains wired. No demotion on quality grounds.
+- **Serena: KEEP.** LSP-backed, reads live source (no index-staleness class); very widely adopted (31,995 stars,
+  active to 2026-12-04). Bundle wiring is profile-scoped; its project.yml/dashboard side effects are documented in
+  the profile entry.
+- **Superpowers: KEEP with canonical precedence.** 333,458 stars, MIT, actively maintained (pin 7.0.2 is current).
+  Popularity is not quality proof; the bundle's protection is structural — canonical bundle skills lead, the plugin
+  twins never load by namespaced name (SKILL PRECEDENCE in the AIO), and the release contract needles the precedence.
+- **Context7: KEEP always-on.** 65,954 stars, MIT, active; two tools feeding current upstream docs into API work is
+  the direct antidote to hallucinated APIs, and every shipped template already demands primary-source checks.
+- **Already opt-in, unchanged:** sequential-thinking (demoted after measured schema cost), claude-mem (component
+  opt-in), Firecrawl/Perplexity (registered only when their keys exist), impeccable (held pin under documented
+  security audit), CodeBurn (on-request analytics), Ponytail (off/parked by default, see above), codebase-memory
+  (this release), and every game/toolbox server (parked until a task starts it). Deferred tool loading itself is
+  vendor-supported by Anthropic's advanced-tool-use measurements (55K-134K tokens of definitions avoided).
+
+### Age-soak removed; context7 4.9.5 + shadcn-mcp 4.24.1 adopted on evidence (2026-12-06)
+
+The 3-day minimum-age HOLD is removed from `audit_catalog_versions.py` (default `--min-age-days 0`; a positive value
+re-enables a soak). It held provably-safe releases while adding no evidence: adoption is now gated on signed
+integrity, unchanged maintainers, licence, jump class, a tools/list handshake, and a better-or-equal upstream diff —
+all measured, none inferred from age. Proof for the two adoptions (tools/list captured old vs new the same day):
+context7 4.7.0 -> 4.9.5 keeps the same 2 tools; `query-docs` gains an optional `version` parameter (pass the
+project's library version instead of encoding it in the library ID), descriptions gain when-to-call guidance, and both
+tools gain `anthropic/alwaysLoad` metadata (schema 5,221 -> 5,599 bytes, a superset). shadcn 4.23.0 -> 4.24.1:
+tools/list byte-identical across all 7 tools (sha256 equal per tool); the release carries a real fix (import
+rewriting for non-`src/` alias roots, exact-path preference) plus `@shadcn/registry` 0.3.1. Release cadence is
+frequent on both (context7: seven releases in twelve days; shadcn: patch/minor within days), so each step is small
+and handshaken rather than a blind jump.

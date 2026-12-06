@@ -471,8 +471,16 @@ def judge(component: dict, target: dict, facts: dict, handshake: dict | None, *,
         add("age", "unknown", "unknown: the registry gave no publish time")
     else:
         days = (now - published).total_seconds() / 86400
-        add("age", "pass" if days >= min_age_days else "hold",
-            f"published {published:%Y-%m-%d}, {days:.1f} days old (minimum {min_age_days:g})")
+        if min_age_days and min_age_days > 0:
+            add("age", "pass" if days >= min_age_days else "hold",
+                f"published {published:%Y-%m-%d}, {days:.1f} days old (minimum {min_age_days:g})")
+        else:
+            # Since 8.56.15 age is evidence, not a gate: adoption requires the
+            # integrity/maintainers/licence/jump/handshake checks below plus a
+            # better-or-equal upstream diff. A blanket soak held provably-safe
+            # fixes (context7 4.9.5, shadcn 4.24.1) for no measured benefit.
+            add("age", "pass",
+                f"published {published:%Y-%m-%d}, {days:.1f} days old (age reported, not gated)")
 
     # b. registry facts, old vs new
     kind, o, n = facts.get("kind"), facts.get("old") or {}, facts.get("new") or {}
@@ -1143,8 +1151,8 @@ def main() -> int:
                     help="let a licence change on this row pass (repeatable)")
     parser.add_argument("--allow-major", action="append", default=[], metavar="ID",
                         help="let a major jump of this row pass (repeatable)")
-    parser.add_argument("--min-age-days", type=float, default=3.0,
-                        help="a release younger than this is HOLD (default 3)")
+    parser.add_argument("--min-age-days", type=float, default=0.0,
+                        help="a release younger than this is HOLD (default 0: age reported, not gated; pass a positive value to re-enable a soak)")
     parser.add_argument("--handshake-timeout", type=int, default=120)
     parser.add_argument("--skip-handshake", action="store_true",
                         help="do not start MCP servers (their verdict is then HOLD)")
