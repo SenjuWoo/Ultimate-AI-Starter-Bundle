@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.22
-Commit: 231e8148e3cd
+Commit: 6d7dff847b8d
 Date: 2026-12-06
 Assessor: the session that built 8.56.22, from runs measured in that session (rush-shortcut audit across bundle/private/mob instruction copies with a clean banned-phrase sweep, Ponytail verified effectively off on this machine, release contracts, full release gate PASS 51 checks, full local install + installed-state doctor), not from memory of writing it
 Verdict: usable-with-gaps
@@ -18,7 +18,7 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS including hook and doctor suites; run: silent-stale/dynamic-wiring failure class reproduced locally (confident-zero graph trace) and removed from the default path by the opt-in demotion |
 | Code and data health | 3 | seen: the release-contract STATE-row test failed on a stale local tag set in both recent trains (workflow-created tag not yet fetched locally); fixed by fetching tags, no tree change needed; the same session's banned-phrase sweep over bundle/private/mob copies came back clean after mirroring |
 | Install, docs and packaging | 3 | run: install about 23 minutes, measured on 8.56.14 and again on 8.56.15 (INSTALL-EXIT=0, doctor PASS); cmd: docs gate and release metadata PASS inside the release gate |
-| Evidence (claims backed by runs) | 4 | cmd: rush-shortcut audit (banned-phrase sweep clean across bundle, private and mob instruction copies; Ponytail status effective off on this machine), release contract 198/198, release gate PASS 51 checks on this tree, manifest verified 1920 files mismatch=0, full local install INSTALL COMPLETE v8.56.22 + installed-state doctor PASS (Hermes-open deferrals recorded, not claimed applied), personal blocker strip applied to installed copies after install (95 files); CI/release/alerts evidence for 8.56.22 recorded in the post-release evidence commit |
+| Evidence (claims backed by runs) | 4 | cmd: rush-shortcut audit (banned-phrase sweep clean across bundle, private and mob instruction copies; Ponytail status effective off on this machine), release contract 198/198, release gate PASS 51 checks on this tree, manifest verified 1920 files mismatch=0, full local install INSTALL COMPLETE v8.56.22 + installed-state doctor PASS (Hermes-open deferrals recorded, not claimed applied), personal blocker strip applied to installed copies after install (95 files); CI run 47754084661 green on release SHA 6d7dff84, Release run 47754596699 success, assets digest-verified against SHA256SUMS (8/8), alerts 0/0/0 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -31,7 +31,7 @@ than the lowest score allows.
 - Installed instruction files are large by design (CLAUDE.md measured 43,033 bytes at the 8.56.22 install, before the personal strip; each instruction once after the assembly dedupe).
 
 ## Not checked
-- 8.56.21 CI/release/alerts evidence landed in the post-release evidence commit (run IDs in the Evidence row above).
+- 8.56.22 CI/release/alerts evidence landed in the post-release evidence commit (run IDs in the Evidence row above).
 - A fresh chat following the two-strike, background-wait and quality-record rules: NOT RUN in this train (no fresh host session available).
 - Fresh-machine install and uninstall (no clean VM).
 - Antigravity reading its second rules file in a live session.
