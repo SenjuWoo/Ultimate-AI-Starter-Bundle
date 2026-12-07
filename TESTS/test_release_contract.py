@@ -2666,7 +2666,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     kept = [p.strip() for p in re.split(r"\n[ \t]*\n", aio) if p.strip() and _norm(p) not in soul_paras]
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "2a9da7da309f5cb9be3b3c92d2af379190f46a2aab671621e381266493be3d5a", (
+    assert digest == "0b6bac90671adaf806cc68f934d4cee2c27357cc89c5df30516667d6842c4ac0", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2780,6 +2780,73 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         assert needle in prompt, f"AIO prompt lost its efficiency/release contract: {needle}"
     compact = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md")
     assert "SAFE-TOOLS.md" in compact, "the compact contract dropped the external-tool verdict file"
+    # Cross-owner edits are never licensed by proof: the BUILD HYGIENE exception
+    # ("unless you can prove the defect ... edit it") sent agents working on one
+    # project into other owners' forge trees instead of lesson/field-reporting.
+    # The owner session folds the proof in; a visiting session only records it.
+    for banned in ("unless you can prove the defect", "in which case edit it",
+                   "edit their tree freely", "modernize directly",
+                   "modernize stale or over-engineered"):
+        assert banned not in prompt, f"AIO re-licenses editing another owner's tree: {banned!r}"
+        assert banned not in compact, f"compact AIO re-licenses editing another owner's tree: {banned!r}"
+    assert "do not license the edit" in prompt, "AIO lost the no-edit-with-proof rule"
+    assert "Reading files anywhere is always allowed" in prompt, "AIO lost the read-anywhere rule"
+    assert "config/PATH/registration/toggle repair the task genuinely needs" in prompt, (
+        "AIO lost the outside-root config-repair exception (MCP activation, broken wiring)"
+    )
+    assert "do not patch another owner's code" in compact, "compact lost the no-patch rule"
+    assert "never modernize a bundled skill or another owner's forge/tool in place" in compact, (
+        "compact re-licenses modernizing bundled skills/other owners' trees in place"
+    )
+    worker = read(ROOT / "PROMPTS" / "GENERAL-3-WORKER-EXECUTE.txt")
+    assert "a forge source defect gets a field report, not an edit" in worker, (
+        "GENERAL-3 re-licenses repairing a forge instead of field-reporting it"
+    )
+    # The scope rule ships in EVERY instruction form, standalone pastes included:
+    # a form without it (SOUL/Web/MANUAL carried none) leaves cross-tree edits to
+    # the agent's own judgment. Reading is free everywhere; outside the current
+    # project only config repairs and dropoffs are writes.
+    forms = [
+        ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md",
+        ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md",
+        ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Web.md",
+        ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Web Light.md",
+        ROOT / "2-PREAMBLES" / "SOUL.md",
+        ROOT / "2-PREAMBLES" / "MANUAL-PASTE.txt",
+    ]
+    for p in forms:
+        assert "owner's tree gets a lesson/field report, not an edit" in read(p).lower(), (
+            f"{p.name} lost the workspace-write scope rule"
+        )
+    # The license wordings stay gone from every live instruction surface, not
+    # just the two AIO files they were found in.
+    banned = ("unless you can prove the defect", "in which case edit it",
+              "edit their tree freely", "modernize directly",
+              "modernize stale or over-engineered", "maintainer of its codebase")
+    offenders = []
+    for base in (ROOT / "0-NATIVE-REASONING", ROOT / "2-PREAMBLES", ROOT / "PROMPTS", CANON):
+        for p in base.rglob("*"):
+            if not p.is_file() or p.suffix.lower() not in (".md", ".txt"):
+                continue
+            if "history" in p.parts or "legacy" in p.parts:
+                continue
+            body = read(p).lower()
+            for token in banned:
+                if token in body:
+                    offenders.append(f"{p.relative_to(ROOT).as_posix()} -> {token}")
+    assert not offenders, f"cross-owner edit licenses re-entered live instructions: {offenders[:8]}"
+    # Skill authoring is owner-session work; a visiting session dropoffs instead.
+    for skill in ("skill-creator", "writing-skills"):
+        assert "**Scope guard:**" in read(CANON / skill / "SKILL.md"), (
+            f"{skill} lost its scope guard against editing other owners' skills mid-task"
+        )
+    # A stale bundle-marked CLAUDE.md at the home root is quarantined on install:
+    # older install paths left assemblies there that no current writer updates,
+    # and home-dir harnesses load them over the canonical provider-home copy.
+    installer = read(ROOT / "INSTALL-AIO.ps1")
+    for needle in ("stale-home-copies", "homeClaudeIsTarget",
+                   "quarantined stale bundle-marked CLAUDE.md"):
+        assert needle in installer, f"installer lost the stale home CLAUDE.md quarantine: {needle}"
     # NOTE: the wording inside AIO-INSTRUCTION.md is the operator's own edit;
     # no assertion polices its phrasing.
 

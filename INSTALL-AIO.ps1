@@ -2021,6 +2021,27 @@ if (-not $ToolsOnly) {
 # marked block instead of stacking copies; every write gets a .bak first.
 if (-not $ToolsOnly -and -not $SkipPreamble) {
   Write-UabsStep "SOUL + AIO preamble wiring"
+  # A bundle-marked CLAUDE.md at the USERPROFILE root is a stale assembly left by
+  # an older install path: no current writer updates it (the canonical copy is
+  # the Claude provider-home file wired below), but harnesses launched in the
+  # home directory load it as project instructions, so it silently shadows the
+  # current rules with outdated ones. Quarantine - never delete - any marked
+  # copy found there, so the stale assembly cannot rot in place again.
+  $homeClaude = Join-Path $env:USERPROFILE 'CLAUDE.md'
+  $claudeHome = Get-UabsProviderHome -Provider 'Claude' -Catalog $catalog
+  $homeClaudeIsTarget = $false
+  try { $homeClaudeIsTarget = ([IO.Path]::GetFullPath($claudeHome) -eq [IO.Path]::GetFullPath($env:USERPROFILE)) } catch { $homeClaudeIsTarget = $false }
+  if ((-not $homeClaudeIsTarget) -and (Test-Path -LiteralPath $homeClaude)) {
+    $homeClaudeText = $null
+    try { $homeClaudeText = [IO.File]::ReadAllText($homeClaude) } catch { $homeClaudeText = $null }
+    if ($homeClaudeText -and ($homeClaudeText -match 'UABS-PREAMBLE')) {
+      $quarantine = Join-Path $env:USERPROFILE '.uabs\profile\stale-home-copies'
+      New-Item -ItemType Directory -Force -Path $quarantine | Out-Null
+      $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+      Move-Item -LiteralPath $homeClaude -Destination (Join-Path $quarantine ("CLAUDE.md." + $stamp + ".bak")) -Force
+      Write-UabsWarn "quarantined stale bundle-marked CLAUDE.md at the user-profile root (the Claude provider-home copy is canonical)"
+    }
+  }
   $preDir = Join-Path $PackRoot '2-PREAMBLES'
   # One soul source for every provider. Until v7.6.2 there were two files -
   # SOUL.md opened with 'You are Hermes Agent' and SOUL-UNIVERSAL.md was the
