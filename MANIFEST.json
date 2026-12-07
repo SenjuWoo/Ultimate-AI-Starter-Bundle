@@ -262,7 +262,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 77717,
-  "sha256": "86ae1a1b5c318d646adff4dd4baf38be11ad50c94d2d484fd485cf769eb31fc6"
+  "sha256": "8b112acaddc47d094916ec4722131a085cd2802b0fcca4501dc2b9f08ac17072"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -272,7 +272,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1550,
-  "sha256": "35c7f7b6bdcd885b66225324596f1ff079d2b994166125eab73c66b3fb195c00"
+  "sha256": "4f0f3ddd7031af88b45e45922c995c678cb40aaadb2f0a588e78988b04fb33e4"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 50409,
-  "sha256": "3d30c066f36af043cf253ffa7c994f4ebfc277a4edd4278ebead246afee01163"
+  "sha256": "71a7f6e1a757faf780e7bcce49067b1780d86c1b76a483f64aa2305f53335087"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4961,8 +4961,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 463258,
-  "sha256": "d08dcf86e58fdb984e7a2527fffa44e2aee783c3e10747d2a1020e0ed9427051"
+  "size": 465648,
+  "sha256": "eb3d6619007c55463971a7165fb288a29859c7ff2193707b9884bf4732bebee3"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5011,8 +5011,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 17451,
-  "sha256": "a3a47b1ea606e28adbb4eed22728ef7fd506c69a6a3dda94422990f95f1c8d70"
+  "size": 29095,
+  "sha256": "94c62437cb3a11bc8cc7f87b2ae8b1753fa0c853c323f41a966efdf010d806dd"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5121,28 +5121,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 4076,
-  "sha256": "e63da41797a6d97bc23c57686b46152d613f29535bc623c312ff331cc67443ba"
+  "size": 4574,
+  "sha256": "bd5562bdb944f8c040381ea92587efcac6e9d690070826ad65b8177658b69758"
  },
  {
   "path": "README.md",
   "size": 19575,
-  "sha256": "fc860fd88692a33b2816dd28b4921f3322a9c5d475021751d6f8e60e0bd10e7f"
+  "sha256": "59e3f9c1c87ac0e1ab9b0ef34d8367faa8820f78f715124a56d4080bc01d19c2"
  },
  {
   "path": "START-HERE.bat",
   "size": 1244,
-  "sha256": "648fde7fa3d08713e16839c0bed468d908ce19e8678276721410c826d3cef6d2"
+  "sha256": "59e483c83e074c331c1c5b256551c674969cd63fd928505052c7c894768b6e8d"
  },
  {
   "path": "START-HERE.txt",
   "size": 4018,
-  "sha256": "b9537137b199908429f0e4f6f059a4245953af53047412be461ca4a63bb8b4d0"
+  "sha256": "77dc3b1d5bce7a76044b7b2dd89082b4c769eb190aad31411eef217f41dabfdb"
  },
  {
   "path": "STATE.md",
-  "size": 45484,
-  "sha256": "1ab93fb507f94729db3674be6e052ae0259558d7e1f3063b273db3255ff5b6bf"
+  "size": 47633,
+  "sha256": "e4ee075e6e2ca695cf01d59c061bae24df84c3fa8ac61d582c77e927061cf2f5"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -6377,12 +6377,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2366,
-  "sha256": "ecb0b2c00dbe261c67bddb2323e10c36bf58d156c5bf58094d22291d9bc10162"
+  "sha256": "ded2f45fcf9c7d20baf607136d05c1e1e4c980abacf98ffcf0981e40f59c9976"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "892829e577dbe8082914fbccdee70103f6db7c356c18a4adea781604d1415cf3"
+  "sha256": "4880540a2ce5472a6e619c051ae9aaaf71418f7fd768b8da2962632765a48251"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -7021,8 +7021,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/finishing-a-development-branch/SKILL.md",
-  "size": 7022,
-  "sha256": "d0ac8360ed9d59121776ef95c84bcb38e9747de0d7ae7e227dca81e437593b9b"
+  "size": 7781,
+  "sha256": "8db5a922b242dd4e1bf824cb91c13b3e8d8e8a86d6ceaf7f0774eb9cce909d65"
  },
  {
   "path": "_CANONICAL-SKILLS/game-dev-starter/SKILL.md",
@@ -8761,8 +8761,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/subagent-driven-development/SKILL.md",
-  "size": 17178,
-  "sha256": "52f02880e7f0f890e54e80c9e607b92903f07c7441417577359dd28a76d62811"
+  "size": 19935,
+  "sha256": "ed4792e2d07f31cf65b204272069bb2d976ad48d8a89f665016663244dc3aa48"
  },
  {
   "path": "_CANONICAL-SKILLS/subagent-driven-development/implementer-prompt.md",
@@ -9371,8 +9371,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/windows-workspace-ops/SKILL.md",
-  "size": 6934,
-  "sha256": "860681d9d764cf5900e3c06702bf8438b62dd755063af8174cde7440921d0fd9"
+  "size": 7605,
+  "sha256": "a00d4a89079a358e0af7e55770d9bcbbf064ad09f2f4b53592c6c810448f4683"
  },
  {
   "path": "_CANONICAL-SKILLS/windows-workspace-ops/references/bat-and-powershell-tooling.md",
@@ -9511,8 +9511,8 @@
  },
  {
   "path": "docs/TOOL-EVALUATIONS.md",
-  "size": 105545,
-  "sha256": "a1c8bca4e8cef61601085303bd4fdb9a5f82702e00e7e8717c3851f5640f40a2"
+  "size": 112250,
+  "sha256": "b82daffcfdd2e4068b87d714402e243335ab9756b3e4883497d2ebf0d3368cde"
  },
  {
   "path": "docs/TOOLING-MATRIX.md",
