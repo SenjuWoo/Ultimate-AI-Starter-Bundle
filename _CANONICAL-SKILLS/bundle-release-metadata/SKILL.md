@@ -48,7 +48,9 @@ git add MANIFEST.json && git commit -m "<version>: regenerate manifest" && git p
 
 `ci.yml` now refreshes the manifest before the tests, so a stale committed copy
 cannot fail the run; the gate still fails when a recorded hash does not match a
-file, which is the case that matters.
+file, which is the case that matters. Converge the new SHA (ci-convergence /
+Wait-External) and read its verdict back before calling the manifest fixed: a
+fix-push whose own CI was never read is an assumption, not a repair.
 
 ## Architecture decisions
 

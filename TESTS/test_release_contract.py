@@ -2911,6 +2911,14 @@ def test_tool_gate_contract() -> None:
     for needle in ("strongest (frontier) model available", "Re-read everything, not a sample",
                    "any edit after a pass voids that pass", "a borrowed PASS is not"):
         assert needle in upgrade, f"GENERAL-5 lost its reread/reverify/retest mandate: {needle}"
+    # Sibling read-back gaps found in the same audit (8.56.25): a push that
+    # triggers checks is not done until those checks were read back.
+    finishing = read(ROOT / "_CANONICAL-SKILLS" / "finishing-a-development-branch" / "SKILL.md")
+    assert "read their conclusions back" in finishing, "finishing-a-development-branch lost its PR read-back"
+    metadata = read(ROOT / "_CANONICAL-SKILLS" / "bundle-release-metadata" / "SKILL.md")
+    assert "read its verdict back before calling the manifest fixed" in metadata, (
+        "bundle-release-metadata lost its fix-push read-back"
+    )
 
 
 def test_no_shipped_config_carries_a_maintainer_path() -> None:
