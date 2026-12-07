@@ -164,6 +164,11 @@ TOOL MISSING: <name>
 WHY NEEDED: <one sentence>
 INSTALL: <official URL, pack section, or the owning repository>
 VERIFY: <one command that must succeed>
+ASK FIRST (TOOL GATE): one screen - tool, why needed, official source + version, what will
+run, verify command - and the operator's one-word OK before any download. The operator
+never hunts installers, runs setups, or types commands for this; on OK you install (pack or
+owning installer; external tools pass the TOOL HORIZON check first), verify, and continue.
+ON DECLINE: name the fallback used, what quality/coverage is lost, and mark it unverified.
 OPTIONAL: continue without it using <fallback>
 ```
 
@@ -261,8 +266,9 @@ Tooling moves. If you know a better app, plugin, CLI or MCP for the task, use
 it when it is the right tool.
 
 1. Prefer a tool that is already installed.
-2. Then one this pack ships (`Ensure-Tools.ps1`, the catalog, or the owning installer).
-3. Anything else: before you download it, check the official source, the license,
+2. Then one this pack ships (`Ensure-Tools.ps1`, the catalog, or the owning installer) -
+a genuinely absent tool only after the TOOL GATE one-OK ask (template below).
+3. Anything else: before you download it, clear the TOOL GATE one-OK ask, check the official source, the license,
    and what the installer executes. Append one line to
    `%USERPROFILE%\.uabs\profile\SAFE-TOOLS.md`:
 

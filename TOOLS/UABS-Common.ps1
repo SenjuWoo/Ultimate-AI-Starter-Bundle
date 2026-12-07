@@ -1474,6 +1474,7 @@ function Get-UabsHermesManagedProfiles {
   param([string]$HermesHome, [string]$SoulFile, [switch]$RequireSkills)
   $mark = (([IO.File]::ReadAllText($SoulFile)).Trim() -split '\r?\n')[0]
   foreach ($pf in @(Get-ChildItem -LiteralPath (Join-Path $HermesHome 'profiles') -Directory -ErrorAction SilentlyContinue)) {
+    if ($pf.Name -like '.*') { continue }  # dot-dirs (.deleted graveyard) are not live profiles
     $soul = Join-Path $pf.FullName 'SOUL.md'
     if ($RequireSkills -and -not (Test-Path -LiteralPath (Join-Path $pf.FullName 'skills') -PathType Container)) { continue }
     if (-not (Test-Path -LiteralPath $soul -PathType Leaf)) { continue }

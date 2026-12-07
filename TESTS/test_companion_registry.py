@@ -36,6 +36,9 @@ def test_real_registry_is_valid():
     data = reg.load()
     assert data["companions"], "registry is empty"
     for cid, entry in data["companions"].items():
+        if entry.get("local_only"):
+            assert entry["repo"] is None, cid  # a machine-local owner, never downloaded
+            continue
         assert entry["repo"].startswith("https://github.com/SenjuWoo/"), cid
 
 
@@ -461,6 +464,30 @@ def test_a_local_only_forge_without_a_repository_registers():
         _forge(tmp, folder="Demo", manifest=dict(_manifest(repo=None, title="Demo"), id="demo"))
         data = reg.merge_local(_data(), [tmp])
         assert data["companions"]["demo"].get("local_only") is None, "a local-only manifest took a bundled id"
+
+
+def test_a_doctor_named_by_launcher_file_registers():
+    """2026-12-07: miforge declares doctor ["miforge.cmd", "doctor", "--json"] - the
+    launcher FILE, while its command name is `miforge`. The registry only accepted
+    the command name, so the owner was skipped ("doctor interpreter is not allowed")
+    and invisible. Both spellings now normalize to the command name."""
+    for doctor, tail in (({"entrypoint": ["demo.cmd", "doctor", "--json"]}, ["doctor", "--json"]),
+                         (["demo.cmd", "doctor"], ["doctor"])):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _forge(tmp, manifest=_manifest(repo=None, doctor=doctor))
+            data = reg.merge_local(_data(), [tmp])
+            assert data["self_registered"].get("demo-forge") == root, data["local_skipped"]
+            entry = data["companions"]["demo-forge"]
+            assert entry["doctor"]["entrypoint"][0] == "demoforge", entry["doctor"]
+            argv = reg.doctor_command(entry, root)["argv"]
+            assert argv[0].endswith("demo.cmd") and argv[1:] == tail, argv
+    # A local-only owner has no repository to name its folder after: a descriptive
+    # folder ("Mugen Ikemen Character Forge" for id miforge) must not skip it.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _forge(tmp, folder="Mugen Ikemen Character Forge",
+                      manifest=_manifest(repo=None, doctor={"entrypoint": ["demo.cmd", "doctor", "--json"]}))
+        data = reg.merge_local(_data(), [tmp])
+        assert data["self_registered"].get("demo-forge") == root, data["local_skipped"]
 
 
 def test_a_self_registered_forge_must_be_an_allowlisted_owner_in_its_own_folder():

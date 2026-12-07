@@ -1963,7 +1963,7 @@ if (-not $ToolsOnly) {
       $targets += (Join-Path $provHome 'SOUL.md')
       # Bundle-managed profiles only (they carry the bundle soul); a profile
       # with its own persona, such as a role-play gateway, is left alone.
-      foreach ($pf in @(Get-ChildItem -LiteralPath (Join-Path $provHome 'profiles') -Filter 'SOUL.md' -Recurse -Depth 1 -File -ErrorAction SilentlyContinue)) {
+      foreach ($pf in @(Get-ChildItem -LiteralPath (Join-Path $provHome 'profiles') -Filter 'SOUL.md' -Recurse -Depth 1 -File -ErrorAction SilentlyContinue | Where-Object { $_.Directory.Name -notlike '.*' })) {
         if ([IO.File]::ReadAllText($pf.FullName).Contains($soulMark)) { $targets += $pf.FullName }
       }
     } else {
@@ -3234,7 +3234,7 @@ if (-not $ToolsOnly) {
       $migrateCode = Invoke-UabsChildScript -Title 'Hermes profile migration' -File $hermesProfiles -ArgList $profileArgs
       if ($migrateCode -ne 0) { throw "Hermes profile migrator failed with exit code $migrateCode" }
       $profileHome = if ($hermesRoot) { $hermesRoot } elseif ($env:HERMES_HOME) { $env:HERMES_HOME } else { Join-Path $env:LOCALAPPDATA 'hermes' }
-      $evaluatedProfiles = @('default') + @(Get-ChildItem -LiteralPath (Join-Path $profileHome 'profiles') -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+      $evaluatedProfiles = @('default') + @(Get-ChildItem -LiteralPath (Join-Path $profileHome 'profiles') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '.*' } | Select-Object -ExpandProperty Name)
       $installed['hermes-native-profiles'] = @{ status=$(if ($hermesLive) { 'deferred-live-gateway' } else { 'evaluated' }); profiles=$evaluatedProfiles; skyrim_toolset=$(if ($SkyrimToolset) { $SkyrimToolset } else { 'default (Lean)' }) }
       if ($hermesLive) {
         Write-UabsWarn 'Hermes profile migration deferred; existing profiles are preserved. Run installation with Hermes closed when profile changes are needed.'
