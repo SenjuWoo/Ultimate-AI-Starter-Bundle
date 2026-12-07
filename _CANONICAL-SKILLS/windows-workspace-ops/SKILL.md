@@ -93,6 +93,15 @@ the local version folder is the source of truth for a release. Verified flow:
 - Passing an MSYS `/c/...` path to a native exe (gh/git/node/python) silently
   creates a `C:\c\...` mirror at the drive root: native tools get `C:/...`
   paths (`references/bat-and-powershell-tooling.md`).
+- UABS bin shims (`assetforge`, `*-forge`, ...) fail from git-bash for the same
+  reason: the `#!/bin/sh` shim passes `$(dirname "$0")` (an MSYS path) to native
+  python, which looks for `C:\c\...`. Invoke the `.cmd` shim, or
+  `python C:/.../Ultimate-AI-Starter-Bundle/bin/uabs_launch.py <tool> ...`.
+- Background/tracked terminal commands run under the Hermes venv python
+  (`installs/<id>/environments/<id>/venv`), not the shared pythoncore runtime,
+  and the venv loses pip/PyYAML whenever it rotates - a backgrounded gate that
+  fails on a missing module is that, not a code defect. Reapply
+  `ensurepip` + `PyYAML==6.0.3` to every `installs/*/environments/*/venv`.
 - A fresh Windows clone is LF on disk: do not judge "modified" files by
   `git status` alone; always diff before staging.
 - Multi-line scripts: write them to a file with the editor tool and run the

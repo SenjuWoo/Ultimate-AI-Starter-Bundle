@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.56.19
-Commit: c924325180c9
+Version: 8.56.20
+Commit: 7086c94b0cb1
 Date: 2026-12-06
-Assessor: the session that built 8.56.19, from runs measured in that session (8.56.18 gate/CI/release/doctor evidence, Anthropic long-horizon guidance + arXiv:2611.19911 persistence study, retry-wording sweep across all instruction files), not from memory of writing it
+Assessor: the session that built 8.56.20, from runs measured in that session (privacy-boundary PASS after scrub, release contract 198/198, full release gate PASS 51 checks, full local install INSTALL COMPLETE + doctor PASS, Superpowers line-diff verdicts, downloads functional triage, prompt-set hash comparison), not from memory of writing it
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 
@@ -18,7 +18,7 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS including hook and doctor suites; run: silent-stale/dynamic-wiring failure class reproduced locally (confident-zero graph trace) and removed from the default path by the opt-in demotion |
 | Code and data health | 3 | seen: the MCP-profile test fixture broke on the code-graph profile move and was rewritten to construct partial state directly; edited-JSON line-ending diff noise; each found by the gate and fixed same session |
 | Install, docs and packaging | 3 | run: install about 23 minutes, measured on 8.56.14 and again on 8.56.15 (INSTALL-EXIT=0, doctor PASS); cmd: docs gate and release metadata PASS inside the release gate |
-| Evidence (claims backed by runs) | 4 | cmd: CI 8/8 jobs on c9243251, release v8.56.19 assets match SHA256SUMS.txt, alerts 0/0/0; run: pre-push local install COMPLETE + doctor PASS twice (handshake probe fix + Grok budget verified: craft-anything/rea parked, enabled count 3); gate PASS 51 checks, contracts 198/198 |
+| Evidence (claims backed by runs) | 4 | cmd: privacy boundary PASS (was FAIL on 8.56.19 HEAD, CI run 47709693825), release contract 198/198, release gate PASS 51 checks on this tree, manifest verified 1920 files mismatch=0, full local install INSTALL COMPLETE v8.56.20 + installed-state doctor PASS (Hermes-open deferrals recorded, not claimed applied); CI/release evidence for 8.56.20 recorded in the post-release evidence commit |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -26,16 +26,16 @@ comparing the result, not from reading the code. The verdict can be no better
 than the lowest score allows.
 
 ## Weakest points
-- Routing and agent rules are text; whether models follow them in fresh chats is unmeasured.
-- Install time: about 23 minutes on a fast PC, much of it silent.
-- The AIO preamble duplicates its SOUL paragraphs in installed provider files (measured 2x, about 10.7K tokens in one provider CLAUDE.md); dedupe is the evidence favourite but kept off by operator decision.
+- Routing and agent rules are text; whether models follow them in fresh chats is unmeasured (T131 NOT RUN in the 8.56.20 train: no fresh host session was available to the builder).
+- Install time: about 23 minutes on a fast PC, much of it silent (8.56.20 install completed faster; not retuned — speed is the owner's last priority).
+- Installed instruction files are large by design (CLAUDE.md measured 39,010 bytes after the 8.56.18 assembly dedupe, each instruction once).
 
 ## Not checked
-- Nothing carried over: 8.56.15 CI, release assets, install and doctor completed after the assessment (see the Evidence row).
-- A fresh chat following the two-strike, background-wait and quality-record rules.
+- 8.56.20 CI/release/alerts evidence lands in the post-release evidence commit (gate + install + doctor evidence is in the Evidence row above).
+- A fresh chat following the two-strike, background-wait and quality-record rules: NOT RUN in this train (no fresh host session available).
 - Fresh-machine install and uninstall (no clean VM).
 - Antigravity reading its second rules file in a live session.
-- Hermes native-plugin refresh and profile migration while Hermes is running (deferred by design; existing plugins, skills and hooks keep working, and a later install with Hermes closed applies it).
+- Hermes native-plugin refresh and profile migration while Hermes is running (deferred by design in the 8.56.20 install; existing plugins, skills and hooks keep working, and an install run with Hermes closed applies it — default-profile parking warnings for gimp-mcp/craft-anything/github clear on that same closed run).
 
 ## Next to raise the score
 - Measure the routing rules in real sessions (spawn audit and transcript scan), then cut the silent install minutes.
