@@ -1,3 +1,8 @@
+## 8.56.22 (2026-12-06)
+
+- **Rush shortcuts closed.** Weak models anchor on quotable half-sentences, so the verification budget now states the final-tree rule (any edit after a pass restarts the requirement; a verify-cache hit can never bless later edits), "small job" is defined (one file, reversible, no release) and waives plan ceremony only — never the Verify — and the resume/worker prompts forbid fixes that merely make the check look green. A from-scratch project is explicitly never a small job: ownership, structure, interfaces, build/test wiring, STATE/PLAN and conventions get the deepest pass first, because everything later stands on the foundation. The same guards mirror into the owner's private prompt copies.
+- 85 canonical skills total shipped.
+
 ## 8.56.21 (2026-12-06)
 
 - **Cross-owner edits are dropoff-only, in every instruction form.** The shared contract no longer licenses editing another owner's forge, tool or skill tree when the visiting session believes it has proven the defect: the proof goes in a lesson/field report for the owner session to verify and fold in. Reading is free anywhere; outside the current project the only writes are config/PATH/registration repairs the task genuinely needs (MCP activation, broken tool wiring) and the dropoff itself. The scope rule now ships in the full, compact, web, web-light, soul and manual-paste forms alike, the install prompts scope "owner and long-term maintainer" to the current project only, and the skill-authoring skills carry a scope guard. Contract tests ban the old license wordings across every live instruction surface so they cannot creep back.

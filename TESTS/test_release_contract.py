@@ -2666,7 +2666,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     kept = [p.strip() for p in re.split(r"\n[ \t]*\n", aio) if p.strip() and _norm(p) not in soul_paras]
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "0b6bac90671adaf806cc68f934d4cee2c27357cc89c5df30516667d6842c4ac0", (
+    assert digest == "c8732ab42102da1d88ad8f8521bc7b6fcc62461ed04476045ff32f5e1f35b37d", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2801,6 +2801,29 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     worker = read(ROOT / "PROMPTS" / "GENERAL-3-WORKER-EXECUTE.txt")
     assert "a forge source defect gets a field report, not an edit" in worker, (
         "GENERAL-3 re-licenses repairing a forge instead of field-reporting it"
+    )
+    assert "make the smallest fix that makes Verify pass honestly" in worker, (
+        "GENERAL-3 lost its guard against green-looking fixes"
+    )
+    starter = read(ROOT / "PROMPTS" / "GENERAL-1-START-AND-FINISH.txt")
+    assert "'small' waives the plan ceremony, never the Verify" in starter, (
+        "GENERAL-1 re-licenses skipping verification on self-classified small jobs"
+    )
+    assert "any edit after a pass restarts the requirement" in prompt, (
+        "AIO lost the final-tree rule: a pass on an older tree must not bless later edits"
+    )
+    assert "the foundation is the work, not the preamble to it" in prompt, (
+        "AIO lost the from-scratch foundation rule"
+    )
+    assert "the foundation gets the deepest pass" in compact, (
+        "compact AIO lost the from-scratch foundation rule"
+    )
+    assert "From-scratch projects are the opposite of small jobs" in starter, (
+        "GENERAL-1 lost the from-scratch foundation rule"
+    )
+    resume = read(ROOT / "PROMPTS" / "GENERAL-4-USAGE-LIMIT-RESUME.txt")
+    assert "keeps the brief intact (never one that only makes the check look green)" in resume, (
+        "GENERAL-4 lost its guard against green-looking fixes"
     )
     # The scope rule ships in EVERY instruction form, standalone pastes included:
     # a form without it (SOUL/Web/MANUAL carried none) leaves cross-tree edits to
