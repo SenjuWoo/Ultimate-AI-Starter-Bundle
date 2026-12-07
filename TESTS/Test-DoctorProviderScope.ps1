@@ -230,6 +230,25 @@ args = []
   if ([IO.File]::ReadAllText($claudeCfg) -notmatch 'context7' -or (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\parked-mcp.json'))) {
     $failures += 'toolbox duplicates: the check changed a config or parked something'
   }
+
+  # Hermes default reader: a profile-scoped HERMES_HOME (exported by Hermes
+  # desktop for everything it launches, including a doctor run from inside a
+  # session) must not turn the active profile's servers into "default
+  # profile" leaks the next install promises to park but never can (8.56.26).
+  . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
+  $hermesRoot = Join-Path $fixture 'hermesroot'
+  $codeHome = Join-Path $hermesRoot 'profiles\code'
+  New-Item -ItemType Directory -Force -Path $codeHome | Out-Null
+  [IO.File]::WriteAllText((Join-Path $hermesRoot 'config.yaml'), "mcp_servers:`n  context7:`n    command: npx`n")
+  [IO.File]::WriteAllText((Join-Path $codeHome 'config.yaml'), "mcp_servers:`n  rea:`n    command: rea`n  gimp-mcp:`n    command: gimp`n")
+  $env:HERMES_HOME = $codeHome
+  $entries = @(Get-UabsHermesDefaultEntries)
+  $caseCount++
+  $ids = @($entries | ForEach-Object { $_.Id })
+  if ($ids -notcontains 'context7' -or $ids -contains 'rea' -or $ids -contains 'gimp-mcp') {
+    $failures += ('hermes default reader: profile-scoped HERMES_HOME leaked active-profile servers as default: ' + ($ids -join ','))
+  }
+  $env:HERMES_HOME = $savedEnvironment['HERMES_HOME']
 } finally {
   foreach ($name in $environmentNames) { [Environment]::SetEnvironmentVariable($name, $savedEnvironment[$name], 'Process') }
   $resolvedFixture = [IO.Path]::GetFullPath($fixture)

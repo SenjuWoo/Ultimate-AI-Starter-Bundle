@@ -72,7 +72,18 @@ function Get-UabsHermesDefaultEntries {
   <# Hermes' default profile, read for REPORTING only. Hermes profiles are native
      and its desktop app rewrites config.yaml from memory, so nothing here edits it. #>
   param([string]$ConfigPath, [string]$Provider = 'Hermes')
-  if (-not $ConfigPath) { $hp = Get-UabsHermesPaths; if ($hp) { $ConfigPath = $hp.Config } }
+  if (-not $ConfigPath) {
+    $hp = Get-UabsHermesPaths
+    if ($hp) {
+      # HERMES_HOME is exported as the ACTIVE profile by Hermes desktop, so the
+      # raw paths config is that profile's, not the default profile's. Resolve
+      # the true home root (the walk the migrator/installer use) or this reader
+      # reports the active profile's servers as default-profile leaks that no
+      # install run can ever park (8.56.26).
+      $root = if (Get-Command Get-UabsHermesHomeRoot -ErrorAction SilentlyContinue) { Get-UabsHermesHomeRoot $hp.Home } else { $hp.Home }
+      $ConfigPath = Join-Path $root 'config.yaml'
+    }
+  }
   if (-not (Test-UabsPath -LiteralPath $ConfigPath -PathType Leaf)) { return }
   $yaml = [IO.File]::ReadAllText($ConfigPath)
   $m = [regex]::Match($yaml, '(?ms)^mcp_servers:[ \t]*\r?\n(?<b>.*?)(?=^[^ \t\r\n#]|\z)')
