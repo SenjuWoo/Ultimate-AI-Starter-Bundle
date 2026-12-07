@@ -262,7 +262,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 79439,
-  "sha256": "6cd37b944b182dd150a13262463fdb5988ee06e6d3ea97e0f67652fd3af5e32e"
+  "sha256": "180a402b6c1286e5f79a66e7c15b2755a9bc2e31b4b31fc2a68d4afeee943810"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -272,7 +272,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1550,
-  "sha256": "41e91839885b9a0a35016dbe9a3f7e19c80d9055cd8c0ac50775da9eb279f2ac"
+  "sha256": "15ff72f707c861469b655461dcea41a59a680155e8bbee60561c29330f4b04c4"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 50409,
-  "sha256": "3ed01d4fe7b7d617c67d53cbbac082bbc970585be831f5bab97ab8028c77e2f6"
+  "sha256": "70383419f92a9ddd78ccc410f64bd0781ab3dc5007aa4d238bbba00500f7f7ef"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4961,8 +4961,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 471601,
-  "sha256": "d31b141ceb72d97b147e6ecac6858c024874ce9adad847f107e763fb058c5bb6"
+  "size": 472499,
+  "sha256": "9f15da9cd1b68bb60ee6b66584878b9a272a96f2a1cb3616e2144f39ddd2610e"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5011,8 +5011,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 35068,
-  "sha256": "b45c29c1b831567e992434e37f1c2b82d0e1743f88aed3cbe2cb492efb4e03a3"
+  "size": 36537,
+  "sha256": "ec7251612dc2069583ff0c29f480d7082388f267ad13d138b6e7093c8813b80d"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5121,28 +5121,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 6903,
-  "sha256": "b2e5eef4c652269a4f589f58166bc494df552c7fe9c03cfde1621330774aca16"
+  "size": 6360,
+  "sha256": "bd4013fa092b8b75feeefee40253a1f5a63f5525b5c121c20657fd929811b1fa"
  },
  {
   "path": "README.md",
   "size": 19575,
-  "sha256": "08f995081a2645f35cabc27de11c7299b1974a33a77be42fe35fbcdc82b6e80d"
+  "sha256": "b5bf715efc653316355bfadd7e3e0b74f5f59cbedc819d59df5a963bff364174"
  },
  {
   "path": "START-HERE.bat",
   "size": 1244,
-  "sha256": "cbdef0eadde1ce239c16904b6c19d67c632fdbf22eeae4ee1aec26e7a349e8f6"
+  "sha256": "34afb085f5763a2b7cd76713f82919344c9222f364f1751840bb197d6509d2af"
  },
  {
   "path": "START-HERE.txt",
   "size": 4018,
-  "sha256": "4762735505d99bc14c6540f55bb1b06078dea43f6d0896ec013459208ffa44bf"
+  "sha256": "39d322e630edbac242e872012e1787c5c73c44b3836499f5835e37c4fa67e274"
  },
  {
   "path": "STATE.md",
-  "size": 54942,
-  "sha256": "3d4787b39ae4d5c4459fa634a8bd2af6c5a665086d293dd3b77926d1499b24d3"
+  "size": 55172,
+  "sha256": "5e83d98de5321c4c456b7119d1cfc49be1b07dc9e69bdf3a9b404b191d8a2f25"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5706,8 +5706,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 414224,
-  "sha256": "75988d0c59c358e451653175c1ae407dbbc1e72a10329039b0e9b1c2a093f43c"
+  "size": 414825,
+  "sha256": "fa0451a6059e3a1fabbba0997769c37a279b50608fff0faead0e6b6acb6545b2"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6377,12 +6377,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2366,
-  "sha256": "1de9c5b8ccf136a0df99205f4da8b022c3314a4a3d545a78b5dddece49b9d264"
+  "sha256": "b3d70a17157cb6a1389e329ff5d8614c57153d087fe463bbd0d8fef08efdab47"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "15806d4be23774ecad20fbc7a464d8563db19d740f2390380f5107829043b476"
+  "sha256": "935f105a14caaa7fa7bc436976bd8c7f5297e125356d653ea83ee77a0b53be0b"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6571,8 +6571,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/bundle-release-metadata/SKILL.md",
-  "size": 3097,
-  "sha256": "3f0a0842eea4c229251e10b89425a61d5f600ac732a19b9fa6efe08b23ffc9c7"
+  "size": 3283,
+  "sha256": "2f4357d756fbf08f7f137ae6f16b5a70444d6a95235d400489a3c6960ddc2eb4"
  },
  {
   "path": "_CANONICAL-SKILLS/c-game-regression-testing/SKILL.md",
@@ -7021,8 +7021,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/finishing-a-development-branch/SKILL.md",
-  "size": 7781,
-  "sha256": "8db5a922b242dd4e1bf824cb91c13b3e8d8e8a86d6ceaf7f0774eb9cce909d65"
+  "size": 8040,
+  "sha256": "ca3a883bdaa27d9d65392f70d4059664112313d2e4defcc76f2883d13bfedba1"
  },
  {
   "path": "_CANONICAL-SKILLS/game-dev-starter/SKILL.md",
@@ -8496,8 +8496,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/release-checklist/SKILL.md",
-  "size": 12257,
-  "sha256": "2f14a4ad828e4100325c8eeb5510fc7a0bbbe552bc38811b72596e365caa0e3e"
+  "size": 12646,
+  "sha256": "f0dc6381f3c357954b8277f8ebff3adcf24953941370e7443522ac656e0af334"
  },
  {
   "path": "_CANONICAL-SKILLS/release-checklist/references/docs-heavy-repo-sweep.md",

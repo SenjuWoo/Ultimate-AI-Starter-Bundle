@@ -29,8 +29,14 @@ the exact pushed SHA -> tag -> publish -> verify the shipped bytes (steps
 
 Put planned changes and local evidence in the release commit. Keep final
 publication receipts in release assets/job records and local diagnostics; fold
-source ledger updates into the next substantive change. Do not make a separate
-post-release receipt-only commit: it needlessly triggers the full CI again.
+source ledger updates into the next substantive change. This bundle is the
+exception: it records the release's CI/Release/alerts read-backs in an
+evidence commit (STATE/QUALITY/PLAN), and that push triggers a second full
+CI wave on the evidence SHA. That wave is the final-tree proof for the doc
+edits: wait for its exact-SHA checks and alerts read-back exactly as in
+step 5 before reporting done, and report the conclusions in the session -
+never commit the read-back itself, or every evidence commit would need its
+own evidence commit.
 
 ## 0. Prove the public surface
 
