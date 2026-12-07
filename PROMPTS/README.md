@@ -11,7 +11,7 @@ packs live in Skyrim Forge (`docs/prompts`).
 | A large or unfamiliar job: a strong model plans, a cheaper one builds | [GENERAL-2-ARCHITECT-PLAN.txt](GENERAL-2-ARCHITECT-PLAN.txt) |
 | Build a finished plan, or continue unfinished work | [GENERAL-3-WORKER-EXECUTE.txt](GENERAL-3-WORKER-EXECUTE.txt) |
 | A usage limit cut the last chat short | [GENERAL-4-USAGE-LIMIT-RESUME.txt](GENERAL-4-USAGE-LIMIT-RESUME.txt) |
-| A newer model takes over, or a project went unchecked: audit, update, optimize and clean it up | [GENERAL-5-UPGRADE.txt](GENERAL-5-UPGRADE.txt) |
+| A newer model takes over, or a project went unchecked: audit, update, optimize and clean it up (frontier model only - re-reads and re-verifies everything, re-tests the final tree) | [GENERAL-5-UPGRADE.txt](GENERAL-5-UPGRADE.txt) |
 | A fresh or updated install: point the AI at the bundle folder and let it install, verify and report the restart | [GENERAL-6-INSTALL-OR-UPDATE.txt](GENERAL-6-INSTALL-OR-UPDATE.txt) |
 
 They are short on purpose: the installed instructions carry the detailed rules,

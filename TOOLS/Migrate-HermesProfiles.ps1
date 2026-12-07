@@ -29,11 +29,11 @@
 param(
   [switch]$Apply,
   [switch]$WithForgeCompatibility,
-  # How much of houseCARL to register in the skyrim profile. Measured, 2.1.2:
+  # How much of houseCARL to register in the skyrim profile. Measured 2026-12-07, 2.2.1 (the Forge pin):
   # Historical schema estimates (bytes/4), not measured prompt usage or billing:
-  #   Full      31 tools  169,573 bytes  ~42,393 schema tokens
-  #   Lean      28 tools  133,827 bytes  ~33,456 schema tokens   -21%  (default)
-  #   ReadOnly  17 tools   80,401 bytes  ~20,100 schema tokens   -53%
+  #   Full      30 tools  205,811 bytes  ~51,452 schema tokens
+  #   Lean      27 tools  167,889 bytes  ~41,972 schema tokens   -18%  (default)
+  #   ReadOnly  17 tools  109,060 bytes  ~27,265 schema tokens   -47%
   # Hermes enforces mcp_servers.<name>.tools.include/exclude at REGISTRATION,
   # so a filtered tool's schema never reaches the model. The sets live in
   # BUNDLED-TOOLS/CATALOG.json, not here.

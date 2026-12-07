@@ -132,7 +132,7 @@
       ],
       "name": "houseCARL",
       "mcp": true,
-      "offline_asset": "houseCARL-2.1.2.zip",
+      "offline_asset": "houseCARL-2.2.1.zip",
       "kind": "mcp-binary+skills",
       "setup_after": "Setup-HouseCarl.ps1",
       "asset_match": [
@@ -142,19 +142,19 @@
       "install": "zip-extract",
       "exe_rel": "server\\housecarl-mcp.exe",
       "mcp_tool_budget": {
-        "measured_utc": "2026-11-13T21:00:00Z",
+        "measured_utc": "2026-12-07T19:43:00Z",
         "measured_with": "TOOLS/Measure-McpSchemaCost.ps1",
         "mechanism": "Hermes tools.include/tools.exclude filter at tool registration; fnmatch globs are supported. Codex has native enabled_tools/disabled_tools; Claude Code supports deferred Tool Search. These sets describe Hermes selections, not a universal provider surface or a bill.",
         "measurement_basis": "Historical sum of per-tool UTF-8 JSON bytes, excluding array framing. Legacy *_tokens_per_turn fields are bytes/4 schema estimates; saving_pct is a schema-size reduction, not measured billed savings.",
-        "all_tools": 31,
-        "all_schema_bytes": 169573,
-        "all_tokens_per_turn": 42393,
+        "all_tools": 30,
+        "all_schema_bytes": 205811,
+        "all_tokens_per_turn": 51452,
         "sets": {
           "Full": {
             "include": [],
-            "tools": 31,
-            "schema_bytes": 169573,
-            "tokens_per_turn": 42393,
+            "tools": 30,
+            "schema_bytes": 205811,
+            "tokens_per_turn": 51452,
             "saving_pct": 0,
             "why": "No filter. Every tool registered. Use when authoring records in bulk and diagnosing in the same session."
           },
@@ -164,11 +164,11 @@
               "housecarl_nif_set",
               "housecarl_place"
             ],
-            "tools": 28,
-            "schema_bytes": 133827,
-            "tokens_per_turn": 33456,
-            "saving_pct": 21,
-            "why": "Drops the three dedicated creation/NIF-mutation/world-placement tools whose parameter schemas carry deep nested objects: housecarl_create (19,486 B), housecarl_nif_set (9,285 B) and housecarl_place (6,975 B) are 35,458 bytes between them -- 22% of the server, and more than the whole of Skyrim Forge. Keeps housecarl_apply for normal patch edits. This is the shipped default because it costs no capability a normal diagnosis or patch-editing session uses."
+            "tools": 27,
+            "schema_bytes": 167889,
+            "tokens_per_turn": 41972,
+            "saving_pct": 18,
+            "why": "Drops the three dedicated creation/NIF-mutation/world-placement tools whose parameter schemas carry deep nested objects: housecarl_create (19,486 B), housecarl_nif_set (10,820 B) and housecarl_place (7,616 B) are 37,922 bytes between them -- 18% of the server, and more than the whole of Skyrim Forge. Keeps housecarl_apply for normal patch edits. This is the shipped default because it costs no capability a normal diagnosis or patch-editing session uses."
           },
           "ReadOnly": {
             "include": [
@@ -191,17 +191,17 @@
               "housecarl_set_mo2_instance"
             ],
             "tools": 17,
-            "schema_bytes": 80401,
-            "tokens_per_turn": 20100,
-            "saving_pct": 53,
+            "schema_bytes": 109060,
+            "tokens_per_turn": 27265,
+            "saving_pct": 47,
             "why": "Everything that reads, diagnoses, validates or looks up, and nothing that writes. Keeps load-order truth, conflict trees, cross-plugin queries, script/dialogue validation, the SKSE audit and the whole keyless Nexus surface. Drops the 14 write tools. Use for diagnosis, load-order work and Nexus research."
           }
         },
         "restore": "hermes -p skyrim mcp configure housecarl  (interactive checklist, rewrites tools.include). Re-running the migrator will not undo a hand-edited filter."
       },
-      "version": "2.1.2",
-      "release_tag": "v2.1.2",
-      "compatibility_hold": "Owned by Skyrim Forge: the bundle follows the Forge-shipped houseCARL and does not update it independently. Aligned 2026-11-13 to the Forge pin 2.1.2 (release zip SHA-256 matches the pin; the installed server reports 2.1.2 and 31 tools)."
+      "version": "2.2.1",
+      "release_tag": "v2.2.1",
+      "compatibility_hold": "Owned by Skyrim Forge: the bundle follows the Forge-shipped houseCARL and does not update it independently. Aligned 2026-11-13 to the Forge pin 2.1.2 (release zip SHA-256 matches the pin; the installed server reports 2.1.2 and 31 tools). Aligned 2026-12-07 to the Forge pin 2.2.1 (integrations/skyrim-pack/housecarl-pin.json; downloaded zip SHA-256 9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f verified against the pin; tool budget re-measured 2026-12-07 against the pin binary: 30 tools, 205,811 schema bytes). Upstream 2.2.2 is not adopted - the Forge pin governs. Note: the server installed in %LOCALAPPDATA%/houseCARL advertises 45 different tools (measured 2026-12-07; the historical 1.9.0 surface) and matches neither pin - filed to the Skyrim Forge owner; the budget numbers here describe the pin binary, not that install."
     },
     {
       "github": {
@@ -354,7 +354,7 @@
         "--ignore-scripts"
       ],
       "scope_note": "The cross-provider skill is vendored from the official skill-v4.1.3 universal.zip and bound to its published SHA-256. The executable detector is the actually published npm 3.6.1 package, pinned by npm integrity. Optional Puppeteer is omitted: Playwright/browser profiles already own live rendering, and downloading a second browser would be duplication. Lifecycle scripts are disabled. UABS removes upstream self-update/pin paths and generated hook cache so provider skill trees keep one writer. Zero MCP schemas, daemon, account or key.",
-      "compatibility_hold": "2026-09-18 audited with TOOLS/audit-impeccable-engine.py against engine 0.1.5 (the payload CLI 4.1.0 pins): the engine still leaks bodies of browser-valid malformed close tags (</script \t bogus>, </style bogus>) into text analysis - the exact gap UABS patched on 2026-09-02 - and a compiled engine cannot carry the patch. CLI 4.1.0 is a stub whose payload is that engine: pinned via optionalDependencies, else first-use download into ~/.impeccable, and its install/link/update/check commands write skill trees. Retain audited CLI 3.6.1 / skill 4.1.3 until upstream closes the fixture or ships patchable source. Rechecked 2026-09-28 against official engine 0.1.6 (still leaking), and 2026-10-11 against engine 0.1.14 (cli-v4.5.2 pins it): well-formed/control fixtures PASS, malformed script/style fixtures still leak the tag body into analysis - hold reaffirmed; the vendored patched CLI 3.6.1 passes TESTS/impeccable-security-regressions.mjs. Rechecked 2026-10-26 against signature/integrity-verified official engines 0.1.16 and 0.1.17 (CLI/skills 4.7.0): well-formed/control fixtures PASS; both malformed script/style fixtures still leak in both engines. CLI 3.6.1 / skill 4.1.3 remain held. Rechecked 2026-11-13 against CLI 4.9.0 / engine 0.1.23 with TOOLS/audit-impeccable-engine.py: malformed-script and malformed-style still leak; hold kept.",
+      "compatibility_hold": "2026-09-18 audited with TOOLS/audit-impeccable-engine.py against engine 0.1.5 (the payload CLI 4.1.0 pins): the engine still leaks bodies of browser-valid malformed close tags (</script \t bogus>, </style bogus>) into text analysis - the exact gap UABS patched on 2026-09-02 - and a compiled engine cannot carry the patch. CLI 4.1.0 is a stub whose payload is that engine: pinned via optionalDependencies, else first-use download into ~/.impeccable, and its install/link/update/check commands write skill trees. Retain audited CLI 3.6.1 / skill 4.1.3 until upstream closes the fixture or ships patchable source. Rechecked 2026-09-28 against official engine 0.1.6 (still leaking), and 2026-10-11 against engine 0.1.14 (cli-v4.5.2 pins it): well-formed/control fixtures PASS, malformed script/style fixtures still leak the tag body into analysis - hold reaffirmed; the vendored patched CLI 3.6.1 passes TESTS/impeccable-security-regressions.mjs. Rechecked 2026-10-26 against signature/integrity-verified official engines 0.1.16 and 0.1.17 (CLI/skills 4.7.0): well-formed/control fixtures PASS; both malformed script/style fixtures still leak in both engines. CLI 3.6.1 / skill 4.1.3 remain held. Rechecked 2026-11-13 against CLI 4.9.0 / engine 0.1.23 with TOOLS/audit-impeccable-engine.py: malformed-script and malformed-style still leak; hold kept. Rechecked 2026-12-07 against official CLI 4.13.2 / engine 0.1.36 (@impeccable/cli-windows-x64 0.1.36, fetched with npm pack) with TOOLS/audit-impeccable-engine.py: well-formed and control fixtures PASS; malformed-script and malformed-style still leak the tag body into analysis, and the engine is still a single compiled executable that cannot carry the UABS patch - hold kept with this dated recheck.",
       "skill_release_prefix": "skill-v"
     },
     {
@@ -547,7 +547,7 @@
       "offline_asset": null,
       "scope_note": "Scraping general web docs (CommonLib docs, wikis, GitHub READMEs). NEVER Nexus Mods - houseCARL reads Nexus keylessly with changelogs and file lists. Update measured 2026-09-28 at 3.25.5: initialize/tools-list PASS, 27 tools, 74,789 compact UTF-8 schema bytes. Editor/browser tool actions were not part of this handshake. 2026-10-02 refresh: 3.27.3: initialize/tools-list PASS; 25 tools, 81,489 compact UTF-8 schema bytes. No credentialed scraping calls. Schema bytes are transport measurements, not billed-token savings. 2026-10-10: 3.29.1 Windows initialize/tools-list PASS; 26 advertised tools, 84,657 compact UTF-8 schema bytes (transport bytes, not billed tokens). No credentialed calls, GUI/editor actions or inference exercised. 2026-10-22: security hold lifted after isolated production npm audit (0 findings), registry tarball integrity verification, and credential-scrubbed initialize/tools-list PASS: 26 tools / 85,005 compact UTF-8 schema bytes. Toolbox/project-scoped only; FIRECRAWL_API_KEY required by the route. Authenticated scraping, billing and self-host compatibility remain unverified.",
       "version": "3.40.0",
-      "evaluation": "2026-12-03:3.42.0 not adopted (tools/list 28 -> 28 tools; removed or renamed: firecrawl_find_tools; added: firecrawl_research_lookup_protein; schema bytes 96,708 -> 98,311).",
+      "evaluation": "2026-12-03:3.42.0 not adopted (tools/list 28 -> 28 tools; removed or renamed: firecrawl_find_tools; added: firecrawl_research_lookup_protein; schema bytes 96,708 -> 98,311). 2026-12-07: re-verified with audit_catalog_versions.py --verify - HOLD unchanged (latest still 3.42.0; same removed/added tools and schema bytes); not adopted.",
       "auto_register": false,
       "profile": "research-web"
     },
@@ -595,8 +595,8 @@
       "kind": "mcp-npx",
       "mcp": true,
       "license": "MIT",
-      "version": "4.9.6",
-      "evaluation": "2026-12-03:4.9.3 not adopted (published 2026-12-03, 0.6 days old (minimum 3)). 2026-12-05: 4.9.5 not adopted (published 2026-12-05, 0.2 days old (minimum 3)). 2026-12-06: 4.9.5 rechecked (0.4 days old (minimum 3)); signed integrity, maintainers unchanged, MIT licence unchanged, minor jump, tools/list 2 -> 2 - held on age only. 2026-12-06: 4.9.5 adopted after audit_catalog_versions.py --verify (published 2026-12-05, 0.4 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; minor jump; tools/list 2 -> 2 tools; schema bytes 5,221 -> 5,599). 2026-12-06: 4.9.6 adopted after audit_catalog_versions.py --verify (published 2026-12-06, 0.2 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; patch jump; tools/list 2 -> 2 tools; schema bytes 5,599 -> 5,599).",
+      "version": "4.9.7",
+      "evaluation": "2026-12-03:4.9.3 not adopted (published 2026-12-03, 0.6 days old (minimum 3)). 2026-12-05: 4.9.5 not adopted (published 2026-12-05, 0.2 days old (minimum 3)). 2026-12-06: 4.9.5 rechecked (0.4 days old (minimum 3)); signed integrity, maintainers unchanged, MIT licence unchanged, minor jump, tools/list 2 -> 2 - held on age only. 2026-12-06: 4.9.5 adopted after audit_catalog_versions.py --verify (published 2026-12-05, 0.4 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; minor jump; tools/list 2 -> 2 tools; schema bytes 5,221 -> 5,599). 2026-12-06: 4.9.6 adopted after audit_catalog_versions.py --verify (published 2026-12-06, 0.2 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; patch jump; tools/list 2 -> 2 tools; schema bytes 5,599 -> 5,599). 2026-12-07: 4.9.7 adopted after audit_catalog_versions.py --verify (published 2026-12-07, 0.4 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; patch jump; tools/list 2 -> 2 tools; schema bytes 5,599 -> 5,895).",
       "github": {
         "owner": "upstash",
         "repo": "context7"
@@ -605,7 +605,7 @@
       "npx_command": "npx",
       "npx_args": [
         "-y",
-        "@upstash/context7-mcp@4.9.6"
+        "@upstash/context7-mcp@4.9.7"
       ],
       "auto_register": true,
       "api_key_env": "CONTEXT7_API_KEY",
@@ -815,7 +815,7 @@
         "unity-editor-control"
       ],
       "scope_note": "There is no machine-wide Unity MCP server. The executable is generated inside the project's Library folder by the Unity package, so the entry is project-scoped by construction and its command is the resolved absolute path for that one project. Until the package is installed the exe does not exist, and the profile refuses rather than writing a path that is not there.",
-      "evaluation": "2026-11-13: checked live with Unity 6000.6.8f1 in a throwaway project. install-plugin 1.11.1 resolves the package from OpenUPM; the plugin downloads GameDev-MCP-Server 9.5.1 to Library/mcp-server/win-x64 on editor load. A new 1.x project defaults to connection Cloud (the editor talks to the vendor relay); set Custom and stdio in Window > AI Game Dev for a local entry. The stdio server needs the project's port: started with only client-transport=stdio it advertised 0 tools, with port, plugin-timeout and authorization=none it advertised 13 tools (38,627 schema bytes). The profile reads the port from UserSettings/AI-Game-Developer-Config.json. 2026-12-03:2.0.1 not adopted (published 2026-12-02, 1.9 days old (minimum 3); major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder)."
+      "evaluation": "2026-11-13: checked live with Unity 6000.6.8f1 in a throwaway project. install-plugin 1.11.1 resolves the package from OpenUPM; the plugin downloads GameDev-MCP-Server 9.5.1 to Library/mcp-server/win-x64 on editor load. A new 1.x project defaults to connection Cloud (the editor talks to the vendor relay); set Custom and stdio in Window > AI Game Dev for a local entry. The stdio server needs the project's port: started with only client-transport=stdio it advertised 0 tools, with port, plugin-timeout and authorization=none it advertised 13 tools (38,627 schema bytes). The profile reads the port from UserSettings/AI-Game-Developer-Config.json. 2026-12-03:2.0.1 not adopted (published 2026-12-02, 1.9 days old (minimum 3); major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-07: re-verified with audit_catalog_versions.py --verify - still HOLD (major jump 1.11.1 -> 2.0.1 needs --allow-major and a manual check; handshake still impossible without a Unity project with the plugin installed). Not adopted."
     },
     {
       "id": "rtk",
@@ -1016,7 +1016,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "8.56.23",
+  "pack_version": "8.56.24",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1106,7 +1106,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "8.56.23",
+  "catalog_version": "8.56.24",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

@@ -158,7 +158,7 @@ A tool that failed is evidence, and the useful question is *why*:
 | unauthorized / API key required | capability exists, credentials do not | use the keyless route, or say what a key would buy |
 | rate limited / quota | right tool, wrong moment | back off, or take the next vendor |
 | challenge page / empty shell | **wrong class** | escalate the class |
-| tool not found / no such tool | not enabled here | `capability-profiles`, or fall back and say so |
+| tool not found / no such tool | not enabled here, or genuinely absent | enable it yourself (`capability-profiles`); genuinely absent -> TOOL GATE one-OK ask before any download |
 | malformed argument | your call, not the tool | fix the call |
 
 Only the third is a reason to change tools. Switching on the first or last just
@@ -251,8 +251,11 @@ installed Forge declares that capability, and hand the work over.
   frame time. Skyrim → SkyrimForge. Risk of Rain 2 → its Forge. ComfyUI →
   comfy-forge. An ordinary Python CLI → code quality, profiling, security and
   dependency checks; never 3D tooling.
-- A missing Forge is a graceful skip, not a failure: say what the owner would do
-  and continue with the authorized work.
+- A missing Forge goes through the TOOL GATE tiers (`capability-profiles`):
+  installed-but-not-enabled is enabled by you yourself; genuinely absent takes
+  the one-OK ask before any download. Skip only after a decline or when no
+  supported installer exists - then say what the owner would do, name the
+  fallback and what is lost, and continue with the authorized work.
 - Budgets, thresholds, tests and recommendations live with the owner. Do not copy
   them here; they go stale and two owners drift apart.
 - Audit first: measure, report the finding with the file and the number, then act

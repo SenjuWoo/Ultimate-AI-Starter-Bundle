@@ -2666,7 +2666,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     kept = [p.strip() for p in re.split(r"\n[ \t]*\n", aio) if p.strip() and _norm(p) not in soul_paras]
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "c8732ab42102da1d88ad8f8521bc7b6fcc62461ed04476045ff32f5e1f35b37d", (
+    assert digest == "a9d354552055f18efd06cdea66a00952d67900e06fb9409758163287a3671c80", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2776,10 +2776,13 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     for needle in ("prompt-cache locality", "cached-input tokens", "Installed is not enabled",
                    "exact commit SHA", "terminal successful state",
                    "TOOL HORIZON", "SAFE-TOOLS.md", "docs/TOOL-EVALUATIONS.md",
-                   "CHECKPOINTS:", "AGENT ECONOMICS:", "0.5-0.9M cache-write", "Skill packs are libraries, not authorities", "SKILL PRECEDENCE:", "canonical bundle skills lead", "FORGET-ME-NOT GATE:", "before baking, packaging, or shipping", "Missing from this chat's catalog is an enable step", "is re-verified before it is folded in", "another forge/tool owner's tree gets a lesson/field report, not an edit"):
+                   "CHECKPOINTS:", "AGENT ECONOMICS:", "0.5-0.9M cache-write", "Skill packs are libraries, not authorities", "SKILL PRECEDENCE:", "canonical bundle skills lead", "FORGET-ME-NOT GATE:", "before baking, packaging, or shipping", "Missing from this chat's catalog is an enable step", "is re-verified before it is folded in", "another forge/tool owner's tree gets a lesson/field report, not an edit",
+                   "TOOL GATE:", "genuinely absent", "one-word OK", "never batch across a gate", "bisect if the big check fails"):
         assert needle in prompt, f"AIO prompt lost its efficiency/release contract: {needle}"
     compact = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md")
     assert "SAFE-TOOLS.md" in compact, "the compact contract dropped the external-tool verdict file"
+    assert "one OK before any download" in compact, "the compact contract dropped the TOOL GATE ask"
+    assert "never batch across a gate" in compact, "the compact contract dropped the cadence clause"
     # Cross-owner edits are never licensed by proof: the BUILD HYGIENE exception
     # ("unless you can prove the defect ... edit it") sent agents working on one
     # project into other owners' forge trees instead of lesson/field-reporting.
@@ -2888,6 +2891,26 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
                    "prompt_caching.cache_ttl", "existing values preserved"):
         assert needle in starter, f"Hermes reset repair lost {needle}"
 
+
+
+def test_tool_gate_contract() -> None:
+    # 8.56.24: a genuinely absent tool takes the operator's one-word OK before any
+    # download; installed-but-not-enabled tools are enabled by the agent itself.
+    # The gate must live in the always-loaded contract AND the routing skills, or
+    # a model that skips one surface re-invents the silent fallback.
+    for rel in ("tool-discovery", "capability-routing", "capability-profiles"):
+        skill = read(ROOT / "_CANONICAL-SKILLS" / rel / "SKILL.md")
+        assert "TOOL GATE" in skill, f"{rel} lost the TOOL GATE"
+    routing = read(ROOT / "_CANONICAL-SKILLS" / "capability-routing" / "SKILL.md")
+    assert "graceful skip" not in routing, "capability-routing still licenses skipping a missing Forge"
+    discovery = read(ROOT / "_CANONICAL-SKILLS" / "tool-discovery" / "SKILL.md")
+    assert "ASK FIRST (TOOL GATE)" in discovery and "ON DECLINE" in discovery, (
+        "TOOL MISSING template lost its ASK/DECLINE lines"
+    )
+    upgrade = read(ROOT / "PROMPTS" / "GENERAL-5-UPGRADE.txt")
+    for needle in ("strongest (frontier) model available", "Re-read everything, not a sample",
+                   "any edit after a pass voids that pass", "a borrowed PASS is not"):
+        assert needle in upgrade, f"GENERAL-5 lost its reread/reverify/retest mandate: {needle}"
 
 
 def test_no_shipped_config_carries_a_maintainer_path() -> None:
@@ -3616,6 +3639,7 @@ def main() -> int:
         test_double_click_launcher_keeps_success_visible,
         test_grok_forge_wiring_does_not_warn_before_bundled_forge_install,
         test_aio_prompt_cache_ci_and_game_profile_contract,
+        test_tool_gate_contract,
         # v8.6.0 -- local inference, free web search, and shell-output compression.
         test_no_shipped_text_file_carries_a_stray_control_character,
         test_local_model_ops_carries_what_actually_blocks_a_local_run,

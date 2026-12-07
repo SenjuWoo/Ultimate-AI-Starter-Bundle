@@ -116,7 +116,9 @@ def merge_local(data, search_roots=None, directories=None):
                 raise RegistryError("id %r belongs to %s" % (cid, bundled["repo"]))
             if bundled and bundled["repo"].rstrip("/").lower() != entry["repo"].rstrip("/").lower():
                 raise RegistryError("id %r belongs to %s" % (cid, bundled["repo"]))
-            if _folder_key(os.path.basename(folder.rstrip("\\/"))) not in owner_names(entry):
+            # A local-only owner has no repository to name its folder after (miforge sits in
+            # "Mugen Ikemen Character Forge"); the search roots and markers are its trust basis.
+            if not entry.get("local_only") and _folder_key(os.path.basename(folder.rstrip("\\/"))) not in owner_names(entry):
                 raise RegistryError("the folder is not named after %s" % entry["repo"])
         except (OSError, ValueError, AttributeError, TypeError) as exc:
             merged["local_skipped"].append("%s: %s" % (path, exc))
@@ -188,11 +190,25 @@ def normalize_entry(cid, entry, folder=None):
             entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
         elif folder and os.path.isfile(os.path.join(folder, "src", head, "__main__.py")):
             entry["doctor"] = {"entrypoint": ["python", "-m", head] + [str(p) for p in doctor[1:]]}
+        elif head in {str(i.get("launcher")) for i in entry.get("launch") or [] if isinstance(i, dict)}:
+            # Doctor named by its launcher file (miforge.cmd) rather than the command
+            # name (miforge): rewrite the head to the name so doctor_command resolves it.
+            name = next(i["name"] for i in entry["launch"] if str(i.get("launcher")) == head)
+            entry["doctor"] = {"entrypoint": [name] + [str(p) for p in doctor[1:]]}
         elif head in _launch_names(entry):
             # The forge's own command with no module of that name: run its launcher.
             entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
         else:
             entry["doctor"] = {"note": "run: " + " ".join(str(p) for p in doctor)}
+    elif isinstance(doctor, dict):
+        ep = doctor.get("entrypoint")
+        if isinstance(ep, list) and ep and str(ep[0]) not in _INTERPRETERS:
+            # Same launcher-file spelling in canonical dict form (miforge.cmd):
+            # rewrite the head to the command name (miforge) doctor_command resolves.
+            by_launcher = {str(i.get("launcher")): str(i.get("name"))
+                           for i in entry.get("launch") or [] if isinstance(i, dict)}
+            if str(ep[0]) in by_launcher:
+                doctor["entrypoint"] = [by_launcher[str(ep[0])]] + [str(p) for p in ep[1:]]
     caps = entry.get("capabilities")
     if isinstance(caps, list):
         entry["capabilities"] = {"cli": str(caps[0])} if caps else {}

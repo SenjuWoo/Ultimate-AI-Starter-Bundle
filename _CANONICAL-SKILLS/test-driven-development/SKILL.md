@@ -91,7 +91,9 @@ discussion or the `improve-codebase-architecture` vocabulary), not mid-loop.
 ## Bundle precedence
 
 The verification budget still governs: prove a change with the biggest real
-check that exercises it, once per milestone. Test-first is the default for
+check that exercises it, once per coherent group of related edits (a milestone
+is a reversible group you can bisect if the check fails, not the whole task).
+Test-first is the default for
 features and bugfixes at agreed seams, not a ritual that outranks that
 check — a tautological or seam-less test written to satisfy the loop adds
 nothing. Exceptions (throwaway prototypes, generated code, configuration)

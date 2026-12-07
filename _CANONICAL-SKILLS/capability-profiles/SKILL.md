@@ -74,8 +74,12 @@ them in the current chat:
 
 Never ask the user to enable, restart, reconnect or type anything for this. When
 a set reports why it cannot start (host app not installed, needs a project
-folder, missing key), state that one fact and continue with what works. Never
-print a parked entry: it can hold a credential.
+folder, missing key), state that one fact, then run the tiers: an installed tool
+you enable yourself; a genuinely absent one goes through the TOOL GATE - one
+screen (tool, why, official source/version, what will run, verify command) and
+the operator's one-word OK before any download, after which you install, verify
+and continue. A fallback is named only after a decline or when no supported
+installer exists. Never print a parked entry: it can hold a credential.
 
 `TOOLS\Set-McpProfile.ps1` wires a project natively instead; its tools then load
 in that project's next chat. Run it yourself only when the toolbox is missing or
@@ -109,15 +113,15 @@ Its bytes/4 figure is a schema-token estimate, not actual tokenization, prompt
 usage, cached tokens or billing. Tool results and discovery metadata have their
 own costs. Compare the same serialization and use provider usage for real cost.
 
-Measured houseCARL 2.1.2 schema sizes (sum of per-tool bytes, not array framing; historical 1.9.0 Full was 45 tools / 167,072 bytes / 41,768 est):
+Measured houseCARL 2.2.1 schema sizes (the Skyrim Forge pin; sum of per-tool bytes, not array framing; historical 1.9.0 Full was 45 tools / 167,072 bytes / 41,768 est):
 
 | set | tools | schema bytes | bytes/4 estimate |
 |---|---:|---:|---:|
-| Full | 31 | 169,573 | 42,393 |
-| Lean | 28 | 133,827 | 33,456 |
-| ReadOnly | 17 | 80,401 | 20,100 |
+| Full | 30 | 205,811 | 51,452 |
+| Lean | 27 | 167,889 | 41,972 |
+| ReadOnly | 17 | 109,060 | 27,265 |
 
-Three tools (`housecarl_create`, `housecarl_nif_set`, `housecarl_place`) account for 35,458 bytes: tool count is not a reliable size proxy.
+Three tools (`housecarl_create`, `housecarl_nif_set`, `housecarl_place`) account for 37,922 bytes: tool count is not a reliable size proxy.
 Never average a full server's bytes to price a subset. Measure the selected set
 or report it unmeasured. Legacy JSON fields named `tokens_per_turn` retain
 schema estimates for compatibility; they are not billing evidence.
