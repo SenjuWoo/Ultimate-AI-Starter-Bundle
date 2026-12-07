@@ -1,3 +1,8 @@
+## 8.56.23 (2026-12-07)
+
+- **Prompt openings unified.** GENERAL-1, GENERAL-2 and GENERAL-5 now open with the same maintainer sentence the owner's private prompt set already uses — new owner and long-term maintainer of the current project and its codebase only, entire design up to the agent as long as it aligns with the task — replacing three older wordings for the same rule. Scope is unchanged: the tools-and-forges dropoff sentence follows verbatim in each prompt, and the cross-owner boundary from 8.56.21 stands. A full-set hash comparison across the shipped GENERAL set, the private originals, the Minecraft mob set and a fresh attachment snapshot (25 files) found the intended deltas only — the public CSAM line, the placeholder must-not-change line, and the mob anchoring — with no drift. Release contracts pass 198/198 on the edited tree.
+- 85 canonical skills total shipped.
+
 ## 8.56.22 (2026-12-06)
 
 - **Rush shortcuts closed.** Weak models anchor on quotable half-sentences, so the verification budget now states the final-tree rule (any edit after a pass restarts the requirement; a verify-cache hit can never bless later edits), "small job" is defined (one file, reversible, no release) and waives plan ceremony only — never the Verify — and the resume/worker prompts forbid fixes that merely make the check look green. A from-scratch project is explicitly never a small job: ownership, structure, interfaces, build/test wiring, STATE/PLAN and conventions get the deepest pass first, because everything later stands on the foundation. The same guards mirror into the owner's private prompt copies.
