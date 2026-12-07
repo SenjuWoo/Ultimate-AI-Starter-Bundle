@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.23
-Commit: bfe30f0d617a
+Commit: e284634ca88f
 Date: 2026-12-07
 Assessor: the session that built 8.56.23, from runs measured in that session (full prompt-set hash comparison across bundle/private/mob/attachment copies with word-diff of every intended delta, release contracts 198/198 on the edited tree, full release gate, full local install + installed-state doctor), not from memory of writing it
 Verdict: usable-with-gaps
@@ -18,7 +18,7 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS including hook and doctor suites; run: silent-stale/dynamic-wiring failure class reproduced locally (confident-zero graph trace) and removed from the default path by the opt-in demotion |
 | Code and data health | 3 | seen: prompt-set sync proven by SHA-256 hash comparison (bundle PROMPTS vs private originals vs mob set vs attachment snapshot, 25/25 pairs identical) plus word-diffs of every GENERAL/PRIVATE/MOB delta (intended deltas only); the release-contract STATE-row test failed on a stale local tag set again (workflow-created v8.56.22 tag not yet fetched locally); fixed by `git fetch --tags`, no tree change |
 | Install, docs and packaging | 3 | run: install about 23 minutes on this PC; 8.56.23 INSTALL COMPLETE + doctor PASS (a first attempt cut by a 600 s tool timeout before the final doctor was rerun uncapped to completion); cmd: docs gate and release metadata PASS inside the release gate |
-| Evidence (claims backed by runs) | 4 | cmd: prompt-set hash matrix (25 pairs byte-identical) + delta word-diffs, release contract 198/198, release gate PASS 51 checks (54 run, failures none) on this tree, manifest verified, full local install INSTALL COMPLETE v8.56.23 + installed-state doctor PASS (Hermes-open deferrals recorded, not claimed applied), personal blocker strip applied after install (95 files) |
+| Evidence (claims backed by runs) | 4 | cmd: prompt-set hash matrix (25 pairs byte-identical) + delta word-diffs, release contract 198/198, release gate PASS 51 checks (54 run, failures none) on this tree, manifest verified, full local install INSTALL COMPLETE v8.56.23 + installed-state doctor PASS (Hermes-open deferrals recorded, not claimed applied), personal blocker strip applied after install (95 files); CI run 47769014356 green on release SHA e284634c (conclusion read back), Release run 47769617145 success, assets digest-verified against SHA256SUMS (8/8), alerts 0/0/0 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -31,7 +31,7 @@ than the lowest score allows.
 - Installed instruction files are large by design (CLAUDE.md measured 40,346 bytes at the 8.56.23 install, after the personal strip; each instruction once after the assembly dedupe).
 
 ## Not checked
-- 8.56.23 CI/release/alerts evidence lands in the post-release evidence commit (run IDs added to the Evidence row once read back).
+- 8.56.23 CI/release/alerts evidence landed in this evidence commit (run IDs in the Evidence row above).
 - A fresh chat following the two-strike, background-wait and quality-record rules: NOT RUN in this train (no fresh host session available).
 - Fresh-machine install and uninstall (no clean VM).
 - Antigravity reading its second rules file in a live session.
