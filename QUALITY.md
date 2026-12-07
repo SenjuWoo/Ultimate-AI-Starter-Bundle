@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.21
-Commit: 15dfc89b3706
+Commit: 23c2dc70bed9
 Date: 2026-12-06
 Assessor: the session that built 8.56.21, from runs measured in that session (cross-owner license sweep across all instruction forms with the new live-wide contract bans, stale home-copy quarantine exercised on this machine, full release gate PASS 51 checks, full local install + installed-state doctor), not from memory of writing it
 Verdict: usable-with-gaps
@@ -18,7 +18,7 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS including hook and doctor suites; run: silent-stale/dynamic-wiring failure class reproduced locally (confident-zero graph trace) and removed from the default path by the opt-in demotion |
 | Code and data health | 3 | seen: the first gate run caught an ANSI-decode file read in the new installer quarantine code (pack gate shard 2); fixed to the installer's UTF-8 read pattern with a guarded fallback and re-verified same session; the stale home instruction copy was quarantined with a kept backup instead of deleted |
 | Install, docs and packaging | 3 | run: install about 23 minutes, measured on 8.56.14 and again on 8.56.15 (INSTALL-EXIT=0, doctor PASS); cmd: docs gate and release metadata PASS inside the release gate |
-| Evidence (claims backed by runs) | 4 | cmd: cross-owner license sweep (all six instruction forms carry the scope rule; banned license wordings absent across every live instruction surface), release contract 198/198, release gate PASS 51 checks on this tree, manifest verified 1920 files mismatch=0, full local install INSTALL COMPLETE v8.56.21 + installed-state doctor PASS (Hermes-open deferrals recorded, not claimed applied), personal blocker strip applied to installed copies after install (95 files); CI/release/alerts evidence for 8.56.21 recorded in the post-release evidence commit |
+| Evidence (claims backed by runs) | 4 | cmd: cross-owner license sweep (all six instruction forms carry the scope rule; banned license wordings absent across every live instruction surface), release contract 198/198, release gate PASS 51 checks on this tree, manifest verified 1920 files mismatch=0, full local install INSTALL COMPLETE v8.56.21 + installed-state doctor PASS (Hermes-open deferrals recorded, not claimed applied), personal blocker strip applied to installed copies after install (95 files); CI run 47733521522 green on release SHA 23c2dc70, Release run 47734025806 success, assets digest-verified against SHA256SUMS (8/8), alerts 0/0/0 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -31,7 +31,7 @@ than the lowest score allows.
 - Installed instruction files are large by design (CLAUDE.md measured 42,525 bytes at the 8.56.21 install, before the personal strip; each instruction once after the assembly dedupe).
 
 ## Not checked
-- 8.56.21 CI/release/alerts evidence lands in the post-release evidence commit (gate + install + doctor evidence is in the Evidence row above).
+- 8.56.21 CI/release/alerts evidence landed in the post-release evidence commit (run IDs in the Evidence row above).
 - A fresh chat following the two-strike, background-wait and quality-record rules: NOT RUN in this train (no fresh host session available).
 - Fresh-machine install and uninstall (no clean VM).
 - Antigravity reading its second rules file in a live session.
