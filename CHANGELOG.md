@@ -1,3 +1,9 @@
+## 8.56.21 (2026-12-06)
+
+- **Cross-owner edits are dropoff-only, in every instruction form.** The shared contract no longer licenses editing another owner's forge, tool or skill tree when the visiting session believes it has proven the defect: the proof goes in a lesson/field report for the owner session to verify and fold in. Reading is free anywhere; outside the current project the only writes are config/PATH/registration repairs the task genuinely needs (MCP activation, broken tool wiring) and the dropoff itself. The scope rule now ships in the full, compact, web, web-light, soul and manual-paste forms alike, the install prompts scope "owner and long-term maintainer" to the current project only, and the skill-authoring skills carry a scope guard. Contract tests ban the old license wordings across every live instruction surface so they cannot creep back.
+- **Stale home instruction copies self-heal on install.** A bundle-marked instruction file left at the user-profile root by older install paths is never updated by current writers, yet shadows the canonical provider-home copy in home-directory sessions. The installer now quarantines any such marked copy (backup kept) instead of letting it rot.
+- 85 canonical skills total shipped.
+
 ## 8.56.20 (2026-12-06)
 
 - **Red HEAD repaired; audit train shipped end to end.** The privacy-boundary failure on the previous HEAD (machine-path literals in a handoff snapshot) is scrubbed to generic public wording, and the pending windows-workspace-ops pitfalls (git-bash forge-shim path failure, Hermes venv pip/PyYAML loss on rotation) are folded in with a regenerated manifest. Fresh-chat behaviour measurement remains NOT RUN (no host session available to the builder); no PASS is claimed for it.
