@@ -16,8 +16,8 @@
  },
  {
   "path": ".gitignore",
-  "size": 2514,
-  "sha256": "d00675f9a20794622676b970414eace0e4d95abae188acaa0e316603d3aa98a1"
+  "size": 2854,
+  "sha256": "a37f5e97cf9ed6fda32f779227084fc1360cacb75b0c14eb7fd06d4f102f5aea"
  },
  {
   "path": ".ignore",
@@ -261,8 +261,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
-  "size": 79439,
-  "sha256": "3272d2463dc7a437be212d10f0f816fec94cdc7e65f0c050e305063824fd7ea1"
+  "size": 80133,
+  "sha256": "997d3a0bc4726efcf003a5407df781cad89e9db735a12cbab3b0d276af8cb8e9"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -272,7 +272,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1550,
-  "sha256": "238d1b8cb507bdc27b1e907fd5700cc20eda09fd2b1664860b291e5030d30838"
+  "sha256": "e7803a244e82feb535940468753e58bda1c1c5dd5c9e4aaf992a75a3afebc1d8"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 50409,
-  "sha256": "6ea5f1b5dcc9c526f399f8169094ba610b77188c6196b718845781f086cbdba8"
+  "sha256": "6944e098225e4de74a59c6f43112f6f556740afb6e81ed5552b3312bd7b84e35"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4961,8 +4961,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 477386,
-  "sha256": "78bdd3f76deb31689b1388c1cedd7ed72bfba4e2512bde9edb444ebee1185f5d"
+  "size": 478561,
+  "sha256": "68d8a40ef3a493ed1f0f71c30babac57db924979afe3cf4dbab589ce8401b0f3"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5011,8 +5011,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 1802,
-  "sha256": "5a9c60ace2eac0a60fa5870a34bf1f96df8432ea796ab157d88a907055b2a067"
+  "size": 2382,
+  "sha256": "9b3606047e8deee7359c50b7e2a9d5226ecdf3bbb3932d5b3d72a839cc817ed3"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5121,28 +5121,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 7318,
-  "sha256": "6f97cba4e9b0fec3094b3c05f020f53d3b96e011df7a8be6ef1aef5d9132fb14"
+  "size": 6622,
+  "sha256": "36ad96a1facfdc1d44b8fd9c0d9fa491a25a3024ed976b89e786dca8c570e878"
  },
  {
   "path": "README.md",
   "size": 19575,
-  "sha256": "ee402974a27706aab088ba2d7da44c4e39140342a180cb25da5ffa877d407928"
+  "sha256": "efe9365e2843cbf1fc0e4e504e72d72d4a26dcd264fe844db2b35532ff9805da"
  },
  {
   "path": "START-HERE.bat",
   "size": 1282,
-  "sha256": "7b1580d0c2de608997af45aeafdbfe33cee4a19e6098f21ab946d24c2b803cf5"
+  "sha256": "8111db6910fe0a313f876f1a8b2b52609b0c03abe7121a757560b255d57bbaa2"
  },
  {
   "path": "START-HERE.txt",
   "size": 4018,
-  "sha256": "5f156f33dec916946abc0006ecde110cd67c450461adf6be9df9031b986a3df3"
+  "sha256": "ad8b187b8e1a3f1cc9d8ab3fa9d40d3d364e865e3ea0b4aefc9232dfa369a565"
  },
  {
   "path": "STATE.md",
-  "size": 24713,
-  "sha256": "2f4893341def74a3bd95a3658d763e97a5aba183146fc5e4e0475995b8f103ad"
+  "size": 24533,
+  "sha256": "6d94d911488b4d5937f6cb69c53c9b46ae8ba72f41558e309018fbe24f789195"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5706,8 +5706,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 417971,
-  "sha256": "31e4c3788f211972f8a5e00e6665944fcb9801b4712d2068cc093725722fd24b"
+  "size": 418354,
+  "sha256": "4ba038a7ccb52d3994dd85abda7870742b18f60daa2e27358f665f5a59f8bf8a"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6066,8 +6066,8 @@
  },
  {
   "path": "TOOLS/audit_maintainability.py",
-  "size": 6838,
-  "sha256": "bf84f19497833806cb7d30df736ebfcd23085b797556af43f6b2d1adb2974391"
+  "size": 6969,
+  "sha256": "b47fecf70b4016cec89011ee08622c13865e800193a7f81875b6011c3b6a7174"
  },
  {
   "path": "TOOLS/audit_skills.py",
@@ -6081,8 +6081,8 @@
  },
  {
   "path": "TOOLS/build_release.py",
-  "size": 14883,
-  "sha256": "ac3a98092a73428a25db866e39d0e6c0b87aec53d164d7ee2e99a4199d7e3533"
+  "size": 15285,
+  "sha256": "cb6d0db9946235ff271423d955e46c1955aa01c11fe15460f8aa49d7c5800b2d"
  },
  {
   "path": "TOOLS/check_line_endings.py",
@@ -6121,8 +6121,8 @@
  },
  {
   "path": "TOOLS/generate_manifest.py",
-  "size": 4789,
-  "sha256": "d84e447915226e09e959478f98e8ab8f243f7b43d3bc92aa14d8b808a7b11cb5"
+  "size": 5440,
+  "sha256": "4e6a546669ffb98285bf8508b7ba073ddf5183504aa927fa64ec07b3b80d8d7a"
  },
  {
   "path": "TOOLS/generate_retired_skills.py",
@@ -6377,12 +6377,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2366,
-  "sha256": "ebbcdc666d33b395d886ddb48e12de879917ca37d4ad1baae5d7270bbf032fbe"
+  "sha256": "d2cfb0a5c094ea051d01104bec8ae91e362f519d69f83112f1712736221a8107"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "f7855897a95e718092071df86afe8ddcab5d137ddde136a6c9a55cf8470ab758"
+  "sha256": "bbb37ed43abb8733370ab31fdee959508ad284c7c1646d7d1a214d8ab2694157"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -7321,8 +7321,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/SKILL.md",
-  "size": 9957,
-  "sha256": "39a6876f990f1350c2569f6feac5517057d324a9bd7abf581a74bd236900b63b"
+  "size": 10396,
+  "sha256": "8450b6d4bf31a5f83e3b184bf61a5bb74f66fc827be6c1ace122d3dd57b3b5df"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/agents/impeccable_asset_producer.toml",
@@ -8138,6 +8138,2066 @@
   "path": "_CANONICAL-SKILLS/impeccable/scripts/modern-screenshot.umd.js",
   "size": 29290,
   "sha256": "bb36665889124a0b6e15f16045265737449c3bdcf2712cdb08af3cfa01563e2b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/.package-lock.json",
+  "size": 7104,
+  "sha256": "5e2658579e737308fcd44de5ba7ffbf3b5cb4bad525d342521cfce90f1fd7c84"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/boolbase/LICENSE",
+  "size": 751,
+  "sha256": "cdf4d87ae0a6c160227263bf4e39a0a10e30e89ae7256e0f7ac7bde0836552c6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/boolbase/README.md",
+  "size": 676,
+  "sha256": "bda731b5b9ec0e677cd1bc60747ef13a6294677fd96f0428f16a8c578b4aabd5"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/boolbase/package.json",
+  "size": 972,
+  "sha256": "b0464bdbae280d0f78c57bbd66277823c6c852e0312887a1be4c7f3c7c017ad9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/LICENSE",
+  "size": 1260,
+  "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/README.md",
+  "size": 15619,
+  "sha256": "92f7152bad694a301828076a2c1428049917109d48d4b20fa93d17baf9d42591"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/package.json",
+  "size": 1730,
+  "sha256": "01da68c304859f35aed02e839531845a87f0cb79a938b11ebd657d8a244780cc"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/attributes.ts",
+  "size": 7967,
+  "sha256": "e559464a0893c633f67f27d36ca152e04d92158e093d9e292109c30b07683f5f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/compile.ts",
+  "size": 4732,
+  "sha256": "700020d0c20c6a49fd7103fac92105d8902e9f2c6d290046569f5c5fdde6b539"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/general.ts",
+  "size": 7558,
+  "sha256": "b402c938f66037d88a4beaff08cbe49080d100a4cf9a15abe1db5ed534ca89fd"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/helpers/cache.ts",
+  "size": 2226,
+  "sha256": "2751bcf6b45f0deb03654916dddaf1df753df5b9819dadd0cde3f5d7a0d83383"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/helpers/options.ts",
+  "size": 589,
+  "sha256": "e3fdce90b61085fafbdf6e852e7d2d1c60cef82a4f6a415cd25ad81991f7e8b7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/helpers/querying.ts",
+  "size": 4973,
+  "sha256": "0b9bc2ec8ded7de6cc06d883fc76697943d3babebe3fc0137b659a36f7300bcb"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/helpers/selectors.ts",
+  "size": 4154,
+  "sha256": "19a327d6fbe48b92959e98d213babb27117ed176451d50127a1f3868f0292c00"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/index.ts",
+  "size": 8131,
+  "sha256": "eb039080ffd524aa5815312622b3f6cf8c56005397be25fb9b7b8df2b9bac9ad"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/aliases.ts",
+  "size": 2414,
+  "sha256": "7e2c13d07675517d6b44570a3054296019477762e601e19450e497c10cd878a6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/filters.ts",
+  "size": 7767,
+  "sha256": "349f37fef374142c5880b09b31a8a210ec89b86832f62b839004e72a270026b1"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/index.ts",
+  "size": 3101,
+  "sha256": "f573075346dbbe86cf91d9a63eb15d5a8452598e91d8e9efceea603283da64c7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/pseudos.ts",
+  "size": 4609,
+  "sha256": "ba37ed2d9ddf87d961f02cdbf7d1540a95e147815e66b54f78092ebbf53387c2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/subselects.ts",
+  "size": 5115,
+  "sha256": "558a2696d92b656d6d083d73c4a000a93f83b902d85a37bb811dfc40a76f5c12"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/types.ts",
+  "size": 5816,
+  "sha256": "b2b9a0cf5b6b9120eda6b2769eedf050a27cf5fd8277be695ec552d009c0c9c4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/LICENSE",
+  "size": 1065,
+  "sha256": "719a251ceca49c057ea90a1152af6546b767ec88e6d573bb6324454267b32c22"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/README.md",
+  "size": 8370,
+  "sha256": "215dc56f4ea04de26c96ba252fd063b40f3b156e990c49375804de66ac7583c2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/convertor/create.cjs",
+  "size": 824,
+  "sha256": "9bc77c7a4ae938d01312c650bb7df23bc86ff9233e287fb8b1d9a0d2b041d11d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/convertor/index.cjs",
+  "size": 176,
+  "sha256": "11140630fc77d4004c7215a0df95fa9659e3b5b53d6e06a4ee7127eb32a744ce"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/data-patch.cjs",
+  "size": 111,
+  "sha256": "ad6b09bbc30f639576d355943bfb9cedf05512aeee89a3730d5a3afecf65d55e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/data.cjs",
+  "size": 3516,
+  "sha256": "c40fd6f07bab1b677b74231c6a9cd005656dd58a4d896e520e47a0320e915c64"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/definition-syntax/SyntaxError.cjs",
+  "size": 471,
+  "sha256": "4ad849443d5866d0ce60ec8190cb345177845ff21e4308c883107ad1e0e49bcc"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/definition-syntax/generate.cjs",
+  "size": 3457,
+  "sha256": "ac0eff12c8d9d11f3c7f5e2b265c9dce7b5dd80d4bb2d77c9918e751fe5f6813"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/definition-syntax/index.cjs",
+  "size": 326,
+  "sha256": "59204e68a99be33560b9edce08f524eb72862e261ea2e0bf87cfc57b4e042b6b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/definition-syntax/parse.cjs",
+  "size": 15024,
+  "sha256": "97accd0060adb49b86f1a03664a2ca4be4bdf31f2a37440708527fbfa915e72d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/definition-syntax/scanner.cjs",
+  "size": 2699,
+  "sha256": "0b2db05dfdbb0008963a1a07e23d1f41a69465cc716225e088ab7e15cd93a7b6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/definition-syntax/walk.cjs",
+  "size": 1289,
+  "sha256": "afc02788e2308c9021c8b86d47379753f738cb7414be5f1f1dff334bbdfbf5d3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/generator/create.cjs",
+  "size": 3064,
+  "sha256": "735e1b00d2999fd456015b9891b41e2296eea53ec9505a18e24848cdadc501a4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/generator/index.cjs",
+  "size": 191,
+  "sha256": "502a064219692467d4521cdca7e93afb9700cafa7c0d22fdf1fbd9ae440c0e2f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/generator/sourceMap.cjs",
+  "size": 2686,
+  "sha256": "2345eaf63de557156368d9b8d7341a46be00c77655211fa5c54eeb0a1b38bccb"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/generator/token-before.cjs",
+  "size": 5099,
+  "sha256": "f387a1aaf49894ab41bfdccae0f142adc88bf3c5d5650e128e4b4a444b7d4b41"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/index.cjs",
+  "size": 1854,
+  "sha256": "6abe004eef4b78f0e62803e163b3facb4a40488450ea2668b5ec89281d2f774d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/Lexer.cjs",
+  "size": 17140,
+  "sha256": "4c62f2ce0350de7a714a1620ed2bae680c5fbe285d130a4d0a1516e4f651a7c9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/error.cjs",
+  "size": 3484,
+  "sha256": "f122f8a8e15a83f4b81ed647d78cd18e378c33a26c72adbaf740d92db5adb77f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/generic-an-plus-b.cjs",
+  "size": 6841,
+  "sha256": "55cde7edbdebcf49657822f9ea41156b3fabb8bccd9dc78a36aceba1ce845ed9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/generic-const.cjs",
+  "size": 207,
+  "sha256": "395f154baa0196c52c3cfb4f551d233c4526a25aa12e4134bf72d6894d79db34"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/generic-urange.cjs",
+  "size": 4453,
+  "sha256": "10ff367ce174d10b3073a2330a70251a42dcf4eeff64ab6626358c71fde0f827"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/generic.cjs",
+  "size": 21084,
+  "sha256": "6c16702e29026138e0421a44ced892797145dc3a575a2e450f0d80868905b6f9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/index.cjs",
+  "size": 85,
+  "sha256": "020f9f22c306eb31a47766da7b12a3baa170aeb748fbd0f77d4d63c85454dd0f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/match-graph.cjs",
+  "size": 15435,
+  "sha256": "c6d0acf152aaa19d6756f2ae1aa1792ea78d711fe454585b8dff01910663db0b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/match.cjs",
+  "size": 19789,
+  "sha256": "ad62967d82fcf58c7540d92a90668616aef0713ac3bc3bbf5d86bb9d350383b9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/prepare-tokens.cjs",
+  "size": 1144,
+  "sha256": "cbdbf58979fb50aab312f822709d8c9f1fcc6b0337bf3cf25690b0a50096c250"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/search.cjs",
+  "size": 1639,
+  "sha256": "64af9d06f4149353bc78464737d4c36e3ec008ad7e863c83f35610d42a1dd00f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/structure.cjs",
+  "size": 5325,
+  "sha256": "98c588b035533b0a90f7332d37cb98cb1d5048fcced228ade58256cd66b04e3e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/trace.cjs",
+  "size": 1744,
+  "sha256": "19a4ff37976d76d82feb27cf0b74563b9563e80ddbdc3f9539d56bc17fe2961d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/lexer/units.cjs",
+  "size": 1712,
+  "sha256": "59fc0f259bdff8d36083fe2e8c3d470d7b2ecb6b793554c7c04036b553b34950"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/parser/SyntaxError.cjs",
+  "size": 2609,
+  "sha256": "0d27998de5e36fea451d05f1a1982a7e7c237ec3d20dcddeb6a94010a62b08c0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/parser/create.cjs",
+  "size": 12887,
+  "sha256": "fb981f9afeee80866c73c3db93b53ca28767f719a5776385cff9970deec9c239"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/parser/index.cjs",
+  "size": 179,
+  "sha256": "493a965ab39a8c498ebd4f1c9e56491d50668430bbb946d656bc706f4ff6ab83"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/parser/parse-selector.cjs",
+  "size": 220,
+  "sha256": "f1092850ef79084d936188da8469956ad85bad2ff87c5b4a2fd2db039f9771a5"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/parser/sequence.cjs",
+  "size": 1028,
+  "sha256": "5cee59117c89fae86eb961808aa6468952fb659e71b6768b7fc5aa1adf450874"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/container.cjs",
+  "size": 896,
+  "sha256": "8aef9ee69a01411893eaa1185a958f365d42867cf00c66aa0714ad807a1b565d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/font-face.cjs",
+  "size": 172,
+  "sha256": "5bb606a76a1a4f9950bdbfad0663658689f7436ce4f70afd2a2c7098bdaa9aea"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/import.cjs",
+  "size": 2685,
+  "sha256": "171f5d2bd352e429f7fa03c094d48739d0983ebb075a75f101f21f82a939bed5"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/index.cjs",
+  "size": 645,
+  "sha256": "6a6bf26ed2e9f03e99a66d0d60fe7ef2f2bf4e75cca7303496b8fc4df71d9f41"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/layer.cjs",
+  "size": 269,
+  "sha256": "bdec2b3de4f3ebbe5c717d99eabd2f1aca87f25304f9383ce1f354df841cd47d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/media.cjs",
+  "size": 289,
+  "sha256": "02c586ab1741f749c2433770e6c8e8594a57ea146c2e4a20774db3b233dc989f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/nest.cjs",
+  "size": 269,
+  "sha256": "b76fa5ddf4511447b82fe9b19b5d2a2508e2a86750503c60e41f36956ae94404"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/page.cjs",
+  "size": 269,
+  "sha256": "e6cd1aca39dc604d451d07520a5e8d6f84ff7441ace7d8964a0c65fbd2d01248"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/scope.cjs",
+  "size": 280,
+  "sha256": "566e80facbb16db63e71bceed12c81abf560ea7f05200fad6553f11a3b46d806"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/starting-style.cjs",
+  "size": 198,
+  "sha256": "e611dc6d3c41a9129f9e433f11f1ebc6db647cf46390592567d61cc3daa36a1e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/atrule/supports.cjs",
+  "size": 300,
+  "sha256": "95a03e193bc22bb25427c9776fc43e111e3ebe44caf96032ecf08fd553e81cac"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/config/generator.cjs",
+  "size": 147,
+  "sha256": "4d8b14865fdd024d6c9f3e597df0723586b4019b4fa1936b65b4faaffe05aed4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/config/lexer.cjs",
+  "size": 318,
+  "sha256": "86bc2431bff3c833a2bf9c0d9108c27462a940ea569e16d3dfa4fcd8562182d6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/config/mix.cjs",
+  "size": 3684,
+  "sha256": "35eaa67b0f3fadf6261e203fc0c14a0628633e9787aee49d87dd929036ad0cd3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/config/parser-selector.cjs",
+  "size": 457,
+  "sha256": "d26d06d19e630b73fa224add4f69fd4b7386f2c334ecb08629df6de781f80aef"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/config/parser.cjs",
+  "size": 1255,
+  "sha256": "ca2d4022c9092b0f90be3978b400a959793a03635459d7e25b13263553dcdc04"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/config/walker.cjs",
+  "size": 122,
+  "sha256": "09c59fdca98e39596cd5e3feacbba4eff085a0ea22a0e3a33e48e28e4865ec1b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/create.cjs",
+  "size": 1712,
+  "sha256": "b5696babdf7db090bc135231ffea78c9905ac7b457d7439fed95645ac025dfa0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/function/expression.cjs",
+  "size": 201,
+  "sha256": "be3a38946645816a9b9727ec07cafea56d5f44984768a6746d9b1f095a990dd5"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/function/var.cjs",
+  "size": 1167,
+  "sha256": "9e7bcec40ea735fa7f4068da502ebd8e22ef3390df8c641aa76b35138ddd7c37"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/index.cjs",
+  "size": 292,
+  "sha256": "f5729732d12ecd1424807124460d7003486c69229229a9759ba7a7083ce1e7fa"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/AnPlusB.cjs",
+  "size": 8085,
+  "sha256": "dfb625b1f6c8b5997a169f17d31ba3eb0bb22986a6b8854b1197ce29b27d386c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Atrule.cjs",
+  "size": 2514,
+  "sha256": "9d5d6608ef1cd6961373782d0d8303e36a67417a1641666a5e6441307a54309f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/AtrulePrelude.cjs",
+  "size": 1141,
+  "sha256": "0880d95cf86b2a44ffd3ec5990c8478615cd33dc33112a18cd35fbaf76298b99"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/AttributeSelector.cjs",
+  "size": 3638,
+  "sha256": "429eeb0cc4ff46e1c1b38a8b739ec7a7cf4b4419288080331bbf9864a73bd4de"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Block.cjs",
+  "size": 2337,
+  "sha256": "56a23169e86e3bd92dc9341edc0acc3e6d77afca81da0ce84c485545f04f83b6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Brackets.cjs",
+  "size": 752,
+  "sha256": "be3eacfe3ab92382acac1508b54936034a58b952e5a6aa1cbb3897359c3d85f6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/CDC.cjs",
+  "size": 460,
+  "sha256": "744f763a524138d5ca8f77134d601de8375d0c9a5fc471e35c9bafb97baa02d8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/CDO.cjs",
+  "size": 462,
+  "sha256": "b43659f1fe694723d334701099088abea4acd45caafd733b24ebe8b70d32211a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/ClassSelector.cjs",
+  "size": 619,
+  "sha256": "ae223bbc9400c9cda60a33d700b9aee041457d674e81475722644bf1175d7b6c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Combinator.cjs",
+  "size": 1430,
+  "sha256": "80ca72b43d855102c7e494e7355b692caf7085356e0d29f00cdace61e23bf9d5"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Comment.cjs",
+  "size": 854,
+  "sha256": "7336bbd00bbba0b524ee6ac9505c29174aa7d611f83330f5752db9437d25ee61"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Condition.cjs",
+  "size": 2972,
+  "sha256": "344e8ce54a78d7a2a20d3a98d44b13a661c7a0a4c00a90a4dac893ac816fb0cd"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Declaration.cjs",
+  "size": 4532,
+  "sha256": "2bbcad5ec791c1e61f84c37c40775f221068bb559e83126844c94d53a0b18d5a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/DeclarationList.cjs",
+  "size": 1474,
+  "sha256": "77be8c78c107da3b3ece6d6d34598579d81eebdbc0314fe2305ce0bbcff495fe"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Dimension.cjs",
+  "size": 642,
+  "sha256": "083fcf89a8a3ee8308ec2371b279def2cd9604a4f4b7d9c9a45a72466bdc8056"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Feature.cjs",
+  "size": 2358,
+  "sha256": "7828f7f3a549c0ee7fd6c1faec5db867c66df018c8dd1c8d83ff0f0ad283daca"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/FeatureFunction.cjs",
+  "size": 1575,
+  "sha256": "97633f2167e209a5450f739d172ac57d132072703ab9a3abc87a66c571449b97"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/FeatureRange.cjs",
+  "size": 3343,
+  "sha256": "fd15a0f6923569352d97dd0400600406c13b1cec7bd76250549dd0a788b00d86"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Function.cjs",
+  "size": 1062,
+  "sha256": "8daee4de68c9b986453d112cdc0ba277c6838da6a5e337dbafc7445be528ea8b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/GeneralEnclosed.cjs",
+  "size": 1548,
+  "sha256": "578ad438eb08136611a06df701f26eade8172b6568639ccd1dea2adf629ede6a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Hash.cjs",
+  "size": 587,
+  "sha256": "2252a1737e97298e8ea34d2ddd637d8d2882e6cd7ec298232fa6a1da3c24a724"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/IdSelector.cjs",
+  "size": 847,
+  "sha256": "2767169920546524e9cf18e385977f68d263ddd18a634beeca309d11441cc88d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Identifier.cjs",
+  "size": 482,
+  "sha256": "a0c3461cd39e911e906284f6eb05fe11489bdff7c858269b81a4592e042d2077"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Layer.cjs",
+  "size": 687,
+  "sha256": "26d4f81b5cb61f9ab82d7d950b2c785ce89b6f3ba726b0d0233604f2a06449f2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/LayerList.cjs",
+  "size": 769,
+  "sha256": "814896776d2772c7b956e76ec7738bfcbdfb7f009bc902107180a4e3bef72b5d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/MediaQuery.cjs",
+  "size": 2566,
+  "sha256": "c066d7546abf3930ccf90f55220d55bdad7c0c50d7d79bbe7df8f4db744382c0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/MediaQueryList.cjs",
+  "size": 734,
+  "sha256": "b381ba67a421e096709714518d2cad2982e9f4791f6e2d4f215e8b524b51c305"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/NestingSelector.cjs",
+  "size": 540,
+  "sha256": "aef0a51f1a15f02df21e0bfa13563a3622113453476cf5ac8f30c6ed24683cfa"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Nth.cjs",
+  "size": 1043,
+  "sha256": "c98c40b50b313abd8fdcdba96aeb60592465853b96bc9f58f4d7ec79f3f9139e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Number.cjs",
+  "size": 479,
+  "sha256": "1e69a834a40e76093af77a3076e78959b39e7ee80a36f62b6843ad1c6990deb6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Operator.cjs",
+  "size": 502,
+  "sha256": "9028193e8d779dacf5c757ca7f92ba3fc69c21dba392e5133ec829bbd8a63968"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Parentheses.cjs",
+  "size": 775,
+  "sha256": "97a7986c6d6389b408e62ed004aefe0366fcd020fb9cd7424058cad2d2e65875"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Percentage.cjs",
+  "size": 507,
+  "sha256": "5f151687c09689b8ca82a2dc9e716850ff874831e057883e378d024ae64ce562"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/PseudoClassSelector.cjs",
+  "size": 1661,
+  "sha256": "a638d5095882ce3c71c0f8cc0debfffc38b1855e977f654d17479bca86767adc"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/PseudoElementSelector.cjs",
+  "size": 1727,
+  "sha256": "4fce2d5808d89685be605a95dbaad0266e8b9bfa4098cf7897dd22afd1a52b37"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Ratio.cjs",
+  "size": 2035,
+  "sha256": "d987974c79d02accb13cea521fa2cbec3d33d601ef0049393f2b5c2362675e32"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Raw.cjs",
+  "size": 1143,
+  "sha256": "e075f7f4d78bcdb85bc125d35a79f2fa028c62f4bdb09858b98faf24d3df1fe4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Rule.cjs",
+  "size": 1228,
+  "sha256": "2221a2be390e5d36d3c416f2683cac8c5919f103eb05099a406eb28669d0648f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Scope.cjs",
+  "size": 1611,
+  "sha256": "f5fb6869dc6f976496d3f15d735e5b590540f7d1f69c265a13f39c80d922c731"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Selector.cjs",
+  "size": 759,
+  "sha256": "5e41fb8ca3dccef5d7dce18c27199a14263a8c4ea6d46d76e1b8b6330072e4c1"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/SelectorList.cjs",
+  "size": 810,
+  "sha256": "d9829a615d5db40df9e7a7edea4894573d8d3ef33dbfb2b087de2c5c61580b98"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/String.cjs",
+  "size": 559,
+  "sha256": "496646f8bc49458370934ac7a4ff966a3337dc83c98e35a1ddfdbf2b267b8d77"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/StyleSheet.cjs",
+  "size": 2013,
+  "sha256": "6ffa4b58b38fe612197e190f3045216ea9093499f759555d05a92c7cce405a13"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/SupportsDeclaration.cjs",
+  "size": 776,
+  "sha256": "d258705bf81713bef8d6a8c846351930d1d3288619170d98a1ad98889b113e31"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/TypeSelector.cjs",
+  "size": 1190,
+  "sha256": "6edb5928c9e85dce782b31615bee7605af5915b2bdaf5b59f0f3584e552c60d0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/UnicodeRange.cjs",
+  "size": 4536,
+  "sha256": "338ee083515a25c0cf4e3ee6a4d3acd41d6897869ee6c060b880731df417705d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Url.cjs",
+  "size": 1289,
+  "sha256": "a69089422ad066182ea3369e3384640c3f4ea0266934acf50dc21dec1ce36b20"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/Value.cjs",
+  "size": 469,
+  "sha256": "16e7f1a57e29dbfef372e942d6ee2841a9b81573886c8f0255f981fb98d68bdb"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/WhiteSpace.cjs",
+  "size": 644,
+  "sha256": "10f7e12fde88861cd6977c59498d1181fa5cdf79f31aa1969d36aa78f1c003a9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/index-generate.cjs",
+  "size": 4316,
+  "sha256": "e4a4faeb01a84e4106977e6bfec9711c2f4c9a712448387192f8de6292bc4d3f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/index-parse-selector.cjs",
+  "size": 1553,
+  "sha256": "093b45b2684523297b25757edb899c2e271795ab3c2cf61cbfea1bc749c17e80"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/index-parse.cjs",
+  "size": 4169,
+  "sha256": "9f4b150acc7be881d2b9a5a2f923531ee8615a9e8fde06f910bd9276c4875bcc"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/node/index.cjs",
+  "size": 3883,
+  "sha256": "04813852acf17973d6a94056e7f0e51ba25cc50dd251dc18b1dbf224a3463240"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/pseudo/index.cjs",
+  "size": 1072,
+  "sha256": "ad94ec4e02b5521356bd033934d92a64e2129aa12bf0f8f557e1d69ddaa67904"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/pseudo/lang.cjs",
+  "size": 820,
+  "sha256": "12a6863b0cd75ffeffa8fa40badeb96ff4e6ab15ec30d2ac69b392c6604ba7ab"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/scope/atrulePrelude.cjs",
+  "size": 141,
+  "sha256": "2f80508719976b71e291f3ae4a8918857c54bb81b84ce12b8435c7ad73efcf4b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/scope/default.cjs",
+  "size": 2250,
+  "sha256": "18fd4842092f346001142091a6b2cf17531a358d6ed0b421a9bfd96b237401db"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/scope/index.cjs",
+  "size": 245,
+  "sha256": "7b01043b1e1b819539ebd6a8f838887e08e4d15be5a7cfadc76343e5c2bfd64f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/scope/selector.cjs",
+  "size": 2538,
+  "sha256": "5ae8cde158a624f20707e3fb6489bb6aab209ab2f107dc5d019bcd45a7af9aaa"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/syntax/scope/value.cjs",
+  "size": 729,
+  "sha256": "7ae20d176a5f3cca3c20f50f058dd2c921fda24cd20747cbe63a60ee4d9f5502"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/tokenizer/OffsetToLocation.cjs",
+  "size": 2573,
+  "sha256": "152de360c1ac43dc75aaa5aeac5490237faaf5e0c6864cd94374061ca28a0c9a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/tokenizer/TokenStream.cjs",
+  "size": 11376,
+  "sha256": "476632dc9be8fd91823b45713d58926d12cb2b7d195652b963e2ec6d954874de"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/tokenizer/adopt-buffer.cjs",
+  "size": 268,
+  "sha256": "35d88125bd982d5dcbe8d4eb12be1eabb2eefdeaa90b43816ce07cbe2a17fe00"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/tokenizer/char-code-definitions.cjs",
+  "size": 7196,
+  "sha256": "f5f9c93aae42da48f99be2fb3ffd687f300d14d4014112242ea0d175ff281075"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/tokenizer/index.cjs",
+  "size": 23718,
+  "sha256": "3fa93d52f0e622f7b6abe8e901fb74b97cc076c765c0e3ffbb95c2a440386226"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/tokenizer/names.cjs",
+  "size": 566,
+  "sha256": "ece2bf3f8801adc20a8990259e982fac434372af801fa1b40b437d3392276382"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/tokenizer/types.cjs",
+  "size": 2106,
+  "sha256": "4b079a18cddabbebaea1bec7b4caedf9e4f9211ee2503a5a0ef1f1a4aa0b02b7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/tokenizer/utils.cjs",
+  "size": 8438,
+  "sha256": "929a871089a031112285c84c0cb08030db1ad9a8cdc0550497b71c727403e43e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/utils/List.cjs",
+  "size": 12825,
+  "sha256": "153b84516117c54c2e676b94490cde93a1fdc6bb263929c735529d54f65ad4cf"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/utils/clone.cjs",
+  "size": 506,
+  "sha256": "97b2c42945c9a4c55162b1e6fb1128705a5a6bf0bbcdb7fdd628bf7aaaeab7d5"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/utils/create-custom-error.cjs",
+  "size": 532,
+  "sha256": "16fccd89384171255312233d042fc104b3b80a1936a78056c3ce15e5b3010a8a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/utils/ident.cjs",
+  "size": 3523,
+  "sha256": "dbe4eb741570a39e2c259638e7a09000659c6c2ed7674c07924ad377951fe72a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/utils/index.cjs",
+  "size": 526,
+  "sha256": "dcade4a47a76824cfb0810f89be29972992e3101c464268fa842181876ae6755"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/utils/names.cjs",
+  "size": 3066,
+  "sha256": "52cc37ac57f81da40751e6b735210915f2ef8b0e5f6007ecc20bbbeafe37b9da"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/utils/string.cjs",
+  "size": 3292,
+  "sha256": "bd1f49ad6adfabecd9883fee243c66a7d322caf31b153d567322f2ff90bcd1de"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/utils/url.cjs",
+  "size": 3367,
+  "sha256": "bf940d680363a1b0b943842c77c3d0188a3df6317c9a335ad440f823c568249a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/version.cjs",
+  "size": 91,
+  "sha256": "06eed2bcc508a6cb24fccc45634007e32242d9eb13c8f019db0468a8d42215a8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/walker/create.cjs",
+  "size": 7535,
+  "sha256": "a490a80ec7d02255c9357a653de91253d6131ad6e8e6b5f4e1f72cccef596db7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/walker/index.cjs",
+  "size": 185,
+  "sha256": "752cb34df767fd1cb6e59dfbe6f857b9d2a44e97e15a9072ff73cc7ce1311ff0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/data/patch.json",
+  "size": 46707,
+  "sha256": "4b54d2f1543107553977ea47ce61b7e0eb20c6bea17934de1a17165bc5bdd85f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/convertor/create.js",
+  "size": 756,
+  "sha256": "5362ff474f863e16995f1f920a78a86252316bba425def986d01fd521b821a21"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/convertor/index.js",
+  "size": 129,
+  "sha256": "e2a5dc9dc60f1dc2475167f7ae9e9b98e523e26551addb4106b7adc50ba715b3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/data-patch.js",
+  "size": 157,
+  "sha256": "6ffe7a0ce46d36dfa5cdcd65d603fa59a0d3d1971fbbdb5df2d9167925056d4c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/data.js",
+  "size": 3531,
+  "sha256": "a6490e312753740b82517580f7fbb0b1c62b30ff8b72518f25b7e74e9ae31975"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/definition-syntax/SyntaxError.js",
+  "size": 408,
+  "sha256": "a8b72a0d0a092d87e2d71b35d9bdb074800dfa4973daf378f5d791ff996c31a9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/definition-syntax/generate.js",
+  "size": 3420,
+  "sha256": "8219bdc7bbdcd9a35dd022d0f0b6aebb8b6927574a0a66f6f9ff2dc98c6548d7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/definition-syntax/index.js",
+  "size": 160,
+  "sha256": "7d8f396bc462f16e1a941d452c08c211edd43576f8520019da4271f16ba44e7f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/definition-syntax/parse.js",
+  "size": 14975,
+  "sha256": "1314a5458f65204a04c20dafeb0a6e8e24d7fe37bb9e0da5133c6d59ab72ae63"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/definition-syntax/scanner.js",
+  "size": 2650,
+  "sha256": "4ae252555ea0f5e79cdd09163991e4f8310b31cf1eb9cc77357b2f6e5bb1f383"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/definition-syntax/walk.js",
+  "size": 1269,
+  "sha256": "342d693c25a42c74ac3f66090043fcf5646b1a90438207c389dab6e8028879fc"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/generator/create.js",
+  "size": 2947,
+  "sha256": "2e4112898f61442bfa9aebc808e6e5e1dd28b267955fffdef5a87f32ca248ec0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/generator/index.js",
+  "size": 140,
+  "sha256": "b6d86373c6e6c7dac2bec7065bf94b83d4c681f5db643c077dc467936a60ed33"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/generator/sourceMap.js",
+  "size": 2605,
+  "sha256": "6bbce641ceb01ea9413f1eb435dbc95f5ca4c602eb864b05af47bf03488503c7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/generator/token-before.js",
+  "size": 4555,
+  "sha256": "1896ece52083a5209f887474a50826f8ce60af68135dd1c547bb1c2bc33c72f3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/index.js",
+  "size": 771,
+  "sha256": "8e8e4179971e7edc1e3fd04c14ec7efe84ecf51deb12d5d052ecc59cdc89b5dc"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/Lexer.js",
+  "size": 16885,
+  "sha256": "818e6d0d35dbfa8d1f4c9a34634c7f1d73dbcef9fc97ec25e599b55ee68e71af"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/error.js",
+  "size": 3335,
+  "sha256": "cbb0e395106f5c3d4da276bdc27d8199da3eb95cbc8e65d1583ba2c9bacafd5b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/generic-an-plus-b.js",
+  "size": 6688,
+  "sha256": "e73105323a180175b51dfdf81f5833a5a5d4e36ba235d17ff0589ee8929a36fd"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/generic-const.js",
+  "size": 155,
+  "sha256": "72896ada1af386326bbc053bc1302c51739c928e90f7e57d2024b9cee72c5e2b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/generic-urange.js",
+  "size": 4328,
+  "sha256": "01256dbcdb627bb4bd9966863b414eb9372ceef67e984d9a89bd521020636393"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/generic.js",
+  "size": 20718,
+  "sha256": "d3e66172510a6057879885aaf4ffd77944e598f9262aab369216de7bfd222daf"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/index.js",
+  "size": 36,
+  "sha256": "0564cd548801e0feb9477b46c9bf30dda2b259aa60e6678edb688990f705e154"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/match-graph.js",
+  "size": 15311,
+  "sha256": "862b1e04494b93d337cde872c680731a242b8b8a715655ba65887049edbea6c6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/match.js",
+  "size": 19514,
+  "sha256": "d1aa43eee2383b47e63ce180ea285d197d452e6402e609637bb3846378f0cea1"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/prepare-tokens.js",
+  "size": 1093,
+  "sha256": "e25ecabc4a78c35903e603a25f094fa074b763060c6842aae55d049a2f999675"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/search.js",
+  "size": 1582,
+  "sha256": "7805cd906f66272b98321307c6fe5d1efd0a8f177a5e89b25463b405eeb4783e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/structure.js",
+  "size": 5253,
+  "sha256": "11fe95b505a401e752636ddf6eaae75ac51963feefe44100e1c769ab575ca4df"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/trace.js",
+  "size": 1638,
+  "sha256": "616c3897a9fe65f595ccbbebe130e3d71525edf98a1441ecc9042d012c27fa3b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/lexer/units.js",
+  "size": 1540,
+  "sha256": "25f99b405f14194f8e1a4d3432a8d1d3f59e814dd93bc703db2d6332d397b1f1"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/parser/SyntaxError.js",
+  "size": 2545,
+  "sha256": "db9c79b67c9766cd6f0376aadc85ae25b1694a613b34fcf7407b9351487821e0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/parser/create.js",
+  "size": 12649,
+  "sha256": "b884e64b00eb8b63d398fe395a29f6b40a43a29220364864717cbba9dd670334"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/parser/index.js",
+  "size": 131,
+  "sha256": "77afa9b1c7f2e7f0edfec0c380add7e796e14493d3ae5b8347dbbc3b4be3dce5"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/parser/parse-selector.js",
+  "size": 140,
+  "sha256": "6204db431ba82dd355f9852546672f91031f022c58a2a77805fd8099a67c9a72"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/parser/sequence.js",
+  "size": 983,
+  "sha256": "c3930235086e8342b1c0d0808cf4bf3790114ecd7af96c851fa7c05a55517b86"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/container.js",
+  "size": 841,
+  "sha256": "8a5e4a0553fd30c76c34a25da3faf43400130b986e75f016f1f259659a3feeb9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/font-face.js",
+  "size": 127,
+  "sha256": "e8577c256cb18011d3cc005722e4af5f6df289cc7e3820b9bd52e0e617f4bbe3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/import.js",
+  "size": 2710,
+  "sha256": "d1a544786ac26f55d8856c3fc9e2b408be46eba1d21ff5daf4b5aeadd396da3c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/index.js",
+  "size": 554,
+  "sha256": "69ccce383380e212bf1e8ed1f693c65702ed6ca92076a399f4ea4d4f082b8aa8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/layer.js",
+  "size": 230,
+  "sha256": "b5ab72fd51afc067c458618977f4e7c5bb0a770937b81f5b55b309b346deea35"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/media.js",
+  "size": 250,
+  "sha256": "e04fa163e347946fbcafd54c1500a396041931cad8a1923fded62805e51c6a06"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/nest.js",
+  "size": 232,
+  "sha256": "ee141ed45c843703242e32b9988bb7620f72caeae06c15fd14293bd8279973a8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/page.js",
+  "size": 232,
+  "sha256": "ee141ed45c843703242e32b9988bb7620f72caeae06c15fd14293bd8279973a8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/scope.js",
+  "size": 241,
+  "sha256": "67e42f8220965cdd89497465f0eaae540177db75e18cfaa8e47ef1a63af36893"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/starting-style.js",
+  "size": 143,
+  "sha256": "477a913ceff8ad5516e580b2c7d3b92a757bb1f2aac194c218c74e83f8a76d25"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/atrule/supports.js",
+  "size": 255,
+  "sha256": "771ec140c95baaf05e49f07d8db828d06aea771ab1ad84d9611bd494d8e284a9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/config/generator.js",
+  "size": 81,
+  "sha256": "c0825b0d14ab545fd3c0a6893ad6121f6a96d7abf573a04d0ae62edf74c0796d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/config/lexer.js",
+  "size": 237,
+  "sha256": "9070d8711d1c8fd2540299f272b8c307b48d060b55a77746be8c1ce99779bb7a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/config/mix.js",
+  "size": 3661,
+  "sha256": "60e42b08af1a9fc72864f4fb04dbc49b53a122c715a089e0f1dacba2da3c2a5d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/config/parser-selector.js",
+  "size": 354,
+  "sha256": "059d7a4655f31147e195b29d0a33fff3c7c7e3f4e17e411ba6ce9854716e5ccf"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/config/parser.js",
+  "size": 1155,
+  "sha256": "81f0e01cffe0f898df7d0732cb181bdecc4d89ac8ff85b3519e57b8ae39d5c0f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/config/walker.js",
+  "size": 72,
+  "sha256": "130ec32c1207d4578698afa275666729fde45b49cb9a99de22de70a7c6bac619"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/create.js",
+  "size": 1604,
+  "sha256": "6b17b6b6f894e565124a378788928db01661067059c1a34a0daf929d53019dae"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/function/expression.js",
+  "size": 156,
+  "sha256": "e1c4196e41ccc87ca37d658dcc04eb0c393bd6722ae4edc264d8e5cda6f2ef22"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/function/var.js",
+  "size": 1135,
+  "sha256": "e56be12d3341d1d4538119c0963fcb7d6dfb1692f63133983800d09026c0f48b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/index.js",
+  "size": 275,
+  "sha256": "a419605b5daf916d5afc872603d1d63e843baa42317d5d7378fc97358dc45712"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/AnPlusB.js",
+  "size": 7840,
+  "sha256": "174df1187617e79ef0186dbd009e76f6c7e5206f0ff2c242b44800fe4167b869"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Atrule.js",
+  "size": 2400,
+  "sha256": "09dfb8efc2b6cc26a221b3157d251be4c6ef11aa00f799a7cd095c132ccab339"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/AtrulePrelude.js",
+  "size": 1037,
+  "sha256": "b4506828af3a5a4d98e3495d49e1ed2f3263a3a46f378d7596d3702d841bd2d4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/AttributeSelector.js",
+  "size": 3566,
+  "sha256": "233e66919c3507150e603a0d56d3098d5682717afe392feb6f4487bb434c4119"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Block.js",
+  "size": 2246,
+  "sha256": "81923650a615fcd8cc3086b853f536e6a325489f4bc0c6bd369a66d6c1e0c734"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Brackets.js",
+  "size": 685,
+  "sha256": "d1a39842542877540e6dfe6bca99b50490e8a2bbc79ffbf67fe29eb76f51d7fe"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/CDC.js",
+  "size": 352,
+  "sha256": "4c24e5a51a454fcdf4be577c57bac647fae9fc292c73fd5757735b740650094e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/CDO.js",
+  "size": 354,
+  "sha256": "e2f5820901326cec91a473bc1ae002d49e07048a356d187d0f29ad1585a9e1e3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/ClassSelector.js",
+  "size": 514,
+  "sha256": "a06bc9dd02ea4812cfd4471ff25a057767616fa28a71408c8aabe1fddb4c2f4c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Combinator.js",
+  "size": 1336,
+  "sha256": "eb4b00e70635c7383c035d6d5992f75ac9f39152d509222b7f312ef4d4d6b5ec"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Comment.js",
+  "size": 750,
+  "sha256": "c0ef6a16f29de78890b47857c93a31a25e21a46d5b675243ab4726d764e0f38b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Condition.js",
+  "size": 2933,
+  "sha256": "c87b0e76b8f72bb43bba26b827522654a22ac720ddaacc7f1b1a111ba768bcca"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Declaration.js",
+  "size": 4396,
+  "sha256": "e374b4da8b379775addbbb94d84267b099b3dd174ad27e6ae045c1a5c569db69"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/DeclarationList.js",
+  "size": 1413,
+  "sha256": "07bfa453f9e72e605b000f94c6477dd4ce3e0621a2649f74aa2b6f8599bfa932"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Dimension.js",
+  "size": 540,
+  "sha256": "74762aaefbed62f292d1750e441694c7c6d85d576fdb746b7882adb705f4d26c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Feature.js",
+  "size": 2312,
+  "sha256": "2962fc95aa8b884ed5638b761865a318dc4eace4bb210665bbe9b6c87ebd6e51"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/FeatureFunction.js",
+  "size": 1514,
+  "sha256": "668cc9678dcb8a684efea81a029f359b0eeadac3ad959d347b209f3593550a15"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/FeatureRange.js",
+  "size": 3305,
+  "sha256": "948cdbcd4d42bc94acb526a2c991a219a4778d6abd66a198a0099dab2635860e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Function.js",
+  "size": 974,
+  "sha256": "83b4204cff6071c9788ac04b5c5e6b8a911f57b83e756d5972a12055ae263d29"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/GeneralEnclosed.js",
+  "size": 1496,
+  "sha256": "4486d2374636933a911593afb034888fbe3539644cd198cf6e39f714ffbca4a8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Hash.js",
+  "size": 469,
+  "sha256": "056aa0c9b6c65c09284f036b78e5134294f4055679c56b3f98402657d23d7cf2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/IdSelector.js",
+  "size": 747,
+  "sha256": "86d4d75c9ed074da8060b1e31a5e5118fca068c25828cd69e9a6f4dab1bb9ab8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Identifier.js",
+  "size": 376,
+  "sha256": "d14b969e25957bfc72fb02cff0f643e290eed04f658a54f7f64cbbdd261a58f2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Layer.js",
+  "size": 582,
+  "sha256": "125a2511cde6ccec92cac679b280cb198e9848671e9a7a5d2bfd0b3d8252a1fa"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/LayerList.js",
+  "size": 663,
+  "sha256": "15bffd602747af6ee56a92ecedb8e6677615212a2f798941b26c89c81708953a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/MediaQuery.js",
+  "size": 2483,
+  "sha256": "c6784fe7c64e7cbb5d21ff74a9d8904d5c849cddf134a6c67cd78205597e1165"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/MediaQueryList.js",
+  "size": 628,
+  "sha256": "2bcb4702cafa34221a1b03d3fddb9376ca9f79a68d508b0ce1be0feabbe125e7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/NestingSelector.js",
+  "size": 440,
+  "sha256": "2d7576f97341fc196fcc7c7950f10f8d812ce542725eb65fdc8d20c6307d39d2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Nth.js",
+  "size": 943,
+  "sha256": "a4b0a04f8f6de7349fc4e393f667c62b1cf55a5c27c9df2a3c44d83993631a74"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Number.js",
+  "size": 399,
+  "sha256": "182dd5f9e3db12f5ca71c30def5f788e23751d20787a1c74ec36e0096689227b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Operator.js",
+  "size": 410,
+  "sha256": "20ede258409eaef827a6d9accd769a1fbfe3a1e2391d09e9ea57243e015d56b6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Parentheses.js",
+  "size": 693,
+  "sha256": "4a1a93aa8f161d62cf6f287714ab7a7c0be9c7db0da058f4352ba21e50099af7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Percentage.js",
+  "size": 406,
+  "sha256": "f286f1708b7cf35ca02de184b0ebd96508ac1a4dcdffeb3b472e11183eb7f7d4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/PseudoClassSelector.js",
+  "size": 1564,
+  "sha256": "6c10d2b009dd8b97bcd52631682b3baedf212a54f23e487a0946b28b8c7aebe0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/PseudoElementSelector.js",
+  "size": 1617,
+  "sha256": "cebd838d4e6f0d516382fed5d0b4c6e4e55490a465e293002e5d471ca4c781f3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Ratio.js",
+  "size": 1994,
+  "sha256": "b6af081d1a0c6ac1775cf21825d998dfd8b59867ceca57dff338774fb299e81b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Raw.js",
+  "size": 1048,
+  "sha256": "8ae4e8cb9dd860d8684899f34f923d2ca309de2cf75d4d4f62a4bb45e2d99346"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Rule.js",
+  "size": 1112,
+  "sha256": "32072072fd78b3016e0a54f242feb350125366ae5f9f2d2a2640d5c4ae1c8cd8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Scope.js",
+  "size": 1504,
+  "sha256": "060220580f8c52e3cd9d397d24ca1d7aba72d7a9ea986072a12975bc5783913f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Selector.js",
+  "size": 667,
+  "sha256": "8e648d3363b3137f7f27e92b9fccc753729ce0a8bad7c3b7417f6f5fce247fc1"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/SelectorList.js",
+  "size": 676,
+  "sha256": "674f3f2bfda443a44a673d4092cc83fe6b4cde36f4351f2b7c76cd2bd64c526e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/String.js",
+  "size": 471,
+  "sha256": "d9505e97bee2866f96fef0af2ad2aa6bbf1c8b72c03f5f2e52a881a6e533055f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/StyleSheet.js",
+  "size": 1926,
+  "sha256": "086ee5ab40beaed694c257b18f951a08478865060a08d67e93f607662456f71f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/SupportsDeclaration.js",
+  "size": 694,
+  "sha256": "55abee1f999074c97da8fceb4146d16677005e8de4cd5f3947858b4d792eb49b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/TypeSelector.js",
+  "size": 1090,
+  "sha256": "ff416f7a83c6dd06e4d6c4436475075a0d903be049a9e9c6c096614bab7ef5ed"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/UnicodeRange.js",
+  "size": 4359,
+  "sha256": "5082f5ef86771478388ed14d2e187e2bf1d3e277876b10199e34c3249bb6bffd"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Url.js",
+  "size": 1248,
+  "sha256": "b3e6edc61f39556bbfc9576a8368f42f6c88baa0b79cc1b0e8d2c3a67d820113"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/Value.js",
+  "size": 377,
+  "sha256": "bb1d1a21555903d949fabeaebdbc76e822dce3b1cdf7251a2c5c9977ba21b644"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/WhiteSpace.js",
+  "size": 543,
+  "sha256": "b1648391876a49698683a96141c1b3c6f37cf175fee7b7315cf64a7958d8b16c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/index-generate.js",
+  "size": 2786,
+  "sha256": "3e27abc0ea887fa7a0700b47009b3eede402fb901dec9c2fd75d77c4854e8094"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/index-parse-selector.js",
+  "size": 963,
+  "sha256": "b1afe770974e087bef8b0b47b69e64b197b58fed547173ad6ddc1022b49ee108"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/index-parse.js",
+  "size": 2639,
+  "sha256": "9942360e65b1944f39d69279e7b67e6786258864c98eba1c7e508dade7c54fc7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/node/index.js",
+  "size": 2247,
+  "sha256": "52198aa0f3528be20118093694f0687d285d45306725de92964e5e26aec5a57c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/pseudo/index.js",
+  "size": 1042,
+  "sha256": "5c4e58d049c1c13930494f4d5ffc8c05d8464b6f5c3dba88bd8dfb701936d566"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/pseudo/lang.js",
+  "size": 781,
+  "sha256": "ce5ce349afe26732f00aacf01aef046c5d561ab79988258c276652d2afc3a0c2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/scope/atrulePrelude.js",
+  "size": 69,
+  "sha256": "a770bb485cdd853f875909466657f5fd11ec45ed65fe75983a3195f3e6e47d9c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/scope/default.js",
+  "size": 2360,
+  "sha256": "96dc78a97b49b02a9c4e768ad658b04cde0ccca92d46ec5a016d2b94b8df3aa7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/scope/index.js",
+  "size": 163,
+  "sha256": "d86ac0998693af6e7535e7314144032da29124b7c5686b5d19b2330967f1a0a9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/scope/selector.js",
+  "size": 2561,
+  "sha256": "372306c1f32910ffbdbfa8dbe3abe550483061534b289cebca0248bfe103c15a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/syntax/scope/value.js",
+  "size": 667,
+  "sha256": "92c03516e7d6b36403c08421663b97e7c7a704590dd3f52589b9e32a3c4ca1c9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/tokenizer/OffsetToLocation.js",
+  "size": 2458,
+  "sha256": "1246bdff87c6a08ac9f9505e2758898fee39e3bf1480ef6bfbf05eb65c6f59b6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/tokenizer/TokenStream.js",
+  "size": 11352,
+  "sha256": "9d1b0b5e157a984b2700b75a2a44b63dae4ab426186f4d94d3aff2436967d0ec"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/tokenizer/adopt-buffer.js",
+  "size": 225,
+  "sha256": "a5fdeaf3d9fb293c8f57cca9ec3aad1e66057ce646eac6d4e294032d12dcd087"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/tokenizer/char-code-definitions.js",
+  "size": 6526,
+  "sha256": "f184aa02202424f4b33110f3fb5f6228626eeb0cbbb9e15bcc0e33522ad28790"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/tokenizer/index.js",
+  "size": 20670,
+  "sha256": "51d063532994e1e1f7c0c24ac1a8ef0f213e5b97fdc5b17c1aaedfdcde4016df"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/tokenizer/names.js",
+  "size": 517,
+  "sha256": "e033bb7b9a6fc4a6c4541f0e69cce456841bfbf689be4520710fa9018941f98f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/tokenizer/types.js",
+  "size": 1486,
+  "sha256": "44e51dcd9d13abf655a7bcd5d9655bdaf386ec751a910d4aca9452544e8bfb81"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/tokenizer/utils.js",
+  "size": 7820,
+  "sha256": "2c0087a12707b22eae4bc44dd338a8682838663872b2240387c5979ae76d44bb"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/utils/List.js",
+  "size": 12795,
+  "sha256": "877cc7541338d107e5b9cebe265107fbe02f60d2c6b68944b2fa4a334e9158c8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/utils/clone.js",
+  "size": 467,
+  "sha256": "ebee335a4abd5dd5d591b7c960b5782ced9bfad372c0b42efb9e9104ea899f6c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/utils/create-custom-error.js",
+  "size": 477,
+  "sha256": "0433bd9e75230232aab25b5d37d14351c3dfe005933841bf176d01f0e0dfd238"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/utils/ident.js",
+  "size": 3401,
+  "sha256": "6e0e3d9ad14c2491d6f5f6d5caed0aca99becdb72f6eb3e80245c2dc1f4a9bf4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/utils/index.js",
+  "size": 192,
+  "sha256": "c336d2da88128f77f43a673915d9472957b461cea7a131023bc177420fc41cac"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/utils/names.js",
+  "size": 2940,
+  "sha256": "53e7d8b7a84f5d437be9b18b33b4d28412d83dab3de53659cdc624c54a4b56b9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/utils/string.js",
+  "size": 3172,
+  "sha256": "249c99944c31160a71df74c76c71fe3327939e84243f24d1b9f46d9abf6ea5c4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/utils/url.js",
+  "size": 3227,
+  "sha256": "c08cb33b48ba773ca988f8dab00c6ce0c7ae17621d8624e204a16b4510531df2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/version.js",
+  "size": 145,
+  "sha256": "a47f7641c7856c1683dca31f7d94e92b7f7110104c63fbd6245b24126f1c658f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/walker/create.js",
+  "size": 7490,
+  "sha256": "aa632d55bec88636a4a2f964e7dfb075993c1e0589eeebffa0b0327351af0f84"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/lib/walker/index.js",
+  "size": 131,
+  "sha256": "3748b2f25341b73ad353ba2cab4c553cba6d7c071c55326f67426e8054d84146"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/package.json",
+  "size": 3910,
+  "sha256": "85c5f8bf3f732387039ae1fd48211854915b42c80b4401f8c39cc8783c77a8bf"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/LICENSE",
+  "size": 1260,
+  "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/package.json",
+  "size": 1506,
+  "sha256": "47a5c95a9bea3f565720f123fde2fb974dad6ca87b2bc97f835afc117ef556f0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/readme.md",
+  "size": 4199,
+  "sha256": "7344c430e70213b4cc58d4aee3ea45c2d6acf82a060ebc1019298677ab7cea82"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/__fixtures__/out.json",
+  "size": 438037,
+  "sha256": "befe90eaff7fa54a66f5a8267c069c7e93a2ad305867158cf7afd97625af4829"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/__fixtures__/tests.ts",
+  "size": 29001,
+  "sha256": "941071c1d2a76d77686a3b3ea445c86303be66ab0acbf4cb45e0af9ff04d720c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/index.ts",
+  "size": 121,
+  "sha256": "f53171f55e72d75096e99d35feb66bea9bdb4e0c418e9dc3cde3b56f41b653c7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/parse.spec.ts",
+  "size": 3564,
+  "sha256": "ed71073ac01ccc201b1f51ba90029fa7d1b288aca4c22e7249a1573db09474ee"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/parse.ts",
+  "size": 22790,
+  "sha256": "04f7bd2970b029758a03288615d901f0c635ee3ad3d0fee2226b31eb5183fc64"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/stringify.spec.ts",
+  "size": 3344,
+  "sha256": "2c77f92c66e76aa578038b5efc946c711e1a75688ec0b5a4088890df68535d25"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/stringify.ts",
+  "size": 7547,
+  "sha256": "c15c095a9b49c62487b49ef2270984ef56fa5883cbd7ee3281ebcf378512155a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/types.ts",
+  "size": 2454,
+  "sha256": "58755194361eba4295d0cfff323ccb93694bae21023f3cf1abd1fe3d45e4c991"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/wpt.spec.ts",
+  "size": 7080,
+  "sha256": "ffebbafa47b9e08820f717be26846de746297c7883807df1fba1a0a557e13718"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/LICENSE",
+  "size": 1075,
+  "sha256": "fd495b1bdd024995c6b3bd612584a4e37513250317bb5a6586f62c7756f9aff1"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/README.md",
+  "size": 4599,
+  "sha256": "29eb434d509829a59c95d34b0f56e54498b43251eb76906f8ef871401545c99e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/package.json",
+  "size": 1762,
+  "sha256": "ef90cc141cf88b8c342c92709c5db6eed31dc690f22ecbfc9b6ead9e37110b25"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/src/foreign-names.ts",
+  "size": 1794,
+  "sha256": "e40285ed0f3ea97610635382d939011721274ba05a0fc9780a6b31f9de23a09f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/src/index.ts",
+  "size": 15772,
+  "sha256": "d97b2088f59d9d41c4a14d8672a53b0265d14cfd64da6a444073eea793d3ea92"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domelementtype/LICENSE",
+  "size": 1260,
+  "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domelementtype/package.json",
+  "size": 1379,
+  "sha256": "bad51968f76259ab381c7c71da36e12361939938e803eab9e8ecca0f37768f5b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domelementtype/readme.md",
+  "size": 45,
+  "sha256": "1eacf8172e22edf9bcf707613d6f6cf3a4c9d5f5e6be5964fa706e10efd579e2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domhandler/LICENSE",
+  "size": 1260,
+  "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domhandler/package.json",
+  "size": 1710,
+  "sha256": "7dd45bb90f8b5ad6f088e964048327f8dae6d6ca1379f361ef5fafb6fecf9c73"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domhandler/readme.md",
+  "size": 2280,
+  "sha256": "e20eeb1fedc04bae8cb9fcbedc7816d51727a5b09176605b5abada0ecdc0a56e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/LICENSE",
+  "size": 1260,
+  "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/package.json",
+  "size": 1783,
+  "sha256": "ab89baf3180458a358b896c349e74e6bfff120d6f342498e36881f0f219a51fb"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/readme.md",
+  "size": 1624,
+  "sha256": "3dbddc0bcdb271cd7697a0e42cdd67c35e858e060d52563ebe106a07e83903a8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/__snapshots__/feeds.spec.ts.snap",
+  "size": 3627,
+  "sha256": "16e36531b51f686d52f5b775905e083431acd15a2373fdf179d36579aa47d4a8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/feeds.ts",
+  "size": 12903,
+  "sha256": "ab9ef2a770d2e16d78278e88cdc7c95ba6c8ea4b335c26ee97b0548128b62339"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/helpers.ts",
+  "size": 10710,
+  "sha256": "db0f50d1c1e215fa7338b72b4fe25c932f21600f66cc95587c7c92fcd8279c70"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/index.ts",
+  "size": 217,
+  "sha256": "2a9ea11bdcac32fee6209d5496c582333550b9952381ec371fd05cf5b1a57320"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/legacy.ts",
+  "size": 7625,
+  "sha256": "61d85e1eab72ae367e67a9ef08b4377b84aa74ee0cbafaa180b13649c8f2a6e6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/manipulation.ts",
+  "size": 6039,
+  "sha256": "96557e093dffa75158491b653180b0062535444fd16c127472a20f578c938e84"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/querying.ts",
+  "size": 9584,
+  "sha256": "a7aa71510dd8357e761e83ef62bd7e4bc4e0de021ccaec7dcef35425ae27738b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/stringify.ts",
+  "size": 4899,
+  "sha256": "9c83bac8366b6e3cfe8740c9a7f57e296814f03e56f84fba53228ceeadfd745e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/traversal.ts",
+  "size": 3700,
+  "sha256": "34a847bae4be06077a89cc4f381d2ef900824e3803ec029f066c6e8781f9f994"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/LICENSE",
+  "size": 1260,
+  "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/package.json",
+  "size": 2313,
+  "sha256": "cecfb6a206ed5bfad4b2807a590ddccda8e715a6133f42478e422a061217fc56"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/readme.md",
+  "size": 7742,
+  "sha256": "e771c3570b19303d2a84e2c214456ba0037599382230db85d24d1a38b7f8780a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/decode-codepoint.ts",
+  "size": 2461,
+  "sha256": "e88ec7ca3e7284d4523966c268187c7920416ec4ae91e5dcd5fbb82e0980d552"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/decode.ts",
+  "size": 47239,
+  "sha256": "9a133a15bf9a6f3254f49f07f541607099012419861b56730c6b3ad64086eba0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/encode.ts",
+  "size": 13081,
+  "sha256": "f36fbd2d702555e42896213f6b8ee3846e5900245a41d807b08c757d15a48e69"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/escape.ts",
+  "size": 5693,
+  "sha256": "d7eb4a7dbdaaf7f419eb320268bcd9ffc1b328d2b25ef92507f839905979f34b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/generated/decode-data-html.ts",
+  "size": 26288,
+  "sha256": "5accfa80f9368c27f15610acf1c279b8c0498f4b0c4954b271c3d01508473bee"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/generated/encode-html.ts",
+  "size": 10004,
+  "sha256": "0bc9ec43be8d9d09dd69dc51f7629d3e8736f99cac79a64b1187a4289a2c72a4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/index.ts",
+  "size": 4194,
+  "sha256": "a4c97d4e81bc6df9e1e6166c5db35216f313751bd8c0c121fe228040a910b86a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/internal/decode-data-format.ts",
+  "size": 8101,
+  "sha256": "ae6cb057543bbcb45bc6713d1d5d1b932973380cfc879fa6207a4d2cb7170e15"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/LICENSE",
+  "size": 1104,
+  "sha256": "204cfa747341660e4da64cd23e8c876c6b20279d247f48564993d3fc4a2eab47"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/README.md",
+  "size": 13316,
+  "sha256": "23e8164069dd259336bdadc2be391b7580f18240c7fa0b214fed43ecda28f114"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/LICENSE",
+  "size": 1260,
+  "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/package.json",
+  "size": 2308,
+  "sha256": "5c88d466b14ccaf9dd38060ac3ed06918026b00658d125c8887bba7f0faf2c7a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/readme.md",
+  "size": 5220,
+  "sha256": "ec0f59ca389c284d126a24bae2b5f28dc7e2a6244e50d6ce28baea1b2f3518f6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/decode-codepoint.ts",
+  "size": 2465,
+  "sha256": "c03b4370101814e1697ec2aab72afaff2f6953da93a0f51f9d03d76dcd7e499e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/decode.ts",
+  "size": 52248,
+  "sha256": "705c06120853183cb4b6dbd6ae66351319df719183d9e276df63c6b055227949"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/encode.ts",
+  "size": 13107,
+  "sha256": "0e4ab26d5f0b3ebc0040ba82051b1efa65cddc3f92766242a01bf49bd19597d3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/escape.ts",
+  "size": 6224,
+  "sha256": "7a2de64eeae4f45b0eacc0e90a690d28954824a79c903560651c49a837dacff2"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/generated/decode-data-html.ts",
+  "size": 18808,
+  "sha256": "311abce9ef15f739e302c7c561f81f796afef4f3759f12594cfe7c7a2a8881f3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/generated/decode-data-xml.ts",
+  "size": 301,
+  "sha256": "bd20498d9fcd8687c57c3fd553b39bafe1533d7997518abe17bf678357dcd8e4"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/generated/encode-html.ts",
+  "size": 11295,
+  "sha256": "f0c091d10188502f3a909bf2a8e75771229a4bad8c11e13fb5153b99b27a6b66"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/index.ts",
+  "size": 4168,
+  "sha256": "da3479534abbec48270f2798fe662510e221af2d150dba6633b91571403e01d8"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/internal/bin-trie-flags.ts",
+  "size": 2606,
+  "sha256": "3b86ee5c63f159fed9059c2534d4137b5c5e0e060920bed44c80e77beb2048ff"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/internal/decode-shared.ts",
+  "size": 8265,
+  "sha256": "f26884f6f693a7ea5dacd1bc68fe38ee9729f4bcc1adafe1951a0a29d9a2321f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/package.json",
+  "size": 2085,
+  "sha256": "86e74ae8d31627d04bdc5c567689660a9a66da50365b6a907bc238d220a88333"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/Parser.ts",
+  "size": 24668,
+  "sha256": "dd008fe1135ce32ab134d39475033893e4706986d9bc27f4112772271a6ab22a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/Tokenizer.ts",
+  "size": 40963,
+  "sha256": "42ac1bb2a272f3659c23419d6cff281bcb7ac330fb70913005a5f820401a15ef"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/WebWritableStream.ts",
+  "size": 1621,
+  "sha256": "2fa25b9701ab6998f733eb4b20d525002e2dfb08e195cd33635b3acc5a647fcc"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/WritableStream.ts",
+  "size": 1300,
+  "sha256": "05ccd16f375c0481972068dc991eee6c5a8a2e4d70a06c58c7c4e4e50bfc291a"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/index.ts",
+  "size": 2506,
+  "sha256": "b89e477a8c21da85e7ee8a9974fce2f6b4b9c41cda8c050912ad86e90e46a9dd"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/LICENSE",
+  "size": 6555,
+  "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/README.md",
+  "size": 2247,
+  "sha256": "090a28736308fe12c835751580f89f020b66ad4809701f06aa8b88fb8def275f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/api/index.js",
+  "size": 62,
+  "sha256": "d64dc22bf59b522965975947a1195ea4ee3f80a9dbe77d3bea0392b9f331fc9b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/api/inheritance.json",
+  "size": 53040,
+  "sha256": "8fac43e7df024005bc38d32b39fc376cb46e45e003e3963db79ca693a5bcf264"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/api/inheritance.schema.json",
+  "size": 530,
+  "sha256": "fb5d41f83d27105f12cfe26e0109c9bd113fde1d0057d8c8f9cdbb2a6b2a5c66"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/at-rules.json",
+  "size": 19141,
+  "sha256": "6bb3e2c49df8ea151d3b13ba4c6250fb7e526ca4503200513901f7e448629dfa"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/at-rules.schema.json",
+  "size": 3388,
+  "sha256": "9b6eadb7d8f81d3edd274564477f507a999e72f0e338214007091288f726d96e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/definitions.json",
+  "size": 2088,
+  "sha256": "87567688e0281fdc622fd8652e10e20f9c9027c9ed7bfa02a9a5cdb0fdca0c30"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/functions.json",
+  "size": 25245,
+  "sha256": "a7634af21b001d8c20d978de80d9da107e3718ee79e879c47f9205001a11ed26"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/functions.schema.json",
+  "size": 837,
+  "sha256": "0627dacfcb89ed17c0074963aa7e635a4a280ea767578479c5d3c870dc26c9a9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/index.js",
+  "size": 278,
+  "sha256": "3d884ef2d41bae9667c3f00b4928fa622287d963fbe55bfb3e649b5a45ebe99e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/properties.json",
+  "size": 340615,
+  "sha256": "effd504133401cd99f3721d7bf14fe58af55ad6924748459bab7de483cf30274"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/properties.schema.json",
+  "size": 16097,
+  "sha256": "59cfd3cab416b15369b25b4d4d0b01dd245cb070e36715397881bfdb617a3d7c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/selectors.json",
+  "size": 27638,
+  "sha256": "a57de64db436b7b746278cb818e7967d32d0babcc4aaf991b29db288ab4f4e5b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/selectors.schema.json",
+  "size": 712,
+  "sha256": "025c446cf2ae6bd8a6d3d901ce7c48812603cc19f7f527acb8f27e81dc752cb7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/syntaxes.json",
+  "size": 40343,
+  "sha256": "e6e4fd4bba906f29923549b00a78522736c50e12742ab5c6ffe7347700f698e0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/syntaxes.schema.json",
+  "size": 230,
+  "sha256": "b2987235409052475b7438f8c5b83f826107c473f81244a0a79ca3925b760518"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/types.json",
+  "size": 6615,
+  "sha256": "4a40765d39fbb9b37af01cefec21a63efb80e138f68a38e3873229876c7aa3db"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/types.schema.json",
+  "size": 644,
+  "sha256": "34aae94b4283350ff44fe7ad24d38bcb0a7df2e3e37ffbf75a659aa6cad4a835"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/units.json",
+  "size": 2836,
+  "sha256": "4034c340172ce697ef6d8f7246d788486146e8eb35735cbd9c57e6175bb8f81d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/css/units.schema.json",
+  "size": 524,
+  "sha256": "5fe33009e984b78bfad223397b6ac37e43dd6a7835efa4376a3a726832a1bee6"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/index.js",
+  "size": 98,
+  "sha256": "f477203c684448b958aac1206fe3e8d40115a00c00327b406b89510f54f9238d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/l10n/css.json",
+  "size": 181816,
+  "sha256": "89702bb99fc2dedb255986af3da15b5561960b6e0a38fb23c770d80aaa29b278"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/l10n/index.js",
+  "size": 46,
+  "sha256": "c04e89544d584e231e4c4bef575326763c8e47eac37d8691dc31d0330e962780"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/package.json",
+  "size": 763,
+  "sha256": "4454243524dd13a032e0c70554ef1c51a92033559647edd8d12e6f0c0b992df3"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/LICENSE",
+  "size": 1260,
+  "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/README.md",
+  "size": 3107,
+  "sha256": "41ffbeaef3744792701d605d636345353c31d50f72a777a5540979426bf58869"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/package.json",
+  "size": 1667,
+  "sha256": "088aadc92c3491cbd970e9bd2e4be1800cacb2a78932f7b759a1430921637d79"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/src/__fixtures__/rules.ts",
+  "size": 1005,
+  "sha256": "7d76d25daf6c61a3e36369f3405cdb7e2b1ed9173b9ec482fec2aeb6d97b34e7"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/src/compile.ts",
+  "size": 3376,
+  "sha256": "d893ce6bbe5a7c30a493f60d48760ec2eeb84e47e6e3e9bac0d89c8df86e77b0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/src/index.ts",
+  "size": 1730,
+  "sha256": "25561be0e9f21cf451028713a6b8b823e2576a7fd8503e7dd734c456f5003063"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/src/parse.ts",
+  "size": 2420,
+  "sha256": "3cb73db9a899cc48caff91360e969c91695ba5fe0d6f7e875de16c149a34bfbe"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/LICENSE",
+  "size": 1526,
+  "sha256": "6cb0631f71c7749763fd3dd1d5bee52dd1070ec17f2edc1710079ad070bd2fbd"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/README.md",
+  "size": 27615,
+  "sha256": "693d0f21f95f052e26f743541d50048bd797a09fd3d197dec86fc49c8dd57abb"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/array-set.js",
+  "size": 3203,
+  "sha256": "177048024b599617c01496a2b907e418ef9ea54d48cf80afa54a233efdcf5225"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/base64-vlq.js",
+  "size": 4996,
+  "sha256": "1fcd879d1809e58c15bac565f55270f44f3b891ca20b39113cb912fb70264e04"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/base64.js",
+  "size": 1512,
+  "sha256": "e25896770dc91a541a0bb022ec8c37519bd582da7a0ab33116a79ece7a9347d0"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/binary-search.js",
+  "size": 4243,
+  "sha256": "de37d7f42ffb5ffd025782992c87552890e96dee9f80a76dd2099cc5e5f7985e"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/mapping-list.js",
+  "size": 2352,
+  "sha256": "70353754473803c1cc6b421263fd3e6f20348c39d50365e1cdb811fd2f877687"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/quick-sort.js",
+  "size": 6538,
+  "sha256": "9f239f911320a64200ecb21729f980fd4c1e1b5fd50a2145e6fd226894f94ba1"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-map-consumer.d.ts",
+  "size": 40,
+  "sha256": "2ca1c32e3bd72c64662adf034d97df8606ba1e1399cafc75567809ecff4bca95"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-map-consumer.js",
+  "size": 52440,
+  "sha256": "67e1ee949d57297ee873b34c26ff044b3ccdba1fd23b9229cce4f97ebbc1005c"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-map-generator.d.ts",
+  "size": 41,
+  "sha256": "11f9b1e28747ca9cf5f4f7d41a7f261ac98ecde6be7dc146824fa275ac1f169d"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-map-generator.js",
+  "size": 18422,
+  "sha256": "eb157ecda98e31598a71fe7bb6ea49d8899682cc84752b8045c7b2fe57d8da77"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-node.d.ts",
+  "size": 33,
+  "sha256": "e4a2e40e293158fb2ab29aadb9eaa6400c8d9be5851d45a95a76f9e2a4bb7c8b"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-node.js",
+  "size": 14779,
+  "sha256": "b2fe398a054060d78951c4cd30b73b0c1382bec1e469d3e2dde662709bea45f9"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/util.js",
+  "size": 15434,
+  "sha256": "29637ea5a22360de521b953862f57bc6125eebbc44d7057b92423574b6000664"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/package.json",
+  "size": 3066,
+  "sha256": "6cf189bd35cf4ef9285a8787e0ae0f881f3f175b52adea704db967282efd3ced"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/source-map.d.ts",
+  "size": 7013,
+  "sha256": "22cbed154d169ae6d1daacd949ccbad99c0f4dd1dfbef01c6fc82046e66dfa56"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/source-map.js",
+  "size": 409,
+  "sha256": "dd9fb60a5c07f4f3674b536da18656d5b6d49452d64fef5ff276856455b09c40"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/package-lock.json",
+  "size": 7278,
+  "sha256": "35ba6e90df0f5a6e83e651a0f1ac311bc7d1be3c397eb67da78ad93fda775f7f"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/impeccable/scripts/package.json",
+  "size": 133,
+  "sha256": "a6ab8c8714d8889be4dd8e93dd238c4da4804f4b56c3cb0216e252dba20b9034"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/palette.mjs",

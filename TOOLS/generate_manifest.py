@@ -53,7 +53,17 @@ def main():
     rows = []
     total = 0
     for dp, dirs, fs in os.walk(root):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        vendored_nm = '_CANONICAL-SKILLS/impeccable/scripts/node_modules'
+        _rel_now = os.path.relpath(dp, root).replace('\\', '/')
+        def _keep(d):
+            if d not in SKIP_DIRS:
+                return True
+            child = d if _rel_now == '.' else _rel_now + '/' + d
+            # One vendored runtime tree: impeccable detect's pinned parser deps
+            # (see _CANONICAL-SKILLS/impeccable/scripts/package.json). Every
+            # other node_modules stays excluded as developer state.
+            return child == vendored_nm or child.startswith(vendored_nm + '/') or _rel_now == vendored_nm or _rel_now.startswith(vendored_nm + '/')
+        dirs[:] = [d for d in dirs if _keep(d)]
         rel_dir = os.path.relpath(dp, root).replace('\\', '/')
         if rel_dir == '.':
             dirs[:] = [d for d in dirs if d not in SKIP_TOP_DIRS]

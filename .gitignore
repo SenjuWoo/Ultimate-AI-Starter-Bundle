@@ -22,6 +22,11 @@ __pycache__/
 .pytest_cache/
 *.pyc
 node_modules/
+# One vendored runtime tree ships: impeccable detect's pinned HTML parser deps
+# (_CANONICAL-SKILLS/impeccable/scripts/package.json). The manifest/release
+# builders carry the matching named carve-outs; everything else stays ignored.
+!_CANONICAL-SKILLS/impeccable/scripts/node_modules/
+!_CANONICAL-SKILLS/impeccable/scripts/node_modules/**
 .venv/
 venv/
 
