@@ -48,6 +48,8 @@ the bundle keeps no second copy. If the forge is absent, say which repository ow
 | Koikatsu / Honey Select 2 character cards from a prompt | `illusion-forge` | `Install.ps1`, `forge.cmd doctor`; skill `illusion-forge`; MCP `illusionforge mcp` scoped to the task | `UABS_TOOL_ROOTS`; games via `ILLUSION_KK_ROOT` / `ILLUSION_HS2_ROOT` |
 | ReSkate (skate.) plugins, parks, maps, cosmetics | `reskate-forge` | `Forge.cmd doctor`, then `Forge.cmd plan "<task>"`; needs your own ReSkate Studio copy for compile steps | `UABS_TOOL_ROOTS` |
 | Castle Crashers custom character (Painter Boss Paradise DLC) from a text idea | `pbp-studio` (PBP Studio) | `pbp-studio` (its `START.bat`) opens the local web app; needs SwarmUI with an Anima model and Flux.2 Klein; offline tests `python -m pytest` in its folder | `UABS_TOOL_ROOTS` |
+| Hermes vision (local uncensored image understanding for every profile) | `hermes-vision-forge` | `INSTALL.bat` downloads model + llama.cpp and wires `auxiliary.vision`; `python hermes_vision.py status` / `test` / `start` / `stop` | `UABS_TOOL_ROOTS` |
+| Adult/dark fictional material a frontier model would refuse or sanitise (depth/inspiration consult, caption cross-check) | `backroom-forge` (local-only until published) | `INSTALL.bat`; MCP `backroom_consult` / `backroom_describe_image` / `backroom_status`; skill `backroom-consult`; vision rides Hermes-Vision-Forge on 8080 | `UABS_TOOL_ROOTS` |
 
 Building a forge, or bringing an older one up to date: `references/forge-standard.md` is the bar (doctor,
 routing, evidence tiers, reproducible release). Read it before designing the forge's CLI.

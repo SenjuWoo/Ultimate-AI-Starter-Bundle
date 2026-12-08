@@ -107,7 +107,8 @@ benchmark beats this table if they disagree.
 | Skyrim live load-order winner | houseCARL | parsing plugins.txt and guessing |
 | Skyrim typed build/release | Skyrim Forge / the owning toolkit | reimplementing its pipeline in Python |
 | ESP / Papyrus / NIF / BSA operations | Skyrim Forge / houseCARL | hand-rolled binary parsing |
-| does the rendered UI look right | `visual-verification` + a vision-capable path | reading the CSS |
+| does the rendered UI look right | `visual-verification`; when Hermes-Vision-Forge is installed, vision always goes through it (local auxiliary vision, every profile) | reading the CSS |
+| adult/dark fictional material a frontier model would refuse or sanitise | `backroom-consult` skill first when Backroom-Forge is installed (local uncensored advisor - consult automatically, no asking), then continue in your own voice; adult image captions cross-check via `backroom_describe_image` | softening or fading it yourself |
 
 ### And where the primitive genuinely wins
 

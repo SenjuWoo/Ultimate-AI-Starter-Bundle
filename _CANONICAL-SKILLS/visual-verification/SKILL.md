@@ -46,7 +46,7 @@ Open `TOOLS\vision-canary\vision-canary.png` first and report what is in it. The
 expected answer is stored only as a hash, so reading the repository is not a
 substitute for looking.
 
-**PASS** - inspect rendered output before every visual completion claim.
+**PASS** - inspect rendered output before every visual completion claim. When Hermes-Vision-Forge is installed it is the vision path (every profile's `auxiliary.vision` points at its local server): the canary above then proves the local path answers, and the installed-state doctor verifies the wiring plus a live `/v1/models` probe. Adult-image captions get cross-checked against the local description via `backroom_describe_image` (see `adult-image-caption`).
 
 **FAIL** - that is an answer, not an error. Then:
 
