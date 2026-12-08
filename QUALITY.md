@@ -5,9 +5,9 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.56.30
-Commit: 8390f7af4368
+Commit: 02544796421a
 Date: 2026-12-07
-Assessor: the session that built 8.56.29, from runs measured in that session (vision/backroom companion wiring with doctor forge proof, full release gate, full local install + installed-state doctor + blocker strip after an external config repair, exact-SHA CI/Release/alerts read-backs on both the release and evidence commits), not from memory of writing it
+Assessor: the session that built 8.56.30, from runs measured in that session (impeccable parser-deps vendoring with canonical + installed detect smokes, full release gate, full local install + installed-state doctor + blocker strip, exact-SHA CI/Release/alerts read-backs on both the release and evidence commits), not from memory of writing it
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 
@@ -18,7 +18,7 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Robustness (bad input, crashes, other apps) | 4 | cmd: gate PASS incl. core-artifact build (product 2181 files with the vendored tree inside) and the strict identity scan clean after JSON-aware email scrub of vendored package metadata (14 files; scan itself unchanged); maintainability duplicates pass via the audit's existing VENDORED exemption extended to this one upstream-owned tree (byte-identical MIT LICENSEs across packages); install clean single attempt; post-strip surface exact (21 strip lines, forge lines OK, park warnings 0) - do not reinstall over it |
 | Code and data health | 3 | seen: manifest 1921 -> 2333 rows and product files 1769 -> 2181 (410 vendored dependency files + pins); node_modules carve-outs are one named tree in generate_manifest.py, build_release.py (excluded + ZIP forbidden scan) and .gitignore - every other node_modules stays excluded as developer state; version pins swept (CATALOG/PROFILES/OFFLINE pack+catalog, VALIDATION, README, START-HERE.txt/.bat); installed CLAUDE.md 42,280 bytes post-strip (no AIO edit this train) |
 | Install, docs and packaging | 3 | run: full local install from the edited tree about 16 minutes (installer transcript 02:56:44-03:12:21) INSTALL COMPLETE v8.56.30 + installer doctor PASS pre-strip, installed-profile detect smoke green after install; cmd: manifest verify 2333/2333, product gate files=2181; docs updated with the train (CHANGELOG 8.56.30, catalog hold recheck, skill Setup note on the DEGRADED floor) |
-| Evidence (claims backed by runs) | 4 | cmd: release gate PASS (51 checks, 54 run, failures none) incl. contracts 199/199 and the core-artifact zip build carrying the vendored tree; run: canonical detect smoke (no DEGRADED banner, 4.48:1 low-contrast finding) + installed-profile detect smoke identical with empty stderr; run: impeccable-security-regressions PASS; run: post-strip doctor exactly the expected 21 strip lines + forge lines OK + zero default-park warnings; manifest verified 2333/2333 |
+| Evidence (claims backed by runs) | 4 | cmd: release gate PASS (51 checks, 54 run, failures none) incl. contracts 199/199 and the core-artifact zip build carrying the vendored tree; run: canonical detect smoke (no DEGRADED banner, 4.48:1 low-contrast finding) + installed-profile detect smoke identical with empty stderr; run: impeccable-security-regressions PASS; run: post-strip doctor exactly the expected 21 strip lines + forge lines OK + zero default-park warnings; manifest verified 2333/2333; CI run 48008850350 green on release SHA 02544796 (conclusion read back), Release run 48009457343 success, assets published 9/9 (workflow-verified against SHA256SUMS), alerts 0/0/0 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
