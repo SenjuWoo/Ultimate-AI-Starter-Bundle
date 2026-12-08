@@ -2919,6 +2919,26 @@ def test_tool_gate_contract() -> None:
     assert "read its verdict back before calling the manifest fixed" in metadata, (
         "bundle-release-metadata lost its fix-push read-back"
     )
+    # Presentation/community/clarification additions (8.56.27): comparison
+    # captures on mod pages, approval before community-sourced changes,
+    # grouped questions before big work, TOOL GATE wording in GENERAL-1.
+    presentation = read(ROOT / "_CANONICAL-SKILLS" / "mod-presentation" / "SKILL.md")
+    for needle in ("same-condition captures", "Set repository topics", "Before an UPDATE publish"):
+        assert needle in presentation, f"mod-presentation lost: {needle}"
+    inbox = read(ROOT / "_CANONICAL-SKILLS" / "repo-inbox" / "SKILL.md")
+    assert "report-and-ask before applying any change sourced from community reports" in inbox, (
+        "repo-inbox lost its community-change approval rule"
+    )
+    starter = read(ROOT / "PROMPTS" / "GENERAL-1-START-AND-FINISH.txt")
+    assert "the TOOL GATE applies" in starter and "questions that change the work" in starter, (
+        "GENERAL-1 lost its TOOL GATE / front-loaded-questions wording"
+    )
+    secguide = read(ROOT / "_CANONICAL-SKILLS" / "code-review-skill" / "reference" / "security-review-guide.md")
+    assert "Login endpoints under credential-stuffing load" in secguide, "security guide lost its auth-abuse section"
+    prompts_readme = read(ROOT / "PROMPTS" / "README.md")
+    assert "never bake a model name into project instructions as a hard gate" in prompts_readme, (
+        "PROMPTS README lost its tier-shape rule"
+    )
 
 
 def test_no_shipped_config_carries_a_maintainer_path() -> None:

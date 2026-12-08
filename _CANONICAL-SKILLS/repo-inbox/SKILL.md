@@ -47,7 +47,7 @@ A workflow-file change from an outside contributor is read line by line.
   is read like a contributor's pull request. One that targets a
   vendored path the project does not own: close once with the reason and add
   an ignore rule.
-- Feature request: fits the goal and is small: build it now (tests,
+- Feature request: fits the goal and is small: propose it in the report list first (see Ask the owner first), then build it once approved (tests,
   changelog) and reply with the version it ships in. Fits but large: record it
   under STATE.md open items and reply with the honest status. Out of scope:
   decline with the reason.
@@ -63,7 +63,7 @@ attribution, no private names, no machine paths. Examples:
 
 Only for: blocking a user, deleting someone's comment, a licence change, a
 legal notice, and a security report (move it to a private security advisory,
-not a public thread).
+not a public thread). Also report-and-ask before applying any change sourced from community reports (a bug fix beyond the reporter's exact repro, a feature build, a behavior change): list the item, your assessment and the proposed change, and get the owner's approval first. A security fix to code this repo already owns still ships with its report, not instead of it.
 
 ## Record
 
