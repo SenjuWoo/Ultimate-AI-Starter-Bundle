@@ -794,7 +794,18 @@ try {
     if (-not $pythonExe) { $pythonExe = 'python' }
     $statusOut = @(& $pythonExe (Join-Path $backroomForge 'backroom.py') status 2>&1)
     $statusCode = $LASTEXITCODE
-    if ($statusCode -eq 0) { Write-UabsOk ('Backroom-Forge: status answered (' + (($statusOut | Select-Object -First 1) -join ' ').Trim() + ')') }
+    if ($statusCode -eq 0) {
+      $statusText = ($statusOut -join "`n")
+      $verLine = @($statusOut | Where-Object { $_ -match '^version:\s*\S+' } | Select-Object -First 1)
+      $ver = $null
+      if ($verLine.Count -and $verLine[0] -match '^version:\s*(\S+)') { $ver = $Matches[1] }
+      $presetOk = $statusText -match "'enabled':\s*True"
+      if ($ver -and ([version]$ver -ge [version]'0.1.3') -and -not $presetOk) {
+        Warn ('Backroom-Forge ' + $ver + ': status answered but the bundled advisor preset (every consult since 0.1.3) is not enabled - check presets/backroom-advisor.json beside backroom.py; python backroom.py status prints its preset error')
+      } else {
+        Write-UabsOk ('Backroom-Forge: status answered (' + (($statusOut | Select-Object -First 1) -join ' ').Trim() + ')')
+      }
+    }
     else { Warn 'Backroom-Forge: status command failed - run python backroom.py status in its folder for the detail' }
   }
 } catch { Warn ('vision/backroom forge check could not run: ' + $_.Exception.Message) }

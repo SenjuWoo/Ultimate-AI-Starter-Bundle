@@ -2948,6 +2948,8 @@ def test_tool_gate_contract() -> None:
         "doctor lost the Hermes-Vision-Forge wiring/probe check"
     )
     assert "backroom.py" in doctor, "doctor lost the Backroom-Forge status check"
+    assert "bundled advisor preset" in doctor, "doctor lost the Backroom-Forge preset-enabled check (0.1.3)"
+    assert "backroom_verify_caption" in companions, "COMPANIONS lost the backroom caption-verify tool"
     routing = read(ROOT / "_CANONICAL-SKILLS" / "capability-routing" / "SKILL.md")
     assert "Hermes-Vision-Forge" in routing and "backroom_describe_image" in routing, (
         "capability-routing lost the vision/backroom routing rows"
@@ -2957,6 +2959,7 @@ def test_tool_gate_contract() -> None:
     )
     consult = read(ROOT / "_CANONICAL-SKILLS" / "backroom-consult" / "SKILL.md")
     assert "Cross-checking cloud captions" in consult, "backroom-consult lost its caption cross-check section"
+    assert "use_preset=false" in consult, "backroom-consult lost its Backroom-Forge 0.1.3 preset opt-out note"
     caption = read(ROOT / "_CANONICAL-SKILLS" / "adult-image-caption" / "SKILL.md")
     assert "backroom_describe_image" in caption, "adult-image-caption lost its local cross-check step"
     assert (ROOT / "_CANONICAL-SKILLS" / "impeccable" / "scripts" / "node_modules" / "htmlparser2" / "package.json").is_file(), (

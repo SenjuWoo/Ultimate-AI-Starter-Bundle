@@ -812,9 +812,9 @@
     },
     "backroom-forge": {
       "title": "Backroom-Forge",
-      "repo": "https://github.com/SenjuWoo/backroom-forge",
+      "repo": "https://github.com/SenjuWoo/Backroom-Forge",
       "install": {
-        "kind": "source_only",
+        "kind": "owner_installer",
         "asset": null,
         "entrypoint": "INSTALL.bat"
       },
@@ -850,7 +850,7 @@
       "platforms": [
         "windows"
       ],
-      "notes": "Local uncensored advisor (abliterated Qwen3-14B text on 127.0.0.1:8081; vision via Hermes-Vision-Forge on 8080, GPU-swapped automatically) exposed to Hermes as the backroom MCP (backroom_consult/backroom_describe_image/backroom_status/backroom_stop) and the bundle-canonical backroom-consult skill. Local-only discovery by markers in tool roots until its repo is published; never downloaded by the bundle."
+      "notes": "Local uncensored advisor (abliterated Qwen3-14B text on 127.0.0.1:8081; vision via Hermes-Vision-Forge on 8080, GPU-swapped automatically) exposed as the backroom MCP (backroom_consult/backroom_describe_image/backroom_verify_caption/backroom_status/backroom_stop) and the bundle-canonical backroom-consult skill. Published owner repo with its own INSTALL.bat (release ZIPs carry no model weights - the installer downloads and hash-verifies them); since 0.1.3 every consult runs under the bundled presets/backroom-advisor.json preset by default (use_preset=false / BACKROOM_PRESET=off opts out), which the bundle doctor verifies from `backroom.py status`. Discovered by markers in tool roots; model/runtime bytes are downloaded by the owner installer, never by the bundle."
     }
   },
   "recommended": {
