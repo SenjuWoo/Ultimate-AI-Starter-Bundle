@@ -2666,7 +2666,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     kept = [p.strip() for p in re.split(r"\n[ \t]*\n", aio) if p.strip() and _norm(p) not in soul_paras]
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "b86cd797903a8c045fdb5f4fa38cfce527fe9adfce9f77b45a5bd20d9d150739", (
+    assert digest == "a093227018bab1627e611f5d6cc8089d0ffe8db2f6d4e21ebaca4fdd9cd7d483", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2844,6 +2844,38 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         assert "owner's tree gets a lesson/field report, not an edit" in read(p).lower(), (
             f"{p.name} lost the workspace-write scope rule"
         )
+    # Echo hygiene ships in every instruction form too: agents reason from a
+    # short neutral task tag and never echo the request's wording back in
+    # reasoning, openings or summaries (context hygiene: echoing doubles the
+    # context and stalls long jobs).
+    for p in forms:
+        body = read(p).lower()
+        assert "task tag" in body and "echo" in body, (
+            f"{p.name} lost the task-tag / no-echo rule"
+        )
+    assert "echo hygiene" in read(CANON / "native-reasoning" / "SKILL.md").lower(), (
+        "native-reasoning lost the echo-hygiene section"
+    )
+    assert "task tag" in read(ROOT / "PROMPTS" / "GENERAL-1-START-AND-FINISH.txt").lower(), (
+        "GENERAL-1 lost the task-tag / no-echo rule"
+    )
+    # The user's prompt defines the course: an advisor/local model's pushback
+    # is planning material, never a veto that reroutes, shrinks or stops work.
+    assert "never vetoes the brief" in read(CANON / "backroom-consult" / "SKILL.md").lower(), (
+        "backroom-consult lost the advisor-never-vetoes rule"
+    )
+    assert "not a route change" in read(CANON / "native-reasoning" / "SKILL.md").lower(), (
+        "native-reasoning lost the advisor-no-is-not-a-route-change rule"
+    )
+    assert "not a veto" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
+        "SOUL lost the advisor-never-vetoes rule"
+    )
+    assert "wins on explicitness" in read(CANON / "backroom-consult" / "SKILL.md").lower(), (
+        "backroom-consult lost the local-wins-on-explicitness precedence"
+    )
+    assert "never cloud vision alone" in read(CANON / "capability-routing" / "SKILL.md").lower(), (
+        "capability-routing lost the always-cross-check-vision routing"
+    )
     # The license wordings stay gone from every live instruction surface, not
     # just the two AIO files they were found in.
     banned = ("unless you can prove the defect", "in which case edit it",

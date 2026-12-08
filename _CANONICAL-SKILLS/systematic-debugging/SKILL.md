@@ -46,7 +46,7 @@ Ways to construct one, roughly in order:
 
 Then **tighten** it: faster (cache setup, narrow scope to one file/subsystem, skip unrelated boot), sharper signal (assert the specific error, not "didn't crash"), more deterministic (pin time, seed randomness, freeze network, isolate filesystem). A 30-second flaky loop is barely better than none; a 2-second deterministic one is a debugging superpower.
 
-For **non-deterministic** bugs, aim for a higher reproduction rate, not a binary red/green: run the loop 100×, parallelise, add stress, narrow timing windows, inject sleeps. A 50% flake is debuggable; 1% is not — keep raising the rate until it is.
+For **non-deterministic** bugs, aim for a higher reproduction rate, not a binary red/green: run the loop 100×, parallelize, add stress, narrow timing windows, inject sleeps. A 50% flake is debuggable; 1% is not — keep raising the rate until it is.
 
 If you cannot build a loop, stop: list what you tried, and ask the user for (a) access to the environment that triggers it, (b) a captured artifact (HAR, core dump, screen recording, log bundle with timestamps), or (c) permission to add temporary production instrumentation. Do not proceed to Phase 2 without a loop.
 
@@ -57,7 +57,7 @@ If you cannot build a loop, stop: list what you tried, and ask the user for (a) 
 - [ ] **Agent-runnable**: unattended, human only for the scripted GUI path
 - [ ] **Green you can trust**: every command the loop drives shows its exit status and errors beside its verdict — a probe that swallows a command's failure (discarded output, ignored exit code) reports a false green, so a crashed step looks like a ruled-out suspect
 
-## Phase 2: Reproduce and minimise
+## Phase 2: Reproduce and minimize
 
 Run the loop until it goes red. Confirm:
 
@@ -73,9 +73,9 @@ Why bother: a minimal repro shrinks the hypothesis space in Phase 3 (fewer movin
 
 Done when **every remaining element is load-bearing**: removing any one of them makes the loop go green.
 
-Do not proceed until you have reproduced **and** minimised.
+Do not proceed until you have reproduced **and** minimized.
 
-## Phase 3: Hypothesise
+## Phase 3: Hypothesize
 
 Generate **3–5 ranked hypotheses** before testing any of them. Single-hypothesis generation anchors on the first plausible idea.
 
@@ -109,11 +109,11 @@ Write the regression test **before the fix**, but only if there is a **correct s
 
 If a correct seam exists:
 
-1. Turn the minimised repro into a failing test at that seam.
+1. Turn the minimized repro into a failing test at that seam.
 2. Watch it fail. If you forced the red by mutating code or a fixture, `diff` against a pristine copy to prove the mutation landed before you trust it.
 3. Apply the fix — one change, root cause, no bundled refactoring.
 4. Watch it pass.
-5. Re-run the Phase 1 feedback loop against the original (un-minimised) scenario.
+5. Re-run the Phase 1 feedback loop against the original (un-minimized) scenario.
 
 If 3+ fixes fail: each reveals new coupling or symptoms elsewhere — stop and question the architecture before a fourth attempt. That is a wrong-pattern signal, not a failed hypothesis; discuss with your human partner before more fixes.
 
