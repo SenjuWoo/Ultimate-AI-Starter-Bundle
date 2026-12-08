@@ -26,23 +26,23 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Compact.md",
-  "size": 10413,
-  "sha256": "da14858027d280a07fb5bd4974c202b977f61a3bfefcf23b19a3b64f4fc2ff33"
+  "size": 10667,
+  "sha256": "fddc22821f480970bec071e2bd6bcc71e2b9e861649d74eca4530788988da67f"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web Light.md",
-  "size": 3131,
-  "sha256": "b58cc5d418d6265665b0802b7a14dcebf4e0661676acc294aece5bc39dde2749"
+  "size": 3203,
+  "sha256": "58d2da82acf1bd92490fcde9c5096471ac5d5614d45a99f5d9ccea700c80b0b6"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web.md",
-  "size": 4641,
-  "sha256": "3dfcf87154503fd3d9b19784503eac38dd322d7def2bd5120affdce97b8b6e66"
+  "size": 4785,
+  "sha256": "d2cad5c698773e738c536fbd024bfb6ccd9f1eb9ed7cb76ece2eacb91131f732"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 28545,
-  "sha256": "5f1bb237d8d08d16a871a85cc11271818a156d4c7e415ca2661988bfbf74a431"
+  "size": 28699,
+  "sha256": "c6084a4e8be40b19b7184b1b95a7ff50e440e80d2ba5492c6dd5716c273d9188"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -236,8 +236,8 @@
  },
  {
   "path": "2-PREAMBLES/MANUAL-PASTE.txt",
-  "size": 7394,
-  "sha256": "6abeefd74a07c8abe93b349b1415564db7f0b49ba690177ea206e0751a7572e9"
+  "size": 7538,
+  "sha256": "0eef9266446df8704fd821e8e5b2ae68c81c471202e86750e4695e29c7428ba2"
  },
  {
   "path": "2-PREAMBLES/README.md",
@@ -246,8 +246,8 @@
  },
  {
   "path": "2-PREAMBLES/SOUL.md",
-  "size": 5519,
-  "sha256": "fa7b194ad6697e34ccbebfe69e3b16257aaa5046dc5fdba519f69f0d94aa68dd"
+  "size": 6900,
+  "sha256": "4e8ce50dba5f04e74a8e14f3531603651c6155e3cd15b2a8434d1f8ae74e3e90"
  },
  {
   "path": "2-PREAMBLES/ZERO-INTERNAL-REASONING.md",
@@ -4961,8 +4961,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 483280,
-  "sha256": "5d0c144680e315b6936511f2284099fcec0f8cce7b936d674a95773e12138046"
+  "size": 483880,
+  "sha256": "53cf9b8b36ec6d138bca736607c3c72c4f491f8baa651ac5c037663692a6b28a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5007,7 +5007,7 @@
  {
   "path": "MEMORY.md",
   "size": 71985,
-  "sha256": "24572369fe33bc3706700ef54e43373dfc95cf756376113f3e2a9845f0288648"
+  "sha256": "31f3c86dc439dc88ce0af8de29bbe8689c59058a859af317ced676c898054c56"
  },
  {
   "path": "PLAN.md",
@@ -5046,8 +5046,8 @@
  },
  {
   "path": "PROMPTS/GENERAL-1-START-AND-FINISH.txt",
-  "size": 5924,
-  "sha256": "010e335ce251e624c637f89df31e5676e34a4f4b28eb4dacfe2f01cb01874eda"
+  "size": 6147,
+  "sha256": "fb17f6b7bbf4919f3c81532415a1e7f806b3af420ee1f173e38d9abaddf1ce26"
  },
  {
   "path": "PROMPTS/GENERAL-2-ARCHITECT-PLAN.txt",
@@ -5066,8 +5066,8 @@
  },
  {
   "path": "PROMPTS/GENERAL-5-UPGRADE.txt",
-  "size": 8017,
-  "sha256": "21579bc1a430e671159d7fe3ba3fcfb4a408c3e04dd60fc4e07ac1e48cd7e4bd"
+  "size": 8015,
+  "sha256": "df14c63e0860a018577f29f4d4f999d5eb2602a290f584acf7d009127d039339"
  },
  {
   "path": "PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt",
@@ -5666,8 +5666,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 419025,
-  "sha256": "0c7234a4bd1a37dd1477013ab36a9d0caf6f07a7c6e49ce695c9cbd0df8eee0a"
+  "size": 420776,
+  "sha256": "c543b2a4b91b790dac58ab020543d4a9616cc81ff7fe70e18f248f2a7a3880fa"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6361,13 +6361,13 @@
  },
  {
   "path": "_CANONICAL-SKILLS/adult-image-caption/SKILL.md",
-  "size": 2395,
-  "sha256": "b8c3906a49ac55ecf118161721b88f865cfd1a7d1632a37692de375b93b7769d"
+  "size": 2659,
+  "sha256": "1d39d25a41281a230aab2e592f7ee05080965036f330d18b409484e51c520519"
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/SKILL.md",
   "size": 10660,
-  "sha256": "4ea5e22dcc999724d72926124ffd05ad391437f5ea654b326a01ad8001cbd7b6"
+  "sha256": "b1a21b25412053f09be2c4c01bf7181723adc782c9c1e32f6ca7b8ee6511f7b4"
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/references/forge-standard.md",
@@ -6376,8 +6376,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/backroom-consult/SKILL.md",
-  "size": 5084,
-  "sha256": "8326fde72c65496c468985e3af0fbab88d46142c76bc63ab60142213e26bf77b"
+  "size": 7423,
+  "sha256": "86a5e77497af8530062eb247cf8402674ffef25b2eae0061ddd68e5ef3870388"
  },
  {
   "path": "_CANONICAL-SKILLS/bethesda-creation-modding/SKILL.md",
@@ -6556,8 +6556,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/capability-routing/SKILL.md",
-  "size": 15589,
-  "sha256": "44214eea0361e32840e7b433f90435a8bec66ab22c9e56abaececd2244a11999"
+  "size": 15919,
+  "sha256": "ce054e3a326f33f28e5584326072992b39c404f19bcd3cd0653b5ac4f9f5b48a"
  },
  {
   "path": "_CANONICAL-SKILLS/check-work/SKILL.md",
@@ -10281,13 +10281,13 @@
  },
  {
   "path": "_CANONICAL-SKILLS/native-reasoning/SKILL.md",
-  "size": 4984,
-  "sha256": "f664d603b8010dfa838a21592702143b6373bd9d41b56e4a6258cc854d2bc27d"
+  "size": 6413,
+  "sha256": "1553f87e4913bc9818ad99654a4f3e95a9e3e77da6f9c3fce4857910d139915f"
  },
  {
   "path": "_CANONICAL-SKILLS/observability-first/SKILL.md",
   "size": 2983,
-  "sha256": "ddc06f58bf74182a82a58571d516d3e876da8a640b8f6e1ee4570255c0f3e3c0"
+  "sha256": "e9cfcf70bbc1d372334638fce81cdb7de6aad17bd795da8f5989feae42e7341f"
  },
  {
   "path": "_CANONICAL-SKILLS/observability-first/references/game-mod-logging.md",
@@ -10342,7 +10342,7 @@
  {
   "path": "_CANONICAL-SKILLS/paradox-modding/SKILL.md",
   "size": 950,
-  "sha256": "dd7544a1fcacc7ddc80cfff2e0b7c15864946f574efda3a41cfc2dc63c22d3f5"
+  "sha256": "82a86d31bd61e68d58ec08a97101dc31ce9e13525ec4f63f322494cab9b5a4db"
  },
  {
   "path": "_CANONICAL-SKILLS/paradox-modding/references/OVERVIEW.md",
@@ -10862,7 +10862,7 @@
  {
   "path": "_CANONICAL-SKILLS/systematic-debugging/SKILL.md",
   "size": 8437,
-  "sha256": "06df36be6cab4721527c5b01619baa1ef6a7c6c4bfe6b510c617e94411c8fa24"
+  "sha256": "4bb5a0c4b1b5e730d07a76d5634c6fdb2b7cf349306eaaa8e954d928dcfdf4d8"
  },
  {
   "path": "_CANONICAL-SKILLS/systematic-debugging/condition-based-waiting-example.ts",

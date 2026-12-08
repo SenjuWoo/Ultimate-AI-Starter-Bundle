@@ -1,6 +1,6 @@
 ---
 name: paradox-modding
-description: Paradox grand strategy mods - Stellaris, Crusader Kings III, Hearts of Iron IV, Europa Universalis IV, Victoria 3, and the shared Clausewitz/Jomini script, localisation, and descriptor rules.
+description: Paradox grand strategy mods - Stellaris, Crusader Kings III, Hearts of Iron IV, Europa Universalis IV, Victoria 3, and the shared Clausewitz/Jomini script, localization, and descriptor rules.
 ---
 
 # Paradox Clausewitz / Jomini mod development
