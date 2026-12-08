@@ -7,7 +7,6 @@ runs. Each case drives the real CLI against a throwaway Git repository.
 """
 
 import json
-import os
 import subprocess
 import sys
 import tempfile

@@ -1,7 +1,6 @@
 """Drift reporting must classify without ever writing or fetching when offline."""
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 

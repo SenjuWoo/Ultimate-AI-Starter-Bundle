@@ -341,7 +341,7 @@ for diagnostics, validation scope and persistent GitHub setup.
 ### Google Antigravity (Gemini 4 Argon)
 
 Antigravity is a first-class provider: the same SOUL + AIO contract, the same
-81 general skills (plus Forge's pack when Skyrim is on) and the pack's always-on MCP servers, written where Antigravity
+86 general skills (plus Forge's pack when Skyrim is on) and the pack's always-on MCP servers, written where Antigravity
 actually reads them — verified against the app's own `agy-customizations` guide
 and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 
@@ -349,7 +349,7 @@ and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 |---|---|---|
 | Global rules | `~/.gemini/config/AGENTS.md` | also read: `~/.gemini/AGENTS.md`; 24,000-byte cap per file, 20,000-token shared budget, so the bundle stays under Antigravity's 24 KB cap and leaves detail in skills |
 | Workspace rules | — | `AGENTS.md`, `GEMINI.md`, `.agents/AGENTS.md`, `.agents/rules/*.md` in your projects; the installer never writes there |
-| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 81 general skills (plus Forge's Skyrim pack when on), one level deep, exactly the layout its scanner expects |
+| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 86 general skills (plus Forge's Skyrim pack when on), one level deep, exactly the layout its scanner expects |
 | Plugins | `~/.gemini/config/plugins/<id>/` plus `config.json` `plugins.<id>` | superpowers and ponytail. Antigravity loads an enabled plugin's skills itself, so once a plugin is staged the installer removes its copied skill folders (backed up). Ponytail's entry is its mode switch |
 | MCP servers | `~/.gemini/config/mcp_config.json` | `mcpServers`, stdio or Streamable HTTP; legacy SSE is unsupported — plus per-project `.agents/mcp_config.json`, untouched |
 
@@ -718,7 +718,7 @@ tools appear -- three surprises for one double-click, so it moved behind a flag:
 
 ## What gets installed
 
-**Current source:** one-click setup, 81 general skills plus Forge's auto-detected
+**Current source:** one-click setup, 86 general skills plus Forge's auto-detected
 Skyrim skill pack, a small MCP core and project-specific tools. See [published packages](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/releases/latest),
 [the changelog](../CHANGELOG.md) and [evaluated component pins](../BUNDLED-TOOLS/CATALOG.json).
 
@@ -738,14 +738,14 @@ personal source edits and settings remain protected. Each release attaches a
 
 Use [Skyrim Forge](https://github.com/SenjuWoo/SkyrimForge) for Skyrim-only tools and its specialist skill pack; use [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) for reverse-engineering tools and REA. All three release independently: the bundle installs each companion's latest release, so a companion release never needs a bundle release. See [who owns what](#ownership). Disabling bundle integration leaves independently owned specialist content intact.
 
-- **Provider skills** — 82 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
+- **Provider skills** — 86 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
 - **Native plugins** — Superpowers and Ponytail use each provider's official/native plugin lifecycle; Claude-only `claude-mem` installs Bun automatically when needed.
 - **MCP servers** — context7 and Headroom are the always-on core (the official GitHub server too, where `gh` is not signed in); servers a tool's own installer registers machine-wide are parked per project. Hermes isolates codebase-memory and Serena in `code`, the official Studio MCP in `roblox`, and houseCARL in `skyrim`; the remaining browser/editor/game profiles stay off outside matching projects, and credentialed servers stay off until their key exists.
 - **houseCARL** MCP + MO2 instance or Vortex shim setup (Skyrim pack)
-- **codebase-memory-mcp** — installed by default; `-CoreOnly` skips it, and `-Components codebase-memory` forces it back. When present it is enabled only by Claude/Grok/trusted Codex project-scoped `code-intel` or Hermes' native `code` profile; `.cbmignore` + `TOOLS/Setup-CodebaseMemory-Index.ps1` keep the graph on source, not asset trees. Its code-profile schema is ~5,204 tokens (bytes/4), under the 10k budget and not a default-chat cost. The optional dashboard is `TOOLS/Start-CodebaseMemory-UI.ps1` (http://127.0.0.1:9749/); MCP works without it.
-- **Serena** — installed by default; `-CoreOnly` skips it. LSP symbol navigation/editing in the same `code-intel` and Hermes `code` profiles. 2.1.0 advertises 3 tools / 4,225 bytes / ~1,056 tokens; combined with CBM the fixed cost is ~6,260, still under 10k. Its REPL exposes the rest dynamically. It overlaps CBM deliberately: graph/architecture vs symbol resolution and body edits.
+- **codebase-memory-mcp** — opt-in only since 8.56.15 (graph-only exploration measured lower answer quality than grep/read, arXiv:2603.27277); `-Components codebase-memory` installs it. When present it is enabled only by Claude/Grok/trusted Codex project-scoped `code-intel` or Hermes' native `code` profile; `.cbmignore` + `TOOLS/Setup-CodebaseMemory-Index.ps1` keep the graph on source, not asset trees. Its code-profile schema is ~5,204 tokens (bytes/4), under the 10k budget and not a default-chat cost. The optional dashboard is `TOOLS/Start-CodebaseMemory-UI.ps1` (http://127.0.0.1:9749/); MCP works without it.
+- **Serena** — installed by default; `-CoreOnly` skips it. LSP symbol navigation/editing in the same `code-intel` and Hermes `code` profiles. 2.1.0 advertises 3 tools / 4,225 bytes / ~1,056 tokens; with opt-in CBM added the fixed cost is ~6,260, still under 10k. Its REPL exposes the rest dynamically. Serena plus grep/read is the default code navigation.
 - **Headroom** (context compression, registered as an MCP server — see [Headroom + Grok](#headroom--grok))
-- **Superpowers** + **Ponytail** plugins/skills
+- **Superpowers** + **Ponytail** plugins/skills (Ponytail installed with its mode off; see [Ponytail Auto](PONYTAIL-AUTO.md))
 - **CodeBurn** CLI (installed by default, invoked when needed)
 - **RTK** CLI and narrow safe routing; not a blanket command rewriter
 - **Universal Modder** CLI, offline knowledge and one on-demand guide router
@@ -795,7 +795,7 @@ Its MCP remains task scoped. `-ForgeRoot` selects the deployment directory;
 the default is `%LOCALAPPDATA%/Skyrim-Tools/Skyrim-Forge`.
 
 Forge alone writes its specialist skills and ownership ledgers. The bundle
-alone writes 81 general skills and its own ledgers. Legacy ownership proof is
+alone writes 86 general skills and its own ledgers. Legacy ownership proof is
 read without rewriting another product's state. The general `ai-tooling-stack`
 and Skyrim-specific `skyrim-tooling-stack` have distinct names; only digest-proven
 managed legacy copies migrate automatically. Edited copies are preserved.

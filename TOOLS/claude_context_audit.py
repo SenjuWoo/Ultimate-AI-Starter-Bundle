@@ -32,7 +32,6 @@ import collections
 import glob
 import json
 import os
-import statistics
 import struct
 import sys
 import time

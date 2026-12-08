@@ -51,16 +51,20 @@ $fail = 0
 $pythonExe = if ($TestPython) { (Resolve-Path -LiteralPath $TestPython -ErrorAction Stop).ProviderPath } else { Get-UabsPythonExecutable }
 $py = if ($pythonExe) { [pscustomobject]@{ Source = $pythonExe } } else { $null }
 
-function Section($t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
+# Each section reports its own wall time when the next one starts (and at the
+# end), so shard balancing is measured, not guessed.
+function Write-SectionTime { if ($script:secName) { Write-Host ("  [{0:N1}s] {1}" -f $script:secClock.Elapsed.TotalSeconds, $script:secName) -ForegroundColor DarkGray } }
+function Section($t) { Write-SectionTime; $script:secName = $t; $script:secClock = [Diagnostics.Stopwatch]::StartNew(); Write-Host "`n=== $t ===" -ForegroundColor Cyan }
 function Bad($m) { Write-Host "  FAIL $m" -ForegroundColor Red; $script:fail++ }
 function Good($m) { Write-Host "  ok   $m" -ForegroundColor Green }
-# Section number -> shard, balanced on measured CI seconds (about 85 s each;
-# section 1's sub-gates split as 1/1b/1c onto shards 1/4/2 so shard 1 is not the outlier):
-# 1 | 2-12 | 13-16 | 17 and later. A new section joins by its number.
+# Section number -> shard, balanced on measured local seconds (8.57.0, from the
+# [Ns] lines each section prints): 1 + 2-12 except 5 (~81 s) | 1c alone (~87 s) |
+# 1b + 13-16 (~79 s) | 5 + 17 and later (~81 s); before this split shard 2 ran
+# 1c + 2-12 for ~143 s and set the gate's wall time. A new section joins by its number.
 $script:sectionsRun = 0
 function Use-Section($t) {
     $n = [int]([regex]::Match($t, '^\d+').Value)
-    $in = if ($t -like '1b.*') { 4 } elseif ($t -like '1c.*') { 2 } elseif ($n -le 1) { 1 } elseif ($n -le 12) { 2 } elseif ($n -le 16) { 3 } else { 4 }
+    $in = if ($t -like '1b.*') { 3 } elseif ($t -like '1c.*') { 2 } elseif ($n -le 1) { 1 } elseif ($n -eq 5) { 4 } elseif ($n -le 12) { 1 } elseif ($n -le 16) { 3 } else { 4 }
     if ($Shard -ne 0 -and $Shard -ne $in) { return $false }
     $script:sectionsRun++
     Section $t
@@ -1200,6 +1204,7 @@ if ($py) {
 }
 }
 
+Write-SectionTime
 Write-Host ''
 if ($script:sectionsRun -eq 0) { Write-Host '  FAIL no section ran' -ForegroundColor Red; $fail++ }
 $scope = if ($Shard) { " (shard $Shard of 4, $script:sectionsRun sections)" } else { " ($script:sectionsRun sections)" }

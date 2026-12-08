@@ -34,7 +34,7 @@
   comma-separated names through -File.
 
 .PARAMETER WorkspaceRoot
-  Optional workspace to receive _PROJECT-TEMPLATE (PLAN, STATE, ownership, memory)
+  Optional workspace to receive _PROJECT-TEMPLATE (STATE with map, PLAN, ownership, vision)
 
 .PARAMETER SkipRuntimes
   Do not try winget for .NET/Python/Node

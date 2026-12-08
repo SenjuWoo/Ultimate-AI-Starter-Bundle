@@ -36,7 +36,7 @@ missing file in the release, not a cosmetic diff.
 1. Edit content. Skills are edited only in `_CANONICAL-SKILLS`; every provider installs from it.
 2. Regenerate `MANIFEST.json` **last** — a local install or a test run can create
    a new archive after you generated it.
-4. Run `TOOLS\Refresh-Release-Metadata.ps1`, then `TESTS\Test-Pack.ps1`.
+3. Run `TOOLS\Refresh-Release-Metadata.ps1`, then `TESTS\Test-Pack.ps1`.
 
 ## Red CI on the manifest
 

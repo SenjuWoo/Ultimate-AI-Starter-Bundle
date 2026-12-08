@@ -14,6 +14,16 @@ packs live in Skyrim Forge (`docs/prompts`).
 | A newer model takes over, or a project went unchecked: audit, update, optimize and clean it up (frontier model only - re-reads and re-verifies everything, re-tests the final tree) | [GENERAL-5-UPGRADE.txt](GENERAL-5-UPGRADE.txt) |
 | A fresh or updated install: point the AI at the bundle folder and let it install, verify and report the restart | [GENERAL-6-INSTALL-OR-UPDATE.txt](GENERAL-6-INSTALL-OR-UPDATE.txt) |
 
+Every prompt opens with what this chat delivers and what must not change, so the goal and
+its boundaries are read first. The start, plan and upgrade prompts add how to read the task:
+what it obviously needs is in scope, mistakes are caught before they are built, assumptions are
+stated, and questions come only when two readings lead to different work (agents rarely ask
+unprompted; resolving missing information raised results up to 74% in Ambig-SWE,
+arXiv:2502.13069). The ownership sentence stays in those three and is left out where the plan
+is already settled (execute, resume, install): Anthropic measured it lifting duplicated-code
+consolidation from under 10% to about 75% of runs, at 70-80% more output and some unrequested
+behaviour changes (Fable 5.2 prompting guide, "Say who owns the code").
+
 They are short on purpose: the installed instructions carry the detailed rules,
 so a prompt only says what this chat is for, in what order to work and what
 finished means. They share one finish line: the real build and tests prove it,

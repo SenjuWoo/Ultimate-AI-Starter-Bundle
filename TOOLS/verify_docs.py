@@ -49,8 +49,29 @@ def relative_link_errors(root: Path) -> list[str]:
     return errors
 
 
-def verify(root: Path) -> list[str]:
+# A skill count written in prose drifts silently (GUIDE said 81 and 82 while 86
+# shipped). Every "N general skills" claim must match the canonical tree.
+COUNTED_PAGES = ("README.md", "START-HERE.txt", "docs/*.md", "PROMPTS/*.md")
+
+
+def skill_count_errors(root: Path) -> list[str]:
+    canon = root / "_CANONICAL-SKILLS"
+    if not canon.is_dir():
+        return []
+    actual = sum(1 for d in canon.iterdir() if (d / "SKILL.md").is_file())
     errors = []
+    pages = sorted({p for pattern in COUNTED_PAGES for p in root.glob(pattern) if p.is_file()})
+    for page in pages:
+        text = page.read_text(encoding="utf-8-sig")
+        for match in re.finditer(r"\b(\d{2,3}) general skills\b", text):
+            if int(match.group(1)) != actual:
+                errors.append(f"{page.relative_to(root).as_posix()}: says {match.group(1)} general skills, "
+                              f"_CANONICAL-SKILLS has {actual}")
+    return errors
+
+
+def verify(root: Path) -> list[str]:
+    errors = skill_count_errors(root)
     for name in DOCS:
         text = (root / name).read_text(encoding="utf-8-sig")
         # Mask URLs and complete quoted paths before scanning commands; preserve
