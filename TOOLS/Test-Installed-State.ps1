@@ -730,6 +730,75 @@ try {
   elseif (-not @($leaks | Where-Object { $_.Entry.Style -ne 'yaml' }).Count) { Write-UabsOk 'no editable provider config registers a task-specific MCP server machine-wide' }
 } catch { Warn ('MCP scope check could not run: ' + $_.Exception.Message) }
 
+# ---- Hermes-Vision-Forge + Backroom-Forge wiring -------------------------------
+# Optional companions with their own installers: when present, Hermes vision
+# must route to the local forge in EVERY profile and the server must answer;
+# Backroom must answer its status command. Absent forges are skipped silently
+# (they are opt-in companions, never bundle requirements) (8.56.29).
+try {
+  $forgeRoots = @()
+  $rootsFile = Join-Path $env:USERPROFILE '.uabs\profile\TOOL-ROOTS.txt'
+  if (Test-Path -LiteralPath $rootsFile -PathType Leaf) { $forgeRoots += @(Get-Content -LiteralPath $rootsFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }) }
+  if ($env:UABS_TOOL_ROOTS) { $forgeRoots += @($env:UABS_TOOL_ROOTS -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+  $findForge = {
+    param([string]$DirName, [string]$Marker)
+    foreach ($r in @($forgeRoots | Select-Object -Unique)) {
+      foreach ($cand in @((Join-Path $r $DirName), (Join-Path $r ('Ai tools\' + $DirName)))) {
+        if (Test-Path -LiteralPath (Join-Path $cand $Marker) -PathType Leaf) { return $cand }
+      }
+    }
+    return $null
+  }
+  $visionForge = & $findForge 'Hermes-Vision-Forge' 'hermes_vision.py'
+  if ($visionForge) {
+    $hermesHome = $null
+    try { $hermesHome = (Get-UabsHermesPaths).Home } catch { }
+    if (-not $hermesHome) { $hermesHome = Join-Path $env:LOCALAPPDATA 'hermes' }
+    $homeRoot = $hermesHome
+    if (Get-Command Get-UabsHermesHomeRoot -ErrorAction SilentlyContinue) { $homeRoot = Get-UabsHermesHomeRoot $hermesHome }
+    $cfgFiles = @()
+    $rootCfg = Join-Path $homeRoot 'config.yaml'
+    if (Test-Path -LiteralPath $rootCfg -PathType Leaf) { $cfgFiles += @{ Name = 'default'; Path = $rootCfg } }
+    $profilesDir = Join-Path $homeRoot 'profiles'
+    if (Test-Path -LiteralPath $profilesDir -PathType Container) {
+      foreach ($pd in @(Get-ChildItem -LiteralPath $profilesDir -Directory)) {
+        $pc = Join-Path $pd.FullName 'config.yaml'
+        if (Test-Path -LiteralPath $pc -PathType Leaf) { $cfgFiles += @{ Name = $pd.Name; Path = $pc } }
+      }
+    }
+    $unwired = @()
+    foreach ($cf in $cfgFiles) {
+      $text = [IO.File]::ReadAllText($cf.Path)
+      $vm = [regex]::Match($text, '(?ms)^[ \t]*vision:[ \t]*\r?\n(?<b>(?:^[ \t]+.*\r?\n?)+)')
+      $block = if ($vm.Success) { $vm.Groups['b'].Value } else { '' }
+      if ($block -notmatch 'hermes-vision-uncensored' -or $block -notmatch '127\.0\.0\.1:8080') { $unwired += $cf.Name }
+    }
+    if ($unwired.Count) {
+      Err ("Hermes-Vision-Forge is installed but auxiliary.vision does not point at it in: " + ($unwired -join ', ') + ". Re-run the forge installer (python hermes_vision.py install) or restore those profiles.")
+    } else {
+      Write-UabsOk 'Hermes-Vision-Forge: every Hermes profile routes vision to the local server'
+    }
+    try {
+      $models = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/models' -TimeoutSec 5 -ErrorAction Stop
+      $ids = @($models.data | ForEach-Object { $_.id })
+      if ($ids -contains 'hermes-vision-uncensored') { Write-UabsOk 'Hermes-Vision-Forge: local vision server answers and lists hermes-vision-uncensored' }
+      else { Err ("Hermes-Vision-Forge: server answers on 8080 but does not list hermes-vision-uncensored (got: " + ($ids -join ', ') + ")") }
+    } catch {
+      Warn 'Hermes-Vision-Forge: vision server not responding on 127.0.0.1:8080 - vision calls fail until it is started (python hermes_vision.py start)'
+    }
+  }
+  $backroomForge = & $findForge 'Backroom-Forge' 'backroom.py'
+  if ($backroomForge) {
+    $pythonExe = $null
+    try { $pythonExe = Get-UabsPythonExecutable } catch { }
+    if (-not $pythonExe) { $pythonExe = 'python' }
+    $statusOut = @(& $pythonExe (Join-Path $backroomForge 'backroom.py') status 2>&1)
+    $statusCode = $LASTEXITCODE
+    if ($statusCode -eq 0) { Write-UabsOk ('Backroom-Forge: status answered (' + (($statusOut | Select-Object -First 1) -join ' ').Trim() + ')') }
+    else { Warn 'Backroom-Forge: status command failed - run python backroom.py status in its folder for the detail' }
+  }
+} catch { Warn ('vision/backroom forge check could not run: ' + $_.Exception.Message) }
+
 # ---- Registered machine-wide AND startable by the toolbox --------------------
 # The toolbox starts profile servers (skyrim-forge, serena ...) on demand, so a
 # machine-wide registration of the same server only adds its tool list to every

@@ -262,17 +262,17 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 79439,
-  "sha256": "83f423720aaaa922267b8221758637633ca76c930f84d4a409c412ab04c6b7fc"
+  "sha256": "3272d2463dc7a437be212d10f0f816fec94cdc7e65f0c050e305063824fd7ea1"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
-  "size": 25719,
-  "sha256": "29ab3abd431b5e7ecc8778021974ecca4a4f9e4776d501372c6a11344b706c00"
+  "size": 28546,
+  "sha256": "6a4f597d008ba7f4aee3a97c995b6934884c4c85b8932128a95519a5721f5329"
  },
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1550,
-  "sha256": "94e55d2fe5781db5855618fc800dbe34f0ebea5a8aef683e8deaf75ed03bb05e"
+  "sha256": "238d1b8cb507bdc27b1e907fd5700cc20eda09fd2b1664860b291e5030d30838"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 50409,
-  "sha256": "e9e186481c957a3f6c7b53bef83eb8f51e58b14b20e4ac303713fb51087d9ba0"
+  "sha256": "6ea5f1b5dcc9c526f399f8169094ba610b77188c6196b718845781f086cbdba8"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -296,8 +296,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/RETIRED-SKILLS.json",
-  "size": 13762,
-  "sha256": "0dde58696178a54b06d29d4294c38e20cedd14da52c9304ec38c5e1a0d5339aa"
+  "size": 13838,
+  "sha256": "debc00ca6aef54f92e8a19acd3e6e93fefaa7c7d8d2a33da25fb8f2ec61c90b0"
  },
  {
   "path": "BUNDLED-TOOLS/SKILL-SCOPE.json",
@@ -4961,8 +4961,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 476105,
-  "sha256": "6e6420ec9213f83d9ee2b0671a168c1bb5d567899d9ccd1cc86c7a6516623249"
+  "size": 477386,
+  "sha256": "78bdd3f76deb31689b1388c1cedd7ed72bfba4e2512bde9edb444ebee1185f5d"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5006,13 +5006,13 @@
  },
  {
   "path": "MEMORY.md",
-  "size": 70270,
-  "sha256": "28603dcf6c20142e378c73f5c2060563160cc2291f86f17ef9017eaa92bf5d85"
+  "size": 71835,
+  "sha256": "dedfc65b4cedc1540396dbd248fe962daaac8b7bdcc11497ee065f15e7a364c4"
  },
  {
   "path": "PLAN.md",
-  "size": 1270,
-  "sha256": "072a1e3d2d7843e6e7872f61bd68319907d36b86d9afdc018bb7a2fe6a6a7eda"
+  "size": 2756,
+  "sha256": "caf75f3ca52ade647689d3e5e401bd2474c0de460d70d8fd4edd46f9fa72e05c"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5121,28 +5121,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 6962,
-  "sha256": "c4df3fac359882f2424d6fe2b3c3f70826dd2989d4c65303d879c77d0f77f9d7"
+  "size": 7099,
+  "sha256": "4f4942e5c92a4cc8c9d5bb6e6bd92cb0757c213c758ef1cff5e15cd11796f6be"
  },
  {
   "path": "README.md",
   "size": 19575,
-  "sha256": "c553c301c001fc0ea63f2d2615dd90fbfd2d3d763dc4f20edfd999a6ff00019c"
+  "sha256": "ee402974a27706aab088ba2d7da44c4e39140342a180cb25da5ffa877d407928"
  },
  {
   "path": "START-HERE.bat",
   "size": 1282,
-  "sha256": "eab5d1627e3d482024247779aba5f67d01e702651172b1854af421655c501394"
+  "sha256": "7b1580d0c2de608997af45aeafdbfe33cee4a19e6098f21ab946d24c2b803cf5"
  },
  {
   "path": "START-HERE.txt",
   "size": 4018,
-  "sha256": "31b3d9adfccd371561877deeb2b2e6709495f8a97db5ec3c0897320b32b82a98"
+  "sha256": "5f156f33dec916946abc0006ecde110cd67c450461adf6be9df9031b986a3df3"
  },
  {
   "path": "STATE.md",
-  "size": 22661,
-  "sha256": "052adc31dfd8c019134399e768bba41abad1d9a7bdc41787a1d6cb1f0bcc1322"
+  "size": 22955,
+  "sha256": "e92485e0d73dc0a901c17bcad157632537ae61dd6dee43ce17e808d78a184b47"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5706,8 +5706,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 416621,
-  "sha256": "a3b53657829ba6aed657f69fc9248cc89038555a0d008770c962e1aa7c26bb53"
+  "size": 417971,
+  "sha256": "31e4c3788f211972f8a5e00e6665944fcb9801b4712d2068cc093725722fd24b"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5991,8 +5991,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 97735,
-  "sha256": "79288f888376bc0c93ccb24803182a262c89d1f580396a9af02ab925b9c23db1"
+  "size": 101946,
+  "sha256": "5f6427b0dad14bdb6c85983bdf5103e41be922472afbd17fe1b03d7fd5b08538"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -6377,12 +6377,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2366,
-  "sha256": "0154bbe8d6219e908fa53a74e88018bed1fd01dd30057f7973430b329e75b0e7"
+  "sha256": "ebbcdc666d33b395d886ddb48e12de879917ca37d4ad1baae5d7270bbf032fbe"
  },
  {
   "path": "VERSION.txt",
   "size": 10,
-  "sha256": "e81e09ab75b01873480a455e01145549051d6700f2fbdf148835f83727d03e99"
+  "sha256": "f7855897a95e718092071df86afe8ddcab5d137ddde136a6c9a55cf8470ab758"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6406,18 +6406,23 @@
  },
  {
   "path": "_CANONICAL-SKILLS/adult-image-caption/SKILL.md",
-  "size": 1990,
-  "sha256": "992804a96511784663d6ab45c8765088b64b7c2e3af183aa5a309f0bc98b2eaa"
+  "size": 2395,
+  "sha256": "b8c3906a49ac55ecf118161721b88f865cfd1a7d1632a37692de375b93b7769d"
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/SKILL.md",
-  "size": 10055,
-  "sha256": "64fb8041679f8bb4991cbbc2cf701c8ddf5e673aa69e8e9b680e509f664dda09"
+  "size": 10660,
+  "sha256": "4ea5e22dcc999724d72926124ffd05ad391437f5ea654b326a01ad8001cbd7b6"
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/references/forge-standard.md",
   "size": 13036,
   "sha256": "08e70dcf5d270c9d678bbe54f0dca5c277391c30f772369cb267ffc2040b4991"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/backroom-consult/SKILL.md",
+  "size": 4250,
+  "sha256": "2114321a74668061e9666c80858c273268a24c318dba1bdd3e43775ccbea3e72"
  },
  {
   "path": "_CANONICAL-SKILLS/bethesda-creation-modding/SKILL.md",
@@ -6596,8 +6601,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/capability-routing/SKILL.md",
-  "size": 15167,
-  "sha256": "e68fac907837677cab2660b2e54016c1dd9f9d04d214c43669d2608f53e40068"
+  "size": 15589,
+  "sha256": "44214eea0361e32840e7b433f90435a8bec66ab22c9e56abaececd2244a11999"
  },
  {
   "path": "_CANONICAL-SKILLS/check-work/SKILL.md",
@@ -9361,8 +9366,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/SKILL.md",
-  "size": 6156,
-  "sha256": "59ba225effb182245e1f6207cbbabdba6fbd42abd8b1776b65e5075d7785b955"
+  "size": 6545,
+  "sha256": "fb540695a1028d669ed8f78383a81d973d8d5dc6f8daef71b1ada54f38c8e2f4"
  },
  {
   "path": "_CANONICAL-SKILLS/win64-native-builds/SKILL.md",

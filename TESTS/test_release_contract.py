@@ -2939,6 +2939,26 @@ def test_tool_gate_contract() -> None:
     assert "never bake a model name into project instructions as a hard gate" in prompts_readme, (
         "PROMPTS README lost its tier-shape rule"
     )
+    companions = read(ROOT / "BUNDLED-TOOLS" / "COMPANIONS.json")
+    assert '"hermes-vision-forge"' in companions and '"backroom-forge"' in companions, (
+        "COMPANIONS lost the vision/backroom forge entries"
+    )
+    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    assert "127.0.0.1:8080/v1/models" in doctor and "hermes-vision-uncensored" in doctor, (
+        "doctor lost the Hermes-Vision-Forge wiring/probe check"
+    )
+    assert "backroom.py" in doctor, "doctor lost the Backroom-Forge status check"
+    routing = read(ROOT / "_CANONICAL-SKILLS" / "capability-routing" / "SKILL.md")
+    assert "Hermes-Vision-Forge" in routing and "backroom_describe_image" in routing, (
+        "capability-routing lost the vision/backroom routing rows"
+    )
+    assert (ROOT / "_CANONICAL-SKILLS" / "backroom-consult" / "SKILL.md").is_file(), (
+        "canonical backroom-consult skill missing - profile-only skills do not ship"
+    )
+    consult = read(ROOT / "_CANONICAL-SKILLS" / "backroom-consult" / "SKILL.md")
+    assert "Cross-checking cloud captions" in consult, "backroom-consult lost its caption cross-check section"
+    caption = read(ROOT / "_CANONICAL-SKILLS" / "adult-image-caption" / "SKILL.md")
+    assert "backroom_describe_image" in caption, "adult-image-caption lost its local cross-check step"
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     assert "completed rows leave at their release's evidence step" in aio, "AIO lost the plan-compaction rule"
     architect = read(ROOT / "PROMPTS" / "GENERAL-2-ARCHITECT-PLAN.txt")

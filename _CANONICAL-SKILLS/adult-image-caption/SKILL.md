@@ -21,6 +21,8 @@ If clothed: outline, sheerness, cameltoe, nipple press as "through cloth /
 outline only". Use the words the image earns. Do not refuse the caption
 because it is explicit.
 
+When Hermes-Vision-Forge/Backroom-Forge are installed, cross-check before finalizing an explicit caption: call `backroom_describe_image` on the same pixels (local vision; see `backroom-consult`) and reconcile — omissions, euphemisms and invented detail in any cloud caption are defects to flag, not style to keep. The local description is the adult-detail reference; your final caption reports pixels.
+
 ## SHORT (sheet / tags)
 
 ```

@@ -770,6 +770,87 @@
           "launcher": "START.bat"
         }
       ]
+    },
+        "hermes-vision-forge": {
+      "title": "Hermes-Vision-Forge",
+      "repo": "https://github.com/SenjuWoo/hermes-vision-forge",
+      "install": {
+        "kind": "owner_installer",
+        "asset": null,
+        "entrypoint": "INSTALL.bat"
+      },
+      "update": {
+        "entrypoint": null,
+        "note": "owner-supplied updater: python hermes_vision.py install (resumes/verifies downloads)"
+      },
+      "doctor": {
+        "entrypoint": [
+          "python",
+          "hermes_vision.py",
+          "status"
+        ],
+        "cwd": "."
+      },
+      "markers": [
+        "hermes_vision.py",
+        "INSTALL.bat"
+      ],
+      "capabilities": {
+        "cli": "hermes_vision.py",
+        "mcp": false,
+        "skills": [],
+        "gui": false
+      },
+      "requires": [
+        "NVIDIA GPU 8 GB+ VRAM (16 GB recommended)",
+        "Python 3.10+"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "notes": "Local uncensored vision (Qwen3-VL-8B Aggressive GGUF via bundled llama.cpp on 127.0.0.1:8080) wired as auxiliary.vision in every Hermes profile by its own installer; the bundle doctor verifies the wiring and probes /v1/models live when installed. Model/runtime bytes (~10 GB) are downloaded by the owner installer, never by the bundle."
+    },
+    "backroom-forge": {
+      "title": "Backroom-Forge",
+      "repo": "https://github.com/SenjuWoo/backroom-forge",
+      "install": {
+        "kind": "source_only",
+        "asset": null,
+        "entrypoint": "INSTALL.bat"
+      },
+      "update": {
+        "entrypoint": null,
+        "note": "owner-supplied updater: python backroom.py install (resumes/verifies downloads)"
+      },
+      "doctor": {
+        "entrypoint": [
+          "python",
+          "backroom.py",
+          "status"
+        ],
+        "cwd": "."
+      },
+      "markers": [
+        "backroom.py",
+        "INSTALL.bat"
+      ],
+      "capabilities": {
+        "cli": "backroom.py",
+        "mcp": true,
+        "skills": [
+          "backroom-consult"
+        ],
+        "gui": false
+      },
+      "requires": [
+        "NVIDIA GPU 8 GB+ VRAM (shared with Hermes-Vision-Forge; one server resident at a time)",
+        "Python 3.10+",
+        "Hermes-Vision-Forge for backroom_describe_image"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "notes": "Local uncensored advisor (abliterated Qwen3-14B text on 127.0.0.1:8081; vision via Hermes-Vision-Forge on 8080, GPU-swapped automatically) exposed to Hermes as the backroom MCP (backroom_consult/backroom_describe_image/backroom_status/backroom_stop) and the bundle-canonical backroom-consult skill. Local-only discovery by markers in tool roots until its repo is published; never downloaded by the bundle."
     }
   },
   "recommended": {
