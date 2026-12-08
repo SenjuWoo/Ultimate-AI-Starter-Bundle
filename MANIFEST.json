@@ -5011,8 +5011,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 2736,
-  "sha256": "e0c0fd2bf07ad59b8fb1775770231f795a0bd1e62b732f866834662371bc58ae"
+  "size": 2823,
+  "sha256": "e7c4c87ce1ce27fb8207d4f1e66b6805eaf8e618a56e19370f4cb0943c22cfb7"
  },
  {
   "path": "PROJECT-TEMPLATE/.cbmignore",
@@ -5122,7 +5122,7 @@
  {
   "path": "QUALITY.md",
   "size": 6781,
-  "sha256": "bb244eb0eb81201b5747d4a6dc1cb79ca03e71606fc8648167d2a0ed4666f3df"
+  "sha256": "be636dcc5472505f982890ca22397ff7e1142d85f5b81b1876a3c049573965d2"
  },
  {
   "path": "README.md",
@@ -5142,7 +5142,7 @@
  {
   "path": "STATE.md",
   "size": 21023,
-  "sha256": "b7fb98ae59334d7a3d5ba4dd4a611144679458b1309e8ef35547ab6503e35824"
+  "sha256": "6a8f4ffa353a6f4d869e379c4c049558c2a4af4597eacce3af827bfe4d3fef41"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -6111,8 +6111,8 @@
  },
  {
   "path": "TOOLS/field_report.py",
-  "size": 7865,
-  "sha256": "25ee93d72beecb9c3bf0abe9abd4346b15b0c1adec06daf0d37cac16ffabd733"
+  "size": 8107,
+  "sha256": "374faf57296b53c609a1c4cbc53dd6477bc5fb73c4e8e39125fdc21eebf7aa0c"
  },
  {
   "path": "TOOLS/free_game_tools.py",

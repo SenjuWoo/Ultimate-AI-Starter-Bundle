@@ -118,7 +118,10 @@ def open_reports(data=None, search_roots=None, bundle_root=None):
                 chosen = row.get("source_path") or row.get("path")
                 if not chosen:
                     continue
-                root = chosen
+                # Canonicalize like resolve_root did: status paths can carry
+                # 8.3 short segments (CI temp dirs) that must name the same
+                # folder as the resolved path callers compare against.
+                root = os.path.realpath(chosen)
             # inbox() also lists entries left in an older FIELD-REPORTS.md.
             titles = [r["title"] for r in lesson_inbox.inbox(cid, data, roots, explicit, root=root) if r.get("kind") == "defect"]
         except (UnknownOwner, lesson_inbox.LessonError):
