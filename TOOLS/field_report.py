@@ -104,11 +104,23 @@ def open_reports(data=None, search_roots=None, bundle_root=None):
     found = {}
     owners = [("bundle", bundle_root)] if bundle_root or search_roots is None else []
     owners += [(cid, None) for cid in sorted(data["companions"])]
+    # One shared directory walk for every registry owner: resolving per owner
+    # re-scans all tool roots each time (~55s for a four-owner report on this
+    # machine). The bundle owner resolves without any scan.
+    directories = companion_registry.directory_index(roots)
+    rows_by_owner = companion_registry.status(roots, data, directories)
     for cid, explicit in owners:
         try:
-            root = lesson_inbox.resolve_root(cid, data, roots, explicit)[1]
+            if cid == "bundle":
+                root = lesson_inbox.resolve_root(cid, data, roots, explicit)[1]
+            else:
+                row = rows_by_owner.get(cid) or {}
+                chosen = row.get("source_path") or row.get("path")
+                if not chosen:
+                    continue
+                root = chosen
             # inbox() also lists entries left in an older FIELD-REPORTS.md.
-            titles = [r["title"] for r in lesson_inbox.inbox(cid, data, roots, explicit) if r.get("kind") == "defect"]
+            titles = [r["title"] for r in lesson_inbox.inbox(cid, data, roots, explicit, root=root) if r.get("kind") == "defect"]
         except (UnknownOwner, lesson_inbox.LessonError):
             continue
         if titles:

@@ -164,8 +164,12 @@ def _lesson_files(root: Path) -> list[Path]:
     return files
 
 
-def inbox(owner: str, data=None, search_roots=None, bundle_root=None) -> list[dict]:
-    label, root = resolve_root(owner, data, search_roots, bundle_root)
+def inbox(owner: str, data=None, search_roots=None, bundle_root=None, root=None) -> list[dict]:
+    # root: pre-resolved owner root (shared-scan callers); skips re-resolution.
+    if root is not None:
+        label, root = owner, Path(root)
+    else:
+        label, root = resolve_root(owner, data, search_roots, bundle_root)
     rows = [parse(p) for p in _lesson_files(root)]
     # Entries left in an older FIELD-REPORTS.md stay visible until the owner clears them.
     legacy = root / "FIELD-REPORTS.md"

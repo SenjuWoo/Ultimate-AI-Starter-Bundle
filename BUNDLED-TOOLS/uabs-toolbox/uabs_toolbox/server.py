@@ -27,7 +27,10 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
-from mcp.shared.exceptions import McpError
+try:
+    from mcp.shared.exceptions import McpError
+except ImportError:  # mcp 2.x renamed it to MCPError
+    from mcp.shared.exceptions import MCPError as McpError
 
 from . import __version__
 from .catalog import Catalog, Toolset, ToolboxError, state_dir, words

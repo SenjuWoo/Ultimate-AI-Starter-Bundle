@@ -2666,7 +2666,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     kept = [p.strip() for p in re.split(r"\n[ \t]*\n", aio) if p.strip() and _norm(p) not in soul_paras]
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "a9d354552055f18efd06cdea66a00952d67900e06fb9409758163287a3671c80", (
+    assert digest == "1845bc869a74aedafa428511b0fc6201e501dc3d39fa1d0852c3b9baa2dead90", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2939,6 +2939,10 @@ def test_tool_gate_contract() -> None:
     assert "never bake a model name into project instructions as a hard gate" in prompts_readme, (
         "PROMPTS README lost its tier-shape rule"
     )
+    aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
+    assert "completed rows leave at their release's evidence step" in aio, "AIO lost the plan-compaction rule"
+    architect = read(ROOT / "PROMPTS" / "GENERAL-2-ARCHITECT-PLAN.txt")
+    assert "live table carries only pending/active rows" in architect, "GENERAL-2 lost the plan-compaction rule"
 
 
 def test_no_shipped_config_carries_a_maintainer_path() -> None:

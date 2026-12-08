@@ -226,6 +226,14 @@ $ExcludePacks = @($ExcludePacks | ForEach-Object { $_ -split ',' } | ForEach-Obj
 foreach ($both in @($Packs | Where-Object { $ExcludePacks -contains $_ })) { throw "Pack '$both' is in both -Packs and -ExcludePacks." }
 
 $ErrorActionPreference = 'Stop'
+# A Hermes (or other agent) session exports its venv on PYTHONPATH for
+# everything it launches; inheriting it shadows pinned tool envs (measured:
+# the toolbox handshake imported the Hermes venv's mcp 2.3.0 over its pinned
+# 1.30.0 and died on a renamed exception). Installer subprocesses must run
+# on their own envs, like the HERMES_HOME profile walk: scrub both, process-
+# wide, before anything launches python.
+$env:PYTHONPATH = $null
+$env:PYTHONHOME = $null
 # Optional components that failed without invalidating the install. Reported in
 # the receipt and once at the end, so "complete" never hides a broken step.
 $script:Degraded = @()
