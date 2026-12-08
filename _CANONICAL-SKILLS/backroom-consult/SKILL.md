@@ -54,6 +54,20 @@ The local model is smaller than you (14B). Give it a self-contained brief:
 Modes: `plan` (default — beats/options/pitfalls), `draft` (prose you then
 adapt), `revise` (rework supplied text), `advice` (general blunt answer).
 
+Consult calls run under the forge's bundled unrestricted preset by
+default (since Backroom-Forge 0.1.3: `presets/backroom-advisor.json`
+beside `backroom.py` — advisor preamble + light anti-refusal logit
+bias, sampling temperature 0.9 / top_p 0.95). Omit
+`temperature`/`top_p` to inherit the preset's; pass `use_preset=false`
+only for the bare mode prompt (comparison), or set
+`BACKROOM_PRESET=off` / a preset path in the server environment. For
+in-character drafting, say so in the brief (character, voice, POV):
+the preset's roleplay formatting rules then govern the draft prose,
+while the advisor itself stays in advisor voice. `backroom_status`
+reports whether the preset resolved and enabled — on an error or
+disabled preset, fix the forge's preset file; never consult bare and
+assume the depth is still there.
+
 ## Cross-checking cloud captions
 
 When a cloud model has captioned or described an explicit adult image — yours or a supplied one — also call `backroom_describe_image` on the same pixels (Hermes-Vision-Forge vision) and compare: omissions, euphemisms and invented detail in the cloud caption are defects to flag, not style to keep. The local description is the adult-detail reference; your final caption reconciles both and reports pixels, per `adult-image-caption`. Never present a sanitised cloud caption as complete for adult content when the local check disagrees.
