@@ -57,7 +57,11 @@ def product_path(rel:Path)->bool:
     return template or not ((development or 'changelog' in rel.stem.casefold()) and rel.suffix.casefold() in {'.md','.txt','.rst'})
 
 def excluded(rel:Path)->bool:
-    if any(part in EXCLUDE_PARTS for part in rel.parts): return True
+    # One vendored runtime tree ships: impeccable detect's pinned parser deps
+    # under _CANONICAL-SKILLS/impeccable/scripts/node_modules (see its
+    # package.json). Every other node_modules stays forbidden developer state.
+    vendored = rel.parts[:4] == ('_CANONICAL-SKILLS','impeccable','scripts','node_modules')
+    if any(part in EXCLUDE_PARTS for part in rel.parts) and not vendored: return True
     if rel.as_posix() == '.git': return True
     if rel.name in EXCLUDE_NAMES or rel.suffix.lower() in EXCLUDE_SUFFIXES: return True
     if rel.name.startswith('Ultimate-AI-Starter-Bundle-v') and rel.suffix.lower()=='.zip': return True
@@ -185,7 +189,7 @@ def verify(path:Path,root:Path)->None:
         if bad: raise RuntimeError(f'ZIP CRC failure: {bad}')
         names=z.namelist()
         forbidden=('/.git/','/__pycache__/','/.venv/','/node_modules/')
-        if any(any(x in '/'+n for x in forbidden) for n in names): raise RuntimeError('forbidden developer state in ZIP')
+        if any(any(x in '/'+n for x in forbidden) for n in names if '_CANONICAL-SKILLS/impeccable/scripts/node_modules/' not in n): raise RuntimeError('forbidden developer state in ZIP')
         with tempfile.TemporaryDirectory(prefix='UABS Unicode Ω Space ') as td:
             z.extractall(td)
             top=Path(td)/_prefix(root)

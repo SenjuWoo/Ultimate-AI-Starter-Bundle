@@ -18,6 +18,8 @@ Core principles:
 2. Load the request's playbook: its Commands-table reference for an explicit/implied sub-command, or [reference/new-work.md](reference/new-work.md) for a new surface or replacement visual world. Inspect target and incumbent visual truth before editing. When the app cannot run, start with committed visual-regression goldens or screenshot fixtures; verify target and freshness against current tokens, CSS, components, or assets, resolve conflicts, and compare theme/variant captures.
 3. After analysis and direction are resolved, load [reference/craft-floor.md](reference/craft-floor.md) immediately before editing UI. It carries the quality floor, the absolute bans, and the reflexes no detector catches. Do not load it for planning-only work.
 
+The design detector (`scripts/detect.mjs`) needs its HTML parser dependencies (`htmlparser2`, `css-select`, `css-tree`, `domutils`) — they are vendored pinned in `scripts/node_modules/` (see `scripts/package.json`) so it runs at full fidelity offline. If a copy of this skill ever lacks them, detect prints a DEGRADED banner and falls back to regex matching: treat its findings as a floor (an undercount), never a clean bill of health.
+
 ## How to design
 
 - **The brief wins.** Honor pinned aesthetics, eras, materials, fonts, and palettes even when they conflict with a saturated-pattern warning. Redirecting a clear brief toward your taste is failure.

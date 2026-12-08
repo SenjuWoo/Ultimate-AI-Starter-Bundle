@@ -2959,6 +2959,12 @@ def test_tool_gate_contract() -> None:
     assert "Cross-checking cloud captions" in consult, "backroom-consult lost its caption cross-check section"
     caption = read(ROOT / "_CANONICAL-SKILLS" / "adult-image-caption" / "SKILL.md")
     assert "backroom_describe_image" in caption, "adult-image-caption lost its local cross-check step"
+    assert (ROOT / "_CANONICAL-SKILLS" / "impeccable" / "scripts" / "node_modules" / "htmlparser2" / "package.json").is_file(), (
+        "impeccable parser deps not vendored - detect.mjs degrades to regex matching"
+    )
+    assert (ROOT / "_CANONICAL-SKILLS" / "impeccable" / "scripts" / "package.json").is_file(), (
+        "impeccable vendored-deps pin file missing"
+    )
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     assert "completed rows leave at their release's evidence step" in aio, "AIO lost the plan-compaction rule"
     architect = read(ROOT / "PROMPTS" / "GENERAL-2-ARCHITECT-PLAN.txt")

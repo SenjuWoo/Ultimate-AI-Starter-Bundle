@@ -19,8 +19,9 @@ from pathlib import Path
 GENERATED = (
     "BUNDLED-TOOLS/packs/skyrim/legacy/",
 )
-# Vendored plugin sources are upstream files the bundle does not own.
-VENDORED = ("BUNDLED-TOOLS/plugins/",)
+# Vendored plugin sources are upstream files the bundle does not own. The
+# impeccable skill's pinned parser-dependency closure is the same class.
+VENDORED = ("BUNDLED-TOOLS/plugins/", "_CANONICAL-SKILLS/impeccable/scripts/node_modules/")
 SKILL_LINE_CEILING = 500
 # Known mirrors the pack keeps on purpose: the LICENSE must ship beside the
 # vendored toolbox.
