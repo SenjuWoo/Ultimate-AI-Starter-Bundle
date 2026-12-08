@@ -6,7 +6,6 @@ tree rather than the real repository.
 """
 
 import importlib.util
-import os
 import re
 import tempfile
 import unittest

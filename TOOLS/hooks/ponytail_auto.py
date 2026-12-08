@@ -11,6 +11,7 @@ Within AUTO, the priority order is:
 2. A choice made earlier in the same session sticks, so a mode does not flip
    between turns of one job.
 3. A project file (`.ponytail.json`) wins over classification.
+   Classification runs only in an existing project (a commit or a STATE.md).
 4. Otherwise the classifier runs, and its default answer is OFF.
 5. ULTRA is only ever produced by an explicit request.
 
@@ -120,6 +121,38 @@ def _project_config(start: Path | None = None) -> dict:
             data["_path"] = str(candidate)
             return data
     return {}
+
+
+def _established(start: Path | None = None) -> bool:
+    """True when the working directory belongs to an existing project.
+
+    Lean mode helps maintenance and hurts invention, so automatic activation
+    needs proof that there is something to maintain: a Git work tree with at
+    least one commit, or a STATE.md at or above the folder. File checks only -
+    no subprocess on the per-turn path.
+    """
+    here = Path(start or Path.cwd()).resolve()
+    for folder in (here, *here.parents):
+        if (folder / "STATE.md").is_file():
+            return True
+        git = folder / ".git"
+        if git.is_file():
+            return True  # a linked worktree or submodule exists because commits do
+        if git.is_dir():
+            try:
+                head = (git / "HEAD").read_text(encoding="utf-8").strip()
+            except OSError:
+                return False
+            if not head.startswith("ref: "):
+                return bool(head)  # detached at a commit
+            ref = head[5:].strip()
+            if (git / ref).is_file():
+                return True
+            try:
+                return ref in (git / "packed-refs").read_text(encoding="utf-8")
+            except OSError:
+                return False
+    return False
 
 
 def _ts(entry: dict) -> float:
@@ -260,6 +293,9 @@ def resolve(prompt: str, session_id: str | None = None, cwd: Path | None = None,
 
     if global_config.get("auto") is False:
         return {"mode": "off", "source": "config", "reason": "automatic activation is off"}
+
+    if not _established(cwd):
+        return {"mode": "off", "source": "auto", "reason": "new project: no commit or STATE.md yet"}
 
     mode, reason = classify(text)
     return {"mode": _cap(mode, str(global_config.get("max", "full"))), "source": "auto", "reason": reason}

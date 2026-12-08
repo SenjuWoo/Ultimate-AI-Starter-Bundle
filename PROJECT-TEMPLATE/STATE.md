@@ -1,14 +1,55 @@
 # State
 
+Read this first. It answers "where am I, where is everything, how do I run it"
+so a fresh session (any model, any app) starts from one file instead of
+re-exploring. One home per fact: the task list lives in `PLAN.md`, the art
+direction in `VISION.md`. Replace or delete a line the moment it stops being
+true; a stale line costs every later session.
+
 GOAL:
-CURRENT TASK:
+CURRENT TASK: (task ID from PLAN.md; task_state.py fills it)
 NEXT ACTION:
-LAST VERIFIED:
+LAST VERIFIED: `cmd:<command> @ <sha> exit=<n>`
+LAST GOOD VERSION:
 BLOCKERS:
 SHA:
 
-The plan lives in `PLAN.md`; do not copy its contents here. This file answers
-only "where am I right now".
+## Map
+
+Where things are. Fill it once, keep it current; it replaces re-reading the tree.
+
+| What | Path | Note |
+|---|---|---|
+| Entry point | | |
+| Core modules | | |
+| Tests | | |
+| Build output | | never edited by hand |
+| Logs | | |
+| User-owned config | | never overwritten |
+| Shared toolchains and caches | | machine-wide; never copied into the project |
+
+## Commands
+
+- Build:
+- Test:
+- Run:
+- Release:
+
+## Known good
+
+Configurations, versions and commands proven to work, each with how and when it
+was proven (command, test, version, date). Evidence, not vibes.
+
+## Dead ends
+
+What was tried and why it failed, so nobody retries it. When a finding changes,
+edit its entry (supersede, do not sprout); never keep two opposite live entries.
+
+## Handoff
+
+What the next session must know: traps that cost time, what is half-done, what
+was NOT verified. "Done" alone is not a handoff. Keep only the current handoff;
+history lives in the changelog and Git.
 
 ## Vision
 

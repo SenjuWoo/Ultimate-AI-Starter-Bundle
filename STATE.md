@@ -1,98 +1,84 @@
 # Bundle state
 
-## Current work
-
-- Goal: reliable prompt-first capability discovery across providers, preserving
-  creative intent and personal settings with small default context.
-- Version: `VERSION.txt`; published revisions and recovery points are Git tags.
-- Implemented: advisory workflow routing; conservative Ponytail auto classification;
-  bounded companion discovery with explicit-owner precedence; moved MCP path
-  repair; active launch-path diagnostics; provider-scoped prompt hook wiring;
-  stable instruction boundaries; profile overflow handling; retained legacy skill
-  backups; deterministic memory indexing of hooks, companions and profiles.
-- Architecture: `docs/decisions/0007-advisory-discovery.md`. Prior model-ranking
-  claims in ADR-0003 are historical; provider model selection remains operator-owned.
-- Recovery: machine inventories, session exports, graph snapshots and deployment
-  receipts stay outside the public payload. Private historical exports are not
-  live provider configuration. No source or game tree is moved just to rename it.
-- Audit fixes: literal Windows task paths, empty evidence, MCP section/comment
-  isolation, uncommitted line-ending checks and bounded manifest traversal.
-- Architecture review: `docs/decisions/0008-cheap-hooks-and-truthful-roots.md`
-  (hook cost, source/runtime discovery, moved folders, awkward paths).
-- Validation commands: `python TOOLS/release_gate.py`; installed diagnostics:
-  `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Test-Installed-State.ps1`.
-
 ## Current verified state
-
 
 | | |
 |---|---|
-| Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt`. no literal version is kept here on purpose |
+| Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
-| Next version | the next patch after `VERSION.txt`; nothing to edit here |
-| Next action | whatever the Done/Next section below lists; this header stores no release fact it could contradict |
-| Released | v8.56.31 at `b6dbe0a0`; CI (run 48018754536) and Release (run 48019436514) green on that SHA (conclusions read back before recording), release assets published (9/9, workflow-verified against SHA256SUMS), alerts 0/0/0. No full local install this train (audit-sized change; strip preserved, 8.56.30 install evidence stands) - installed-state doctor exercised live from this tree: Backroom-Forge preset line OK, vision lines OK, overall FAIL is the known post-strip surface (28 stale/strip lines incl. backroom-consult copies the forge installer overwrote). Hermes-open deferrals apply on the next closed-Hermes install run |
-| Evidence | `python TESTS/test_release_contract.py`, `python TESTS/test_task_state.py`, `TESTS/Test-Pack.ps1`, `gh run list --commit <sha>` |
+| Next action | PLAN.md live rows (T151 waits on the owner); otherwise the open items below |
+| Released | v8.56.31 at `b6dbe0a0` (CI 48018754536, Release 48019436514, assets 9/9, alerts 0/0/0) |
+| Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
-- Build: `python TOOLS/build_release.py`. The release workflow verifies the exact
-  main SHA, builds twice, compares bytes and verifies downloaded release assets.
-- CI and alert convergence: `TOOLS/Wait-External.ps1` and `TOOLS/Get-GitHubFlags.ps1`.
-- A path or registration is not execution evidence. MCP handshakes prove transport
-  and tool listing; task calls establish capability. Paid model benchmarks remain
-  opt-in and are not implied by deterministic tests.
-- Re-index a source owner after structural changes, with a consistent database
-  backup first. Verify its current root and a source query afterward.
-- Next action: 8.56.31 released (PLAN.md T153 erased at its evidence step; T151 still pending owner decision): bundle-side follow-through for Backroom-Forge 0.1.3 (published today, preset now the consult default) - canonical backroom-consult gains the preset paragraph + use_preset/BACKROOM_PRESET opt-out in bundle voice with the caption cross-check section kept, COMPANIONS backroom row is owner_installer on the published repo with all five MCP tools incl. backroom_verify_caption (was source_only / local-only-until-published / four tools), doctor warns when a >=0.1.3 forge's status lacks preset-enabled (was exit-code only), contract-needled. Verified against the live forge this session: 49/49 offline units, direct MCP initialize/tools-list (5 tools, use_preset + top_p params), status version 0.1.3 preset enabled; companion_registry --verify reports backroom-forge INSTALLED_UNVERIFIED by markers with the bundle-row doctor (the forge's own uabs-companion.json still says local-only unpublished and is skipped by registry validation - a forge-side fix, not bundle). No reinstall this train (do not reinstall over the strip; 8.56.30 install evidence stands). Shipped: push b6dbe0a0, CI 48018754536 + Release 48019436514 green on that SHA (read back), assets 9/9, alerts 0/0/0; this evidence commit's own CI wave is read back in-session before reporting done. Restart AI apps / start a new chat after MCP wiring changes - a running session keeps the tool schema it started with (this session still lists the pre-0.1.3 four-tool backroom schema). Quality record: QUALITY.md (usable-with-gaps). Resume with `python TOOLS/task_state.py resume --root .`. AIO duplication decision stands (8.56.18): source files keep their copies (standalone paste files stay self-contained), but the installer's preamble assembly drops SOUL-duplicate AIO paragraphs, so installed instruction files carry each instruction once.
-- Build/run: `python TOOLS/release_gate.py` (gate), `python TOOLS/build_release.py`
-  (zips), `START-HERE.bat` (install). Install logs:
-  `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs`.
-- Open: Antigravity reading its second rules file (`~/.gemini/AGENTS.md`) in a fresh session is still
-  unchecked; the files themselves are verified on disk (second file carries the preamble block, both
-  under their caps, doctor PASS 2026-12-05). Catalog pins: chrome-devtools-mcp 1.15.0 and windows-mcp
-  0.9.1 adopted 2026-12-05 after `audit_catalog_versions.py --verify --apply` (3.6 days old; integrity,
-  licence, jump and tools/list handshake PASS); context7 4.9.6 and shadcn-mcp 4.24.1 adopted 2026-12-06 on evidence (age-soak removed 8.56.15; audit stale=0, issue #28 closed); blender-mcp adopted at 2.5.0 under
-  GPL-3.0-or-later by owner decision (see History). `--quick` skips unrelated tests but not wall time
-  until `Test-Pack.ps1` sections declare inputs. The bundle's own toolbox and `mcp_handshake.py` speak
-  the 2025 initialize handshake (every current host still does). Obsidian skills refreshed from upstream
-  2026-12-05; upstream's obsidian-headless and knap skills are not vendored. `generate_retired_skills.py`
-  would add `unrestraint-packs` (no successor recorded in its map); the committed list leaves it out on
-  purpose (owner decision 2026-12-05). Runtime delegation behaviour in new chats still not directly
-  observed; the doctor spawn audit (2026-12-05) shows no same-tier spawns since the routing text landed.
-  Never pre-push a release tag: the Release workflow creates it after exact-SHA CI.
+GOAL: one installer gives every AI coding app on Windows the same skills, tools,
+instructions and project knowledge, with small default context, preserving the
+operator's creative scope, personal settings and model choices.
+CURRENT TASK: T171
+NEXT ACTION: owner go for the 8.57.0 release (candidate on branch release/8.57.0, gate PASS); then install, push, exact-SHA CI, release, alerts
+SHA: d7077670
 
-## Handoff snapshot (2026-12-08, v8.56.31)
+## Map
 
-- Released: v8.56.31 at `b6dbe0a0` (+ evidence commit after it). Gate PASS 51 checks (54 run, failures none; contracts 199/199 incl. the new backroom preset needles, core artifact version=8.56.31 files=2181), CI (48018754536) + Release (48019436514) green on that SHA (conclusions read back), release assets published 9/9 (workflow-verified against SHA256SUMS), alerts 0/0/0. No full local install this train (do not reinstall over the strip; doctor exercised live instead - Backroom preset line + vision lines OK, overall FAIL 28 = known post-strip surface). Quality: usable-with-gaps (QUALITY.md). This train: bundle-side follow-through for Backroom-Forge 0.1.3 (published today; bundled preset is now the consult default) - canonical backroom-consult preset paragraph in bundle voice with caption cross-check kept, COMPANIONS row owner_installer + all five tools incl. backroom_verify_caption, doctor preset-enabled warning for >=0.1.3 forges. Forge-side follow-up handed off, not fixed here: Backroom-Forge/uabs-companion.json still declares local-only/unpublished (registry skips it, bundle row covers) - HANDOFF-BUNDLE-8.56.31.md + field-report lesson in the forge folder for its maintainer; skill-name ownership between forge installer and bundle canonical flagged there too. Prior-train verdicts live in docs/TOOL-EVALUATIONS.md (2026-12-06 audit-train section; 2026-12-07 Context7 evaluation).
-- Release order (mandatory, release-checklist step 4b): gate -> FULL local install from this tree -> read log tail (INSTALL COMPLETE + doctor PASS, pin convergence lines) -> commit -> push -> CI on exact SHA -> Release workflow -> evidence commit (STATE/QUALITY/PLAN/MANIFEST) -> push -> wait exact-SHA CI/CodeQL on the evidence commit + alerts read-back before reporting done (session-reported, never committed). Never pre-push a release tag. Clean CI cannot see upgraded-machine convergence failures; that is what the install test is for.
-- Evidence base for quality decisions lives in docs/TOOL-EVALUATIONS.md (2026-12-06 sections): codebase-memory graph-only QA 83% vs 92% (arXiv:2603.27277) + paired local test (graph 2/4, grep 4/4) -> opt-in `code-graph` profile only, grep/read/Serena default; context files help only when concrete (arXiv:2602.11988); personas neutral for coding; spawn economics confirmed (Anthropic multi-agent report); Headroom kept (agent-invoked, reversible, retrieve-before-cite guardrail); RTK kept scoped (JetBrains paired benchmark: quality unchanged, savings wash); Ponytail stays off/parked.
-- Catalog: `audit_catalog_versions.py --verify --apply` adopts on integrity/maintainers/licence/jump/handshake + better-or-equal diff; release age is reported, not gated (`--min-age-days` re-enables a soak). context7 4.9.7 + shadcn-mcp 4.24.1 current (context7 evaluated 2026-12-07: keep the MCP, see docs/TOOL-EVALUATIONS.md); held: impeccable (fixture-leak audit), housecarl (Forge pin 2.2.1)/omni (owner pins); declined re-verified: firecrawl-mcp, unity-mcp.
-- AIO layering: SOUL.md is the single doctrine copy; AIO-INSTRUCTION.md keeps its own copies for standalone paste, and Install-UabsPreambleBlock drops SOUL-duplicate AIO paragraphs at assembly (8.56.18). PLATFORM/REFUSAL paragraphs are merged into OPERATOR AUTHORITY. The wired-preamble hash test mirrors the assembly - update it only with intentional SOUL/AIO edits.
-- Four-attempts rule (8.56.19): route-changed + result quoted or it does not count; substitute-as-completion and unquoted impossibility claims are not attempts. Never-stop-early sentence sits in CHECKPOINTS (Anthropic-documented context-limit closing).
-- Grok budget: 6 (grok-cli wedges at 8 running). Counter skips enabled=false sections; craft-anything/rea are guard-parked to toolbox on-demand. Handshake probe skips servers the provider config does not wire.
-- Personal local divergence (never ship): blocker-sentence strip script + double-click BAT live outside the repo (machine-local profile dir `remove-blockers.py`; BAT beside the documentation folder); the parallel session's source edits are preserved at `%USERPROFILE%\.uabs\profile\blocker-source-edits.patch` and the tree was restored clean — do not `git apply` it casually, it would ride the next release. After every install: run the BAT, restart AI apps. Doctor skill-stale warnings after stripping are expected personal divergence. Machine-local detail lives in the profile HANDOFF only.
-- Gotchas: PowerShell 5.1 — hoist `-replace` out of method-call arguments (comma ambiguity), never let a python heredoc write `"` escapes or literal CRLF into .ps1 files (parse-check after editing PS); repo stores CRLF bytes as-is (pre-commit line-endings hook); native exes need `C:/...` paths, never MSYS `/c/...`; Hermes-venv python loses pip/PyYAML on venv rotation (reapply ensurepip + PyYAML 6.0.3); `cmd //c START-HERE.bat` from git-bash may never fire — run INSTALL-AIO.ps1 directly with a log file.
-- Open: fresh-chat measurement of routing rules (T131 NOT RUN in the 8.56.20-8.56.31 trains - no fresh host session was available; recorded in QUALITY.md, never claimed); Antigravity second-rules-file live check; standalone AIO copies stay duplicated by design (assembly dedupe covers installed files).
+| What | Path | Note |
+|---|---|---|
+| Always-loaded contract | `2-PREAMBLES/SOUL.md` + `0-NATIVE-REASONING/AIO-INSTRUCTION.md` (Compact/Web variants beside it) | installer drops SOUL-duplicate AIO paragraphs at assembly; wired-prefix hash pinned in `TESTS/test_release_contract.py` |
+| Installer | `INSTALL-AIO.ps1` (entry `START-HERE.bat`), shared functions `TOOLS/UABS-Common.ps1` | logs `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs` |
+| Installed-state doctor | `TOOLS/Test-Installed-State.ps1` | last installer step |
+| Skills (source of truth) | `_CANONICAL-SKILLS/<name>/SKILL.md` | copied into every provider |
+| Paste-ready prompts | `PROMPTS/GENERAL-*.txt` | Task + Must not change first; owner's private mirrors live beside the repo |
+| Project template | `PROJECT-TEMPLATE/` (STATE with Map, PLAN, ownership, vision) | seeded by `TOOLS/Initialize-Workspace.ps1` |
+| Catalog and pins | `BUNDLED-TOOLS/CATALOG.json`, `PROFILES.json`, `COMPANIONS.json`, `OFFLINE-MANIFEST.json` | audit: `TOOLS/audit_catalog_versions.py` |
+| Hooks | `TOOLS/hooks/` (wiring `ultimate-bundle.json`) | prompt router, pre-tool gates, completeness gate |
+| Gate and tests | `TOOLS/release_gate.py`; `TESTS/` (contracts `test_release_contract.py`, pack gate `Test-Pack.ps1` in 4 timed shards) | |
+| Release | `TOOLS/build_release.py`, `.github/workflows/release.yml` | Release workflow tags after exact-SHA CI |
+| Evidence base | `docs/TOOL-EVALUATIONS.md`, `docs/decisions/` | read before re-litigating a tool decision |
+
+## Commands
+
+- Gate: `python TOOLS/release_gate.py` (about 3 min locally; `--quick`, `--reuse`, `--json`)
+- Build: `python TOOLS/build_release.py`
+- Install from this tree: `powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1` (log to a file; `cmd //c START-HERE.bat` from git-bash may never fire)
+- Doctor: `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Test-Installed-State.ps1`
+- CI and alerts: `TOOLS/Wait-External.ps1`, `TOOLS/Get-GitHubFlags.ps1`
+
+## Release order
+
+gate -> full local install from this tree -> read the log tail (INSTALL COMPLETE +
+doctor PASS) -> commit -> push -> CI on the exact SHA -> Release workflow -> evidence
+commit (STATE/QUALITY/PLAN/MANIFEST) -> push -> read back the evidence commit's CI and
+alerts before reporting done (reported in-session, never committed). Never pre-push a
+release tag.
+
+## Known good
+
+- Gate PASS 51 checks on b6dbe0a0 + evidence, 165 s wall locally (2026-12-08, measured).
+- CI about 4.5 min per push; CodeQL about 1.5 min (run list read 2026-12-08).
+- Tool decisions with evidence: `docs/TOOL-EVALUATIONS.md` (codebase-memory opt-in,
+  Serena + grep/read default, Headroom kept, RTK scoped, Ponytail off by default).
+
+## Dead ends
+
+- Graph-only code navigation as the default: lower answer quality than grep/read
+  (arXiv 2603.27277); kept opt-in (`-Components codebase-memory`).
+- Release-age soak for catalog pins: removed in 8.56.15; adoption gates on integrity,
+  licence, handshake and a better-or-equal diff.
+- Hand-writing a version or count into STATE or docs: drifts; `VERSION.txt`, the git
+  tag and the docs gate's skill-count check are the sources.
+
+## Handoff
+
+- Personal local divergence (never ship): the operator's blocker-strip script and BAT
+  run after every install; doctor skill-stale lines after it are expected. Machine
+  detail lives in the private profile HANDOFF only.
+- Gotchas: PowerShell 5.1 - hoist `-replace` out of method-call arguments; parse-check
+  .ps1 after scripted edits. The repo stores CRLF bytes as-is (pre-commit hook; Write
+  tools and `sed -i` produce LF - run `python TOOLS/restore_crlf.py`). Native exes need
+  `C:/...` paths, never MSYS `/c/...`. `git fetch --tags` before a local gate run. Scripted edits through an agent's shell tool can lose one level of backslashes in heredocs (regex `\b` became a backspace byte in 8.57.0): build backslashes with `chr(92)` or use the editor tool, then re-read the line.
+- Open: fresh-chat measurement of routing and agent rules (NOT RUN; no fresh host
+  session available to the builder); Antigravity second-rules-file live check;
+  fresh-machine install/uninstall (no clean VM).
 
 ## History
 
-8.56.31 (2026-12-08): bundle catches up with Backroom-Forge's publication and 0.1.3 preset. Audit of the live forge first: 49/49 offline units, direct MCP handshake (5 tools, use_preset/top_p params), status preset-enabled - the forge needed nothing; the bundle wiring lagged (canonical skill missing the preset paragraph, COMPANIONS row source_only/local-only-until-published with four tools, doctor exit-code-only). 8.56.31 merges the preset paragraph into the bundle canonical in bundle voice (caption cross-check section kept - the forge's public skill drops it), makes the row owner_installer on the published repo with backroom_verify_caption added, and teaches the doctor to warn when a >=0.1.3 forge's status lacks preset-enabled; contract-needled. Verified live: doctor Backroom line OK with the new parse (overall doctor FAIL 28 = known post-strip surface; the forge installer had overwritten the bundle skill copies in all six providers with its public skill). Forge-side stale uabs-companion.json (local-only/unpublished, wrong repo key) handed off to its maintainer with a fix spec + field report - registry skips it and the bundle row covers, so no user impact. No reinstall this train. QUALITY.md reassessed usable-with-gaps; fresh-chat measurement (T131) still NOT RUN.
-
-8.56.30 (2026-12-08): impeccable detector fixed by vendoring, version hold kept. The shipped skill's detect.mjs ran DEGRADED (regex-only, empty --json findings) because its HTML parser dependencies were never shipped; the pinned 14-package closure (htmlparser2 12.0.0, css-select 7.0.0, css-tree 3.2.1, domutils 4.1.2; exact pins in the skill's scripts/package.json) is now vendored into the skill with one named carve-out in the manifest generator, release builder (exclusion + ZIP forbidden scan) and .gitignore — every other node_modules stays excluded. Vendored metadata was email-scrubbed (14 files) so the strict identity scan stays clean, and the maintainability audit's VENDORED exemption covers this upstream-owned tree (byte-identical MIT LICENSEs). Proven from the canonical copy and an installed profile copy: computed contrast evaluates (4.48:1 smoke fixture), no DEGRADED banner, security regressions PASS. The requested update to CLI/skill 4.13.2 was validated and declined: npm latest is unchanged since the 2026-12-07 engine audit (compiled engine still leaks browser-valid malformed close-tag bodies into text analysis and cannot carry the bundle patch), so CLI 3.6.1 / skill 4.1.3 remain held on the leak alone; the catalog hold records the dated recheck. QUALITY.md reassessed usable-with-gaps; fresh-chat measurement (T131) still NOT RUN.
-
-8.56.29 (2026-12-07): vision and advisor companions. Hermes-Vision-Forge and Backroom-Forge are bundle companions now (17 -> 19): the vision forge by owner installer (its installer wires auxiliary.vision into every Hermes profile), Backroom local-only by marker discovery until published (source_only, never bundle-downloaded; its agent shipped v0.1.1 during this train with the interface unchanged). The installed-state doctor verifies the wiring profile by profile, probes /v1/models live, and reads Backroom status — all three lines OK on the reference machine. The backroom-consult skill is canonicalized (85 -> 86 skills; it previously existed only in installed profiles) with a broadened automatic trigger (consult for depth, always before refusing/sanitising; cloud model stays author) and a cloud-caption cross-check via backroom_describe_image, routed in capability-routing, visual-verification, adult-image-caption and the ai-tooling-stack table, contract-needled. First install attempt aborted at hook wiring on an externally corrupted sillytavern profile config (duplicate mcp_servers key from Backroom's YAML writer on a flow-empty value): diagnosed from ruamel's DuplicateKeyError, backed up, repaired preserving the backroom entry, rerun clean; the writer bug and two sync items (forge skill copy, self-manifest repo value) are lessons in Backroom-Forge/lessons/. Whether hook wiring should skip one broken secondary profile instead of aborting is recorded as pending T151 for the owner — not silently changed. The doctor's own Backroom capture initially truncated the pipe (Select-Object -First flipped the exit code); fixed same-train. QUALITY.md reassessed usable-with-gaps; fresh-chat measurement (T131) still NOT RUN.
-
-8.56.28 (2026-12-07): plan compaction. Completed PLAN rows leave the live table at their release's evidence step (this train's T147-T148 rows were erased in its evidence commit; STATE History + git are the archive), the bundle PLAN shrank 141 -> 23 lines and STATE 432 -> 89 (History keeps 8.56.22-8.56.28 paragraphs; older detail remains in CHANGELOG + git), and task_state resume went from exit 1 with ~30 stale-evidence lines for shipped rows to a clean exit 0. The rule ships in the always-loaded contract (BUILD HYGIENE), GENERAL-2 and its private/MOB mirrors, contract-needled. Installer env scrub: a Hermes session exports its venv on PYTHONPATH, which shadowed the toolbox's pinned mcp 1.30.0 with the Hermes venv's mcp 2.3.0 and broke the install handshake on a renamed exception (McpError -> MCPError); INSTALL-AIO.ps1 and START-HERE.bat now clear PYTHONPATH/PYTHONHOME process-wide (same hostile-env class as the HERMES_HOME profile walk) and the toolbox imports either exception name (wheel rebuilt byte-reproducibly, OFFLINE-MANIFEST row refreshed). field_report --list now does one shared directory walk instead of re-walking the tool roots per owner (55s -> 3.6s standalone, identical output, suite OK after restoring path canonicalization that CI's short-path temp dirs exposed). First push of this release (11c4eaae) went red on that short-path mismatch in CI only and was superseded before tagging; the shipped SHA is 46163676 (CI 47994501035, Release 47995142975, assets 9/9, alerts 0/0/0). QUALITY.md reassessed usable-with-gaps; fresh-chat measurement (T131) still NOT RUN.
-
-8.56.27 (2026-12-07): presentation, community reports and front-loaded questions. Mod presentation gains a Comparison page-order step (before/after or vs vanilla/stock, same-condition captures - a comparison claim without them is marketing, not evidence), repository topics and full Nexus tag/category fields as presentation requirements, and an UPDATE-publish sweep of open issues/comments (fold relevant reports into the update or answer explicitly; present the list before applying community-sourced changes). Repo-inbox gains the report-and-ask approval rule for community-sourced changes (feature builds propose-first; security fixes to owned code ship with their report, not instead of it), and mod-update changelogs answer reported bugs/requests, not only the current prompt. GENERAL-1 gains TOOL GATE wording for absent tools (replacing tell-me-what-to-install) and grouped front-loaded questions before large or ambiguous jobs, GENERAL-2 gains the same before finalizing plan decisions; PRIVATE-1/2 and MOB-1/2 mirrors synced (paragraph-delta counts unchanged at the documented intended deltas). The security review guide gains the login-endpoint credential-stuffing section (expensive-hash CPU exhaustion via distributed low-and-slow stuffing; tiered pre-hash friction from TLS/device signals, fingerprint as signal not proof, progressive delay over hard lockout, auth-path alerting) after validating the source video's caption claims against primary practice; two further source videos had no extractable captions and are recorded unvalidated. PROMPTS README gains the tier-shape rename-proof rule (strongest available plans, builder builds, small/fast helpers only - never a model name baked in as a hard gate); the always-loaded contract carries zero model names and doctor exact-version checks remain only on bundle-managed pins. QUALITY.md reassessed usable-with-gaps; fresh-chat measurement (T131) still NOT RUN.
-
-8.56.26 (2026-12-07): doctor Hermes-default reader root fix. Hermes desktop exports HERMES_HOME as the active profile for everything it launches; Get-UabsHermesDefaultEntries trusted it raw, so a doctor run from inside any Hermes session read the active profile's config.yaml and reported its servers (rea, gimp-mcp, craft-anything, github in the code profile) as default-profile leaks the next install would park - which it never could, because the migrator resolves the true home root and found none of them there (rea's genuine default-profile entry parked correctly in the same closed run). The reader now resolves the true root via the existing Get-UabsHermesHomeRoot walk before reading (the only .Config consumer in the park/doctor path), regression-cased in Test-DoctorProviderScope (135 cases): post-strip doctor on the final tree reports exactly the 21 expected strip lines and zero default-park warnings. Whole-bundle completion-gap sweep closed alongside: remaining procedure skills and templates (check-work, ci-convergence, verification-before-completion, executing-plans, subagent-driven-development, build-mcp-server, github-fleet-maintenance, one-shot-completion, skill-creator, GENERAL-4, GENERAL-6) already gate on read-back output - no further push-without-read-back endings found. QUALITY.md reassessed usable-with-gaps; fresh-chat measurement (T131) still NOT RUN.
-
-8.56.25 (2026-12-07): evidence-push CI is now checked, not assumed. Every push to main runs the full CI wave, and the evidence commit is a second push, so a second wave always follows the release; the release checklist now requires waiting for that wave (exact-SHA CI/CodeQL + alerts read-back) before reporting done, reported in-session and never committed (committing the read-back would recurse forever). Found by reading the 8.56.24 evidence SHA's runs after the release report - all green (CI 47912557991 8/8 jobs, CodeQL 47912557111, Release 47913505743 no-op success, alerts clean) but unread at report time. Sibling audit across procedure skills and prompt templates found the same shape twice more and fixed both: finishing-a-development-branch reported done at PR URL creation without reading PR checks, and bundle-release-metadata reported a manifest repair at push without reading the new SHA's CI; check-work, ci-convergence, verification-before-completion, executing-plans and GENERAL-4/GENERAL-6 already gate on read-back output. STATE release-order and catalog bullets refreshed to match. QUALITY.md reassessed usable-with-gaps; fresh-chat measurement (T131) still NOT RUN.
-
-8.56.24 (2026-12-07): TOOL GATE - a genuinely absent needed tool now takes one explicit operator OK (tool, why, official source and version, what will run, how it will be verified) before any download; on OK the agent installs via the pack or owning installer, verifies with the tool's own checks, records the verdict and continues the task; on decline or with no supported installer the fallback is named with what quality or coverage is lost and marked unverified, never presented as the right tool ran. Installed-but-not-enabled tools stay agent-enabled with no ask. Ships in the full and compact contracts and in tool-discovery, capability-routing and capability-profiles, pinned by contract tests (199/199; wired-preamble hash updated). Cadence clause added mid-train: batch independent reads, group coupled edits, check between groups, never batch across a gate; a milestone is a reversible group you can bisect if the big check fails, not the whole task. Upgrade prompts (GENERAL-5 and its private mirrors) now mandate frontier-model-only whole-project passes: re-read everything, re-verify every prior claim yourself, re-test the final tree (any edit after a pass voids that pass; a borrowed PASS is never a result). Catalog audit train: context7 4.9.7 adopted on a full PASS with its capability record remeasured (dedicated evaluation in docs/TOOL-EVALUATIONS.md: verbatim-accurate spot-check against the primary source, rung-5 guardrail already in research-verification, 5,895-byte schema - keep the MCP, skill-wrap rejected on token math); houseCARL aligned to the Skyrim Forge pin 2.2.1 with the budget remeasured against the pin binary (the differently-versioned installed server drift was field-reported to the Forge owner); impeccable re-audited (still leaking malformed-tag bodies on a compiled engine - dated hold kept); firecrawl-mcp and unity-mcp declines re-verified and dated. Companion registry accepts launcher-file doctor spellings and repo-less local-only folders (a silently skipped owner now registers and its doctor resolves); installer profile enumeration skips dot-directory graveyards; recommended-pack pins refreshed to current heads with markers re-verified. Private set synced (PRIVATE-AIO word-identical on PACK CONTEXT, TOOL HORIZON and TOOL GATE; upgrade mandate sentences identical across GENERAL-5, PRIVATE-5 and PRIVATE-5-UPGRADE-FORGE). One mid-train consistency defect caught by sweep and fixed before commit: a line-ending restore had reverted the context7 adoption in the catalog while the capability record and fixtures already said otherwise - re-applied via the audit tool and re-proven end to end (gate plus fresh install on the final tree). QUALITY.md reassessed usable-with-gaps; fresh-chat measurement (T131) still NOT RUN.
-
-8.56.23 (2026-12-07): prompt openings unified — GENERAL-1/2/5 now open with the private set's maintainer sentence (new owner and long-term maintainer of the current project and its codebase only; entire design up to the agent as long as it aligns with the task), the scoped form of Anthropic's measured Fable 5.2 ownership guidance (duplicated-code consolidation in under 10% of runs without the sentence, about 75% with it, platform.claude.com prompting guide; a scope limiter in the same prompt does not cancel the effect). The dropoff scope sentence, standing rules and every numbered step are unchanged. Prompt sets re-proven end to end: SHA-256 comparison across bundle PROMPTS, the private originals, the Minecraft mob set and a fresh attachment snapshot (25 files, byte-identical per pair) plus word-diffs of every cross-set delta — intended deltas only (public CSAM line and placeholder must-not-change in GENERAL, explicit task_state path in PRIVATE, mob anchoring). Gate PASS 51 checks; contracts 198/198; full local install INSTALL COMPLETE + doctor PASS (Hermes-open deferrals recorded); QUALITY reassessed usable-with-gaps.
-
-8.56.22 (2026-12-06): rush shortcuts closed — the verification budget now requires the pass on the final tree (any later edit restarts it for the changed tree; a verify-cache hit never blesses later edits), "small job" is defined (one file, reversible, no release) in GENERAL-1 and waives plan ceremony only, never the Verify, GENERAL-3/4 forbid fixes that only make the check look green, and a from-scratch foundation rule (ownership, structure, interfaces, build/test wiring, STATE/PLAN and conventions get the deepest pass before features; greenfield is never a small job) ships in the full/compact AIO and GENERAL-1. Identical guards mirrored into the owner's private and mob prompt copies with a clean banned-phrase sweep; Ponytail audited effectively off on the reference machine (native defaultMode off, skills parked, plugin not injected). Gate PASS 51 checks; full local install INSTALL COMPLETE + doctor PASS (Hermes-open deferrals recorded); QUALITY reassessed usable-with-gaps.
-
-Older release notes: `CHANGELOG.md` and git history.
+8.56.31 (2026-12-08): Backroom-Forge 0.1.3 preset follow-through (canonical skill,
+companion row, doctor preset check). Older releases: `CHANGELOG.md` and git history.

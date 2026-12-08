@@ -41,6 +41,18 @@ Before reporting a task, version or release finished:
 - report what was removed. Deleting anything you did not create needs a
   question first.
 
+## Stop what you started
+
+A finished task leaves no process of its own behind. Before reporting done,
+stop every dev server, file watcher, preview, emulator, game or editor
+instance, local model server and background command this task started (stop
+the exact process you launched - its PID or the tool's own stop command, such
+as `backroom_stop` or a preview stop - never a name-wide kill), and say what
+was stopped. Processes the user started, and shared services other sessions
+use (an MCP server the host owns, a model another chat is using), stay up;
+when unsure, ask instead of killing. A background job still running at the
+end is either waited on or named in the report with how to stop it.
+
 ## Bloat sweep
 
 When a workspace, repository or backup drive grows without explanation, check

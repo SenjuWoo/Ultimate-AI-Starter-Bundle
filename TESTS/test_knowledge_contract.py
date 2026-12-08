@@ -13,18 +13,20 @@ TEMPLATE = ROOT / "PROJECT-TEMPLATE"
 
 
 class ProjectTemplate(unittest.TestCase):
-    def test_memory_contract_names_every_file(self):
-        readme = TEMPLATE / "MEMORY" / "README.md"
-        self.assertTrue(readme.is_file(), "the memory contract is missing")
-        text = readme.read_text(encoding="utf-8")
-        for name in ("STATE.md", "DECISIONS.md", "KNOWN-GOOD.md", "FAILED-APPROACHES.md", "CANDIDATES.md"):
-            self.assertIn(name, text, f"the contract never mentions {name}")
-        for rule in ("Evidence, not vibes", "Supersede, do not sprout", "Retrieval is selective"):
-            self.assertIn(rule, text, f"contract rule lost: {rule}")
-
-    def test_memory_files_exist(self):
-        for name in ("DECISIONS.md", "KNOWN-GOOD.md", "FAILED-APPROACHES.md", "CANDIDATES.md"):
-            self.assertTrue((TEMPLATE / "MEMORY" / name).is_file(), f"{name} missing")
+    def test_state_is_the_single_handoff_with_a_map(self):
+        # 8.57.0: the five-file MEMORY folder folded into STATE.md (Map, Known
+        # good, Dead ends, Handoff) and PLAN.md (Decisions, Assumptions): one
+        # file a fresh session reads first instead of five plus a code graph.
+        state = (TEMPLATE / "STATE.md").read_text(encoding="utf-8")
+        for section in ("## Map", "## Commands", "## Known good", "## Dead ends", "## Handoff"):
+            self.assertIn(section, state, f"STATE.md template lost {section}")
+        for rule in ("One home per fact", "Evidence, not vibes", "supersede, do not sprout"):
+            self.assertIn(rule, state, f"STATE.md template lost the rule: {rule}")
+        plan = (TEMPLATE / "PLAN.md").read_text(encoding="utf-8")
+        for section in ("Must not change:", "## Decisions", "## Assumptions", "live rows only"):
+            self.assertIn(section, plan, f"PLAN.md template lost {section}")
+        for gone in ("MEMORY", "CURRENT.txt", "VALIDATION.md", ".cbmignore"):
+            self.assertFalse((TEMPLATE / gone).exists(), f"{gone} is back in the template")
 
     def test_vision_contract_records_corrections(self):
         vision = TEMPLATE / "VISION.md"

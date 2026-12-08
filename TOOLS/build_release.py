@@ -7,7 +7,7 @@ Each ZIP is CRC-tested, extracted under a path containing spaces + Unicode, and
 hashed with SHA256 before success is reported.
 """
 from __future__ import annotations
-import argparse, hashlib, json, os, re, shutil, tempfile, zipfile
+import argparse, hashlib, json, re, tempfile, zipfile
 from pathlib import Path, PurePosixPath
 
 FIXED_TIME=(2026,8,20,0,0,0)

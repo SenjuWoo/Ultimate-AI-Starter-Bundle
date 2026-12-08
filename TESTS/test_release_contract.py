@@ -2666,7 +2666,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
     kept = [p.strip() for p in re.split(r"\n[ \t]*\n", aio) if p.strip() and _norm(p) not in soul_paras]
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "1845bc869a74aedafa428511b0fc6201e501dc3d39fa1d0852c3b9baa2dead90", (
+    assert digest == "b86cd797903a8c045fdb5f4fa38cfce527fe9adfce9f77b45a5bd20d9d150739", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -7103,10 +7103,16 @@ def test_ci_runs_every_pack_gate_section_once_per_push() -> None:
     assert not re.search(r"(?m)^Section '", pack), "a section bypasses Use-Section and would run in every shard"
     numbers = [int(n) for n in re.findall(r"(?m)^if \(Use-Section '(\d+)", pack)]
     assert numbers and numbers == sorted(numbers), "pack gate sections are out of order"
-    def shard(n: int) -> int:
-        return 1 if n <= 1 else 2 if n <= 12 else 3 if n <= 16 else 4
-    assert {shard(n) for n in numbers} == {1, 2, 3, 4}, "a shard has no section"
-    assert "if ($n -le 1) { 1 } elseif ($n -le 12) { 2 } elseif ($n -le 16) { 3 } else { 4 }" in pack, "shard map drifted from this test"
+    labels = re.findall(r"(?m)^if \(Use-Section '([^']+)'", pack)
+    def shard(label: str) -> int:
+        n = int(re.match(r"\d+", label).group())
+        if label.startswith("1b"):
+            return 3
+        if label.startswith("1c"):
+            return 2
+        return 1 if n <= 1 else 4 if n == 5 else 1 if n <= 12 else 3 if n <= 16 else 4
+    assert {shard(l) for l in labels} == {1, 2, 3, 4}, "a shard has no section"
+    assert "$in = if ($t -like '1b.*') { 3 } elseif ($t -like '1c.*') { 2 } elseif ($n -le 1) { 1 } elseif ($n -eq 5) { 4 } elseif ($n -le 12) { 1 } elseif ($n -le 16) { 3 } else { 4 }" in pack, "shard map drifted from this test"
     assert "$script:sectionsRun -eq 0" in pack, "an empty shard could pass"
     ci = read(ROOT / ".github" / "workflows" / "ci.yml")
     legs = re.findall(r'- \{ python: "(3\.\d+)", shard: (\d) \}', ci)

@@ -7,9 +7,7 @@ for the rest of the run. The three cases below are the whole contract.
 
 Run: python TESTS/test_hermes_bootstrap.py
 """
-import os
 import sys
-import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -32,6 +32,7 @@ class DecisionTests(unittest.TestCase):
         pa.MODE_STATE.parent.mkdir(parents=True, exist_ok=True)
         pa.MODE_STATE.write_text('{"mode": "auto"}', encoding="utf-8")
         self.cwd = Path(self._dir.name)
+        (self.cwd / "STATE.md").write_text("GOAL: x\n", encoding="utf-8")  # an existing project
 
     def tearDown(self):
         pa.STATE = self._state
@@ -92,6 +93,21 @@ class DecisionTests(unittest.TestCase):
                                     global_config={})["mode"], "full")
         self.assertEqual(pa.resolve("and the tests?", session_id="s2", cwd=self.cwd,
                                     global_config={})["source"], "session")
+
+    def test_a_new_project_never_gets_lean_mode_automatically(self):
+        new = self.cwd / "fresh-idea"
+        new.mkdir()
+        (self.cwd / "STATE.md").unlink()
+        decision = pa.resolve("simplify this module", cwd=new, global_config={})
+        self.assertEqual(decision["mode"], "off", decision)
+        (new / ".git" / "refs" / "heads").mkdir(parents=True)
+        (new / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        self.assertEqual(pa.resolve("simplify this module", cwd=new, global_config={})["mode"], "off",
+                         "an empty repository has nothing to maintain yet")
+        (new / ".git" / "refs" / "heads" / "main").write_text("0" * 40 + "\n", encoding="utf-8")
+        self.assertEqual(pa.resolve("simplify this module", cwd=new, global_config={})["mode"], "full")
+        self.assertEqual(pa.resolve("/ponytail lite", cwd=self.cwd / "x", global_config={})["mode"], "lite",
+                         "an explicit request still works anywhere")
 
     def test_project_file_overrides_classification(self):
         (self.cwd / ".ponytail.json").write_text(json.dumps({"mode": "lite"}), encoding="utf-8")

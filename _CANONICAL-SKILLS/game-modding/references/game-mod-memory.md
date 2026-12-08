@@ -15,4 +15,4 @@ Ownership, versioning (Git with a tag per release; snapshot folders only for exi
 4. `assistant-claimed`
 5. `contradicted`
 
-Write candidate lessons to the active project's `MEMORY/CANDIDATES.md`.
+Write candidate lessons to the active project's `PLAN.md` Assumptions section; move them to `STATE.md` Known good or Dead ends once evidenced.

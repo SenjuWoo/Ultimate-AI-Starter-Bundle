@@ -167,6 +167,24 @@ and still misread the result: a 35B answering from real search results
 reported a stale release number that the source page contradicted. The
 plumbing working is not the same as the answer being right.
 
+## A local second opinion: when it pays
+
+A local model costs no API tokens, so it is worth calling where its output can be
+checked, and noise where it cannot. Small judges rank and filter checkable output
+competitively with much larger models (arXiv 2602.11911, CodeJudgeBench
+2507.10535), but no study shows a small model reliably critiquing a stronger
+model's open-ended work, and judges are noticeably random.
+
+- Pays: triage of many items (log lines, crash reports, candidate assets), a diff
+  or caption checked against an explicit checklist, a second read of a test plan
+  for missed cases, classification where you can verify a sample.
+- Noise: architecture or design verdicts, "is this good?" with no criteria, any
+  claim you would cite without checking.
+- The frontier model stays the author and the decider: treat a local verdict as a
+  lead to verify, never as evidence by itself. Skip it when no local server is
+  running and starting one costs more than the check; stop a server you started
+  when the task ends.
+
 ## The same model from a chat front-end
 
 One server can feed an agent CLI and a chat UI at once, but they disagree about
