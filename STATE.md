@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | PLAN.md live rows (T151 waits on the owner); otherwise the open items below |
-| Released | v8.56.31 at `b6dbe0a0` (CI 48018754536, Release 48019436514, assets 9/9, alerts 0/0/0) |
+| Released | v8.57.0 at `620dcb9e` (CI 48131041656, Release 48131795660, assets 9/9, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: T171
-NEXT ACTION: owner go for the 8.57.0 release (candidate on branch release/8.57.0, gate PASS); then install, push, exact-SHA CI, release, alerts
-SHA: d7077670
+CURRENT TASK: -
+NEXT ACTION: PLAN.md live rows (T151 waits on the owner); otherwise the open items below
+SHA: 620dcb9e
 
 ## Map
 
@@ -80,5 +80,28 @@ release tag.
 
 ## History
 
-8.56.31 (2026-12-08): Backroom-Forge 0.1.3 preset follow-through (canonical skill,
-companion row, doctor preset check). Older releases: `CHANGELOG.md` and git history.
+8.57.0 (2026-12-08): prompts lead with Task + Must not change and an intent
+line, project template folds five memory files into STATE (Map, Known good,
+Dead ends), contract adds read-the-task, STATE-compaction (History keeps the
+last release only) and stop-what-you-started rules, docs skill-count gate,
+pack shards rebalanced on measured times (gate 165 s -> 98 s), dead
+registry-merge script and unused imports removed. Merged with the
+context-hygiene pass: every instruction form (SOUL, all AIO variants, manual
+paste, GENERAL-1) carries the neutral-task-tag/no-echo rule, SOUL,
+backroom-consult and native-reasoning carry advisor-never-vetoes-the-brief,
+and mature/niche/controversial routing sends text to Backroom-Forge and
+vision cross-checks to Hermes-Vision-Forge with local-wins-on-explicitness
+precedence and frontier implementation of local drafts; spelling consistency
+(US forms) across instruction surfaces with the MEMORY index regenerated. No
+adult/security clause removed (adult skills, Fun-stuff-kit and Tavern
+presets untouched vs 8.56.31 except the adult-image-caption precedence
+sentence). Gate PASS 51 checks (54 run) on the merged tree, full local install
+INSTALL COMPLETE v8.57.0 + doctor PASS pre-strip (run with -NoToolUpdates: the
+forge shared-Python 3.14.11 patch update was deferred because open Hermes
+python processes held the install files; bundle content installed fully),
+blocker strip after install (95 files; task-tag/veto/forge sentences survive
+it), post-strip doctor exactly the expected 21 strip lines with forge lines
+OK. CI 48131041656 + CodeQL 48131039412 + Release 48131795660 green on release
+SHA 620dcb9e, assets 9/9, alerts 0/0/0. QUALITY.md reassessed
+usable-with-gaps; fresh-chat measurement (T131) still NOT RUN. Older releases:
+`CHANGELOG.md` and git history.
