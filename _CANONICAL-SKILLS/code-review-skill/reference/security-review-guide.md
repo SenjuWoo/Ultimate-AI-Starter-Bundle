@@ -13,6 +13,15 @@ Security-focused code review checklist based on OWASP Top 10 and best practices.
 - [ ] Session tokens are cryptographically random
 - [ ] Session timeout implemented
 
+### Login endpoints under credential-stuffing load
+
+A login endpoint burns expensive password-hash CPU (bcrypt/argon2/PBKDF2 by design) on EVERY attempt, right or wrong. Distributed credential stuffing - tens of thousands of IPs, each staying under per-IP and per-account thresholds - turns that cost into CPU exhaustion for real users, and per-IP rate limiting never triggers. Review any auth endpoint for pre-hash friction, tiered by risk signal, never by single signals alone:
+
+- **Filter before the hash.** Cheap signals first (TLS/JA3 fingerprint, device attestation/trust tokens from prior successful logins, known-bad ASN/reputation lists); obvious automation is rejected or challenged BEFORE password verification runs.
+- **Tier the friction.** Trusted device + clean history: verify immediately. Borderline: CAPTCHA/proof-of-work/progressive delay. Obvious bot: drop pre-hash. A fingerprint is a risk signal, not proof - shared NATs, privacy tools and new devices misclassify, so hard-blocking on it alone locks out real users.
+- **No hard account lockout as the throttle.** Locking the account hands attackers a victim-targeted denial-of-service; prefer progressive delays and step-up challenges keyed to risk, and screen breached passwords at reset/change.
+- **Alert on the auth path itself.** Hash-CPU saturation, attempt velocity per credential (not per IP), and challenge-pass rates are security signals; a login endpoint that is merely slow for everyone is already losing.
+
 ### Authorization
 - [ ] Authorization checks on every request
 - [ ] Principle of least privilege applied

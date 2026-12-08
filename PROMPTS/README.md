@@ -29,7 +29,7 @@ location, the goal and the handoff file.
 Model and effort are picked in the host, not by the prompt: the strongest model
 at High plans and orchestrates (Xhigh only when High cannot settle it); Opus at
 High builds; Sonnet only for small mechanical edits, research and verification;
-Haiku for lookups and command runs. Where the host has subagents, each prompt's
+Haiku for lookups and command runs. Tier names are today's Claude lineup; after a rename keep the tier shape (strongest available plans and orchestrates, builder tier builds, small/fast tier helpers only) and update the names here - never bake a model name into project instructions as a hard gate. Where the host has subagents, each prompt's
 `Team:` line says how to delegate - in Claude Code the installer adds the agent
 team (`planner`, `implementer`, `worker`, `verifier`, `researcher`, `Explore`,
 `runner`) and its routing block to `CLAUDE.md`, so no project needs its own setup.

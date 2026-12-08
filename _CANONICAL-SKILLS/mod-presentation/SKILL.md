@@ -68,13 +68,14 @@ Use this order on GitHub and adapt it to Nexus BBCode:
 2. **Hero image** — the best real shot, 16:9.
 3. **Badges** — version, game, requirements, licence (only true ones).
 4. **What it does** — three to six concrete player-visible changes.
-5. **Gallery** — 3-6 images in a deliberate order; caption what each proves.
-6. **Features** — the details that did not fit the hook.
-7. **Requirements** — game build, frameworks, dependencies, load order.
-8. **Installation** — installer steps, FOMOD choices, upgrade/uninstall.
-9. **Compatibility** — known conflicts, patches, what is untouched.
-10. **Credits and permissions** — authors, assets, tools, reuse terms.
-11. **Changelog and support** — version, date, known issues, log location.
+5. **Comparison** — before/after (or vs vanilla/stock) captures framed the same way, captioned with what changed and what intentionally did not; a comparison claim without same-condition captures is marketing, not evidence.
+6. **Gallery** — 3-6 images in a deliberate order; caption what each proves.
+7. **Features** — the details that did not fit the hook.
+8. **Requirements** — game build, frameworks, dependencies, load order.
+9. **Installation** — installer steps, FOMOD choices, upgrade/uninstall.
+10. **Compatibility** — known conflicts, patches, what is untouched.
+11. **Credits and permissions** — authors, assets, tools, reuse terms.
+12. **Changelog and support** — version, date, known issues, log location.
 
 Keep the first screen readable at card size. A title baked into the hero image
 goes stale; put the title in text and keep the image clean unless the overlay is
@@ -88,6 +89,7 @@ part of the design and disclosed.
   so the README works in a clone and on the web.
 - Set a social preview image (1280x640) in the repository settings; the README
   hero is not the social card.
+- Set repository topics (game, engine/framework, mod kind, genre) in the same vocabulary a user would search; topics are part of presentation, not a metadata afterthought.
 - Use a release body with the same hero and gallery links, not a bare asset
   list.
 - Alt text is mandatory: `![Bandits routing after their chief falls](...)`.
@@ -103,6 +105,7 @@ part of the design and disclosed.
   the parent line, no blank lines, headings or list markers. Every line break
   becomes a bullet.
 - Set the media permissions and credits before publishing, not after.
+- Fill every tag/category field the uploader offers with search vocabulary (game, mod kind, feature words from the title and changelog); sparse tags make a good mod unfindable.
 
 Templates live in this skill's `templates/`: `MOD-README.md`,
 `NEXUS-BBCODE.txt` and `PRESENTATION-PLAN.md`.
@@ -120,6 +123,8 @@ the README has fewer than three local images, alt text is empty, a path does not
 resolve, an image is oversized, or the kind-specific shot is missing. A passing
 check is necessary, not sufficient: look at the images yourself with
 `visual-verification`.
+
+Before an UPDATE publish (not a first publish), also read the open issues and comments on the current page/repo and list what users already reported (bugs, requests, confusion): fold the relevant ones into this update or answer them explicitly (fixed in version X / wontfix with reason) - the changelog should answer what users already reported, not only what this prompt asked for. Present that list to the operator before applying community-sourced changes (repo-inbox approval rule).
 
 ## Done means
 
