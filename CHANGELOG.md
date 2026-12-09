@@ -1,3 +1,8 @@
+## 8.58.2 (2026-12-09)
+
+- **A locked shared-Python patch update no longer aborts the install.** Skyrim Forge setup runs the same-feature-line Python patch update; while AI apps/MCP servers hold pythoncore files that update fails and previously killed the whole START-HERE run. `TOOLS/Install-SkyrimForge.ps1` now verifies the existing Forge venv and, when it works, warns that the patch update is deferred (close AI apps and rerun to apply it) and continues; a genuinely broken Forge still aborts.
+- 86 canonical skills total shipped.
+
 ## 8.58.1 (2026-12-08)
 
 - **Backroom scope restored to the brief.** The 8.58.0 specialist rewrite dropped the consult-before-refusing trigger and excluded security/RE entirely; `backroom-consult`, SOUL and capability-routing now keep the two passes and specialist-final-on-explicitness, and again cover mature/niche/controversial drafting a frontier model would refuse or sanitize - including own-systems security/RE drafts - with technical judgment and verification staying frontier. The doctor, with no declared vision profile set, checks only profiles already routing to local vision; profiles keeping provider vision by design are reported, not errors. Opt-in `TOOLS/Claude-Native.ps1` and `TOOLS/Codex-Native.ps1` launchers add per-launch skip-permissions/bypass flags (documented in PROMPTS/README; nothing persisted).

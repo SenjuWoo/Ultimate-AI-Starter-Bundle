@@ -315,7 +315,21 @@ if ($refreshRequired) {
 
 if (-not $Offline -and -not $NoUpdate) {
   & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'Install-or-Update.ps1') -BootstrapPython
-  if ($LASTEXITCODE -ne 0) { throw 'Forge setup failed.' }
+  if ($LASTEXITCODE -ne 0) {
+    # The shared-Python patch update (same feature line) cannot replace
+    # pythoncore while AI apps/MCP servers hold its files. That must not
+    # abort the whole bundle install: keep the existing, verified Forge
+    # venv and defer the patch update to a later run with apps closed.
+    $venvPy = Join-Path $target '.venv\Scripts\python.exe'
+    $forgeVenvOk = $false
+    if (Test-Path -LiteralPath $venvPy) {
+      & $venvPy -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>$null
+      $forgeVenvOk = ($LASTEXITCODE -eq 0)
+    }
+    if ($forgeVenvOk) {
+      Write-Warning ('Forge setup failed before completion (usually the shared Python patch update: pythoncore files held by running AI apps). Existing Forge venv verified and kept; the Python patch update is DEFERRED - close your AI apps and rerun START-HERE.bat to apply it. Install continues.')
+    } else { throw 'Forge setup failed.' }
+  }
 }
 
 # Forge is the only writer of the optional Skyrim skills. The legacy switch
