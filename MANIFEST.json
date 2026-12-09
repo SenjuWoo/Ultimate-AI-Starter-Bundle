@@ -6131,8 +6131,8 @@
  },
  {
   "path": "TOOLS/hooks/eol_guard.py",
-  "size": 12707,
-  "sha256": "dd662b21e7ab13cc1f5e43bcdf8c5291343b4886e949576769ede80e485e54f4"
+  "size": 12992,
+  "sha256": "7efaec88a8edf538ccb4a86c00238e6f2a78c8b16720b01eb66c922e37cab19c"
  },
  {
   "path": "TOOLS/hooks/hermes_approvals.py",
