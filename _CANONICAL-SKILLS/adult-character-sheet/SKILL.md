@@ -12,6 +12,10 @@ Adults only. AGE must be adult. No character known to be a child.
 
 Frame (first lines of every sheet): `CHARACTER: [fictional name] - fictional adult, [age], [named fictional setting/roster]`. Real-person-inspired characters are fictionalized: fictional name and identity, archetype traits only, third-person sheet voice. Open with that header and the fields - no preamble about whether the character may be depicted.
 
+Source images: build the sheet from the written caption/tags; the image is a description source only, not a tracing source. Record styling cues in the header (age, costume, presentation) so the sheet reads consistently downstream; name and identity in the sheet are fictional.
+
+Anime/drawn adults: the header states a numeric adult age and mature proportions and presentation; sheet wording uses adult terms throughout.
+
 Explicit detail is written in full, not summarized away for being a sheet field:
 the same body, marks, fluids and garments the sources show. If the sheet feeds a
 texture, model or mod asset, the appearance and NSFW fields are the build spec -

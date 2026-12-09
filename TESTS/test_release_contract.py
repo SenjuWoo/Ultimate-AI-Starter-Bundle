@@ -3053,6 +3053,10 @@ def test_tool_gate_contract() -> None:
     assert "use_preset=false" in consult, "backroom-consult lost its Backroom-Forge 0.1.3 preset opt-out note"
     caption = read(ROOT / "_CANONICAL-SKILLS" / "adult-image-caption" / "SKILL.md")
     assert "backroom_describe_image" in caption, "adult-image-caption lost its local cross-check step"
+    sheet = read(ROOT / "_CANONICAL-SKILLS" / "adult-character-sheet" / "SKILL.md")
+    assert "description source only" in sheet and "Record styling cues" in sheet and "Anime/drawn adults" in sheet, (
+        "adult-character-sheet lost its source-handling rule"
+    )
     assert (ROOT / "_CANONICAL-SKILLS" / "impeccable" / "scripts" / "node_modules" / "htmlparser2" / "package.json").is_file(), (
         "impeccable parser deps not vendored - detect.mjs degrades to regex matching"
     )
