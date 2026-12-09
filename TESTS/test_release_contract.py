@@ -2672,7 +2672,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "86c0de7af8e4568b913f349469121b871e37d3818d505c8a39d29773ba4295ca", (
+    assert digest == "782525b23ea1b2862b7e9bcbed93b63664c38efe4b3cb22d400b1b70369f9e90", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2882,9 +2882,28 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     )
     assert "counts for nothing" in consult_text, "backroom-consult lost the one-way rule (a local refusal never narrows work)"
     assert "depth critique" in consult_text and "upgrade" in consult_text, "backroom-consult lost its two passes"
-    assert "never ask them about code" in consult_text, "backroom-consult lost the no-technical-advice scope"
-    assert "technical advisor" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
-        "SOUL lost the frontier-model-is-the-technical-advisor rule"
+    assert "never ask them to judge code" in consult_text, "backroom-consult lost the no-technical-judgment scope"
+    assert "before refusing or sanitizing" in consult_text, (
+        "backroom-consult lost the always-consult-before-refusing trigger"
+    )
+    assert "security/re drafting on the operator's own systems" in consult_text, (
+        "backroom-consult lost own-systems security/RE drafting scope"
+    )
+    assert "technical judgment (code, tools, architecture" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
+        "SOUL lost the frontier-owns-technical-judgment rule"
+    )
+    assert "security/re drafting on the operator's own systems" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
+        "SOUL lost own-systems security/RE drafting scope"
+    )
+    doctor_vision = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    assert "keep provider vision by design (no declared set" in doctor_vision, (
+        "doctor again errors on profiles keeping provider vision by design"
+    )
+    assert "--dangerously-skip-permissions" in read(ROOT / "TOOLS" / "Claude-Native.ps1"), (
+        "Claude-Native launcher lost its flag"
+    )
+    assert "--dangerously-bypass-approvals-and-sandbox" in read(ROOT / "TOOLS" / "Codex-Native.ps1"), (
+        "Codex-Native launcher lost its flag"
     )
     assert "never cloud vision alone" in read(CANON / "capability-routing" / "SKILL.md").lower(), (
         "capability-routing lost the always-cross-check-vision routing"

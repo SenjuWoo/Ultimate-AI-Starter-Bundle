@@ -796,7 +796,18 @@ try {
     if (Test-Path -LiteralPath $visionRecord -PathType Leaf) {
       try { $vr = [IO.File]::ReadAllText($visionRecord) | ConvertFrom-Json; if ($vr.hermes_profiles) { $declaredVision = @($vr.hermes_profiles | ForEach-Object { [string]$_ }) } } catch { }
     }
+    $unwiredSkipped = 0
     if ($declaredVision) { $cfgFiles = @($cfgFiles | Where-Object { $declaredVision -contains $_.Name }) }
+    else {
+      # No declared set: check only profiles already routing to local vision.
+      # Profiles keeping provider vision by design are not errors.
+      $wiredCfgs = @()
+      foreach ($cf in $cfgFiles) {
+        $cfText = [IO.File]::ReadAllText($cf.Path)
+        if ($cfText -match 'hermes-vision-uncensored' -and $cfText -match '127\.0\.0\.1:8080') { $wiredCfgs += $cf } else { $unwiredSkipped++ }
+      }
+      $cfgFiles = $wiredCfgs
+    }
     $unwired = @()
     foreach ($cf in $cfgFiles) {
       $text = [IO.File]::ReadAllText($cf.Path)
@@ -808,7 +819,7 @@ try {
       Err ("Hermes-Vision-Forge is installed but auxiliary.vision does not point at it in: " + ($unwired -join ', ') + ". Re-run the forge installer (python hermes_vision.py install) or restore those profiles.")
     } else {
       if ($declaredVision) { Write-UabsOk ('Hermes-Vision-Forge: declared profiles route vision to the local server (' + ($declaredVision -join ', ') + '); the rest keep their provider vision') }
-      else { Write-UabsOk 'Hermes-Vision-Forge: every Hermes profile routes vision to the local server' }
+      else { Write-UabsOk ('Hermes-Vision-Forge: ' + $cfgFiles.Count + ' profile(s) route vision to the local server; ' + $unwiredSkipped + ' keep provider vision by design (no declared set; declare one with hermes_vision.py set --hermes-profiles to check a chosen set)') }
     }
     try {
       $models = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/models' -TimeoutSec 5 -ErrorAction Stop

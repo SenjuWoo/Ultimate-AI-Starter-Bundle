@@ -1,3 +1,8 @@
+## 8.58.1 (2026-12-08)
+
+- **Backroom scope restored to the brief.** The 8.58.0 specialist rewrite dropped the consult-before-refusing trigger and excluded security/RE entirely; `backroom-consult`, SOUL and capability-routing now keep the two passes and specialist-final-on-explicitness, and again cover mature/niche/controversial drafting a frontier model would refuse or sanitize - including own-systems security/RE drafts - with technical judgment and verification staying frontier. The doctor, with no declared vision profile set, checks only profiles already routing to local vision; profiles keeping provider vision by design are reported, not errors. Opt-in `TOOLS/Claude-Native.ps1` and `TOOLS/Codex-Native.ps1` launchers add per-launch skip-permissions/bypass flags (documented in PROMPTS/README; nothing persisted).
+- 86 canonical skills total shipped.
+
 ## 8.58.0 (2026-12-08)
 
 - **No AI attribution, enforced instead of asked.** The installer turns Claude Code's attribution settings off (`attribution.commit`/`pr` empty, `sessionUrl` false; `TOOLS/claude_settings_defaults.py`, personal values kept), which also stops the host's per-session "add Co-Authored-By" reminder. The pre-tool hook now denies a commit, tag, PR or release command whose text carries an AI co-author trailer or "Generated with" footer, and denies a push while an unpushed commit still carries one, with a one-line fix (`git rebase <upstream> -x "python completeness_gate.py --strip-head"`). The doctor reports the setting. Model names stay only in internal evidence (QUALITY, lesson Agent lines) so a stronger model knows which claims to re-verify.
