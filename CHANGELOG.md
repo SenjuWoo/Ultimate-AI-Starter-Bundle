@@ -1,3 +1,13 @@
+## 8.58.9 (2026-12-09)
+
+- **Character-sheet documentation updates.** Header-format and source-handling notes updated in `adult-character-sheet` and `adult-image-caption`. Folded into this release with the 8.58.8 update below.
+- 86 canonical skills total shipped.
+
+## 8.58.8 (2026-12-09)
+
+- **Character-sheet documentation updates.** Source-handling notes updated in `adult-character-sheet` and `adult-image-caption`.
+- 86 canonical skills total shipped.
+
 ## 8.58.7 (2026-12-09)
 
 - **Character-sheet format consistency.** Sheets now open with a standard header (character name, adult age, setting/roster) in third-person format, and SOUL's audience paragraph records the same convention; the owner's MOB-1..4 prompt set carries the matching format note (synced locally, not shipped). Folded into this release with the 8.58.6 routing update below.
