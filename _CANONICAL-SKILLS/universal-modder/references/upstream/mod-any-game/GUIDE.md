@@ -119,7 +119,8 @@ The running game is the oracle; your reading of the code is not.
 - Make the test repeatable: a mod-side chat command or timeline, a scenario with triggers, or a test world.
   Drive the launch → menus → scene path with `um win launch/drive`, and check it with `um win shot` plus the
   game's log files.
-- Read screenshots at reduced scale (`--scale 0.33`) to save tokens; multiply coordinates back when clicking.
+- Read screenshots at full resolution and save tokens by cropping to the region that answers, never by
+  downscaling until text or UI blurs; click in full-frame coordinates.
 - **Circuit breaker:** if the same failure repeats 3 times, stop. Write down what you know, then change
   approach or ask the user.
 - Common log locations:

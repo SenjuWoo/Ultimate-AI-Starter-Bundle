@@ -262,7 +262,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 80131,
-  "sha256": "6fe102cbe5fc91cf6a0b4119ebb73761f226cf2f6cc0488351e2da5135449069"
+  "sha256": "faa39e6061b5204005458a7d2aeb3e88f6d3c8f80bccf259aae092c377ef22d1"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -272,7 +272,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1549,
-  "sha256": "a1492b491bb90dc2ad581b37210d9d1b5bc272cf5caa896ac7442dd2090bddec"
+  "sha256": "4d444b1ea59607c6708ea850f1827b074bf9ee37ae664cdc77f322a6394005b7"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 50407,
-  "sha256": "4d8cfd6771ef001f419860dca4909903a8fe1d8cbb53dcf0c8d8765078f674a5"
+  "sha256": "67fe0829ebae347c503c6b931b095ad1fcec71679d4d5fddd164c3ef974d6805"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4956,13 +4956,13 @@
  },
  {
   "path": "BUNDLED-TOOLS/universal-modder/um/win.py",
-  "size": 27168,
-  "sha256": "9b0e04e0c92cbca009e7ceb7587ab1fbc0929589dea65f79d49b8f02477c582e"
+  "size": 27221,
+  "sha256": "a673805a40baf5b6dc81f7f7740b89a6634a49c4bd42e83763aee8b583ca8b8a"
  },
  {
   "path": "CHANGELOG.md",
-  "size": 490437,
-  "sha256": "9cbb4c0ef87859b55d06658b22c485963894bc2873e3044092c702a6b7ad220f"
+  "size": 491042,
+  "sha256": "05596e15a9457e5f236dd102e89b3cdb9509fabd160713d5d83c570c42efe58e"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5082,22 +5082,22 @@
  {
   "path": "QUALITY.md",
   "size": 4859,
-  "sha256": "d2a5c82152affb2eed2b2b8c3778598002c7c88ef8ea457bc50deb5c886a6e05"
+  "sha256": "b1ccb9e7689b8c6e169d21aac04528d8f4ad699dd1e4d305dbb330d280f2ae6d"
  },
  {
   "path": "README.md",
   "size": 19573,
-  "sha256": "1ea87cbe6355663db758fe5d55b12ebcfaa30a7d6ec7b1e481278ba37d72711c"
+  "sha256": "115c4c3c7a0d82488e3683372d54b27cf9d9a00c1cadbf2f0f47be71192b7cf7"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "cc403e01d597d1176307abe700bbb5f9aa8a638b2c585fd9e8acc9fa07b92340"
+  "sha256": "fdc0b4f805db27d65acf7b510f355fac0784dec8514ffac83d6dba7aef28888c"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "8c735865bc98a645564e9d95665d5301c5275a7546e4895f3c97a762135792ce"
+  "sha256": "7281f9eed2d8a3f4d11dff9300d377556deb0a1bccb59c25eef49ab383dd2b1b"
  },
  {
   "path": "STATE.md",
@@ -6352,12 +6352,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "db3e7968305187b31dd3358c774d0c4db8c8bf4d71cab09c73577408b59ec64e"
+  "sha256": "71a029a4d48f208d47b8e7a8bf7e40f511ee90cb954052eb30f15360ecc5bfea"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "7a002aa11f5cba2be83660a60e65c719701fb2d4899db78321f97bdc04cebf9c"
+  "sha256": "8eedef4037f064bff6224df83f28bae4bc60f6b55f8e5d851a01cbef0592cffd"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6396,8 +6396,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/backroom-consult/SKILL.md",
-  "size": 4721,
-  "sha256": "0651cd063540e6784cbea993f66f10b78cb0dcdd7248074cc805b7550dc26fbb"
+  "size": 4845,
+  "sha256": "2a7d19971741e3787124a9f5f40669a3b7329e7782e82554879c723d31f356cd"
  },
  {
   "path": "_CANONICAL-SKILLS/bethesda-creation-modding/SKILL.md",
@@ -11076,8 +11076,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/universal-modder/references/upstream/game-automation/GUIDE.md",
-  "size": 7819,
-  "sha256": "c1bcacbb0f74cbe10b765848d1d871a2b74942cc30dd0325e42bfc06075c1148"
+  "size": 8049,
+  "sha256": "2f7d473a8c43f1524cdcbf5e2a902761f186c8db5dcf232179924381dcb1d988"
  },
  {
   "path": "_CANONICAL-SKILLS/universal-modder/references/upstream/game-recon/GUIDE.md",
@@ -11106,8 +11106,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/universal-modder/references/upstream/mod-any-game/GUIDE.md",
-  "size": 12416,
-  "sha256": "6917f5983b8c99950f41012a2c225d2f8d3617664a6c79a914677c631afe0eaa"
+  "size": 12480,
+  "sha256": "297eca9956b8ff86f59ebef8bbb8c724ad793f5e1bb5f3796f137825da44b2e2"
  },
  {
   "path": "_CANONICAL-SKILLS/universal-modder/references/upstream/mod-any-game/references/case-studies.md",
