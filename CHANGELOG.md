@@ -1,3 +1,11 @@
+## 8.59.0 (2026-12-09)
+
+- **Line endings stay as committed.** New PostToolUse hook `eol_guard.py` (Claude Code and Grok): after a whole-file write (Write tool, heredoc, `sed -i`, `Set-Content`, Python text mode on Windows) it rewrites the file to the ending its committed blob used; untracked files follow `.gitattributes`, new `.bat`/`.cmd` get CRLF; binary and mixed files are left alone; never blocks. Opt out per repo with `git config uabs.eolguard false` or `UABS_EOL_GUARD=0`. The contract gains one LINE ENDINGS rule (endings follow the file and repo, not the OS).
+- **Contract de-duplicated.** Removed a garbled repeated fragment after the hard-blocker paragraph in SOUL; the AIO audience paragraph now matches SOUL's so the assembler drops the copy; agent-team "orchestration only" now says an Opus main session builds inline (it contradicted the build rule). CHECKPOINTS: approved work runs without re-planning, re-justifying or re-verifying settled scope, facts or passed checks.
+- **Cheaper research spawns.** The `researcher` agent no longer loads the global CLAUDE.md (read-only single-question work; saves ~7.7k tokens per spawn).
+- **Prompts.** GENERAL-2 gains the foundation-first planning sentence its private mirror already had. `TOOLS/Wait-External.ps1` normalised from mixed to LF.
+- 86 canonical skills total shipped.
+
 ## 8.58.9 (2026-12-09)
 
 - **Character-sheet documentation updates.** Header-format and source-handling notes updated in `adult-character-sheet` and `adult-image-caption`. Folded into this release with the 8.58.8 update below.

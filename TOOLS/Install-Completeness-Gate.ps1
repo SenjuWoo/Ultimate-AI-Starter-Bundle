@@ -139,7 +139,14 @@ $dispatcher = @{
   Name    = 'pre_tool_hook.py'
   Matcher = (@($gates | ForEach-Object { $_.Matcher -split '\|' } | Select-Object -Unique) -join '|')
 }
-foreach ($g in @($gates) + @($dispatcher)) {
+# PostToolUse: restore a file's committed line endings after a whole-file write
+# (Write tool, heredoc, sed -i, Python text mode). Never blocks. Claude's Edit
+# already keeps endings, so plain Edit is left out to save a process start.
+$eolGuard = @{
+  Name    = 'eol_guard.py'
+  Matcher = 'Write|MultiEdit|NotebookEdit|write_file|create_file|str_replace.*|Bash|Shell|Terminal|PowerShell|run_command|execute_command'
+}
+foreach ($g in @($gates) + @($dispatcher) + @($eolGuard)) {
   if (-not (Test-Path -LiteralPath (Join-Path $hooksSrc $g.Name))) { throw "$($g.Name) not found under $hooksSrc" }
 }
 
@@ -184,7 +191,7 @@ function Test-BundleHookCommand([string]$Command) {
   # Recognize the generated command shape and the full owned script path.
   # A personal completeness_gate.py elsewhere, or a chained custom command,
   # is not ours to remove merely because the basename matches.
-  $shape = '^\s*(?:&\s+)?(?:"[^"]+"|''[^'']+''|[^\s"'']+)\s+(?:"(?<double>[^"]+)"|''(?<single>[^'']+)''|(?<plain>[^\s"'']+))\s+--(?:pre|stop)\s*$'
+  $shape = '^\s*(?:&\s+)?(?:"[^"]+"|''[^'']+''|[^\s"'']+)\s+(?:"(?<double>[^"]+)"|''(?<single>[^'']+)''|(?<plain>[^\s"'']+))\s+--(?:pre|stop|post)\s*$'
   $match = [regex]::Match($Command, $shape)
   if (-not $match.Success) { return $false }
   $scriptPath = @('double','single','plain' | ForEach-Object { $match.Groups[$_].Value } | Where-Object { $_ }) | Select-Object -First 1
@@ -192,7 +199,7 @@ function Test-BundleHookCommand([string]$Command) {
   $hookRoots = @($installRoot) + @(Get-UabsLegacyHookRoots)
   # Both forms are ours: the per-gate entries older versions wrote and the dispatcher.
   foreach ($root in @($hookRoots | Where-Object { $_ })) {
-    foreach ($gate in @($gates) + @($dispatcher)) {
+    foreach ($gate in @($gates) + @($dispatcher) + @($eolGuard)) {
       if ($scriptPath -ieq [IO.Path]::GetFullPath((Join-Path $root $gate.Name))) { return $true }
     }
   }
@@ -213,7 +220,7 @@ function Test-EntireBundleHookDocument($Document) {
   if (@($Document.PSObject.Properties.Name | Where-Object { $_ -ne 'hooks' }).Count -or -not $Document.hooks) { return $false }
   $count = 0
   foreach ($event in $Document.hooks.PSObject.Properties) {
-    if ($event.Name -notin @('PreToolUse','Stop')) { return $false }
+    if ($event.Name -notin @('PreToolUse','PostToolUse','Stop')) { return $false }
     foreach ($group in @($event.Value)) {
       if (@($group.PSObject.Properties.Name | Where-Object { $_ -notin @('matcher','hooks') }).Count) { return $false }
       foreach ($handler in @($group.hooks)) {
@@ -231,7 +238,7 @@ function Merge-ProviderHookDocument($Document, $NewBlock) {
     if (-not $NewBlock) { return }
     $Document | Add-Member -NotePropertyName hooks -NotePropertyValue ([pscustomobject]@{})
   }
-  foreach ($evt in @('PreToolUse','Stop')) {
+  foreach ($evt in @('PreToolUse','PostToolUse','Stop')) {
     $remainingGroups = @()
     $removed = $false
     if ($Document.hooks.PSObject.Properties.Name -contains $evt) {
@@ -296,7 +303,11 @@ function New-HookBlock {
       }
     }
   }
-  [ordered]@{ PreToolUse = $pre; Stop = $stop }
+  $post = @([ordered]@{
+    matcher = $eolGuard.Matcher
+    hooks   = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --post' -f $co,$Py,(Join-Path $Root $eolGuard.Name)); timeout=15 })
+  })
+  [ordered]@{ PreToolUse = $pre; PostToolUse = $post; Stop = $stop }
 }
 
 if ($Uninstall) {
@@ -357,7 +368,7 @@ if ($Uninstall) {
 if (-not $CheckOnly) {
   New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
   # The dispatcher goes last: its self-test imports the four gates it runs.
-  foreach ($g in @($gates) + @($dispatcher)) {
+  foreach ($g in @($gates) + @($dispatcher) + @($eolGuard)) {
     $dest = Join-Path $installRoot $g.Name
     Copy-Item -LiteralPath (Join-Path $hooksSrc $g.Name) -Destination $dest -Force
     # Never wire a gate that cannot prove itself first.

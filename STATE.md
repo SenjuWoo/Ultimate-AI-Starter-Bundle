@@ -13,7 +13,7 @@
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: -
+CURRENT TASK: 8.59.0 release (line-ending guard, contract de-dup, prompt/harness audit)
 NEXT ACTION: none queued (8.58.9 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
 SHA: f799cd0c
 
@@ -70,6 +70,7 @@ release tag.
 - Personal local divergence (never ship): the operator's blocker-strip script and BAT
   run after every install; doctor skill-stale lines after it are expected. Machine
   detail lives in the private profile HANDOFF only.
+- Line endings: `TOOLS/hooks/eol_guard.py` (PostToolUse) restores a file's committed ending after whole-file writes in Claude Code and Grok; opt out per repo with `git config uabs.eolguard false`. Claude's Edit tool keeps endings on its own (probed 2026-12-09); Write emits LF.
 - Gotchas: PowerShell 5.1 - hoist `-replace` out of method-call arguments; parse-check
   .ps1 after scripted edits. The repo stores CRLF bytes as-is (pre-commit hook; Write
   tools and `sed -i` produce LF - run `python TOOLS/restore_crlf.py`). Native exes need

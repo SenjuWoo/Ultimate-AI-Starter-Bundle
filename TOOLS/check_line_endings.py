@@ -45,6 +45,8 @@ def offenders(staged=False, root=None, base=None):
         old = _git("show", "%s:%s" % (old_rev, name), binary=True, root=root)
         if b"\r\n" not in old:
             continue  # already LF-only there: not a regression
+        if old.count(b"\n") != old.count(b"\r\n"):
+            continue  # mixed there: making it uniform is a repair, not a regression
         if mode == "staged":
             new = _git("show", ":" + name, binary=True, root=root)
         elif mode == "base":

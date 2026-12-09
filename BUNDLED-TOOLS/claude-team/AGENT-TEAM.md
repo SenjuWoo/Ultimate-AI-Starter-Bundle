@@ -1,6 +1,6 @@
 ## Agent team (every project)
 
-Main session = orchestrator (orchestration only). Agents in `~/.claude/agents/` are model-tiered; aliases track newest family releases: planner/advisor (Fable) · implementer (Opus) · worker/verifier/researcher (Sonnet) · Explore/runner (Haiku).
+Main session = orchestrator (orchestrates; an Opus main session builds inline). Agents in `~/.claude/agents/` are model-tiered; aliases track newest family releases: planner/advisor (Fable) · implementer (Opus) · worker/verifier/researcher (Sonnet) · Explore/runner (Haiku).
 
 - Delegate down, never sideways (an Opus session builds (no `implementer`)): cold subagents cost more than inline work. Do your tier's work yourself (Opus builds; Fable plans); hand down cheaper, up only when beyond you.
 - Same-tier only for 2+ file-disjoint independent packages; never split coupled work.

@@ -40,7 +40,7 @@ try {
     # The production merge runs unchanged. Disable only persistent PATH repair;
     # Python is a full executable path captured before the environment is isolated.
     Put (Join-Path $testPack 'TOOLS\UABS-Common.ps1') (". '$common'`nfunction Repair-UabsHookShellPath { param([switch]`$CheckOnly) }`nfunction Get-UabsPythonExecutable { return `$env:UABS_HOOK_TEST_PYTHON }`n")
-    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
+    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','eol_guard.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
         $destination = Join-Path $testPack ('TOOLS\hooks\' + $name)
         [void][IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
         [IO.File]::Copy((Join-Path $PackRoot ('TOOLS\hooks\' + $name)), $destination)
@@ -101,6 +101,7 @@ try {
     $bundlePre = @(foreach ($group in @($doc.hooks.PreToolUse)) { foreach ($h in @($group.hooks)) { if ([string]$h.command -like ('*' + $root + '*')) { [string]$h.command } } })
     Assert ($bundlePre.Count -eq 2 -and @($bundlePre | Where-Object { $_ -like '*pre_tool_hook.py" --pre' }).Count -eq 1 -and @($bundlePre | Where-Object { $_ -like '*agent_route_hook.py*' }).Count -eq 1) ('Upgrade left per-gate PreToolUse entries beside the dispatcher: ' + ($bundlePre -join ' | '))
     Assert (@(@($doc.hooks.Stop) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*') }).Count -eq 2) 'Upgrade duplicated or lost the Stop gates.'
+    Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*eol_guard.py" --post') }).Count -eq 1) 'The line-ending guard is missing or duplicated after install/upgrade.'
     Assert ($doc.hooks.PreToolUse[0].future -eq 'keep' -and $doc.hooks.PreToolUse[0].hooks[0].future -eq 'keep' -and $doc.personal -eq 'keep') 'Custom sibling or group metadata was changed.'
     Assert ([IO.File]::ReadAllText($defaultClaude) -ceq '{"personal":"default profile"}') 'A custom-home install changed the default Claude profile.'
     Assert ($doc.hooks.UserPromptSubmit.Count -eq 2) 'The selected Claude profile lacks its prompt hooks.'
@@ -112,6 +113,7 @@ try {
     $doc = [IO.File]::ReadAllText($claude) | ConvertFrom-Json
     Assert (@(Read-Commands $doc).Count -eq 2 -and @(Read-Commands $doc) -contains $personal) 'Selected uninstall removed personal handlers or retained bundle handlers.'
     Assert (-not $doc.hooks.UserPromptSubmit) 'Selected uninstall retained bundle prompt hooks.'
+    Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like '*eol_guard.py*' }).Count -eq 0) 'Selected uninstall retained the line-ending guard.'
     Put $claude '{ "personal": "untouched selected profile" }'
     Run-Gate Claude -Uninstall
     Assert ([IO.File]::ReadAllText($claude) -ceq '{ "personal": "untouched selected profile" }') 'Uninstall rewrote a selected file without any bundle hooks.'

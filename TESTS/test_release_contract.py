@@ -2675,7 +2675,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "81b255492a0289adc8702fcc2bfef62e3086243ff68d815fe697dc688d3b8cc7", (
+    assert digest == "d918f40ce4ba6ea576571ea411484c0cf1124a9468b2f08fa2ca1d41e727cd12", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -3594,13 +3594,20 @@ def test_pre_tool_gates_share_one_process() -> None:
     block = wiring.split("function New-HookBlock", 1)[1].split("\nif ($Uninstall)", 1)[0]
     assert "$dispatcher.Name" in block and "--pre'" in block and "$g.Matcher" not in block, (
         "PreToolUse is again registered once per gate")
-    assert "foreach ($gate in @($gates) + @($dispatcher))" in wiring, (
+    assert "foreach ($gate in @($gates) + @($dispatcher) + @($eolGuard))" in wiring, (
         "an upgrade can no longer recognise the old per-gate entries and the dispatcher as bundle-owned")
     assert "'--stop-only'" in wiring and "--stop-only" in read(hooks / "hermes_wire.py"), (
         "Hermes keeps its per-gate pre_tool_call entries next to the dispatcher")
     template = json.loads(read(hooks / "ultimate-bundle.json"))
     commands = [h["command"] for g in template["hooks"]["PreToolUse"] for h in g["hooks"]]
     assert commands == ['<PYTHON> "<HOOKS>/pre_tool_hook.py" --pre'], commands
+    post = [h["command"] for g in template["hooks"]["PostToolUse"] for h in g["hooks"]]
+    assert post == ['<PYTHON> "<HOOKS>/eol_guard.py" --post'], post
+    assert "PostToolUse = $post" in block and "'PreToolUse','PostToolUse','Stop'" in wiring, (
+        "the line-ending guard is no longer wired or no longer recognised on upgrade/uninstall")
+    eol = subprocess.run([sys.executable, str(hooks / "eol_guard.py"), "--selftest"],
+                         cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+    assert eol.returncode == 0 and eol.stdout.strip().endswith("PASS"), eol.stdout + eol.stderr
     result = subprocess.run([sys.executable, str(hooks / "pre_tool_hook.py"), "--selftest"],
                             cwd=str(ROOT), capture_output=True, text=True, timeout=60)
     assert result.returncode == 0 and result.stdout.strip().endswith("PASS"), result.stdout + result.stderr
@@ -7244,7 +7251,7 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
         "implementer": ("opus", "high", None, False),
         "worker": ("sonnet", "medium", None, False),
         "verifier": ("sonnet", "high", read_only | {"Bash", "PowerShell", "WebFetch"}, False),
-        "researcher": ("sonnet", "medium", read_only | {"WebFetch", "WebSearch"}, False),
+        "researcher": ("sonnet", "medium", read_only | {"WebFetch", "WebSearch"}, True),
         "Explore": ("haiku", "medium", read_only, True),
         "runner": ("haiku", "low", read_only | {"Bash", "PowerShell"}, True),
     }
