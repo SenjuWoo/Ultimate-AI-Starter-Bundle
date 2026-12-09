@@ -1,3 +1,13 @@
+## 8.58.7 (2026-12-09)
+
+- **Character-sheet format consistency.** Sheets now open with a standard header (character name, adult age, setting/roster) in third-person format, and SOUL's audience paragraph records the same convention; the owner's MOB-1..4 prompt set carries the matching format note (synced locally, not shipped). Folded into this release with the 8.58.6 routing update below.
+- 86 canonical skills total shipped.
+
+## 8.58.6 (2026-12-09)
+
+- **Specialist tools invoked on quality triggers.** Frontier models handle captioning and drafting by default; Backroom-Forge and Hermes-Vision-Forge are invoked when a caption or draft is low-confidence or thin, when stronger explicit detail is needed than the first draft produced, or when a draft cannot be completed at the requested scope. Detail verified in an escalated consult is kept at full detail. Routing is recorded in `backroom-consult`, `capability-routing`, `adult-image-caption`, `visual-verification`, `ai-tooling-stack` and SOUL, with contract needles updated to match.
+- 86 canonical skills total shipped.
+
 ## 8.58.5 (2026-12-09)
 
 - **Instruction files fit Claude's 32,768-character cap.** The installed CLAUDE.md (personal profile block + Claude agent-team block + wired SOUL/AIO preamble) measured 47,466 characters, over the cap Claude applies to an instruction file, so the tail of the contract could be cut off unread. The SOUL/AIO contract and the agent-team block were rewritten telegraphically — every directive kept, redundant restatements and examples dropped (the five overlapping authority/ownership/platform paragraphs merged into two) — bringing the assembled file to roughly 31k characters. A contract test now pins the budget: wired union + team block + profile allowance must stay ≤ 32,768. Wired preamble hash updated in the same change.

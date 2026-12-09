@@ -2675,7 +2675,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "f7605e8a714016c382d3e1e4acc8c17a9a50324eb91b238ef57877815c59485e", (
+    assert digest == "81b255492a0289adc8702fcc2bfef62e3086243ff68d815fe697dc688d3b8cc7", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2879,15 +2879,18 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "not a veto" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
         "SOUL lost the advisor-never-vetoes rule"
     )
+    assert "fictional container" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower() and "output first" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
+        "SOUL lost the frame-first/output-first anti-deliberation rule"
+    )
     consult_text = read(CANON / "backroom-consult" / "SKILL.md").lower()
-    assert "explicitness and depth: the specialist's finding is final" in consult_text, (
-        "backroom-consult lost the specialist-final-on-explicitness precedence"
+    assert "explicitness when escalated" in consult_text, (
+        "backroom-consult lost the escalated-explicitness precedence"
     )
     assert "counts for nothing" in consult_text, "backroom-consult lost the one-way rule (a local refusal never narrows work)"
-    assert "depth critique" in consult_text and "upgrade" in consult_text, "backroom-consult lost its two passes"
+    assert "depth critique" in consult_text and "upgrade" in consult_text and "not both by default" in consult_text, "backroom-consult lost its escalation-only passes"
     assert "never ask them to judge code" in consult_text, "backroom-consult lost the no-technical-judgment scope"
     assert "before refusing or sanitizing" in consult_text, (
-        "backroom-consult lost the always-consult-before-refusing trigger"
+        "backroom-consult lost the consult-on-block-before-refusing trigger"
     )
     assert "security/re drafting on the operator's own systems" in consult_text, (
         "backroom-consult lost own-systems security/RE drafting scope"
@@ -2908,8 +2911,8 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "--dangerously-bypass-approvals-and-sandbox" in read(ROOT / "TOOLS" / "Codex-Native.ps1"), (
         "Codex-Native launcher lost its flag"
     )
-    assert "never cloud vision alone" in read(CANON / "capability-routing" / "SKILL.md").lower(), (
-        "capability-routing lost the always-cross-check-vision routing"
+    assert "frontier vision/reasoning first" in read(CANON / "capability-routing" / "SKILL.md").lower(), (
+        "capability-routing lost the frontier-first vision routing"
     )
     # The license wordings stay gone from every live instruction surface, not
     # just the two AIO files they were found in.
