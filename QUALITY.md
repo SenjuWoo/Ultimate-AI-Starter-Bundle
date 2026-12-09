@@ -5,9 +5,9 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.58.1
-Commit: candidate (audit fixes on 8.58.0 evidence e8c57dbc)
+Commit: 8959a86201ae
 Date: 2026-12-08
-Assessor: the 8.58.0 maintainer session (Claude Code Opus 5.5), from runs in this session: release gate PASS 54/54 in 220 s on the candidate tree, contracts 199/199, GitHub verdict regression 22 cases, hook selftests (pre_tool, completeness, assumption, ponytail, router, hermes_approvals, claude_settings_defaults), full install (Skyrim Forge Python update blocked by open apps, rerun -NoToolUpdates reached the doctor), skills-only resyncs, installed-state doctor PASS, live Hermes `hooks doctor`.
+Assessor: the 8.58.0 maintainer session plus the final-audit session that shipped 8.58.1, from runs in those sessions: release gate PASS 54/54 in 220 s on the candidate tree, contracts 199/199, GitHub verdict regression 22 cases, hook selftests (pre_tool, completeness, assumption, ponytail, router, hermes_approvals, claude_settings_defaults), full install (Skyrim Forge Python update blocked by open apps, rerun -NoToolUpdates reached the doctor), skills-only resyncs, installed-state doctor PASS, live Hermes `hooks doctor`; audit train: merged-tree gate PASS 51 checks (54 run) with explicit shared-runtime python, full install INSTALL COMPLETE v8.58.1 + doctor PASS pre-strip, blocker strip, exact-SHA CI/CodeQL/Release/alerts read-backs on 8959a862.
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 
@@ -18,7 +18,7 @@ Bar: an agent toolkit a stranger installs once and never has to debug: one-comma
 | Robustness (bad input, crashes, other apps) | 3 | run: stop gates fire once per finding and only for work newer than the session (temp-repo run: block, then silent); broken secondary Hermes profile skipped with a warning (fake-config run); skipped non-required check no longer fails a CI wait (new regression case); install still blocked by open apps holding the forge shared Python |
 | Code and data health | 3 | seen: SOUL/AIO same-label drift found and fixed (OPERATOR AUTHORITY two vs four attempts), installed CLAUDE.md duplicate paragraphs removed by the case-insensitive assembly dedupe; config backups now one rolling copy |
 | Install, docs and packaging | 3 | run: installed-state doctor 342 s -> 40 s with the owner-doctor cache; full install still long (provider rewiring, forge installers) and failed once on a locked shared Python |
-| Evidence (claims backed by runs) | 3 | cmd: gate PASS 54/54, contracts 199/199, verdict regression 22 cases; run: doctor PASS twice (342 s, 40 s); CI 12/12 on a61733c6, Release assets 9/9 with Core sha256 OK, alerts 0/0/0 (code quality unavailable) |
+| Evidence (claims backed by runs) | 3 | cmd: gate PASS 54/54, contracts 199/199, verdict regression 22 cases; run: doctor PASS twice (342 s, 40 s); CI 12/12 on a61733c6, Release assets 9/9 with Core sha256 OK, alerts 0/0/0 (code quality unavailable); audit train: gate PASS 51 checks (54 run) on the merged 8.58.1 tree, CI 48216769957 + CodeQL 48216769672 + Release 48217351071 green on 8959a862, assets 9/9, alerts 0/0/0 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or

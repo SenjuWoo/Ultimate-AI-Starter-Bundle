@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | none queued; next install with the AI apps closed applies the deferred shared-Python update |
-| Released | v8.58.0 at `a61733c6` (CI 48201326562, Push 48201326519, Release 48201926326, checks 12/12, assets 9/9, Core sha256 OK, alerts 0/0/0) |
+| Released | v8.58.1 at `8959a862` (CI 48216769957, Release 48217351071, assets 9/9, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: 8.58.0 (attribution enforcement, specialist re-scope, Hermes stale warnings, dedupe, cache/progress rules)
-NEXT ACTION: none queued (8.58.0 released)
-SHA: a61733c6
+CURRENT TASK: -
+NEXT ACTION: none queued (8.58.1 released); next install with the AI apps closed applies the deferred shared-Python update
+SHA: 8959a862
 
 ## Map
 
@@ -80,28 +80,27 @@ release tag.
 
 ## History
 
-8.57.0 (2026-12-08): prompts lead with Task + Must not change and an intent
-line, project template folds five memory files into STATE (Map, Known good,
-Dead ends), contract adds read-the-task, STATE-compaction (History keeps the
-last release only) and stop-what-you-started rules, docs skill-count gate,
-pack shards rebalanced on measured times (gate 165 s -> 98 s), dead
-registry-merge script and unused imports removed. Merged with the
-context-hygiene pass: every instruction form (SOUL, all AIO variants, manual
-paste, GENERAL-1) carries the neutral-task-tag/no-echo rule, SOUL,
-backroom-consult and native-reasoning carry advisor-never-vetoes-the-brief,
-and mature/niche/controversial routing sends text to Backroom-Forge and
-vision cross-checks to Hermes-Vision-Forge with local-wins-on-explicitness
-precedence and frontier implementation of local drafts; spelling consistency
-(US forms) across instruction surfaces with the MEMORY index regenerated. No
-adult/security clause removed (adult skills, Fun-stuff-kit and Tavern
-presets untouched vs 8.56.31 except the adult-image-caption precedence
-sentence). Gate PASS 51 checks (54 run) on the merged tree, full local install
-INSTALL COMPLETE v8.57.0 + doctor PASS pre-strip (run with -NoToolUpdates: the
-forge shared-Python 3.14.11 patch update was deferred because open Hermes
-python processes held the install files; bundle content installed fully),
-blocker strip after install (95 files; task-tag/veto/forge sentences survive
-it), post-strip doctor exactly the expected 21 strip lines with forge lines
-OK. CI 48131041656 + CodeQL 48131039412 + Release 48131795660 green on release
-SHA 620dcb9e, assets 9/9, alerts 0/0/0. QUALITY.md reassessed
-usable-with-gaps; fresh-chat measurement (T131) still NOT RUN. Older releases:
-`CHANGELOG.md` and git history.
+8.58.1 (2026-12-08): final-audit restoration on top of 8.58.0 (specialist
+re-scope, attribution guard, live progress, faster doctor). The 8.58.0 specialist
+rewrite had dropped the consult-before-refusing trigger and excluded security/RE
+entirely; backroom-consult, SOUL and capability-routing now keep the two passes
+(upgrade before drafting, depth critique after) and specialist-final-on-
+explicitness, and again cover mature/niche/controversial drafting a frontier
+model would refuse or sanitize - including own-systems security/RE drafts,
+specialist drafts and frontier verifies - with technical judgment staying
+frontier and the user brief outranking both. Doctor: with no declared vision
+profile set it checks only profiles already routing to local vision (profiles
+keeping provider vision by design are reported, not errors; a declared set is
+still honored). Opt-in TOOLS/Claude-Native.ps1 and TOOLS/Codex-Native.ps1
+launchers (per-launch skip-permissions/bypass flags, documented in
+PROMPTS/README; nothing persisted). Historical audit across tags
+v8.56.25-v8.58.0: no deliberate adult/security clause was toned down before
+8.58.0; adult skills, Fun-stuff-kit and Tavern presets untouched by both trains
+except caption/routing precedence sentences. Gate PASS 51 checks (54 run) on
+the merged tree (explicit shared-runtime python; load flakes rerun green),
+full local install INSTALL COMPLETE v8.58.1 + doctor PASS pre-strip
+(-NoToolUpdates again; forge shared-Python update still deferred to a
+closed-Hermes install), blocker strip after install (95 files; task-tag/
+veto/forge sentences survive). CI 48216769957 + CodeQL 48216769672 + Release
+48217351071 green on release SHA 8959a862, assets 9/9, alerts 0/0/0. Older
+releases: `CHANGELOG.md` and git history.
