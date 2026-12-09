@@ -47,7 +47,7 @@ import sys
 # call and almost none of them can concern it, so the first test runs on the raw
 # payload bytes with only os and sys loaded. It is a superset test: it may pass an
 # irrelevant payload on to the real checks, never drop a relevant one.
-_NEEDLES = (b"push", b"publish", b"release", b"upload")
+_NEEDLES = (b"push", b"publish", b"release", b"upload", b"uthored", b"enerated")
 _RAW = None  # payload bytes the prefilter already consumed
 
 
@@ -119,6 +119,54 @@ import re
 import subprocess
 import threading
 from pathlib import Path
+
+
+# Stop-gate scope (8.58.0). A Stop/pre_verify finding used to re-fire on every
+# later turn for files and commits that predate the session, so agents met the
+# same stale block at the end of each turn and learned to ignore it. Now a
+# finding is reported only for work newer than the session start, and only once.
+SESSION_FALLBACK_SECONDS = 4 * 3600
+
+
+def session_start(payload: dict) -> float:
+    """Creation time of the host transcript, else a 4-hour window."""
+    import time
+    tp = payload.get("transcript_path") or payload.get("transcriptPath")
+    if isinstance(tp, str) and tp:
+        try:
+            st = os.stat(tp)
+            return min(st.st_ctime, st.st_mtime)
+        except OSError:
+            pass
+    return time.time() - SESSION_FALLBACK_SECONDS
+
+
+def first_report(gate: str, key: str) -> bool:
+    """True the first time this exact finding is seen; False on a repeat."""
+    import hashlib
+    import time
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    state = Path(base) / "Ultimate-AI-Starter-Bundle" / "state" / "stop-gate-seen.json"
+    digest = hashlib.sha256((gate + "|" + key).encode("utf-8")).hexdigest()[:24]
+    now = time.time()
+    try:
+        seen = json.loads(state.read_text(encoding="utf-8"))
+        if not isinstance(seen, dict):
+            seen = {}
+    except (OSError, ValueError):
+        seen = {}
+    seen = {k: v for k, v in seen.items() if isinstance(v, (int, float)) and now - v < 7 * 86400}
+    if digest in seen:
+        return False
+    seen[digest] = now
+    try:
+        state.parent.mkdir(parents=True, exist_ok=True)
+        tmp = state.with_suffix(".tmp")
+        tmp.write_text(json.dumps(seen), encoding="utf-8")
+        os.replace(tmp, state)
+    except OSError:
+        pass  # fail open: report without remembering
+    return True
 
 TIMEOUT = 10
 
@@ -367,10 +415,76 @@ def command_text(payload: dict) -> str:
     return ""
 
 
+# AI attribution (8.58.0). A host may tell the model to append a co-author
+# trailer or a "Generated with" footer; the operator wants neither, and prose
+# alone lost to the host's reminder on at least one pushed commit. This is the
+# control: deny the commit/PR text that carries one, and deny a push while an
+# unpushed commit still does. Same narrow patterns as Strip-AI-Attribution.py.
+_AI = r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|Copilot|Grok|Codex|Kimi|Hermes)"
+ATTRIBUTION = re.compile(
+    r"(?im)^[ \t'\"]*(?:co-authored-by:[^\n]*(?:" + _AI + r"|noreply@anthropic\.com|noreply@openai\.com)"
+    r"|(?:\U0001F916\s*)?generated\s+(?:with|by)\s+\[?" + _AI + r"\b)")
+ATTRIBUTION_CMD = re.compile(r"\b(?:git\s+(?:commit|tag|merge)|gh\s+(?:pr|release|issue)\s+(?:create|edit|comment))\b")
+
+
+def _deny(reason: str) -> dict:
+    return {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": reason,
+    }}
+
+
+def attribution_decision(text: str, cwd: Path) -> dict | None:
+    if ATTRIBUTION_CMD.search(text) and ATTRIBUTION.search(text):
+        return _deny("The operator does not want AI attribution in commits, PRs or releases. "
+                     "Remove the Co-Authored-By / 'Generated with' line and run the command again.")
+    if not re.search(r"\bgit\s+push\b", text):
+        return None
+    root = repo_root(command_dir(text, cwd))
+    if root is None:
+        return None
+    upstream = run(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], root).strip()
+    # New branch: only commits no remote has yet (pushed history is not ours to fix).
+    rng = [upstream + "..HEAD"] if upstream else ["HEAD", "--not", "--remotes"]
+    log = run(["git", "log", "-n", "200", "--format=%H%x00%B%x01", *rng], root)
+    bad = []
+    for record in log.split("\x01"):
+        sha, _, body = record.strip().partition("\x00")
+        if sha and ATTRIBUTION.search(body):
+            bad.append(sha[:8])
+    if not bad:
+        return None
+    me = Path(__file__).resolve().as_posix()
+    fix = (f'git rebase {upstream} -x "python \\"{me}\\" --strip-head"' if upstream else
+           f'python "{me}" --strip-head   (amends HEAD; repeat per commit)')
+    return _deny("Unpushed commit(s) " + ", ".join(bad) + " carry an AI attribution trailer the operator does "
+                 "not want. Strip it before pushing: " + fix + " - then push again.")
+
+
+def strip_head() -> int:
+    """Amend HEAD's message without its AI attribution lines (rebase -x helper)."""
+    body = run(["git", "log", "-1", "--format=%B"], Path.cwd())
+    kept = [line for line in body.splitlines() if not ATTRIBUTION.search(line)]
+    if len(kept) == len(body.splitlines()):
+        return 0
+    message = "\n".join(kept).rstrip() + "\n"
+    result = subprocess.run(["git", "commit", "--amend", "--allow-empty", "-F", "-"],
+                            input=message.encode("utf-8"), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if result.returncode:
+        sys.stderr.write(result.stderr.decode("utf-8", "replace"))
+    return result.returncode
+
+
 def pre_decision(payload: dict, cwd: Path) -> dict | None:
     """The PreToolUse answer for one payload, or None to stay silent."""
     text = command_text(payload)
-    if not text or not any(pattern.search(text) for pattern in PUSH_PATTERNS):
+    if not text:
+        return None
+    attributed = attribution_decision(text, cwd)
+    if attributed:
+        return attributed
+    if not any(pattern.search(text) for pattern in PUSH_PATTERNS):
         return None
     root = repo_root(command_dir(text, cwd))
     if root is None:
@@ -430,6 +544,16 @@ def mode_stop(payload: dict, cwd: Path) -> int:
         return 0
     problems = findings(root)
     if not problems:
+        return 0
+    # A release commit older than this session is not this turn's work.
+    try:
+        committed = float(run(["git", "log", "-1", "--format=%ct", "HEAD"], root).strip() or 0)
+    except ValueError:
+        committed = 0.0
+    if committed and committed < session_start(payload):
+        return 0
+    head = run(["git", "rev-parse", "HEAD"], root).strip()
+    if not first_report("completeness", str(root) + "|" + head + "|" + "|".join(problems)):
         return 0
     reason = ("You changed the version but the release is inconsistent:\n- " +
               "\n- ".join(problems) +
@@ -527,6 +651,8 @@ def main() -> int:
     args = set(sys.argv[1:])
     if "--selftest" in args:
         return selftest()
+    if "--strip-head" in args:
+        return strip_head()
     if "--pre" in args:
         answer = answer_pre(_RAW if _RAW is not None else _read_stdin())
         if answer:

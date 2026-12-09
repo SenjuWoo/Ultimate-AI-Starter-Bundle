@@ -190,6 +190,14 @@ public class GhFixture {
     $r = Invoke-Case 'skipped checks do not certify a release' 1 'fail'
     if ($r.Text -notmatch 'skipped=2') { throw 'Skipped checks not accounted for' }
 
+    # 8.58.0: a skipped, non-required check (GitHub default-setup CodeQL on a PR
+    # head) beside real passing checks is not a failure.
+    Reset-Fixture
+    Write-FixtureJson 'checks.json' @(@{ check_runs = @(
+        @{ id = 200; name = 'gate'; app = @{ id = 1 }; head_sha = $sha; status = 'completed'; conclusion = 'success'; html_url = 'https://example.invalid/check/200' },
+        @{ id = 201; name = 'CodeQL'; app = @{ id = 2 }; head_sha = $sha; status = 'completed'; conclusion = 'skipped'; html_url = 'https://example.invalid/check/201' }) })
+    $null = Invoke-Case 'a skipped non-required check beside passing checks still passes' 0 'pass'
+
     Reset-Fixture
     Write-FixtureJson 'selected.json' @{ head_sha = ('f' * 40) }
     $null = Invoke-Case 'explicit run ID from another SHA is unknown' 3 'unknown' @('-GitHubRun', '99')
@@ -201,7 +209,7 @@ public class GhFixture {
     Reset-Fixture
     [IO.File]::WriteAllText((Join-Path $root 'hang'), '')
     $null = Invoke-Case 'hung gh request respects overall deadline' 3 'unknown' @() 3
-    Write-Host 'GITHUB VERDICT GATE: PASS (21 cases)'
+    Write-Host 'GITHUB VERDICT GATE: PASS (22 cases)'
 } finally {
     $env:PATH = $savedPath
     $env:UABS_CI_FIXTURE = $savedFixture

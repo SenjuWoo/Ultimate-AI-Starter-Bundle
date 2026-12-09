@@ -3107,6 +3107,20 @@ if (-not $ToolsOnly) {
     throw 'Required TOOLS\Install-Completeness-Gate.ps1 is missing from the pack.'
   }
 
+  # Claude Code adds a Co-Authored-By trailer and a PR footer, and reminds the
+  # model to, unless settings turn it off; prose alone lost that fight once.
+  if ($Providers -contains 'Claude') {
+    $attrScript = Join-Path $PackRoot 'TOOLS\claude_settings_defaults.py'
+    $attrPy = Get-Command python -ErrorAction SilentlyContinue
+    if ($attrPy -and (Test-Path -LiteralPath $attrScript -PathType Leaf)) {
+      $prevEapT = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+      $attrOut = @(& $attrPy.Source $attrScript '--apply' 2>&1)
+      $ErrorActionPreference = $prevEapT
+      if ($LASTEXITCODE -eq 0) { Write-UabsOk ([string]($attrOut | Select-Object -Last 1)) }
+      else { Write-UabsWarn ('Claude attribution not turned off: ' + (($attrOut | Select-Object -Last 2) -join ' | ')) }
+    }
+  }
+
   $mcpReason = Join-Path $PackRoot 'TOOLS\Add-Reasoning-MCPs.ps1'
   if (-not $SkillsOnly -and -not $SkipMcpWire -and (Test-Path -LiteralPath $mcpReason)) {
     if ((Invoke-UabsChildScript -Title 'Always-on MCP servers' -File $mcpReason -ArgList @('-Providers', $providerList, '-Refresh', '-Quiet')) -eq 0) {
@@ -3435,6 +3449,23 @@ if (Test-Path -LiteralPath $graphScript -PathType Leaf) {
     }
   } else {
     Write-UabsOk 'Code graphs skipped (codebase-memory is opt-in and not installed)'
+  }
+}
+
+# Hermes records each hook script's mtime at approval; this install rewrote the
+# scripts, so refresh the bundle-owned approvals (and drop ones for commands no
+# longer configured). Without it Hermes warns "script modified since approval"
+# on every hook fire, and agents read that stale warning at the end of a turn.
+$hermesApprovals = Join-Path $PackRoot 'TOOLS\hooks\hermes_approvals.py'
+$hermesHomeForApprovals = Join-Path $env:LOCALAPPDATA 'hermes'
+if ((Test-Path -LiteralPath $hermesApprovals -PathType Leaf) -and (Test-Path -LiteralPath $hermesHomeForApprovals)) {
+  $approvalPy = (Get-Command python -ErrorAction SilentlyContinue)
+  if ($approvalPy) {
+    $prevEapA = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $approvalOut = @(& $approvalPy.Source $hermesApprovals '--refresh' '--home' $hermesHomeForApprovals 2>&1)
+    $ErrorActionPreference = $prevEapA
+    if ($LASTEXITCODE -eq 0) { Write-UabsOk ([string]($approvalOut | Select-Object -Last 1)) }
+    else { Write-UabsWarn ('Hermes hook approvals not refreshed: ' + (($approvalOut | Select-Object -Last 3) -join ' | ')) }
   }
 }
 

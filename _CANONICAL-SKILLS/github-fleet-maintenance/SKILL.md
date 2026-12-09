@@ -70,6 +70,7 @@ Also more semantically correct afterward: backtick-quote before a closing quote 
 - Submodule stale/pinned too old: bump pointer via trees API (nested subtrees need recursive walk: find parent tree id, PUT new subtree with updated entry, then root tree with new parent).
 - Upstream-incompatible source (compiles nowhere): fix the build or report the blocker. Do not use `continue-on-error`, unconditional skips, or an echo-only job to turn required validation green. Optional jobs must be explicitly identified as optional.
 - Forks often have Actions disabled or upstream workflows lacking `workflow_dispatch` — can't dispatch remotely without editing an upstream-tracked file; let the next push/PR trigger runs instead.
+- `shell: cmd` steps: invoke a `.cmd`/`.bat` launcher with `call` (and `|| exit /b 1`), or control passes to the batch file and every later line of the step is skipped while the step still reports success.
 
 ## Version tags & releases
 

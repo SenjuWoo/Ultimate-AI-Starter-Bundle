@@ -29,7 +29,7 @@ the shared Python; optional linters are probes, not requirements.
 | hyperfine | github.com/sharkdp/hyperfine | check repo | yes | **manual only** | useful for one-off benchmarks, not a gate |
 | watchexec | github.com/watchexec/watchexec | check repo | yes | **manual only** | a watcher must be started by the operator, never by install |
 | prek | github.com/j178/prek | check repo | yes | **rejected** | the existing pre-push hook is smaller and has no runtime |
-| PSScriptAnalyzer | github.com/PowerShell/PSScriptAnalyzer | MIT | yes (module) | **optional probe** | duplicate of parse for now; adopt when a Windows PS 5.1 rule is needed |
+| PSScriptAnalyzer | github.com/PowerShell/PSScriptAnalyzer | MIT | yes (module) | **optional probe** | earns its place for 5.1/7 compatibility: enable `PSUseCompatibleSyntax` (TargetVersions 5.1, 7.4) and include `ParseError` in `-Severity` (Error,Warning alone silently drops parse errors); set `PSAvoidOverwritingBuiltInCmdlets` PowerShellVersion to desktop-5.1 + core-6.1 so one host catches both. Install from the GitHub release nupkg (sha256-checked) when the NuGet bootstrap fails under -NonInteractive |
 | Biome / ty | biomejs.dev / docs.astral.sh/ty | check repo | yes | **not adopted** | no JS/TS app and no type checking need in this pack |
 
 "Check repo" means the licence was not verified in this audit; verify it at the

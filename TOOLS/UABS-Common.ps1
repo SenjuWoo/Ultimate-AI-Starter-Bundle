@@ -2324,17 +2324,21 @@ function Install-UabsPreambleBlock {
   # so it works standalone; when both are concatenated here, drop AIO copies of
   # paragraphs SOUL already carries. $aio stays whole for the retire loops
   # below, which must still recognise outgoing copies in old installed files.
+  # The key ignores case, punctuation and line breaks (8.58.0): SOUL keeps some
+  # rules in capitals and AIO the same words in sentence case, and the exact
+  # key let both copies into one installed file. Same words = same rule.
+  # A paragraph repeated inside the assembled file is dropped too.
   $soulParaSet = @{}
   foreach ($sp in @([regex]::Split($soul, '\r?\n[ \t]*\r?\n'))) {
-    $sNorm = (($sp.Trim() -split '\r?\n') -join "`n") -replace '[ \t]+', ' '
+    $sNorm = (($sp.ToLowerInvariant()) -replace '[^a-z0-9]+', ' ').Trim()
     if ($sNorm) { $soulParaSet[$sNorm] = $true }
   }
   $aioParas = @()
   foreach ($ap in @([regex]::Split($aio, '\r?\n[ \t]*\r?\n'))) {
     $aTrim = $ap.Trim()
     if (-not $aTrim) { continue }
-    $aNorm = (($aTrim -split '\r?\n') -join "`n") -replace '[ \t]+', ' '
-    if (-not $soulParaSet.ContainsKey($aNorm)) { $aioParas += $aTrim }
+    $aNorm = (($aTrim.ToLowerInvariant()) -replace '[^a-z0-9]+', ' ').Trim()
+    if (-not $soulParaSet.ContainsKey($aNorm)) { $aioParas += $aTrim; $soulParaSet[$aNorm] = $true }
   }
   $aioBlock = ($aioParas -join ($nl + $nl))
   if (-not $aioBlock) { $aioBlock = $aio }

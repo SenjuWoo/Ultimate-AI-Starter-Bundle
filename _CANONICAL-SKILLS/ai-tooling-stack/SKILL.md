@@ -49,7 +49,8 @@ the bundle keeps no second copy. If the forge is absent, say which repository ow
 | ReSkate (skate.) plugins, parks, maps, cosmetics | `reskate-forge` | `Forge.cmd doctor`, then `Forge.cmd plan "<task>"`; needs your own ReSkate Studio copy for compile steps | `UABS_TOOL_ROOTS` |
 | Castle Crashers custom character (Painter Boss Paradise DLC) from a text idea | `pbp-studio` (PBP Studio) | `pbp-studio` (its `START.bat`) opens the local web app; needs SwarmUI with an Anima model and Flux.2 Klein; offline tests `python -m pytest` in its folder | `UABS_TOOL_ROOTS` |
 | Hermes vision (local uncensored image understanding for every profile) | `hermes-vision-forge` | `INSTALL.bat` downloads model + llama.cpp and wires `auxiliary.vision`; `python hermes_vision.py status` / `test` / `start` / `stop` | `UABS_TOOL_ROOTS` |
-| Adult/dark fictional material a frontier model would refuse or sanitize (depth/inspiration consult, caption cross-check) | `backroom-forge` (local-only until published) | `INSTALL.bat`; MCP `backroom_consult` / `backroom_describe_image` / `backroom_status`; skill `backroom-consult`; vision rides Hermes-Vision-Forge on 8080 | `UABS_TOOL_ROOTS` |
+| Adult explicit/dark creative material: explicit-depth upgrade and softening critique, adult caption cross-check (never technical advice) | `backroom-forge` | `INSTALL.bat`; MCP `backroom_consult` / `backroom_describe_image` / `backroom_verify_caption` / `backroom_status`; skill `backroom-consult`; vision rides Hermes-Vision-Forge on 8080 | `UABS_TOOL_ROOTS` |
+| Image-board (booru) search and download from the CLI | Grabber Woo Edit (`grabber-cli`) | its packaged agent skill `agent-skill/grabber-cli/SKILL.md`: `source list --json`, `-j` JSON-only stdout, exit codes 0/1/2 | `UABS_TOOL_ROOTS` |
 
 Building a forge, or bringing an older one up to date: `references/forge-standard.md` is the bar (doctor,
 routing, evidence tiers, reproducible release). Read it before designing the forge's CLI.

@@ -808,7 +808,7 @@
       "platforms": [
         "windows"
       ],
-      "notes": "Local uncensored vision (Qwen3-VL-8B Aggressive GGUF via bundled llama.cpp on 127.0.0.1:8080) wired as auxiliary.vision in every Hermes profile by its own installer; the bundle doctor verifies the wiring and probes /v1/models live when installed. Model/runtime bytes (~10 GB) are downloaded by the owner installer, never by the bundle."
+      "notes": "Local uncensored vision specialist for adult/explicit pixels (Qwen3-VL-8B Aggressive GGUF via bundled llama.cpp on 127.0.0.1:8080) wired as auxiliary.vision by its own installer in every Hermes profile or the declared set (0.3.1: set --hermes-profiles; others keep their provider vision for UI/technical pixels); the bundle doctor verifies the wiring of that set and probes /v1/models live when installed. Model/runtime bytes (~10 GB) are downloaded by the owner installer, never by the bundle."
     },
     "backroom-forge": {
       "title": "Backroom-Forge",
@@ -850,7 +850,7 @@
       "platforms": [
         "windows"
       ],
-      "notes": "Local uncensored advisor (abliterated Qwen3-14B text on 127.0.0.1:8081; vision via Hermes-Vision-Forge on 8080, GPU-swapped automatically) exposed as the backroom MCP (backroom_consult/backroom_describe_image/backroom_verify_caption/backroom_status/backroom_stop) and the bundle-canonical backroom-consult skill. Published owner repo with its own INSTALL.bat (release ZIPs carry no model weights - the installer downloads and hash-verifies them); since 0.1.3 every consult runs under the bundled presets/backroom-advisor.json preset by default (use_preset=false / BACKROOM_PRESET=off opts out), which the bundle doctor verifies from `backroom.py status`. Discovered by markers in tool roots; model/runtime bytes are downloaded by the owner installer, never by the bundle."
+      "notes": "Local explicit-content specialist, never a technical advisor (abliterated Qwen3-14B text on 127.0.0.1:8081; vision via Hermes-Vision-Forge on 8080, GPU-swapped automatically) exposed as the backroom MCP (backroom_consult/backroom_describe_image/backroom_verify_caption/backroom_status/backroom_stop) and the bundle-canonical backroom-consult skill. Published owner repo with its own INSTALL.bat (release ZIPs carry no model weights - the installer downloads and hash-verifies them); every consult runs under the bundled specialist preset by default (presets/backroom-specialist.json since 0.2.2, backroom-advisor.json 0.1.3-0.2.1); mode=critique (0.2.2) audits a draft for softening (use_preset=false / BACKROOM_PRESET=off opts out), which the bundle doctor verifies from `backroom.py status`. Discovered by markers in tool roots; model/runtime bytes are downloaded by the owner installer, never by the bundle."
     }
   },
   "recommended": {

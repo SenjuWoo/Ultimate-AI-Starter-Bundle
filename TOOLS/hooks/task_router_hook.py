@@ -253,6 +253,13 @@ def wire_hermes(enable=True):
             for action in pa.wire_hermes_script(Path(__file__), enable=enable, config=config):
                 actions.append("%s: %s" % (config.parent.name, action))
         except Exception as exc:
+            # T151 (8.58.0): a broken secondary profile config (an external
+            # writer left a duplicate key) is skipped with a warning, as the
+            # dependency check already does; the primary config stays fatal.
+            if config.parent.parent.name.lower() == "profiles":
+                actions.append("WARNING %s: skipped, config unreadable (%s); repair it and re-run the installer"
+                               % (config.parent.name, type(exc).__name__))
+                continue
             raise RuntimeError("Hermes hook wiring failed for %s" % config) from exc
     return actions or ["Hermes config not found; hook not wired"]
 
