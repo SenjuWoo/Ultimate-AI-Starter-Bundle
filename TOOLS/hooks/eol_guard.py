@@ -96,15 +96,19 @@ def _guard_off(root) -> bool:
 def expected_style(path: str, root) -> str:
     """The style this file should have, or '' when nothing says."""
     if root:
-        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        # Ask git from the file's own folder with a ./ path: a relpath against the
+        # top level breaks when one side is an 8.3 short path (RUNNER~1) or a
+        # junction and the other is the long form git reports.
+        here = os.path.dirname(os.path.abspath(path)) or "."
+        rel = "./" + os.path.basename(path)
         try:
-            blob = _git(root, "show", "HEAD:" + rel)
+            blob = _git(here, "show", "HEAD:" + rel)
             if blob.returncode == 0:
                 committed = style(blob.stdout)
                 if b"\0" in blob.stdout[:8192]:
                     return ""
                 return committed if committed in ("crlf", "lf") else ""
-            attr = _git(root, "check-attr", "eol", "--", rel)
+            attr = _git(here, "check-attr", "eol", "--", os.path.basename(path))
             value = attr.stdout.decode("utf-8", "replace").strip().rsplit(":", 1)[-1].strip()
             if value in ("crlf", "lf"):
                 return value
