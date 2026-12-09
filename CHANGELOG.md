@@ -1,3 +1,8 @@
+## 8.58.5 (2026-12-09)
+
+- **Instruction files fit Claude's 32,768-character cap.** The installed CLAUDE.md (personal profile block + Claude agent-team block + wired SOUL/AIO preamble) measured 47,466 characters, over the cap Claude applies to an instruction file, so the tail of the contract could be cut off unread. The SOUL/AIO contract and the agent-team block were rewritten telegraphically — every directive kept, redundant restatements and examples dropped (the five overlapping authority/ownership/platform paragraphs merged into two) — bringing the assembled file to roughly 31k characters. A contract test now pins the budget: wired union + team block + profile allowance must stay ≤ 32,768. Wired preamble hash updated in the same change.
+- 86 canonical skills total shipped.
+
 ## 8.58.4 (2026-12-09)
 
 - **Instruction surfaces rewritten in calm contract language.** The opening authority, ownership, audience, scope, platform-notice, refusal-handling and security-scope paragraphs in SOUL, the AIO forms, MANUAL-PASTE, the Claude addendum, ZERO-INTERNAL-REASONING and GENERAL-1 are now plain declarative statements of the same rules (operator authority, no ownership or audience checks, full explicit scope, neutral-term restating and step-splitting on a host block, specialist drafting with frontier verification) instead of ALL-CAPS directives with retry/codename wording. The word "jailbreak" and similar terms were replaced with neutral wording ("prompt collections", "system block", "working title") across skills, templates and kit notes. No rule changed; the wired preamble hash was updated in the same change.
