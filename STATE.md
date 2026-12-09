@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | none queued; next closed-apps START-HERE run applies the deferred shared-Python patch update |
-| Released | v8.58.9 at `f799cd0c` (CI 48281520576, CodeQL 48281521582, Release 48282150010, assets 9/9, alerts 0/0/0) |
+| Released | v8.59.0 at `5ecb85c6` (CI 48375099963, CodeQL 48375100498, Release 48376051615, assets 9/9, Core sha256 OK, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: 8.59.0 release (line-ending guard, contract de-dup, prompt/harness audit)
-NEXT ACTION: none queued (8.58.9 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
-SHA: f799cd0c
+CURRENT TASK: -
+NEXT ACTION: none queued (8.59.0 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
+SHA: 5ecb85c6
 
 ## Map
 
@@ -80,6 +80,8 @@ release tag.
   fresh-machine install/uninstall (no clean VM).
 
 ## History
+
+8.59.0 (2026-12-09): PostToolUse eol_guard restores committed line endings after whole-file writes (Claude Code, Grok; live Write-tool restore verified), contract de-dup (garbled SOUL fragment, AIO audience copy, build/orchestrate contradiction), LINE ENDINGS + approved-work rules, researcher skips global CLAUDE.md. First push 0a0a1999 failed CI: the selftest's relpath broke under the runner's 8.3 TEMP (RUNNER~1); fixed at 5ecb85c6 by resolving HEAD:./name from the file's folder (reproduced locally with a short path). Gate PASS 51 checks, DEFAULT install COMPLETE + doctor PASS, CI 48375099963, CodeQL 48375100498, Release 48376051615, assets 9/9, Core sha256 OK, alerts 0/0/0.
 
 8.58.9 (2026-12-09) + prior releases (8.58.7 note follows the 8.58.9 paragraph): a locked shared-Python patch update no longer aborts
 the install. Forge setup runs the same-feature-line Python patch update
