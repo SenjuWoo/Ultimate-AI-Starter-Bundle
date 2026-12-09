@@ -13,7 +13,7 @@ logs** → decide. Build it once per game, then every change you make can be che
 um win setup                                   # once: PowerShell tools + an ffmpeg with gfxcapture, picks NVENC/AMF/QSV/x264
 um win ps                                      # windowed processes: pid, name, title
 um win launch --steam 105600                   # or: um win launch "C:\Games\Foo\Foo.exe" -- -windowed
-um win shot --exe Terraria.exe shot.png --scale 0.33   # full frame + a 1/3 copy that's cheap to look at
+um win shot --exe Terraria.exe shot.png              # full frame; crop to the region you need to read
 um win drive --proc Terraria "focus" "click 640 360" "key 0x1B" "type hello" "hold 0x44 1500"
 um win drive --proc Terraria "hold 0x20 150" "sleep 200" "hold 0x20 150"   # sleep <ms> pauses between steps
 um win drive --proc Terraria idle              # seconds since the user last touched mouse/keyboard (does not wait)
@@ -46,8 +46,10 @@ the game window's **client area**.
   foreground on clicks.
 - **The user may be at the PC.** If `idle` is under a minute, ask before driving, and keep sessions short.
   Unattended runs are fine once the user says so.
-- **Screenshots cost tokens.** Look at `--scale 0.33` copies. Multiply coordinates back ×3 for clicks, and
-  keep a table of menu click points in MODLOG.md, measured once.
+- **Screenshots cost tokens, blur costs more.** Look at the full-resolution frame, or crop it to the region
+  that answers (`magick shot.png -crop 800x450+640+300 +repage crop.png`) so small text and UI stay sharp;
+  the host already shrinks oversized images, so a `--scale` copy below 1 only throws detail away. Keep a
+  table of menu click points in MODLOG.md, measured once, in full-frame coordinates.
 - **Why gfxcapture:** GPU-rendered games come out black with GDI capture. gfxcapture (Windows.Graphics.Capture)
   grabs one window's real frames, even when covered. It can't capture minimized windows.
 - **HDR displays:** with Windows Auto HDR on for an SDR game, captures come out washed out (2-3x brighter,

@@ -1,3 +1,9 @@
+## 8.58.3 (2026-12-09)
+
+- **No more one-third screenshots.** universal-modder's game-automation and mod-any-game guides told agents to read `um win shot --scale 0.33` copies, which blurred small text and UI during game and desktop automation; they now read the full frame or a crop, and `um win shot --scale` help no longer recommends 0.33.
+- **Backroom critiques are not cut off.** backroom-consult raises the critique budget from 600-900 to 1500-2500 tokens: the critique returns corrected passages, and a truncated one hides the softenings it never reached.
+- 86 canonical skills total shipped.
+
 ## 8.58.2 (2026-12-09)
 
 - **A locked shared-Python patch update no longer aborts the install.** Skyrim Forge setup runs the same-feature-line Python patch update; while AI apps/MCP servers hold pythoncore files that update fails and previously killed the whole START-HERE run. `TOOLS/Install-SkyrimForge.ps1` now verifies the existing Forge venv and, when it works, warns that the patch update is deferred (close AI apps and rerun to apply it) and continues; a genuinely broken Forge still aborts.

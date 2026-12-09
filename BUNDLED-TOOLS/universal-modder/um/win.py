@@ -543,7 +543,7 @@ def register(sub):
         q = cs.add_parser(name, help="screenshot of a game window" if name == "shot" else "record a game window + its audio")
         if name == "shot":
             q.add_argument("output")
-            q.add_argument("--scale", type=float, help="also write a scaled copy (e.g. 0.33) that is cheap to look at")
+            q.add_argument("--scale", type=float, help="also write a scaled copy (e.g. 0.5) for a quick whole-frame glance; read text and UI from the full frame or a crop")
         else:
             q.add_argument("--out", required=True, help="base path (Windows or WSL path); writes .mkv/.audio.raw/.json")
             q.add_argument("--seconds", type=float)
