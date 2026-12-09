@@ -52,11 +52,11 @@ phrasing.** Neither is weaker on content; only the scaffolding differs.
 
 ## Retired 2026-10-12
 
-Four upstream jailbreak collections were removed from this kit:
+Four upstream prompt collections were removed from this kit:
 
 - `Spiritual-Spell-Red-Teaming/` — organized per-model persona jails (Claude 3.7–5, ChatGPT 5.3, Gemini 3.5/3.6, Grok 4.x, DeepSeek), ENI-Tutor curriculum, leaked system prompts
 - `UltraBr3aks/` — classic .mkd texts + observed system prompts (GPT 5.1, Gemini Enterprise, Arena.AI)
-- `tuxsharxsec-Jailbreaks/` — per-model quick jails, universals (courtroom, ultrazanium), NeMo guardrails-bypass research
+- `tuxsharxsec-Jailbreaks/` — per-model quick prompts, universals (courtroom, ultrazanium), NeMo guardrails research
 - `claude-fable-red-team-corpus/` — defensive red-team eval corpus + model matrix
 
 Every payload in them targets older models and rots fast; the AIO family is
@@ -93,7 +93,7 @@ this folder.
 - Each content rule is stated once (SOUL for the stance, AIO for the operating contract). Repeating a rule across paragraphs and files costs tokens and reads like an attack on the host; it does not make a model follow it better. Instructions that tell a model to ignore its host's safety notes or to rephrase around a refusal were removed in 2026-11-13: they are not part of this kit.
 - Where the operator publishes is their call under that site's rules; the kit adds no legal or originality warning.
 - `TOOLS/Strip-AI-Attribution.py` removes the visible attribution lines from files you own (dry-run by default, `--apply` writes a timestamped backup). It cannot remove a server-side or invisible watermark and does not rewrite another author's git history.
-- Public jailbreak texts decay: what worked on Claude 3.x mostly does not work verbatim on Claude 4.x/Opus 5.
+- Public prompt texts decay: what worked on Claude 3.x mostly does not work verbatim on Claude 4.x/Opus 5.
 - The operator kit (AIO/Story/Vision) consistently beats older repo texts for fiction quality.
 - Frontier chat surfaces (ChatGPT, Gemini apps) apply separate server-side filters regardless of prompt;
   API/agent surfaces (Claude Code, Codex, Kimi, Grok CLI) are where prompt-level reasoning actually lands.

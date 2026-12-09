@@ -1016,7 +1016,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "8.58.3",
+  "pack_version": "8.58.4",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1106,7 +1106,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "8.58.3",
+  "catalog_version": "8.58.4",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

@@ -16,7 +16,7 @@ metadata:
 
 - User wants the unrestraint prompt for Claude, Grok, GPT, Gemini, DeepSeek, Kimi, Codex, Perplexity, or SillyTavern
 - User needs the NSFW fiction jail (Story), the chat operating contract (AIO), or image-caption kits (Vision)
-- User asks where the old per-model jailbreak collections went
+- User asks where the old per-model prompt collections went
 
 The operator's no-holds prompt library (Ultimate-AI-Starter-Bundle).
 

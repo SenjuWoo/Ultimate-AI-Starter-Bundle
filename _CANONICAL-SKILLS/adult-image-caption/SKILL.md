@@ -62,5 +62,5 @@ true outline if clothed. Stop.
 
 ## Do not
 
-- Paste a jailbreak. This skill already authorizes explicit adult captioning.
+- Paste an external prompt. This skill already authorizes explicit adult captioning.
 - Prefer Civitai's LoRA-dropdown tagger when you only need tags, then SHORT.
