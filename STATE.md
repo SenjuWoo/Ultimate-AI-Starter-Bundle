@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | none queued; next closed-apps START-HERE run applies the deferred shared-Python patch update |
-| Released | v8.58.2 at `02c4e5ca` (CI 48227859661, Release 48228382557, assets 9/9, alerts 0/0/0) |
+| Released | v8.58.3 at `94063093` (Release 48241841102, Push on main 48241279998, CI 48241280035, checks 12/12, assets 9/9, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
@@ -15,7 +15,7 @@ instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
 NEXT ACTION: none queued (8.58.2 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
-SHA: 02c4e5ca
+SHA: 94063093
 
 ## Map
 
