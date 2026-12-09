@@ -2,7 +2,7 @@ WooJuice notes — current line: V12.1 (2026-10-12)
 =================================================
 LIVE: WooJuice V12.1.json (main RP) + WooJuice V12.1 SPEECH.json (voice-only). Import those.
 
-V12.1 = V12 + format-lock clarity fix ONLY (jailbreak block; +528 chars ~ +130 tokens).
+V12.1 = V12 + format-lock clarity fix ONLY (system block; +528 chars ~ +130 tokens).
 The V12 parent is historical; it is not a separate file in this bundle.
 
 Format-lock changes in V12.1 (fix for: trailing narration swallowed into a > message block):

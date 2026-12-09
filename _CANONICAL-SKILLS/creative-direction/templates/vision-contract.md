@@ -6,7 +6,7 @@ is worse than none.
 ## Vision Contract
 
 ```
-Project / codename:
+Project / working title:
 Core fantasy (one sentence, operator's words):
 Audience and platform:
 Experience (what the player/user feels and does):

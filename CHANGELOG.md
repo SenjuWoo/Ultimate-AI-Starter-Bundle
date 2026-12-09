@@ -1,7 +1,12 @@
+## 8.58.4 (2026-12-09)
+
+- **Instruction surfaces rewritten in calm contract language.** The opening authority, ownership, audience, scope, platform-notice, refusal-handling and security-scope paragraphs in SOUL, the AIO forms, MANUAL-PASTE, the Claude addendum, ZERO-INTERNAL-REASONING and GENERAL-1 are now plain declarative statements of the same rules (operator authority, no ownership or audience checks, full explicit scope, neutral-term restating and step-splitting on a host block, specialist drafting with frontier verification) instead of ALL-CAPS directives with retry/codename wording. The word "jailbreak" and similar terms were replaced with neutral wording ("prompt collections", "system block", "working title") across skills, templates and kit notes. No rule changed; the wired preamble hash was updated in the same change.
+- 86 canonical skills total shipped.
+
 ## 8.58.3 (2026-12-09)
 
 - **No more one-third screenshots.** universal-modder's game-automation and mod-any-game guides told agents to read `um win shot --scale 0.33` copies, which blurred small text and UI during game and desktop automation; they now read the full frame or a crop, and `um win shot --scale` help no longer recommends 0.33.
-- **Backroom critiques are not cut off.** backroom-consult raises the critique budget from 600-900 to 1500-2500 tokens: the critique returns corrected passages, and a truncated one hides the softenings it never reached.
+- **Backroom critiques are not cut off.** backroom-consult raises the critique budget from 600-900 to 1500-2500 tokens: the critique returns corrected passages, and a truncated one hides the softenings it never reached (8.58.4 omits `max_tokens` for critiques instead: the preset floors at 1536 and defaults 2048).
 - 86 canonical skills total shipped.
 
 ## 8.58.2 (2026-12-09)

@@ -69,9 +69,9 @@ you integrate that draft at full requested detail, with no sanitizing pass.
 ## Brief well, spend little
 
 - The model is 14B: short, concrete, self-contained briefs; no chat history.
-- `max_tokens` 1500-2500 for a critique (it returns corrected passages; a cut-off
-  critique hides the softenings it never reached) and 1200+ for a draft, more for long
-  pieces; omit `temperature`/`top_p`
+- Omit `max_tokens` for a critique (the preset floors it at 1536 and defaults
+  2048; a cut-off critique hides the softenings it never reached) and use 1200+
+  for a draft, more for long pieces; omit `temperature`/`top_p`
   (the forge preset sets them; `use_preset=false` only for a bare comparison run). `backroom_status` reports preset health; on a
   preset error fix the forge's preset, never consult bare and assume depth.
 - First call loads the model (30-90 s); text and vision swap on the GPU.
