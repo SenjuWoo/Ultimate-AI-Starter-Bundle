@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | none queued; next closed-apps START-HERE run applies the deferred shared-Python patch update |
-| Released | v8.58.3 at `94063093` (Release 48241841102, Push on main 48241279998, CI 48241280035, checks 12/12, assets 9/9, alerts 0/0/0) |
+| Released | v8.58.4 at `b362553f` (CI 48249033387, Release 48249676870, assets 9/9, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: -
-NEXT ACTION: none queued (8.58.2 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
-SHA: 94063093
+CURRENT TASK: 8.58.5 (compress wired instructions under Claude's 32,768-char cap)
+NEXT ACTION: ship 8.58.5 (gate, default install with installed-CLAUDE.md size read-back, strip, push, CI/Release, evidence)
+SHA: b362553f
 
 ## Map
 

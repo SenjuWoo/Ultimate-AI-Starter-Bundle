@@ -2675,7 +2675,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "2d61fa54702486381e846ac356ef5e42cf715ec1ed6ccd717b0d79c5cb7d0c0f", (
+    assert digest == "f7605e8a714016c382d3e1e4acc8c17a9a50324eb91b238ef57877815c59485e", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2957,6 +2957,26 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     for needle in ("Merge-UabsHermesEfficiencyDefaults", "config get", "config set",
                    "prompt_caching.cache_ttl", "existing values preserved"):
         assert needle in starter, f"Hermes reset repair lost {needle}"
+
+    # Claude caps an instruction file at 32,768 characters; the installed
+    # CLAUDE.md also carries the capped personal profile (6,000 max by design)
+    # and the Claude agent-team block, so the SOUL+AIO wired union plus the
+    # team block must leave headroom under the cap.
+    def _len_norm(text: str) -> str:
+        return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+    _soul = read(ROOT / "2-PREAMBLES" / "SOUL.md").strip()
+    _seen = {_len_norm(p) for p in re.split(r"\n[ \t]*\n", _soul) if p.strip()}
+    _kept = []
+    for _p in re.split(r"\n[ \t]*\n", prompt):
+        _p = _p.strip()
+        if _p and _len_norm(_p) not in _seen:
+            _kept.append(_p); _seen.add(_len_norm(_p))
+    _union = _soul + "\r\n\r\n" + "\r\n\r\n".join(_kept)
+    _team = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
+    assert len(_union) + len(_team) + 6300 <= 32768, (
+        f"wired CLAUDE.md would exceed Claude's 32,768-char instruction cap: "
+        f"union {len(_union)} + team {len(_team)} + profile allowance 6300"
+    )
 
 
 
