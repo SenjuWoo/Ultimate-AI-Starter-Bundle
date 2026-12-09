@@ -4,9 +4,9 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.58.1
-Commit: 8959a86201ae
-Date: 2026-12-08
+Version: 8.58.2
+Commit: candidate (forge-setup deferral on 8.58.1 evidence dac50dec)
+Date: 2026-12-09
 Assessor: the 8.58.0 maintainer session plus the final-audit session that shipped 8.58.1, from runs in those sessions: release gate PASS 54/54 in 220 s on the candidate tree, contracts 199/199, GitHub verdict regression 22 cases, hook selftests (pre_tool, completeness, assumption, ponytail, router, hermes_approvals, claude_settings_defaults), full install (Skyrim Forge Python update blocked by open apps, rerun -NoToolUpdates reached the doctor), skills-only resyncs, installed-state doctor PASS, live Hermes `hooks doctor`; audit train: merged-tree gate PASS 51 checks (54 run) with explicit shared-runtime python, full install INSTALL COMPLETE v8.58.1 + doctor PASS pre-strip, blocker strip, exact-SHA CI/CodeQL/Release/alerts read-backs on 8959a862.
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk

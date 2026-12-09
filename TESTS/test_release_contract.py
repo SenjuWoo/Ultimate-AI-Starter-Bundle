@@ -2000,6 +2000,9 @@ def test_forge_install_directory_is_never_version_stamped() -> None:
     assert "Refusing a version-stamped Forge install directory" in code, "installer does not refuse a stamped root"
     assert "-ResolveOnly" in text, "install root resolution is not independently testable"
     assert (ROOT / "TESTS" / "Test-ForgeRootResolution.ps1").is_file(), "root resolution gate is missing"
+    assert "patch update is DEFERRED" in text, (
+        "a locked shared-Python patch update again aborts the whole bundle install"
+    )
 
 
 def test_same_version_forge_hotfix_refreshes_shipped_content() -> None:

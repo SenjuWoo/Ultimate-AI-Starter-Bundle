@@ -262,7 +262,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 80131,
-  "sha256": "a2e56077bd34ca758b0ab8b6cf8121d7a6e563baf252c5315ec3ddfa4bf4b14c"
+  "sha256": "6fe102cbe5fc91cf6a0b4119ebb73761f226cf2f6cc0488351e2da5135449069"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -272,7 +272,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1549,
-  "sha256": "7c4ec5a3130d8019a39dfdb1e2cabdc2421c74c23830eede0cb289e0223efadc"
+  "sha256": "a1492b491bb90dc2ad581b37210d9d1b5bc272cf5caa896ac7442dd2090bddec"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 50407,
-  "sha256": "4d1ca0291d726efc4bc0b68aa46444183ace9c6ee8878ab7ed8545cf7e801bcc"
+  "sha256": "4d8cfd6771ef001f419860dca4909903a8fe1d8cbb53dcf0c8d8765078f674a5"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4961,8 +4961,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 489896,
-  "sha256": "747bae335809ae285113da575ea72e624f622aa5f0f843c16960c7e3e278cf50"
+  "size": 490437,
+  "sha256": "9cbb4c0ef87859b55d06658b22c485963894bc2873e3044092c702a6b7ad220f"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5081,23 +5081,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 4599,
-  "sha256": "01e89c2d8f766a4498b8b326d923c56a2a34ae98f4746a8205c2213dc517995f"
+  "size": 4647,
+  "sha256": "7a40916acb591390d5ec3d1c8e627f503edb55d638c324ba517a9e6301bb5141"
  },
  {
   "path": "README.md",
   "size": 19573,
-  "sha256": "c860dfec05443f153f0730a1b6fca7bb650230cce36676e4e577ee8a9a5d4ab6"
+  "sha256": "1ea87cbe6355663db758fe5d55b12ebcfaa30a7d6ec7b1e481278ba37d72711c"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "7e931989f592d1ffd37b42b72c10148b1fd9f39e661acc6af4b17db4e7ca0d67"
+  "sha256": "cc403e01d597d1176307abe700bbb5f9aa8a638b2c585fd9e8acc9fa07b92340"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "bfb7d4f8e34fc12ce7fd186f4495ed3b05caef749cf884129379f3d86a58f3b4"
+  "sha256": "8c735865bc98a645564e9d95665d5301c5275a7546e4895f3c97a762135792ce"
  },
  {
   "path": "STATE.md",
@@ -5666,8 +5666,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 422766,
-  "sha256": "73746cfcadb5693e99dfe2b064d3e14e9f0996502a68567a7df6b57a466715df"
+  "size": 422908,
+  "sha256": "bf5acf43f1260bd6b0aa1d04811dc48db8014d765062a138d3c7f7f2b9393a72"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5886,8 +5886,8 @@
  },
  {
   "path": "TOOLS/Install-SkyrimForge.ps1",
-  "size": 22026,
-  "sha256": "d0516c2fd56569177431a2750bfa2575e91a890be71156d9ff9d49614f3eea50"
+  "size": 22928,
+  "sha256": "8bb3d1cf7a019a6bb2a3660d633809cced18937c401555a8cb4a6994279218fd"
  },
  {
   "path": "TOOLS/MCP-CONFIG-EXAMPLES.toml.txt",
@@ -6352,12 +6352,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "9cb55a6181b681e477874ead659f285c8f3e8b8b5c067e3116b6b70e5e34f474"
+  "sha256": "db3e7968305187b31dd3358c774d0c4db8c8bf4d71cab09c73577408b59ec64e"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "6fd663e9f96288cf66a6496e3d060e1915c849bc2fa53b1a7291cb03fc15804b"
+  "sha256": "7a002aa11f5cba2be83660a60e65c719701fb2d4899db78321f97bdc04cebf9c"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
