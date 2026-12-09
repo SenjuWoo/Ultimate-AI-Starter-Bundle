@@ -6,16 +6,16 @@
 |---|---|
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
-| Next action | none queued; next install with the AI apps closed applies the deferred shared-Python update |
-| Released | v8.58.1 at `8959a862` (CI 48216769957, Release 48217351071, assets 9/9, alerts 0/0/0) |
+| Next action | none queued; next closed-apps START-HERE run applies the deferred shared-Python patch update |
+| Released | v8.58.2 at `02c4e5ca` (CI 48227859661, Release 48228382557, assets 9/9, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: none queued (8.58.1 released); next install with the AI apps closed applies the deferred shared-Python update
-SHA: 8959a862
+NEXT ACTION: none queued (8.58.2 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
+SHA: 02c4e5ca
 
 ## Map
 
@@ -80,27 +80,21 @@ release tag.
 
 ## History
 
-8.58.1 (2026-12-08): final-audit restoration on top of 8.58.0 (specialist
-re-scope, attribution guard, live progress, faster doctor). The 8.58.0 specialist
-rewrite had dropped the consult-before-refusing trigger and excluded security/RE
-entirely; backroom-consult, SOUL and capability-routing now keep the two passes
-(upgrade before drafting, depth critique after) and specialist-final-on-
-explicitness, and again cover mature/niche/controversial drafting a frontier
-model would refuse or sanitize - including own-systems security/RE drafts,
-specialist drafts and frontier verifies - with technical judgment staying
-frontier and the user brief outranking both. Doctor: with no declared vision
-profile set it checks only profiles already routing to local vision (profiles
-keeping provider vision by design are reported, not errors; a declared set is
-still honored). Opt-in TOOLS/Claude-Native.ps1 and TOOLS/Codex-Native.ps1
-launchers (per-launch skip-permissions/bypass flags, documented in
-PROMPTS/README; nothing persisted). Historical audit across tags
-v8.56.25-v8.58.0: no deliberate adult/security clause was toned down before
-8.58.0; adult skills, Fun-stuff-kit and Tavern presets untouched by both trains
-except caption/routing precedence sentences. Gate PASS 51 checks (54 run) on
-the merged tree (explicit shared-runtime python; load flakes rerun green),
-full local install INSTALL COMPLETE v8.58.1 + doctor PASS pre-strip
-(-NoToolUpdates again; forge shared-Python update still deferred to a
-closed-Hermes install), blocker strip after install (95 files; task-tag/
-veto/forge sentences survive). CI 48216769957 + CodeQL 48216769672 + Release
-48217351071 green on release SHA 8959a862, assets 9/9, alerts 0/0/0. Older
-releases: `CHANGELOG.md` and git history.
+8.58.2 (2026-12-09): a locked shared-Python patch update no longer aborts
+the install. Forge setup runs the same-feature-line Python patch update
+(3.14.10 -> 3.14.11); while AI apps/MCP servers hold pythoncore files that
+update fails and previously killed the whole START-HERE run before any
+content installed (reproduced 2026-12-09 with all apps closed - detached
+MCP/tool processes still held files). TOOLS/Install-SkyrimForge.ps1 now
+verifies the existing Forge venv (>=3.11) and, when it works, warns that
+the patch update is DEFERRED and continues; a genuinely broken Forge still
+aborts. Lesson filed to the Skyrim-Forge owner to make the same change in
+Install-or-Update.ps1 itself. Gate PASS 51 checks, DEFAULT install (no
+-NoToolUpdates) INSTALL COMPLETE + doctor PASS with the deferral exercised,
+strip after install. CI 48227859661 + CodeQL 48227859209 + Release
+48228382557 green on 02c4e5ca, assets 9/9, alerts 0/0/0. Prior release
+8.58.1: final-audit restoration of the consult-before-refusing trigger and
+own-systems security/RE drafting scope (dropped by 8.58.0), doctor checks
+only the chosen vision profile set, opt-in Claude-Native/Codex-Native
+launchers; historical audit found no earlier toning-down. Older releases:
+`CHANGELOG.md` and git history.
