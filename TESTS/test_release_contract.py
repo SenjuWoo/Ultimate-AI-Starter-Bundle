@@ -2660,13 +2660,19 @@ def test_wired_preamble_prefix_is_stable() -> None:
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
     # Mirror Install-UabsPreambleBlock assembly dedupe (8.56.18): AIO paragraphs
     # that SOUL already carries are dropped from the wired block.
+    # 8.58.0: the key ignores case and punctuation, and a repeat inside the
+    # assembled block is dropped too (one copy of each rule per file).
     def _norm(para: str) -> str:
-        return re.sub(r"[ \t]+", " ", "\n".join(para.strip().splitlines()))
-    soul_paras = {_norm(p) for p in re.split(r"\n[ \t]*\n", soul) if p.strip()}
-    kept = [p.strip() for p in re.split(r"\n[ \t]*\n", aio) if p.strip() and _norm(p) not in soul_paras]
+        return re.sub(r"[^a-z0-9]+", " ", para.lower()).strip()
+    seen = {_norm(p) for p in re.split(r"\n[ \t]*\n", soul) if p.strip()}
+    kept = []
+    for p in re.split(r"\n[ \t]*\n", aio):
+        if p.strip() and _norm(p) not in seen:
+            kept.append(p.strip())
+            seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "a093227018bab1627e611f5d6cc8089d0ffe8db2f6d4e21ebaca4fdd9cd7d483", (
+    assert digest == "86c0de7af8e4568b913f349469121b871e37d3818d505c8a39d29773ba4295ca", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2870,8 +2876,15 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "not a veto" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
         "SOUL lost the advisor-never-vetoes rule"
     )
-    assert "wins on explicitness" in read(CANON / "backroom-consult" / "SKILL.md").lower(), (
-        "backroom-consult lost the local-wins-on-explicitness precedence"
+    consult_text = read(CANON / "backroom-consult" / "SKILL.md").lower()
+    assert "explicitness and depth: the specialist's finding is final" in consult_text, (
+        "backroom-consult lost the specialist-final-on-explicitness precedence"
+    )
+    assert "counts for nothing" in consult_text, "backroom-consult lost the one-way rule (a local refusal never narrows work)"
+    assert "depth critique" in consult_text and "upgrade" in consult_text, "backroom-consult lost its two passes"
+    assert "never ask them about code" in consult_text, "backroom-consult lost the no-technical-advice scope"
+    assert "technical advisor" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
+        "SOUL lost the frontier-model-is-the-technical-advisor rule"
     )
     assert "never cloud vision alone" in read(CANON / "capability-routing" / "SKILL.md").lower(), (
         "capability-routing lost the always-cross-check-vision routing"
@@ -2980,7 +2993,8 @@ def test_tool_gate_contract() -> None:
         "doctor lost the Hermes-Vision-Forge wiring/probe check"
     )
     assert "backroom.py" in doctor, "doctor lost the Backroom-Forge status check"
-    assert "bundled advisor preset" in doctor, "doctor lost the Backroom-Forge preset-enabled check (0.1.3)"
+    assert "bundled specialist preset" in doctor, "doctor lost the Backroom-Forge preset-enabled check (0.1.3)"
+    assert "hermes_profiles" in doctor, "doctor ignores the Vision-Forge declared profile set (0.3.1)"
     assert "backroom_verify_caption" in companions, "COMPANIONS lost the backroom caption-verify tool"
     routing = read(ROOT / "_CANONICAL-SKILLS" / "capability-routing" / "SKILL.md")
     assert "Hermes-Vision-Forge" in routing and "backroom_describe_image" in routing, (
@@ -2990,7 +3004,7 @@ def test_tool_gate_contract() -> None:
         "canonical backroom-consult skill missing - profile-only skills do not ship"
     )
     consult = read(ROOT / "_CANONICAL-SKILLS" / "backroom-consult" / "SKILL.md")
-    assert "Cross-checking cloud captions" in consult, "backroom-consult lost its caption cross-check section"
+    assert "cross-checking cloud captions" in consult.lower(), "backroom-consult lost its caption cross-check section"
     assert "use_preset=false" in consult, "backroom-consult lost its Backroom-Forge 0.1.3 preset opt-out note"
     caption = read(ROOT / "_CANONICAL-SKILLS" / "adult-image-caption" / "SKILL.md")
     assert "backroom_describe_image" in caption, "adult-image-caption lost its local cross-check step"
@@ -3421,7 +3435,7 @@ def test_creative_direction_and_capability_discovery() -> None:
 
     routing = read(CANON / "capability-routing" / "SKILL.md")
     assert "Default order, not a law" in routing
-    for step in ("native API", "CLI harness", "specialized MCP", "GUI/browser"):
+    for step in ("native API", "CLI harness", "specialized MCP", "Browser tools", "Computer use"):
         assert step in routing, f"capability order lost {step}"
     assert "cli-hub" in routing and "tool-discovery" in routing
 

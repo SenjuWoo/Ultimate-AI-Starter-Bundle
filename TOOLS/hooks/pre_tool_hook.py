@@ -39,7 +39,7 @@ import sys
 # imported so the common call leaves before any import; --selftest and
 # TESTS/test_pre_tool_dispatch.py fail when this drifts from a gate's _NEEDLES.
 HOOK_NEEDLES = {
-    "completeness_gate": (b"push", b"publish", b"release", b"upload"),
+    "completeness_gate": (b"push", b"publish", b"release", b"upload", b"uthored", b"enerated"),
     "assumption_gate": (b":\\", b":/", b"/home/", b"|"),
     "rtk_safe_hook": (b"status", b"test"),
     "hermes_gateway_guard": (b"hermes",),

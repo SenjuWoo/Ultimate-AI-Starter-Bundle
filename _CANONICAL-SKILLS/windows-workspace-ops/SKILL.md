@@ -129,3 +129,4 @@ the local version folder is the source of truth for a release. Verified flow:
   (exit 3 means busy: add `--wait 600` or do other work first) - and
   `release` it when the run ends. Two agents loading one GPU have crashed the
   PC, and two game clients fight over the mouse and spoil both runs.
+- Claude Code's Bash tool on Windows collapses one level of backslashes inside heredocs: a regex `\b`, an `\x1f` escape or a `\n` in a Python heredoc becomes a control byte or real newline in the file (reproduced in several sessions, including a null byte that broke two hook files). Write any text with backslashes through the Edit/Write tool, or build bytes with `chr()`/`bytes((...))`; keep heredocs backslash-free, then re-read the line.

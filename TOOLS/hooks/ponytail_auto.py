@@ -483,9 +483,17 @@ def _write_bytes_atomic(path: Path, data: bytes) -> None:
             os.unlink(tmp)
 
 
-def _backup(path: Path, label: str) -> None:
+def _backup(path: Path, label: str, data: bytes | None = None) -> None:
+    """Keep one rolling recovery copy per file and label (one last-known-good
+    rollback); every install used to add another uuid-named copy."""
     import uuid
-    path.with_name(path.name + ".bak-" + label + "-" + uuid.uuid4().hex).write_bytes(path.read_bytes())
+    for old in path.parent.glob(path.name + ".bak-" + label + "-*"):
+        try:
+            old.unlink()
+        except OSError:
+            pass
+    path.with_name(path.name + ".bak-" + label + "-" + uuid.uuid4().hex).write_bytes(
+        path.read_bytes() if data is None else data)
 
 
 def _owns_command(command, script: Path) -> bool:
@@ -560,9 +568,7 @@ def wire_claude_script(script, enable=True, settings=None) -> list[str]:
         return ["Claude hook already current"]
     settings.parent.mkdir(parents=True, exist_ok=True)
     if original:
-        import uuid
-        backup = settings.with_name(settings.name + ".bak-" + script.stem + "-" + uuid.uuid4().hex)
-        backup.write_bytes(original)
+        _backup(settings, script.stem, original)
     settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return [("wired" if enable else "removed") + " Claude UserPromptSubmit hook"]
 

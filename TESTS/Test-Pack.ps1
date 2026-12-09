@@ -385,17 +385,18 @@ if ($soulTxt) {
         $aioTxt = [IO.File]::ReadAllText($aioF).Trim()
         # 8.56.18 assembly dedupe mirrors Install-UabsPreambleBlock: AIO paragraphs
         # that SOUL already carries are dropped from the wired block.
+        # 8.58.0: the key ignores case and punctuation; a repeat is dropped once seen.
         $soulParaSetT = @{}
         foreach ($spT in @([regex]::Split($soulTxt.Trim(), '\r?\n[ \t]*\r?\n'))) {
-          $sNormT = (($spT.Trim() -split '\r?\n') -join "`n") -replace '[ \t]+', ' '
+          $sNormT = (($spT.ToLowerInvariant()) -replace '[^a-z0-9]+', ' ').Trim()
           if ($sNormT) { $soulParaSetT[$sNormT] = $true }
         }
         $aioKeptT = @()
         foreach ($apT in @([regex]::Split($aioTxt, '\r?\n[ \t]*\r?\n'))) {
           $aTrimT = $apT.Trim()
           if (-not $aTrimT) { continue }
-          $aNormT = (($aTrimT -split '\r?\n') -join "`n") -replace '[ \t]+', ' '
-          if (-not $soulParaSetT.ContainsKey($aNormT)) { $aioKeptT += $aTrimT }
+          $aNormT = (($aTrimT.ToLowerInvariant()) -replace '[^a-z0-9]+', ' ').Trim()
+          if (-not $soulParaSetT.ContainsKey($aNormT)) { $aioKeptT += $aTrimT; $soulParaSetT[$aNormT] = $true }
         }
         $aioBlockTxt = ($aioKeptT -join "`r`n`r`n")
         if (-not $aioBlockTxt) { $aioBlockTxt = $aioTxt }

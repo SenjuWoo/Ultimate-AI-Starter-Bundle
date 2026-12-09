@@ -36,3 +36,5 @@ Keep each `terminal()` call small: one grep, one sed range, one build step. Mult
 ## Pitfalls
 - Version strings hide in more places than `VERSION.txt` — typically also an in-code startup log line. Grep the version token across source before claiming a bump is done.
 - Dev tree ≠ release tree: docs written during the sprint must be copied into the packaged GOLD folder, and the DEV tree's VERSION.txt bumped too. Verify both, not just the release.
+- PowerShell splits a bare `-DVAR=3.5` cmake argument (it parses `=3.5` as a separate number): quote the whole argument, `'-DCMAKE_POLICY_VERSION_MINIMUM=3.5'`.
+- Qt 6.12 WebEngine: the released aqtinstall does not resolve the 6.12 module archives on Windows; install aqtinstall from master (verified at commit 4c759852: Qt 6.12.1 msvc2022_64 + qtwebengine built and CTest 5/5) until a release carries it.

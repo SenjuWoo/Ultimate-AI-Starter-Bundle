@@ -119,6 +119,54 @@ import subprocess
 import threading
 from pathlib import Path
 
+
+# Stop-gate scope (8.58.0). A Stop/pre_verify finding used to re-fire on every
+# later turn for files and commits that predate the session, so agents met the
+# same stale block at the end of each turn and learned to ignore it. Now a
+# finding is reported only for work newer than the session start, and only once.
+SESSION_FALLBACK_SECONDS = 4 * 3600
+
+
+def session_start(payload: dict) -> float:
+    """Creation time of the host transcript, else a 4-hour window."""
+    import time
+    tp = payload.get("transcript_path") or payload.get("transcriptPath")
+    if isinstance(tp, str) and tp:
+        try:
+            st = os.stat(tp)
+            return min(st.st_ctime, st.st_mtime)
+        except OSError:
+            pass
+    return time.time() - SESSION_FALLBACK_SECONDS
+
+
+def first_report(gate: str, key: str) -> bool:
+    """True the first time this exact finding is seen; False on a repeat."""
+    import hashlib
+    import time
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    state = Path(base) / "Ultimate-AI-Starter-Bundle" / "state" / "stop-gate-seen.json"
+    digest = hashlib.sha256((gate + "|" + key).encode("utf-8")).hexdigest()[:24]
+    now = time.time()
+    try:
+        seen = json.loads(state.read_text(encoding="utf-8"))
+        if not isinstance(seen, dict):
+            seen = {}
+    except (OSError, ValueError):
+        seen = {}
+    seen = {k: v for k, v in seen.items() if isinstance(v, (int, float)) and now - v < 7 * 86400}
+    if digest in seen:
+        return False
+    seen[digest] = now
+    try:
+        state.parent.mkdir(parents=True, exist_ok=True)
+        tmp = state.with_suffix(".tmp")
+        tmp.write_text(json.dumps(seen), encoding="utf-8")
+        os.replace(tmp, state)
+    except OSError:
+        pass  # fail open: report without remembering
+    return True
+
 TIMEOUT = 10
 MAX_FINDINGS = 3
 
@@ -513,6 +561,7 @@ def mode_stop(payload: dict, cwd: Path) -> int:
         return 0
     base = Path(root)
     drives, users = existing_drives(), local_users()
+    since = session_start(payload)
 
     problems: list[str] = []
     for line in run(["git", "status", "--porcelain"], base).splitlines():
@@ -523,6 +572,8 @@ def mode_stop(payload: dict, cwd: Path) -> int:
         if path.suffix.lower() not in CONFIG_SUFFIXES or is_template(name) or not path.is_file():
             continue
         try:
+            if path.stat().st_mtime < since:
+                continue  # dirty before this session: not this turn's write
             text = path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError:
             continue
@@ -534,6 +585,8 @@ def mode_stop(payload: dict, cwd: Path) -> int:
             break
 
     if not problems:
+        return 0
+    if not first_report("assumption", str(base) + "|" + "|".join(problems)):
         return 0
     print(json.dumps({"decision": "block", "reason":
         "You wrote a path that does not exist on this machine:\n- " +

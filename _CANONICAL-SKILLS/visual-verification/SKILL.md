@@ -46,7 +46,7 @@ Open `TOOLS\vision-canary\vision-canary.png` first and report what is in it. The
 expected answer is stored only as a hash, so reading the repository is not a
 substitute for looking.
 
-**PASS** - inspect rendered output before every visual completion claim. When Hermes-Vision-Forge is installed it is the vision path (every profile's `auxiliary.vision` points at its local server): the canary above then proves the local path answers, and the installed-state doctor verifies the wiring plus a live `/v1/models` probe. Adult-image captions get cross-checked against the local description via `backroom_describe_image` (see `adult-image-caption`).
+**PASS** - inspect rendered output before every visual completion claim. Judge UI, layout, text and technical pixels with the strongest vision available (your own frontier vision). Hermes-Vision-Forge (local 8B, wired as Hermes `auxiliary.vision`) is the second witness for adult pixels only, not a UI judge; the installed-state doctor verifies its wiring plus a live `/v1/models` probe. Adult-image captions get cross-checked against the local description via `backroom_describe_image` (see `adult-image-caption`).
 
 **FAIL** - that is an answer, not an error. Then:
 
@@ -66,9 +66,12 @@ the client forwards it to the model - which the canary is how you find out.
 
 An image read into a session stays there until the next compaction and is
 re-read on every later request (measured 2026-12-02: 1,449 images in 30 days,
-~115M tokens of re-reads). Look at the smallest image that answers the
-question: crop to the region, downscale (`magick in.png -resize 1024x1024> out.png`),
-or put several views in one sheet (`magick montage a.png b.png c.png d.png
+~115M tokens of re-reads). Spend the budget on the region, not on blur: crop or zoom to the
+region that answers the question (computer-use `zoom`, browser screenshots of one
+element); downscale only a large render you judge as a whole layout, and never
+below the point where text, edges or small UI stay crisp (`magick in.png -resize
+1568x1568> out.png` keeps most screens readable; computer-use screenshots stay at
+`scale` 1 when you read text or click small targets). Several views go in one sheet (`magick montage a.png b.png c.png d.png
 -tile 2x2 -geometry 768x768+4+4 sheet.png`). For a long render-and-look loop,
 let a subagent iterate and return the verdict, and keep one final image in
 the main session.

@@ -96,8 +96,30 @@ if ($reverseComponent -and $reverseState -and $reverseState.status -eq 'owner-ma
         if (-not (Test-Path -LiteralPath $shimPath -PathType Leaf)) { throw ('selected owner shim is missing: ' + [string]$shim) }
       }
     }
-    $reverseDoctor=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $reverseRoot 'Install-Modkit.ps1') -Doctor -InstallRoot $reverseRoot 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) { throw ('owner doctor failed: ' + $reverseDoctor.Trim()) }
+    # The owner doctor takes ~2.5 min (measured 145 s, 8.58.0). Re-run it only when
+    # its install state or installer changed since its last PASS; a PASS is kept
+    # for 7 days at most.
+    $reverseKeySrc = @((Join-Path $reverseRoot 'Install-Modkit.ps1'), $reverseStateFile) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
+      ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash }
+    $reverseKey = ($reverseKeySrc -join '|')
+    $reverseCache = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\state\reverse-doctor-pass.json'
+    $reverseCached = $false
+    if ($reverseKey -and (Test-Path -LiteralPath $reverseCache -PathType Leaf)) {
+      try {
+        $rc = [IO.File]::ReadAllText($reverseCache) | ConvertFrom-Json
+        $reverseCached = ($rc.key -eq $reverseKey) -and (((Get-Date).ToUniversalTime() - [datetime]$rc.at).TotalDays -lt 7)
+      } catch { $reverseCached = $false }
+    }
+    if (-not $reverseCached) {
+      $reverseDoctor=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $reverseRoot 'Install-Modkit.ps1') -Doctor -InstallRoot $reverseRoot 2>&1 | Out-String
+      if ($LASTEXITCODE -ne 0) { throw ('owner doctor failed: ' + $reverseDoctor.Trim()) }
+      if ($reverseKey) {
+        try {
+          New-Item -ItemType Directory -Force -Path (Split-Path $reverseCache -Parent) | Out-Null
+          [IO.File]::WriteAllText($reverseCache, (@{ key = $reverseKey; at = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json -Compress))
+        } catch { }
+      }
+    }
     $reaVersion=[string]$reverseOwnerState.tools.rea.version
     $ghidraVersion=[string]$reverseOwnerState.tools.ghidra.version
     # REA 6.9.0 accepts Ghidra 12.x from 12.1 with the JDK that Ghidra declares (its own doctor says
@@ -766,6 +788,15 @@ try {
         if (Test-Path -LiteralPath $pc -PathType Leaf) { $cfgFiles += @{ Name = $pd.Name; Path = $pc } }
       }
     }
+    # Vision-Forge 0.3.1+: the operator may declare which profiles get local
+    # vision (`hermes_vision.py set --hermes-profiles`); the rest keep their
+    # provider's stronger vision for UI and technical pixels. Null = every profile.
+    $declaredVision = $null
+    $visionRecord = Join-Path $visionForge '.runtime\install.json'
+    if (Test-Path -LiteralPath $visionRecord -PathType Leaf) {
+      try { $vr = [IO.File]::ReadAllText($visionRecord) | ConvertFrom-Json; if ($vr.hermes_profiles) { $declaredVision = @($vr.hermes_profiles | ForEach-Object { [string]$_ }) } } catch { }
+    }
+    if ($declaredVision) { $cfgFiles = @($cfgFiles | Where-Object { $declaredVision -contains $_.Name }) }
     $unwired = @()
     foreach ($cf in $cfgFiles) {
       $text = [IO.File]::ReadAllText($cf.Path)
@@ -776,7 +807,8 @@ try {
     if ($unwired.Count) {
       Err ("Hermes-Vision-Forge is installed but auxiliary.vision does not point at it in: " + ($unwired -join ', ') + ". Re-run the forge installer (python hermes_vision.py install) or restore those profiles.")
     } else {
-      Write-UabsOk 'Hermes-Vision-Forge: every Hermes profile routes vision to the local server'
+      if ($declaredVision) { Write-UabsOk ('Hermes-Vision-Forge: declared profiles route vision to the local server (' + ($declaredVision -join ', ') + '); the rest keep their provider vision') }
+      else { Write-UabsOk 'Hermes-Vision-Forge: every Hermes profile routes vision to the local server' }
     }
     try {
       $models = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/models' -TimeoutSec 5 -ErrorAction Stop
@@ -801,7 +833,7 @@ try {
       if ($verLine.Count -and $verLine[0] -match '^version:\s*(\S+)') { $ver = $Matches[1] }
       $presetOk = $statusText -match "'enabled':\s*True"
       if ($ver -and ([version]$ver -ge [version]'0.1.3') -and -not $presetOk) {
-        Warn ('Backroom-Forge ' + $ver + ': status answered but the bundled advisor preset (every consult since 0.1.3) is not enabled - check presets/backroom-advisor.json beside backroom.py; python backroom.py status prints its preset error')
+        Warn ('Backroom-Forge ' + $ver + ': status answered but the bundled specialist preset (every consult since 0.1.3) is not enabled - check presets/backroom-specialist.json (backroom-advisor.json before 0.2.2) beside backroom.py; python backroom.py status prints its preset error')
       } else {
         Write-UabsOk ('Backroom-Forge: status answered (' + (($statusOut | Select-Object -First 1) -join ' ').Trim() + ')')
       }
@@ -1547,6 +1579,15 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
       }
     }
   }
+  $attrCheck = Join-Path $PSScriptRoot 'claude_settings_defaults.py'
+  if ($appNamePython -and (Test-Path -LiteralPath $attrCheck -PathType Leaf)) {
+    $prevEapT = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $attrLine = @(& $appNamePython $attrCheck '--check' '--settings' (Join-Path $claudeHome 'settings.json') 2>$null) -join ' '
+    $attrExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEapT
+    if ($attrExit -eq 0) { Write-UabsOk 'Claude attribution off (no co-author trailer, PR footer or session URL)' }
+    else { Warn ($attrLine + '. Run: python TOOLS\claude_settings_defaults.py --apply') }
+  }
   # The main model and advisor are the user's choice and are never written
   # here. Claude Code silently ignores an advisor ranked below the main model,
   # so say so instead of letting a setting look active.
@@ -1566,6 +1607,18 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
       } else { Write-UabsInfo ($line + '.') }
     } catch { Write-UabsInfo 'Claude settings.json could not be read for the model summary.' }
   }
+}
+
+# Hermes hook approvals must match the installed scripts, or Hermes warns
+# "script modified since approval" on every hook fire.
+$approvalScript = Join-Path $PSScriptRoot 'hooks\hermes_approvals.py'
+if ($appNamePython -and (Test-Path -LiteralPath $approvalScript -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'hermes'))) {
+  $prevEapH = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $approvalCheck = @(& $appNamePython $approvalScript '--check' 2>$null)
+  $approvalExit = $LASTEXITCODE
+  $ErrorActionPreference = $prevEapH
+  if ($approvalExit -eq 0) { Write-UabsOk 'Hermes hook approvals match the installed hook scripts' }
+  else { Warn ('Hermes hook approvals are stale (' + (($approvalCheck | Select-Object -Last 1) -join '') + '). Run: python TOOLS\hooks\hermes_approvals.py --refresh') }
 }
 
 # A machine map imported into Hermes memory is frozen and repeated to every profile.

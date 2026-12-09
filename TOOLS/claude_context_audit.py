@@ -286,8 +286,8 @@ def advice(r: dict) -> list:
             out.append(f"subagent '{agent}' starts at ~{b['median'] // 1000}k tokens: give it a tools list or "
                        "disallowedTools so it does not inherit every app tool")
     if r["images"]["reread_load_pct"] >= 3:
-        out.append(f"images were re-read for ~{r['images']['reread_load_pct']}% of all load: check renders at the "
-                   "smallest size that answers, crop, or combine views into one contact sheet (`magick montage`)")
+        out.append(f"images were re-read for ~{r['images']['reread_load_pct']}% of all load: crop or zoom renders to the "
+                   "region that answers (never blur them by downscaling), or combine views into one contact sheet (`magick montage`)")
     a = r["advisor"]
     if a.get("calls"):
         out.append(f"{a['calls']} advisor calls sent ~{a['input_tokens'] // max(a['calls'], 1) // 1000}k uncached "

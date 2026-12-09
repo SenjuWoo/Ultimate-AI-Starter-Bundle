@@ -181,7 +181,8 @@ if ($text.Length -gt $budget -and $rootsAt -ge 0 -and $roots.Count) {
 $packShort = Short $PackRoot
 if ($text.Length -gt $budget -and $packShort.Length -gt 10) {
   for ($i = 0; $i -lt $lines.Count; $i++) {
-    if ($lines[$i].StartsWith('- This bundle: ')) { $lines[$i] = '- This bundle (<bundle> below): ' + $packShort }
+    # Keep the '- This bundle: <path>' prefix: companions parse it (contract).
+    if ($lines[$i].StartsWith('- This bundle: ')) { continue }  # <bundle> elsewhere = this line's path
     else { $lines[$i] = $lines[$i].Replace($packShort + '\', '<bundle>\') }
   }
   $text = $header + ($lines -join "`n") + "`n"

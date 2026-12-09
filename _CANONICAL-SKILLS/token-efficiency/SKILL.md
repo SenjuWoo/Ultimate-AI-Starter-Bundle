@@ -30,7 +30,10 @@ re-reads the whole context, so the levers are, in order:
 - **Advisor calls** send the whole conversation uncached (~200k tokens each);
   call it at a real decision point.
 - **Images** stay until the next compaction and are re-read every request:
-  check at the smallest size that answers, crop, or one contact sheet.
+  crop or zoom to the region that answers, or one contact sheet. Never
+  downscale a screenshot until text or UI detail blurs (computer-use and
+  browser screenshots stay at `scale` 1 when detail matters): a misread
+  costs a retake and a wrong answer, more than the pixels saved.
 
 Earlier cross-app sample from one heavy user's local logs (2026-10-10, ~1,100 sessions across
 Codex, Claude Code, Hermes and Grok). Run `python TOOLS/usage_report.py` for
@@ -93,6 +96,45 @@ exact matching, minimum lengths and invalidation rules are host-dependent.
 Use actual usage fields (for example Anthropic `cache_read_input_tokens`) or
 provider telemetry before claiming a cache hit or saving. Never schedule
 requests just to keep an otherwise unused cache warm.
+
+**Keep an ongoing task warm.** While work will resume (a build, CI, a render,
+an agent you wait on), check back in intervals shorter than the cache TTL so
+the next turn reads the prefix (0.1x) instead of re-writing it (1.25x for 5
+min, 2x for 1 h): about 12-20x cheaper per resumed turn. Claude Code: the main
+chat on a subscription gets 1 h; API keys, subagents and compaction get 5 min
+(`promptCacheTtl` / `CLAUDE_CODE_PROMPT_CACHE_TTL`); `/usage` shows the hit
+share and a likely miss cause. Each model has its own cache: switching model,
+fast mode, an `opusplan` plan toggle or a skill with a different `model:`
+mid-task starts cold (effort changes keep it on Fable 5.1+ and the 5.5 models).
+Prefer `/rewind` over `/compact` to abandon a path: it lands on an already
+cached prefix. Compact at a natural break while warm, never after the TTL.
+
+**Other measured levers (Claude Code docs, 2026-12):** MCP tool search is on
+by default (only names load; Anthropic measured ~77k -> ~8.7k tokens of tool
+definitions), and a CLI beats an MCP server for the same job. Hook stdout is
+capped at 10,000 characters and stays in context until compaction: print a
+verdict and the failing lines, never a log. MCP results default to a 25k-token
+cap (`MAX_MCP_OUTPUT_TOKENS`), Bash readback to 30k characters. A skill body
+re-injected after compaction keeps only its first ~5k tokens, so rules go at
+the top. Idle sessions still spend on `/loop`, goal check-ins and background
+check-ins: stop what you started.
+
+## Never run the same long check twice
+
+- A check that passed on the identical tree is reused: `python TOOLS/verify_cache.py
+  run -- <command>` (key = tree + command; `--key` adds tool versions or ignored
+  inputs; `--fresh` forces). Gates with their own reuse use it (`release_gate.py
+  --reuse`).
+- A slow sub-check inside a doctor or gate (an owner forge's own doctor, a model
+  load, a network probe) is cached on a hash of its real inputs with a max age,
+  as the bundle doctor does for the reverse-this doctor (342 s -> 40 s).
+- Long runs go to the background with output to a log file; read only the
+  verdict and failing lines, and do only independent work meanwhile. Never edit
+  files the run reads; an edit mid-run restarts the run.
+- Self-improvement: when a check, install or test step costs over a minute and
+  you meet it twice, time it, find the slow part, and fix it (cache, scope, run
+  once) if you own it, or drop a lesson with the timing to its owner
+  (`lesson.py drop`). Record the measured number in STATE Known good.
 
 ## Load relevant capabilities
 
