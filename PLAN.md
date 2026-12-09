@@ -17,13 +17,6 @@ goal: live work only - completed rows leave the table at their release's evidenc
 (Live rows only: pending/active. Completed rows leave at their release's evidence step; STATE History + git history are the archive.)
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
-| T151 | Hermes wiring: skip a broken secondary profile with a warning, primary stays fatal (owner decision 8.58.0) | complete | - | cmd:python TOOLS/hooks/task_router_hook.py self-check | in-session fake-config run: secondary skipped with WARNING, primary wired |
-| T152 | AI attribution off by settings + pre-tool deny on commit/PR text and on push of unpushed trailers | complete | - | cmd:python TESTS/test_ai_attribution.py | PASS; live settings attribution off; harness reminder flipped to 'do not add' |
-| T153 | Backroom/Hermes-Vision re-scoped as explicit-content specialists (two passes, final on explicitness, one-way, never technical) | complete | - | cmd:python TESTS/test_release_contract.py | pending gate |
-| T154 | Hermes approvals refresh + stop gates scoped to session and once per finding + rolling config backups | complete | - | cmd:python TOOLS/hooks/hermes_approvals.py --check | live: refreshed 10, hermes hooks doctor 'All shell hooks look healthy' |
-| T155 | Assembly dedupe case/punctuation-insensitive; progress, cache-warm and attribution rules in AIO/SOUL/team block; token-efficiency levers | complete | - | cmd:python TOOLS/release_gate.py | pending gate |
-| T156 | Fold 12 lessons (Wait-External skipped, machine-map line, docs) | complete | - | cmd:python TOOLS/release_gate.py | lessons/ empty |
-| T157 | Gate, full install, doctor, commit, push, CI, release, evidence | active | T151-T156 | cmd:python TOOLS/release_gate.py | - |
 
 ## Risks
 - The new routing rules change behaviour only in new chats; their effect is not measured yet.

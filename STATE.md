@@ -6,16 +6,16 @@
 |---|---|
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
-| Next action | T157: gate, install, doctor, release 8.58.0 |
-| Released | v8.57.0 at `620dcb9e` (CI 48131041656, Release 48131795660, assets 9/9, alerts 0/0/0) |
+| Next action | none queued; next install with the AI apps closed applies the deferred shared-Python update |
+| Released | v8.58.0 at `a61733c6` (CI 48201326562, Push 48201326519, Release 48201926326, checks 12/12, assets 9/9, Core sha256 OK, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: 8.58.0 (attribution enforcement, specialist re-scope, Hermes stale warnings, dedupe, cache/progress rules)
-NEXT ACTION: T157: gate, install, doctor, release 8.58.0
-SHA: 620dcb9e
+NEXT ACTION: none queued (8.58.0 released)
+SHA: a61733c6
 
 ## Map
 
