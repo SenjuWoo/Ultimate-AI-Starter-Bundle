@@ -65,6 +65,20 @@ make that call on their own, so for work you already know is hard, start on
 Fable instead of relying on it. An advisor must rank at or above the chat's
 model: with a Fable chat only Fable qualifies, and it adds little there.
 
+## Skip-permission launchers (opt-in, per launch)
+
+`TOOLS/Claude-Native.ps1` starts Claude Code with
+`--dangerously-skip-permissions` (permission prompts skipped; shell and file
+operations run without asking), and `TOOLS/Codex-Native.ps1` starts
+Codex with `--dangerously-bypass-approvals-and-sandbox` (approvals and
+sandbox bypassed). The bundle's instructions already ride the wired
+CLAUDE.md/AGENTS.md, so no system-prompt flag is needed by default; Claude's
+`-AppendBundlePrompt` switch additionally appends
+`2-PREAMBLES/MANUAL-PASTE.txt` via `--append-system-prompt-file` for
+environments without the wired CLAUDE.md. These are per-launch only: nothing
+is persisted to settings, and plain `claude`/`codex` keep their prompts. Use
+them only in workspaces you trust with unattended shell access.
+
 ## PLAN.md format
 
 All of them use the same wording for the parts they share. `PLAN.md` starts with

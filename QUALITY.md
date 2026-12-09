@@ -4,8 +4,8 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.58.0
-Commit: a61733c6e935
+Version: 8.58.1
+Commit: candidate (audit fixes on 8.58.0 evidence e8c57dbc)
 Date: 2026-12-08
 Assessor: the 8.58.0 maintainer session (Claude Code Opus 5.5), from runs in this session: release gate PASS 54/54 in 220 s on the candidate tree, contracts 199/199, GitHub verdict regression 22 cases, hook selftests (pre_tool, completeness, assumption, ponytail, router, hermes_approvals, claude_settings_defaults), full install (Skyrim Forge Python update blocked by open apps, rerun -NoToolUpdates reached the doctor), skills-only resyncs, installed-state doctor PASS, live Hermes `hooks doctor`.
 Verdict: usable-with-gaps
