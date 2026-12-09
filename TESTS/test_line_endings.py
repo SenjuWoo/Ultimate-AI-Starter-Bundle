@@ -58,6 +58,17 @@ def test_staged_regression_is_reported_from_the_index():
         assert guard.main(["--staged", "--root", str(repo)]) == 1
 
 
+def test_a_mixed_file_made_uniform_is_not_a_regression():
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = _repo(tmp, always_lf="mixed.ps1")
+        (repo / "mixed.ps1").write_bytes(b"alpha\r\nbeta\ngamma\n")
+        _commit(repo, "mixed")
+        (repo / "mixed.ps1").write_bytes(b"alpha\nbeta\ngamma\n")
+        assert guard.offenders(root=repo) == [], "a mixed-to-LF cleanup was reported as churn"
+        restore.main(root=repo, base="HEAD")
+        assert (repo / "mixed.ps1").read_bytes() == b"alpha\nbeta\ngamma\n"
+
+
 def test_a_file_that_was_always_lf_is_not_a_regression():
     with tempfile.TemporaryDirectory() as tmp:
         repo = _repo(tmp, always_lf="feature.md")

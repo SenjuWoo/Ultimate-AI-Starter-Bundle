@@ -1,6 +1,7 @@
 {
   "_comment": [
     "Ultimate AI Starter Bundle - completeness + assumption gates + safe RTK routing + Hermes multiplex guard.",
+    "PostToolUse eol_guard.py restores a file's committed line endings after a whole-file write; it never blocks.",
     "PreToolUse is one process: pre_tool_hook.py runs completeness_gate.py, assumption_gate.py, rtk_safe_hook.py and hermes_gateway_guard.py in-process (file writers: assumption_gate.py only).",
     "Claude-compatible hook shape. Grok reads this format too; Codex is not wired.",
     "Kimi has a hook engine, but its config schema is not established - this file is not written there.",
@@ -15,6 +16,18 @@
           {
             "type": "command",
             "command": "<PYTHON> \"<HOOKS>/pre_tool_hook.py\" --pre",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|MultiEdit|NotebookEdit|write_file|create_file|str_replace.*|Bash|Shell|Terminal|PowerShell|run_command|execute_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "<PYTHON> \"<HOOKS>/eol_guard.py\" --post",
             "timeout": 15
           }
         ]

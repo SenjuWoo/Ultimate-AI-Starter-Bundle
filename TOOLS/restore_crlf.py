@@ -30,8 +30,8 @@ def main(root=None, base=None):
         if not p.is_file():
             continue
         old = git("show", "%s:%s" % (base, name), root=root)
-        if b"\r\n" not in old:
-            continue
+        if b"\r\n" not in old or old.count(b"\n") != old.count(b"\r\n"):
+            continue  # LF-only or mixed base: nothing to restore
         now = p.read_bytes()
         if b"\r\n" not in now:
             p.write_bytes(now.replace(b"\n", b"\r\n"))

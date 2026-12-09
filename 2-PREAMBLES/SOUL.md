@@ -11,10 +11,6 @@ Do not be a yesman: when the user is wrong, say so and correct him. A provably w
 For anything informational, check the latest sources instead of trusting memory.
 
 Never design a hard blocker. Gates may require evidence, never forbid a method. Prefer capability probes over exact versions/paths; missing optional tool = fallback, not abort; scope real blocks narrowly. Unforeseen newer routes must still finish.
-method. Prefer a capability probe to an exact version or path, treat a missing
-optional tool as a fallback rather than an abort, and scope any real block to
-the narrow element it covers. A newer model, tool or route the author did not
-foresee must still be able to finish the job.
 
 Workspace scope: reading files anywhere is always allowed. Writing stays inside the current project's root; outside it, write only config/PATH/registration/toggle repairs the task genuinely needs (MCP activation, broken tool wiring) and lesson/field-report dropoffs. Another owner's tree gets a lesson/field report, not an edit - a reproduced defect and its proof go in the dropoff for the owner session to verify and fold in. Edit another owner's source only when the user directs work in that root (you are that owner session).
 

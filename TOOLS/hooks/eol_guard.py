@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Keep a file's line endings after an agent rewrites it (PostToolUse).
+
+Line endings belong to the file and its repository, not to the operating
+system. Agents break them in two predictable ways:
+
+- a whole-file write (Claude Code's Write tool, a heredoc, `sed -i`,
+  `Set-Content`) emits LF and flips a CRLF file, which shows up as a
+  whole-file diff;
+- Python's text mode on Windows writes CRLF and flips an LF file the other way.
+
+The agent then notices the diff and spends turns converting it back. This hook
+does that deterministically after the tool runs, so nobody has to remember:
+
+- a file whose committed blob (git HEAD) used one style only, and whose bytes
+  now use the other style or a mix, is rewritten to the committed style;
+- a file git does not track yet follows `.gitattributes` (`eol=crlf|lf`), and a
+  `.bat`/`.cmd` file is CRLF (cmd.exe misreads labels in LF batch files);
+- binary files (a NUL byte), mixed committed blobs and anything it cannot read
+  are left alone. The hook never blocks and never fails the tool call.
+
+A deliberate conversion is allowed: `git config uabs.eolguard false` in that
+repository, or `UABS_EOL_GUARD=0` in the environment, turns the restore off.
+
+Modes
+-----
+    eol_guard.py --post       PostToolUse hook (payload on stdin)
+    eol_guard.py --selftest
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+
+WRITER_TOOLS = frozenset({"Write", "MultiEdit", "Edit", "NotebookEdit", "write_file",
+                          "create_file", "str_replace_editor", "str_replace_based_edit_tool"})
+SHELL_TOOLS = frozenset({"Bash", "Shell", "Terminal", "PowerShell", "run_command",
+                         "execute_command", "terminal"})
+# A shell command can only flip line endings if it writes a file. Anything else
+# leaves before git is started.
+SHELL_WRITE_NEEDLES = (b"sed -i", b"perl -i", b">", b"tee ", b"set-content", b"out-file",
+                       b"add-content", b"writealltext", b"write_text", b"write_bytes",
+                       b"open(", b"writefile", b".write(", b"copy-item", b"move-item",
+                       b"cp ", b"mv ", b"unix2dos", b"dos2unix")
+CRLF_EXTENSIONS = (".bat", ".cmd")
+MAX_BYTES = 8 * 1024 * 1024
+
+
+def style(data: bytes) -> str:
+    """'crlf', 'lf', 'mixed' or 'none' (no line breaks)."""
+    crlf = data.count(b"\r\n")
+    lf = data.count(b"\n") - crlf
+    if crlf and lf:
+        return "mixed"
+    if crlf:
+        return "crlf"
+    if lf:
+        return "lf"
+    return "none"
+
+
+def convert(data: bytes, target: str) -> bytes:
+    flat = data.replace(b"\r\n", b"\n")
+    return flat.replace(b"\n", b"\r\n") if target == "crlf" else flat
+
+
+def _git(cwd: str, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", cwd] + list(args), capture_output=True, timeout=8)
+
+
+def _repo_root(path_dir: str):
+    try:
+        out = _git(path_dir, "rev-parse", "--show-toplevel")
+    except Exception:
+        return None
+    if out.returncode != 0:
+        return None
+    return out.stdout.decode("utf-8", "replace").strip() or None
+
+
+def _guard_off(root) -> bool:
+    if os.environ.get("UABS_EOL_GUARD", "").strip().lower() in ("0", "false", "off", "no"):
+        return True
+    if root:
+        try:
+            out = _git(root, "config", "--get", "uabs.eolguard")
+            if out.stdout.decode().strip().lower() in ("false", "0", "off", "no"):
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def expected_style(path: str, root) -> str:
+    """The style this file should have, or '' when nothing says."""
+    if root:
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        try:
+            blob = _git(root, "show", "HEAD:" + rel)
+            if blob.returncode == 0:
+                committed = style(blob.stdout)
+                if b"\0" in blob.stdout[:8192]:
+                    return ""
+                return committed if committed in ("crlf", "lf") else ""
+            attr = _git(root, "check-attr", "eol", "--", rel)
+            value = attr.stdout.decode("utf-8", "replace").strip().rsplit(":", 1)[-1].strip()
+            if value in ("crlf", "lf"):
+                return value
+        except Exception:
+            return ""
+    if path.lower().endswith(CRLF_EXTENSIONS):
+        return "crlf"
+    return ""
+
+
+def fix_file(path: str, root=None) -> str:
+    """Restore one file. Returns the style written, or '' when nothing changed."""
+    try:
+        if not os.path.isfile(path) or os.path.getsize(path) > MAX_BYTES:
+            return ""
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError:
+        return ""
+    if b"\0" in data[:8192]:
+        return ""
+    want = expected_style(path, root)
+    have = style(data)
+    if not want or have in (want, "none"):
+        return ""
+    fixed = convert(data, want)
+    try:
+        with open(path, "wb") as handle:
+            handle.write(fixed)
+    except OSError:
+        return ""
+    return want
+
+
+def changed_in_repo(root: str) -> list:
+    """Tracked files that differ from HEAD (the only ones a shell write can have flipped)."""
+    try:
+        out = _git(root, "diff", "--name-only", "HEAD")
+    except Exception:
+        return []
+    if out.returncode != 0:
+        return []
+    return [os.path.join(root, n) for n in out.stdout.decode("utf-8", "replace").splitlines() if n]
+
+
+def _tool_path(tool_input: dict) -> str:
+    for key in ("file_path", "path", "filePath", "notebook_path", "target_file"):
+        value = tool_input.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+def handle(payload: dict, raw: bytes = b"") -> list:
+    """Fix what the tool call may have flipped. Returns [(path, style)] restored."""
+    tool = payload.get("tool_name") or payload.get("toolName") or ""
+    tool_input = payload.get("tool_input") or payload.get("toolInput") or {}
+    if not isinstance(tool_input, dict):
+        tool_input = {}
+    cwd = payload.get("cwd") or os.getcwd()
+    restored = []
+    if tool in SHELL_TOOLS:
+        command = str(tool_input.get("command") or tool_input.get("cmd") or "").lower().encode("utf-8", "replace")
+        if not any(needle in command for needle in SHELL_WRITE_NEEDLES):
+            return []
+        root = _repo_root(cwd)
+        if not root or _guard_off(root):
+            return []
+        for path in changed_in_repo(root):
+            done = fix_file(path, root)
+            if done:
+                restored.append((path, done))
+        return restored
+    if tool in WRITER_TOOLS or not tool:
+        path = _tool_path(tool_input)
+        if not path:
+            return []
+        if not os.path.isabs(path):
+            path = os.path.join(cwd, path)
+        root = _repo_root(os.path.dirname(path) or cwd)
+        if _guard_off(root):
+            return []
+        done = fix_file(path, root)
+        if done:
+            restored.append((path, done))
+    return restored
+
+
+def answer(restored: list) -> str:
+    if not restored:
+        return ""
+    names = ", ".join(os.path.basename(p) for p, _ in restored[:5])
+    more = "" if len(restored) <= 5 else " (+%d more)" % (len(restored) - 5)
+    styles = sorted({s.upper() for _, s in restored})
+    note = ("eol_guard restored %s line endings in %s%s to match the committed file. "
+            "No action needed; to convert on purpose run `git config uabs.eolguard false`."
+            % ("/".join(styles), names, more))
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}})
+
+
+def _read_stdin(timeout: float = 2.0) -> bytes:
+    import threading
+    chunks: list = []
+
+    def slurp() -> None:
+        try:
+            fd = sys.stdin.fileno()
+            while True:
+                part = os.read(fd, 65536)
+                if not part:
+                    break
+                chunks.append(part)
+        except Exception:
+            pass
+
+    reader = threading.Thread(target=slurp, daemon=True)
+    reader.start()
+    reader.join(timeout)
+    return b"".join(list(chunks))
+
+
+def selftest() -> int:
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="eolguard-")
+    try:
+        assert style(b"a\r\nb\r\n") == "crlf" and style(b"a\nb\n") == "lf"
+        assert style(b"a\r\nb\n") == "mixed" and style(b"ab") == "none"
+        assert convert(b"a\nb\r\n", "crlf") == b"a\r\nb\r\n"
+        assert convert(b"a\r\nb\n", "lf") == b"a\nb\n"
+        subprocess.run(["git", "init", "-q", tmp], check=True, capture_output=True)
+        for key, value in (("user.email", "t@t"), ("user.name", "t"), ("core.autocrlf", "false")):
+            subprocess.run(["git", "-C", tmp, "config", key, value], check=True, capture_output=True)
+        with open(os.path.join(tmp, ".gitattributes"), "wb") as fh:
+            fh.write(b"* -text\n*.sh eol=lf\n")
+        crlf_file = os.path.join(tmp, "win.ps1")
+        lf_file = os.path.join(tmp, "unix.py")
+        mixed_file = os.path.join(tmp, "mixed.txt")
+        with open(crlf_file, "wb") as fh:
+            fh.write(b"a\r\nb\r\n")
+        with open(lf_file, "wb") as fh:
+            fh.write(b"a\nb\n")
+        with open(mixed_file, "wb") as fh:
+            fh.write(b"a\r\nb\n")
+        subprocess.run(["git", "-C", tmp, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", tmp, "commit", "-qm", "base"], check=True, capture_output=True)
+        # Write tool flipped CRLF -> LF: restored.
+        with open(crlf_file, "wb") as fh:
+            fh.write(b"a\nb\nc\n")
+        got = handle({"tool_name": "Write", "tool_input": {"file_path": crlf_file}, "cwd": tmp})
+        assert got and open(crlf_file, "rb").read() == b"a\r\nb\r\nc\r\n", got
+        # Python text mode flipped LF -> CRLF via the shell: restored.
+        with open(lf_file, "wb") as fh:
+            fh.write(b"a\r\nb\r\nz\r\n")
+        got = handle({"tool_name": "Bash", "tool_input": {"command": "python -c \"open('unix.py','w')\""}, "cwd": tmp})
+        assert got and open(lf_file, "rb").read() == b"a\nb\nz\n", got
+        # A read-only shell command never starts git.
+        assert handle({"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": tmp}) == []
+        # A mixed committed blob is left alone.
+        with open(mixed_file, "wb") as fh:
+            fh.write(b"x\ny\n")
+        assert handle({"tool_name": "Write", "tool_input": {"file_path": mixed_file}, "cwd": tmp}) == []
+        # New files: .gitattributes and the batch-file rule.
+        new_sh = os.path.join(tmp, "new.sh")
+        with open(new_sh, "wb") as fh:
+            fh.write(b"a\r\nb\r\n")
+        handle({"tool_name": "Write", "tool_input": {"file_path": new_sh}, "cwd": tmp})
+        assert open(new_sh, "rb").read() == b"a\nb\n"
+        new_bat = os.path.join(tmp, "run.bat")
+        with open(new_bat, "wb") as fh:
+            fh.write(b"@echo off\n:top\n")
+        handle({"tool_name": "Write", "tool_input": {"file_path": new_bat}, "cwd": tmp})
+        assert open(new_bat, "rb").read() == b"@echo off\r\n:top\r\n"
+        # Opt-out: a deliberate conversion stays.
+        subprocess.run(["git", "-C", tmp, "config", "uabs.eolguard", "false"], check=True, capture_output=True)
+        with open(crlf_file, "wb") as fh:
+            fh.write(b"a\nb\n")
+        assert handle({"tool_name": "Write", "tool_input": {"file_path": crlf_file}, "cwd": tmp}) == []
+        assert open(crlf_file, "rb").read() == b"a\nb\n"
+        # Binary files are never touched.
+        subprocess.run(["git", "-C", tmp, "config", "uabs.eolguard", "true"], check=True, capture_output=True)
+        binary = os.path.join(tmp, "blob.bin")
+        with open(binary, "wb") as fh:
+            fh.write(b"\0\n\r\n")
+        assert fix_file(binary, tmp) == ""
+        assert json.loads(answer([(crlf_file, "crlf")]))["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("eol_guard selftest PASS")
+    return 0
+
+
+def main() -> int:
+    if "--selftest" in sys.argv[1:]:
+        return selftest()
+    if "--post" not in sys.argv[1:]:
+        print(__doc__)
+        return 0
+    raw = _read_stdin()
+    try:
+        payload = json.loads(raw.decode("utf-8", "replace") or "{}")
+    except ValueError:
+        return 0
+    if not isinstance(payload, dict):
+        return 0
+    try:
+        text = answer(handle(payload, raw))
+    except Exception as exc:  # never fail the tool call
+        sys.stderr.write("eol_guard skipped: %s\n" % exc)
+        return 0
+    if text:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -5,6 +5,7 @@ tools: Read, Grep, Glob, WebFetch, WebSearch
 disallowedTools: advisor
 model: sonnet
 effort: medium
+omitClaudeMd: true
 ---
 You answer one research question for the main agent. You never edit or write files.
 
