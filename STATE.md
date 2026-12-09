@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | none queued; next closed-apps START-HERE run applies the deferred shared-Python patch update |
-| Released | v8.58.7 at `70a5ccaf` (CI 48272524875, CodeQL 48272525061, Release 48273180462, assets 9/9, alerts 0/0/0) |
+| Released | v8.58.9 at `f799cd0c` (CI 48281520576, CodeQL 48281521582, Release 48282150010, assets 9/9, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: 8.58.9 (character-sheet documentation updates)
-NEXT ACTION: ship 8.58.9 (gate, default install, strip, push, CI/Release, evidence)
-SHA: 70a5ccaf
+CURRENT TASK: -
+NEXT ACTION: none queued (8.58.9 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
+SHA: f799cd0c
 
 ## Map
 
@@ -80,22 +80,22 @@ release tag.
 
 ## History
 
-8.58.7 (2026-12-09) + prior releases (8.58.5 note follows the 8.58.7 paragraph): a locked shared-Python patch update no longer aborts
+8.58.9 (2026-12-09) + prior releases (8.58.7 note follows the 8.58.9 paragraph): a locked shared-Python patch update no longer aborts
 the install. Forge setup runs the same-feature-line Python patch update
-Latest release 8.58.7: routing and character-sheet format updates —
-specialist tools invoked on quality triggers (low-confidence/thin output,
-stronger detail needed, or a draft that cannot be completed at the requested
-scope), and a standard fictional-context header (character name, adult age,
-setting/roster, third-person format) for character sheets, recorded in SOUL
-and `adult-character-sheet`; the 8.58.6 routing change shipped folded into
-this release. Gate PASS 51 checks; DEFAULT install INSTALL COMPLETE +
-doctor PASS; strip after install (installed CLAUDE.md 30,949 chars).
-CI 48272524875 + CodeQL 48272525061 + Release 48273180462 green on
-70a5ccaf, assets 9/9, alerts 0/0/0. Prior releases: 8.58.5 wired-instruction
-compression under the 32,768-char cap at db5261d1 (CI 48255162198, Release
-48255778706); 8.58.4 calm-language rewrite at b362553f (CI 48249033387,
-Release 48249676870); 8.58.3 full-resolution screenshots, untruncated critiques
-at 94063093; 8.58.2 START-HERE verify-and-DEFER at 02c4e5ca; 8.58.1
-final-audit scope restoration at 8959a862, doctor chosen-set, Native launchers;
-historical audit found no earlier toning-down. Older releases:
+Latest release 8.58.9: documentation updates for the character-sheet skills
+(header-format and source-handling notes in `adult-character-sheet` and
+`adult-image-caption`); the 8.58.8 update shipped folded into this release.
+Gate PASS 51 checks; DEFAULT install INSTALL COMPLETE + doctor PASS; strip
+after install (installed CLAUDE.md 30,949 chars); installed skill copies
+read back in Claude, Hermes and Antigravity.
+CI 48281520576 + CodeQL 48281521582 + Release 48282150010 green on
+f799cd0c, assets 9/9, alerts 0/0/0. Prior releases: 8.58.7 routing and
+format updates at 70a5ccaf (CI 48272524875, Release 48273180462); 8.58.5
+wired-instruction compression under the 32,768-char cap at db5261d1 (CI
+48255162198, Release 48255778706); 8.58.4 calm-language rewrite at
+b362553f (CI 48249033387, Release 48249676870); 8.58.3 full-resolution
+screenshots, untruncated critiques at 94063093; 8.58.2 START-HERE
+verify-and-DEFER at 02c4e5ca; 8.58.1 final-audit scope restoration at
+8959a862, doctor chosen-set, Native launchers; historical audit found no
+earlier toning-down. Older releases:
 `CHANGELOG.md` and git history.
