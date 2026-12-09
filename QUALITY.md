@@ -4,8 +4,8 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.58.5
-Commit: db5261d1321fb57aff61b7d1a9af7a9c6593a68a
+Version: 8.58.7
+Commit: candidate (frontier-first routing + frame-first/output-first on 8.58.5 db5261d1)
 Date: 2026-12-09
 Assessor: the 8.58.0 maintainer session plus the final-audit session that shipped 8.58.1, from runs in those sessions: release gate PASS 54/54 in 220 s on the candidate tree, contracts 199/199, GitHub verdict regression 22 cases, hook selftests (pre_tool, completeness, assumption, ponytail, router, hermes_approvals, claude_settings_defaults), full install (Skyrim Forge Python update blocked by open apps, rerun -NoToolUpdates reached the doctor), skills-only resyncs, installed-state doctor PASS, live Hermes `hooks doctor`; audit train: merged-tree gate PASS 51 checks (54 run) with explicit shared-runtime python, full install INSTALL COMPLETE v8.58.1 + doctor PASS pre-strip, blocker strip, exact-SHA CI/CodeQL/Release/alerts read-backs on 8959a862.
 Verdict: usable-with-gaps

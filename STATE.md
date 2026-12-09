@@ -13,8 +13,8 @@
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: -
-NEXT ACTION: none queued (8.58.5 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
+CURRENT TASK: 8.58.7 (frontier-first routing + frame-first/output-first anti-deliberation)
+NEXT ACTION: ship 8.58.7 (gate, default install, strip, push, CI/Release, evidence)
 SHA: db5261d1
 
 ## Map

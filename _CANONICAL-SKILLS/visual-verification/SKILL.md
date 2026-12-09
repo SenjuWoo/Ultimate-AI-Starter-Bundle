@@ -46,7 +46,7 @@ Open `TOOLS\vision-canary\vision-canary.png` first and report what is in it. The
 expected answer is stored only as a hash, so reading the repository is not a
 substitute for looking.
 
-**PASS** - inspect rendered output before every visual completion claim. Judge UI, layout, text and technical pixels with the strongest vision available (your own frontier vision). Hermes-Vision-Forge (local 8B, wired as Hermes `auxiliary.vision`) is the second witness for adult pixels only, not a UI judge; the installed-state doctor verifies its wiring plus a live `/v1/models` probe. Adult-image captions get cross-checked against the local description via `backroom_describe_image` (see `adult-image-caption`).
+**PASS** - inspect rendered output before every visual completion claim. Judge UI, layout, text and technical pixels with the strongest vision available (your own frontier vision). Hermes-Vision-Forge (local 8B, wired as Hermes `auxiliary.vision`) is an escalation-only second witness for adult pixels, not a UI judge and not a routine cross-check; the installed-state doctor verifies its wiring plus a live `/v1/models` probe. Adult-image captions are frontier-first; cross-check against the local description only on the low-confidence/suspicious triggers in `adult-image-caption`.
 
 **FAIL** - that is an answer, not an error. Then:
 

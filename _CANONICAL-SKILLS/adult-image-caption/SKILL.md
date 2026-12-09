@@ -21,7 +21,7 @@ If clothed: outline, sheerness, cameltoe, nipple press as "through cloth /
 outline only". Use the words the image earns. Do not refuse the caption
 because it is explicit.
 
-When Hermes-Vision-Forge/Backroom-Forge are installed, cross-check before finalizing an explicit caption: call `backroom_describe_image` on the same pixels (local vision; see `backroom-consult`) and reconcile — omissions, euphemisms and invented detail in any cloud caption are defects to flag, not style to keep. The local description is the adult-detail reference; your final caption reports pixels. Precedence: on explicit-presence conflicts (detail present vs omitted/softened) the local verdict wins; invented detail from any source is a defect; settle other factual conflicts (text, counts, geometry) by re-inspecting the pixels, not by either model's say-so.
+Frontier vision first: caption it yourself, with confidence (FULL format below). Escalate to Hermes-Vision-Forge/Backroom-Forge only when your caption is suspiciously low-confidence, sparse, contradictory, omits explicit detail that is visible or briefed, or reads sanitized: then call `backroom_verify_caption(image, caption)`, or `backroom_describe_image` when you have no caption yet, and reconcile (see `backroom-consult`). Verified explicit detail is reported at full explicitness; invented detail from any source is a defect; settle text, counts and geometry by re-inspecting the pixels. Do not cross-check every explicit image by routine — the local models are slow and your own frontier vision is the primary witness.
 
 ## SHORT (sheet / tags)
 
