@@ -198,6 +198,22 @@ public class GhFixture {
         @{ id = 201; name = 'CodeQL'; app = @{ id = 2 }; head_sha = $sha; status = 'completed'; conclusion = 'skipped'; html_url = 'https://example.invalid/check/201' }) })
     $null = Invoke-Case 'a skipped non-required check beside passing checks still passes' 0 'pass'
 
+    # A required job skipped by its `if:` (the bundle's companions job on push)
+    # counts as passing on GitHub: success, skipped and neutral all satisfy a
+    # required check. It must neither end the wait while others are pending nor
+    # fail beside passing checks.
+    Reset-Fixture
+    Write-FixtureJson 'branch.json' @{ protected = $true; protection = @{ enabled = $false } }
+    Write-FixtureJson 'rules.json' @(,@(@{ type = 'required_status_checks'; parameters = @{ required_status_checks = @(@{ context = 'gate'; integration_id = 1 }, @{ context = 'companions'; integration_id = 1 }) } }))
+    Write-FixtureJson 'checks.json' @(@{ check_runs = @(
+        @{ id = 210; name = 'gate'; app = @{ id = 1 }; head_sha = $sha; status = 'in_progress'; conclusion = $null; html_url = 'https://example.invalid/check/210' },
+        @{ id = 211; name = 'companions'; app = @{ id = 1 }; head_sha = $sha; status = 'completed'; conclusion = 'skipped'; html_url = 'https://example.invalid/check/211' }) })
+    $null = Invoke-Case 'a required check skipped by condition keeps waiting for pending checks' 8 'pending' @() 3
+    Write-FixtureJson 'checks.json' @(@{ check_runs = @(
+        @{ id = 210; name = 'gate'; app = @{ id = 1 }; head_sha = $sha; status = 'completed'; conclusion = 'success'; html_url = 'https://example.invalid/check/210' },
+        @{ id = 211; name = 'companions'; app = @{ id = 1 }; head_sha = $sha; status = 'completed'; conclusion = 'skipped'; html_url = 'https://example.invalid/check/211' }) })
+    $null = Invoke-Case 'a required check skipped by condition beside passing checks passes' 0 'pass'
+
     Reset-Fixture
     Write-FixtureJson 'selected.json' @{ head_sha = ('f' * 40) }
     $null = Invoke-Case 'explicit run ID from another SHA is unknown' 3 'unknown' @('-GitHubRun', '99')

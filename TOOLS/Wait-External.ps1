@@ -193,13 +193,14 @@ if ($GitHubRun -or $Sha) {
             $snapshot.Error = ''
             $snapshot.Command = ''
             $snapshot.Reason = if ($missing.Count) { 'Required checks have not reported: ' + ($missing -join ',') } else { '' }
-            # A skipped/neutral row fails only when it is a required check (8.58.0):
-            # GitHub default-setup CodeQL reports 'skipping' on PR heads and ended
-            # the wait as a FAIL while the real checks were still pending.
-            $requiredNames = @($required | ForEach-Object { [string]$_.context })
+            # A skipped/neutral row is not a failure, required or not: GitHub counts
+            # success, skipped and neutral as passing for a required check, and a job
+            # skipped by its `if:` (default-setup CodeQL on PR heads, the bundle's
+            # companions job on push) ended the wait as a FAIL while real checks
+            # were still pending.
             $passedRows = @($rows | Where-Object { $_.State -eq 'passed' }).Count; $pendingRows = @($rows | Where-Object { $_.State -eq 'pending' }).Count
             # Skipped rows alone never certify anything: with nothing passed they still fail.
-            $snapshot.Verdict = if (@($rows | Where-Object { $_.State -eq 'failed' -or ($_.State -eq 'skipped' -and ($requiredNames -contains $_.Name -or (-not $passedRows -and -not $pendingRows))) }).Count) { 'fail' }
+            $snapshot.Verdict = if (@($rows | Where-Object { $_.State -eq 'failed' -or ($_.State -eq 'skipped' -and -not $passedRows -and -not $pendingRows) }).Count) { 'fail' }
                 elseif (@($rows | Where-Object { $_.State -eq 'pending' }).Count) { 'pending' }
                 elseif ($rows.Count) { 'pass' } else { 'none' }
             if ($snapshot.Verdict -ne 'pending') { break }

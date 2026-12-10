@@ -5176,8 +5176,8 @@
  },
  {
   "path": "TESTS/Test-GitHubVerdict.ps1",
-  "size": 14911,
-  "sha256": "dd63c8e29986fca9f4328ac44c289e0869c89e1b2fb50a8b03f9f8bebf0e73bd"
+  "size": 16533,
+  "sha256": "ac1559edf8a51f6d356c07ad39492b6e4cc837c3594d6396ce870aa4016ba7d7"
  },
  {
   "path": "TESTS/Test-GrokHookRepair.ps1",
@@ -6016,8 +6016,8 @@
  },
  {
   "path": "TOOLS/Wait-External.ps1",
-  "size": 17164,
-  "sha256": "cf879bc791e5e75b6333a064b6437fd869bdf16f319f3266643329a65a103a9f"
+  "size": 17167,
+  "sha256": "b4becaac97b4427051282ab3d9bc2696cdca419b4d37ae3c4750dca0dafd013b"
  },
  {
   "path": "TOOLS/agent_spawn_audit.py",
