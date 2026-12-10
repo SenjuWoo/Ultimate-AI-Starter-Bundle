@@ -129,6 +129,22 @@ if ($python) {
   Add 'Python' @('shared runtime ' + (Short $python) + ' (`python` or `UABS_PYTHON`); venv/uv per tool, never a second base interpreter; embedded app runtimes stay app-owned')
 }
 
+# Developer CLIs that answer by name. Without this line an agent (Hermes reads
+# only this map, never the inline profile) assumes rg/jq/pwsh are absent and
+# falls back to slower routes. Names only: a lookup, no process is started.
+# The persisted user + machine PATH is merged in so a tool installed after this
+# shell started (winget adds one PATH entry per package) is still seen.
+$savedPath = $env:Path
+try {
+  $env:Path = @($env:Path, [Environment]::GetEnvironmentVariable('Path', 'User'), [Environment]::GetEnvironmentVariable('Path', 'Machine')) -join ';'
+  # Only the tools an agent would not assume; git, node, compilers and the like
+  # are probed anyway, and every name here costs bytes on each request.
+  $devClis = @(foreach ($n in 'rg', 'fd', 'jq', 'yq', 'bat', 'fzf', 'delta', 'ast-grep', 'hyperfine', 'tokei', 'pwsh', 'make', 'bun', 'deno', 'uv', 'ruff', 'pytest', 'mypy', 'pyright', 'rtk', 'docker') {
+    if (Get-Command $n -CommandType Application, ExternalScript -ErrorAction SilentlyContinue) { $n }
+  })
+} finally { $env:Path = $savedPath }
+if ($devClis.Count) { Add 'Dev CLIs on PATH' @($devClis -join ' ') }
+
 # Apps and owner forges that answer by name. Read-only here: the installer runs
 # `app_paths.py --fix` before this script; this only records the result.
 $appScript = Join-Path $PackRoot 'TOOLS\app_paths.py'
@@ -169,7 +185,9 @@ $text = $header + ($lines -join "`n") + "`n"
 # This text rides on every request, and the env-var section grows with whatever
 # host launched the installer. Over budget, tool roots keep their names only;
 # the value is one env read away, so nothing becomes unfindable.
-$budget = 2900
+# 3050 leaves room for the dev-CLI line; past the profile cap the map is
+# deferred to an on-demand read anyway (Get-UabsProfileText).
+$budget = 3050
 $rootsAt = -1
 for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i].StartsWith('- Tool roots: ')) { $rootsAt = $i; break } }
 if ($text.Length -gt $budget -and $rootsAt -ge 0 -and $roots.Count) {
