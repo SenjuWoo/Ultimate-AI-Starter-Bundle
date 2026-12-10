@@ -1054,5 +1054,35 @@ class ToolchainPortability(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout[-2000:])
 
 
+class TechnicalRoles(unittest.TestCase):
+    """Technical and code judgment belongs to the strongest frontier model on
+    every surface that names the local specialists; none of them calls a local
+    specialist an advisor for code, tools, builds or architecture."""
+
+    def read(self, rel):
+        return (ROOT / rel).read_text(encoding="utf-8-sig")
+
+    def test_every_surface_keeps_technical_judgment_with_the_frontier_model(self):
+        team = self.read("BUNDLED-TOOLS/claude-team/AGENT-TEAM.md")
+        self.assertIn("Technical advisor = Fable/strongest frontier", team)
+        self.assertIn("local specialists, never advisors", team)
+        self.assertIn("never a technical advisor", self.read("BUNDLED-TOOLS/COMPANIONS.json"))
+        self.assertIn("never technical advice", self.read("_CANONICAL-SKILLS/ai-tooling-stack/SKILL.md"))
+        self.assertIn("your own frontier vision", self.read("_CANONICAL-SKILLS/visual-verification/SKILL.md"))
+        consult = self.read("_CANONICAL-SKILLS/backroom-consult/SKILL.md")
+        self.assertIn("specialists, not advisors", consult)
+        self.assertIn("never ask them to judge code", consult)
+
+    def test_the_team_block_states_one_escalation_rule(self):
+        team = self.read("BUNDLED-TOOLS/claude-team/AGENT-TEAM.md")
+        self.assertIn("second strike", team)
+        self.assertNotIn("escalate a tier", team, "two escalation rules contradict each other")
+
+    def test_instruction_size_limits_are_stated_as_measured(self):
+        contract = self.read("TESTS/test_release_contract.py")
+        self.assertNotIn("Claude caps an instruction file", contract)
+        self.assertIn("Codex's 32 KiB instruction limit", contract)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

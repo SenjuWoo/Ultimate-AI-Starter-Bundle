@@ -2871,7 +2871,7 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     # The user's prompt defines the course: an advisor/local model's pushback
     # is planning material, never a veto that reroutes, shrinks or stops work.
     assert "never vetoes the brief" in read(CANON / "backroom-consult" / "SKILL.md").lower(), (
-        "backroom-consult lost the advisor-never-vetoes rule"
+        "backroom-consult lost the specialist-never-vetoes rule"
     )
     assert "not a route change" in read(CANON / "native-reasoning" / "SKILL.md").lower(), (
         "native-reasoning lost the advisor-no-is-not-a-route-change rule"
@@ -2963,10 +2963,15 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
                    "prompt_caching.cache_ttl", "existing values preserved"):
         assert needle in starter, f"Hermes reset repair lost {needle}"
 
-    # Claude caps an instruction file at 32,768 characters; the installed
-    # CLAUDE.md also carries the capped personal profile (6,000 max by design)
-    # and the Claude agent-team block, so the SOUL+AIO wired union plus the
-    # team block must leave headroom under the cap.
+    # Size budget for the wired instruction file. The limits, each read from the
+    # tool itself on 2026-12-10: Codex reads at most 32 KiB (32,768 BYTES) of
+    # instruction content (DEFAULT_PROJECT_DOC_MAX_BYTES) and cuts the rest;
+    # Hermes cuts the middle out of a context file past max(20,000, window
+    # tokens x 4 x 0.06) characters; Claude Code has no cap and warns past
+    # 40,000 characters per file; Grok loads files in full. 32,768 is therefore
+    # a hard limit in bytes for the Codex file and the pack's own budget in
+    # characters for the Claude file, which also carries the agent-team block.
+    # Both carry the capped personal profile (6,000 max by design).
     def _len_norm(text: str) -> str:
         return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
     _soul = read(ROOT / "2-PREAMBLES" / "SOUL.md").strip()
@@ -2979,8 +2984,12 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     _union = _soul + "\r\n\r\n" + "\r\n\r\n".join(_kept)
     _team = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
     assert len(_union) + len(_team) + 6300 <= 32768, (
-        f"wired CLAUDE.md would exceed Claude's 32,768-char instruction cap: "
+        f"wired CLAUDE.md would exceed the pack's 32,768-char budget: "
         f"union {len(_union)} + team {len(_team)} + profile allowance 6300"
+    )
+    assert len(_union.encode("utf-8")) + 6300 <= 32768, (
+        f"wired AGENTS.md would exceed Codex's 32 KiB instruction limit and be cut: "
+        f"union {len(_union.encode('utf-8'))} bytes + profile allowance 6300"
     )
 
 

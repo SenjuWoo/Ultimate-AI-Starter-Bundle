@@ -5031,8 +5031,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 8047,
-  "sha256": "6481e959dc9154eb11bd9f02a314750000af41b2acf579115653b1b9c0a46614"
+  "size": 7474,
+  "sha256": "1765e55ad6ed79a1d9b962ec53db124d4c67f9504aaf420bfe303ba9982c2c9c"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5126,8 +5126,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 7903,
-  "sha256": "08c2e9d5a7dfad661896a2a5e5e6753548a3c83f751c0c8be553a4490f8b1f1f"
+  "size": 6004,
+  "sha256": "fb4b83389a23a064ccac89d7bae6e8a318632a8f7da5890023c25a2fd4e61b4d"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5536,8 +5536,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 57156,
-  "sha256": "90ea68fbc9da09ab19ea1dba07eae74801966582779e6a465b2c2f182ccfd361"
+  "size": 58856,
+  "sha256": "a9bcdc19f1c50db5ceacd6912c5cb411f87bdd94af8329d935b79d4f4294eb62"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -5691,8 +5691,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 427104,
-  "sha256": "d8baafe2dc9dd7292dfaeeff866c7fc96da8a72ed8475dcd16d5f96956142814"
+  "size": 427745,
+  "sha256": "3f01aecc75dbe12561f2a85e259d386db5c6ac08f755cfd0161011848fde4192"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5881,8 +5881,8 @@
  },
  {
   "path": "TOOLS/Install-BuildTools.ps1",
-  "size": 22217,
-  "sha256": "0e1e3aa742f681868884bf4d992a50399598f23041997d97b97f9f03f7452e9c"
+  "size": 22853,
+  "sha256": "2d1f81ebe1fa58f01494d879616d4f1bba155e4ac7e1dc0ce8829a4aa5a3dc4f"
  },
  {
   "path": "TOOLS/Install-Completeness-Gate.ps1",
@@ -5986,8 +5986,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 106971,
-  "sha256": "57fa6e41cb4c34430927ea71cefb3495c4408e34c0255bc46046eb48ce21a3ed"
+  "size": 108946,
+  "sha256": "bc5d4aedeceb8674d3addf0b741fb89987a02890737229b3dbdd03b9234799e7"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -10276,8 +10276,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/local-model-ops/SKILL.md",
-  "size": 10458,
-  "sha256": "a38f49a915427e077e891f19e3a9dd819ecb23be9f5695c76354726a26b4d58b"
+  "size": 10951,
+  "sha256": "c299ba72d12e0070f06b693e23bd593962b09cccdf31df7d1d4f354ff352d37c"
  },
  {
   "path": "_CANONICAL-SKILLS/local-model-ops/references/gguf-metadata.md",
@@ -11587,7 +11587,7 @@
  {
   "path": "docs/GUIDE.md",
   "size": 74824,
-  "sha256": "413dadc17c328035aa91c3596fb27c18476ea416f38cb113acf00dd065909216"
+  "sha256": "739cb7bf3e831246e0c9ba3e96d4e793c9ccaec4e1d8d2c3b7374c4de5d9aafd"
  },
  {
   "path": "docs/HERMES-MODELS.md",
@@ -11621,8 +11621,8 @@
  },
  {
   "path": "docs/TOOL-EVALUATIONS.md",
-  "size": 114145,
-  "sha256": "954c1598ded10575816acfe1d15f8a1dfa656c8d6848e59d67166be3ab9b7d02"
+  "size": 118035,
+  "sha256": "062c7c1d446d814837271d666706ff8a5e86fc38dcea441cac7a704cffe19440"
  },
  {
   "path": "docs/TOOLING-MATRIX.md",

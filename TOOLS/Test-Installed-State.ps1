@@ -1632,6 +1632,36 @@ if ($appNamePython -and (Test-Path -LiteralPath $approvalScript -PathType Leaf) 
   else { Warn ('Hermes hook approvals are stale (' + (($approvalCheck | Select-Object -Last 1) -join '') + '). Run: python TOOLS\hooks\hermes_approvals.py --refresh') }
 }
 
+# Hermes cuts the middle out of a context file longer than its per-model cap:
+# max(20,000, window tokens x 4 x 0.06) characters unless context_file_max_chars
+# is pinned (hermes-agent agent/prompt_builder.py). A pinned small window, the
+# local-model case, can therefore drop contract sections without an error.
+$hermesHomeForSoul = Join-Path $env:LOCALAPPDATA 'hermes'
+if (Test-Path -LiteralPath $hermesHomeForSoul -PathType Container) {
+  $soulHomes = @($hermesHomeForSoul)
+  $profilesRoot = Join-Path $hermesHomeForSoul 'profiles'
+  if (Test-Path -LiteralPath $profilesRoot -PathType Container) {
+    $soulHomes += @(Get-ChildItem -LiteralPath $profilesRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+  }
+  $soulCut = @()
+  foreach ($soulHome in $soulHomes) {
+    $soulFile = Join-Path $soulHome 'SOUL.md'
+    $soulConfig = Join-Path $soulHome 'config.yaml'
+    if (-not (Test-Path -LiteralPath $soulFile -PathType Leaf) -or -not (Test-Path -LiteralPath $soulConfig -PathType Leaf)) { continue }
+    try {
+      $soulChars = ([IO.File]::ReadAllText($soulFile)).Length
+      $soulYaml = [IO.File]::ReadAllText($soulConfig)
+    } catch { continue }
+    if ($soulYaml -match '(?m)^context_file_max_chars:\s*(\d+)') { $soulCap = [int]$Matches[1] }
+    elseif ($soulYaml -match '(?m)^\s+context_length:\s*(\d+)') { $soulCap = [Math]::Max(20000, [int]([double]$Matches[1] * 4 * 0.06)) }
+    else { continue }  # window comes from model metadata at run time; not knowable here
+    if ($soulChars -gt $soulCap) { $soulCut += ('{0} ({1:N0} chars, cap {2:N0})' -f (Split-Path -Leaf $soulHome), $soulChars, $soulCap) }
+  }
+  if ($soulCut.Count) {
+    Warn ('Hermes will cut the middle out of SOUL.md for: ' + ($soulCut -join '; ') + '. Pin a larger window for that model or run `hermes config set context_file_max_chars <chars>` in that profile.')
+  } else { Write-UabsOk 'Hermes SOUL.md fits the context-file cap wherever the window is pinned' }
+}
+
 # A machine map imported into Hermes memory is frozen and repeated to every profile.
 $hermesMemoryIssues = @()
 $hermesMemoryScript = Join-Path $PSScriptRoot 'hermes_memory.py'

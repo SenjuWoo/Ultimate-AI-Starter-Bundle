@@ -190,7 +190,7 @@ The 81 general **skills** (plus Forge's pack when Skyrim is on) use a compact di
 Claude Code always lists every skill name but drops descriptions past a budget
 of 1% of the context window, least-used skills first, and a skill without its
 description rarely triggers. The Claude starter settings therefore add
-`"skillListingBudgetFraction": 0.03`. It raises a limit only: the listing is
+`"skillListingBudgetFraction": 0.02`. It raises a limit only: the listing is
 still just the installed skills' names and descriptions. A value you set
 yourself is kept.
 

@@ -97,6 +97,14 @@ context LM Studio reports must be the new value, not the old one. Loading it
 once by hand with a flag proves nothing -- the next cold start uses the saved
 default, which is what Hermes' preload will pick up.
 
+**A small window also shortens the instruction file.** Hermes cuts the middle
+out of `SOUL.md` (and any context file) longer than
+`max(20,000, window tokens x 4 x 0.06)` characters, keeping the head and tail.
+At 65,536 tokens that is 20,000 characters, below a full wired `SOUL.md`. Give
+the local profile a short `SOUL.md` of its own, or pin
+`hermes config set context_file_max_chars <chars>` in that profile. The
+installed-state doctor warns when a pinned window is too small for the file.
+
 ## Aliases: pin the route, do not guess it
 
 Two alias forms exist and they are not equivalent.
