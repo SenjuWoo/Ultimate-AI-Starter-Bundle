@@ -14,6 +14,7 @@ Format: context, options, decision, evidence, consequences, revisit trigger.
 | [0007](0007-advisory-discovery.md) | Discovery supplies evidence; workflow suggestions preserve user intent |
 | [0008](0008-cheap-hooks-and-truthful-roots.md) | Hooks leave before their imports; discovery follows a moved folder |
 | [0009](0009-scoped-skill-listings.md) | Domain skill families list by name only outside their work |
+| [0010](0010-attribution-at-git-and-findings-at-cause.md) | Git hooks keep AI attribution out; gate findings are reported at the tool call that caused them |
 
 New record: copy the shape below, number it next, and add a row above.
 

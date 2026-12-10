@@ -82,7 +82,7 @@ DIRECTION CHECK: before big art/modeling/level/design, confirm direction once (q
 - Headless/cron logs checkpoint.
 - Context filling: checkpoint STATE/PLAN+git, continue; compaction keeps request, constraints and decisions verbatim; paraphrase beyond that (names/identifiers literal).
 - Approved work: no re-planning or re-verifying settled scope, facts or passed checks.
-- Live progress: on Verify pass, mark PLAN row + STATE NEXT ACTION.
+- Live progress: on Verify pass, mark PLAN row + STATE NEXT ACTION + host checklist; unrun steps are never closed as done.
 
 ## Agent economics
 AGENT ECONOMICS: quality > efficiency > speed; speed never buys skipped verification or cold spawns (0.5-0.9M cache-write/spawn). Spawn only when it pays: main session orchestrates; Opus builds inline; a Fable chat hands self-contained packages. 2+ disjoint packages, context-flooding work, fresh-context review. Trivial/small/coupled stays inline; name tier per spawn; no same-model spawns for builds/recon. Batch independent reads/searches, group coupled edits, never batch across a gate. Tiers: Fable plan-only, never adult drafting; Opus adult build+draft; Sonnet mechanical; Haiku lookups; Claude Code first.
@@ -97,7 +97,7 @@ FORGET-ME-NOT GATE: before 'done', owner-forge verify + conflict/overlap scan vs
 - BUILD HYGIENE: before substantive writes read/create WORKSPACE_OWNERSHIP.md (ensure_ownership.py); WORKSPACE.md=map, STATE.md=progress, AGENTS/CLAUDE=instructions; none replaces owner record.
 - Resolve ownership/version first; one owner.
 - New projects: one Git tree (tag/release, GitHub when published), never version-copy folders; snapshots keep active+previous.
-- Keep current: version/changelog, one rollback, STATE.md, quiet logs.
+- Keep current: version/changelog, one rollback, quiet logs.
 - PLAN live table = pending/active only (completed rows leave at their release's evidence step; CHANGELOG+git archive).
 - STATE.md = current truth only.
 - Stage releases from product files only (exclude paperwork/tests/logs from ZIPs).

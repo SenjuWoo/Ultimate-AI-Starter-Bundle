@@ -22,6 +22,12 @@ does that deterministically after the tool runs, so nobody has to remember:
 A deliberate conversion is allowed: `git config uabs.eolguard false` in that
 repository, or `UABS_EOL_GUARD=0` in the environment, turns the restore off.
 
+The same process also says, at the tool call that caused them, what the two
+Stop gates would otherwise raise only at the end of the turn: a version bump
+commit that left the release inconsistent, and a shell-written config file
+naming a path this machine does not have. Said late, those arrive after the
+agent has closed its checklist. The Stop gates still block once if ignored.
+
 Modes
 -----
     eol_guard.py --post       PostToolUse hook (payload on stdin)
@@ -220,7 +226,43 @@ def handle(payload: dict, raw: bytes = b"") -> list:
     return restored
 
 
-def answer(restored: list) -> str:
+def cause_notes(payload: dict) -> list:
+    """End-of-turn gate findings, reported now. Never raises; silence on any error."""
+    tool = payload.get("tool_name") or payload.get("toolName") or ""
+    if tool not in SHELL_TOOLS:
+        return []
+    tool_input = payload.get("tool_input") or payload.get("toolInput") or {}
+    if not isinstance(tool_input, dict):
+        return []
+    text = str(tool_input.get("command") or tool_input.get("cmd") or "")
+    command = text.lower().encode("utf-8", "replace")
+    committed = b"git" in command and b"commit" in command and b"--dry-run" not in command
+    wrote = any(needle in command for needle in SHELL_WRITE_NEEDLES)
+    if not committed and not wrote:
+        return []
+    from pathlib import Path
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    reported = payload.get("cwd")
+    cwd = Path(reported) if reported and os.path.isdir(reported) else Path(os.getcwd())
+    notes = []
+    if committed:
+        try:
+            import completeness_gate
+            notes.append(completeness_gate.post_commit_notice(payload, cwd, text))
+        except Exception:
+            pass
+    if wrote:
+        try:
+            import assumption_gate
+            notes.append(assumption_gate.post_write_notice(payload, cwd))
+        except Exception:
+            pass
+    return [note for note in notes if note]
+
+
+def answer(restored: list, extra: list = ()) -> str:
     endings = [(p, s) for p, s in restored if s != "manifest"]
     warned = [p for p, s in restored if s == "manifest"]
     notes = []
@@ -236,6 +278,7 @@ def answer(restored: list) -> str:
         more = "" if len(warned) <= 5 else " (+%d more)" % (len(warned) - 5)
         notes.append("manifest: %s%s is MANIFEST-listed — regen manifest before commit "
                      "(python TOOLS/generate_manifest.py)." % (names, more))
+    notes.extend(extra)
     if not notes:
         return ""
     return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
@@ -333,6 +376,45 @@ def selftest() -> int:
         note = json.loads(answer([(crlf_file, "manifest")]))["hookSpecificOutput"]["additionalContext"]
         assert "MANIFEST-listed" in note and "generate_manifest" in note, note
         assert json.loads(answer([(crlf_file, "crlf")]))["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
+        # At-cause notes: a version bump commit that leaves the release
+        # inconsistent is reported by the commit's own tool call, once.
+        subprocess.run(["git", "-C", tmp, "config", "uabs.eolguard", "true"], check=True, capture_output=True)
+        os.remove(os.path.join(tmp, "MANIFEST.json"))
+        saved_local = os.environ.get("LOCALAPPDATA")
+        os.environ["LOCALAPPDATA"] = os.path.join(tmp, ".state")
+        try:
+            for name, body in (("VERSION.txt", "Thing 1.0.0\n"), ("CHANGELOG.md", "# Changelog\n\n## 1.0.0\n- a\n"),
+                               ("README.md", "# Thing 1.0.0\n"), ("QUALITY.md", "Version: 1.0.0\n")):
+                with open(os.path.join(tmp, name), "wb") as fh:
+                    fh.write(body.encode())
+            subprocess.run(["git", "-C", tmp, "add", "-A"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", tmp, "commit", "-qm", "release"], check=True, capture_output=True)
+            commit = {"tool_name": "Bash", "tool_input": {"command": "git commit -m bump"}, "cwd": tmp}
+            assert cause_notes(commit) == [], "a consistent release must stay silent"
+            with open(os.path.join(tmp, "VERSION.txt"), "wb") as fh:
+                fh.write(b"Thing 1.1.0\n")
+            subprocess.run(["git", "-C", tmp, "commit", "-qam", "bump"], check=True, capture_output=True)
+            notes = cause_notes(commit)
+            assert len(notes) == 1 and "CHANGELOG.md" in notes[0] and "end-of-turn" in notes[0], notes
+            assert cause_notes(commit) == [], "the same finding is said once"
+            assert cause_notes({"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": tmp}) == []
+            assert cause_notes({"tool_name": "Write", "tool_input": {"file_path": crlf_file}, "cwd": tmp}) == []
+            # A shell-written config file naming a drive this machine lacks.
+            if os.name == "nt":
+                import string
+                free = next(d for d in reversed(string.ascii_uppercase) if not os.path.exists(d + ":\\"))
+                with open(os.path.join(tmp, "run.ps1"), "wb") as fh:
+                    fh.write(("& '" + free + ":\\Tools\\bin\\thing.exe' --go\r\n").encode())
+                write = {"tool_name": "PowerShell", "tool_input": {"command": "Set-Content run.ps1 ..."}, "cwd": tmp}
+                notes = cause_notes(write)
+                assert len(notes) == 1 and "run.ps1" in notes[0] and "path check" in notes[0], notes
+                merged = json.loads(answer([], notes))["hookSpecificOutput"]["additionalContext"]
+                assert "path check" in merged
+        finally:
+            if saved_local is None:
+                os.environ.pop("LOCALAPPDATA", None)
+            else:
+                os.environ["LOCALAPPDATA"] = saved_local
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("eol_guard selftest PASS")
@@ -353,7 +435,7 @@ def main() -> int:
     if not isinstance(payload, dict):
         return 0
     try:
-        text = answer(handle(payload, raw))
+        text = answer(handle(payload, raw), cause_notes(payload))
     except Exception as exc:  # never fail the tool call
         sys.stderr.write("eol_guard skipped: %s\n" % exc)
         return 0

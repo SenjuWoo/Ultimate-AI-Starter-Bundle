@@ -56,8 +56,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 20033,
-  "sha256": "215087cd861255a61a18afa361e64f22058e70cff9ba1919804e2051ba06718b"
+  "size": 20078,
+  "sha256": "a03f3decc74ebd83f017ceac9e39da1b69a200553cb3e4e3f758e2fe90f19cae"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -386,8 +386,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-team/AGENT-TEAM.md",
-  "size": 3880,
-  "sha256": "20aec19e3568dc0b02308923069f7727c2b25643e21ef6f3296bba7b0fceeed6"
+  "size": 3830,
+  "sha256": "3c9b13605053be5f7bf5bb0feb23adc3d00a2ddd36b3f204d120e45e7616b4f1"
  },
  {
   "path": "BUNDLED-TOOLS/lm-studio/Get-KvBudget.ps1",
@@ -5692,7 +5692,7 @@
  {
   "path": "TESTS/test_release_contract.py",
   "size": 427104,
-  "sha256": "e4d961a815d6743a7b38f25f7bd744aa147b3a5cbc4dac997c981a19efae75e7"
+  "sha256": "d8baafe2dc9dd7292dfaeeff866c7fc96da8a72ed8475dcd16d5f96956142814"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6146,8 +6146,8 @@
  },
  {
   "path": "TOOLS/hooks/assumption_gate.py",
-  "size": 30731,
-  "sha256": "05ac97b38c062957c843a63514552cb04a17db85b973965499423ea4e9593499"
+  "size": 31813,
+  "sha256": "f1eedaaf3b708d90e495bfb77ced3db91b407a21002f9e70139ab380978b1265"
  },
  {
   "path": "TOOLS/hooks/attribution_guard.py",
@@ -6156,13 +6156,13 @@
  },
  {
   "path": "TOOLS/hooks/completeness_gate.py",
-  "size": 32240,
-  "sha256": "53e56b924a81f725928ffe5e88a495ecd1846517c46c87cf2c76b4be919254d3"
+  "size": 33409,
+  "sha256": "2ef786454471931b534af46cca6e1bb2a76815bbc9d39ea4d8b2b7a02f4d1e47"
  },
  {
   "path": "TOOLS/hooks/eol_guard.py",
-  "size": 14843,
-  "sha256": "3e0ecd94f68ce18ade2911f0681b1afe5bc6e36ecd8c7284bf8641fe4e3bd345"
+  "size": 19529,
+  "sha256": "89ec7f51690ffa420e7bd70c88434c6fca25b1e707ff2893550d7546df9e9f77"
  },
  {
   "path": "TOOLS/hooks/evidence_guard.py",
@@ -11586,8 +11586,8 @@
  },
  {
   "path": "docs/GUIDE.md",
-  "size": 73920,
-  "sha256": "a8fad250108af6cc78f9b6e196ef6589765bf31782541b1a90745dc38cefb5e8"
+  "size": 74824,
+  "sha256": "413dadc17c328035aa91c3596fb27c18476ea416f38cb113acf00dd065909216"
  },
  {
   "path": "docs/HERMES-MODELS.md",
@@ -11685,9 +11685,14 @@
   "sha256": "ee3a1799b4332304aa87ef0f029d1f9e62fcb63adb901b672c03eb58ae439cdc"
  },
  {
+  "path": "docs/decisions/0010-attribution-at-git-and-findings-at-cause.md",
+  "size": 3136,
+  "sha256": "3a2fb1bc3e0de377c33bef0557501a55f61105d31edba7ce078ba5fa4275e49c"
+ },
+ {
   "path": "docs/decisions/README.md",
-  "size": 1423,
-  "sha256": "dfe4a7747218199d03d69e6fe9a3b8ca53a7277b4535b166e27e17934e4d15ed"
+  "size": 1583,
+  "sha256": "8c08a2dfd003ad94828ca2cf0c99a24385ddb03e592b7a53b12f17e42c793c18"
  },
  {
   "path": "docs/presentation/hero.png",
