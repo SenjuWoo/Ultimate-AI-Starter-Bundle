@@ -13,7 +13,7 @@ Main session orchestrates. Agents in `~/.claude/agents/` are model-tiered; alias
 - Recon: parallel `Explore`/`researcher` in ONE message when independent.
 - Unsettleable decisions / new-project architecture: `planner` (unless you are Fable or planner cannot start → plan inline).
 - Build = Opus work: Opus builds itself; Fable hands `implementer` only a self-contained package (full brief, own files, done-check), keeps coupled/small/already-in-context work itself; `worker` only exact-spec mechanical edits (renames, bumps, docs/CHANGELOG/STATE, config, patterns). Shared-file packages run sequentially.
-- Every feature/fix/release: one `verifier` pass per milestone before 'done'. FAIL → author with defect list; two FAILs escalate a tier (worker→Opus→main).
+- Every feature/fix/release: one `verifier` pass per milestone before 'done'. FAIL → author with defect list.
 - Two strikes → strongest model takes it (FAILs/rejections/unfinished stops count one each; second strike → main session; never sends a third attempt to the tier that failed).
 - Judgment-heavy work stays with the strongest model (likeness, art, reference-matching, unknown bugs); hand down only mechanical parts.
 - Briefs self-contained: goal, files, must-not-change, done-check. Never 'based on findings above'.

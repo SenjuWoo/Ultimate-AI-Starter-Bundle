@@ -595,6 +595,32 @@ def answer_pre(raw: bytes) -> dict | None:
         return None
 
 
+def post_commit_notice(payload: dict, cwd: Path, command: str = "") -> str:
+    """The Stop gate's findings, said right after the commit that caused them.
+
+    PostToolUse (eol_guard.py) calls this once a shell command has committed.
+    Waiting for the end of the turn meant the finding arrived after the agent
+    had closed its checklist. The Stop gate still blocks once if it is ignored.
+    """
+    root = repo_root(command_dir(command, cwd) if command else cwd)
+    if root is None:
+        return ""
+    problems = findings(root)
+    if not problems:
+        return ""
+    try:
+        committed = float(run(["git", "log", "-1", "--format=%ct", "HEAD"], root).strip() or 0)
+    except ValueError:
+        committed = 0.0
+    if committed and committed < session_start(payload):
+        return ""
+    head = run(["git", "rev-parse", "HEAD"], root).strip()
+    if not first_report("completeness-post", str(root) + "|" + head + "|" + "|".join(problems)):
+        return ""
+    return ("release check (this commit changed the version): " + "; ".join(problems) +
+            ". Fix these now, while the step is open; the end-of-turn gate blocks on the same list.")
+
+
 def mode_stop(payload: dict, cwd: Path) -> int:
     # Never fight a turn that is already being kept alive by this gate, and
     # never speak on the session-end fire, which has no turn left to continue.

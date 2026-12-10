@@ -560,9 +560,41 @@ def mode_stop(payload: dict, cwd: Path) -> int:
     if not root:
         return 0
     base = Path(root)
-    drives, users = existing_drives(), local_users()
-    since = session_start(payload)
+    problems = session_path_problems(base, session_start(payload))
+    if not problems:
+        return 0
+    if not first_report("assumption", str(base) + "|" + "|".join(problems)):
+        return 0
+    print(json.dumps({"decision": "block", "reason":
+        "You wrote a path that does not exist on this machine:\n- " +
+        "\n- ".join(problems) +
+        "\nThese files execute. Verify each path with a tool, replace it with an "
+        "environment variable, or ask the user which one is right - then finish. A deliberate "
+        "path (an example, a drive assigned at run time) gets the comment `" + OPT_OUT + "` on its line."}))
+    return 0
 
+
+def post_write_notice(payload: dict, cwd: Path) -> str:
+    """The Stop gate's findings, said right after the shell write that caused them.
+
+    PostToolUse (eol_guard.py) calls this after a shell command that writes
+    files. The Stop gate still blocks once if the note is ignored.
+    """
+    root = run(["git", "rev-parse", "--show-toplevel"], cwd).strip()
+    if not root:
+        return ""
+    base = Path(root)
+    problems = session_path_problems(base, session_start(payload))
+    if not problems or not first_report("assumption-post", str(base) + "|" + "|".join(problems)):
+        return ""
+    return ("path check: " + "; ".join(problems) + ". These files execute: verify each path with a tool or "
+            "use an environment variable now (a deliberate one gets the comment `" + OPT_OUT + "` on its line); "
+            "the end-of-turn gate blocks on the same list.")
+
+
+def session_path_problems(base: Path, since: float) -> list[str]:
+    """Nonexistent machine paths in config files this session left dirty."""
+    drives, users = existing_drives(), local_users()
     problems: list[str] = []
     for line in run(["git", "status", "--porcelain"], base).splitlines():
         if len(line) < 4:
@@ -583,18 +615,7 @@ def mode_stop(payload: dict, cwd: Path) -> int:
                 break
         if len(problems) >= MAX_FINDINGS:
             break
-
-    if not problems:
-        return 0
-    if not first_report("assumption", str(base) + "|" + "|".join(problems)):
-        return 0
-    print(json.dumps({"decision": "block", "reason":
-        "You wrote a path that does not exist on this machine:\n- " +
-        "\n- ".join(problems) +
-        "\nThese files execute. Verify each path with a tool, replace it with an "
-        "environment variable, or ask the user which one is right - then finish. A deliberate "
-        "path (an example, a drive assigned at run time) gets the comment `" + OPT_OUT + "` on its line."}))
-    return 0
+    return problems
 
 
 def selftest() -> int:

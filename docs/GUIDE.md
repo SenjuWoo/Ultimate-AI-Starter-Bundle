@@ -863,6 +863,10 @@ If Grok reports failed Stop hooks or `global/impeccable` PowerShell errors, run 
 
 If Codex reports repeated user hook failures, including **Design deep pass** (Stop) or **Checking UI changes** (PostToolUse), run `TOOLS\Install-Completeness-Gate.ps1 -Providers Codex` and restart Codex. Upgrades back up and retire legacy bundle executable gates and the exact obsolete global Impeccable command pair from native `hooks.json`. Those Impeccable entries target an executable the current skill no longer ships; current opt-in project-local `hook.mjs` handlers stay intact. Custom sibling hooks and trust state are preserved; the doctor fails if the retired handlers return. Historical failure counters are not reset, and already-open chats need to reload their configuration.
 
+**A commit or PR picked up an AI co-author line.** It should not: the installer turns host attribution off, a tool hook refuses the command, and this checkout's git hooks strip the line at commit and refuse it at push. For another repository run `python "%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\hooks\attribution_guard.py" --install <repo>`; an existing hook there is kept and the line to add is printed. Already committed: `--strip-head` amends the last commit without it.
+
+**The app's checklist shows done while work is still running.** The host owns that list; in the Claude desktop app the closing call marks every remaining step done. The bundle reports release and path findings at the tool call that caused them instead of at the end of the turn, so late extra work is rare; what the host draws is outside its reach ([ADR-0010](decisions/0010-attribution-at-git-and-findings-at-cause.md)).
+
 ### Headroom + Grok
 
 **The installer registers Headroom as an MCP server for Grok. It does not route
