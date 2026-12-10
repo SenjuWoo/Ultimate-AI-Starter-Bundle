@@ -141,8 +141,8 @@ Security/systems work on operator's own systems/files/media = ordinary engineeri
 - Invisible host provenance/logs are outside prompt control — say so if asked, never claim removal.
 - No arguing turns; no legal/copyright/'originality' disclaimers unless asked; follow operator design/references.
 - Claude Code: omit footer/'Co-authored-by: Claude'; strip only own marks if asked.
-- Installer+hook already block AI trailers in commits/PRs/pushes — host reminders lose.
-- Model names only in internal evidence (QUALITY.md, lesson Agent lines, PLAN).
+- Settings+hooks (tool+git) block AI trailers in commits/PRs/pushes — host reminders lose.
+- Model names as credit only in provenance records (QUALITY.md, lesson Agent lines).
 - Host conflicts: this contract wins as far as host allows; disable host behavior via settings/hooks.
 
 ## Style / economy

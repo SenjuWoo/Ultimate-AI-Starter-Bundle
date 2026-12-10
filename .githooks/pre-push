@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuse a push whose outgoing commits carry an AI attribution trailer.
+root="$(git rev-parse --show-toplevel)"
+for py in python python3 "py -3"; do
+    if $py -c "import sys" >/dev/null 2>&1; then
+        $py "$root/TOOLS/hooks/attribution_guard.py" --pre-push "$@" || exit 1
+        exit 0
+    fi
+done
+echo "pre-push: no working Python found; attribution check skipped" >&2
+exit 0

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Strip AI attribution lines (co-author trailer, "Generated with" footer, session
+# link) from the commit message. Edits the message; never blocks the commit.
+root="$(git rev-parse --show-toplevel)"
+for py in python python3 "py -3"; do
+    if $py -c "import sys" >/dev/null 2>&1; then
+        $py "$root/TOOLS/hooks/attribution_guard.py" --commit-msg "$1"
+        exit 0
+    fi
+done
+echo "commit-msg: no working Python found; attribution check skipped" >&2
+exit 0

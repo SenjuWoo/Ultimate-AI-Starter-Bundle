@@ -47,6 +47,59 @@ def test_pre_tool_guard_blocks_ai_trailers_only() -> None:
         assert needle in gate._NEEDLES, "completeness_gate prefilter drops attribution payloads"
 
 
+def test_message_files_and_session_links_are_caught() -> None:
+    import tempfile
+    gate = _load("completeness_gate_attr2", "TOOLS/hooks/completeness_gate.py")
+    with tempfile.TemporaryDirectory() as raw:
+        work = Path(raw)
+        (work / "msg.txt").write_text("fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n", encoding="utf-8")
+        (work / "clean.txt").write_text("fix\n\nbody\n", encoding="utf-8")
+        assert gate.attribution_decision("git commit -F msg.txt", work), "a trailer in a -F message file was not denied"
+        assert gate.attribution_decision('gh pr create --title x --body-file "msg.txt"', work), "--body-file was not read"
+        assert gate.attribution_decision("git commit --file=msg.txt", work), "--file= was not read"
+        assert gate.attribution_decision("git commit -F clean.txt", work) is None, "a clean message file was denied"
+        assert gate.attribution_decision("git commit -F missing.txt", work) is None, "a missing file must stay silent"
+    link = 'git commit -m "fix\n\nhttps://claude.ai/code/session_01ABC"'
+    assert gate.attribution_decision(link, Path.cwd()), "a session link line was not denied"
+    cursor = 'git commit -m "fix\n\nCo-authored-by: Cursor <cursoragent@cursor.com>"'
+    assert gate.attribution_decision(cursor, Path.cwd()), "another tool's co-author trailer was not denied"
+    for needle in (b"commit", b"gh pr"):
+        assert needle in gate._NEEDLES, "a commit that passes its message by file never reaches the gate"
+
+
+def test_one_tool_list_everywhere() -> None:
+    gate = _load("completeness_gate_attr3", "TOOLS/hooks/completeness_gate.py")
+    assert gate._AI == MOD.AI, "the hook and Strip-AI-Attribution.py name different tools"
+    out, n = MOD.strip_text("x\n\nhttps://claude.ai/code/session_01ABC\nSee https://claude.ai/code/docs for more.\n")
+    assert n == 1 and "for more" in out, "only a bare session-link line is attribution"
+
+
+def test_git_level_guard() -> None:
+    import json
+    guard = _load("attribution_guard", "TOOLS/hooks/attribution_guard.py")
+    assert guard.selftest() == 0
+    for name in ("commit-msg", "pre-push"):
+        body = (ROOT / ".githooks" / name).read_bytes()
+        assert b"attribution_guard.py" in body and b"\r" not in body, f".githooks/{name} must call the guard, LF only"
+    for rel in (".claude/settings.json", "PROJECT-TEMPLATE/.claude/settings.json"):
+        attr = json.loads((ROOT / rel).read_text(encoding="utf-8"))["attribution"]
+        assert attr == {"commit": "", "pr": "", "sessionUrl": False}, f"{rel} must keep host attribution off"
+    installer = (ROOT / "TOOLS" / "Install-Completeness-Gate.ps1").read_text(encoding="utf-8-sig")
+    assert "attribution_guard.py" in installer, "the guard is not installed beside the gates"
+
+
+def test_trailer_and_model_name_rules_say_one_thing() -> None:
+    native = ROOT / "0-NATIVE-REASONING"
+    texts = {path.name: path.read_text(encoding="utf-8-sig") for path in native.glob("AIO-INSTRUCTION*.md")}
+    # The web variants have no commits to sign and carry no such rule; every
+    # variant that does state one must state the same one.
+    stating = {name: text for name, text in texts.items() if "model names" in text.lower()}
+    assert "AIO-INSTRUCTION.md" in stating and len(stating) >= 2, "the full and compact contracts state the rule"
+    for name, text in stating.items():
+        assert "only in provenance records (QUALITY.md, lesson Agent lines)" in text, f"{name}: model-name rule drifted"
+        assert "as credit" in text, f"{name}: the rule is about authorship credit, not routing tables"
+
+
 def test_settings_and_hermes_approval_selftests() -> None:
     assert _load("claude_settings_defaults", "TOOLS/claude_settings_defaults.py").selftest() == 0
     assert _load("hermes_approvals", "TOOLS/hooks/hermes_approvals.py").selftest() == 0
@@ -55,5 +108,9 @@ def test_settings_and_hermes_approval_selftests() -> None:
 if __name__ == "__main__":
     test_strips_known_visible_lines_and_keeps_body_text()
     test_pre_tool_guard_blocks_ai_trailers_only()
+    test_message_files_and_session_links_are_caught()
+    test_one_tool_list_everywhere()
+    test_git_level_guard()
+    test_trailer_and_model_name_rules_say_one_thing()
     test_settings_and_hermes_approval_selftests()
     print("ai attribution tests: PASS")

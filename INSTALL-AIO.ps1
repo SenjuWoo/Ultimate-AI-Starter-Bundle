@@ -2113,7 +2113,7 @@ try {
   $hooksDir = Join-Path $PackRoot '.githooks'
   if ((Test-Path -LiteralPath $gitDir) -and (Test-Path -LiteralPath $hooksDir)) {
     & git -C $PackRoot config core.hooksPath .githooks
-    Write-UabsOk 'core.hooksPath=.githooks (pre-commit checks armed)'
+    Write-UabsOk 'core.hooksPath=.githooks (pre-commit, commit-msg and pre-push armed)'
   }
 } catch {
   Write-UabsWarn ("core.hooksPath setting failed: " + $_.Exception.Message)

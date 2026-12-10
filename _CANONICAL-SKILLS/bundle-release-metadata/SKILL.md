@@ -70,11 +70,13 @@ non-generated files, skills over 500 lines, orphaned tools and TODO markers.
 Known mirrors (workspace AIO, LICENSE) are allowlisted by
 path. The pack gate runs it, so a new hard duplicate fails CI.
 
-## Pre-push hook
+## Git hooks
 
-`.\TOOLS\Install-GitHooks.ps1` writes `.git/hooks/pre-push`: it refreshes the
-metadata and refuses the push when `MANIFEST.json` changed, so the commit that
-would have been red never leaves the machine.
+`.\TOOLS\Install-GitHooks.ps1` (and every install run) sets
+`core.hooksPath=.githooks`. `pre-commit` refuses a stale `MANIFEST.json`, an
+endings flip, a version mismatch or a moved wired pin, so the commit that would
+have been red never leaves the machine; `commit-msg` strips AI attribution
+lines and `pre-push` refuses a push that still carries one.
 
 ## Learned
 

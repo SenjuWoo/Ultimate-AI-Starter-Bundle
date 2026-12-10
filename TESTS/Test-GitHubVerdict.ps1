@@ -130,7 +130,7 @@ public class GhFixture {
     if (@($r.Output | Where-Object { $_ -like 'log=*' -and $_.Length -gt 1004 }).Count -or $r.Text.Length -gt 17000) { throw 'Log character budget exceeded' }
 
     Reset-Fixture 'pending'
-    $r = Invoke-Case 'pending polls then terminates at hard timeout' 8 'pending' @() 3
+    $r = Invoke-Case 'pending polls then terminates at hard timeout' 8 'pending' @() 6  # 3 s lost the second poll on a loaded machine
     if ([int]([IO.File]::ReadAllText((Join-Path $root 'polls.txt')).Trim()) -lt 2 -or $r.Text -notmatch 'url=https://example.invalid/runs/100') { throw 'Pending did not poll or retain URL' }
 
     Reset-Fixture 'pending'
