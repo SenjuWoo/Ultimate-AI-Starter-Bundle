@@ -678,10 +678,13 @@
         "bbmodel",
         "geckolib model",
         "minecraft mappings",
-        "mixin validate"
+        "mixin validate",
+        "blockbench live",
+        "texture painting",
+        "paint texture"
       ],
       "scope": "project",
-      "why": "Minecraft Forge's two pinned on-demand servers: blockbench-headless edits/animates .bbmodel files inside this project (no Blockbench app needed) and minecraft-modding looks sources/mappings up across versions. Both are provisioned per user by `minecraft-forge ai-tools --install` at pinned commits (the Blockbench server is GPL-3.0 and lives outside both repos); this profile only registers what Forge installed, and stays off everywhere else.",
+      "why": "Minecraft Forge's three pinned on-demand servers: blockbench-headless edits/animates .bbmodel files inside this project (no Blockbench app needed), blockbench-live bridges to the open Blockbench app for texture painting, and minecraft-modding looks sources/mappings up across versions. All are provisioned per user by `minecraft-forge ai-tools --install` at pinned commits (the Blockbench servers are GPL-3.0 and live outside both repos); this profile only registers what Forge installed, and stays off everywhere else.",
       "detect": {
         "files": [
           "mcforge-project.json"
@@ -703,6 +706,24 @@
             "command": "node",
             "any_path": [
               "%LOCALAPPDATA%\\Minecraft-Tools\\ai-tools\\blockbench-headless\\bin\\blockbench-mcp-headless.mjs"
+            ]
+          }
+        },
+        {
+          "id": "blockbench-live",
+          "command": "node",
+          "args": [
+            "%LOCALAPPDATA%\\Minecraft-Tools\\ai-tools\\blockbench-live\\mcp-server.js"
+          ],
+          "env_static": {
+            "BB_HEADLESS": "1"
+          },
+          "note": "Live Blockbench bridge (BB_HEADLESS=1): paint textures and inspect the model open in Blockbench; the Forge CLI (preview/model-check) remains the evidence path",
+          "key": null,
+          "requires": {
+            "command": "node",
+            "any_path": [
+              "%LOCALAPPDATA%\\Minecraft-Tools\\ai-tools\\blockbench-live\\mcp-server.js"
             ]
           }
         },
