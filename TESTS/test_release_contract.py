@@ -215,7 +215,6 @@ def test_skills() -> None:
             desc = description_from_fm(fm)
             assert desc.startswith("Use when"), f"{name}: description must start 'Use when'"
             assert len(desc) <= 420, f"{name}: description too long ({len(desc)} chars)"
-            rel = Path(name) / "SKILL.md"
         else:
             homes = [r for r in DISCIPLINE_ROUTERS if (CANON / r / "references" / (name + ".md")).is_file()]
             if len(homes) != 1:
@@ -226,7 +225,6 @@ def test_skills() -> None:
             router = read(CANON / homes[0] / "SKILL.md")
             assert ("`references/%s.md`" % name) in router, (
                 f"{name}: {homes[0]} no longer routes to its reference, so nothing loads it")
-            rel = Path(homes[0]) / "references" / (name + ".md")
         words = len(body.split())
         assert 45 <= words <= 500, f"{name}: body should be concise/useful, got {words} words"
         low = body.lower()
@@ -344,7 +342,6 @@ def test_documented_skill_counts() -> None:
     history = changelog.split(f"## {BARE}", 1)[1].split("\n## ", 1)[0]
     validation = json.loads(read(ROOT / "VALIDATION.json"))
     packs = json.loads(read(ROOT / "BUNDLED-TOOLS" / "PACKS.json"))["packs"]
-    pack_skills = {s for p in packs.values() for s in p["skills"]}
     missing = sorted(s for p in packs.values() if not p.get("owner") for s in p["skills"] if not (CANON / s / "SKILL.md").is_file())
     assert not missing, f"PACKS.json names skills the tree does not have: {missing}"
     skyrim = len(packs["skyrim"]["skills"])
@@ -6474,7 +6471,7 @@ def test_new_creative_skills_are_pinned_and_single_writer() -> None:
     catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
     impeccable = next(c for c in catalog["components"] if c["id"] == "impeccable")
     installer = ps_code(ROOT / "INSTALL-AIO.ps1")
-    notices = read(CANON / "THIRD-PARTY-NOTICES.md")
+    read(CANON / "THIRD-PARTY-NOTICES.md")  # must exist
     # 2026-12-01: AssetForge owns img2threejs and its own installer links the
     # real skill as `img2threejs` into every app. A bundle pointer of the same
     # name collided with that link and aborted the install, so it is retired.

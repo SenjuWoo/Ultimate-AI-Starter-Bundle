@@ -146,7 +146,7 @@ def case_not_git(base, repo, r):
     plain = Path(base) / "plain"
     plain.mkdir()
     first = r.run(root=plain)
-    second = r.run(root=plain)
+    r.run(root=plain)
     assert first.returncode == 0 and r.count() == 2, "outside Git the command must always run"
     assert "not inside a Git work tree" in first.stderr
     assert not (plain / ".uabs-cache").exists(), "nothing may be recorded outside Git"
@@ -170,7 +170,7 @@ def case_not_ignored_warns_once(base, repo, r):
     r2 = Runner(other, repo2)
     first = r2.run()
     assert "not ignored by Git" in first.stderr, first.stderr
-    second = r2.run()
+    r2.run()
     assert r2.count() == 1, "the unignored store must not change the key it records under"
     (repo2 / "a.txt").write_bytes(b"x\n")
     third = r2.run()

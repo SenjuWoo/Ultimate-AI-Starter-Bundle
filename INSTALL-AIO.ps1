@@ -3128,13 +3128,18 @@ if (-not $ToolsOnly) {
   # model to, unless settings turn it off; prose alone lost that fight once.
   if ($Providers -contains 'Claude') {
     $attrScript = Join-Path $PackRoot 'TOOLS\claude_settings_defaults.py'
-    $attrPy = Get-Command python -ErrorAction SilentlyContinue
+    # The verified interpreter, never a bare `python`: a Store stub answers that
+    # name and fails, and a missing name used to skip this step without a word.
+    $attrPy = $null
+    try { $attrPy = Get-UabsPythonExecutable } catch { }
     if ($attrPy -and (Test-Path -LiteralPath $attrScript -PathType Leaf)) {
       $prevEapT = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-      $attrOut = @(& $attrPy.Source $attrScript '--apply' 2>&1)
+      $attrOut = @(& $attrPy $attrScript '--apply' 2>&1)
       $ErrorActionPreference = $prevEapT
       if ($LASTEXITCODE -eq 0) { Write-UabsOk ([string]($attrOut | Select-Object -Last 1)) }
       else { Write-UabsWarn ('Claude attribution not turned off: ' + (($attrOut | Select-Object -Last 2) -join ' | ')) }
+    } else {
+      Write-UabsWarn 'Claude attribution not turned off: no working Python found. Run later: python TOOLS\claude_settings_defaults.py --apply'
     }
   }
 
@@ -3476,13 +3481,16 @@ if (Test-Path -LiteralPath $graphScript -PathType Leaf) {
 $hermesApprovals = Join-Path $PackRoot 'TOOLS\hooks\hermes_approvals.py'
 $hermesHomeForApprovals = Join-Path $env:LOCALAPPDATA 'hermes'
 if ((Test-Path -LiteralPath $hermesApprovals -PathType Leaf) -and (Test-Path -LiteralPath $hermesHomeForApprovals)) {
-  $approvalPy = (Get-Command python -ErrorAction SilentlyContinue)
+  $approvalPy = $null
+  try { $approvalPy = Get-UabsPythonExecutable } catch { }
   if ($approvalPy) {
     $prevEapA = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    $approvalOut = @(& $approvalPy.Source $hermesApprovals '--refresh' '--home' $hermesHomeForApprovals 2>&1)
+    $approvalOut = @(& $approvalPy $hermesApprovals '--refresh' '--home' $hermesHomeForApprovals 2>&1)
     $ErrorActionPreference = $prevEapA
     if ($LASTEXITCODE -eq 0) { Write-UabsOk ([string]($approvalOut | Select-Object -Last 1)) }
     else { Write-UabsWarn ('Hermes hook approvals not refreshed: ' + (($approvalOut | Select-Object -Last 3) -join ' | ')) }
+  } else {
+    Write-UabsWarn 'Hermes hook approvals not refreshed: no working Python found. Run later: python TOOLS\hooks\hermes_approvals.py --refresh'
   }
 }
 

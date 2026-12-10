@@ -173,7 +173,7 @@ class EvidenceTests(unittest.TestCase):
         for cell in cells:
             with self.subTest(cell=cell), tempfile.TemporaryDirectory() as d:
                 root = write(d, "| T1 | a | complete | - | file:a.txt | - |\n")
-                head = git_repo(root)
+                git_repo(root)
                 plan = "| T1 | build | complete | - | cmd:cmake --build . | %s |\n" % cell
                 code, out = run("status", write(d, plan))
                 self.assertEqual(code, 1, (cell, out))

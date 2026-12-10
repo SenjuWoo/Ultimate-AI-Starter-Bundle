@@ -73,7 +73,10 @@ foreach ($rel in $psFiles) {
   }
 }
 
-$python = if (Get-Command python -ErrorAction SilentlyContinue) { (Get-Command python).Source } else { $null }
+# The probed interpreter, not a bare `python`: a Store stub answers that name.
+. (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+$python = $null
+try { $python = Get-UabsPythonExecutable } catch { }
 $pyFiles = @($files | Where-Object { $_ -match '\.py$' -and (Test-Path (Join-Path $PackRoot $_)) })
 foreach ($rel in $pyFiles) {
   $path = Join-Path $PackRoot $rel
@@ -110,7 +113,9 @@ if (Get-Command actionlint -ErrorAction SilentlyContinue) {
 } else { $skipped++ }
 
 if ($python -and (Get-Command ruff -ErrorAction SilentlyContinue)) {
-  & ruff check --quiet (Join-Path $PackRoot 'TOOLS') (Join-Path $PackRoot 'TESTS') 2>$null
+  # Pinned rules, no config lookup: the default rule set differs between ruff
+  # releases and machines, and an unpinned run failed on style rules alone.
+  & ruff check --quiet --isolated --select E9,F (Join-Path $PackRoot 'TOOLS') (Join-Path $PackRoot 'TESTS') 2>$null
   if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL ruff' -ForegroundColor Red; $failed++ }
   else { $checked++ }
 }

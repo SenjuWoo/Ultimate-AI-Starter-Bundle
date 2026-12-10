@@ -12,7 +12,6 @@ the full contract suite stays release_gate's job, not pre-commit's.
 """
 import hashlib
 import io
-import json
 import os
 import re
 import subprocess
