@@ -1,4 +1,12 @@
 #!/bin/sh
 # Refuse a commit that silently converts CRLF files to LF (this repo stores bytes as-is).
-# Enable once per clone: git config core.hooksPath .githooks
-python "$(git rev-parse --show-toplevel)/TOOLS/hooks/precommit_check.py" || exit 1
+# Armed by the installer; by hand: TOOLS/Install-GitHooks.ps1 (git config core.hooksPath .githooks)
+root="$(git rev-parse --show-toplevel)"
+for py in python python3 "py -3"; do
+    if $py -c "import sys" >/dev/null 2>&1; then
+        $py "$root/TOOLS/hooks/precommit_check.py" || exit 1
+        exit 0
+    fi
+done
+echo "pre-commit: no working Python found; checks skipped (CI runs the same checks)" >&2
+exit 0

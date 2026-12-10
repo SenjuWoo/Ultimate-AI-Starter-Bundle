@@ -16,7 +16,7 @@ repeated red CI runs on `test_manifest_covers_every_tracked_file`.
 ## Decision
 CI regenerates the preamble archive and the manifest before the gates, then verifies the
 hashes. `TOOLS/Refresh-Release-Metadata.ps1` runs every generated-artifact check locally,
-and `TOOLS/Install-GitHooks.ps1` installs a pre-push hook that refuses a changed manifest.
+and the tracked `.githooks/pre-commit` (armed by the installer or `TOOLS/Install-GitHooks.ps1`) refuses a stale manifest.
 The release still builds from the exact SHA.
 
 ## Evidence

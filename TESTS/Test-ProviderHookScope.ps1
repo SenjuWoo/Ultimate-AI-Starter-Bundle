@@ -11,7 +11,7 @@ $gitDirectory = Split-Path -Parent (Get-Command git.exe -ErrorAction Stop).Sourc
 $installer = Join-Path $PackRoot 'TOOLS\Install-Completeness-Gate.ps1'
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('uabs-hook-scope-' + [guid]::NewGuid().ToString('N'))
 $saved = @{}
-foreach ($key in @('USERPROFILE','LOCALAPPDATA','APPDATA','CLAUDE_CONFIG_DIR','GROK_HOME','CODEX_HOME','KIMI_CODE_HOME','HERMES_HOME','PATH','UABS_HOOK_TEST_PYTHON')) {
+foreach ($key in @('USERPROFILE','LOCALAPPDATA','APPDATA','CLAUDE_CONFIG_DIR','GROK_HOME','CODEX_HOME','KIMI_CODE_HOME','HERMES_HOME','PATH','UABS_HOOK_TEST_PYTHON','PSModuleAnalysisCachePath')) {
     $saved[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
 }
 function Assert($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
@@ -40,7 +40,7 @@ try {
     # The production merge runs unchanged. Disable only persistent PATH repair;
     # Python is a full executable path captured before the environment is isolated.
     Put (Join-Path $testPack 'TOOLS\UABS-Common.ps1') (". '$common'`nfunction Repair-UabsHookShellPath { param([switch]`$CheckOnly) }`nfunction Get-UabsPythonExecutable { return `$env:UABS_HOOK_TEST_PYTHON }`n")
-    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','eol_guard.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
+    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','eol_guard.py','attribution_guard.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
         $destination = Join-Path $testPack ('TOOLS\hooks\' + $name)
         [void][IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
         [IO.File]::Copy((Join-Path $PackRoot ('TOOLS\hooks\' + $name)), $destination)
@@ -58,6 +58,9 @@ try {
     $env:HERMES_HOME = Join-Path $fixture 'custom Hermes'
     $env:PATH = $gitDirectory + ';' + $env:SystemRoot + '\System32;' + $env:SystemRoot
     $env:UABS_HOOK_TEST_PYTHON = $python
+    # With the profile faked, a child PowerShell cannot resolve its cache folder and
+    # writes Microsoft/Windows/PowerShell/ModuleAnalysisCache into the working folder.
+    $env:PSModuleAnalysisCachePath = Join-Path $fixture 'ModuleAnalysisCache'
     # Cold PATH must still find Hermes' modern launcher without starting it.
     $modernHermes = Join-Path $env:LOCALAPPDATA 'hermes\bin\hermes.exe'
     Put $modernHermes ''

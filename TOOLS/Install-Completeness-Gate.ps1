@@ -146,7 +146,11 @@ $eolGuard = @{
   Name    = 'eol_guard.py'
   Matcher = 'Write|MultiEdit|NotebookEdit|write_file|create_file|str_replace.*|Bash|Shell|Terminal|PowerShell|run_command|execute_command'
 }
-foreach ($g in @($gates) + @($dispatcher) + @($eolGuard)) {
+# Git-level attribution guard (commit-msg / pre-push). Not wired into a provider:
+# git runs it, for commits no agent tool call made. Installed so any repository
+# can arm it: python <hooks>\attribution_guard.py --install <repo>
+$attributionGuard = @{ Name = 'attribution_guard.py' }
+foreach ($g in @($gates) + @($dispatcher) + @($eolGuard) + @($attributionGuard)) {
   if (-not (Test-Path -LiteralPath (Join-Path $hooksSrc $g.Name))) { throw "$($g.Name) not found under $hooksSrc" }
 }
 
@@ -368,7 +372,7 @@ if ($Uninstall) {
 if (-not $CheckOnly) {
   New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
   # The dispatcher goes last: its self-test imports the four gates it runs.
-  foreach ($g in @($gates) + @($dispatcher) + @($eolGuard)) {
+  foreach ($g in @($gates) + @($dispatcher) + @($eolGuard) + @($attributionGuard)) {
     $dest = Join-Path $installRoot $g.Name
     Copy-Item -LiteralPath (Join-Path $hooksSrc $g.Name) -Destination $dest -Force
     # Never wire a gate that cannot prove itself first.

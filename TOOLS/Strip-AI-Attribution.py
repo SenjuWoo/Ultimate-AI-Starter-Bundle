@@ -22,8 +22,10 @@ from pathlib import Path
 
 # Attribution lines, not every mention of AI. Keep this list narrow so a
 # legitimate sentence such as "the AI-generated texture" survives.
-AI = r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|Copilot|Grok|Codex)"
+AI = (r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|Copilot|Grok|Codex|Kimi|Hermes"
+      r"|Cursor|Aider|Antigravity|Windsurf|Devin|Jules)")
 PATTERNS = [
+    re.compile(r"^\s*https://claude\.ai/code/\S+\s*$", re.I),
     re.compile(rf"^\s*(?:🤖\s*)?(?:Generated|Made|Created|Produced)\s+(?:with|by)\s+\[?{AI}\]?\b.*$", re.I),
     re.compile(rf"^\s*Co-authored-by:\s*{AI}\b.*$", re.I),
     re.compile(rf"^\s*(?:Authored|Written)\s+by\s+{AI}\b.*$", re.I),

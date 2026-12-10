@@ -5,14 +5,29 @@
   "sha256": "bfd757d400bc648082b3a2f2b725f82632c5bd4e1a607bd48995b82b98c30255"
  },
  {
+  "path": ".claude/settings.json",
+  "size": 67,
+  "sha256": "32ceab51ff88dc37e7db5254302e47661ad823362687e56f15bd46eb9446047a"
+ },
+ {
   "path": ".gitattributes",
   "size": 466,
   "sha256": "3d6ca1e92ab8f2d7dfb32bd50698c2851b5d4a6a07b99b958ff8c72440d5e36a"
  },
  {
+  "path": ".githooks/commit-msg",
+  "size": 474,
+  "sha256": "354bf5a2ec209e0e2904e83332c647d9f0be1c2e4ce4cbbb750e147d62b92249"
+ },
+ {
   "path": ".githooks/pre-commit",
-  "size": 244,
-  "sha256": "1a021cb1a7aaee4bc6020deb58675abd84389f254efab0e5eeb9704049f3693d"
+  "size": 510,
+  "sha256": "15a37da957d2c51a1835c87afe0f82b5e7fbe72ba668d976f589c991b1cba7ff"
+ },
+ {
+  "path": ".githooks/pre-push",
+  "size": 393,
+  "sha256": "7463f879f05a6c54bb43a85745f285f960714c0ca164d609382b757262262036"
  },
  {
   "path": ".gitignore",
@@ -26,8 +41,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Compact.md",
-  "size": 10821,
-  "sha256": "e792ff15af8041e150722f7b6e1ab4829a70cc135ff20f22f1dabd238f8a488a"
+  "size": 10857,
+  "sha256": "42aa669f02baec320c8bb4ac54ce6388448802504754c64fd8192035ed707e91"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web Light.md",
@@ -41,8 +56,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 20025,
-  "sha256": "c1a3571da7f299f865cd4f55dacc6759a41c200421e585cf53bf111230c84a6a"
+  "size": 20033,
+  "sha256": "215087cd861255a61a18afa361e64f22058e70cff9ba1919804e2051ba06718b"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -4986,8 +5001,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 217499,
-  "sha256": "66c355965ebb95142323dc12c1250f360a952ec5f6bd71c2392366c8f115ca54"
+  "size": 217517,
+  "sha256": "624f48475c04a74b7423f8c6ecadfd5a8eacd26460f46c5c05245faea1a7aa40"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5011,13 +5026,18 @@
  },
  {
   "path": "MEMORY.md",
-  "size": 73797,
-  "sha256": "313a5be632b299c4ab2e92e0cf845fc0628bb664478d900e658b2c593b33be16"
+  "size": 74075,
+  "sha256": "91492c04ec76859fcda3c1381c43a8b70a3ee2712343e99cf892ca2d44792109"
  },
  {
   "path": "PLAN.md",
   "size": 8047,
   "sha256": "6481e959dc9154eb11bd9f02a314750000af41b2acf579115653b1b9c0a46614"
+ },
+ {
+  "path": "PROJECT-TEMPLATE/.claude/settings.json",
+  "size": 67,
+  "sha256": "32ceab51ff88dc37e7db5254302e47661ad823362687e56f15bd46eb9446047a"
  },
  {
   "path": "PROJECT-TEMPLATE/CHANGELOG.txt",
@@ -5176,8 +5196,8 @@
  },
  {
   "path": "TESTS/Test-GitHubVerdict.ps1",
-  "size": 16533,
-  "sha256": "ac1559edf8a51f6d356c07ad39492b6e4cc837c3594d6396ce870aa4016ba7d7"
+  "size": 16581,
+  "sha256": "6419847562951dc3350de139ab6312270a2a131565e904395bd5bbaf6d88b1ff"
  },
  {
   "path": "TESTS/Test-GrokHookRepair.ps1",
@@ -5286,8 +5306,8 @@
  },
  {
   "path": "TESTS/Test-ProviderHookScope.ps1",
-  "size": 15368,
-  "sha256": "116a5cf9d1d483e41b26e8ac5f182310df00fc2e44aadc4f6d459cc36b4f8c74"
+  "size": 15669,
+  "sha256": "9aca8365388c612b423f5c7f9d7055578bf60b9bdbb8fe0ae2a59f6d5d9b9046"
  },
  {
   "path": "TESTS/Test-ProviderSkillSync.ps1",
@@ -5506,8 +5526,8 @@
  },
  {
   "path": "TESTS/test_ai_attribution.py",
-  "size": 2587,
-  "sha256": "41d6940f933de8dd9ba65f8dadfd8c4f08a7bcc39647f00d456aed46f63c8cd6"
+  "size": 6367,
+  "sha256": "ba760c4001a8a16d9525d4a10a4a1ca3197700376f182f49508d7cc6fe9ea178"
  },
  {
   "path": "TESTS/test_app_paths.py",
@@ -5672,7 +5692,7 @@
  {
   "path": "TESTS/test_release_contract.py",
   "size": 427104,
-  "sha256": "823140b7de57888bac26eb0da54b5fbdf6a4db2c3dd5a9377b7b5148f1016195"
+  "sha256": "e4d961a815d6743a7b38f25f7bd744aa147b3a5cbc4dac997c981a19efae75e7"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5866,13 +5886,13 @@
  },
  {
   "path": "TOOLS/Install-Completeness-Gate.ps1",
-  "size": 33526,
-  "sha256": "556ac9fb0cd7b6f6cfe45034c78471f2c85898525fa2c07b0d0c918526fb289c"
+  "size": 33860,
+  "sha256": "201ce1a0137c078f17c451cc5a32afe12aa580d15da86cca0e0ac8f4f4e55618"
  },
  {
   "path": "TOOLS/Install-GitHooks.ps1",
-  "size": 1511,
-  "sha256": "bfd40c7a3c87f4597c1b24f2069ea8e6b778021e5598c7d09815ca291463da50"
+  "size": 1576,
+  "sha256": "44d22df057fe3ee30a9c6abefc81671b959b4e481891fab1927dbed4635782b6"
  },
  {
   "path": "TOOLS/Install-Provider-Starter-Settings.ps1",
@@ -5961,8 +5981,8 @@
  },
  {
   "path": "TOOLS/Strip-AI-Attribution.py",
-  "size": 3912,
-  "sha256": "2c6e1b809c22776fe5a1c08173884be70b5e4d4dd82126b5a1e2d17cd10b45e1"
+  "size": 4044,
+  "sha256": "b71dd8121379b38e1fbb6dc55ab5f6437aef0283e1f6bea6be951213a6926d22"
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
@@ -6130,9 +6150,14 @@
   "sha256": "05ac97b38c062957c843a63514552cb04a17db85b973965499423ea4e9593499"
  },
  {
+  "path": "TOOLS/hooks/attribution_guard.py",
+  "size": 9799,
+  "sha256": "80cb35f04ecbe3491511b2d5173b1392381d0c5d8cde9de1aa24b8ef9b821a91"
+ },
+ {
   "path": "TOOLS/hooks/completeness_gate.py",
-  "size": 30633,
-  "sha256": "6f60ed43cfe5991970c87ab1b22ad3695f71c9ba6b6486112b3bcbacdd735716"
+  "size": 32240,
+  "sha256": "53e56b924a81f725928ffe5e88a495ecd1846517c46c87cf2c76b4be919254d3"
  },
  {
   "path": "TOOLS/hooks/eol_guard.py",
@@ -6166,8 +6191,8 @@
  },
  {
   "path": "TOOLS/hooks/pre_tool_hook.py",
-  "size": 16388,
-  "sha256": "d6bcd8aba016c6079676f2856b09685b49b668d4b595889d56d451169a02ca5b"
+  "size": 16467,
+  "sha256": "e4ca228d90c28767a0857ccc6b41ccb97988e3694d80c6fd3ec7d7b56085750a"
  },
  {
   "path": "TOOLS/hooks/precommit_check.py",
@@ -6591,8 +6616,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/bundle-release-metadata/SKILL.md",
-  "size": 3283,
-  "sha256": "e0d9dd7dd3273c329e6e7519e3990ae8d9c9f2a66885eb4a2d2cda904c8f3e23"
+  "size": 3428,
+  "sha256": "b84ddf082a2e14a06519bfd08147e94f600dd318e57bf78904b571d9163a9bc3"
  },
  {
   "path": "_CANONICAL-SKILLS/c-game-regression-testing/SKILL.md",
@@ -11631,8 +11656,8 @@
  },
  {
   "path": "docs/decisions/0004-generated-release-metadata.md",
-  "size": 1371,
-  "sha256": "09c1e396aa27742a78cfb1c8bf37eba639d7a3e9acbcdbc520242ca995c3a1fa"
+  "size": 1402,
+  "sha256": "c73f59a8b4aa73949d5186af5adfb00b7fa06649a8ecb3b31ca0aff42b0bad61"
  },
  {
   "path": "docs/decisions/0005-no-bundle-router-or-paid-eval.md",

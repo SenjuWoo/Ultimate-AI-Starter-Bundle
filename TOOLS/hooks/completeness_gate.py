@@ -47,7 +47,8 @@ import sys
 # call and almost none of them can concern it, so the first test runs on the raw
 # payload bytes with only os and sys loaded. It is a superset test: it may pass an
 # irrelevant payload on to the real checks, never drop a relevant one.
-_NEEDLES = (b"push", b"publish", b"release", b"upload", b"uthored", b"enerated")
+_NEEDLES = (b"push", b"publish", b"release", b"upload", b"uthored", b"enerated",
+            b"commit", b"gh pr", b"gh issue", b"claude.ai/code")
 _RAW = None  # payload bytes the prefilter already consumed
 
 
@@ -454,12 +455,37 @@ def command_text(payload: dict) -> str:
 # trailer or a "Generated with" footer; the operator wants neither, and prose
 # alone lost to the host's reminder on at least one pushed commit. This is the
 # control: deny the commit/PR text that carries one, and deny a push while an
-# unpushed commit still does. Same narrow patterns as Strip-AI-Attribution.py.
-_AI = r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|Copilot|Grok|Codex|Kimi|Hermes)"
+# unpushed commit still does. Same tool list as Strip-AI-Attribution.py (a test
+# keeps the two equal). attribution_guard.py applies the same pattern from
+# git's own commit-msg and pre-push hooks, for commits no agent tool call made.
+_AI = (r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|Copilot|Grok|Codex|Kimi|Hermes"
+       r"|Cursor|Aider|Antigravity|Windsurf|Devin|Jules)")
 ATTRIBUTION = re.compile(
     r"(?im)^[ \t'\"]*(?:co-authored-by:[^\n]*(?:" + _AI + r"|noreply@anthropic\.com|noreply@openai\.com)"
-    r"|(?:\U0001F916\s*)?generated\s+(?:with|by)\s+\[?" + _AI + r"\b)")
+    r"|(?:\U0001F916\s*)?generated\s+(?:with|by)\s+\[?" + _AI + r"\b"
+    r"|https://claude\.ai/code/\S+\s*$)")
 ATTRIBUTION_CMD = re.compile(r"\b(?:git\s+(?:commit|tag|merge)|gh\s+(?:pr|release|issue)\s+(?:create|edit|comment))\b")
+# A message handed over as a file never shows its text in the command.
+_MESSAGE_FILE = re.compile(
+    r"""(?:\s-F\s+|\s--(?:file|body-file|notes-file)(?:\s+|=))(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))""")
+
+
+def message_file_text(text: str, cwd: Path) -> str:
+    """Contents of the message files a commit/PR command names (bounded, best effort)."""
+    found = []
+    base = command_dir(text, cwd)
+    for match in _MESSAGE_FILE.finditer(text):
+        target = next(group for group in match.groups() if group)
+        if target == "-":
+            continue
+        try:
+            path = Path(target).expanduser()
+            path = path if path.is_absolute() else base / path
+            if path.is_file() and path.stat().st_size <= 262144:
+                found.append(path.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, ValueError):
+            continue
+    return "\n".join(found)
 
 
 def _deny(reason: str) -> dict:
@@ -471,9 +497,14 @@ def _deny(reason: str) -> dict:
 
 
 def attribution_decision(text: str, cwd: Path) -> dict | None:
-    if ATTRIBUTION_CMD.search(text) and ATTRIBUTION.search(text):
-        return _deny("The operator does not want AI attribution in commits, PRs or releases. "
-                     "Remove the Co-Authored-By / 'Generated with' line and run the command again.")
+    if ATTRIBUTION_CMD.search(text):
+        if ATTRIBUTION.search(text):
+            return _deny("The operator does not want AI attribution in commits, PRs or releases. "
+                         "Remove the Co-Authored-By / 'Generated with' / session-link line and run the command again.")
+        if ATTRIBUTION.search(message_file_text(text, cwd)):
+            return _deny("The message file this command passes carries an AI attribution line the operator does "
+                         "not want. Remove the Co-Authored-By / 'Generated with' / session-link line from that "
+                         "file and run the command again.")
     if not re.search(r"\bgit\s+push\b", text):
         return None
     root = repo_root(command_dir(text, cwd))
