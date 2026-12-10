@@ -14,7 +14,7 @@ GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: 8.61.0 (full-pack audit) is committed locally and NOT pushed: the operator reviews the slice list and diffstat first. After approval: push, wait for CI on the exact SHA, Release workflow, evidence commit. Open owner decisions: plugin-vs-canonical superpowers bootstrap; explicit-depth half of the specialist-role wording (PLAN E3); four lessons in `lessons/` on the boundary strip and probe battery.
+NEXT ACTION: 8.61.0 (full-pack audit) is committed locally and NOT pushed: the operator reviews the slice list and diffstat first. After approval: push, wait for CI on the exact SHA, Release workflow, evidence commit. Open owner decisions: plugin-vs-canonical superpowers bootstrap; creative-depth half of the specialist-role wording (PLAN E3); four open lessons in `lessons/`.
 SHA: e34b2beb
 
 ## Map

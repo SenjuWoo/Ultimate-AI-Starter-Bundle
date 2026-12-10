@@ -230,10 +230,16 @@ def handle(payload: dict, raw: bytes = b"") -> list:
 # git, its own global options, then a subcommand that records a commit. A word
 # later on the line (`git log --grep commit`, `git show commit`) is not one, and
 # neither is `git commit-tree`.
+_ARG = rb"(?:[^\s\"']+|\"[^\"]*\"|'[^']*')+"  # one shell word, quoted parts included
 _GIT_COMMIT = re.compile(
-    rb"\bgit(?:\.exe)?"
-    rb"(?:\s+(?:-[cC]\s*(?:\"[^\"]*\"|'[^']*'|\S+)|--?[\w-]+(?:=(?:\"[^\"]*\"|'[^']*'|\S+))?))*"
-    rb"\s+(?:commit|merge|cherry-pick|revert|am|rebase)(?![\w-])")
+    # where a command starts: line start, after a separator, or after a wrapper
+    rb"(?:(?:^|[;&|({\n`])\s*|\b(?:rtk|sudo|command|exec|time|then|do|else)\s+)"
+    rb"(?:\w+=" + _ARG + rb"\s+)*"
+    rb"(?:\"[^\"\n]*[\\/]|'[^'\n]*[\\/]|[^\s\"']*[\\/])?git(?:\.exe|\.cmd)?[\"']?"
+    rb"(?:\s+(?:-[cC]\s*" + _ARG
+    + rb"|--(?:git-dir|work-tree|namespace|exec-path|config-env|super-prefix)(?:=|\s+)" + _ARG
+    + rb"|--?[\w-]+(?:=" + _ARG + rb")?))*"
+    rb"\s+(?:commit|merge|cherry-pick|revert|am|rebase)(?![\w.-])")
 
 
 def cause_notes(payload: dict) -> list:
@@ -429,6 +435,12 @@ def selftest() -> int:
                 os.environ["LOCALAPPDATA"] = saved_local
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        if os.path.isdir(tmp):  # a scratch git repository holds read-only objects
+            try:
+                import completeness_gate
+                completeness_gate.remove_tree(tmp)
+            except Exception:
+                pass
     print("eol_guard selftest PASS")
     return 0
 

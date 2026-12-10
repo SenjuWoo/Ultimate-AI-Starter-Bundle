@@ -91,7 +91,12 @@ function Install-GoArchive([string]$Archive,[string]$Cache,[string]$ExpectedVers
     if ((Get-GoVersion $stagedGo) -ne $ExpectedVersion) { throw 'Staged Go version mismatch.' }
     Move-Item -LiteralPath $stage -Destination $Cache
     return $goPath
-  } finally { if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force } }
+  } finally {
+    # Cleanup must never replace the error above: a locked staging folder is debris, not the failure.
+    if (Test-Path -LiteralPath $stage) {
+      try { Remove-Item -LiteralPath $stage -Recurse -Force } catch { Write-Warning "Update staging folder left behind: $stage" }
+    }
+  }
 }
 # Probe the selected SDK itself, without project settings or automatic toolchain downloads.
 function Run-LocalGo([string]$Executable,[string[]]$Arguments) {
@@ -177,7 +182,12 @@ function Update-GoArchive([string]$Archive,[string]$Executable,[string]$Expected
     }
     Write-Host "Go updated in place; previous SDK retained: $backup"
     return (Join-Path $sdk 'bin\go.exe')
-  } finally { if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force } }
+  } finally {
+    # Cleanup must never replace the error above: a locked staging folder is debris, not the failure.
+    if (Test-Path -LiteralPath $stage) {
+      try { Remove-Item -LiteralPath $stage -Recurse -Force } catch { Write-Warning "Update staging folder left behind: $stage" }
+    }
+  }
 }
 function Test-WindowsSdk {
   $sdk=Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'

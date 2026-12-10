@@ -1107,6 +1107,14 @@ class CommitNoticeTrigger(unittest.TestCase):
             "git log --grep commit": False,
             "git show commit": False,
             "git diff HEAD commit": False,
+            'git -c user.name="A B" commit': True,
+            "git --git-dir x commit": True,
+            '"C:\\Program Files\\Git\\bin\\git.exe" commit -m x': True,
+            "rtk git commit -m x": True,
+            "echo git commit": False,
+            "git log --grep 'git commit'": False,
+            "git merge-base a b": False,
+            "git merge.ff": False,
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
