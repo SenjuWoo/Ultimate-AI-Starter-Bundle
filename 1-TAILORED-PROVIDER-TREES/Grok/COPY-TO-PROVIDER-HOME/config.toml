@@ -26,6 +26,8 @@ compact_mode = false
 hooks = false
 mcps = false
 skills = false
+rules = false
+agents = false
 
 [plugins]
 enabled = ["superpowers"]

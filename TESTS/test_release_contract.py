@@ -509,7 +509,7 @@ def test_gate_and_remote_fail_closed() -> None:
     assert "-split ','" in gate or '-split ","' in gate, "comma-delimited child-process provider args are not normalized"
     assert "Codex   skill/native-plugin enforcement" in gate, "Codex zero-chore gate policy not present"
     assert "Codex will ask once" not in gate, "Codex still requires a manual trust prompt"
-    assert "$args += '--approve'" in gate, "Hermes exact bundle-hook consent missing"
+    assert "$wireArgs += '--approve'" in gate, "Hermes exact bundle-hook consent missing"
     assert "hooks_auto_accept=true" not in ps_code(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1"), (
         "the installer blanket-approves future third-party Hermes hooks"
     )
@@ -3679,6 +3679,7 @@ def main() -> int:
         test_manifest_gate_fails_on_new_untracked_files,
         test_ci_runs_every_pack_gate_section_once_per_push,
         test_claude_subagent_tiers_match_model_to_work,
+        test_provider_helper_agents_use_documented_fields_only,
         test_agent_route_hook_warns_and_spawn_audit_counts,
         test_pack_guidance_stays_out_of_always_on_instructions,
         test_capped_instruction_file_keeps_profile_apart,
@@ -7247,6 +7248,64 @@ def test_ci_runs_every_pack_gate_section_once_per_push() -> None:
     parallel = [c.cmd for c in gate.expand(table, 4) if c.name.startswith("pack gate")]
     assert sorted(cmd[-1] for cmd in parallel) == ["1", "2", "3", "4"] and all(cmd[-2] == "-Shard" for cmd in parallel), (
         "a parallel gate run must start each shard exactly once")
+
+
+def test_provider_helper_agents_use_documented_fields_only() -> None:
+    """2026-12-10: Codex, Grok and Antigravity get the roles their built-in agents
+    lack, generated from one set of role texts. Each file uses only fields its
+    app documents: Antigravity's subagent page warns that an unmapped tool name
+    can hang a subagent, and a model id an account does not have breaks an agent
+    on any of them, so no file names one. A user's same-named agent is kept."""
+    gen = subprocess.run([sys.executable, str(ROOT / "TOOLS" / "build_provider_agents.py"), "--check"],
+                         capture_output=True, text=True)
+    assert gen.returncode == 0, "provider agent files are stale or hand-edited:\n" + gen.stdout
+    folder = ROOT / "BUNDLED-TOOLS" / "provider-agents"
+    expected = {"Codex": {"runner.toml", "researcher.toml", "verifier.toml"},
+                "Grok": {"runner.md", "researcher.md", "verifier.md"},
+                "Antigravity": {"scout.md", "runner.md", "verifier.md"}}
+    assert {d.name: {f.name for f in d.iterdir()} for d in folder.iterdir()} == expected
+    model_id = re.compile(r"(?i)\b(gpt|grok|gemini|claude|opus|sonnet|haiku|fable|kimi)[-\w.]*\d")
+    for path in folder.rglob("*.*"):
+        text = read(path)
+        assert "uabs-managed: agent-tier" in text, f"{path.name}: no stamp, the installer could not refresh it"
+        assert not model_id.search(text), f"{path}: names a model id"
+        assert "Creative scope" not in text, f"{path}: carries a copy of the creative-scope paragraph"
+    import tomllib
+    for path in (folder / "Codex").glob("*.toml"):
+        data = tomllib.loads(read(path))
+        assert set(data) == {"name", "description", "developer_instructions", "model_reasoning_effort"}, path.name
+        assert data["name"] not in {"default", "worker", "explorer"}, f"{path.name} replaces a Codex built-in"
+        assert data["model_reasoning_effort"] in {"low", "medium", "high"}, f"{path.name}: effort"
+    def front(path):
+        return dict(line.split(": ", 1) for line in read(path).split("---")[1].strip().splitlines()
+                    if ": " in line and not line.startswith(" "))
+    for path in (folder / "Antigravity").glob("*.md"):
+        head = read(path).split("---")[1]
+        keys = set(re.findall(r"(?m)^(\w+):", head))
+        assert keys == {"name", "description", "tools", "subagent", "mainAgent", "model"}, f"{path.name}: {keys}"
+        assert set(re.findall(r"(?m)^  - (\S+)$", head)) <= {"read_file", "run_command", "manage_task"}, (
+            f"{path.name}: a tool name Antigravity's own migration skill does not map")
+        assert front(path)["name"] not in {"self", "browser", "research", "deepagent", "review-agent"}, (
+            f"{path.name} replaces an Antigravity built-in")
+        assert front(path)["model"] in {"inherit", "flash", "pro"} and front(path)["mainAgent"] == "false"
+    for path in (folder / "Grok").glob("*.md"):
+        head = read(path).split("---")[1]
+        assert set(re.findall(r"(?m)^(\w+):", head)) == {"name", "description", "disallowedTools"}, path.name
+        assert front(path)["name"] not in {"general-purpose", "explore", "plan"}, f"{path.name} replaces a Grok built-in"
+    aio = read(ROOT / "INSTALL-AIO.ps1")
+    step = aio[aio.index("# ---------- Helper agents for the other apps"):]
+    step = step[:step.index("\n# ----------", 10)]
+    assert "[switch]$SkipProviderAgents" in aio
+    assert "if ($tierHere -and -not $tierOurs) {" in step and "continue }" in step, "a user's own agent file is replaced"
+    assert "if ($tierOurs) { Remove-Item" in step, "-SkipProviderAgents can delete a user's file"
+    # Grok reads Claude's instruction file and agents unless told not to: the
+    # contract then loads twice and the agents carry model names Grok cannot route.
+    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
+    assert "$cells['rules'] = 'false'" in common and "$cells['agents'] = 'false'" in common
+    grok = read(ROOT / "1-TAILORED-PROVIDER-TREES" / "Grok" / "COPY-TO-PROVIDER-HOME" / "config.toml")
+    block = grok[grok.index("[compat.claude]"):].split("\n[")[0]
+    for cell in ("hooks", "mcps", "skills", "rules", "agents"):
+        assert re.search(rf"(?m)^{cell} = false$", block), f"Grok starter inherits Claude {cell}"
 
 
 def test_claude_subagent_tiers_match_model_to_work() -> None:

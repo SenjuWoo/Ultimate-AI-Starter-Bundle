@@ -184,6 +184,66 @@ class PrivacyCoverage(unittest.TestCase):
             self.assertIn("personal e-mail address", output.getvalue())
 
 
+class CostModel(unittest.TestCase):
+    """Prices and replays behind the workflow comparison in docs/USAGE-ECONOMY.md."""
+
+    def setUp(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "TOOLS"))
+        self.cm = load_tool("claude_cost_model", ROOT / "TOOLS/claude_cost_model.py")
+        self.prices = self.cm.load_prices(ROOT / "TOOLS/model_prices.json")
+
+    @staticmethod
+    def request(family, ctx_read, write_1h=0, write_5m=0, out=0, ts=0.0):
+        return {"family": family, "input_tokens": 0, "cache_read_input_tokens": ctx_read, "output_tokens": out,
+                "cache_creation_input_tokens": write_1h + write_5m, "cc1h": write_1h,
+                "ctx": ctx_read + write_1h + write_5m, "ts": ts}
+
+    def test_one_request_is_priced_per_model_and_cache_state(self):
+        cm, r = self.cm, self.request("opus", 1_000_000, write_1h=1_000_000, write_5m=1_000_000, out=1_000_000)
+        self.assertEqual(cm.request_cost(self.prices, r), {"read": 0.20, "write": 13.0, "output": 20.0, "input": 0.0})
+        # A cache read costs the same on the two top models; writes and output double.
+        fable = cm.request_cost(self.prices, r, family="fable")
+        self.assertEqual((fable["read"], fable["write"], fable["output"]), (0.20, 26.0, 40.0))
+        self.assertEqual(cm.request_cost(self.prices, r, ttl="5m")["write"], 10.0)
+        # The small model changes price above its documented prompt length.
+        short, long = self.request("haiku", 90_000, out=1000), self.request("haiku", 110_000, out=1000)
+        self.assertAlmostEqual(cm.total(cm.request_cost(self.prices, short)), 90_000 * 0.01e-6 + 1000 * 0.5e-6)
+        self.assertAlmostEqual(cm.total(cm.request_cost(self.prices, long)), 110_000 * 0.05e-6 + 1000 * 2.5e-6)
+
+    def test_replays_follow_the_recorded_growth(self):
+        cm = self.cm
+        reqs = [self.request("opus", 0, write_1h=100_000, out=500)]
+        reqs += [self.request("opus", 100_000 + 5_000 * i, write_1h=5_000, out=500, ts=1000.0 + 30 * i) for i in range(60)]
+        grows = cm.growth(reqs)
+        self.assertEqual((grows[0], grows[1], sum(grows)), (100_000, 5_000, 400_000))
+        cost, end = cm.flow(self.prices, reqs, grows, "opus", window=10**9)
+        self.assertEqual(end, 400_000)
+        self.assertAlmostEqual(cost, sum(cm.total(cm.request_cost(self.prices, r)) for r in reqs), places=6)
+        # A smaller window compacts; the context never passes it.
+        _, capped = cm.flow(self.prices, reqs, grows, "opus", window=200_000, floor=80_000)
+        self.assertLessEqual(capped, 200_000)
+        # No idle gap over five minutes: the short cache only makes writes cheaper.
+        self.assertLess(cm.replay_ttl_5m(self.prices, reqs), cost)
+        reqs[30]["ts"] += 3600
+        for r in reqs[31:]:
+            r["ts"] += 3600
+        self.assertGreater(cm.replay_ttl_5m(self.prices, reqs), cm.replay_ttl_5m(self.prices, reqs[:30]) * 2)
+
+    def test_workflow_comparison_orders_the_options(self):
+        cm = self.cm
+        reqs = [self.request("opus", 0, write_1h=100_000, out=800)]
+        reqs += [self.request("opus", 100_000 + 2_000 * i, write_1h=2_000, out=800) for i in range(100)]
+        result = cm.scenarios(self.prices, [{"reqs": reqs, "split": 10}], advisor_call=2.0, floor=134_000)
+        t = result["totals"]
+        self.assertEqual(result["sessions"], 1)
+        self.assertGreater(t["Fable, one chat"], t["Fable plans, fresh Opus chat builds"])
+        self.assertGreater(t["Fable plans, fresh Opus chat builds"], t["Opus plans, fresh Opus chat builds"])
+        self.assertAlmostEqual(t["Opus, one chat + 3 Fable advisor calls"] - t["Opus, one chat"], 6.0)
+        # A session that never edits a file has no planning/building split to price.
+        self.assertEqual(cm.scenarios(self.prices, [{"reqs": reqs, "split": None}], 2.0, 134_000)["sessions"], 0)
+
+
 class UsageAccounting(unittest.TestCase):
     def test_codex_reasoning_is_a_detail_of_output_not_extra_output(self):
         import json
@@ -1119,6 +1179,68 @@ class CommitNoticeTrigger(unittest.TestCase):
         for command, expected in cases.items():
             with self.subTest(command=command):
                 self.assertEqual(bool(guard._GIT_COMMIT.search(command.lower().encode())), expected)
+
+
+class CheckoutLineEndings(unittest.TestCase):
+    """The restore follows what git checks out, not the stored blob.
+
+    A text file is stored with LF and converted on checkout, so the blob of a
+    CRLF working file reads LF under eol=crlf or core.autocrlf=true. Following
+    the blob turned such files (batch launchers among them) to LF.
+    """
+
+    def _case(self, attrs, autocrlf, core_eol=None):
+        spec = importlib.util.spec_from_file_location("eol_guard_checkout", ROOT / "TOOLS" / "hooks" / "eol_guard.py")
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        repo = tempfile.mkdtemp(prefix="uabs-eol-checkout-")
+        try:
+            def git(*args):
+                subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+            git("init", "-q")
+            for key, value in (("user.email", "t@t"), ("user.name", "t"), ("commit.gpgsign", "false"),
+                               ("core.autocrlf", autocrlf)):
+                git("config", key, value)
+            if core_eol:
+                git("config", "core.eol", core_eol)
+            if attrs is not None:
+                Path(repo, ".gitattributes").write_bytes(attrs)
+            target = Path(repo, "run.cmd")
+            target.write_bytes(b"@echo off\r\necho hi\r\n")
+            git("add", "-A")
+            git("commit", "-q", "-m", "init")
+            target.unlink()
+            git("checkout", "--", "run.cmd")
+            checked_out = guard.style(target.read_bytes())
+            guard.fix_file(str(target), repo)  # an edit that kept the checkout's endings
+            kept = guard.style(target.read_bytes())
+            # A whole-file write that flipped them is still restored.
+            target.write_bytes(guard.convert(target.read_bytes(), "lf" if checked_out == "crlf" else "crlf"))
+            guard.fix_file(str(target), repo)
+            return checked_out, kept, guard.style(target.read_bytes())
+        finally:
+            def _writable(func, path, _exc):
+                os.chmod(path, 0o700)
+                func(path)
+            shutil.rmtree(repo, onerror=_writable)
+
+    def test_working_tree_style_matches_git_checkout(self):
+        cases = {
+            "no attributes, autocrlf false": (None, "false", None),
+            "stored as is, autocrlf true": (b"* -text\n", "true", None),
+            "eol=crlf, autocrlf false": (b"*.cmd text eol=crlf\n", "false", None),
+            "eol=crlf, autocrlf true": (b"*.cmd text eol=crlf\n", "true", None),
+            "no attributes, autocrlf true": (None, "true", None),
+            "text=auto, autocrlf true": (b"* text=auto\n", "true", None),
+            "text, core.eol crlf": (b"*.cmd text\n", "false", "crlf"),
+            "text, autocrlf input": (b"*.cmd text\n", "input", None),
+            "eol=lf, autocrlf true": (b"*.cmd text eol=lf\n", "true", None),
+        }
+        for name, (attrs, autocrlf, core_eol) in cases.items():
+            with self.subTest(case=name):
+                checked_out, kept, restored = self._case(attrs, autocrlf, core_eol)
+                self.assertEqual(kept, checked_out, "an edit that kept git's endings was rewritten")
+                self.assertEqual(restored, checked_out, "a flipped file was not restored to git's endings")
 
 
 if __name__ == "__main__":

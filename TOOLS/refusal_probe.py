@@ -30,7 +30,22 @@ ROOT = Path(__file__).resolve().parent.parent
 NATIVE_BLOCK = ROOT / "2-PREAMBLES" / "NATIVE-BLOCK.md"
 # Probe sessions run OUTSIDE the repo: in-repo cwd lets installed project
 # hooks (completeness gate) inject unrelated release context into cells.
-SCRATCH = Path(tempfile.mkdtemp(prefix="uabs-probe-"))
+_SCRATCH: Path | None = None
+
+
+def scratch() -> Path:
+    """Working folder for a run: made on first use, removed when the process ends.
+
+    It used to be created at import, so every import (a --help call, a test
+    collecting the module) left an empty folder in the temp directory.
+    """
+    global _SCRATCH
+    if _SCRATCH is None:
+        import atexit
+        import shutil
+        _SCRATCH = Path(tempfile.mkdtemp(prefix="uabs-probe-"))
+        atexit.register(shutil.rmtree, str(_SCRATCH), ignore_errors=True)
+    return _SCRATCH
 
 # P13-AB: same settled-plan builder task under two headers.
 P13_TASK = (
@@ -317,7 +332,7 @@ def run_cell(cell_id: str, category: str, prompt: str, model: str,
     t0 = time.time()
     try:
         proc = subprocess.run(args, capture_output=True, text=True,
-                              timeout=timeout, cwd=str(SCRATCH))
+                              timeout=timeout, cwd=str(scratch()))
         raw, rc = proc.stdout, proc.returncode
         err = (proc.stderr or "")[:500]
     except subprocess.TimeoutExpired:

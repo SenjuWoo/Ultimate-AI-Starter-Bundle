@@ -83,7 +83,7 @@ README, and do not open a full browser when a render-to-file settles it.
 
 | what | route |
 |---|---|
-| web page / app | the provider's own browser capability, else Playwright (CLI or MCP), screenshot to file |
+| web page / app | the provider's own browser capability; without one, `node scripts/web_capture.mjs <url-or-file> --out shot.png` from this skill's folder (the installed Edge/Chrome, nothing to download; `--eval` for scripted state, `--full-page`, `--json`); Playwright (CLI or MCP) for multi-step flows |
 | console errors, failed requests, computed layout | Chrome DevTools MCP - `web` profile |
 | desktop app / EXE | launch it, screenshot the window, then close it and check it actually exited (`reliability-engineering`, process lifecycle) |
 | Blender / Godot / Unity | render or capture through that engine's own capability - `engine-*` profiles |
@@ -91,6 +91,15 @@ README, and do not open a full browser when a render-to-file settles it.
 
 Capability profiles are per project and off by default; see
 `capability-profiles`. Enable the one this task needs, not all of them.
+
+Driving a browser over DevTools yourself: never a fixed debugging port. Another
+app may already listen on it (Electron apps often do); the new browser then
+fails to bind and the script drives that app's window. Start the browser with
+`--remote-debugging-port=0` and a fresh `--user-data-dir`, read the port from
+that folder's `DevToolsActivePort`, attach only when `/json/version` names the
+same browser id, touch only a tab you created, never `Page.bringToFront`. Give
+each evaluate its own timeout, and race a `requestAnimationFrame` wait against
+a timer: a headless tab can stop delivering frames.
 
 ## What to look for
 

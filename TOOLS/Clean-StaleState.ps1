@@ -277,6 +277,9 @@ $backupFamilies = @(
   @{ Dir = (Join-Path $env:USERPROFILE '.kimi-code'); Glob = 'AGENTS.md.*bak*' }
   # Antigravity keeps its global rules in .gemini\config
   @{ Dir = (Join-Path $env:USERPROFILE '.gemini\config'); Glob = 'AGENTS.md.*bak*' }
+  # Its instruction file is capped at 24,000 bytes; what does not fit goes to
+  # the AGENTS.md one folder up, which is backed up on every changing install.
+  @{ Dir = (Join-Path $env:USERPROFILE '.gemini');    Glob = 'AGENTS.md.*bak*' }
   @{ Dir = (Join-Path $env:USERPROFILE '.kimi-code'); Glob = 'mcp.json.bak*' }
   @{ Dir = (Join-Path $env:LOCALAPPDATA 'hermes');    Glob = 'config.yaml.bak*' }
   @{ Dir = (Join-Path $env:LOCALAPPDATA 'hermes');    Glob = 'SOUL.md.*bak*' }

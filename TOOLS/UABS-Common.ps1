@@ -413,6 +413,7 @@ function Invoke-UabsHermesPython {
     $ranChild = $false
     $oldEncoding = [Console]::OutputEncoding
     $oldEap = $ErrorActionPreference
+    $callClock = [Diagnostics.Stopwatch]::StartNew()
     try {
       [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
       # Stop plus 2>&1 turns native stderr into a terminating error before the
@@ -437,6 +438,7 @@ function Invoke-UabsHermesPython {
     } finally {
       [Console]::OutputEncoding = $oldEncoding
       $ErrorActionPreference = $oldEap
+      Add-UabsCallTime -Exe 'hermes-python' -CmdArgs $childArgs -Clock $callClock
     }
   } finally {
     if ($tmp -and (Test-Path -LiteralPath $tmp)) { Remove-Item -LiteralPath $tmp -Force }
@@ -1212,8 +1214,10 @@ function Update-UabsGrokMcpBlock {
 
 function Copy-UabsRobo([string]$From, [string]$To) {
   New-Item -ItemType Directory -Force -Path $To | Out-Null
+  $clock = [Diagnostics.Stopwatch]::StartNew()
   & robocopy $From $To /E /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS | Out-Null
   $code = $LASTEXITCODE
+  Add-UabsCallTime -Exe 'robocopy' -CmdArgs @($From, $To) -Clock $clock
   if ($code -ge 8) {
     throw ('robocopy failed exit=' + $code + ' from=' + $From + ' to=' + $To)
   }
@@ -2063,9 +2067,18 @@ function Set-UabsGrokCompatCells {
   if (-not $HooksOnly) {
     $cells['mcps'] = if ($AllowMcp) { 'true' } else { 'false' }
     $cells['skills'] = 'false'
+    # Grok has the pack's instructions in its own AGENTS.md and its own agents:
+    # with these two on it also loads Claude's CLAUDE.md (the same contract a
+    # second time, about 8,000 tokens a session) and Claude's agents, whose
+    # model names Grok cannot route.
+    $cells['rules'] = 'false'
+    $cells['agents'] = 'false'
   }
   $section = [regex]::Match($content, '(?m)^[ \t]*\[compat\.claude\][^\r\n]*(?:\r?\n(?![ \t]*\[)[^\r\n]*)*')
   $block = if ($section.Success) { $section.Value } else { '[compat.claude]' + $newline }
+  # A section followed by another table ends without its line break; an added
+  # key must not leave a blank line before that table.
+  $tail = if ($section.Success -and -not $section.Value.EndsWith("`n")) { '' } else { $newline }
   foreach ($name in $cells.Keys) {
     $pattern = '(?m)^([ \t]*' + $name + '[ \t]*=[ \t]*)(true|false)([ \t]*(?:#[^\r\n]*)?)(?=\r?$)'
     # Preserve comments and unrelated keys, including future compatibility cells.
@@ -2073,7 +2086,7 @@ function Set-UabsGrokCompatCells {
       $block = [regex]::Replace($block, $pattern, ('${1}' + $cells[$name] + '${3}'))
     } else {
       if ($block -match ('(?m)^[ \t]*' + $name + '[ \t]*=')) { throw "Grok compatibility cell '$name' is not a boolean; config left unchanged." }
-      $block = $block.TrimEnd("`r", "`n") + $newline + $name + ' = ' + $cells[$name] + $newline
+      $block = $block.TrimEnd("`r", "`n") + $newline + $name + ' = ' + $cells[$name] + $tail
     }
   }
   if ($section.Success) {
@@ -2092,9 +2105,9 @@ function Set-UabsGrokCompatCells {
   if ($HooksOnly) {
     Write-UabsOk 'Grok: Claude hook inheritance disabled; other compatibility settings preserved'
   } elseif ($AllowMcp) {
-    Write-UabsOk 'Grok: Claude hook + skill inheritance disabled; MCP inheritance retained by request'
+    Write-UabsOk 'Grok: Claude hook, skill, rule and agent inheritance disabled; MCP inheritance retained by request'
   } else {
-    Write-UabsOk 'Grok: Claude hook + MCP + skill inheritance disabled'
+    Write-UabsOk 'Grok: Claude hook, MCP, skill, rule and agent inheritance disabled'
   }
 }
 
@@ -2624,6 +2637,31 @@ function Resolve-UabsExecutable {
   return $Exe
 }
 
+function Add-UabsCallTime {
+  <#
+  Record how long one external command took, for a caller that keeps a list in
+  $script:UabsCallTimes (the installer does, and prints the slowest ones with
+  its step timing). A no-op for every other script. Only the program name and
+  its first arguments are kept, and anything after "=" is masked, so a value
+  passed as KEY=VALUE never reaches the log.
+  #>
+  param([string]$Exe, [string[]]$CmdArgs = @(), $Clock)
+  $list = Get-Variable UabsCallTimes -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+  if ($null -eq $list -or $null -eq $Clock) { return }
+  $shown = @(@($CmdArgs) | Where-Object { $null -ne $_ } | Select-Object -First 4 | ForEach-Object {
+      $a = ([string]$_) -replace '=.*$', '=***'
+      if ($a -match '[\\/]') { $a = Split-Path -Leaf $a }
+      if ($a.Length -gt 48) { $a = $a.Substring(0, 48) + '...' }
+      $a
+    })
+  $step = Get-Variable UabsStepName -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+  $list.Add([pscustomobject]@{
+      seconds = [math]::Round($Clock.Elapsed.TotalSeconds, 1)
+      command = ((@(Split-Path -Leaf ([string]$Exe)) + $shown) -join ' ')
+      step    = [string]$step
+    })
+}
+
 function Get-UabsNativeOutput {
   <#
   Run a native command and return its combined output as one string, without
@@ -2635,7 +2673,9 @@ function Get-UabsNativeOutput {
   $execPath = Resolve-UabsExecutable $Exe
   $prevEap = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  try { return (& $execPath @CmdArgs 2>&1 | Out-String) } finally { $ErrorActionPreference = $prevEap }
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  try { return (& $execPath @CmdArgs 2>&1 | Out-String) }
+  finally { $ErrorActionPreference = $prevEap; Add-UabsCallTime -Exe $Exe -CmdArgs $CmdArgs -Clock $clock }
 }
 
 function Get-UabsNativeStdout {
@@ -2650,9 +2690,10 @@ function Get-UabsNativeStdout {
   $execPath = Resolve-UabsExecutable $Exe
   $prevEap = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
+  $clock = [Diagnostics.Stopwatch]::StartNew()
   try {
     return @(& $execPath @CmdArgs 2>&1 | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ })
-  } finally { $ErrorActionPreference = $prevEap }
+  } finally { $ErrorActionPreference = $prevEap; Add-UabsCallTime -Exe $Exe -CmdArgs $CmdArgs -Clock $clock }
 }
 
 function Get-UabsGrokPluginList {

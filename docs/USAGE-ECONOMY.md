@@ -17,6 +17,108 @@ revalidated billing measurements. Run the current report for a fresh estimate.
 Provider output accounting is defined by the
 [Codex protocol](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs).
 
+## What each way of working costs (2026-12-10, 14 days, ~18k requests)
+
+```bash
+python TOOLS/claude_cost_model.py --days 14
+```
+
+The per-request report below counts in units that do not weigh one model
+against another. This one prices the same requests at the published rates
+(`TOOLS/model_prices.json`, read from the pricing page on 2026-12-10), so a
+Fable chat, an Opus chat and their subagents add up and compare. A
+subscription meters usage its own way: read the figures as relative weight.
+
+| Per million tokens | input | cache write 5 min / 1 h | cache read | output |
+| --- | --- | --- | --- | --- |
+| Fable 5.2 | $8 | $10 / $16 | $0.20 | $40 |
+| Opus 5.5 | $4 | $5 / $8 | $0.20 | $20 |
+| Sonnet 5.5 | $2 | $2.50 / $4 | $0.10 | $10 |
+| Haiku 5.5 (prompt up to 100k; five times these above) | $0.10 | $0.125 / $0.20 | $0.01 | $0.50 |
+
+A cache read costs the same on Fable and Opus; writes and output cost double
+on Fable. An identical session therefore costs about 1.46 times as much on
+Fable as on Opus, not twice.
+
+**Where it went.** Opus main chats 46%, Fable main chats 23%, `implementer`
+subagents 19%, advisor calls 6%, `verifier` 3%, everything else 3%. By part:
+cache reads 43%, cache writes 27%, output 23%, advisor 6%.
+
+| One request | Cost | Average context |
+| --- | --- | --- |
+| Fable main chat | $0.176 | 253k |
+| Opus main chat | $0.084 | 245k |
+| `implementer` (Opus subagent) | $0.086 | 200k |
+| `verifier` / `researcher` (Sonnet) | $0.032 / $0.036 | 108k / 40k |
+| One advisor call (whole conversation, uncached, to Fable) | $2.19 | ~210k |
+
+**One job, six ways to run it.** 27 recorded working sessions were replayed
+with their own token flow. Planning is everything before the first file edit
+(9% of the requests in the median session); the rest is building.
+
+| How the job is run | Cost (Opus, one chat = 100) |
+| --- | --- |
+| Opus plans, a fresh Opus chat builds | 98 to 102 |
+| Opus, one chat | 100 |
+| Fable plans, a fresh Opus chat builds | 106 to 110 |
+| Fable plans, then the same chat is switched to Opus | 113 |
+| Opus, one chat, three advisor calls to Fable | 119 |
+| Fable, one chat | 146 |
+
+The range is the build chat re-reading none or half of what planning read. A
+model switch re-writes the context once on the new model (about $1.60 at
+200k tokens to Opus), which is why switching costs more than a fresh chat.
+
+What follows from it:
+
+- **Fable for the plan, Opus for the build** costs 6 to 10% more than doing
+  all of it on Opus and puts the strongest model on the decisions that cause
+  rework. It is the default for anything large or unfamiliar (prompts 2 and 3).
+- **An advisor call costs as much as 26 Opus requests.** Three calls cost more
+  than a whole Fable planning chat and see the conversation once, without
+  investigating. Keep the advisor for a real fork mid-build; plan on Fable
+  when the job is known to be hard.
+- **A Fable chat should hand builds down.** An `implementer` request costs
+  half of a Fable main-chat request, and a spawn's first request is 18k
+  tokens ($0.085) against a median whole run of $7.88 (73 requests, 395k
+  tokens written to cache; a quarter of runs write over 600k).
+- **An Opus chat should build inline.** An `implementer` request costs the
+  same as an Opus main-chat request, so a second Opus saves nothing and
+  re-reads the files.
+- **Cache lifetimes are right as shipped.** A 5-minute cache on main chats
+  would cost 22% more (idle gaps re-write the context); a 1-hour cache on
+  subagents would cost 10% more.
+- **The compaction window is right at `auto`.** Never compacting costs 82%
+  more; 500k costs 7% more; 300k, 250k and 200k save 1%, 2% and 7% while
+  compacting 1.5, 2 and 2.8 times as often.
+- **Requests are the open lever.** A main Opus chat sends 1.13 tool calls per
+  request (Fable 1.34, `researcher` 4.65). Each extra request re-reads about
+  245k tokens: $0.05 before it does anything. Independent reads, searches and
+  checks belong in one message.
+
+Logs measure cost, not the quality of what was built. The model ranking for
+hard work comes from published benchmarks and your own results.
+
+### The other apps
+
+Each app's own documentation names a different lever. The bundle sets the
+ones that cannot break an account, and never names a model id for you:
+
+| App | Helper agents | Cost lever its docs give | What the bundle does |
+| --- | --- | --- | --- |
+| Codex | built-in `default`, `worker`, `explorer`; custom TOML files in `~/.codex/agents/` | `model_reasoning_effort` per agent; `agents.default_subagent_model` | Adds `runner` (low), `researcher` (medium), `verifier` (high); they inherit your model |
+| Grok | built-in `general-purpose`, `explore`, `plan`; files in `~/.grok/agents/` | `[subagents.models]` routes a type to a lighter model | Adds `runner`, `researcher`, `verifier` (no edit tool, no nested spawns); stops Grok loading Claude's instruction file and agents |
+| Antigravity | built-in `self`, `browser`, `research`, `deepagent`, `review-agent`; files in `~/.gemini/config/agents/` with `model: inherit`, `flash` or `pro` | the `flash` tier per subagent | Adds `scout` and `runner` on `flash`, `verifier` on `inherit` |
+| Kimi Code | built-in `coder`, `explore`, `plan` | none in config; the `Agent` tool takes a model per call | Routing text only |
+| Hermes | `delegation` routes; children are capped at a 5-minute cache | `delegation.model`, `max_concurrent_children`, `max_spawn_depth` | Two routes, two children at a time, depth 1, 1-hour cache on the main model, compression at 320k |
+
+Grok reads Claude Code's files unless told not to. With the pack installed
+for both, `grok inspect` showed Claude's `CLAUDE.md` loaded next to Grok's
+own instruction file (the same contract twice, about 7,900 tokens a session)
+and the seven Claude agents offered with model names Grok cannot route. The
+installer now turns off `rules` and `agents` under `[compat.claude]` as well
+as hooks, MCP servers and skills.
+
 ## Claude Code per request (2026-12-02, 30 days, ~18k requests)
 
 ```bash
@@ -90,6 +192,11 @@ not a bill. Plans and providers price these differently.
   The doctor checks the tiers are current and the block appears once and matches the bundle; a
   same-named file is backed up once before it is replaced, and
   `-SkipClaudeAgents` removes the agents and the block.
+- **Helper agents in the other apps.** Codex, Grok and Antigravity get the
+  roles their built-in agents lack (command runner, researcher, verifier, and
+  a lookup scout where there is none), each in the app's documented format and
+  from one set of role texts (`TOOLS/build_provider_agents.py`). A same-named
+  agent of yours is kept; `-SkipProviderAgents` removes the bundle's copies.
 - **Hermes memory.** A Hermes import of a bundle instruction file froze the
   machine map, pack blocks and an old preamble copy into every profile's
   memory (~15.7 KB per request on the maintainer machine). The installer
@@ -116,5 +223,9 @@ not a bill. Plans and providers price these differently.
   the highest setting for hard debugging, not as the default for routine edits.
 - **Subagents.** Spawn them for independent work with a narrow brief; a full
   fork costs a full re-read.
+- **A lighter model for helpers.** The bundle never picks a model id for
+  another app: plans differ. Where you have a fast model, name it yourself:
+  `agents.default_subagent_model` in Codex's `config.toml`, a
+  `[subagents.models]` entry in Grok's, `delegation.model` in Hermes.
 - **Session length.** End a phase by updating STATE.md and start a fresh
   session for the next one instead of one marathon thread.

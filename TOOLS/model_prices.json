@@ -1,0 +1,11 @@
+{
+  "_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "_read": "2026-12-10",
+  "_unit": "USD per million tokens (API list price). A subscription meters usage differently; these are the best public weights for comparing models and cache states.",
+  "fable":  {"input": 8.0, "write_5m": 10.0,  "write_1h": 16.0, "read": 0.20, "output": 40.0},
+  "opus":   {"input": 4.0, "write_5m": 5.0,   "write_1h": 8.0,  "read": 0.20, "output": 20.0},
+  "sonnet": {"input": 2.0, "write_5m": 2.5,   "write_1h": 4.0,  "read": 0.10, "output": 10.0},
+  "haiku":  {"input": 0.1, "write_5m": 0.125, "write_1h": 0.2,  "read": 0.01, "output": 0.5,
+             "over": 100000,
+             "long": {"input": 0.5, "write_5m": 0.625, "write_1h": 1.0, "read": 0.05, "output": 2.5}}
+}

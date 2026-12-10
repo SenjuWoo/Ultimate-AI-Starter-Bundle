@@ -95,8 +95,8 @@ both to every provider as one capped block, so agents stop rediscovering paths.
 Nothing there is ever part of a repository. Start from the shipped template with
 `-ProfileTemplate autonomous-builder`; turn it off with `-SkipProfile`. To see
 where your own usage goes, run `python TOOLS\usage_report.py`, and for Claude Code
-per request `python TOOLS\claude_context_audit.py`
-([what they found here](USAGE-ECONOMY.md)).
+per request `python TOOLS\claude_context_audit.py` and priced per model
+`python TOOLS\claude_cost_model.py` ([what they found here](USAGE-ECONOMY.md)).
 
 ### Apps and forges by name
 
