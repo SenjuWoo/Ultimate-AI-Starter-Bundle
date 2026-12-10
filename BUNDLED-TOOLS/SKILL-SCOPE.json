@@ -42,10 +42,20 @@
       "owner": "kepano/obsidian-skills (installed outside the bundle)",
       "names": ["obsidian-bases", "obsidian-cli", "obsidian-headless", "json-canvas", "knap"],
       "keep_described": ["obsidian-markdown"]
+    },
+    "forge-games": {
+      "owner": "per-game forges (cyberpunk-forge, fallout4-forge, gpu-forge, gta6-save-forge, wallpaper-forge, marvelrivals-forge, monsterhunter-forge)",
+      "names": ["cyberpunk-forge", "fallout4-forge", "gpu-forge", "gta6-save-forge", "wallpaper-forge", "marvelrivals-forge", "monsterhunter-forge"],
+      "keep_described": []
+    },
+    "modding-frameworks": {
+      "owner": "bundle canonical modding skills (name-only in the Claude listing; still callable by name)",
+      "names": ["paradox-modding", "bethesda-creation-modding", "unity-mod-frameworks", "unreal-mod-frameworks", "game-modding", "universal-modder"],
+      "keep_described": []
     }
   },
   "claude": {
-    "name_only": ["roblox", "skyrim", "unity-official", "replica", "claude-built-in-duplicates", "obsidian"]
+    "name_only": ["roblox", "skyrim", "unity-official", "replica", "claude-built-in-duplicates", "obsidian", "forge-games", "modding-frameworks"]
   },
   "hermes": {
     "families": ["roblox", "skyrim", "unity-official", "replica"],

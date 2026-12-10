@@ -1,7 +1,8 @@
 {
   "cleanupPeriodDays": 365,
+  "switchModelsOnFlag": true,
   "effortLevel": "xhigh",
-  "skillListingBudgetFraction": 0.03,
+  "skillListingBudgetFraction": 0.02,
   "enabledPlugins": {
     "claude-code-setup@claude-plugins-official": true,
     "headroom@headroom-marketplace": true,

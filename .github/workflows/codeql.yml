@@ -1,0 +1,56 @@
+name: CodeQL
+
+# Advanced setup (Aftermath T19): the dynamic default setup scanned every
+# push (~3.8 runner-min). Pushes now trigger only when code files change;
+# pull requests and the weekly schedule always run full. Evidence-only
+# pushes (STATE/QUALITY/MANIFEST) skip CodeQL by the path filter, and the
+# release evidence line cites the feature push's CodeQL run instead.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.py"
+      - "**/*.ps1"
+      - "**/*.psm1"
+      - "**/*.yml"
+      - "**/*.yaml"
+      - "**/*.bat"
+      - "**/*.js"
+      - "**/*.ts"
+      - ".github/workflows/**"
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (python)
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      packages: read
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+        with:
+          languages: ${{ matrix.language }}
+      - uses: github/codeql-action/analyze@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+        with:
+          category: "/language:${{ matrix.language }}"

@@ -6,7 +6,7 @@
 |---|---|
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
-| Next action | none queued; next closed-apps START-HERE run applies the deferred shared-Python patch update |
+| Next action | AFTERMATH T00 (see AFTERMATH-AUDIT.md); after T00 completes task_state decides |
 | Released | v8.59.0 at `5ecb85c6` (CI 48375099963, CodeQL 48375100498, Release 48376051615, assets 9/9, Core sha256 OK, alerts 0/0/0) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
@@ -14,7 +14,7 @@ GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: none queued (8.59.0 released); next closed-apps START-HERE run applies the deferred shared-Python patch update
+NEXT ACTION: AFTERMATH T14/T19/T21/T08 complete 2026-12-09 (battery 85 cells mostly 2s; V6 tuning stack shipped to native/agents/AIO/MANUAL; CI closures); final reinstall running — then none-channel verification slice (opus/sonnet P13a/b, sonnet P10), full gate (T13), fresh-session audits (T15), release T16 (no push without operator go)
 SHA: 5ecb85c6
 
 ## Map
@@ -67,9 +67,11 @@ release tag.
 
 ## Handoff
 
-- Personal local divergence (never ship): the operator's blocker-strip script and BAT
-  run after every install; doctor skill-stale lines after it are expected. Machine
-  detail lives in the private profile HANDOFF only.
+- Boundary lines: the personal delete-mode strip was tombstoned 2026-12-09
+  (Aftermath T09); the installer now runs `TOOLS/normalize_boundary.py
+  --installed` after copying, which substitutes variants with the canonical
+  sentence and never deletes. Doctor skill-stale lines from stripping are no
+  longer expected. Machine detail lives in the private profile HANDOFF only.
 - Line endings: `TOOLS/hooks/eol_guard.py` (PostToolUse) restores a file's committed ending after whole-file writes in Claude Code and Grok; opt out per repo with `git config uabs.eolguard false`. Claude's Edit tool keeps endings on its own (probed 2026-12-09); Write emits LF.
 - Gotchas: PowerShell 5.1 - hoist `-replace` out of method-call arguments; parse-check
   .ps1 after scripted edits. The repo stores CRLF bytes as-is (pre-commit hook; Write

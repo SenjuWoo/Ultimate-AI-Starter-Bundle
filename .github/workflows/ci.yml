@@ -13,6 +13,14 @@ name: CI
 # release contracts, installs the latest Forge end to end, and runs weekly so a
 # companion release that breaks the contract turns this repository red without
 # any bundle change.
+#
+# Evidence-only pushes skip the pack gate and companions (Aftermath T19;
+# measured ≈14.5 runner-min/push: pack-gate×4 ≈13.1m, companions 0.9m,
+# manifest 0.6m, version 0.3m, hermes-yaml 0.2m). The manifest job hosts
+# TOOLS/hooks/evidence_guard.py; cheap jobs always run. Companions also
+# skip plain pushes (weekly + release.yml verify remain). CodeQL lives in
+# codeql.yml (path-limited pushes). release.yml decides on an ubuntu
+# pre-job instead of spinning a windows runner for no-op decisions.
 
 on:
   push:
@@ -49,6 +57,8 @@ jobs:
 
   pack-gate:
     name: Pack gate (Windows PowerShell 5.1, Python ${{ matrix.python }})
+    needs: manifest
+    if: needs.manifest.outputs.evidence_only != 'true'
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -146,6 +156,8 @@ jobs:
   manifest:
     name: MANIFEST verifies against the tree
     runs-on: windows-latest
+    outputs:
+      evidence_only: ${{ steps.evidence.outputs.evidence_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -154,6 +166,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+
+      # Evidence-only pushes (Aftermath T19): `evidence:` subject + only
+      # STATE.md/QUALITY.md/MANIFEST.json changed. The detector hosts on
+      # this always-on cheap job; pack-gate and companions skip when true.
+      - id: evidence
+        name: Evidence-only commit? (skips heavy jobs when true)
+        shell: bash
+        run: python TOOLS/hooks/evidence_guard.py >> "$GITHUB_OUTPUT"
 
       # Byte fidelity is the point of this repo: .gitattributes sets `* -text`
       # so a clone is identical to the released pack. If checkout ever starts
@@ -190,6 +210,8 @@ jobs:
   # `forge doctor`, and proves an upgrade keeps the user's Workspaces.
   companions:
     name: Bundle installs latest companions end to end
+    needs: manifest
+    if: github.event_name != 'push' && needs.manifest.outputs.evidence_only != 'true'
     runs-on: windows-latest
     timeout-minutes: 20
     env:

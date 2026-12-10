@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.59.0 -->
-# Ultimate AI Starter Bundle v8.59.0
+<!-- Ultimate AI Starter Bundle v8.60.0 -->
+# Ultimate AI Starter Bundle v8.60.0
 
 <div align="center">
 
@@ -63,7 +63,7 @@ same skills and instructions in its own format; apps you do not have are skipped
 
 | | |
 |---|---|
-| **86 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
+| **87 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
 | **Base MCPs** | `context7`, `headroom`, `toolbox` everywhere; code-intel in the code profile |
 | **Compilers** | Go, Rust, GCC, .NET, CMake/Ninja, Xmake, MSVC and the Windows SDK |
 | **Verification** | pack gate, installed-state doctor, RTK routing, evidence rules |

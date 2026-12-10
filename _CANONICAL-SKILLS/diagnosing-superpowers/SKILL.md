@@ -1,6 +1,6 @@
 ---
 name: diagnosing-superpowers
-description: Use when a superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, "it took too long", "why is it so expensive", "what is it doing" — or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on any harness.
+description: Use when a superpowers session went wrong and the human wants to know why (repeated work, ignored plans, a skill that didn't fire, too long/expensive) or a maintainer bug report, for this or a past session by id/path, any harness.
 ---
 
 # Diagnosing Superpowers

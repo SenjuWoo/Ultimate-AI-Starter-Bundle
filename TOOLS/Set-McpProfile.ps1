@@ -898,9 +898,18 @@ if ($PSCmdlet.ParameterSetName -eq 'Repair') {
   # A tool can be installed after its profile was first enabled. Reconcile the
   # scopes this pack already owns; do not detect or enable anything new here.
   $jobs = @()
+  $stale = @()
   foreach ($id in @($state['profiles'].Keys)) {
     try { [void](Get-UabsProfile $id) } catch { Write-Skip ("{0}: no longer in the profile catalog" -f $id); continue }
     foreach ($proj in @(Get-UabsProfileProjects $state $id)) {
+      $driveRoot = [IO.Path]::GetPathRoot($proj)
+      if ($driveRoot -and (Test-UabsPath $driveRoot) -and
+          -not (Test-UabsPath $proj -PathType Container)) {
+        # Drive present but folder gone: the record is stale forever.
+        # (Drive absent = unmounted media: keep the record untouched.)
+        $stale += @{ Id = $id; Path = $proj }
+        continue
+      }
       $record = $state['profiles'][$id]['projects'][$proj]
       $owned = @($record['providers'])
       $repairProviders = if ($owned.Count) { @($Providers | Where-Object { $owned -contains $_ }) } else { @($Providers) }
@@ -912,6 +921,10 @@ if ($PSCmdlet.ParameterSetName -eq 'Repair') {
       $repairProviders = if ($owned.Count) { @($Providers | Where-Object { $owned -contains $_ }) } else { @($Providers) }
       $jobs += @{ Id = $id; Path = ''; Global = $true; Providers = $repairProviders }
     }
+  }
+  foreach ($s in $stale) {
+    [void]$state['profiles'][$s.Id]['projects'].Remove($s.Path)
+    Write-Skip ("{0}: pruned stale recorded project, folder gone ({1})" -f $s.Id, $s.Path)
   }
   Save-UabsProfileState $state
   if (-not $jobs.Count) { Write-Host '  no enabled profiles to repair'; return }

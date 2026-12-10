@@ -105,7 +105,7 @@ chat on a subscription gets 1 h; API keys, subagents and compaction get 5 min
 (`promptCacheTtl` / `CLAUDE_CODE_PROMPT_CACHE_TTL`); `/usage` shows the hit
 share and a likely miss cause. Each model has its own cache: switching model,
 fast mode, an `opusplan` plan toggle or a skill with a different `model:`
-mid-task starts cold (effort changes keep it on Fable 5.1+ and the 5.5 models).
+mid-task starts cold (effort changes keep it on Fable 5.1+ and the 5.5 models; bundle policy still forbids mid-task switching).
 Prefer `/rewind` over `/compact` to abandon a path: it lands on an already
 cached prefix. Compact at a natural break while warm, never after the TTL.
 

@@ -246,6 +246,36 @@ def head_touched_version(root: Path) -> bool:
     return any(rel.replace("\\", "/") in names for rel, _ in VERSION_SOURCES)
 
 
+# Consistency-pinned files: a commit touching MANIFEST.json or the contract
+# test that pins the wired preamble must also pass the consistency checks,
+# even when no version declaration changed (Appendix G forgotten-step closure).
+CONSISTENCY_PINNED = {"MANIFEST.json", "TESTS/test_release_contract.py"}
+
+
+def head_touched_consistency(root: Path) -> bool:
+    """True when the current commit touched MANIFEST.json or a pinned file."""
+    out = run(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"], root)
+    names = {line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()}
+    pinned = CONSISTENCY_PINNED | {rel.replace("\\", "/") for rel, _ in VERSION_SOURCES}
+    return bool(names & pinned)
+
+
+def manifest_problem(root: Path) -> list[str]:
+    """MANIFEST-vs-tree mismatch via the bundle's own checker, when present."""
+    script = root / "TOOLS" / "verify_manifest.py"
+    if not script.is_file():
+        return []
+    try:
+        r = subprocess.run([sys.executable, str(script)], cwd=str(root),
+                           capture_output=True, text=True, timeout=180)
+    except Exception:
+        return []
+    if r.returncode != 0:
+        return ["MANIFEST.json does not match this tree: run "
+                "python TOOLS/generate_manifest.py and commit the result."]
+    return []
+
+
 # A version, and not the front of a longer dotted number: "127.0.0" inside the
 # address 127.0.0.1 is not one.
 VERSION_TOKEN = r"(?<![0-9.])([0-9]+\.[0-9]+\.[0-9]+)(?![0-9]|\.[0-9])"
@@ -330,11 +360,13 @@ def uncommitted_code(root: Path) -> list[str]:
 
 def findings(root: Path) -> list[str]:
     """Return the concrete inconsistencies of an in-progress release."""
-    if not head_touched_version(root):
+    version_touch = head_touched_version(root)
+    consistency_touch = head_touched_consistency(root)
+    if not version_touch and not consistency_touch:
         return []
     found = declared_version(root)
     if not found:
-        return []
+        return manifest_problem(root) if consistency_touch else []
     version, source = found
     problems: list[str] = []
 
@@ -382,6 +414,9 @@ def findings(root: Path) -> list[str]:
         problems.append(
             f"QUALITY.md assesses {assessed or 'no version'}, not {version}. Re-assess this release "
             f"from evidence and run python \"{tool}\" check --root .")
+
+    if consistency_touch:
+        problems.extend(manifest_problem(root))
 
     dirty = uncommitted_code(root)
     if dirty:

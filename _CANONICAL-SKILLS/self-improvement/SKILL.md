@@ -1,6 +1,6 @@
 ---
 name: self-improvement
-description: Drop a lesson for the owner when you find a better, newer, faster or higher-quality way than a forge, skill, tool or doc prescribes, or find its guidance wrong - one file per finding in the owner's lessons/ folder, read and deleted by the owner's session. Also the bundle's evidence bar and curator pass.
+description: Drop a lesson for the owner when you find a better, newer, faster or higher-quality way than a forge, skill, tool or doc prescribes, or its guidance is wrong - one file per finding in the owner's lessons/ folder, read and deleted by the owner's session.
 ---
 
 # Self-improvement

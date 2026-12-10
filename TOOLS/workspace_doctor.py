@@ -300,6 +300,16 @@ def analyze(root: Path) -> dict:
         warnings.append(f"{len(nested_caches)} nested cache folder(s); ignore or relocate them, never ship them")
     if not scan_complete:
         warnings.append("reference scan hit its 400-file cap; automatic moves are disabled")
+    try:
+        if (root / ".git").exists() and (root / ".githooks" / "pre-commit").is_file():
+            import subprocess as _sp
+            _r = _sp.run(["git", "-C", str(root), "config", "core.hooksPath"],
+                         capture_output=True, text=True, timeout=10)
+            if _r.stdout.strip() != ".githooks":
+                warnings.append("git checkout present but core.hooksPath is not .githooks; "
+                                "pre-commit checks are not armed (git config core.hooksPath .githooks)")
+    except Exception:
+        pass
     moves = [e for e in entries if e["action"] == "move"]
     reviews = [e for e in entries if e["action"] == "review"]
     ignored = [e for e in entries if e["action"] == "ignore"]
