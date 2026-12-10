@@ -14,8 +14,8 @@ GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: v8.61.0 released (tag at dfb81445, assets 9/9, alerts 0/0/0). Next: the pending rows in PLAN.md (owner decisions on the superpowers bootstrap, old published trailers and the creative-depth role wording; a fresh-session check of the at-cause notices).
-SHA: dfb81445
+NEXT ACTION: release 8.62.0 from `7640578f` plus this records commit: push, CI on the exact SHA, Release workflow, asset digests against SHA256SUMS, alerts, evidence commit. v8.61.0 stays the published release until then (tag at dfb81445).
+SHA: 7640578f
 
 ## Map
 
@@ -53,6 +53,8 @@ release tag.
 ## Known good
 
 - Gate PASS 52 checks, 109 s wall on an idle machine and about 240 s with other heavy jobs running (2026-12-10, measured).
+- Full install 18.8 min on an idle machine, 11.3 min with Hermes open (its plugin and profile steps deferred); per-step and per-command times are in the tool output log (2026-12-10, measured).
+- Usage at list prices, 14 days: Opus main chats 46%, Fable main chats 23%, implementer 19%, advisor 6%; a Fable plan plus a fresh Opus build chat costs 6-10% more than Opus alone; figures and method in `docs/USAGE-ECONOMY.md` (`python TOOLS/claude_cost_model.py --days 14`).
 - CI about 4.5 min per push; CodeQL about 1.5 min (run list read 2026-12-08).
 - Tool decisions with evidence: `docs/TOOL-EVALUATIONS.md` (codebase-memory opt-in,
   Serena + grep/read default, Headroom kept, RTK scoped, Ponytail off by default).
@@ -80,8 +82,11 @@ release tag.
   .ps1 after scripted edits. The repo stores CRLF bytes as-is (pre-commit hook; Write
   tools and `sed -i` produce LF - run `python TOOLS/restore_crlf.py`). Native exes need
   `C:/...` paths, never MSYS `/c/...`. `git fetch --tags` before a local gate run. Scripted edits through an agent's shell tool can lose one level of backslashes in heredocs (regex `\b` became a backspace byte in 8.57.0): build backslashes with `chr(92)` or use the editor tool, then re-read the line.
+- Helper agents for Codex, Grok and Antigravity are generated: edit the role texts in `TOOLS/build_provider_agents.py`, run it, commit the nine files (`--check` is in the contract suite). A user's own same-named agent file is never replaced; the installer refreshes only files carrying its stamp line.
+- Grok reads Claude's instruction file and agents unless `[compat.claude]` has `rules = false` and `agents = false`; `grok inspect --json` lists everything it finds whatever the cells say, so read each item's `compatibilityStatus`, not the counts.
 - Open: fresh-chat measurement of routing and agent rules (NOT RUN; no fresh host
-  session available to the builder); Antigravity second-rules-file live check;
+  session available to the builder); Antigravity second-rules-file live check and
+  a helper-agent run inside Antigravity and a signed-in Grok;
   fresh-machine install/uninstall (no clean VM).
 
 ## History

@@ -2647,9 +2647,12 @@ function Add-UabsCallTime {
   #>
   param([string]$Exe, [string[]]$CmdArgs = @(), $Clock)
   $list = Get-Variable UabsCallTimes -Scope Script -ValueOnly -ErrorAction SilentlyContinue
-  if ($null -eq $list -or $null -eq $Clock) { return }
+  if ($null -eq $list -or $null -eq $Clock -or [string]::IsNullOrWhiteSpace($Exe)) { return }
+  # Called from finally blocks: a timing fault must never replace the command's own result.
+  try {
   $shown = @(@($CmdArgs) | Where-Object { $null -ne $_ } | Select-Object -First 4 | ForEach-Object {
-      $a = ([string]$_) -replace '=.*$', '=***'
+      # (?s): a value that spans lines is masked whole.
+      $a = ([string]$_) -replace '(?s)=.*$', '=***'
       if ($a -match '[\\/]') { $a = Split-Path -Leaf $a }
       if ($a.Length -gt 48) { $a = $a.Substring(0, 48) + '...' }
       $a
@@ -2660,6 +2663,7 @@ function Add-UabsCallTime {
       command = ((@(Split-Path -Leaf ([string]$Exe)) + $shown) -join ' ')
       step    = [string]$step
     })
+  } catch { }
 }
 
 function Get-UabsNativeOutput {
