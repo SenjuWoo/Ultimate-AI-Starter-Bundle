@@ -143,6 +143,11 @@ param(
   # three names: a same-named file without the bundle stamp is backed up once
   # and replaced. -SkipClaudeAgents opts out and removes the bundle's copies.
   [switch]$SkipClaudeAgents,
+  # Helper agents for Codex, Grok and Antigravity (BUNDLED-TOOLS\provider-agents):
+  # the roles those apps' own built-in agents lack, in each app's documented
+  # format. A same-named file of yours is kept. -SkipProviderAgents opts out
+  # and removes the bundle's copies.
+  [switch]$SkipProviderAgents,
   # Native plugin install for the two bundled skills-plugins (superpowers,
   # ponytail). On by default: a real plugin install where the CLI has a
   # plugin mechanism (Grok/Hermes/Codex), detect-only for Claude, unsupported
@@ -327,6 +332,45 @@ function Add-UabsDetails {
   try { [IO.File]::AppendAllText($script:UabsDetailsLog, $text, (New-Object System.Text.UTF8Encoding($false))) } catch { }
 }
 
+# ---------- Step timing: where an install spends its time ----------
+# Each announced step is timed until the next one starts; the ranked list goes
+# to the details log, so a slow install names its slow step instead of a guess.
+$script:UabsStepTimes = New-Object System.Collections.Generic.List[object]
+$script:UabsCallTimes = New-Object System.Collections.Generic.List[object]
+$script:UabsStepName = $null
+$script:UabsStepClock = [Diagnostics.Stopwatch]::StartNew()
+$script:UabsInstallClock = [Diagnostics.Stopwatch]::StartNew()
+function Close-UabsStepTimer {
+  if ($script:UabsStepName) {
+    $script:UabsStepTimes.Add([pscustomobject]@{ step = $script:UabsStepName; seconds = [math]::Round($script:UabsStepClock.Elapsed.TotalSeconds, 1) })
+  }
+  $script:UabsStepName = $null
+}
+function Write-UabsStep([string]$m) {
+  Close-UabsStepTimer
+  $script:UabsStepName = $m
+  $script:UabsStepClock.Restart()
+  Restore-UabsConsoleTitle
+  Write-Host ("==> " + $m) -ForegroundColor Cyan
+}
+function Write-UabsStepTiming {
+  Close-UabsStepTimer
+  $total = [math]::Round($script:UabsInstallClock.Elapsed.TotalSeconds, 1)
+  $ranked = @($script:UabsStepTimes | Sort-Object seconds -Descending)
+  $lines = @('total ' + $total + ' s over ' + $ranked.Count + ' steps') + @($ranked | ForEach-Object { ('{0,8:N1} s  {1}' -f $_.seconds, $_.step) })
+  # The external commands behind those steps, so a slow step names its cause.
+  $calls = @($script:UabsCallTimes | Where-Object { $_.seconds -ge 2 } | Sort-Object seconds -Descending | Select-Object -First 25)
+  if ($calls.Count) {
+    $callTotal = [math]::Round((@($script:UabsCallTimes | Measure-Object seconds -Sum).Sum), 1)
+    $lines += @('', ('external commands: ' + $script:UabsCallTimes.Count + ' calls, ' + $callTotal + ' s; slowest:'))
+    $lines += @($calls | ForEach-Object { ('{0,8:N1} s  {1}   [{2}]' -f $_.seconds, $_.command, $_.step) })
+  }
+  Add-UabsDetails -Title 'Step timing (slowest first)' -Lines $lines
+  if ($ranked.Count) {
+    Write-UabsInfo ('Install took ' + [math]::Round($total / 60, 1) + ' min; slowest step: ' + $ranked[0].step + ' (' + $ranked[0].seconds + ' s). Full list in the tool output log.')
+  }
+}
+
 function Show-UabsTail {
   param([string[]]$Lines, [int]$Count = 20)
   foreach ($line in @(@($Lines) | Select-Object -Last $Count)) { Write-Host ('     ' + $line) -ForegroundColor DarkGray }
@@ -339,9 +383,11 @@ function Invoke-UabsChildScript {
   param([string]$Title, [string]$File, [string[]]$ArgList = @(), [switch]$NoTail)
   $psExe = (Get-Command powershell.exe -ErrorAction Stop).Source
   $prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $clock = [Diagnostics.Stopwatch]::StartNew()
   try { $lines = @(& $psExe -NoProfile -ExecutionPolicy Bypass -File $File @ArgList 2>&1 | ForEach-Object { [string]$_ }) }
   finally { $ErrorActionPreference = $prevEap }
   $code = $LASTEXITCODE
+  Add-UabsCallTime -Exe $File -CmdArgs @('(' + $Title + ')') -Clock $clock
   Restore-UabsConsoleTitle
   Add-UabsDetails -Title $Title -Lines $lines
   if ($code -ne 0 -and -not $NoTail) { Show-UabsTail -Lines $lines }
@@ -442,10 +488,12 @@ function Invoke-UabsNative {
   $execPath = Resolve-UabsExecutable $Exe
   $prevEap = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
+  $clock = [Diagnostics.Stopwatch]::StartNew()
   try {
     $lines = @(& $execPath @ArgList 2>&1 | ForEach-Object { [string]$_ })
   } finally { $ErrorActionPreference = $prevEap }
   $ok = ($null -eq $LASTEXITCODE) -or ($LASTEXITCODE -eq 0)
+  Add-UabsCallTime -Exe $Exe -CmdArgs $ArgList -Clock $clock
   # npm/uv/plugin CLIs print pages of progress and JSON. Keep it in the details
   # log; the console gets the tail only when the command failed.
   # `--env KEY=VALUE` carries the user's API keys: the details log and the
@@ -1051,6 +1099,36 @@ if ($Providers -contains 'Claude' -and -not $ToolsOnly) {
   } catch { Write-UabsWarn ('Claude agents: ' + $_.Exception.Message) }
 }
 
+# ---------- Helper agents for the other apps ----------
+# Codex, Grok and Antigravity define agents as files in their own home. Each
+# gets the roles its built-in agents lack (TOOLS\build_provider_agents.py writes
+# them from one set of role texts). No file names a model id; cost is set with
+# reasoning effort (Codex) or the flash tier (Antigravity). Only stamped files
+# are replaced or removed: an agent of the user's with the same name is kept.
+if (-not $ToolsOnly) {
+  $tierStamp = 'uabs-managed: agent-tier'
+  foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
+    if ($Providers -notcontains $tierProvider) { continue }
+    try {
+      $tierDir = Join-Path (Get-UabsProviderHome -Provider $tierProvider -Catalog $catalog) 'agents'
+      foreach ($tierSrc in @(Get-ChildItem -LiteralPath (Join-Path $PackRoot ('BUNDLED-TOOLS\provider-agents\' + $tierProvider)) -File -ErrorAction SilentlyContinue)) {
+        $tierDst = Join-Path $tierDir $tierSrc.Name
+        $tierHere = Test-Path -LiteralPath $tierDst -PathType Leaf
+        $tierOurs = $tierHere -and ([IO.File]::ReadAllText($tierDst).Contains($tierStamp))
+        if ($SkipProviderAgents) {
+          if ($tierOurs) { Remove-Item -LiteralPath $tierDst -Force; Write-UabsOk ($tierProvider + ': bundle agent removed (-SkipProviderAgents): ' + $tierDst) }
+          continue
+        }
+        if ($tierHere -and -not $tierOurs) { Write-UabsOk ($tierProvider + ': your own ' + $tierSrc.Name + ' agent is kept'); continue }
+        if ($tierOurs -and ([IO.File]::ReadAllText($tierDst) -ceq [IO.File]::ReadAllText($tierSrc.FullName))) { continue }
+        New-Item -ItemType Directory -Force -Path $tierDir | Out-Null
+        Copy-Item -LiteralPath $tierSrc.FullName -Destination $tierDst -Force
+        Write-UabsOk ($tierProvider + ': helper agent ' + $tierSrc.BaseName + ' -> ' + $tierDst)
+      }
+    } catch { Write-UabsWarn ($tierProvider + ' agents: ' + $_.Exception.Message) }
+  }
+}
+
 # ---------- Native plugins: superpowers + ponytail ----------
 # Claude refuses to refresh a marketplace whose recorded path no longer exists
 # (the pack folder was renamed once, and every later install died on it). Point
@@ -1358,8 +1436,31 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             }
           }
           $fileUrl = 'file:///' + ($pluginStage -replace '\\', '/')
-          $listed = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins', 'list')
-          if ($listed -match $pluginId) {
+          # Hermes keeps an installed plugin as a clone of this bridge. When
+          # that clone already sits on the bridge's commit there is nothing to
+          # update, and each Hermes CLI start costs about 10 s (list, update,
+          # list: over a minute for the two plugins on every install). Anything
+          # else - no clone, another origin, another commit, git unreadable -
+          # takes the official CLI route below.
+          $pluginClone = Join-Path $providerHome ('plugins\' + $pluginId)
+          $pluginCurrent = $false
+          if ($gitCmd -and (Test-Path -LiteralPath (Join-Path $pluginClone '.git'))) {
+            $bridgeHead = ([string](Get-UabsNativeStdout -Exe 'git' -CmdArgs @('-C', $pluginStage, 'rev-parse', 'HEAD') | Select-Object -First 1)).Trim()
+            $cloneHead = ([string](Get-UabsNativeStdout -Exe 'git' -CmdArgs @('-C', $pluginClone, 'rev-parse', 'HEAD') | Select-Object -First 1)).Trim()
+            $cloneOrigin = ([string](Get-UabsNativeStdout -Exe 'git' -CmdArgs @('-C', $pluginClone, 'remote', 'get-url', 'origin') | Select-Object -First 1)).Trim()
+            $pluginCurrent = ($bridgeHead -match '^[0-9a-f]{40,64}$') -and ($cloneHead -eq $bridgeHead) -and
+              ($cloneOrigin.TrimEnd('/') -ieq $fileUrl.TrimEnd('/'))
+          }
+          if ($pluginCurrent) {
+            $hEntry.native = $true
+            $hEntry.status = 'already-native'
+            Write-UabsOk ('Hermes: ' + $pluginId + ' already current (' + $bridgeHead.Substring(0, 7) + ')')
+            $listed = $pluginId
+          } else {
+            $listed = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins', 'list')
+          }
+          if ($pluginCurrent) {
+          } elseif ($listed -match $pluginId) {
             $updated = Invoke-UabsNative $hermesExe @('plugins','update',$pluginId)
             if (-not $updated) {
               # V7 local file URLs can point at the retired state root. Replace
@@ -3557,6 +3658,7 @@ if (-not $SkipCleanup -and -not $ToolsOnly) {
   }
 }
 
+try { Write-UabsStepTiming } catch { }
 $state.status = 'complete'
 $state.completed_utc = [DateTime]::UtcNow.ToString('o')
 $state | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $stateDir 'install-state.json') -Encoding UTF8

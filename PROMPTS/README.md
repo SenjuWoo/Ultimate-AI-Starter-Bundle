@@ -58,6 +58,24 @@ to you is the model of the chat itself. Quality first, then cost:
 | Building from a finished plan (prompt 3), everyday fixes and features | Opus, High | Close to Fable on routine builds at a fraction of the cost; it builds inline |
 | Anything | not Sonnet or Haiku as the main chat | They are the helpers: exact edits, research, checks, lookups |
 
+Measured on two weeks of real sessions (`python TOOLS/claude_cost_model.py`,
+details in `docs/USAGE-ECONOMY.md`), with one Opus chat doing the whole job as 100:
+
+| How the job is run | Cost |
+|---|---|
+| Opus plans, a fresh Opus chat builds | 98 to 102 |
+| Opus, one chat (prompt 1) | 100 |
+| Fable plans (prompt 2), a fresh Opus chat builds (prompt 3) | 106 to 110 |
+| Opus, one chat, three advisor calls to Fable | 119 |
+| Fable, one chat (prompt 1) | 146 |
+
+Planning is about a tenth of a job, so putting Fable on the plan costs 6 to
+10% and buys the strongest model for the decisions that cause rework. One
+advisor call costs as much as 26 Opus requests: plan on Fable for work you
+know is hard, and keep the advisor for a real fork mid-build. In a Fable chat
+the Opus `implementer` runs a build request at half the price of the chat
+itself; in an Opus chat it costs the same, so Opus builds inline.
+
 A weaker chat does ask a stronger model by itself: an Opus chat hands a
 decision it cannot settle to the Fable `planner`, and with the advisor set to
 Fable it can consult it mid-task. Published tests show cheaper models rarely

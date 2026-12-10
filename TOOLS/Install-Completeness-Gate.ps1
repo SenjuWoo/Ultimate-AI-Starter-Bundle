@@ -556,40 +556,54 @@ foreach ($p in $Providers) {
         else { $env:HERMES_HOME = $savedHermesHome }
       }
       if ($homes.Count -eq 0) { throw 'Hermes config path did not resolve a home to wire.' }
+      # One pre_tool_call entry for every tool (the dispatcher scopes each
+      # gate by tool name), then each gate keeps only its pre_verify entry
+      # or, without one, is removed. The dispatcher is wired first, so a
+      # failure part-way leaves a check doubled, never missing.
+      $hermesWires = @(,@($dispatcher.Name, '--all-tools', '--pre-only'))
+      foreach ($g in $gates) {
+        if ($g.Stop) { $hermesWires += ,@($g.Name, '--stop-only') }
+        else { $hermesWires += ,@($g.Name, '--remove', '--pre-only') }
+      }
+      # Every wiring for every home goes to hermes_wire.py as one plan: a start
+      # of Hermes's interpreter costs about 3 s, and one call per wiring took
+      # three minutes on a ten-profile machine. The script sets HERMES_HOME per
+      # item and keeps the five attempts each wiring had as its own call.
+      $wirePlan = New-Object System.Collections.Generic.List[object]
       foreach ($hermesHome in $homes) {
-        $savedHermesHome = $env:HERMES_HOME
-        try {
-          $env:HERMES_HOME = $hermesHome
-          # One pre_tool_call entry for every tool (the dispatcher scopes each
-          # gate by tool name), then each gate keeps only its pre_verify entry
-          # or, without one, is removed. The dispatcher is wired first, so a
-          # failure part-way leaves a check doubled, never missing.
-          $hermesWires = @(,@($dispatcher.Name, '--all-tools', '--pre-only'))
-          foreach ($g in $gates) {
-            if ($g.Stop) { $hermesWires += ,@($g.Name, '--stop-only') }
-            else { $hermesWires += ,@($g.Name, '--remove', '--pre-only') }
-          }
-          foreach ($wire in $hermesWires) {
-            $args = @($wireSrc, $hx, $yamlPython, (Join-Path $installRoot $wire[0])) + @($wire | Select-Object -Skip 1)
-            if ($args -notcontains '--remove') { $args += '--approve' }
-            # This home came from `hermes config path` or its profiles folder above.
-            $knownCfg = Join-Path $hermesHome 'config.yaml'
-            if (Test-Path -LiteralPath $knownCfg -PathType Leaf) { $args += @('--config', $knownCfg) }
-            $wired = $false
-            for ($try = 1; $try -le 5; $try++) {
-              Invoke-UabsHermesPython -HermesExe $hx -PythonArgs $args
-              if ($LASTEXITCODE -eq 0) { $wired = $true; break }
-              if ($try -lt 5) { Start-Sleep -Seconds 1 }
-            }
-            if (-not $wired) { throw "Hermes hook wiring failed for $($wire[0]) in $hermesHome." }
-          }
-        } finally {
-          if ($null -eq $savedHermesHome) { Remove-Item Env:\HERMES_HOME -ErrorAction SilentlyContinue }
-          else { $env:HERMES_HOME = $savedHermesHome }
+        foreach ($wire in $hermesWires) {
+          $wireArgs = @((Join-Path $installRoot $wire[0])) + @($wire | Select-Object -Skip 1)
+          if ($wireArgs -notcontains '--remove') { $wireArgs += '--approve' }
+          # This home came from `hermes config path` or its profiles folder above.
+          $knownCfg = Join-Path $hermesHome 'config.yaml'
+          if (Test-Path -LiteralPath $knownCfg -PathType Leaf) { $wireArgs += @('--config', $knownCfg) }
+          $wirePlan.Add(@{ home = [string]$hermesHome; argv = [string[]]$wireArgs })
         }
+      }
+      $planFile = Join-Path ([IO.Path]::GetTempPath()) ('uabs-hermes-wire-' + [guid]::NewGuid().ToString('N') + '.json')
+      $savedHermesHome = $env:HERMES_HOME
+      try {
+        [IO.File]::WriteAllText($planFile, (ConvertTo-Json -InputObject @($wirePlan.ToArray()) -Depth 4), (New-Object Text.UTF8Encoding $false))
+        Invoke-UabsHermesPython -HermesExe $hx -PythonArgs @($wireSrc, $hx, $yamlPython, '--batch', $planFile)
+        if ($LASTEXITCODE -ne 0) { throw 'Hermes hook wiring failed (the line above names the gate and home).' }
+      } finally {
+        Remove-Item -LiteralPath $planFile -Force -ErrorAction SilentlyContinue
+        if ($null -eq $savedHermesHome) { Remove-Item Env:\HERMES_HOME -ErrorAction SilentlyContinue }
+        else { $env:HERMES_HOME = $savedHermesHome }
       }
       # Only the exact, self-tested bundle commands above are persisted. Never
       # set hooks_auto_accept=true, which would approve future third-party hooks.
+      # This run rewrote the hook scripts, and Hermes pins each approval to the
+      # script's mtime. Refresh the bundle-owned approvals here, where the
+      # rewrite happened: a hooks-only install used to leave every profile
+      # warning "script modified since approval" until the next full install.
+      $approvalSrc = Join-Path $hooksSrc 'hermes_approvals.py'
+      if (Test-Path -LiteralPath $approvalSrc -PathType Leaf) {
+        $approvalEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try { $approvalOut = @(& $python $approvalSrc '--refresh' '--home' $homes[0] 2>&1) } finally { $ErrorActionPreference = $approvalEap }
+        if ($LASTEXITCODE -eq 0) { Write-Host ('Hermes  ' + [string]($approvalOut | Select-Object -Last 1)) }
+        else { Write-Warning ('Hermes hook approvals not refreshed: ' + (($approvalOut | Select-Object -Last 3) -join ' | ') + '. Run: python TOOLS\hooks\hermes_approvals.py --refresh') }
+      }
       & $hx hooks list
       if ($LASTEXITCODE -ne 0) { throw "Hermes hook verification failed with exit $LASTEXITCODE." }
     }

@@ -135,6 +135,7 @@ broken. Pick the smallest real harness:
 |---|---|
 | Godot | `godot --headless --path . --quit` for import/parse; a `SceneTree` test script for logic; a normal window or `--write-movie` for visual capture |
 | Phaser/Three.js | `npm run build`; Playwright loads the page, checks the canvas and a known state, and saves a screenshot |
+| No-build web game (plain HTML/JS, `file://`) | `node <visual-verification skill>/scripts/web_capture.mjs index.html --eval "<step the game's own tick() and return its state>" --out shot.png --fail-on-error`: the installed browser, no npm; have the eval call the game's draw() before the shot instead of waiting for a frame |
 | Pygame | `pytest` with `SDL_VIDEODRIVER=dummy` for logic; one real window run for input/rendering |
 | LOVE | `love . --console`; a deterministic headless logic test where possible |
 | Tauri | `cargo test`, frontend build, then launch the packaged app and check one real interaction |

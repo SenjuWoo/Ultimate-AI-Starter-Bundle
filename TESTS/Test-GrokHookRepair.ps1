@@ -24,7 +24,7 @@ try {
     Assert (@(Get-ChildItem -LiteralPath $fixtureRoot -Filter ([IO.Path]::GetFileName($config) + '.before-compat-*.bak')).Count -eq 1) 'No-op repair created another backup.'
     Set-UabsGrokCompatCells -ConfigPath $config
     $actual = [IO.File]::ReadAllText($config)
-    $expected = $original.Replace('hooks = true','hooks = false').Replace('mcps = true','mcps = false').Replace('skills = true','skills = false')
+    $expected = $original.Replace('hooks = true','hooks = false').Replace('mcps = true','mcps = false').Replace('skills = true','skills = false').Replace('future_setting = "keep"', ('future_setting = "keep"' + $newline + 'agents = false'))
     Assert ($actual -ceq $expected) 'Full repair dropped user keys or later MCP sections.'
     Set-UabsGrokCompatCells -ConfigPath $config -AllowMcp
     Assert ([IO.File]::ReadAllText($config) -ceq $expected.Replace('mcps = false','mcps = true')) 'Explicit inherited MCP preference not honored.'

@@ -22,8 +22,10 @@ New-Item -ItemType Directory -Path $fixture | Out-Null
 try {
   # --- T01: --env values never reach the details log ---------------------------
   Import-UabsFunction 'INSTALL-AIO.ps1' @('Invoke-UabsNative', 'Hide-UabsEnvSecrets', 'Add-UabsDetails', 'Show-UabsTail')
+  Import-UabsFunction 'TOOLS\UABS-Common.ps1' @('Add-UabsCallTime')
   function global:Resolve-UabsExecutable($e) { $e }
   $script:UabsDetailsLog = Join-Path $fixture 'details.log'
+  $script:UabsCallTimes = New-Object System.Collections.Generic.List[object]
   $secret = 'sk-FIXTURE-0123456789abcdef'
   $env:UABS_FIXTURE_SECRET = $secret
   # The child echoes the key from its environment, as a CLI that prints its config would.
@@ -37,6 +39,11 @@ try {
   Assert ($log -match 'PERPLEXITY_API_KEY=\*\*\*') 'details log names the masked key'
   $masked = @(Hide-UabsEnvSecrets -ArgList @('mcp', 'add', '-e', 'A=abcdef', 'x'))
   Assert (($masked -join ' ') -eq 'mcp add -e A=*** x') '-e short form is masked too'
+  # The command timing list keeps the program and its first arguments only.
+  Add-UabsCallTime -Exe 'claude.exe' -CmdArgs @('mcp', '--env', ('KEY=' + $secret)) -Clock ([Diagnostics.Stopwatch]::StartNew())
+  $timed = (@($script:UabsCallTimes | ForEach-Object { $_.command }) -join "`n")
+  Assert ($script:UabsCallTimes.Count -eq 2 -and $timed -match 'KEY=\*\*\*') 'command timing records each call with a masked value'
+  Assert ($timed -notmatch [regex]::Escape($secret)) 'command timing does not contain the secret'
 
   # --- T04/T25: MCP writer backups never collide; writes are atomic -----------
   . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')

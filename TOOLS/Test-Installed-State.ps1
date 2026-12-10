@@ -1493,6 +1493,22 @@ if ($appNamePython -and (Test-Path -LiteralPath $msixScript -PathType Leaf)) {
 # Claude agent team: each bundled tier is installed unchanged, the routing block
 # appears once, and no environment override silently moves every tier to one model.
 $agentIssues = @()
+$tierIssues = @()
+# Helper agents in the other apps: a stamped copy that differs from the pack's
+# is an older one. None installed is a choice (-SkipProviderAgents), not drift.
+foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
+  if ($Providers -notcontains $tierProvider) { continue }
+  try {
+    $tierDir = Join-Path (Get-UabsProviderHome -Provider $tierProvider -Catalog $catalog) 'agents'
+    foreach ($src in @(Get-ChildItem -LiteralPath (Join-Path $PackRoot ('BUNDLED-TOOLS\provider-agents\' + $tierProvider)) -File -ErrorAction SilentlyContinue)) {
+      $live = Join-Path $tierDir $src.Name
+      if (-not (Test-Path -LiteralPath $live -PathType Leaf)) { continue }
+      $liveText = [IO.File]::ReadAllText($live)
+      if ($liveText.Contains('uabs-managed: agent-tier') -and $liveText -cne [IO.File]::ReadAllText($src.FullName)) { $tierIssues += ($tierProvider + ' ' + $src.BaseName) }
+    }
+  } catch { }
+}
+if ($tierIssues.Count) { Warn ('Helper agents are an older bundle copy: ' + ($tierIssues -join ', ') + '. Run the installer again (any mode except -ToolsOnly) to refresh them.') }
 $agentSrcDir = Join-Path $PackRoot 'BUNDLED-TOOLS\claude-agents'
 $claudeHome = $null
 if ($Providers -contains 'Claude') { try { $claudeHome = Get-UabsProviderHome -Provider 'Claude' -Catalog $catalog } catch { } }

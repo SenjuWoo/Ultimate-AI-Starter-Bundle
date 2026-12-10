@@ -335,6 +335,17 @@ else {
     if ($LASTEXITCODE -eq 0 -and $wireOut -match 'HERMES WIRE SELFTEST: PASS') { Good 'hermes_wire.py self-test PASS' }
     else { Bad ('hermes_wire.py self-test failed: ' + $wireOut.Trim()) }
 }
+# Headless capture helper: a real browser run where Node 22+ and Edge/Chrome
+# exist; the tool reports SKIP itself where one is missing.
+$webCapture = Join-Path $PackRoot '_CANONICAL-SKILLS\visual-verification\scripts\web_capture.mjs'
+$nodeForCapture = Get-Command node -ErrorAction SilentlyContinue
+if (-not (Test-Path -LiteralPath $webCapture -PathType Leaf)) { Bad 'web_capture.mjs missing from visual-verification' }
+elseif (-not $nodeForCapture) { Good 'web_capture.mjs self-test skipped (Node not installed)' }
+else {
+    $captureOut = & $nodeForCapture.Source $webCapture --selftest 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0 -and $captureOut -match 'WEB CAPTURE SELFTEST: (PASS|SKIP)') { Good ('web_capture.mjs ' + $Matches[0].Substring(13)) }
+    else { Bad ('web_capture.mjs self-test failed: ' + $captureOut.Trim()) }
+}
 $mcpProbe = Join-Path $PackRoot 'TOOLS\mcp_handshake.py'
 if (-not $py -or -not (Test-Path -LiteralPath $mcpProbe -PathType Leaf)) {
     Bad 'mcp_handshake.py or Python missing'
@@ -801,9 +812,9 @@ try {
     if (Test-Path -LiteralPath $stripRoot) { Remove-Item -LiteralPath $stripRoot -Recurse -Force -ErrorAction SilentlyContinue }
 }
 $grokStarter = [IO.File]::ReadAllText((Join-Path $PackRoot '1-TAILORED-PROVIDER-TREES\Grok\COPY-TO-PROVIDER-HOME\config.toml'))
-if ($grokStarter -match '(?m)^\s*skills\s*=\s*false\s*$') {
-    Good 'Grok starter config.toml sets compat.claude skills = false'
-} else { Bad 'Grok starter config.toml missing skills = false' }
+if ($grokStarter -match '(?m)^\s*skills\s*=\s*false\s*$' -and $grokStarter -match '(?m)^\s*rules\s*=\s*false\s*$' -and $grokStarter -match '(?m)^\s*agents\s*=\s*false\s*$') {
+    Good 'Grok starter config.toml turns off Claude skill, rule and agent inheritance'
+} else { Bad 'Grok starter config.toml inherits Claude skills, rules or agents (the contract loads twice)' }
 }
 
 if (Use-Section '10. Forge framework truth lock (SPID/KID grammar anti-drift)') {

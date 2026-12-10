@@ -400,6 +400,52 @@ def selftest() -> int:
         if b"\r\r\n" in fixed or len(fixed.splitlines()) != len(raw.splitlines()):
             print("HERMES WIRE SELFTEST: FAIL - CRLF round-trip added blank lines")
             return 1
+    # Batch mode: each item is wired into its own home exactly as a single call
+    # would, and an item that cannot be wired stops the batch with a failure.
+    import contextlib
+    import io
+    import yaml
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory(prefix="uabs-hermes-batch-") as root:
+        base = Path(root)
+        dispatcher, stop_gate = base / "pre_tool_hook.py", base / "completeness_gate.py"
+        for script in (dispatcher, stop_gate):
+            script.write_text("pass\n", encoding="utf-8")
+        homes, items = [base / "home-one", base / "home-two"], []
+        for home in homes:
+            home.mkdir()
+            cfg = home / "config.yaml"
+            cfg.write_bytes(b"personal: keep\n")
+            items.append({"home": str(home), "argv": [str(dispatcher), "--all-tools", "--pre-only", "--approve", "--config", str(cfg)]})
+            items.append({"home": str(home), "argv": [str(stop_gate), "--stop-only", "--approve", "--config", str(cfg)]})
+        plan = base / "plan.json"
+        plan.write_text(json.dumps(items), encoding="utf-8")
+        wrong = base / "wrong.json"
+        wrong.write_text(json.dumps([{"home": str(homes[0]), "argv": [
+            str(dispatcher), "--pre-only", "--config", str(homes[1] / "config.yaml")]}]), encoding="utf-8")
+        saved_argv, saved_home = sys.argv, os.environ.get("HERMES_HOME")
+        sys.argv = [saved_argv[0], "hermes", "python", "--batch", str(plan)]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), patch("time.sleep"):
+                done = batch(plan)
+                refused = batch(wrong)
+        finally:
+            sys.argv = saved_argv
+        if done != 0 or refused == 0:
+            print(f"HERMES WIRE SELFTEST: FAIL - batch exit codes ({done}, {refused})")
+            return 1
+        if os.environ.get("HERMES_HOME") != saved_home:
+            print("HERMES WIRE SELFTEST: FAIL - batch left HERMES_HOME changed")
+            return 1
+        for home in homes:
+            wired = yaml.safe_load((home / "config.yaml").read_text(encoding="utf-8"))
+            hooks = wired.get("hooks") or {}
+            pre, verify = hooks.get("pre_tool_call") or [], hooks.get("pre_verify") or []
+            approvals = json.loads((home / "shell-hooks-allowlist.json").read_text(encoding="utf-8"))["approvals"]
+            if (wired.get("personal") != "keep" or len(pre) != 1 or dispatcher.name not in pre[0]["command"]
+                    or len(verify) != 1 or stop_gate.name not in verify[0]["command"] or len(approvals) != 2):
+                print(f"HERMES WIRE SELFTEST: FAIL - batch result in {home.name}")
+                return 1
     print("HERMES WIRE SELFTEST: PASS")
     return 0
 
@@ -432,9 +478,53 @@ def _yaml_bytes(text: str, newline: str) -> bytes:
     return normalized.replace("\n", newline).encode("utf-8")
 
 
+def batch(plan: Path) -> int:
+    """Run many wirings in one process: [{"home": ..., "argv": [gate, flags...]}, ...].
+
+    Starting an interpreter through the Hermes launcher costs about 3 s, and the
+    installer wires five gates into every profile: one call per wiring took
+    three minutes on a ten-profile machine. Each item runs exactly as its own
+    call would (same HERMES_HOME, same arguments, same five attempts); the
+    first item that still fails stops the batch with a non-zero exit.
+    """
+    import time
+    try:
+        items = json.loads(plan.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        print(f"SKIP: batch plan {plan} is unreadable ({type(exc).__name__}).")
+        return 1
+    if not isinstance(items, list):
+        print(f"SKIP: batch plan {plan} is not a list.")
+        return 1
+    program, hermes, python = sys.argv[0], sys.argv[1], sys.argv[2]
+    saved_argv, saved_home = sys.argv, os.environ.get("HERMES_HOME")
+    try:
+        for item in items:
+            argv = [str(a) for a in item["argv"]]
+            os.environ["HERMES_HOME"] = str(item["home"])
+            sys.argv = [program, hermes, python, *argv]
+            for attempt in range(5):
+                if main() == 0:
+                    break
+                if attempt < 4:
+                    time.sleep(1)
+            else:
+                print(f"FAILED: Hermes hook wiring for {Path(argv[0]).name} in {item['home']}")
+                return 1
+    finally:
+        sys.argv = saved_argv
+        if saved_home is None:
+            os.environ.pop("HERMES_HOME", None)
+        else:
+            os.environ["HERMES_HOME"] = saved_home
+    return 0
+
+
 def main() -> int:
     if "--selftest" in sys.argv:
         return selftest()
+    if len(sys.argv) > 4 and sys.argv[3] == "--batch":
+        return batch(Path(sys.argv[4]))
     if len(sys.argv) < 4:
         print("usage: hermes_wire.py <hermes-exe> <python-exe> <gate.py> [--remove] [--pre-only|--stop-only] [--approve] [--config <config.yaml>]")
         return 0

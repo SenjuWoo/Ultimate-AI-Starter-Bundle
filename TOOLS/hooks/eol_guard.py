@@ -12,8 +12,10 @@ system. Agents break them in two predictable ways:
 The agent then notices the diff and spends turns converting it back. This hook
 does that deterministically after the tool runs, so nobody has to remember:
 
-- a file whose committed blob (git HEAD) used one style only, and whose bytes
-  now use the other style or a mix, is rewritten to the committed style;
+- a tracked file whose bytes no longer use the style git checks it out with
+  is rewritten to that style: the committed blob's own style for a file git
+  stores as it is, and the converted style (`eol=crlf|lf`, `core.autocrlf`,
+  `core.eol`) for a text file git stores with LF;
 - a file git does not track yet follows `.gitattributes` (`eol=crlf|lf`), and a
   `.bat`/`.cmd` file is CRLF (cmd.exe misreads labels in LF batch files);
 - binary files (a NUL byte), mixed committed blobs and anything it cannot read
@@ -100,6 +102,48 @@ def _guard_off(root) -> bool:
     return False
 
 
+def _attributes(here: str, name: str) -> dict:
+    out = _git(here, "check-attr", "text", "eol", "--", name)
+    found = {}
+    for line in out.stdout.decode("utf-8", "replace").splitlines():
+        parts = line.rsplit(": ", 2)
+        if len(parts) == 3:
+            found[parts[1].strip()] = parts[2].strip()
+    return found
+
+
+def _setting(here: str, key: str) -> str:
+    return _git(here, "config", "--get", key).stdout.decode("utf-8", "replace").strip().lower()
+
+
+def checkout_style(here: str, name: str, committed: str) -> str:
+    """The line endings git writes to the working tree for a tracked file.
+
+    The committed blob is the witness only for a file git stores as it is
+    (`-text`, or no conversion configured). A text file is stored with LF and
+    converted on the way out, so its blob says LF while the working tree is
+    CRLF under `eol=crlf`, `core.autocrlf=true`, or a text attribute with a
+    CRLF `core.eol`. Following the blob there turned every such file to LF.
+    """
+    attrs = _attributes(here, name)
+    text, eol = attrs.get("text", "unspecified"), attrs.get("eol", "unspecified")
+    if text == "unset" or committed != "lf":
+        return committed  # stored and written back byte for byte
+    if eol in ("crlf", "lf"):
+        return eol
+    autocrlf = _setting(here, "core.autocrlf")
+    if text not in ("set", "auto") and autocrlf not in ("true", "input"):
+        return committed
+    if autocrlf == "true":
+        return "crlf"
+    if autocrlf == "input":
+        return "lf"
+    core_eol = _setting(here, "core.eol")
+    if core_eol in ("crlf", "lf"):
+        return core_eol
+    return "crlf" if os.name == "nt" else "lf"
+
+
 def expected_style(path: str, root) -> str:
     """The style this file should have, or '' when nothing says."""
     if root:
@@ -111,9 +155,9 @@ def expected_style(path: str, root) -> str:
         try:
             blob = _git(here, "show", "HEAD:" + rel)
             if blob.returncode == 0:
-                committed = style(blob.stdout)
                 if b"\0" in blob.stdout[:8192]:
                     return ""
+                committed = checkout_style(here, os.path.basename(path), style(blob.stdout))
                 return committed if committed in ("crlf", "lf") else ""
             attr = _git(here, "check-attr", "eol", "--", os.path.basename(path))
             value = attr.stdout.decode("utf-8", "replace").strip().rsplit(":", 1)[-1].strip()
