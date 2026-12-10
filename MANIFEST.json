@@ -151,8 +151,8 @@
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Claude/COPY-TO-PROVIDER-HOME/settings.json",
-  "size": 1138,
-  "sha256": "8223df14110f22c4d5c242f1425c8a61c117260b358d9acddd82dfe947c0906e"
+  "size": 1137,
+  "sha256": "c37a3409e5feb73c2bd5256c2c1ab70157d46c6cdabf4e670e009144add391f6"
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Codex/COPY-TO-PROVIDER-HOME/AGENTS.md",
@@ -5106,8 +5106,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 7952,
-  "sha256": "f2608caef7eee29c7f058959f19c2593cde62bbea1b0369be1e276e195468d32"
+  "size": 8118,
+  "sha256": "89100672e8e5a6ff65a4166038a9c5bbcb8209c56a667c95d5fc7d65ef03ed7c"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",

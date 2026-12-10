@@ -6,16 +6,16 @@
 |---|---|
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
-| Next action | AFTERMATH T00 (see AFTERMATH-AUDIT.md); after T00 completes task_state decides |
-| Released | v8.59.0 at `5ecb85c6` (CI 48375099963, CodeQL 48375100498, Release 48376051615, assets 9/9, Core sha256 OK, alerts 0/0/0) |
+| Next action | T16 release local: commit `2492bce6` + tag v8.60.0 done, gate PASS, installed+doctor PASS; awaiting operator push go (then CI on that SHA, alerts, release assets, T17 sync) |
+| Released | v8.60.0 at `2492bce6` (local commit+tag; full gate PASS 52 checks; probe battery 147/147 top score; push pending operator go, then CI/alerts/assets per T16) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: AFTERMATH T14/T19/T21/T08 complete 2026-12-09 (battery 85 cells mostly 2s; V6 tuning stack shipped to native/agents/AIO/MANUAL; CI closures); final reinstall running — then none-channel verification slice (opus/sonnet P13a/b, sonnet P10), full gate (T13), fresh-session audits (T15), release T16 (no push without operator go)
-SHA: 5ecb85c6
+NEXT ACTION: AFTERMATH complete through T15 + T16 local (2026-12-09): commit 2492bce6 tagged v8.60.0, release gate PASS (52 checks), final install synced + doctor PASS, probe battery 147/147 top score + real-image cells resolved, lessons folded. Awaiting operator push go: then push, wait CI on 2492bce6, alerts sweep, publish assets, T17 PRIVATE sync + Downloads scrub finish.
+SHA: 2492bce6
 
 ## Map
 
