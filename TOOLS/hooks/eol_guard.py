@@ -227,7 +227,13 @@ def handle(payload: dict, raw: bytes = b"") -> list:
     return restored
 
 
-_GIT_COMMIT = re.compile(rb"\bgit\b[^|;&\n]*?\scommit\b")
+# git, its own global options, then a subcommand that records a commit. A word
+# later on the line (`git log --grep commit`, `git show commit`) is not one, and
+# neither is `git commit-tree`.
+_GIT_COMMIT = re.compile(
+    rb"\bgit(?:\.exe)?"
+    rb"(?:\s+(?:-[cC]\s*(?:\"[^\"]*\"|'[^']*'|\S+)|--?[\w-]+(?:=(?:\"[^\"]*\"|'[^']*'|\S+))?))*"
+    rb"\s+(?:commit|merge|cherry-pick|revert|am|rebase)(?![\w-])")
 
 
 def cause_notes(payload: dict) -> list:

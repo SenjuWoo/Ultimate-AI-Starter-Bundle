@@ -22,12 +22,25 @@ from pathlib import Path
 
 # Attribution lines, not every mention of AI. Keep this list narrow so a
 # legitimate sentence such as "the AI-generated texture" survives.
-AI = (r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|Copilot|Grok|Codex|Kimi|Hermes"
+AI = (r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|(?:GitHub\s+)?Copilot|Grok|Codex|Kimi|Hermes"
       r"|Cursor|Aider|Antigravity|Windsurf|Devin|Jules)")
+# Same credit-trailer rule as TOOLS/hooks/completeness_gate.py (test-enforced):
+# the tool's own name or address, never a person who shares the name.
+_AI_PERSON = r"(?:Claude|Devin|Jules|Hermes|Kimi)"
+_AI_PRODUCT = r"(?:code|ai|agent|bot|assistant|cli|opus|sonnet|haiku|fable|mythos|gpt[\w.-]*|v?\d[\w.-]*|\([^)\n]*\)|\[[^\]\n]*\])"
+_AI_WORD = r"(?:" + _AI_PRODUCT + r"|pro|max|mini|flash|preview)"
+_AI_MAIL = (r"(?:noreply@anthropic\.com|noreply@openai\.com|cursoragent@cursor\.com|aider@aider\.chat"
+            r"|devin-ai-integration|google-labs-jules|copilot-swe-agent|\+Copilot@users\.noreply\.github\.com)")
+_AI_TAIL = r"[ \t]*(?:<[^>\n]*>)?[ \t'\")]*$"
+COAUTHOR = (r"(?:co-authored-by|assisted-by|signed-off-by|generated-by):[ \t]*(?:"
+            r"[^\n]*" + _AI_MAIL
+            + r"|" + _AI_PERSON + r"[ \t]+" + _AI_PRODUCT + r"(?:[ \t]+" + _AI_WORD + r")*" + _AI_TAIL
+            + r"|" + _AI_PERSON + r"[ \t'\")]*$"
+            + r"|(?!" + _AI_PERSON + r"\b)" + AI + r"(?:[ \t]+" + _AI_WORD + r")*" + _AI_TAIL + r")")
 PATTERNS = [
     re.compile(r"^\s*https://claude\.ai/code/\S+\s*$", re.I),
     re.compile(rf"^\s*(?:🤖\s*)?(?:Generated|Made|Created|Produced)\s+(?:with|by)\s+\[?{AI}\]?\b.*$", re.I),
-    re.compile(rf"^\s*Co-authored-by:\s*{AI}\b.*$", re.I),
+    re.compile(r"^[ \t'\"]*" + COAUTHOR, re.I),
     re.compile(rf"^\s*(?:Authored|Written)\s+by\s+{AI}\b.*$", re.I),
     re.compile(rf"^\s*_?(?:Generated|Made)\s+with\s+\[?{AI}\]?(?:_|\s)*$", re.I),
 ]

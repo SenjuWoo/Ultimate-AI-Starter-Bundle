@@ -70,6 +70,10 @@ def test_message_files_and_session_links_are_caught() -> None:
 def test_one_tool_list_everywhere() -> None:
     gate = _load("completeness_gate_attr3", "TOOLS/hooks/completeness_gate.py")
     assert gate._AI == MOD.AI, "the hook and Strip-AI-Attribution.py name different tools"
+    assert gate.COAUTHOR == MOD.COAUTHOR, "the hook and Strip-AI-Attribution.py read credit trailers differently"
+    kept = "x\n\nCo-authored-by: Devin Carter <devin.carter@example.com>\nCo-authored-by: Jane Doe <jane@devinsoft.com>\n"
+    assert MOD.strip_text(kept) == (kept, 0), "a person who shares a tool's name is not attribution"
+    assert MOD.strip_text("x\n\nCo-authored-by: Claude Opus 4.5 <noreply@anthropic.com>\n")[1] == 1
     out, n = MOD.strip_text("x\n\nhttps://claude.ai/code/session_01ABC\nSee https://claude.ai/code/docs for more.\n")
     assert n == 1 and "for more" in out, "only a bare session-link line is attribution"
 

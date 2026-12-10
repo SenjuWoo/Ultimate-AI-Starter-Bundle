@@ -22,6 +22,8 @@ The pattern is completeness_gate.ATTRIBUTION, imported so the three callers
 from __future__ import annotations
 
 import os
+import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -108,12 +110,29 @@ def mode_pre_push(stdin_text: str) -> int:
     return 1
 
 
+def _remove_tree(path: Path) -> None:
+    """Delete a scratch repository; git marks its objects read-only on Windows."""
+    def writable_then_retry(function, target, _error):
+        try:
+            os.chmod(target, stat.S_IWRITE)
+            function(target)
+        except OSError:
+            pass
+    try:
+        shutil.rmtree(path, onexc=writable_then_retry)
+    except TypeError:  # Python before 3.12 has no onexc
+        shutil.rmtree(path, onerror=writable_then_retry)
+    except OSError:
+        pass
+
+
 def mode_strip_head() -> int:
     body = git(["log", "-1", "--format=%B"])
     cleaned, removed = strip_message(body)
     if not removed:
         return 0
-    done = subprocess.run(["git", "commit", "--amend", "--allow-empty", "--no-verify", "-F", "-"],
+    # --only: the message is rewritten, staged work stays out of the commit.
+    done = subprocess.run(["git", "commit", "--amend", "--only", "--allow-empty", "--no-verify", "-F", "-"],
                           input=cleaned.encode("utf-8"), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     if done.returncode:
         sys.stderr.write(done.stderr.decode("utf-8", "replace"))
@@ -153,7 +172,6 @@ def mode_install(repo: str) -> int:
 def selftest() -> int:
     import contextlib
     import io
-    import shutil
     import tempfile
     failures: list[str] = []
 
@@ -169,6 +187,20 @@ def selftest() -> int:
     expect(strip_message("x\n\nhttps://claude.ai/code/session_01ABC\n")[1] == 1, "session link stripped")
     human = "x\n\nCo-authored-by: Jane Dev <jane@example.com>\n"
     expect(strip_message(human) == (human, 0), "a human co-author is kept")
+    for person in ("Devin Carter <devin.carter@example.com>", "Jules Verne <jules@example.com>",
+                   "Jane Doe <jane@devinsoft.com>", "Anna Cursor <a@example.com>", "Claude Monet <claude@example.com>",
+                   "Claude <claude.dupont@example.com>", "Jules Max <jm@example.com>"):
+        line = "x\n\nCo-authored-by: " + person + "\n"
+        expect(strip_message(line) == (line, 0), "a person who shares a tool's name is kept: " + person)
+    for tool in ("Claude <noreply@anthropic.com>", "Claude", "Claude Code <noreply@anthropic.com>",
+                 "Claude Opus 4.5 (1M context) <noreply@anthropic.com>", "Cursor Agent <cursoragent@cursor.com>",
+                 "Copilot <175728472+Copilot@users.noreply.github.com>", "GitHub Copilot", "Gemini 2.5 Pro",
+                 "Devin AI <158243242+devin-ai-integration[bot]@users.noreply.github.com>", "aider (gpt-4o) <aider@aider.chat>",
+                 "Codex <noreply@openai.com>"):
+        expect(strip_message("x\n\nCo-authored-by: " + tool + "\n")[1] == 1, "a tool's credit line is stripped: " + tool)
+    expect(strip_message("x\n\nAssisted-by: Claude Code\nSigned-off-by: Claude <noreply@anthropic.com>\n")[1] == 2,
+           "other trailer keys that credit a tool are stripped")
+    expect(strip_message("x\n\nSigned-off-by: Jane Dev <jane@example.com>\n")[1] == 0, "a human sign-off is kept")
     expect(strip_message("x\n\nGenerated textures with Blender.\n")[1] == 0, "ordinary prose is kept")
     expect(strip_message("x\n# " + trailer + "\n")[1] == 0, "git comment lines are left alone")
 
@@ -179,6 +211,8 @@ def selftest() -> int:
         git(["init", "-q", str(tmp)])
         os.chdir(tmp)
         git(["config", "core.hooksPath", ".git/hooks"])  # never a machine-wide hooks folder
+        for key, value in (("user.name", "t"), ("user.email", "t@example.invalid"), ("commit.gpgsign", "false")):
+            git(["config", key, value])  # --strip-head commits with the repository's own identity
         with contextlib.redirect_stdout(io.StringIO()):
             expect(mode_install(str(tmp)) == 0, "hooks install into a fresh repository")
             expect(mode_install(str(tmp)) == 0, "a second install is a no-op")
@@ -196,9 +230,17 @@ def selftest() -> int:
         head = git(["rev-parse", "HEAD"]).strip()
         expect(outgoing([f"refs/heads/x {head} refs/heads/x {ZERO}"]) == [], "a stripped history pushes clean")
         expect(outgoing([f"refs/heads/x {ZERO} refs/heads/x {head}"]) == [], "a branch deletion is ignored")
+        (tmp / "a.txt").write_text("c\n", encoding="utf-8")
+        git(["add", "-A"])
+        git([*env, "commit", "-q", "--no-verify", "-m", "third\n\n" + trailer])
+        (tmp / "staged.txt").write_text("s\n", encoding="utf-8")
+        git(["add", "-A"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            expect(mode_strip_head() == 0 and trailer not in git(["log", "-1", "--format=%B"]), "--strip-head rewrites the message")
+        expect("staged.txt" not in git(["show", "--name-only", "--format=", "HEAD"]), "--strip-head leaves staged work out of the commit")
     finally:
         os.chdir(old)
-        shutil.rmtree(tmp, ignore_errors=True)
+        _remove_tree(tmp)
 
     for line in failures:
         print("FAIL: " + line)

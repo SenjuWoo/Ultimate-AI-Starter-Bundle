@@ -14,12 +14,17 @@ if (-not $PackRoot) {
 }
 
 $ErrorActionPreference = 'Stop'
+# The probed interpreter: a Store stub answers the bare name and fails.
+. (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+$python = $null
+try { $python = Get-UabsPythonExecutable } catch { }
+if (-not $python) { Write-Host 'RELEASE METADATA: Python is required' -ForegroundColor Red; exit 1 }
 $failed = $false
 Push-Location $PackRoot
 try {
   function Invoke-MetadataStep([string]$Name, [string[]]$Arguments) {
     Write-Host "==> $Name"
-    & python @Arguments
+    & $python @Arguments
     if ($LASTEXITCODE -ne 0) {
       Write-Host "FAILED: $Name" -ForegroundColor Red
       $script:failed = $true

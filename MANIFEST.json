@@ -4981,8 +4981,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 504260,
-  "sha256": "e5579b3129bb6f7f3ee312fcdd79695cffda1e5a6e76d36ae59406b9e7878499"
+  "size": 504504,
+  "sha256": "205770b5b2a9540268d04a963c32c3fc1fa3cec9926d0bb3974b10e5ec7df5e0"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5026,13 +5026,13 @@
  },
  {
   "path": "MEMORY.md",
-  "size": 74075,
-  "sha256": "91492c04ec76859fcda3c1381c43a8b70a3ee2712343e99cf892ca2d44792109"
+  "size": 74072,
+  "sha256": "d1512cfdab350d7aa1e6d8ec6c7abe38c29ed5fbab54cc972fde59cffd2b9e8c"
  },
  {
   "path": "PLAN.md",
-  "size": 8222,
-  "sha256": "6c023e6bf6b759b0b37deeab0cdebec910532ad8d3dc985ac2b316fba22a2aea"
+  "size": 8601,
+  "sha256": "658c03f063a141c949b7fc36fd3982de3ab02eb5745e3a8bf10d007262226ce9"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5106,8 +5106,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 8158,
-  "sha256": "a7c4b690c2fc3f30350dd4053f62097a60adf46138a1359b537be9308a8b480e"
+  "size": 9000,
+  "sha256": "1dd6bf051fedcf1856106c746cfa00fb4b5622dee839879a6d414339d4a00b58"
  },
  {
   "path": "README.md",
@@ -5526,8 +5526,8 @@
  },
  {
   "path": "TESTS/test_ai_attribution.py",
-  "size": 6367,
-  "sha256": "ba760c4001a8a16d9525d4a10a4a1ca3197700376f182f49508d7cc6fe9ea178"
+  "size": 6805,
+  "sha256": "d065d90ca85a03c7d115f5e9d87948f9602b1eb40ce9dc64c840e3e60bd00b68"
  },
  {
   "path": "TESTS/test_app_paths.py",
@@ -5536,8 +5536,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 59780,
-  "sha256": "a50cbe0b5d35ad60fb55686256bb887b6a8f229b2107bcc05b3eeaa9817c1b3a"
+  "size": 60237,
+  "sha256": "f5653f826233ed0603d6cb189f65e794299d03017a1458fa67971295147b8e25"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -5881,8 +5881,8 @@
  },
  {
   "path": "TOOLS/Install-BuildTools.ps1",
-  "size": 22853,
-  "sha256": "2d1f81ebe1fa58f01494d879616d4f1bba155e4ac7e1dc0ce8829a4aa5a3dc4f"
+  "size": 22989,
+  "sha256": "1ac33de07dbbc7b976f3357fa153056d274e2f1df52f6f0235d21cf8597ae682"
  },
  {
   "path": "TOOLS/Install-Completeness-Gate.ps1",
@@ -5936,8 +5936,8 @@
  },
  {
   "path": "TOOLS/Refresh-Release-Metadata.ps1",
-  "size": 1455,
-  "sha256": "e93b327e89f49fa17f6a4111b3546341ef377bbb9eb849e1c9f847a845aa7d61"
+  "size": 1751,
+  "sha256": "6a54b6eb4ee6af92f02cb7169acce13746593d6d157dcf6822c41a72bb5dea5c"
  },
  {
   "path": "TOOLS/Repair-McpPaths.ps1",
@@ -5981,8 +5981,8 @@
  },
  {
   "path": "TOOLS/Strip-AI-Attribution.py",
-  "size": 4044,
-  "sha256": "b71dd8121379b38e1fbb6dc55ab5f6437aef0283e1f6bea6be951213a6926d22"
+  "size": 5078,
+  "sha256": "fa92ca885bca454f32c0ae9eb5603de58b511569d861c08cff6c0753e49e42df"
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
@@ -6151,18 +6151,18 @@
  },
  {
   "path": "TOOLS/hooks/attribution_guard.py",
-  "size": 9799,
-  "sha256": "80cb35f04ecbe3491511b2d5173b1392381d0c5d8cde9de1aa24b8ef9b821a91"
+  "size": 12572,
+  "sha256": "d581b0fc9bf08ac00c7f351a8088a2571cbfed7caec50703779d259281eb1120"
  },
  {
   "path": "TOOLS/hooks/completeness_gate.py",
-  "size": 33397,
-  "sha256": "53f78f4e761c7c5f307a3d2e56f3f9fac04c8db4686af28ed28707245d6a091d"
+  "size": 34616,
+  "sha256": "9aa2cfbc26bbe5873ef04ed5288308c87d1c21a61ea868e6ad67ff6c1a666415"
  },
  {
   "path": "TOOLS/hooks/eol_guard.py",
-  "size": 19722,
-  "sha256": "c6f23c54fd2c6e582d9c7309f19e10a18348a7685a27b61298b38f5611854c38"
+  "size": 20070,
+  "sha256": "e250c9d2e72af531da842c19375c4ab17316b3ec0ee36db5001c23d7c83c8bca"
  },
  {
   "path": "TOOLS/hooks/evidence_guard.py",
