@@ -133,6 +133,17 @@ function Test-GoSharedSdk([string]$Executable) {
 # The SDK is replaced inside its existing folder on purpose: that folder keeps the name of
 # the first installed version (toolchains\go1.27.3 can hold 1.27.4) so the PATH entry and
 # every project pointing at it stay valid. `go version` is the version; the name is not.
+function Move-BuildDirectory([string]$From,[string]$To) {
+  # A directory just written or just deleted can stay locked for a moment
+  # (antivirus scan, pending delete). One refused move must not strand an SDK.
+  for ($attempt=1; ; $attempt++) {
+    try { [IO.Directory]::Move($From,$To); return }
+    catch [IO.IOException],[UnauthorizedAccessException] {
+      if ($attempt -ge 8) { throw }
+      Start-Sleep -Milliseconds 250
+    }
+  }
+}
 function Update-GoArchive([string]$Archive,[string]$Executable,[string]$ExpectedVersion) {
   if (-not (Test-GoSharedSdk $Executable)) { throw 'Project or externally managed Go SDK preserved; update it through its owner.' }
   if (-not (Test-GoUpdateRequired (Get-GoVersion $Executable) $ExpectedVersion)) { return $Executable }
@@ -149,17 +160,19 @@ function Update-GoArchive([string]$Archive,[string]$Executable,[string]$Expected
     Expand-Archive -LiteralPath $Archive -DestinationPath $stage
     $incoming=Join-Path $stage 'go'
     if ((Get-GoVersion (Join-Path $incoming 'bin\go.exe')) -ne $ExpectedVersion) { throw 'Go update version mismatch.' }
-    Move-Item -LiteralPath $sdk -Destination $backup
+    Move-BuildDirectory $sdk $backup
     $published=$false
     try {
-      [IO.Directory]::Move($incoming,$sdk)
+      Move-BuildDirectory $incoming $sdk
       $published=$true
       if ((Get-GoVersion (Join-Path $sdk 'bin\go.exe')) -ne $ExpectedVersion) { throw 'Published Go update version mismatch.' }
     } catch {
+      $cause=$_
       if ($published) { Remove-Item -LiteralPath $sdk -Recurse -Force }
       if (Test-Path -LiteralPath $sdk) { throw "Go rollback blocked by another directory at $sdk; original SDK retained at $backup" }
-      [IO.Directory]::Move($backup,$sdk)
-      throw
+      try { Move-BuildDirectory $backup $sdk }
+      catch { throw "Go rollback could not move the original SDK back ($($_.Exception.Message)); it is intact at $backup - move it to $sdk. First error: $($cause.Exception.Message)" }
+      throw $cause
     }
     Write-Host "Go updated in place; previous SDK retained: $backup"
     return (Join-Path $sdk 'bin\go.exe')

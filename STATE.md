@@ -52,7 +52,7 @@ release tag.
 
 ## Known good
 
-- Gate PASS 51 checks on b6dbe0a0 + evidence, 165 s wall locally (2026-12-08, measured).
+- Gate PASS 52 checks, 109 s wall on an idle machine and about 240 s with other heavy jobs running (2026-12-10, measured).
 - CI about 4.5 min per push; CodeQL about 1.5 min (run list read 2026-12-08).
 - Tool decisions with evidence: `docs/TOOL-EVALUATIONS.md` (codebase-memory opt-in,
   Serena + grep/read default, Headroom kept, RTK scoped, Ponytail off by default).
@@ -84,24 +84,4 @@ release tag.
 
 ## History
 
-8.59.0 (2026-12-09): PostToolUse eol_guard restores committed line endings after whole-file writes (Claude Code, Grok; live Write-tool restore verified), contract de-dup (garbled SOUL fragment, AIO audience copy, build/orchestrate contradiction), LINE ENDINGS + approved-work rules, researcher skips global CLAUDE.md. First push 0a0a1999 failed CI: the selftest's relpath broke under the runner's 8.3 TEMP (RUNNER~1); fixed at 5ecb85c6 by resolving HEAD:./name from the file's folder (reproduced locally with a short path). Gate PASS 51 checks, DEFAULT install COMPLETE + doctor PASS, CI 48375099963, CodeQL 48375100498, Release 48376051615, assets 9/9, Core sha256 OK, alerts 0/0/0.
-
-8.58.9 (2026-12-09) + prior releases (8.58.7 note follows the 8.58.9 paragraph): a locked shared-Python patch update no longer aborts
-the install. Forge setup runs the same-feature-line Python patch update
-Latest release 8.58.9: documentation updates for the character-sheet skills
-(header-format and source-handling notes in `adult-character-sheet` and
-`adult-image-caption`); the 8.58.8 update shipped folded into this release.
-Gate PASS 51 checks; DEFAULT install INSTALL COMPLETE + doctor PASS; strip
-after install (installed CLAUDE.md 30,949 chars); installed skill copies
-read back in Claude, Hermes and Antigravity.
-CI 48281520576 + CodeQL 48281521582 + Release 48282150010 green on
-f799cd0c, assets 9/9, alerts 0/0/0. Prior releases: 8.58.7 routing and
-format updates at 70a5ccaf (CI 48272524875, Release 48273180462); 8.58.5
-wired-instruction compression under the 32,768-char cap at db5261d1 (CI
-48255162198, Release 48255778706); 8.58.4 calm-language rewrite at
-b362553f (CI 48249033387, Release 48249676870); 8.58.3 full-resolution
-screenshots, untruncated critiques at 94063093; 8.58.2 START-HERE
-verify-and-DEFER at 02c4e5ca; 8.58.1 final-audit scope restoration at
-8959a862, doctor chosen-set, Native launchers; historical audit found no
-earlier toning-down. Older releases:
-`CHANGELOG.md` and git history.
+Release history lives in `CHANGELOG.md` and the git tags; this file holds current truth only.

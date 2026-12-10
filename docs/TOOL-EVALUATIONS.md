@@ -1507,3 +1507,41 @@ Operator question: Context7 is rumoured to return false/outdated info, and a ski
 - **Bundle guardrail already caps its authority:** research-verification ranks Context7 rung 5 of 7 (runtime > local source > installed tool > official upstream > Context7 > web > memory). Load-bearing API claims still get confirmed against the installed version or official docs; Context7 never settles one alone.
 - **Token math:** whole schema 5,895 bytes (~1.5k est. tokens) where registered; the per-query payload (docs text) is identical via MCP or skill. A skill wrapper saves only the always-on schema on chats that never query docs (~0.6% of the median request context in the 2026-12-07 doctor audit) and loses the pin + handshake integrity, adds a per-host HTTP client to maintain against API drift, and worsens discoverability.
 - **Verdict: keep the MCP at 4.9.7.** If a future token audit ever indicts always-on schemas at this size, the cheaper move is parking Context7 into the toolbox on-demand set (existing machinery), not a skill rewrite. Capability record remeasured at adoption: 2 tools, resolve-library-id keyless, query-docs needs a key in the scrubbed npx env (the hosted endpoint answered keyless under rate limits).
+
+## 2026-12-10 — Full-pack audit: change review since 8.60.0, instruction-size limits, late findings
+
+### Change review, v8.60.0..8.60.1 and installed state
+
+Every commit after the 8.60.0 tag was read against its diff (5 commits, 17 files) and the installed hook and tool copies were compared byte for byte with source.
+
+| Change | Layer | Verdict |
+|---|---|---|
+| Machine map lists developer CLIs (`TOOLS/Build-MachineMap.ps1`, map budget and test cap) | source + test | keep |
+| `Wait-External.ps1` treats skipped/neutral required checks as passing (reproducer cases in `Test-GitHubVerdict.ps1`) | source + test | keep |
+| Install prompt gains a tool-readiness step | prompt | keep |
+| `blockbench-live` folded into the `game-minecraft` profile | source, no changelog entry | keep; recorded in 8.61.0 |
+| WindowsApps Python stub handling in interpreter lookup (shipped in 8.60.0) | source, no changelog entry | keep; recorded in 8.61.0 |
+| Version, manifest and release-record commits | paperwork | keep |
+
+Nothing was reverted. No installed hook or tool differed from source, and the installer writes none of the operator's private prompt templates. One class of defect was found beside the reviewed commits: scripts that looked an interpreter up by bare name (`Get-Command python`), which finds the Store stub on some machines and silently skips the step. Two installer steps, the doctor and both verify scripts had it; all use the probed interpreter now and a test fails on any new bare lookup.
+
+### Instruction-file limits, read from each tool
+
+| Tool | Limit | Source |
+|---|---|---|
+| Codex | 32 KiB (bytes) of instruction content; the rest is cut with a warning | `DEFAULT_PROJECT_DOC_MAX_BYTES = 32 * 1024`, openai/codex `codex-rs/config/src/config_toml.rs` |
+| Hermes | `max(20,000, window tokens x 4 x 0.06)` characters per context file unless `context_file_max_chars` is set; past it the middle is removed (70% head, 20% tail) | installed `agent/prompt_builder.py` |
+| Claude Code | none; a warning past 40,000 characters per file and 120,000 in total | installed binary 2.1.335 |
+| Grok | none ("loaded in full, with no size cap") | docs.grok.com project rules |
+
+The contract test called 32,768 "Claude's cap". It is Codex's limit, in bytes; for the Claude file it is the pack's own budget. The test now states both and checks the Codex file in bytes. Measured installed sizes: Claude 31,755, Codex and Grok 27,821, Hermes 24,758. Hermes at a 65,536-token window keeps 20,000 characters, so a full wired `SOUL.md` loses its middle there; the doctor now warns when a pinned window is too small, and `local-model-ops` says how to fix it. No pinned-window profile on the audit machine was affected.
+
+### Late findings and the app checklist
+
+The two Stop gates (release consistency, machine paths) reported at the end of the turn, after an agent had closed its checklist. Both findings are now also reported by PostToolUse at the commit or shell write that caused them; the Stop gate remains the backstop. What a host draws for its own checklist is outside the pack ([ADR-0010](decisions/0010-attribution-at-git-and-findings-at-cause.md)).
+
+### Not changed, with reasons
+
+- `skillListingBudgetFraction` stays 0.02: about 70 described skills need roughly 1.6% of a 200k window after the name-only overrides; the documented default 0.01 drops descriptions again. The guide said 0.03 and now matches the shipped value.
+- Shared hook plumbing (stdin reader, session scope, first-report ledger) stays duplicated in `completeness_gate.py` and `assumption_gate.py`: each hook must start and leave without importing a sibling, and the dispatcher's parity test already keeps them equal.
+- Superpowers plugin bootstrap versus the canonical `using-superpowers` text: still an owner decision; the measured A/B it waits for needs fresh host sessions.
