@@ -1,3 +1,10 @@
+## 8.60.1 (2026-12-10)
+
+- **Machine map lists developer CLIs.** `TOOLS/Build-MachineMap.ps1` adds a `Dev CLIs on PATH` line (rg, fd, jq, yq, bat, fzf, delta, ast-grep, hyperfine, tokei, pwsh, make, bun, deno, uv, ruff, pytest, mypy, pyright, rtk, docker - whichever answer by name), probed against the persisted user and machine PATH so tools installed after the shell started are still seen. Hermes reads only the map, so before this it assumed those tools were absent. Map budget 2900 -> 3050 characters (test cap 3150).
+- **CI waits no longer fail on skipped required checks.** `TOOLS/Wait-External.ps1` treats a skipped or neutral check as passing whether it is required or not, matching GitHub's own rule for required checks; a job skipped by its `if:` (the companions job on push) had ended every wait as FAIL while the real checks were still pending. Skipped rows alone still fail. Reproducer cases added to `TESTS/Test-GitHubVerdict.ps1`.
+- **Install prompt gains a tool-readiness step.** `PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt` step 5: Python and every listed runtime, CLI, app and forge must answer by name; broken names are repaired with `app_paths.py --fix`; absent everyday tools install from their official source (winget, uv or npm, user scope) and are verified with `--version`; tools PROFILE.md marks as deliberately absent are not gaps.
+- 87 canonical skills total shipped.
+
 ## 8.60.0 (2026-12-09)
 
 - **Aftermath contract rebuild.** One canonical boundary line now carries across SOUL, the AIO forms, the GENERAL prompts and the canonical skills (stated-adult characters, brief-explicitness, no softening when the brief is explicit); the installer runs `TOOLS/normalize_boundary.py` over installed copies so provider variants cannot drift back. Blocked work retries by restating or splitting the goal (new `blocked-recovery` skill) instead of stopping at the first refusal.
