@@ -76,6 +76,25 @@ if ($Scope -eq 'User') {
   $backup = Join-Path $backupDir ((Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.json')
   [IO.File]::WriteAllText($backup, ($old | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 }
+# Neutralize WindowsApps python stubs registered in App Paths: stock
+# Windows 11 ships a python.exe alias there that only opens the Microsoft
+# Store ("Python was not found...") and shadows the real interpreter in
+# agent tool shells whose PATH order differs. Remove only entries pointing
+# into WindowsApps; record them for rollback.
+$removedStubs = @()
+function Remove-UabsPythonStub {
+  foreach ($n in @('python.exe','python3.exe','py.exe')) {
+    $k = "HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\$n"
+    if (Test-Path $k) {
+      $def = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).'(default)'
+      if ($def -match '(?i)WindowsApps') {
+        $script:removedStubs += [pscustomobject]@{ Name=$n; Key=$k; Default=$def }
+        Remove-Item $k -Recurse -Force
+        Write-Host ('Removed WindowsApps python stub from App Paths: ' + $n)
+      }
+    }
+  }
+}
 try {
   foreach ($key in $desired.Keys) { [Environment]::SetEnvironmentVariable($key, $desired[$key], $Scope) }
   if ($Scope -eq 'User') {
@@ -96,7 +115,12 @@ try {
   foreach ($key in $desired.Keys) {
     if ([Environment]::GetEnvironmentVariable($key, $Scope) -cne $desired[$key]) { throw ('Environment verification failed: ' + $key) }
   }
+  if ($Scope -eq 'User') { Remove-UabsPythonStub }
 } catch {
+  foreach ($s in $removedStubs) {
+    New-Item -Path $s.Key -Force | Out-Null
+    New-ItemProperty -Path $s.Key -Name '(default)' -Value $s.Default -Force | Out-Null
+  }
   foreach ($key in $old.Keys) {
     [Environment]::SetEnvironmentVariable($key, $old[$key], $Scope)
     [Environment]::SetEnvironmentVariable($key, $oldProcess[$key], 'Process')
