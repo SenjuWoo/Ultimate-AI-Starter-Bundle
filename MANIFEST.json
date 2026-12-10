@@ -5941,8 +5941,8 @@
  },
  {
   "path": "TOOLS/Set-SharedPython.ps1",
-  "size": 6506,
-  "sha256": "8ab4e61cd8f38f3b9bd5f610d54c4bbdaa4dbb1dce65006f24874740de162b79"
+  "size": 7640,
+  "sha256": "06b5db01eef35b1c3619e48078fd6187400edbd22cd0633f1b66cae938057c9a"
  },
  {
   "path": "TOOLS/Setup-CodebaseMemory-Index.ps1",
