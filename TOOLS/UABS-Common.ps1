@@ -2297,6 +2297,26 @@ function Get-UabsGrokHookIssues {
 # Short ownership markers allow safe replacement after source edits. Historical
 # unmarked installs migrate only exact owned content, never an opening line
 # through EOF: users may append instructions or reuse an opening sentence.
+function Install-UabsBundleStyle {
+    param([Parameter(Mandatory = $true)][string]$PackRoot)
+    $stylesDir = Join-Path $env:USERPROFILE '.claude\output-styles'
+    New-Item -ItemType Directory -Force -Path $stylesDir | Out-Null
+    $nativePath = Join-Path $PackRoot '2-PREAMBLES\NATIVE-BLOCK.md'
+    if (-not (Test-Path -LiteralPath $nativePath)) { throw "Native block missing: $nativePath" }
+    $native = ([IO.File]::ReadAllText($nativePath)).Trim()
+    $body = ''
+    $effPath = Join-Path $stylesDir 'Efficiency.md'
+    if (Test-Path -LiteralPath $effPath) {
+        $raw = [IO.File]::ReadAllText($effPath)
+        $parts = $raw -split '(?m)^---\s*$', 3
+        if ($parts.Count -ge 3) { $body = $parts[2].Trim() } else { $body = $raw.Trim() }
+    }
+    $content = "---`nname: `"Bundle`"`ndescription: `"Bundle efficiency style with project frame.`"`nkeep-coding-instructions: true`n---`n`n"
+    if ($body) { $content += $body + "`n`n" }
+    $content += "## Project frame`n`n" + $native + "`n"
+    [IO.File]::WriteAllText((Join-Path $stylesDir 'Bundle.md'), $content, (New-Object Text.UTF8Encoding($false)))
+}
+
 function Install-UabsPreambleBlock {
   param(
     [string]$Path,

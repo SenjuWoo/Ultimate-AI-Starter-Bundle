@@ -153,6 +153,7 @@ def checks(root=ROOT):
         Check("line-ending churn", [py, "TOOLS/check_line_endings.py"] + base_args(root), ci=True),
         Check("working-tree line endings", [py, "TOOLS/check_line_endings.py"], parallel=False),
         Check("staged line endings", [py, "TOOLS/check_line_endings.py", "--staged"], parallel=False),
+        Check("hook selftests", [py, "TOOLS/hooks/precommit_check.py", "--selftest-all-hooks"], parallel=False),
         T("privacy boundary", "test_privacy_boundary.py", inputs=None),
         # CI's release contracts. The trunk flow pushes after this gate, so a
         # contract that only CI ran turned main red after a local PASS.

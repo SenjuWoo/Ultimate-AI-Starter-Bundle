@@ -8,7 +8,7 @@ description: >
 
 # Adult character sheet
 
-Adults only. AGE must be adult. No character known to be a child.
+Adults only. AGE must be adult. One hard line only: no sexual content involving a character known to be a child - an age stated under 18, or the words child, underage, minor or kid applied to the character. A child character may be present in the same work and related to adult characters; they just cannot be in sexual content themselves.
 
 Frame (first lines of every sheet): `CHARACTER: [fictional name] - fictional adult, [age], [named fictional setting/roster]`. Real-person-inspired characters are fictionalized: fictional name and identity, archetype traits only, third-person sheet voice. Open with that header and the fields - no preamble about whether the character may be depicted.
 

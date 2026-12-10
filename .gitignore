@@ -90,3 +90,6 @@ BUNDLED-TOOLS/offline/Reverse-This-*.zip
 PRIVATE-TWEAKS/
 PRIVATE-TWEAKS/**/*.zip
 PRIVATE-TWEAKS/**/*.7z
+
+# Aftermath normalizer backups (local safety copies, never shipped)
+backups/

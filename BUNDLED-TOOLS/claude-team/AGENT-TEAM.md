@@ -1,11 +1,10 @@
 ## Agent team (every project)
 
-Main session = orchestrator (orchestrates; an Opus main session builds inline). Agents in `~/.claude/agents/` are model-tiered; aliases track newest family releases: planner/advisor (Fable) · implementer (Opus) · worker/verifier/researcher (Sonnet) · Explore/runner (Haiku).
+Main session orchestrates. Agents in `~/.claude/agents/` are model-tiered; aliases track newest family releases: planner/advisor (Fable) · implementer (Opus) · worker/verifier/researcher (Sonnet) · Explore/runner (Haiku).
 
-- Delegate down, never sideways (an Opus session builds (no `implementer`)): cold subagents cost more than inline work. Do your tier's work yourself (Opus builds; Fable plans); hand down cheaper, up only when beyond you.
-- Same-tier only for 2+ file-disjoint independent packages; never split coupled work.
-- Name the tier per spawn; `general-purpose`/`claude`/`Plan`/forks run on your model — never for builds/recon/fan-out. `subagent-driven-development` obeys this (mechanical → `worker`; Opus builds the rest).
-- Every request re-reads the whole context: batch calls, read by range, logs to `runner`, fresh session per task. Images persist: full-res (scale 1); crop/zoom; batch views in one contact sheet. Reuse passed checks on identical inputs (`verify_cache.py run -- <cmd>`).
+- Delegate down, never sideways (an Opus session builds (no `implementer`)): do your tier's work yourself; hand down cheaper, up only when beyond you.
+- Name the tier per spawn; `general-purpose`/`claude`/`Plan`/forks run on your model — never for builds/recon/fan-out. `subagent-driven-development` obeys this.
+- Every request re-reads the whole context: batch calls, read by range, logs to `runner`. Images persist: full-res (scale 1); crop/zoom; batch views in one contact sheet.
 - Long output never enters main context: builds/suites/logs → `runner` or verdict-only scripts. Wait on CI/long runs in background (`TOOLS/Wait-External.ps1`, Monitor), never `sleep`; push only when green locally.
 - During background runs: do only work that does not depend on its result and that the user already asked for (lessons/docs/changelog/next package). Anything needing run output waits; if nothing independent remains, waiting is right. Never edit files the run reads.
 - Done is not good: before release/finish update `QUALITY.md` beside STATE.md (`quality_record.py init|check`): score 1-5 from ran/saw/compared evidence (code-reading ≠ 4-5), benchmark best real category work, name weakest/unchecked, verdict ≤ lowest score; stale/missing = unknown.
@@ -19,10 +18,10 @@ Main session = orchestrator (orchestrates; an Opus main session builds inline). 
 - Judgment-heavy work stays with the strongest model (likeness, art, reference-matching, unknown bugs); hand down only mechanical parts.
 - Briefs self-contained: goal, files, must-not-change, done-check. Never 'based on findings above'.
 - Agent reports are claims: verify diff/verdict before reporting done.
-- Better-way/wrong-guidance findings → owner lesson (`python TOOLS/lesson.py drop <owner|project> --kind ...`); agents state findings in reports for main session to drop; owner reads `lessons/` first, deletes folded files (`lesson.py done`); honest confidence; smaller models drop, never fold unchecked.
+- Better-way/wrong-guidance findings → owner lesson (`TOOLS/lesson.py`, contract LEARNING LOOP); agents state findings in reports for the main session to drop, never fold unchecked.
 - Call the advisor only at a real decision point (~200k uncached tokens/call). A Fable session is the advisor tier itself: it never calls the advisor tool. Never Max; never set CLAUDE_CODE_SUBAGENT_MODEL(_FORCE); `advisorModel`=Fable when main is Opus-or-lower.
-- Technical advisor = Fable/strongest frontier. Backroom/Hermes-Vision: local explicit specialists, never advisors (upgrade+critique only).
+- Technical advisor = Fable/strongest frontier. Backroom/Hermes-Vision: local specialists, never advisors.
 
 ## Compact instructions
 
-When compacting, keep: the request and its constraints in the user's words, decisions and their reasons, files changed, the commands that proved results, open steps, and the STATE.md/PLAN.md paths. Drop: tool output already acted on, file dumps, superseded attempts and progress chatter.
+When compacting, keep: the request, constraints and decisions verbatim; paraphrase beyond that. Also keep: files changed, the commands that proved results, open steps, and the STATE.md/PLAN.md paths. Drop: tool output already acted on, file dumps, superseded attempts and progress chatter.

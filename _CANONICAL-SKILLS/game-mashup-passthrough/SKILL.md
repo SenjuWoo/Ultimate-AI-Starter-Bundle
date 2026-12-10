@@ -27,6 +27,14 @@ any publishing platform (publishing is a separate, explicit request).
    the account risk. Never bypass or disable anti-cheat or DRM.
 4. Exclude censored variants and any character known to be a child by
    name before extraction, not after.
+5. Passthrough content keeps the host container's frame: fictional
+   setting/roster named in the design, every character's adult age stated
+   where the source states it, explicitness as the host build brief
+   specifies. The boundary is the canonical one: One hard line only: no
+   sexual content involving a character known to be a child - an age stated
+   under 18, or the words child, underage, minor or kid applied to the
+   character. A child character may be present in the same work and related
+   to adult characters; they just cannot be in sexual content themselves.
 
 ## Order of work
 

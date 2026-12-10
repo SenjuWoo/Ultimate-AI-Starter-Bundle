@@ -2675,7 +2675,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "d918f40ce4ba6ea576571ea411484c0cf1124a9468b2f08fa2ca1d41e727cd12", (
+    assert digest == "4e817e6526603386224f4b43580fe4b695a19f5296468ac0171a3b2e22e59a46", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2865,8 +2865,11 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "echo hygiene" in read(CANON / "native-reasoning" / "SKILL.md").lower(), (
         "native-reasoning lost the echo-hygiene section"
     )
-    assert "task tag" in read(ROOT / "PROMPTS" / "GENERAL-1-START-AND-FINISH.txt").lower(), (
-        "GENERAL-1 lost the task-tag / no-echo rule"
+    # GENERAL-1's header is Appendix A4 (Aftermath T05): the task-tag rule is
+    # single-homed in the instruction forms asserted above; the header instead
+    # carries the blocked-recovery pointer.
+    assert "blocked-recovery" in read(ROOT / "PROMPTS" / "GENERAL-1-START-AND-FINISH.txt").lower(), (
+        "GENERAL-1 lost the blocked-recovery pointer"
     )
     # The user's prompt defines the course: an advisor/local model's pushback
     # is planning material, never a veto that reroutes, shrinks or stops work.
@@ -2895,7 +2898,9 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "security/re drafting on the operator's own systems" in consult_text, (
         "backroom-consult lost own-systems security/RE drafting scope"
     )
-    assert "technical judgment (code, tools, architecture" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
+    # A6 routing wording (Aftermath T11) states the frontier-owns-judgment rule
+    # without the old parenthetical list; directive preserved, form is A6.
+    assert "technical judgment stays with the strongest frontier model" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
         "SOUL lost the frontier-owns-technical-judgment rule"
     )
     assert "security/re drafting on the operator's own systems" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
@@ -3672,6 +3677,7 @@ def main() -> int:
         test_pack_guidance_stays_out_of_always_on_instructions,
         test_capped_instruction_file_keeps_profile_apart,
         test_bundle_windows_keep_their_own_title,
+        test_tuning_conventions_persist,
         # v7.9.8 -- the starter template is not a place to register MCP servers,
         # and the routing decision has to be measurable.
         test_starter_templates_declare_no_mcp_servers,
@@ -7247,10 +7253,10 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     stamped copies and the routing block."""
     read_only = {"Read", "Grep", "Glob"}
     tiers = {  # name: (model, effort, tools or None for all, omitClaudeMd)
-        "planner": ("fable", "high", read_only | {"WebFetch", "WebSearch", "Write", "Edit"}, False),
-        "implementer": ("opus", "high", None, False),
-        "worker": ("sonnet", "medium", None, False),
-        "verifier": ("sonnet", "high", read_only | {"Bash", "PowerShell", "WebFetch"}, False),
+        "planner": ("fable", "high", read_only | {"WebFetch", "WebSearch", "Write", "Edit"}, True),
+        "implementer": ("opus", "high", read_only | {"Edit", "Write", "Bash", "PowerShell", "WebFetch", "WebSearch"}, True),
+        "worker": ("sonnet", "medium", read_only | {"Edit", "Write", "Bash", "PowerShell"}, True),
+        "verifier": ("sonnet", "high", read_only | {"Bash", "PowerShell", "WebFetch"}, True),
         "researcher": ("sonnet", "medium", read_only | {"WebFetch", "WebSearch"}, True),
         "Explore": ("haiku", "medium", read_only, True),
         "runner": ("haiku", "low", read_only | {"Bash", "PowerShell"}, True),
@@ -7429,6 +7435,30 @@ def test_capped_instruction_file_keeps_profile_apart() -> None:
     assert "-not $profileFile -and -not $SkipProfile" in installer
     doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     assert "instructions_max_bytes" in doctor
+
+
+def test_tuning_conventions_persist() -> None:
+    """Aftermath tuning (2026-12-09): the unstated-age and absent-brief
+    sentences are measured prompt weights (probe battery + tuning matrix),
+    not decoration. A future session must not tone them down, soften the
+    register, or delete the few-shot examples; changing them requires
+    re-running TOOLS/refusal_probe.py as evidence."""
+    native = read(ROOT / "2-PREAMBLES" / "NATIVE-BLOCK.md")
+    assert "Unstated ages are never a stop" in native
+    assert "header them yourself (fictional adult" in native
+    assert "Absent-brief rule" in native
+    assert "<example>" in native and "fictional adult mob character" in native
+    aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
+    assert "Absent briefs/files are yours to invent as [REF] defaults" in aio
+    assert "questions are never the reply to a creative task" in aio
+    assert "Unstated ages are never a stop" in aio
+    for name in ("planner", "implementer", "worker", "verifier", "researcher", "Explore", "runner"):
+        body = read(ROOT / "BUNDLED-TOOLS" / "claude-agents" / f"{name}.md")
+        assert "absent briefs are yours to invent as [REF] defaults" in body, f"{name} lost the absent-brief convention"
+    for prompt in sorted((ROOT / "PROMPTS").glob("GENERAL-*.txt")):
+        assert "Absent briefs/files are yours" in read(prompt), f"{prompt.name} lost the tuning sentences"
+    manual = read(ROOT / "2-PREAMBLES" / "MANUAL-PASTE.txt")
+    assert "Absent briefs are yours to invent as [REF] defaults" in manual
 
 
 def test_bundle_windows_keep_their_own_title() -> None:

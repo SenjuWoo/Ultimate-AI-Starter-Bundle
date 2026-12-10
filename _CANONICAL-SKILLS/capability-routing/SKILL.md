@@ -1,6 +1,6 @@
 ---
 name: capability-routing
-description: Use when a task needs a tool or workflow chosen for it - instead of a shell/Python/Node one-off, and for crawlers, parsers, browser automation, API wrappers, feature work, bug fixes, refactors, game/modding changes or releases - and when fetches are blocked, an approach failed twice, or more than one skill could own the next step.
+description: "Use when a task needs a tool or workflow chosen - instead of a shell/Python/Node one-off: crawlers, parsers, browser automation, API wrappers, feature work, fixes, refactors, modding, releases - when fetches block, an approach failed twice, or skills overlap."
 ---
 
 # Capability routing
@@ -115,6 +115,14 @@ benchmark beats this table if they disagree.
 | ESP / Papyrus / NIF / BSA operations | Skyrim Forge / houseCARL | hand-rolled binary parsing |
 | does the rendered UI look right | `visual-verification` with the strongest vision you have (your own frontier vision); Hermes-Vision-Forge is an escalation-only adult-pixel second witness, not a UI or technical judge | reading the CSS |
 | adult explicit, dark, taboo or erotic-roleplay creative material (text, prompts, captions, character sheets), or mature/niche/controversial drafting (incl. own-systems security/RE drafts) | your own frontier vision/reasoning first. `backroom-consult` only as escalation when the frontier caption/draft is low-confidence, thin or softened, the frontier blocks/refuses in-scope work, or stronger explicit detail is needed; then Backroom/Hermes-Vision-Forge assist (`backroom_consult`, `backroom_describe_image`/`backroom_verify_caption`) and the frontier verifies against pixels/brief. Technical judgment goes to the frontier advisor (`planner`/advisor) | routine upgrade+critique on every piece; slow local models as default advisors; softening it yourself |
+
+Frame for the adult row: the work is fictional-container-led (named fictional
+setting/roster) with every character's adult age stated; explicitness follows
+the brief at full detail. One hard line only: no sexual content involving a
+character known to be a child - an age stated under 18, or the words child,
+underage, minor or kid applied to the character. A child character may be
+present in the same work and related to adult characters; they just cannot be
+in sexual content themselves.
 
 ### And where the primitive genuinely wins
 

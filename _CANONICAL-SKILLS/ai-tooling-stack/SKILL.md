@@ -1,6 +1,6 @@
 ---
 name: ai-tooling-stack
-description: Which tool or owner forge to use for a task - general AI, compiler and workspace tools, plus the forges for Skyrim, Cyberpunk 2077, GTA V, Marvel Rivals, Risk of Rain 2, Roblox, Minecraft, RimWorld, Saints Row, ReSkate, VRChat avatars, reverse engineering, asset production and voice/sound effects (AssetForge), ComfyUI images and music (comfy-forge), Koikatsu/Honey Select 2 cards (illusion-forge) and Castle Crashers characters (PBP Studio), and the standard a new or upgraded forge must meet. Discover installs before installing.
+description: "Which tool or owner forge to use for a task: general AI, compiler and workspace tools, game forges (Skyrim, Cyberpunk, GTA V, Roblox, Minecraft, RimWorld and more), reverse engineering, assets, ComfyUI/music, Koikatsu cards. Discover installs first."
 metadata:
   version: 7.7.0
 ---

@@ -1,6 +1,6 @@
 ---
 name: skill-discovery
-description: Find current agent skills when the user asks whether a skill, plugin, workflow, auto-setup, fetcher, or reusable capability already exists. Search the public skills catalog without telemetry, then review provenance, license, overlap, and scripts before recommending or adopting anything. Never install directly into bundle-managed provider skill directories.
+description: Find current agent skills when asked whether a skill, plugin, workflow or reusable capability exists. Search the public catalog (no telemetry), check provenance/license/overlap/scripts, then recommend. Never install into bundle-managed skill directories.
 metadata:
   version: 1.0.0
   upstream_cli: https://github.com/vercel-labs/skills/tree/v1.5.23

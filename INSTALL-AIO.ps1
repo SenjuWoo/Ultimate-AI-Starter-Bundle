@@ -2102,6 +2102,23 @@ if (-not $ToolsOnly -and -not $SkipPreamble) {
   }
 }
 
+try {
+  Install-UabsBundleStyle -PackRoot $PackRoot
+} catch {
+  Write-UabsWarn ("Bundle output style failed: " + $_.Exception.Message)
+}
+
+try {
+  $gitDir = Join-Path $PackRoot '.git'
+  $hooksDir = Join-Path $PackRoot '.githooks'
+  if ((Test-Path -LiteralPath $gitDir) -and (Test-Path -LiteralPath $hooksDir)) {
+    & git -C $PackRoot config core.hooksPath .githooks
+    Write-UabsOk 'core.hooksPath=.githooks (pre-commit checks armed)'
+  }
+} catch {
+  Write-UabsWarn ("core.hooksPath setting failed: " + $_.Exception.Message)
+}
+
 # ---------- Hermes config.yaml ----------
 # v7.7.3: wholesale replace of a live Hermes YAML is gone. That used to
 # stamp one operator's MCP paths onto every install. New Hermes homes get
@@ -3466,6 +3483,21 @@ if ((Test-Path -LiteralPath $hermesApprovals -PathType Leaf) -and (Test-Path -Li
     $ErrorActionPreference = $prevEapA
     if ($LASTEXITCODE -eq 0) { Write-UabsOk ([string]($approvalOut | Select-Object -Last 1)) }
     else { Write-UabsWarn ('Hermes hook approvals not refreshed: ' + (($approvalOut | Select-Object -Last 3) -join ' | ')) }
+  }
+}
+
+# Boundary normalizer (Aftermath T09): installed copies carry the canonical
+# hard line byte-identical to source. The source-first run makes this expect
+# 0 changes; any change found here is backed up under backups/normalize-<ts>/
+# and substitution-only (nothing is ever deleted). Runs before the doctor so
+# the doctor verdict covers the normalized tree.
+$normalizeScript = Join-Path $PackRoot 'TOOLS\normalize_boundary.py'
+if (Test-Path -LiteralPath $normalizeScript -PathType Leaf) {
+  Write-UabsStep 'Normalizing boundary lines in installed copies'
+  if (Invoke-UabsNative (Get-UabsPythonExecutable) @($normalizeScript, '--installed')) {
+    Write-UabsOk 'Boundary lines normalized (canonical hard line matches source)'
+  } else {
+    Write-UabsWarn 'Boundary normalization failed (details log); run later: python TOOLS\normalize_boundary.py --installed'
   }
 }
 

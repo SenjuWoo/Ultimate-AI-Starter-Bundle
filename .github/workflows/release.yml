@@ -24,20 +24,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Publish release
-    # No job-level `if`: GitHub files a workflow_run run under main's newest commit,
-    # so a skipped run (CI cancelled by a newer push) made that commit's exact-SHA
-    # verdict read "fail". The decide step turns a non-green trigger into a no-op.
-    runs-on: windows-latest
-    timeout-minutes: 120
+  # Ubuntu pre-job decides publishability (Aftermath T19) so a no-op
+  # decision never spins a windows runner. Fail-closed: tag collisions
+  # still exit 1 here, failing the run before any windows job starts.
+  decide:
+    name: Decide whether this SHA is a release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       SHA: ${{ github.event.workflow_run.head_sha }}
-    defaults:
-      run:
-        shell: bash
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+      mode: ${{ steps.decide.outputs.mode }}
+      tag: ${{ steps.decide.outputs.tag }}
+      version: ${{ steps.decide.outputs.version }}
+      commit_time: ${{ steps.decide.outputs.commit_time }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,8 +99,31 @@ jobs:
           python .github/scripts/check_versions.py --notes "$version" >/dev/null
           { echo "publish=true"; echo "mode=publish"; echo "tag=$tag"; echo "version=$version"; echo "commit_time=$(git show -s --format=%cI HEAD)"; } >> "$GITHUB_OUTPUT"
 
+  release:
+    name: Publish release
+    needs: decide
+    if: needs.decide.outputs.publish == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
       - name: Wait for every other check on this SHA
-        if: steps.decide.outputs.publish == 'true'
+        if: needs.decide.outputs.publish == 'true'
         run: |
           python - <<'EOF'
           import json, os, subprocess, sys, time
@@ -127,14 +153,14 @@ jobs:
           EOF
 
       - name: Fetch and verify the latest companion releases
-        if: steps.decide.outputs.publish == 'true' && steps.decide.outputs.mode == 'publish'
+        if: needs.decide.outputs.publish == 'true' && needs.decide.outputs.mode == 'publish'
         shell: powershell
         run: |
           # In-process: the script throws on any failure, which fails the step.
           .\TOOLS\Get-Companions.ps1
 
       - name: Build twice and require identical bytes
-        if: steps.decide.outputs.publish == 'true' && steps.decide.outputs.mode == 'publish'
+        if: needs.decide.outputs.publish == 'true' && needs.decide.outputs.mode == 'publish'
         run: |
           set -euo pipefail
           python TOOLS/build_release.py --root . --outdir "$RUNNER_TEMP/build-a" --require-companions
@@ -150,27 +176,27 @@ jobs:
           python "$(ls -d "$RUNNER_TEMP"/full-x/*/)TOOLS/verify_product.py"
 
       - name: Write provenance (receipt, SBOM, observed checks, checksums)
-        if: steps.decide.outputs.publish == 'true' && steps.decide.outputs.mode == 'publish'
+        if: needs.decide.outputs.publish == 'true' && needs.decide.outputs.mode == 'publish'
         run: |
           set -euo pipefail
           python TOOLS/release_provenance.py --dist "$RUNNER_TEMP/build-a" --checks "$RUNNER_TEMP/checks.json" \
-            --commit "$SHA" --commit-time "${{ steps.decide.outputs.commit_time }}" --repo "$REPO"
+            --commit "$SHA" --commit-time "${{ needs.decide.outputs.commit_time }}" --repo "$REPO"
           test "$(ls "$RUNNER_TEMP/build-a" | wc -l)" -eq 9
 
       - name: Attest the build
-        if: steps.decide.outputs.publish == 'true' && steps.decide.outputs.mode == 'publish'
+        if: needs.decide.outputs.publish == 'true' && needs.decide.outputs.mode == 'publish'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/build-a/*.zip
 
       - name: Publish and verify the published bytes
-        if: steps.decide.outputs.publish == 'true'
+        if: needs.decide.outputs.publish == 'true'
         env:
-          TAG: ${{ steps.decide.outputs.tag }}
-          VERSION: ${{ steps.decide.outputs.version }}
+          TAG: ${{ needs.decide.outputs.tag }}
+          VERSION: ${{ needs.decide.outputs.version }}
         run: |
           set -euo pipefail
-          if [ "${{ steps.decide.outputs.mode }}" = "verify" ]; then
+          if [ "${{ needs.decide.outputs.mode }}" = "verify" ]; then
             # Re-run of a published release: the bytes are immutable, so only
             # re-download and compare. No rebuild, no re-attest, no replacement.
             rm -rf "$RUNNER_TEMP/published"

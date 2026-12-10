@@ -162,6 +162,25 @@ def _tool_path(tool_input: dict) -> str:
     return ""
 
 
+def _manifest_listed(path: str, root) -> bool:
+    """True when path is recorded in <root>/MANIFEST.json (edit-time warn, T18)."""
+    if not root:
+        return False
+    mp = os.path.join(root, "MANIFEST.json")
+    if not os.path.isfile(mp):
+        return False
+    try:
+        rel = os.path.relpath(path, root).replace("\\", "/")
+        with open(mp, encoding="utf-8-sig") as fh:
+            data = json.load(fh)
+        files = data.get("files") or data.get("entries") or {}
+        if isinstance(files, list):
+            files = {e.get("path"): e for e in files if isinstance(e, dict)}
+        return rel in files
+    except Exception:
+        return False
+
+
 def handle(payload: dict, raw: bytes = b"") -> list:
     """Fix what the tool call may have flipped. Returns [(path, style)] restored."""
     tool = payload.get("tool_name") or payload.get("toolName") or ""
@@ -181,6 +200,8 @@ def handle(payload: dict, raw: bytes = b"") -> list:
             done = fix_file(path, root)
             if done:
                 restored.append((path, done))
+            if _manifest_listed(path, root):
+                restored.append((path, "manifest"))
         return restored
     if tool in WRITER_TOOLS or not tool:
         path = _tool_path(tool_input)
@@ -194,19 +215,31 @@ def handle(payload: dict, raw: bytes = b"") -> list:
         done = fix_file(path, root)
         if done:
             restored.append((path, done))
+        if _manifest_listed(path, root):
+            restored.append((path, "manifest"))
     return restored
 
 
 def answer(restored: list) -> str:
-    if not restored:
+    endings = [(p, s) for p, s in restored if s != "manifest"]
+    warned = [p for p, s in restored if s == "manifest"]
+    notes = []
+    if endings:
+        names = ", ".join(os.path.basename(p) for p, _ in endings[:5])
+        more = "" if len(endings) <= 5 else " (+%d more)" % (len(endings) - 5)
+        styles = sorted({s.upper() for _, s in endings})
+        notes.append("eol_guard restored %s line endings in %s%s to match the committed file. "
+                     "No action needed; to convert on purpose run `git config uabs.eolguard false`."
+                     % ("/".join(styles), names, more))
+    if warned:
+        names = ", ".join(os.path.basename(p) for p in warned[:5])
+        more = "" if len(warned) <= 5 else " (+%d more)" % (len(warned) - 5)
+        notes.append("manifest: %s%s is MANIFEST-listed — regen manifest before commit "
+                     "(python TOOLS/generate_manifest.py)." % (names, more))
+    if not notes:
         return ""
-    names = ", ".join(os.path.basename(p) for p, _ in restored[:5])
-    more = "" if len(restored) <= 5 else " (+%d more)" % (len(restored) - 5)
-    styles = sorted({s.upper() for _, s in restored})
-    note = ("eol_guard restored %s line endings in %s%s to match the committed file. "
-            "No action needed; to convert on purpose run `git config uabs.eolguard false`."
-            % ("/".join(styles), names, more))
-    return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}})
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
+                                                "additionalContext": "\n".join(notes)}})
 
 
 def _read_stdin(timeout: float = 2.0) -> bytes:
@@ -294,6 +327,11 @@ def selftest() -> int:
         with open(binary, "wb") as fh:
             fh.write(b"\0\n\r\n")
         assert fix_file(binary, tmp) == ""
+        with open(os.path.join(tmp, "MANIFEST.json"), "w", encoding="utf-8") as fh:
+            json.dump({"files": {"win.ps1": {}, "unix.py": {}}}, fh)
+        assert _manifest_listed(crlf_file, tmp) and not _manifest_listed(mixed_file, tmp)
+        note = json.loads(answer([(crlf_file, "manifest")]))["hookSpecificOutput"]["additionalContext"]
+        assert "MANIFEST-listed" in note and "generate_manifest" in note, note
         assert json.loads(answer([(crlf_file, "crlf")]))["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

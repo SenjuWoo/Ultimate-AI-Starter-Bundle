@@ -41,6 +41,7 @@ CI_ELSEWHERE = {
     "version declarations agree": "check_versions.py",          # version-consistency job
     "working-tree line endings": None,                          # a fresh checkout has no edits
     "staged line endings": None,                                # nor staged changes
+    "hook selftests": None,                                     # local gate only; hooks' contracts run in the pack gate
     "pack gate": "Test-Pack.ps1 -Shard",                        # one shard per Python
     "Core artifact from its own tree": "build_release.py",      # Core artifact step
 }
