@@ -44,6 +44,10 @@ try {
   $timed = (@($script:UabsCallTimes | ForEach-Object { $_.command }) -join "`n")
   Assert ($script:UabsCallTimes.Count -eq 2 -and $timed -match 'KEY=\*\*\*') 'command timing records each call with a masked value'
   Assert ($timed -notmatch [regex]::Escape($secret)) 'command timing does not contain the secret'
+  Add-UabsCallTime -Exe 'claude.exe' -CmdArgs @(('KEY=first' + "`n" + $secret)) -Clock ([Diagnostics.Stopwatch]::StartNew())
+  Add-UabsCallTime -Exe '' -CmdArgs @('x') -Clock ([Diagnostics.Stopwatch]::StartNew())
+  $timed = (@($script:UabsCallTimes | ForEach-Object { $_.command }) -join "`n")
+  Assert ($script:UabsCallTimes.Count -eq 3 -and $timed -notmatch [regex]::Escape($secret)) 'a value that spans lines is masked whole and an empty program name records nothing'
 
   # --- T04/T25: MCP writer backups never collide; writes are atomic -----------
   . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')

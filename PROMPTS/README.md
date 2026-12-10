@@ -54,8 +54,8 @@ to you is the model of the chat itself. Quality first, then cost:
 
 | The chat is for | Start on | Why |
 |---|---|---|
-| Hard, new, architectural, creative or bug-hunting work; planning (prompt 2) | Fable, High | Highest measured quality; it does the hard part itself and hands only self-contained packages down |
-| Building from a finished plan (prompt 3), everyday fixes and features | Opus, High | Close to Fable on routine builds at a fraction of the cost; it builds inline |
+| Hard, new, architectural, creative or bug-hunting work; builds judged by eye (art, models, likeness, matching a reference); planning (prompt 2) | Fable, High | Highest measured quality; it does the hard part itself and hands only self-contained packages down |
+| Building from a finished plan with objective checks (prompt 3), everyday fixes and features | Opus, High | Close to Fable on routine builds at a fraction of the cost; it builds inline |
 | Anything | not Sonnet or Haiku as the main chat | They are the helpers: exact edits, research, checks, lookups |
 
 Measured on two weeks of real sessions (`python TOOLS/claude_cost_model.py`,
@@ -75,6 +75,14 @@ advisor call costs as much as 26 Opus requests: plan on Fable for work you
 know is hard, and keep the advisor for a real fork mid-build. In a Fable chat
 the Opus `implementer` runs a build request at half the price of the chat
 itself; in an Opus chat it costs the same, so Opus builds inline.
+
+The table prices the same work on each model. A task is cheaper on Fable
+whenever Fable needs under about 70% of the requests Opus would: likely for
+work judged by eye and for bugs with an unknown cause, unlikely for a build
+from a fixed plan. The report's "Costliest tasks" block shows the hours,
+requests and break-even of each of your own tasks; a chat that has been
+active for hours with few file edits and about one tool call per request
+belongs on the stronger model from the next milestone on.
 
 A weaker chat does ask a stronger model by itself: an Opus chat hands a
 decision it cannot settle to the Fable `planner`, and with the advisor set to

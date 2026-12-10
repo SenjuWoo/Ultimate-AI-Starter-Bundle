@@ -16,7 +16,12 @@ compared:
   costs on Fable, Opus or Sonnet;
 - what-if for the main session: a 5-minute cache instead of one hour, and a
   smaller auto-compact window, replayed over the recorded requests;
-- what-if for subagents: a one-hour cache instead of five minutes.
+- what-if for subagents: a one-hour cache instead of five minutes;
+- the costliest tasks: one main session with its helpers, with the hours it
+  was active, tool calls per request, compactions and file edits, and the
+  share of its requests a stronger model would have to finish in to cost the
+  same. The replays keep the token flow fixed; this is the part that shows
+  where a stronger model needing fewer rounds would have been cheaper.
 
 Reads local session logs only; nothing is uploaded or written. Prices are API
 list prices: a subscription meters usage its own way, so read the result as
@@ -117,6 +122,27 @@ def extras(path: str) -> dict:
                             first_edit = index[mid]
     return {"first": " ".join(texts), "edits": edits, "errors": errors, "split": first_edit,
             "tool_calls": sum(calls.values()), "tool_requests": len(calls)}
+
+
+def task_row(prices: dict, rec: dict, helpers: list) -> dict:
+    """One task: a main session plus the helpers it started. `same_cost_share` is the share
+    of the main session's requests the other model would have to finish in to cost the same
+    (stronger model for an Opus or Sonnet chat, Opus for a Fable chat)."""
+    reqs = rec["reqs"]
+    stamps = sorted(r["ts"] for r in reqs if r["ts"])
+    other = "opus" if rec["family"] == "fable" else "fable"
+    repriced = sum(total(request_cost(prices, r, family=other)) for r in reqs)
+    return {
+        "cost": rec["total"] + rec["advisor"] + sum(h["total"] + h["advisor"] for h in helpers),
+        "main_cost": rec["total"], "family": rec["family"], "requests": len(reqs),
+        "helper_requests": sum(len(h["reqs"]) for h in helpers),
+        "active_hours": sum(min(b - a, 300) for a, b in zip(stamps, stamps[1:])) / 3600,
+        "calls_per_request": rec["tool_calls"] / rec["tool_requests"] if rec["tool_requests"] else 0.0,
+        "compactions": len(audit.compactions(reqs)), "edits": rec["edits"], "errors": rec["errors"],
+        "images": rec.get("images", 0), "other": other, "other_cost": repriced,
+        "same_cost_share": rec["total"] / repriced if repriced else 0.0,
+        "workflow": workflow(rec["first"]), "where": os.path.basename(os.path.dirname(rec["path"]))[-28:],
+    }
 
 
 def workflow(first: str) -> str:
@@ -264,6 +290,7 @@ def model(root: Path, days: float, prices: dict) -> dict:
             groups["advisor calls"]["input"] += a
             groups["advisor calls"]["requests"] += 1
         rec["total"] = total(rec["cost"])
+        rec["images"] = len(s["images"])
         rec["family"] = collections.Counter(r["family"] for r in reqs).most_common(1)[0][0] if reqs else "other"
         rec.update(extras(f))
         fk = facts[f"{kind} ({rec['family']})"]
@@ -328,13 +355,15 @@ def model(root: Path, days: float, prices: dict) -> dict:
             "builder subagents": {fam: reprice(builders, fam) for fam in ("fable", "opus", "sonnet")},
         },
         "whatif": whatif,
+        "tasks": sorted((task_row(prices, m, subs_of.get(key, [])) for key, m in mains.items() if m["reqs"]),
+                        key=lambda t: -t["cost"])[:8],
         "switches": sum(m["switches"] for m in main_recs),
         "advisor_calls": sum(m["advisor_calls"] for m in main_recs) + sum(s["advisor_calls"] for s in sub_recs),
         "spawn": {kind: {"n": len(v), "median": statistics.median(s["total"] for s in v),
                          "first_ctx": statistics.median(s["reqs"][0]["ctx"] for s in v if s["reqs"]),
                          "writes": statistics.median(s["writes"] for s in v), "requests": statistics.median(len(s["reqs"]) for s in v),
                          "first_cost": statistics.median(total(request_cost(prices, s["reqs"][0])) for s in v if s["reqs"])}
-                  for kind, v in ((k, [s for s in sub_recs if s["kind"] == k]) for k in sorted({s["kind"] for s in sub_recs})) if v},
+                  for kind, v in ((k, [s for s in sub_recs if s["kind"] == k and s["reqs"]]) for k in sorted({s["kind"] for s in sub_recs})) if v},
     }
 
 
@@ -384,10 +413,18 @@ def render(r: dict, prices: dict) -> str:
             f"  main sessions, cache one hour (as recorded): ${w['main_actual']:,.0f}   five minutes instead: ${w['main_5m_cache']:,.0f}",
             f"  subagents, cache five minutes (as recorded): ${w['sub_actual']:,.0f}   one hour instead: ${w['sub_1h_cache']:,.0f}",
             f"  auto-compact window (compaction restarts near {w['floor'] / 1000:.0f}k, the recorded median):"]
-    base = w["window_base"][0] or 1.0
+    base = w["window_base"][0]
     for win, (cost, n) in w["windows"].items():
         label = "never" if win >= 10**9 else f"{win // 1000}k"
-        out.append(f"    {label:>6}: ${cost:,.0f} ({100 * (cost - base) / base:+.0f}% vs 367k), {n} compactions")
+        out.append(f"    {label:>6}: ${cost:,.0f} ({(100 * (cost - base) / base if base else 0.0):+.0f}% vs 367k), {n} compactions")
+    out += ["", "Costliest tasks (a main session with its helpers; 'pays under' is the share of the main",
+            "session's requests the other model would have to finish in to cost the same):"]
+    for t in r.get("tasks", []):
+        verdict = (f"{t['other']} pays under {100 * t['same_cost_share']:.0f}% of the requests" if t["other"] == "fable"
+                   else f"opus pays up to {100 * t['same_cost_share']:.0f}% of the requests")
+        out.append(f"  ${t['cost']:>6,.0f}  {t['family']:<6} {t['requests']:>5} req  {t['active_hours']:>4.1f} h  "
+                   f"{t['calls_per_request']:.2f} calls/req  {t['compactions']:>2} compactions  {t['edits']:>3} edits  "
+                   f"{t['images']:>3} images  {verdict}  [{t['workflow']}] {t['where']}")
     out += ["", "Per day (main / subagents): " + "  ".join(f"{d} ${v.get('main', 0):.0f}/{v.get('sub', 0):.0f}" for d, v in r["daily"].items())]
     return "\n".join(out)
 

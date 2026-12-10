@@ -5026,8 +5026,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 510068,
-  "sha256": "2657bb50374024571aa54d679f560b6e7e5c1befaed404fb2222ade6064836b8"
+  "size": 510418,
+  "sha256": "a954fa5ddbaea87b9624f5e2799f166a510ed0477e82324f06e4e228749b3908"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5076,8 +5076,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 4719,
-  "sha256": "ee7959372158823bbe87bdf51fb0c37ce61fbcbd65617d2c09de5e28c191ebe0"
+  "size": 5506,
+  "sha256": "87ece373b22224393c0a0b94b42d38998a444d324f5f0efbb39a09e6b8f06ca8"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5146,13 +5146,13 @@
  },
  {
   "path": "PROMPTS/README.md",
-  "size": 10151,
-  "sha256": "685ff1907021b214f3e1567ea210da44cdd85803d2905d761d3c40f30527bcc5"
+  "size": 10743,
+  "sha256": "eebbf0f4bc6bfb536ec3fe73a26478281494f39ea2f65fcec3a04da33a8da050"
  },
  {
   "path": "QUALITY.md",
-  "size": 9553,
-  "sha256": "b01df6453da5bb383b8157208b15cc1d56299f28e72c51961b0a5f1b0ba2756b"
+  "size": 12640,
+  "sha256": "12da32f1e4b84d0ff152be1db1bf2751e7618a54160ac729a21e32888e7e2f2f"
  },
  {
   "path": "README.md",
@@ -5171,8 +5171,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 6851,
-  "sha256": "57732637d530416891e2562af686280e00282caec2c0cd413e5c8901965a93d4"
+  "size": 7916,
+  "sha256": "d5ed54af3982d64b4d42fbde1789a3c741b6c5d352cf0bba2b501d6414af0f84"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5291,8 +5291,8 @@
  },
  {
   "path": "TESTS/Test-InstallerSafety.ps1",
-  "size": 9239,
-  "sha256": "5eb159f7ae18d58ab118ad9f78e5241e77a66c970ffdb2d39a81270ec84aabbb"
+  "size": 9710,
+  "sha256": "afe5ddafda8ddc523fafe9fea377f9a623d3bc143680e69f82ff3662e3fadf9c"
  },
  {
   "path": "TESTS/Test-JsonCaseKeys.ps1",
@@ -5581,8 +5581,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 67776,
-  "sha256": "2bf1c1a7a6cb1429554b02d74b4c45f06275e511bb2f93aab5d87f3a7f67752f"
+  "size": 69745,
+  "sha256": "9ede65397165bb48e07cf264ffe4addd98d703f67f2814d45c34677c746f67b3"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -6046,8 +6046,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 192635,
-  "sha256": "4a1912503234f476eb807b97fab25d8d56651c07883e5919ba438e092a87c7a4"
+  "size": 192852,
+  "sha256": "3323d66d55bbe97c9e07bc0dc28ee3f10b1f994cb6177d429c03350cb2e3c6ee"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -6146,8 +6146,8 @@
  },
  {
   "path": "TOOLS/claude_cost_model.py",
-  "size": 21895,
-  "sha256": "6107dfb137718274337f1e2b191dab6bdc123d4e029427d7048004d7fa0a8ca3"
+  "size": 24632,
+  "sha256": "ba5e9c24e69f9f6b377752047b115ef0cbac4a8fb682c0827b85e6a683505785"
  },
  {
   "path": "TOOLS/claude_settings_defaults.py",
@@ -11696,8 +11696,8 @@
  },
  {
   "path": "docs/USAGE-ECONOMY.md",
-  "size": 14848,
-  "sha256": "73b2975d6a82228fc1c76670c13a56feaf3fba58f9cb4591f06e7e89640087f0"
+  "size": 17093,
+  "sha256": "851f82f2a5aa28745e17a2a8fd7eb75038481f68ddc853a2591728adf0bbd395"
  },
  {
   "path": "docs/WINDOWS-RECOVERY.md",

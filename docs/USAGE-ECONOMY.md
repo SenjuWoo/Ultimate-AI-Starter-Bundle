@@ -17,7 +17,7 @@ revalidated billing measurements. Run the current report for a fresh estimate.
 Provider output accounting is defined by the
 [Codex protocol](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs).
 
-## What each way of working costs (2026-12-10, 14 days, ~18k requests)
+## What each way of working costs (2026-12-10, 14 days, ~16.5k requests)
 
 ```bash
 python TOOLS/claude_cost_model.py --days 14
@@ -98,6 +98,42 @@ What follows from it:
 
 Logs measure cost, not the quality of what was built. The model ranking for
 hard work comes from published benchmarks and your own results.
+
+### Cost per task, not per request
+
+The table above keeps the token flow fixed and changes only the price. It
+cannot see a stronger model reaching the result in fewer rounds, and that is
+where the cheaper model stops being cheaper. The report's "Costliest tasks"
+block shows it per task: hours active, tool calls per request, compactions,
+file edits, images read, and the share of the requests the other model would
+have to finish in to cost the same.
+
+- **Break-even is about 70%.** The same flow costs about 1.4 times as much on
+  Fable as on Opus (cache reads cost the same on both; writes and output cost
+  double). A Fable chat that needs under 70% of the requests an Opus chat
+  needs is the cheaper one, before counting your time.
+- **One measured case.** An 11-hour Opus chat building game assets from a
+  finished plan: 1,558 requests with one tool call each, 125 image reads, 48
+  file writes, 12 compactions, $152. 56% of that was re-reading a 256k
+  context once per command. The same flow on Fable is $201, so Fable pays
+  for itself there by finishing in under about 1,090 requests.
+- **Where fewer rounds is likely.** Results judged by eye (art, models,
+  textures, likeness, matching a reference), bugs with an unknown cause, and
+  any step an independent check has failed twice. Start those chats on Fable:
+  it keeps the look-and-judge loop and hands mechanical packages to the Opus
+  builder. A build from a fixed plan with objective checks stays on Opus.
+- **Signs a chat is on the wrong model.** Hours active with few file edits,
+  about one tool call per request, compaction after compaction. Stop it at
+  the next milestone and continue from `STATE.md` in a chat on the stronger
+  model; that costs one read of the state file, not of the history.
+- **Whatever the model, shorten the round.** A loop of run, render and look
+  should be one command that builds, renders and writes a contact sheet,
+  followed by one image read. Every extra request re-reads the context
+  ($0.05 at 250k tokens): the measured chat would have cost about $40 less
+  at two calls per request.
+
+No pair of runs of the same task on both models was made, so "Fable would
+have finished sooner" is a judgment the numbers bound, not a measurement.
 
 ### The other apps
 

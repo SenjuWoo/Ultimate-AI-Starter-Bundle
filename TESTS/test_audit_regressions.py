@@ -243,6 +243,35 @@ class CostModel(unittest.TestCase):
         # A session that never edits a file has no planning/building split to price.
         self.assertEqual(cm.scenarios(self.prices, [{"reqs": reqs, "split": None}], 2.0, 134_000)["sessions"], 0)
 
+    def test_a_helper_log_without_requests_and_an_empty_window_do_not_crash(self):
+        import json, tempfile, time
+        with tempfile.TemporaryDirectory() as tmp:
+            sub = Path(tmp) / "proj" / "sess" / "subagents"
+            sub.mkdir(parents=True)
+            stamp = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+            row = {"type": "assistant", "timestamp": stamp, "message": {"id": "m1", "model": "claude-opus-5-5", "usage": {
+                "iterations": [{"type": "advisor_message", "model": "claude-fable-5-2", "input_tokens": 1000, "output_tokens": 10}]}}}
+            (sub / "agent-1.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+            report = self.cm.model(Path(tmp), 1.0, self.prices)
+            text = self.cm.render(report, self.prices)
+        self.assertEqual(report["spawn"], {})
+        self.assertNotIn("-100%", text)
+
+    def test_a_task_breaks_even_where_the_other_model_costs_the_same(self):
+        reqs = [self.request("opus", 200_000, write_1h=5_000, out=1_000, ts=1000.0 + 60 * i) for i in range(10)]
+        cost = sum(self.cm.total(self.cm.request_cost(self.prices, r)) for r in reqs)
+        rec = {"reqs": reqs, "total": cost, "advisor": 0.0, "family": "opus", "tool_calls": 10, "tool_requests": 10,
+               "edits": 2, "errors": 0, "first": "", "path": str(Path("proj") / "s.jsonl")}
+        helper = {"reqs": reqs[:2], "total": 1.0, "advisor": 0.5}
+        row = self.cm.task_row(self.prices, rec, [helper])
+        on_fable = sum(self.cm.total(self.cm.request_cost(self.prices, r, family="fable")) for r in reqs)
+        self.assertEqual(row["other"], "fable")
+        self.assertAlmostEqual(row["same_cost_share"], cost / on_fable)
+        self.assertTrue(0.5 < row["same_cost_share"] < 1.0)
+        self.assertAlmostEqual(row["cost"], cost + 1.5)
+        self.assertAlmostEqual(row["active_hours"], 9 * 60 / 3600)
+        self.assertEqual(row["calls_per_request"], 1.0)
+
 
 class UsageAccounting(unittest.TestCase):
     def test_codex_reasoning_is_a_detail_of_output_not_extra_output(self):
