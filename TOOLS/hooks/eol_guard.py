@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -226,6 +227,9 @@ def handle(payload: dict, raw: bytes = b"") -> list:
     return restored
 
 
+_GIT_COMMIT = re.compile(rb"\bgit\b[^|;&\n]*?\scommit\b")
+
+
 def cause_notes(payload: dict) -> list:
     """End-of-turn gate findings, reported now. Never raises; silence on any error."""
     tool = payload.get("tool_name") or payload.get("toolName") or ""
@@ -236,7 +240,9 @@ def cause_notes(payload: dict) -> list:
         return []
     text = str(tool_input.get("command") or tool_input.get("cmd") or "")
     command = text.lower().encode("utf-8", "replace")
-    committed = b"git" in command and b"commit" in command and b"--dry-run" not in command
+    # "commit" must be git's own subcommand in the same pipeline stage: a grep
+    # for the word after `git show` is not a commit.
+    committed = bool(_GIT_COMMIT.search(command)) and b"--dry-run" not in command
     wrote = any(needle in command for needle in SHELL_WRITE_NEEDLES)
     if not committed and not wrote:
         return []

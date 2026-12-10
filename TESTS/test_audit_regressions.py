@@ -1084,5 +1084,25 @@ class TechnicalRoles(unittest.TestCase):
         self.assertIn("Codex's 32 KiB instruction limit", contract)
 
 
+class CommitNoticeTrigger(unittest.TestCase):
+    """The at-cause release notice fires on a git commit, not on the word."""
+
+    def test_only_gits_own_commit_subcommand_counts(self):
+        spec = importlib.util.spec_from_file_location("eol_guard_trigger", ROOT / "TOOLS" / "hooks" / "eol_guard.py")
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        cases = {
+            "git commit -m x": True,
+            'cd a && git -C b commit -q -m "x"': True,
+            "git add -A && git commit -m y": True,
+            'git show x:QUALITY.md | grep -n "^Commit"': False,
+            "git log -1; echo commit": False,
+            "git log --grep recommit -1": False,
+        }
+        for command, expected in cases.items():
+            with self.subTest(command=command):
+                self.assertEqual(bool(guard._GIT_COMMIT.search(command.lower().encode())), expected)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

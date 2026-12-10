@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 80131,
-  "sha256": "b3782b30079a0be3f995fa3b26004c30ad9baa9fc4447d12a88f7b32c865b47e"
+  "sha256": "88f1d85590afd74b0fb35bc574c3cf7638066b15575f27868e7c5ac9e45414a8"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -292,7 +292,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1549,
-  "sha256": "cc631758b06a9b818155d5103258096fbd7b20ab4240990b2aa9751d25ff5f3a"
+  "sha256": "44a38d0f301774bbf2a56882f067c8fc5dbe7bfd082726a238ffb27bf07e0d37"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -302,7 +302,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 51260,
-  "sha256": "c7096e777677106acb10f6c8b188b74ead144397a65ab020138b6a9c0e3b83c3"
+  "sha256": "e770bca2d5ccd647e2211e1aa5157b624e5790f82d31a3479af4f496b0b4058a"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4981,8 +4981,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 499855,
-  "sha256": "89059f332f52b34e3090a164690e7ab0192dd99ed7c3f5c07e9d28fe139ec050"
+  "size": 504260,
+  "sha256": "e5579b3129bb6f7f3ee312fcdd79695cffda1e5a6e76d36ae59406b9e7878499"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5031,8 +5031,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 7474,
-  "sha256": "1765e55ad6ed79a1d9b962ec53db124d4c67f9504aaf420bfe303ba9982c2c9c"
+  "size": 8222,
+  "sha256": "6c023e6bf6b759b0b37deeab0cdebec910532ad8d3dc985ac2b316fba22a2aea"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5106,28 +5106,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 7409,
-  "sha256": "334fa8c23c09894e2871e07044eef1142ce99ba380c54763dba4f5fc736dfd41"
+  "size": 8158,
+  "sha256": "a7c4b690c2fc3f30350dd4053f62097a60adf46138a1359b537be9308a8b480e"
  },
  {
   "path": "README.md",
   "size": 19573,
-  "sha256": "ec79100974685f91a69574af9fc83fdd29a8dd9f42784db43c6af57dc7a6fe17"
+  "sha256": "179b26efd8470e1633f37b5c40259c46fe586ca94fee98bb5e1b04c462d98244"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "531ed86c1751f3eb44545922ee9ff4f4f77c09a2a4e70afe1f8d68059aaf4470"
+  "sha256": "a20e54331e02d08a4d4d50d3b25b4e12cc2aa1bb20beca27660da08a8272191d"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "14c70a2834d424078bc2d10afa50b2715fea0337314925be4254407f6c9b0942"
+  "sha256": "932f3361b4ca4eff533e640cb35762664f65c88df6001f61bc9c9553009c5197"
  },
  {
   "path": "STATE.md",
-  "size": 6004,
-  "sha256": "fb4b83389a23a064ccac89d7bae6e8a318632a8f7da5890023c25a2fd4e61b4d"
+  "size": 7005,
+  "sha256": "d3963cd13192819bbd7b73b458cbe31caf01b5b7832a3acae0f133cc997d5bb1"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5536,8 +5536,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 58856,
-  "sha256": "a9bcdc19f1c50db5ceacd6912c5cb411f87bdd94af8329d935b79d4f4294eb62"
+  "size": 59780,
+  "sha256": "a50cbe0b5d35ad60fb55686256bb887b6a8f229b2107bcc05b3eeaa9817c1b3a"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -6156,13 +6156,13 @@
  },
  {
   "path": "TOOLS/hooks/completeness_gate.py",
-  "size": 33409,
-  "sha256": "2ef786454471931b534af46cca6e1bb2a76815bbc9d39ea4d8b2b7a02f4d1e47"
+  "size": 33397,
+  "sha256": "53f78f4e761c7c5f307a3d2e56f3f9fac04c8db4686af28ed28707245d6a091d"
  },
  {
   "path": "TOOLS/hooks/eol_guard.py",
-  "size": 19529,
-  "sha256": "89ec7f51690ffa420e7bd70c88434c6fca25b1e707ff2893550d7546df9e9f77"
+  "size": 19722,
+  "sha256": "c6f23c54fd2c6e582d9c7309f19e10a18348a7685a27b61298b38f5611854c38"
  },
  {
   "path": "TOOLS/hooks/evidence_guard.py",
@@ -6412,12 +6412,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "ee959394140130553de2fb17edbb14b2f11b1ea1dc985f123dde07808243356b"
+  "sha256": "53b6300c6bfafdca4e793ec13d478d2ff9ed0552e704d8cec1a0021ef4db33cf"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "99bf6d6775fd1ea05529f38b25714263d7d2f5270b1286f942d05a764f477523"
+  "sha256": "738622b4534305b6e7d351c218cc0005fbae285832033030c9c588deb46884e4"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -11426,8 +11426,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/verification-discipline/references/numerical-sanity-check.md",
-  "size": 825,
-  "sha256": "bdcd9cb7ee5c4229f4f8477358c9e0db1392a79d41fc44a16f70ca93ffcc20ad"
+  "size": 1088,
+  "sha256": "92a292f8a6d7641c09e3bde9c99a13c624e5f9ad2dd33edbb12f1372fdfdadff"
  },
  {
   "path": "_CANONICAL-SKILLS/verification-discipline/references/performance-evidence.md",
