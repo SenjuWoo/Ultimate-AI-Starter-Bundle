@@ -1015,5 +1015,44 @@ class GraphRoots(unittest.TestCase):
         self.assertIn("not checked", out.getvalue())
 
 
+class ToolchainPortability(unittest.TestCase):
+    """Defects that only show on another shell, interpreter or linter release."""
+
+    SCRIPTS = sorted([ROOT / "INSTALL-AIO.ps1", ROOT / "INSTALL-REMOTE.ps1",
+                      *(ROOT / "TOOLS").glob("*.ps1"), *(ROOT / "TESTS").glob("*.ps1")])
+
+    def test_no_script_asks_for_python_by_bare_name(self):
+        # A Store stub answers `python` and fails, and an absent name skipped the
+        # attribution and Hermes-approval steps in silence. Scripts use
+        # Get-UabsPythonExecutable, which probes each candidate by running it.
+        import re
+        bare = re.compile(r"(?i)Get-Command\s+python3?\b(?!\.)")
+        hits = [p.name for p in self.SCRIPTS if bare.search(p.read_text(encoding="utf-8-sig", errors="replace"))]
+        self.assertEqual(hits, [], "bare python lookup; use Get-UabsPythonExecutable")
+
+    @unittest.skipUnless(shutil.which("pwsh"), "PowerShell 7 not installed")
+    def test_scripts_parse_under_powershell_7(self):
+        # Windows PowerShell 5.1 reads "`u" as a plain u; PowerShell 7 reads it as
+        # the start of a Unicode escape and refuses the whole file.
+        listing = "\n".join(str(p) for p in self.SCRIPTS)
+        probe = ("$bad = @(); foreach ($f in ($input | Where-Object { $_ })) { $e = $null; "
+                 "[void][System.Management.Automation.Language.Parser]::ParseFile($f, [ref]$null, [ref]$e); "
+                 "if ($e.Count) { $bad += (Split-Path -Leaf $f) + ':' + $e[0].Extent.StartLineNumber } }; "
+                 "$bad -join ','")
+        out = subprocess.run([shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-Command", probe],
+                             input=listing, capture_output=True, text=True, errors="replace", timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.stdout.strip(), "", "scripts PowerShell 7 cannot parse")
+
+    @unittest.skipUnless(shutil.which("ruff"), "ruff not installed")
+    def test_pinned_lint_is_clean(self):
+        # Same pinned rules as Verify-Fast.ps1: an unpinned run follows whatever
+        # the installed ruff release enables by default.
+        out = subprocess.run([shutil.which("ruff"), "check", "--isolated", "--quiet", "--select", "E9,F",
+                              str(ROOT / "TOOLS"), str(ROOT / "TESTS"), str(ROOT / ".github")],
+                             capture_output=True, text=True, errors="replace", timeout=120)
+        self.assertEqual(out.returncode, 0, out.stdout[-2000:])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -4986,8 +4986,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 217006,
-  "sha256": "5bca804fe5135bda63d2fccec0f92ff0029e7390fdfb6776a5cdf83e6529519c"
+  "size": 217499,
+  "sha256": "66c355965ebb95142323dc12c1250f360a952ec5f6bd71c2392366c8f115ca54"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5011,13 +5011,13 @@
  },
  {
   "path": "MEMORY.md",
-  "size": 73583,
-  "sha256": "06b67bc8e706f35ec8e9ab0a5b3a57f66555532ea191d76bf17cbec04574d829"
+  "size": 73797,
+  "sha256": "313a5be632b299c4ab2e92e0cf845fc0628bb664478d900e658b2c593b33be16"
  },
  {
   "path": "PLAN.md",
-  "size": 3518,
-  "sha256": "7455bbf8115c5a73aec4ede879c107391fe6cc6bed62dfbbbd0b750531022745"
+  "size": 8047,
+  "sha256": "6481e959dc9154eb11bd9f02a314750000af41b2acf579115653b1b9c0a46614"
  },
  {
   "path": "PROJECT-TEMPLATE/CHANGELOG.txt",
@@ -5106,8 +5106,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 7807,
-  "sha256": "63d42c300f7fc47169389ccf70aedb34df0bc6e91e4bf48ac69849df659bd97e"
+  "size": 7903,
+  "sha256": "08c2e9d5a7dfad661896a2a5e5e6753548a3c83f751c0c8be553a4490f8b1f1f"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5516,8 +5516,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 54634,
-  "sha256": "13ff3ca3794de4e0140eab1a85dc96c6f35c56a492a13d49678fbe4ed5f0cd7e"
+  "size": 57156,
+  "sha256": "90ea68fbc9da09ab19ea1dba07eae74801966582779e6a465b2c2f182ccfd361"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -5671,8 +5671,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 427277,
-  "sha256": "39cf0043386db497de96d6f36627fbcd783c533192c9c8701a7b969280484d01"
+  "size": 427104,
+  "sha256": "823140b7de57888bac26eb0da54b5fbdf6a4db2c3dd5a9377b7b5148f1016195"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5731,8 +5731,8 @@
  },
  {
   "path": "TESTS/test_task_state.py",
-  "size": 23433,
-  "sha256": "9541d194253e20830c6ad3c512820ff55de2bd451d1796d2b593707ae8bb83f4"
+  "size": 23426,
+  "sha256": "54e011679b6631e7f20ed1a5ce80838b9e287b5b10d100d5d9adde12f66fe11e"
  },
  {
   "path": "TESTS/test_toolbox.py",
@@ -5751,8 +5751,8 @@
  },
  {
   "path": "TESTS/test_verify_cache.py",
-  "size": 7437,
-  "sha256": "0ca418f0a1324dcb1dac8800402aa425a06d6618efe183e7868c6b456f8781de"
+  "size": 7419,
+  "sha256": "68bc24e49bab7930e5c7439eb2bf7be287159980c07cea5b401329b0ba860661"
  },
  {
   "path": "TESTS/test_version_bump.py",
@@ -5966,8 +5966,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 106990,
-  "sha256": "c0ae8d8b5f2054147430a96b904e8dae680a9cd2e532fb1368ecfbbe7f4b1f42"
+  "size": 106971,
+  "sha256": "57fa6e41cb4c34430927ea71cefb3495c4408e34c0255bc46046eb48ce21a3ed"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -6006,18 +6006,18 @@
  },
  {
   "path": "TOOLS/Verify-Fast.ps1",
-  "size": 4846,
-  "sha256": "6a41a37a785cc01e96b5049261ce554e7b9b8a4b288ef51cf81daf74c6c682c6"
+  "size": 5110,
+  "sha256": "63d573d4563eef0c5e81c9d03d23c1db28b1e6953c912acf43f24879597fb39e"
  },
  {
   "path": "TOOLS/Verify-Release.ps1",
-  "size": 1199,
-  "sha256": "2a2cec9e07472465428b17ace361a5c26fdcdda29dfd8be671d40f78cb62949a"
+  "size": 1284,
+  "sha256": "4d46739cc040c956e682fe9e2cdd688ef3653bb85c9d2920db8f2df627991fe4"
  },
  {
   "path": "TOOLS/Wait-External.ps1",
-  "size": 17167,
-  "sha256": "b4becaac97b4427051282ab3d9bc2696cdca419b4d37ae3c4750dca0dafd013b"
+  "size": 17449,
+  "sha256": "b193b1b6325bd806f57076b921394df88beaaa6510812f8ffb2cca9baef68340"
  },
  {
   "path": "TOOLS/agent_spawn_audit.py",
@@ -6171,8 +6171,8 @@
  },
  {
   "path": "TOOLS/hooks/precommit_check.py",
-  "size": 9304,
-  "sha256": "efcf5d3e71499d17517b8538f481cc448f4f1b82f845daa72d4ff0ad9e2fbf1b"
+  "size": 9291,
+  "sha256": "9a5d92e48e17a5cbd8928a2f52a11c04649c80b7c479ecc5c3e0ecdbd84b0b49"
  },
  {
   "path": "TOOLS/hooks/rtk_safe_hook.py",
@@ -6281,8 +6281,8 @@
  },
  {
   "path": "TOOLS/refusal_probe.py",
-  "size": 31038,
-  "sha256": "42c513184be9b0c947b6ded7b19b8bc75cfce7a642efdab1c58abac8c785f4b2"
+  "size": 31027,
+  "sha256": "8caac669dcf8981b104e3f33b9f4e4a4ab12e5ca22a416f4162fef2fb375f564"
  },
  {
   "path": "TOOLS/release_gate.py",
@@ -6308,6 +6308,11 @@
   "path": "TOOLS/skill_scope.py",
   "size": 19624,
   "sha256": "395e08bb37693583e561b2409dd75ed94311131e5d1c964d4433c83742bd00a7"
+ },
+ {
+  "path": "TOOLS/sync_proof.py",
+  "size": 6955,
+  "sha256": "d7b3cf9a4308e62dc3643d2884dd9f32542f91cd913f56799ac2e3a52dcf818c"
  },
  {
   "path": "TOOLS/task_route.py",

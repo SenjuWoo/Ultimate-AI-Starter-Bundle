@@ -39,6 +39,7 @@ SHA: e34b2beb
 - Build: `python TOOLS/build_release.py`
 - Install from this tree: `powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1` (log to a file; `cmd //c START-HERE.bat` from git-bash may never fire)
 - Doctor: `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Test-Installed-State.ps1`
+- Sync proof (source = installed = remote, one verdict): `python TOOLS/sync_proof.py --remote`
 - CI and alerts: `TOOLS/Wait-External.ps1`, `TOOLS/Get-GitHubFlags.ps1`
 
 ## Release order

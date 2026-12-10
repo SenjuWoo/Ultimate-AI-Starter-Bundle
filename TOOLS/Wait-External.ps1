@@ -10,7 +10,9 @@ param(
     [string]$GitHubRun,
     [string]$Repo,
     [string]$Sha,
-    [ValidateRange(1, 86400)][int]$TimeoutSeconds = 300,
+    # 900: one push here is CI (~4.5 min) plus the Release workflow it starts; a
+    # 300 s default ended every such wait as "pending" minutes before green.
+    [ValidateRange(1, 86400)][int]$TimeoutSeconds = 900,
     [ValidateRange(1, 60)][int]$PollSeconds = 2
 )
 
@@ -226,7 +228,9 @@ if ($GitHubRun -or $Sha) {
     Write-Output ('run_id=' + (($snapshot.Runs | ForEach-Object { $_.id }) -join ','))
     Write-Output ('workflow=' + (One-Line (($snapshot.Runs | ForEach-Object { $_.name }) -join ',')))
     Write-Output ('checks=' + $snapshot.Checks.Count + ' passed=' + $passed + ' failed=' + $failed + ' pending=' + $pending + ' skipped=' + $skipped)
-    Write-Output ('failing=' + (One-Line (($snapshot.Checks | Where-Object { $_.State -in @('failed', 'skipped') } | ForEach-Object { $_.Name }) -join ',')))
+    # Failed rows only: a skipped job passes (see the verdict above), and naming
+    # it here read as a failure in every wait on a push.
+    Write-Output ('failing=' + (One-Line (($snapshot.Checks | Where-Object { $_.State -eq 'failed' } | ForEach-Object { $_.Name }) -join ',')))
     $urls = @($snapshot.Runs | ForEach-Object { $_.html_url })
     if (-not $urls.Count) { $urls = @($snapshot.Checks | ForEach-Object { $_.Url } | Where-Object { $_ }) }
     Write-Output ('url=' + (One-Line (($urls | Select-Object -Unique) -join ',')))

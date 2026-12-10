@@ -1398,7 +1398,7 @@ $ponyReport = $null
 $ponyScriptPath = Join-Path $PSScriptRoot 'ponytail_mode.py'
 if (Test-Path -LiteralPath $ponyScriptPath -PathType Leaf) {
   $prevEapP = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  $ponyJson = @(& (Get-Command python -ErrorAction Stop).Source $ponyScriptPath 'status' '--json' 2>&1) -join "`n"
+  $ponyJson = @(& (Get-UabsPythonExecutable) $ponyScriptPath 'status' '--json' 2>&1) -join "`n"
   $ErrorActionPreference = $prevEapP
   try { $ponyReport = $ponyJson | ConvertFrom-Json } catch { $ponyReport = $null }
   if ($ponyReport) {
@@ -1731,7 +1731,7 @@ if (Test-Path -LiteralPath $blenderBase -PathType Container) {
   }
   if (-not $blenderAddonFound) {
     $blenderPin = ($catalog.components | Where-Object { $_.id -eq 'blender-mcp' } | Select-Object -First 1).version
-    Warn ("Blender MCP addon not found under {0}: live Blender control (engine-blender profile) cannot connect to a scene. Run `uvx mcp-for-blender@{1} install-addon --addons-dir <Blender user folder>\<version>\scripts\addons`, then enable Interface: MCP for Blender in Blender." -f $blenderBase, $blenderPin)
+    Warn ("Blender MCP addon not found under {0}: live Blender control (engine-blender profile) cannot connect to a scene. Run 'uvx mcp-for-blender@{1} install-addon --addons-dir <Blender user folder>\<version>\scripts\addons', then enable Interface: MCP for Blender in Blender." -f $blenderBase, $blenderPin)
   }
 }
 $report=[ordered]@{version=$packBare;checked_utc=[DateTime]::UtcNow.ToString('o');errors=@($errors);warnings=@($warnings);reverse_this=$reverseHealth;rtk_runtime=$rtkRuntime;capability_states=@($capabilityStates);hermes_tool_budgets=@($hermesBudgets);hermes_plugin_issues=@($hermesPluginIssues);hermes_discouraged_plugin_issues=@($hermesDiscouragedPluginIssues);hermes_hook_issues=@($hermesHookIssues);codex_skill_index=$script:codexSkillIndex;ai_autostarts=@($autostartReport);hook_misdirection=@($hookMisdirection);shadowed_tools=@($shadowReport)}
