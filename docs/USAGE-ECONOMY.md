@@ -114,9 +114,10 @@ have to finish in to cost the same.
   needs is the cheaper one, before counting your time.
 - **One measured case.** An 11-hour Opus chat building game assets from a
   finished plan: 1,558 requests with one tool call each, 125 image reads, 48
-  file writes, 12 compactions, $152. 56% of that was re-reading a 256k
-  context once per command. The same flow on Fable is $201, so Fable pays
-  for itself there by finishing in under about 1,090 requests.
+  file writes, 12 compactions, $152 with its helpers and $140 in the main
+  chat. 56% of the main chat was re-reading a 256k context once per command.
+  The main chat's flow on Fable is $201, so Fable pays for itself there by
+  finishing in under about 1,090 requests.
 - **Where fewer rounds is likely.** Results judged by eye (art, models,
   textures, likeness, matching a reference), bugs with an unknown cause, and
   any step an independent check has failed twice. Start those chats on Fable:
