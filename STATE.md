@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.61.0 at `dfb81445` (CI 48505789282, CodeQL 48505788558, Release 48506985747, assets 9/9 with digests equal to SHA256SUMS, alerts 0/0/0; gate PASS 52 checks; install from the tree and doctor PASS) |
+| Released | v8.62.0 at `5758d345` (CI 48617831434, CodeQL 48617831499, Release 48619406725, assets 9/9 with digests equal to SHA256SUMS, alerts 0/0/0; gate PASS 52 checks; install from the tree and doctor PASS; sync proof PASS against the remote) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: release 8.62.0 from `d98a0d8c` plus this records commit: push, CI on the exact SHA, Release workflow, asset digests against SHA256SUMS, alerts, evidence commit. v8.61.0 stays the published release until then (tag at dfb81445).
-SHA: d98a0d8c
+NEXT ACTION: v8.62.0 released (tag at 5758d345, assets 9/9, alerts 0/0/0). Next: the pending rows in PLAN.md (owner decisions F02-F04 and F08; install time F07; helper-agent runs in Antigravity and a signed-in Grok F09; clean-machine install F06).
+SHA: 5758d345
 
 ## Map
 
