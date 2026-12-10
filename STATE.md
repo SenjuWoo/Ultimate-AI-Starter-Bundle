@@ -14,8 +14,8 @@ GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: release 8.62.0 from `7640578f` plus this records commit: push, CI on the exact SHA, Release workflow, asset digests against SHA256SUMS, alerts, evidence commit. v8.61.0 stays the published release until then (tag at dfb81445).
-SHA: 7640578f
+NEXT ACTION: release 8.62.0 from `d98a0d8c` plus this records commit: push, CI on the exact SHA, Release workflow, asset digests against SHA256SUMS, alerts, evidence commit. v8.61.0 stays the published release until then (tag at dfb81445).
+SHA: d98a0d8c
 
 ## Map
 
