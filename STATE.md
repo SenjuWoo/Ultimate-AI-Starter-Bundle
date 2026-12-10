@@ -6,16 +6,16 @@
 |---|---|
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
-| Next action | T17 wrap (PRIVATE sync check + Downloads scrub, in private Aftermath folder); then plain bundle maintenance |
-| Released | v8.60.0 at `b747bb58` (CI 48463126303, CodeQL 48463126342, Release 48463754334, assets 9/9, alerts 0/0/0; gate PASS 52 checks; probe battery 147/147 top score) |
+| Next action | Full-pack audit and upgrade (live rows in `PLAN.md`) |
+| Released | v8.60.1 at `e34b2beb` (CI 48472831312, CodeQL 48472831297, Release 48473560904, assets 9/9 with digests equal to SHA256SUMS, alerts 0/0/0; gate PASS 52 checks) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: v8.60.0 released (tag at b747bb58, assets 9/9, alerts 0/0/0). Aftermath T17 wrap in private folder, then normal maintenance: next release from live STATE/CHANGELOG; plugin-vs-canonical superpowers decision pending.
-SHA: b747bb58
+NEXT ACTION: v8.60.1 released (tag at e34b2beb, assets 9/9, alerts 0/0/0). Full-pack audit and upgrade: first pending row in PLAN.md; plugin-vs-canonical superpowers decision pending.
+SHA: e34b2beb
 
 ## Map
 
