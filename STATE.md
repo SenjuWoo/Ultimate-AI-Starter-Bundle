@@ -6,16 +6,16 @@
 |---|---|
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
-| Next action | Finish the 8.61.0 release: push, CI on the exact SHA, Release workflow, asset digests, alerts, evidence commit (live rows in `PLAN.md`) |
-| Released | v8.60.1 at `e34b2beb` (CI 48472831312, CodeQL 48472831297, Release 48473560904, assets 9/9 with digests equal to SHA256SUMS, alerts 0/0/0; gate PASS 52 checks) |
+| Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
+| Released | v8.61.0 at `dfb81445` (CI 48505789282, CodeQL 48505788558, Release 48506985747, assets 9/9 with digests equal to SHA256SUMS, alerts 0/0/0; gate PASS 52 checks; install from the tree and doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: 8.61.0 (full-pack audit) is committed and gated; the operator authorized the push. Remaining: push, wait for CI on the exact SHA, Release workflow, verify asset digests and alerts, evidence commit. Open owner decisions: plugin-vs-canonical superpowers bootstrap; creative-depth half of the specialist-role wording (PLAN E3); four open lessons in `lessons/`.
-SHA: e34b2beb
+NEXT ACTION: v8.61.0 released (tag at dfb81445, assets 9/9, alerts 0/0/0). Next: the pending rows in PLAN.md (owner decisions on the superpowers bootstrap, old published trailers and the creative-depth role wording; a fresh-session check of the at-cause notices).
+SHA: dfb81445
 
 ## Map
 
