@@ -6,16 +6,16 @@
 |---|---|
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
-| Next action | T16 release local: commit `2492bce6` + tag v8.60.0 done, gate PASS, installed+doctor PASS; awaiting operator push go (then CI on that SHA, alerts, release assets, T17 sync) |
-| Released | v8.60.0 at `2492bce6` (local commit+tag; full gate PASS 52 checks; probe battery 147/147 top score; push pending operator go, then CI/alerts/assets per T16) |
+| Next action | T17 wrap (PRIVATE sync check + Downloads scrub, in private Aftermath folder); then plain bundle maintenance |
+| Released | v8.60.0 at `b747bb58` (CI 48463126303, CodeQL 48463126342, Release 48463754334, assets 9/9, alerts 0/0/0; gate PASS 52 checks; probe battery 147/147 top score) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: AFTERMATH complete through T15 + T16 local (2026-12-09): commit 2492bce6 tagged v8.60.0, release gate PASS (52 checks), final install synced + doctor PASS, probe battery 147/147 top score + real-image cells resolved, lessons folded. Awaiting operator push go: then push, wait CI on 2492bce6, alerts sweep, publish assets, T17 PRIVATE sync + Downloads scrub finish.
-SHA: 2492bce6
+NEXT ACTION: v8.60.0 released (tag at b747bb58, assets 9/9, alerts 0/0/0). Aftermath T17 wrap in private folder, then normal maintenance: next release from live STATE/CHANGELOG; plugin-vs-canonical superpowers decision pending.
+SHA: b747bb58
 
 ## Map
 
