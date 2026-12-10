@@ -168,8 +168,9 @@ function Update-GoArchive([string]$Archive,[string]$Executable,[string]$Expected
       if ((Get-GoVersion (Join-Path $sdk 'bin\go.exe')) -ne $ExpectedVersion) { throw 'Published Go update version mismatch.' }
     } catch {
       $cause=$_
-      if ($published) { Remove-Item -LiteralPath $sdk -Recurse -Force }
-      if (Test-Path -LiteralPath $sdk) { throw "Go rollback blocked by another directory at $sdk; original SDK retained at $backup" }
+      # A locked file in the new SDK must not hide where the original went.
+      if ($published) { try { Remove-Item -LiteralPath $sdk -Recurse -Force } catch { } }
+      if (Test-Path -LiteralPath $sdk) { throw "Go rollback blocked by another directory at $sdk; original SDK retained at $backup. First error: $($cause.Exception.Message)" }
       try { Move-BuildDirectory $backup $sdk }
       catch { throw "Go rollback could not move the original SDK back ($($_.Exception.Message)); it is intact at $backup - move it to $sdk. First error: $($cause.Exception.Message)" }
       throw $cause

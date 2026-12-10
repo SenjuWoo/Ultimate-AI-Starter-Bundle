@@ -1026,7 +1026,8 @@ class ToolchainPortability(unittest.TestCase):
         # attribution and Hermes-approval steps in silence. Scripts use
         # Get-UabsPythonExecutable, which probes each candidate by running it.
         import re
-        bare = re.compile(r"(?i)Get-Command\s+python3?\b(?!\.)")
+        # A lookup by name, or the name run through the call operator.
+        bare = re.compile(r"(?i)(?:Get-Command\s+python3?\b(?!\.)|&\s*python3?(?:\.exe)?\s)")
         hits = [p.name for p in self.SCRIPTS if bare.search(p.read_text(encoding="utf-8-sig", errors="replace"))]
         self.assertEqual(hits, [], "bare python lookup; use Get-UabsPythonExecutable")
 
@@ -1098,6 +1099,14 @@ class CommitNoticeTrigger(unittest.TestCase):
             'git show x:QUALITY.md | grep -n "^Commit"': False,
             "git log -1; echo commit": False,
             "git log --grep recommit -1": False,
+            "git -c a=b commit -m y": True,
+            'git -C "a b" --no-pager commit -m y': True,
+            "git cherry-pick abc123": True,
+            "git commit-tree abc": False,
+            "git commit-graph write": False,
+            "git log --grep commit": False,
+            "git show commit": False,
+            "git diff HEAD commit": False,
         }
         for command, expected in cases.items():
             with self.subTest(command=command):

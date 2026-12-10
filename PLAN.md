@@ -26,11 +26,11 @@ goal: live work only - completed rows leave the table at their release's evidenc
 - ruff F (TOOLS, TESTS, .github): 6 unused variables, 2 unused imports.
 - Claude Code logs, last 14 days: first-request context median main 103k tokens, general-purpose 70k, implementer 51k, verifier 28k, researcher 22k, runner 12k, Explore 6k; 46 advisor calls at ~205k uncached tokens each (26 from subagents).
 - Installed instruction files: Claude 31,755 bytes, Codex and Grok 27,821, Hermes 24,758. Limits read from each tool: `docs/TOOL-EVALUATIONS.md` (2026-12-10).
-- History: 162 commits carry an AI co-author trailer, newest 2026-10-29 (`8be8d954`); none since. PRs #17-#25 and release v8.58.0 notes carry an AI footer. No owner forge repo has one since 2026-11-20 (24 repos scanned).
+- History: 158 commits reachable from the published tags carry an AI co-author trailer (`git log --tags --grep`, re-counted after the verifier disputed an earlier 162): 17 on `main`, newest 2026-10-29 (`8be8d954`), and 141 only under older release tags. None since. PRs #17-#25 and release v8.58.0 notes carry an AI footer. No owner forge repo has one since 2026-11-20 (24 repos scanned).
 
 ## Audit decisions
 - E1: 8.60.1 was unfinished at session start (Release workflow running, no evidence commit). Finished first: Release 48473560904 green, assets 9/9 with API digests equal to SHA256SUMS, evidence commit `dc108e91` pushed.
-- E2: Published history is not rewritten. The 162 trailered commits and the `claude` entry in GitHub's contributor list stay; removing them needs a force-push over every tag (operator decision, not taken here).
+- E2: Published history is not rewritten. The 158 trailered commits (17 on `main`, 141 only under older tags) and the `claude` entry in GitHub's contributor list stay; removing them needs a force-push over every tag (operator decision, not taken here).
 - E3: Content-boundary paragraphs and the refusal-probe battery are out of this audit's edits: those sections stay byte-identical, so the wired-prefix pin changes only for technical lines. The role slice covers the technical-role wording only; the explicit-depth half of the role wording is left for the operator.
 - E4: "Model names only in quality assessments" is read as authorship credit. Routing tables, agent `model:` fields and tier docs name models as configuration and stay.
 - E5: Audit slices after `dc108e91` are local commits; nothing is pushed before the operator reviews the slice list and diffstat.
@@ -38,7 +38,7 @@ goal: live work only - completed rows leave the table at their release's evidenc
 
 ## Risks
 - The at-cause notices and the checklist rule change behaviour only in new chats; their effect on the app checklist is not measured yet.
-- `attribution_guard.py` strips any line matching the attribution pattern from a commit message, including a quoted example at the start of a line; `git commit --no-verify` keeps such a line and the push check then refuses it.
+- `attribution_guard.py` strips any line matching the attribution pattern from a commit message, including a quoted example at the start of a line; a message that is nothing but a trailer becomes empty and git refuses that commit; a co-author written as a bare tool name with no address ("Claude") reads as the tool; `git commit --no-verify` keeps such a line and the push check then refuses it.
 
 ## Not run here
 - A fresh chat exercising the two-strike rule and the at-cause notices: NOT RUN.

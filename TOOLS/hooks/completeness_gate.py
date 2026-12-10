@@ -458,11 +458,27 @@ def command_text(payload: dict) -> str:
 # unpushed commit still does. Same tool list as Strip-AI-Attribution.py (a test
 # keeps the two equal). attribution_guard.py applies the same pattern from
 # git's own commit-msg and pre-push hooks, for commits no agent tool call made.
-_AI = (r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|Copilot|Grok|Codex|Kimi|Hermes"
+_AI = (r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|(?:GitHub\s+)?Copilot|Grok|Codex|Kimi|Hermes"
        r"|Cursor|Aider|Antigravity|Windsurf|Devin|Jules)")
+# A credit trailer names a tool, not a person who shares its name or whose
+# address contains it: "Devin Carter", "Jules Verne" and jane@devinsoft.com stay.
+# The name must be the tool (plus product words such as "Code", "Opus 4.5",
+# "(1M context)"), or the address must be one a tool signs with. A tool name
+# that is also a first name counts alone only when no personal address follows.
+_AI_PERSON = r"(?:Claude|Devin|Jules|Hermes|Kimi)"
+_AI_PRODUCT = r"(?:code|ai|agent|bot|assistant|cli|opus|sonnet|haiku|fable|mythos|gpt[\w.-]*|v?\d[\w.-]*|\([^)\n]*\)|\[[^\]\n]*\])"
+_AI_WORD = r"(?:" + _AI_PRODUCT + r"|pro|max|mini|flash|preview)"
+_AI_MAIL = (r"(?:noreply@anthropic\.com|noreply@openai\.com|cursoragent@cursor\.com|aider@aider\.chat"
+            r"|devin-ai-integration|google-labs-jules|copilot-swe-agent|\+Copilot@users\.noreply\.github\.com)")
+_AI_TAIL = r"[ \t]*(?:<[^>\n]*>)?[ \t'\")]*$"
+COAUTHOR = (r"(?:co-authored-by|assisted-by|signed-off-by|generated-by):[ \t]*(?:"
+            r"[^\n]*" + _AI_MAIL
+            + r"|" + _AI_PERSON + r"[ \t]+" + _AI_PRODUCT + r"(?:[ \t]+" + _AI_WORD + r")*" + _AI_TAIL
+            + r"|" + _AI_PERSON + r"[ \t'\")]*$"
+            + r"|(?!" + _AI_PERSON + r"\b)" + _AI + r"(?:[ \t]+" + _AI_WORD + r")*" + _AI_TAIL + r")")
 ATTRIBUTION = re.compile(
-    r"(?im)^[ \t'\"]*(?:co-authored-by:[^\n]*(?:" + _AI + r"|noreply@anthropic\.com|noreply@openai\.com)"
-    r"|(?:\U0001F916\s*)?generated\s+(?:with|by)\s+\[?" + _AI + r"\b"
+    r"(?im)^[ \t'\"]*(?:" + COAUTHOR
+    + r"|(?:\U0001F916\s*)?generated\s+(?:with|by)\s+\[?" + _AI + r"\b"
     r"|https://claude\.ai/code/\S+\s*$)")
 ATTRIBUTION_CMD = re.compile(r"\b(?:git\s+(?:commit|tag|merge)|gh\s+(?:pr|release|issue)\s+(?:create|edit|comment))\b")
 # A message handed over as a file never shows its text in the command.
