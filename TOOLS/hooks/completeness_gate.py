@@ -617,7 +617,7 @@ def post_commit_notice(payload: dict, cwd: Path, command: str = "") -> str:
     head = run(["git", "rev-parse", "HEAD"], root).strip()
     if not first_report("completeness-post", str(root) + "|" + head + "|" + "|".join(problems)):
         return ""
-    return ("release check (this commit changed the version): " + "; ".join(problems) +
+    return ("release check (the version changed): " + "; ".join(problems) +
             ". Fix these now, while the step is open; the end-of-turn gate blocks on the same list.")
 
 
