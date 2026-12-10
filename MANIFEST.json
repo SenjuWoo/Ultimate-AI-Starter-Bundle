@@ -5076,8 +5076,8 @@
  },
  {
   "path": "PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt",
-  "size": 4233,
-  "sha256": "2f2ccb0c43139fa24fcb36f611eb180112d2952a39af0faf7d9f4720d8cf22cf"
+  "size": 4863,
+  "sha256": "8978643439f822d7cd146be46dab27b16ec5906b787388f81dcd115922ca4de9"
  },
  {
   "path": "PROMPTS/README.md",
@@ -5327,7 +5327,7 @@
  {
   "path": "TESTS/Test-UserProfile.ps1",
   "size": 11902,
-  "sha256": "3f5c052b5a80dc8f690b975d510e23f30de661efdd4725c8024fe859be12d85b"
+  "sha256": "0d5cc10f7c9620a55e2f381ec39e0db61db2313fa99fff6327e54eb6bcf342ef"
  },
  {
   "path": "TESTS/Test-VersionProbes.ps1",
@@ -5781,8 +5781,8 @@
  },
  {
   "path": "TOOLS/Build-MachineMap.ps1",
-  "size": 12897,
-  "sha256": "b4e9159c223a74c6819c9e48db0b03ae61f52bdcbfba7126c38cc2f17ce4ce13"
+  "size": 14183,
+  "sha256": "1b7af20df73b1696f173f8ec581c8c71f35461be90d7813ddeb07ca8619adfcd"
  },
  {
   "path": "TOOLS/Build-Release.ps1",

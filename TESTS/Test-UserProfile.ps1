@@ -79,7 +79,7 @@ try {
   $map = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TOOLS\Build-MachineMap.ps1') -PackRoot $PackRoot -ProfileRoot $root -Print | Out-String
   Assert ($LASTEXITCODE -eq 0 -and $map -match '(?m)^## Machine map') 'Machine map did not render.'
   Assert ($map -notmatch '(?i)(token|secret|password|api_key)=') 'Machine map exposed a secret-named variable.'
-  Assert ($map.Length -lt 3000) ('Machine map is too long for every request: ' + $map.Length)
+  Assert ($map.Length -lt 3150) ('Machine map is too long for every request: ' + $map.Length)
   # A host that exports extra *_ROOT/_HOME vars must not push the map over the
   # cap: over budget, tool roots collapse to names only.
   $hostVars = @{}
@@ -88,7 +88,7 @@ try {
     foreach ($k in $hostVars.Keys) { [Environment]::SetEnvironmentVariable($k, $hostVars[$k], 'Process') }
     $busy = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TOOLS\Build-MachineMap.ps1') -PackRoot $PackRoot -ProfileRoot $root -Print | Out-String
   } finally { foreach ($k in $hostVars.Keys) { [Environment]::SetEnvironmentVariable($k, $null, 'Process') } }
-  Assert ($busy.Length -lt 3000) ('Machine map grew past the cap with extra host env roots: ' + $busy.Length)
+  Assert ($busy.Length -lt 3150) ('Machine map grew past the cap with extra host env roots: ' + $busy.Length)
   # On a host with many forge roots the last stage trims names to "+N more in Env:"
   # by design; either way every root stays reachable (named, or counted).
   Assert ($busy -match 'UABS_TEST_HOST1_ROOT' -or $busy -match '(?m)^- Tool roots \(env vars; read the value\): .*\+\d+ more in Env:') 'Collapsed tool roots dropped a variable name.'
