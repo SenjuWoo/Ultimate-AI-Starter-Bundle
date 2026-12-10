@@ -23,19 +23,26 @@ from pathlib import Path
 # Attribution lines, not every mention of AI. Keep this list narrow so a
 # legitimate sentence such as "the AI-generated texture" survives.
 AI = (r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|(?:GitHub\s+)?Copilot|Grok|Codex|Kimi|Hermes"
-      r"|Cursor|Aider|Antigravity|Windsurf|Devin|Jules)")
+      r"|Cursor|Aider|Antigravity|Windsurf|Devin|Jules|GPT-?\d[\w.-]*|Amazon\s+Q)")
 # Same credit-trailer rule as TOOLS/hooks/completeness_gate.py (test-enforced):
-# the tool's own name or address, never a person who shares the name.
+# the tool's own name, bot account or address, never a person who shares the name.
 _AI_PERSON = r"(?:Claude|Devin|Jules|Hermes|Kimi)"
-_AI_PRODUCT = r"(?:code|ai|agent|bot|assistant|cli|opus|sonnet|haiku|fable|mythos|gpt[\w.-]*|v?\d[\w.-]*|\([^)\n]*\)|\[[^\]\n]*\])"
-_AI_WORD = r"(?:" + _AI_PRODUCT + r"|pro|max|mini|flash|preview)"
-_AI_MAIL = (r"(?:noreply@anthropic\.com|noreply@openai\.com|cursoragent@cursor\.com|aider@aider\.chat"
-            r"|devin-ai-integration|google-labs-jules|copilot-swe-agent|\+Copilot@users\.noreply\.github\.com)")
-_AI_TAIL = r"[ \t]*(?:<[^>\n]*>)?[ \t'\")]*$"
+_AI_PRODUCT = (r"(?:code|ai|agent|bot|assistant|assist|cli|opus|sonnet|haiku|fable|mythos|gpt[\w.-]*|[vk]?\d[\w.-]*"
+               r"|\([^)\n]*\)|\[[^\]\n]*\])")
+_AI_WORD = r"(?:" + AI + r"|" + _AI_PRODUCT + r"|pro|max|mini|flash|preview|developer)"
+_AI_BOT = r"[\w-]*(?:claude|copilot|codex|gemini|cursor|devin|jules|openai|chatgpt|aider|windsurf|grok|kimi)[\w-]*\[bot\]"
+_AI_MAIL = (r"(?:(?<![\w.+-])(?:noreply@anthropic\.com|noreply@openai\.com|codex@openai\.com|cursoragent@cursor\.com"
+            r"|aider@aider\.chat)|\d+\+Copilot@users\.noreply\.github\.com|" + _AI_BOT + r")")
+_AI_VENDOR = r"(?:anthropic\.com|claude\.ai|claude\.com|cognition\.ai|google\.com|moonshot\.cn|moonshot\.ai|nousresearch\.com)"
+_AI_END = r"[ \t]*(?:['\")][^\n]*)?\r?$"
+_AI_TAIL = r"[ \t]*(?:<[^>\n]*>)?" + _AI_END
 COAUTHOR = (r"(?:co-authored-by|assisted-by|signed-off-by|generated-by):[ \t]*(?:"
-            r"[^\n]*" + _AI_MAIL
+            r"[^\n<]*<[^>\n]*" + _AI_MAIL + r"[^>\n]*>"
+            + r"|" + _AI_BOT + _AI_TAIL
+            + r"|Copilot[ \t]+Autofix[^\n]*"
             + r"|" + _AI_PERSON + r"[ \t]+" + _AI_PRODUCT + r"(?:[ \t]+" + _AI_WORD + r")*" + _AI_TAIL
-            + r"|" + _AI_PERSON + r"[ \t'\")]*$"
+            + r"|" + _AI_PERSON + r"[ \t]*<(?:no-?reply[^>\n]*|[^>\n]*@(?:[\w-]+\.)*" + _AI_VENDOR + r")>" + _AI_END
+            + r"|" + _AI_PERSON + _AI_END
             + r"|(?!" + _AI_PERSON + r"\b)" + AI + r"(?:[ \t]+" + _AI_WORD + r")*" + _AI_TAIL + r")")
 PATTERNS = [
     re.compile(r"^\s*https://claude\.ai/code/\S+\s*$", re.I),

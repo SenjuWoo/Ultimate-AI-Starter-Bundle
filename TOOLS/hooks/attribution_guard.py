@@ -189,14 +189,20 @@ def selftest() -> int:
     expect(strip_message(human) == (human, 0), "a human co-author is kept")
     for person in ("Devin Carter <devin.carter@example.com>", "Jules Verne <jules@example.com>",
                    "Jane Doe <jane@devinsoft.com>", "Anna Cursor <a@example.com>", "Claude Monet <claude@example.com>",
-                   "Claude <claude.dupont@example.com>", "Jules Max <jm@example.com>"):
+                   "Claude <claude.dupont@example.com>", "Jules Max <jm@example.com>",
+                   "Devin Carter <devin.carter@anthropic.com>", "Jane Doe <mynoreply@anthropic.com>",
+                   "Jane Doe <jane+Copilot@users.noreply.github.com>", "Jane Doe <jane@example.com> noreply@anthropic.com"):
         line = "x\n\nCo-authored-by: " + person + "\n"
         expect(strip_message(line) == (line, 0), "a person who shares a tool's name is kept: " + person)
     for tool in ("Claude <noreply@anthropic.com>", "Claude", "Claude Code <noreply@anthropic.com>",
                  "Claude Opus 4.5 (1M context) <noreply@anthropic.com>", "Cursor Agent <cursoragent@cursor.com>",
                  "Copilot <175728472+Copilot@users.noreply.github.com>", "GitHub Copilot", "Gemini 2.5 Pro",
                  "Devin AI <158243242+devin-ai-integration[bot]@users.noreply.github.com>", "aider (gpt-4o) <aider@aider.chat>",
-                 "Codex <noreply@openai.com>"):
+                 "Codex <noreply@openai.com>", "claude[bot] <209825114+claude[bot]@users.noreply.github.com>",
+                 "github-copilot[bot] <1+github-copilot[bot]@users.noreply.github.com>", "OpenAI Codex <codex@openai.com>",
+                 "Copilot Autofix powered by AI <62310815+github-advanced-security[bot]@users.noreply.github.com>",
+                 "Gemini Code Assist <noreply@google.com>", "Kimi K2.5 <noreply@moonshot.cn>", "Claude <claude@anthropic.com>",
+                 "Jules <noreply@google.com>"):
         expect(strip_message("x\n\nCo-authored-by: " + tool + "\n")[1] == 1, "a tool's credit line is stripped: " + tool)
     expect(strip_message("x\n\nAssisted-by: Claude Code\nSigned-off-by: Claude <noreply@anthropic.com>\n")[1] == 2,
            "other trailer keys that credit a tool are stripped")

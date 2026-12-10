@@ -74,6 +74,12 @@ def test_one_tool_list_everywhere() -> None:
     kept = "x\n\nCo-authored-by: Devin Carter <devin.carter@example.com>\nCo-authored-by: Jane Doe <jane@devinsoft.com>\n"
     assert MOD.strip_text(kept) == (kept, 0), "a person who shares a tool's name is not attribution"
     assert MOD.strip_text("x\n\nCo-authored-by: Claude Opus 4.5 <noreply@anthropic.com>\n")[1] == 1
+    # Inside a shell command the trailer is followed by the rest of the command.
+    for tail in ('" && git push', '" -m "more"', '" --no-verify', '" ; git push', "\"\r\n"):
+        command = 'git commit -m "fix\n\nCo-authored-by: Claude Code' + tail
+        assert gate.ATTRIBUTION.search(command), "a trailer is missed when command text follows it: %r" % tail
+    human = 'git commit -m "fix\n\nCo-authored-by: Devin Carter <devin.carter@example.com>" && git push'
+    assert not gate.ATTRIBUTION.search(human), "a human co-author inside a command is not attribution"
     out, n = MOD.strip_text("x\n\nhttps://claude.ai/code/session_01ABC\nSee https://claude.ai/code/docs for more.\n")
     assert n == 1 and "for more" in out, "only a bare session-link line is attribution"
 

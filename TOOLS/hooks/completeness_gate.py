@@ -459,23 +459,53 @@ def command_text(payload: dict) -> str:
 # keeps the two equal). attribution_guard.py applies the same pattern from
 # git's own commit-msg and pre-push hooks, for commits no agent tool call made.
 _AI = (r"(?:Claude(?:\s+Code)?|ChatGPT|OpenAI|Anthropic|Gemini|(?:GitHub\s+)?Copilot|Grok|Codex|Kimi|Hermes"
-       r"|Cursor|Aider|Antigravity|Windsurf|Devin|Jules)")
+       r"|Cursor|Aider|Antigravity|Windsurf|Devin|Jules|GPT-?\d[\w.-]*|Amazon\s+Q)")
 # A credit trailer names a tool, not a person who shares its name or whose
 # address contains it: "Devin Carter", "Jules Verne" and jane@devinsoft.com stay.
-# The name must be the tool (plus product words such as "Code", "Opus 4.5",
-# "(1M context)"), or the address must be one a tool signs with. A tool name
-# that is also a first name counts alone only when no personal address follows.
+# It counts when the address is one a tool signs with (inside <>), when the
+# name is a bot account ("claude[bot]"), or when the whole name is the tool plus
+# product words ("Claude Opus 4.5 (1M context)", "OpenAI Codex CLI"). A tool
+# name that is also a first name counts alone only with no address, a no-reply
+# address or its vendor's domain. Text after a closing quote is the rest of a
+# shell command, so a trailer inside `-m "..."` is seen whatever follows it.
 _AI_PERSON = r"(?:Claude|Devin|Jules|Hermes|Kimi)"
-_AI_PRODUCT = r"(?:code|ai|agent|bot|assistant|cli|opus|sonnet|haiku|fable|mythos|gpt[\w.-]*|v?\d[\w.-]*|\([^)\n]*\)|\[[^\]\n]*\])"
-_AI_WORD = r"(?:" + _AI_PRODUCT + r"|pro|max|mini|flash|preview)"
-_AI_MAIL = (r"(?:noreply@anthropic\.com|noreply@openai\.com|cursoragent@cursor\.com|aider@aider\.chat"
-            r"|devin-ai-integration|google-labs-jules|copilot-swe-agent|\+Copilot@users\.noreply\.github\.com)")
-_AI_TAIL = r"[ \t]*(?:<[^>\n]*>)?[ \t'\")]*$"
+_AI_PRODUCT = (r"(?:code|ai|agent|bot|assistant|assist|cli|opus|sonnet|haiku|fable|mythos|gpt[\w.-]*|[vk]?\d[\w.-]*"
+               r"|\([^)\n]*\)|\[[^\]\n]*\])")
+_AI_WORD = r"(?:" + _AI + r"|" + _AI_PRODUCT + r"|pro|max|mini|flash|preview|developer)"
+_AI_BOT = r"[\w-]*(?:claude|copilot|codex|gemini|cursor|devin|jules|openai|chatgpt|aider|windsurf|grok|kimi)[\w-]*\[bot\]"
+_AI_MAIL = (r"(?:(?<![\w.+-])(?:noreply@anthropic\.com|noreply@openai\.com|codex@openai\.com|cursoragent@cursor\.com"
+            r"|aider@aider\.chat)|\d+\+Copilot@users\.noreply\.github\.com|" + _AI_BOT + r")")
+_AI_VENDOR = r"(?:anthropic\.com|claude\.ai|claude\.com|cognition\.ai|google\.com|moonshot\.cn|moonshot\.ai|nousresearch\.com)"
+_AI_END = r"[ \t]*(?:['\")][^\n]*)?\r?$"
+_AI_TAIL = r"[ \t]*(?:<[^>\n]*>)?" + _AI_END
 COAUTHOR = (r"(?:co-authored-by|assisted-by|signed-off-by|generated-by):[ \t]*(?:"
-            r"[^\n]*" + _AI_MAIL
+            r"[^\n<]*<[^>\n]*" + _AI_MAIL + r"[^>\n]*>"
+            + r"|" + _AI_BOT + _AI_TAIL
+            + r"|Copilot[ \t]+Autofix[^\n]*"
             + r"|" + _AI_PERSON + r"[ \t]+" + _AI_PRODUCT + r"(?:[ \t]+" + _AI_WORD + r")*" + _AI_TAIL
-            + r"|" + _AI_PERSON + r"[ \t'\")]*$"
+            + r"|" + _AI_PERSON + r"[ \t]*<(?:no-?reply[^>\n]*|[^>\n]*@(?:[\w-]+\.)*" + _AI_VENDOR + r")>" + _AI_END
+            + r"|" + _AI_PERSON + _AI_END
             + r"|(?!" + _AI_PERSON + r"\b)" + _AI + r"(?:[ \t]+" + _AI_WORD + r")*" + _AI_TAIL + r")")
+
+
+def remove_tree(path) -> None:
+    """Delete a scratch folder, read-only files included (git marks its objects so on Windows)."""
+    import shutil
+    import stat
+
+    def writable_then_retry(function, target, _error):
+        try:
+            os.chmod(target, stat.S_IWRITE)
+            function(target)
+        except OSError:
+            pass
+    try:
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(path, onexc=writable_then_retry)
+        else:
+            shutil.rmtree(path, onerror=writable_then_retry)
+    except OSError:
+        pass
 ATTRIBUTION = re.compile(
     r"(?im)^[ \t'\"]*(?:" + COAUTHOR
     + r"|(?:\U0001F916\s*)?generated\s+(?:with|by)\s+\[?" + _AI + r"\b"
@@ -671,7 +701,6 @@ def mode_stop(payload: dict, cwd: Path) -> int:
 
 
 def selftest() -> int:
-    import shutil
     import tempfile
 
     ok = True
@@ -747,9 +776,9 @@ def selftest() -> int:
             if repo_root(plain) is not None and findings(plain):
                 print("FAIL: non-repo must be silent"); ok = False
         finally:
-            shutil.rmtree(plain, ignore_errors=True)
+            remove_tree(plain)
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        remove_tree(tmp)
 
     print("completeness gate self-test: " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
