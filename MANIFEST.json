@@ -5816,8 +5816,8 @@
  },
  {
   "path": "TESTS/test_task_router_hook.py",
-  "size": 10843,
-  "sha256": "d7f1b0549186f3e14885e0ede0fbdf0abcef9359f84e1213478321c49201fdd3"
+  "size": 11339,
+  "sha256": "6b0ddc85f358d4ad1117e6e8e59a109767a2c72dc7991405ce478be6c10b5f88"
  },
  {
   "path": "TESTS/test_task_state.py",
@@ -6116,8 +6116,8 @@
  },
  {
   "path": "TOOLS/app_paths.py",
-  "size": 43541,
-  "sha256": "03ef28aa9257500e87a857ea161e0d6e286d7fafcdc1c76ab8cd803e867e1406"
+  "size": 43645,
+  "sha256": "6c3e0d64b0c360f180efc330833a2f44a3386827711ad4c906f87cb737848261"
  },
  {
   "path": "TOOLS/audit-impeccable-engine.py",
