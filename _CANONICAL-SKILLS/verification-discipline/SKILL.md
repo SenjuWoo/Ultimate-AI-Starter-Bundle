@@ -17,7 +17,9 @@ A green run proves only what it actually exercised.
 - Ship-path proof before publication: when the deliverable is an installer, setup, mod or forge release, run the actual user path locally on this machine (real upgraded state, not a clean sandbox) and read its log/verifier/doctor output BEFORE pushing or publishing. Clean CI cannot see convergence failures on an already-installed machine (stale pins, live registrations, deferred migrations); sandbox tests passing is not install proof. Bundle instalment: `release-checklist` step 4b.
 - Before pushing a tool that detects external providers, run the suite once with the providers hidden (`references/environment-parity.md`); CI runners have none of them.
 - When a check that passed starts failing, diff against the last green run (inputs, versions, outputs) before guessing at causes.
-- Noisy measurements (benchmarks, frame times, stability runs) get a repeat count and a pass threshold decided before the run. One sample is not a result; the full repeat set runs at milestones, not after every edit.
+- Noisy measurements (benchmarks, frame times, stability runs) get a repeat count and a pass threshold decided before the run. One sample is not a result; the full repeat set runs at milestones, not after every edit. When the same settings give different results run to run, the gate is the noisy part: stop retuning to single runs, aggregate across runs and pick settings from that data.
+- Visual or audible work is proven where the user can see or hear it: a real window, an openable artifact, a screenshot or a recording. A headless or log-only pass is evidence for the code path, not for what the user experiences.
+- Status wording matches the evidence: a milestone report with work left says "in progress" and names the open steps, so it cannot be read as finished and acted on (pushed, shipped).
 - The references below are for when the big check cannot settle a claim; read only the row you need.
 
 Pick the row that matches what you are about to claim and read that reference first; it says what evidence the claim needs.

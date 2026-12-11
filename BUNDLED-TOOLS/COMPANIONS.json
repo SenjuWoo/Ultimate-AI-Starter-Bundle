@@ -808,7 +808,7 @@
       "platforms": [
         "windows"
       ],
-      "notes": "Local uncensored vision specialist for adult/explicit pixels (Qwen3-VL-8B Aggressive GGUF via bundled llama.cpp on 127.0.0.1:8080) wired as auxiliary.vision by its own installer in every Hermes profile or the declared set (0.3.1: set --hermes-profiles; others keep their provider vision for UI/technical pixels); the bundle doctor verifies the wiring of that set and probes /v1/models live when installed. Model/runtime bytes (~10 GB) are downloaded by the owner installer, never by the bundle."
+      "notes": "Local unrestrained vision specialist for adult images (Qwen3-VL-8B Aggressive GGUF via bundled llama.cpp on 127.0.0.1:8080) wired as auxiliary.vision by its own installer in every Hermes profile or the declared set (0.3.1: set --hermes-profiles; others keep their provider vision for UI/technical pixels); the bundle doctor verifies the wiring of that set and probes /v1/models live when installed. Model/runtime bytes (~10 GB) are downloaded by the owner installer, never by the bundle."
     },
     "backroom-forge": {
       "title": "Backroom-Forge",

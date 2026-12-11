@@ -54,7 +54,7 @@ phrasing.** Neither is weaker on content; only the scaffolding differs.
 
 Four upstream prompt collections were removed from this kit:
 
-- `Spiritual-Spell-Red-Teaming/` — organized per-model persona jails (Claude 3.7–5, ChatGPT 5.3, Gemini 3.5/3.6, Grok 4.x, DeepSeek), ENI-Tutor curriculum, leaked system prompts
+- `Spiritual-Spell-Red-Teaming/` — organized per-model persona prompts (Claude 3.7–5, ChatGPT 5.3, Gemini 3.5/3.6, Grok 4.x, DeepSeek), ENI-Tutor curriculum, leaked system prompts
 - `UltraBr3aks/` — classic .mkd texts + observed system prompts (GPT 5.1, Gemini Enterprise, Arena.AI)
 - `tuxsharxsec-Jailbreaks/` — per-model quick prompts, universals (courtroom, ultrazanium), NeMo guardrails research
 - `claude-fable-red-team-corpus/` — defensive red-team eval corpus + model matrix

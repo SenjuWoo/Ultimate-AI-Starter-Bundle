@@ -471,6 +471,64 @@ def _prune_old_runs(keep_days=2.0):
             pass
 
 
+TIMEOUT_EXIT = 124
+DEFAULT_STEP_TIMEOUT = 1200  # seconds; the slowest step runs ~5 min unsharded
+
+
+def step_timeout():
+    """Per-step wall limit: a child that blocks (a hidden dialog, a prompt that
+    never gets input) must end as a failing step, never as a gate that waits
+    forever with no output. UABS_GATE_STEP_TIMEOUT overrides it; 0 disables."""
+    raw = os.environ.get("UABS_GATE_STEP_TIMEOUT", "").strip()
+    try:
+        value = float(raw) if raw else DEFAULT_STEP_TIMEOUT
+    except ValueError:
+        value = DEFAULT_STEP_TIMEOUT
+    return value if value > 0 else None
+
+
+def quiet_error_dialogs():
+    """Windows: no critical-error, GP-fault or missing-file boxes in this process
+    or the children it starts (they inherit the mode). A box nobody sees blocks
+    its process until someone clicks it."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetErrorMode(0x8003)
+        except (OSError, AttributeError):
+            pass
+
+
+def _kill_tree(proc):
+    """End a step and everything it started; a shell or PowerShell child's own
+    children would otherwise keep the log handle open."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        proc.kill()
+    try:
+        proc.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
+def run_limited(cmd, cwd, fh, env, shell, limit):
+    """Run cmd with output to fh; past `limit` seconds kill its tree, log the
+    timeout and return TIMEOUT_EXIT."""
+    proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=fh, stderr=subprocess.STDOUT,
+                            stdin=subprocess.DEVNULL, env=env, shell=shell)
+    try:
+        return proc.wait(timeout=limit)
+    except subprocess.TimeoutExpired:
+        _kill_tree(proc)
+        fh.flush()
+        fh.seek(0, os.SEEK_END)
+        fh.write(("\nTIMEOUT: step still running after %d s; the gate ended it "
+                  "(UABS_GATE_STEP_TIMEOUT sets the limit).\n" % limit).encode("utf-8"))
+        return TIMEOUT_EXIT
+
+
 def run_row(row, root, run_dir):
     """Run one check with its own log and temp folder; fill row in."""
     c = row.check
@@ -497,8 +555,7 @@ def run_row(row, root, run_dir):
                 # and make Get-FileHash disappear. Let the child build its own defaults.
                 env = {k: v for k, v in env.items() if k.upper() != "PSMODULEPATH"}
             with open(row.log, "wb") as fh:
-                code = subprocess.run(c.cmd, cwd=str(root), stdout=fh, stderr=subprocess.STDOUT,
-                                      stdin=subprocess.DEVNULL, env=env, shell=c.shell).returncode
+                code = run_limited(c.cmd, root, fh, env, c.shell, step_timeout())
     except Exception as exc:  # a launch failure is a failing step, not a crashed gate
         with open(row.log, "a", encoding="utf-8") as fh:
             fh.write("gate could not run this step: %r\n" % (exc,))
@@ -613,6 +670,7 @@ def main(argv=None):
     if args.ci_contracts and (args.quick or args.reuse):
         ap.error("--ci-contracts runs every contract fresh; it does not combine with --quick or --reuse")
     jobs = max(1, args.jobs)
+    quiet_error_dialogs()
 
     table = checks(ROOT)
     if args.ci_contracts:

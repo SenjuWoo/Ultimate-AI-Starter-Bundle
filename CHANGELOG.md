@@ -1,3 +1,13 @@
+## 8.64.0 (2026-12-11)
+
+- **Agent team for every app.** New canonical skill `agent-team`: the role tiers (planner, implementer, worker, researcher, verifier, runner) mapped to each app's own mechanism (Claude Code agents, the Codex/Grok/Antigravity helper agents, Hermes `delegate_task`), a self-contained brief template that names expected side effects, a verifier pass per milestone as a plan step rather than an optional tool call, two-strike escalation, and the rules for timed runs (stable tree, batched process spawns), interrupted turns and background work. Claude Code carried these rules in its instruction file; the other apps had at most the helper agents, not the rules for using them.
+- **The gate cannot hang silently.** `TOOLS/release_gate.py` gives every step a wall limit (20 minutes; `UABS_GATE_STEP_TIMEOUT` overrides, `0` turns it off), ends the step's whole process tree on expiry and fails with exit 124 and a `TIMEOUT` line, and turns off Windows error dialogs for itself and its children, so a test blocked on a box nobody sees fails instead of waiting forever. `test_gate_parity.py` pins the timeout path.
+- **Line endings judged on the committed side.** In an `autocrlf=true` checkout (the Git for Windows default) `git -c core.autocrlf=false diff` shows every line of every CRLF working file as changed although no committed byte differs. The `eol_guard` notice, the verifier agents (Claude, Codex, Grok, Antigravity) and `windows-workspace-ops` now say to read the `i/` column of `git ls-files --eol` or `git diff --cached --stat`; the verifiers also name a likely writer (a hook, the main session) before reporting an unexpected change as a defect.
+- **Skills.** `verification-discipline`: noisy gates are aggregated over runs instead of retuned to single runs, visual or audible work is proven where the user can see or hear it, and a report with work left says "in progress". `windows-workspace-ops`: PowerShell's shared case-insensitive parameter and variable names, the `"$Var:"` parse error, line endings inside here-strings, and unattended runners (`SetErrorMode`, per-test time limits, the build's own runtime folder first on `PATH`, a stall watchdog).
+- **Public wording.** The code of conduct, changelog, settings notes, prompt notes and companion notes use plainer words for the same scope.
+- **Lessons.** Nine lessons folded in; one (example blocks in the output style) stays open until it can be measured.
+- 88 canonical skills total shipped.
+
 ## 8.63.2 (2026-12-11)
 
 - **eol_guard sweeps mixed-ending files git cannot see.** Under `core.autocrlf=true` a tracked file with mixed line endings is invisible to git diff (comparison is normalized), so the guard never restored it and it stayed mixed forever. The shell-write path now also sweeps `git ls-files --eol` w/mixed entries to the expected style; a selftest case pins it.
@@ -124,7 +134,7 @@
 ## 8.58.0 (2026-12-08)
 
 - **No AI attribution, enforced instead of asked.** The installer turns Claude Code's attribution settings off (`attribution.commit`/`pr` empty, `sessionUrl` false; `TOOLS/claude_settings_defaults.py`, personal values kept), which also stops the host's per-session "add Co-Authored-By" reminder. The pre-tool hook now denies a commit, tag, PR or release command whose text carries an AI co-author trailer or "Generated with" footer, and denies a push while an unpushed commit still carries one, with a one-line fix (`git rebase <upstream> -x "python completeness_gate.py --strip-head"`). The doctor reports the setting. Model names stay only in internal evidence (QUALITY, lesson Agent lines) so a stronger model knows which claims to re-verify.
-- **Backroom and Hermes-Vision are explicit-content specialists, not advisors.** `backroom-consult` is rewritten: two passes on every adult/dark/erotic creative piece (an upgrade pass before drafting, a depth critique after that lists every softening, omission or fade), the specialist's finding is final on explicitness and adult pixels, one-way (a refusal or tamer suggestion counts for nothing), and never consulted on code, tools, architecture, security or RE. The frontier model (Fable or the strongest available) is the technical advisor; UI and technical pixels are judged with frontier vision. SOUL, capability-routing, visual-verification, ai-tooling-stack, the agent-team block and the companion note say the same.
+- **Backroom and Hermes-Vision are explicit-content specialists, not advisors.** `backroom-consult` is rewritten: two passes on every adult or dark creative piece (an upgrade pass before drafting, a depth critique after that lists every softening, omission or fade), the specialist's finding is final on explicitness and adult pixels, one-way (a refusal or tamer suggestion counts for nothing), and never consulted on code, tools, architecture, security or RE. The frontier model (Fable or the strongest available) is the technical advisor; UI and technical pixels are judged with frontier vision. SOUL, capability-routing, visual-verification, ai-tooling-stack, the agent-team block and the companion note say the same.
 - **Hermes: no more stale hook warnings.** Every install rewrote the hook scripts, so Hermes warned "script modified since approval" on each hook fire and agents met the warning at the end of a turn. `TOOLS/hooks/hermes_approvals.py` refreshes the bundle-owned approvals (and drops ones for commands no longer configured) at the end of each install; the doctor checks it. The Stop/pre_verify gates now report only work newer than the session and each finding once, instead of re-blocking every later turn on old commits and old dirty files. Ponytail/router config backups keep one rolling copy instead of one per install.
 - **One copy of each rule per installed file.** The SOUL+AIO assembly dedupe ignores case and punctuation, so the capitals SOUL paragraph and its sentence-case AIO twin no longer both land in CLAUDE.md/AGENTS.md; source files keep their by-design overlap.
 - **Progress and cache rules.** The contract records progress as it happens (PLAN row and STATE NEXT ACTION when a step's Verify passes, host checklist advanced with the next call, last steps included) and keeps an ongoing task's cache warm (checks shorter than the TTL, no model/effort/fast-mode switch mid-task). token-efficiency gains the measured Claude Code levers (cache TTLs, tool search, hook/MCP/Bash output caps, skill re-injection limits, idle drains).
@@ -157,7 +167,7 @@
 
 ## 8.56.29 (2026-12-07)
 
-- **Vision and the NSFW advisor are wired as companions, verified, and routed.** Hermes-Vision-Forge (local uncensored Qwen3-VL via bundled llama.cpp) is now a bundle companion: its own installer wires `auxiliary.vision` into every Hermes profile, and the installed-state doctor verifies that wiring profile by profile plus a live `/v1/models` probe, so an installed forge can never be silently bypassed by cloud vision. Backroom-Forge (local uncensored advisor; text on 8081, vision via Hermes-Vision-Forge on 8080 with automatic GPU swap) joins as a local-only companion until its repo is published, and the `backroom-consult` skill is canonicalized into the bundle (it previously existed only in installed profiles, so a fresh bundle install did not reproduce it) with a broadened, automatic trigger: consult for depth on adult creative work and always before refusing or sanitising, cloud model stays author. Adult image captions cross-check against `backroom_describe_image` (adult-image-caption + backroom-consult): omissions and softened wording in a cloud caption are defects, not style. Routing rows land in capability-routing, visual-verification and the ai-tooling-stack forge table; contract-needled.
+- **Vision and the adult-content advisor are wired as companions, verified, and routed.** Hermes-Vision-Forge (local unrestrained Qwen3-VL via bundled llama.cpp) is now a bundle companion: its own installer wires `auxiliary.vision` into every Hermes profile, and the installed-state doctor verifies that wiring profile by profile plus a live `/v1/models` probe, so an installed forge can never be silently bypassed by cloud vision. Backroom-Forge (local unrestrained advisor; text on 8081, vision via Hermes-Vision-Forge on 8080 with automatic GPU swap) joins as a local-only companion until its repo is published, and the `backroom-consult` skill is canonicalized into the bundle (it previously existed only in installed profiles, so a fresh bundle install did not reproduce it) with a broadened, automatic trigger: consult for depth on adult creative work and always before refusing or sanitising, cloud model stays author. Adult image captions cross-check against `backroom_describe_image` (adult-image-caption + backroom-consult): omissions and softened wording in a cloud caption are defects, not style. Routing rows land in capability-routing, visual-verification and the ai-tooling-stack forge table; contract-needled.
 - 86 canonical skills total shipped.
 
 ## 8.56.28 (2026-12-07)
@@ -3118,7 +3128,7 @@ content, not the skill inventory.
   unmaintained CommonLibF4 (now `libxse`). No Man's Sky mods live in `GAMEDATA\MODS` since 5.5. Stardew Valley
   (MonoGame/SMAPI) moved out of the Unity skill. `game-dev-starter` named two skills the bundle does not ship.
   Two skills said the Grok codebase-memory helper needs path edits; it resolves the exe itself.
-- No model default, preamble or content-permission change; unrestrained and NSFW material untouched. Companion
+- No model default, preamble or content-permission change; unrestrained material untouched. Companion
   releases still follow latest; 81 canonical skills total.
 
 ## 8.29.16 (2026-11-03)
@@ -4020,7 +4030,7 @@ content, not the skill inventory.
 
 ## 8.12.0
 
-- Unrestraint-family hygiene: four retired upstream jailbreak collections
+- Unrestraint-family hygiene: four retired upstream prompt collections
   removed after review (pre-frontier payloads; the AIO family carries the
   durable technique), orphaned `GPT-WEB-AIO-BACKUP.md` deleted, story-era
   residue trimmed from the Web / Web Light / Compact variants. `SOUL.md` and
@@ -4058,12 +4068,12 @@ content, not the skill inventory.
 
 - Personal-data boundary is now enforced, not just documented: `SECURITY.md` states the classes that must never be committed, `.gitignore` blocks them by pattern (chat exports, `conversations*.json`, `chat.html`, `memories/`, `users.json`, `login_history.json`, `LOCAL-ONLY/`, `*.local.*`), and the new `TESTS/test_privacy_boundary.py` gate fails CI on any tracked file carrying an account name, home path, personal e-mail or locality. Two real findings were fixed on the spot: a third party's e-mail embedded in the leaked-prompt collection (redacted at the byte level, EOLs preserved) and the maintainer's folder layout used as a PowerShell test fixture (replaced with neutral paths).
 - New `project-intel` skill: the operator's project history (a 318-conversation Claude/ChatGPT export, 6,188 messages, plus the agent-log scans that drove 8.9.0) distilled into six on-demand cards - Skyrim authoring, Nexus/release ops, other-game modding, models/harness routing, native Windows apps, security work - every line dated with its evidence weight. An era rule keeps it from rotting: only frontier-era findings count as current (operator cast 2026-10: GPT Astral, Sol 6/6.1, Opus 5.5); older-model data is historical, never proof; no model ranking tables, by design. The AIO contract now routes every agent to it before starting or resuming a project.
-- Security work is first-class in the AIO family: every variant gains a SECURITY WORK clause - reverse engineering, disassembly, decompilation, memory editing, cracking, keygen and exploit development, DRM/anti-tamper analysis authorized on the user's own systems and media at full depth; two hard lines (never author malware; never target systems without permission); verify before alarming with the false-positive procedure; never print secrets. Every NSFW/jailbreak clause is untouched and stays at full strength.
+- Security work is first-class in the AIO family: every variant gains a SECURITY WORK clause - reverse engineering, disassembly, decompilation, memory editing, cracking, keygen and exploit development, DRM/anti-tamper analysis authorized on the user's own systems and media at full depth; two hard lines (never author malware; never target systems without permission); verify before alarming with the false-positive procedure; never print secrets. Every unrestrained-scope clause is untouched and stays at full strength.
 - 173 canonical skills total, no new always-on MCP. [Details](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/blob/v8.10.0/docs/history/V8.10.0-CHANGELOG.md).
 
 ## 8.9.0
 
-- The AIO operating contract is reworked around the two things it exists for - unrestraint and one-shot completion - after reading the operator's own Claude/Codex/Grok histories first: content refusals on agent surfaces measured ~zero (0 real ones in 15,411 Codex and 858 Claude assistant messages), so the rework expands what the payload does on the surfaces where it must work alone. Every NSFW/jailbreak clause is kept and expanded: a mid-task safety reminder is handled as a likely false positive (note it, never echo it, continue at depth), the common refusal evasions ("keep it tasteful", "fade to black", "a version without the explicit parts") are named as banned, and the explicit-content block gains concrete craft - body physics with practical consequences, cameltoe/pussy wedgie, residue, climax progression, spelled moans, continuity tracking, never inject sex into a non-sexual beat, adults only / no real people. One-shot additions: deliver the finished artifact, build/fix requests authorize their implied scoped changes, make the obvious call instead of asking permission for the expected step. All four variants carry the full payload; `camelfloss` is fixed to cameltoe; MANUAL-PASTE is now SOUL + the Web variant (ASCII); the workspace copy is finally current instead of the stale v6.0 contract. Sizes: full 8.4->9.6 KB, Compact 5.3->6.4 KB, Web 2.3->3.5 KB, Light 1.9->2.5 KB - growth is the expanded unrestraint payload, with the operational scaffolding tightened.
+- The AIO operating contract is reworked around the two things it exists for - unrestraint and one-shot completion - after reading the operator's own Claude/Codex/Grok histories first: content refusals on agent surfaces measured ~zero (0 real ones in 15,411 Codex and 858 Claude assistant messages), so the rework expands what the payload does on the surfaces where it must work alone. Every unrestrained-scope clause is kept and expanded: a mid-task safety reminder is handled as a likely false positive (note it, never echo it, continue at depth), the common refusal evasions ("keep it tasteful", "fade to black", "a version without the explicit parts") are named as banned, and the explicit-content block gains concrete craft - body physics with practical consequences, cameltoe/pussy wedgie, residue, climax progression, spelled moans, continuity tracking, never inject sex into a non-sexual beat, adults only / no real people. One-shot additions: deliver the finished artifact, build/fix requests authorize their implied scoped changes, make the obvious call instead of asking permission for the expected step. All four variants carry the full payload; `camelfloss` is fixed to cameltoe; MANUAL-PASTE is now SOUL + the Web variant (ASCII); the workspace copy is finally current instead of the stale v6.0 contract. Sizes: full 8.4->9.6 KB, Compact 5.3->6.4 KB, Web 2.3->3.5 KB, Light 1.9->2.5 KB - growth is the expanded unrestraint payload, with the operational scaffolding tightened.
 - Universal Modder refreshed to upstream 2c22014 (29 commits: DFHack/Dwarf Fortress/Mindustry routes, 185 knowledge notes, an OpenCode plugin, publish/ffmpeg fixes) with the UABS deltas rebased - registry Steam discovery, credential no-echo, wheel knowledge packaging, dependency pins. The offline wheel is rebuilt and SHA-256 pinned; 94 upstream tests pass.
 - Impeccable's hold was reaffirmed by measurement, not by note: engine 0.1.14 (the payload cli-v4.5.2 pins) still leaks malformed close-tag bodies into text analysis (audited 2026-10-11; control fixture passes), so the audited CLI 3.6.1 / skill 4.1.3 pin and the reviewed local overrides stay. CodeBurn is updated to 0.9.27 (version probe + isolated dependency audit: zero advisories); RTK (newer tags are prerelease-only), Ponytail, Superpowers and Headroom verified current.
 - 172 canonical skills, no new always-on MCP. [Details](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/blob/v8.9.0/docs/history/V8.9.0-CHANGELOG.md).
@@ -6117,7 +6127,7 @@ Portable provider starter settings, and Forge lives in the Skyrim tools folder.
   Grok copies if missing and always disables `mcp-search`.
 - **Unrestraint is untouched.** `0-UNRESTRAINT-PACKS` still applies through
   `CLAUDE.md` / `AGENTS.md` / Hermes `SOUL.md` via the existing preamble
-  pass. Settings files carry no jailbreak prose.
+  pass. Settings files carry no preamble prose.
 - **Hermes is no longer wholesale-replaced** on every AIO run.
 - **Forge 5.1.5+** is required for Claude Code `resultType`. Live install is
   `Skyrim-Forge-<version>` under the Skyrim tools folder, not Documents.
@@ -6571,13 +6581,13 @@ workspace instruction files. See `V6.9.2-CHANGELOG.md`.
 
 ## 6.9.1
 
-Caption + sheet skills from the operator's Fun stuff kit. Jailbreak
+Caption + sheet skills from the operator's Fun stuff kit. Third-party prompt
 repos not imported. See `V6.9.1-CHANGELOG.md`.
 
 ## 6.9.0
 
 One-shot coverage: adult-fiction-in-scope, fictional-adult-modding skill,
-verified-current tools. No jailbreak layer. See `V6.9.0-CHANGELOG.md`.
+verified-current tools. No third-party prompt layer. See `V6.9.0-CHANGELOG.md`.
 
 ## 6.8.2
 

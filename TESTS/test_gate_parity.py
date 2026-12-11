@@ -19,6 +19,7 @@ import io
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -171,6 +172,26 @@ def behaviour_failures():
     code, out, err = run_gate([step("a"), step("b")], [])
     if code != 0 or not out.rstrip().endswith("RELEASE GATE: PASS (2 checks)") or err:
         failures.append("PASS run does not end with the release PASS line: %r" % out[-200:])
+
+    # A step that never ends is killed at the per-step limit and fails the gate
+    # with the timeout exit code and a TIMEOUT line, instead of a silent wait.
+    _old_limit = os.environ.get("UABS_GATE_STEP_TIMEOUT")
+    os.environ["UABS_GATE_STEP_TIMEOUT"] = "2"
+    try:
+        started = time.monotonic()
+        code, out, err = run_gate([step("hung", sleep=60), step("after")], ["--jobs", "1", "--json"])
+        waited = time.monotonic() - started
+    finally:
+        if _old_limit is None:
+            os.environ.pop("UABS_GATE_STEP_TIMEOUT", None)
+        else:
+            os.environ["UABS_GATE_STEP_TIMEOUT"] = _old_limit
+    doc = json.loads(out)
+    status = {c["name"]: c["status"] for c in doc["checks"]}
+    if code != release_gate.TIMEOUT_EXIT or status != {"hung": "fail", "after": "not started"} or waited > 40:
+        failures.append("a hung step was not ended at its limit (code %r, %s, %.0f s)" % (code, status, waited))
+    elif "TIMEOUT" not in json.dumps(doc["failures"]):
+        failures.append("a timed-out step's failure does not say TIMEOUT: %s" % doc["failures"])
 
     # CI mode runs only CI rows and prints the failing step's whole output.
     table = [step("local only"), step("contract", 2, "contract output tail", ci=True)]

@@ -17,7 +17,7 @@ Main session orchestrates. Agents in `~/.claude/agents/` are model-tiered; alias
 - Two strikes → strongest model takes it (FAILs/rejections/unfinished stops count one each; second strike → main session; never sends a third attempt to the tier that failed).
 - Judgment-heavy work stays with the strongest model (likeness, art, reference-matching, unknown bugs); hand down only mechanical parts.
 - Briefs self-contained: goal, files, must-not-change, done-check. Never 'based on findings above'. Dispatch briefs verbatim with framing intact: the main session never softens explicit spec content on the way down - subagents execute settled briefs to the letter, and a dispatched package flips cells a bare ask stalls on.
-- Agent reports are claims: verify diff/verdict before reporting done.
+- Agent reports are claims: verify diff/verdict before reporting done; confirm an alarming FAIL's premise with one command before acting on it.
 - Better-way/wrong-guidance findings → owner lesson (`TOOLS/lesson.py`, contract LEARNING LOOP); agents state findings in reports for the main session to drop, never fold unchecked.
 - Call the advisor only at a real decision point (~200k uncached tokens/call). A Fable session is the advisor tier itself: it never calls the advisor tool. Never Max; never set CLAUDE_CODE_SUBAGENT_MODEL(_FORCE); `advisorModel`=Fable when main is Opus-or-lower.
 - Technical advisor = Fable/strongest frontier. Backroom/Hermes-Vision: local specialists, never advisors.
