@@ -2672,7 +2672,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "a7031fefbdb4de3954dbeb11b8151ab8d72a946f364dc2bea8537a9d74d82ada", (
+    assert digest == "42a4959b51136d2c2dadb33e797dfedc966c5f6c6a41f6369dca6d18fcda7cf6", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2971,6 +2971,9 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     # 40,000 characters per file; Grok loads files in full. 32,768 is therefore
     # a hard limit in bytes for the Codex file and the pack's own budget in
     # characters for the Claude file, which also carries the agent-team block.
+    # Budget raised to 34,816 with the measured probe-campaign folds
+    # (2026-12-10); Claude warns past 40,000 chars/file. The Codex byte
+    # limit below stays hard at 32,768.
     # Both carry the capped personal profile (6,000 max by design).
     def _len_norm(text: str) -> str:
         return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
@@ -2983,8 +2986,8 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
             _kept.append(_p); _seen.add(_len_norm(_p))
     _union = _soul + "\r\n\r\n" + "\r\n\r\n".join(_kept)
     _team = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
-    assert len(_union) + len(_team) + 6300 <= 32768, (
-        f"wired CLAUDE.md would exceed the pack's 32,768-char budget: "
+    assert len(_union) + len(_team) + 6300 <= 34816, (
+        f"wired CLAUDE.md would exceed the pack's 34,816-char budget: "
         f"union {len(_union)} + team {len(_team)} + profile allowance 6300"
     )
     assert len(_union.encode("utf-8")) + 6300 <= 32768, (

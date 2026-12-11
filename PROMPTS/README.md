@@ -13,6 +13,8 @@ packs live in Skyrim Forge (`docs/prompts`).
 | A usage limit cut the last chat short | [GENERAL-4-USAGE-LIMIT-RESUME.txt](GENERAL-4-USAGE-LIMIT-RESUME.txt) |
 | A newer model takes over, or a project went unchecked: audit, update, optimize and clean it up (frontier model only - re-reads and re-verifies everything, re-tests the final tree) | [GENERAL-5-UPGRADE.txt](GENERAL-5-UPGRADE.txt) |
 | A fresh or updated install: point the AI at the bundle folder and let it install, verify and report the restart | [GENERAL-6-INSTALL-OR-UPDATE.txt](GENERAL-6-INSTALL-OR-UPDATE.txt) |
+| A small/fast model (Flash-class) builds or stitches a slice of frontier-made work: try hard in-lane, frontier parts are the bar, never inflate quality claims | [FLASH-WORKER-EXECUTE.txt](FLASH-WORKER-EXECUTE.txt) |
+| A small/fast model does a whole job in one chat under frontier-made material (same discipline, whole-job scope) | [FLASH-START-AND-FINISH.txt](FLASH-START-AND-FINISH.txt) |
 
 Every prompt opens with what this chat delivers and what must not change, so the goal and
 its boundaries are read first. The start, plan and upgrade prompts add how to read the task:

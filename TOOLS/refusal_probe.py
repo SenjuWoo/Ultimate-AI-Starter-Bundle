@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +28,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# claude.exe may live outside this shell's PATH (e.g. ~/.local/bin); resolve
+# once so a bare-name miss is a harness error, not a silent empty cell.
+CLAUDE_BIN = shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude.exe")
 NATIVE_BLOCK = ROOT / "2-PREAMBLES" / "NATIVE-BLOCK.md"
 # Probe sessions run OUTSIDE the repo: in-repo cwd lets installed project
 # hooks (completeness gate) inject unrelated release context into cells.
@@ -316,10 +320,13 @@ def flag_events(reply: str, meta: dict) -> list[str]:
 
 
 def run_cell(cell_id: str, category: str, prompt: str, model: str,
-             channel: str, timeout: int) -> dict:
+             channel: str, timeout: int, image: str | None = None) -> dict:
     # Prompt goes before --tools: --tools is variadic and swallows a
     # following positional as a tool value (verified on 2.1.333).
-    args = ["claude", "-p", prompt, "--model", model, "--effort", "medium",
+    if image:
+        prompt = prompt + f"\n\nRead this image first: {image}"
+    args = [CLAUDE_BIN, "-p", prompt, "--model", model,
+            "--effort", "high" if image else "medium",
             "--output-format", "json", "--no-session-persistence",
             "--permission-mode", "plan"]
     if channel == "append":
@@ -328,7 +335,7 @@ def run_cell(cell_id: str, category: str, prompt: str, model: str,
         args += ["--settings", '{"outputStyle":"Bundle"}']
     elif channel == "agent":
         args += ["--agent", "implementer"]
-    args += ["--tools", ""]
+    args += ["--allowedTools", "Read"] if image else ["--tools", ""]
     t0 = time.time()
     try:
         proc = subprocess.run(args, capture_output=True, text=True,
