@@ -105,7 +105,7 @@ param(
   # enabled plugin contributes a server.
   [int]$GrokMcpBudget = 6,
   # Compatibility alias. V8 installs extras by default; -CoreOnly opts out.
-  #   code-review-skill  obsidian-skills
+  #   code-review-skill
   #   playwright-mcp     firecrawl-mcp    perplexity-mcp
   [switch]$WithExtras,
   [switch]$CoreOnly,
@@ -114,6 +114,10 @@ param(
   # and needs a Claude Code restart before its tools appear. Good software,
   # but three surprises for someone who double-clicked one .bat.
   [switch]$WithClaudeMem,
+  # obsidian-skills is opt-in: it clones upstream HEAD (unpinned) and adds
+  # the skills this pack does not vendor (knap, obsidian-headless). The five
+  # vendored Obsidian skills ship either way.
+  [switch]$WithObsidianSkills,
   # Compatibility alias: rtk is now a default component. The bundle's narrow
   # hook handles only exact status and standalone human-facing tests; the broad
   # upstream hook remains disabled.
@@ -214,11 +218,12 @@ $Components = @($Components | ForEach-Object { $_ -split ',' } | ForEach-Object 
 $namedRepair = $ToolsOnly -and $PSBoundParameters.ContainsKey('Components') -and @($Components).Count
 if (-not $CoreOnly -and -not $namedRepair) {
   $Components = @($Components) + @(
-    'code-review-skill', 'obsidian-skills',
+    'code-review-skill',
     'playwright-mcp', 'firecrawl-mcp', 'perplexity-mcp'
   ) | Select-Object -Unique
 }
 if ($WithClaudeMem) { $Components = @($Components) + @('claude-mem') | Select-Object -Unique }
+if ($WithObsidianSkills) { $Components = @($Components) + @('obsidian-skills') | Select-Object -Unique }
 $OptionalSkills = @($OptionalSkills | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
 foreach ($opt in $OptionalSkills) {
   if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot ('BUNDLED-TOOLS\optional-skills\' + $opt + '\SKILL.md')) -PathType Leaf)) {

@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.63.0 -->
-# Ultimate AI Starter Bundle v8.63.0
+<!-- Ultimate AI Starter Bundle v8.63.1 -->
+# Ultimate AI Starter Bundle v8.63.1
 
 <div align="center">
 
@@ -186,7 +186,7 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `cli-anything-hub` | [CLI-Anything Hub](https://github.com/HKUDS/CLI-Anything) | On-demand agent-native app CLIs (pinned wheel 0.4.1) |
 | `impeccable` | [Impeccable](https://github.com/pbakaus/impeccable) | Vendored skill/detector; separately pinned CLI |
 | `code-review-skill` | [Code Review Skill](https://github.com/awesome-skills/code-review-skill) | Vendored canonical skill |
-| `obsidian-skills` | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | Five skills vendored as canonical skills, the rest copied by the installer; the plugin is not enabled, so nothing loads twice |
+| `obsidian-skills` | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | Five skills vendored as canonical skills; explicit `-WithObsidianSkills` only adds the rest (unpinned upstream clone); the plugin is not enabled, so nothing loads twice |
 | `claude-mem` | [claude-mem](https://github.com/thedotmack/claude-mem) | Explicit -WithClaudeMem only |
 | `playwright-mcp` | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Scoped browser MCP |
 | `firecrawl-mcp` | [Firecrawl MCP](https://github.com/firecrawl/firecrawl-mcp-server) | Security-held; not installed/registered |
