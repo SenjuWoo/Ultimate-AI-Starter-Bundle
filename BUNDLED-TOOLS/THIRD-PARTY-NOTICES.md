@@ -22,7 +22,7 @@ of every dependency. Preserve all included licences and attribution.
 | `cli-anything-hub` | [CLI-Anything Hub](https://github.com/HKUDS/CLI-Anything) | MIT (wheel); Apache-2.0 (repo) |
 | `impeccable` | [Impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 |
 | `code-review-skill` | [Code Review Skill](https://github.com/awesome-skills/code-review-skill) | MIT |
-| `obsidian-skills` | [Obsidian Skills (kepano)](https://github.com/kepano/obsidian-skills) | MIT |
+| `obsidian-skills` | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | MIT |
 | `claude-mem` | [claude-mem](https://github.com/thedotmack/claude-mem) | Apache-2.0 |
 | `playwright-mcp` | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Apache-2.0 |
 | `firecrawl-mcp` | [Firecrawl MCP](https://github.com/firecrawl/firecrawl-mcp-server) | MIT |

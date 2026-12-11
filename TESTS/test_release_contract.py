@@ -2618,6 +2618,22 @@ def test_skills_git_survives_an_upstream_folder_move() -> None:
     assert "moved candidates" in installer, "an unfound folder must still fail with its candidate count"
 
 
+def test_obsidian_component_names_no_folder_nothing_creates_and_loads_once() -> None:
+    """The Obsidian skills are authoring helpers: no shared vault is promised, the owner name is current,
+    and Claude does not load them a second time as a plugin."""
+    catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))["components"]
+    obsidian = next(c for c in catalog if c["id"] == "obsidian-skills")
+    assert obsidian["github"]["owner"] == "obsidianmd" and "/obsidianmd/" in obsidian["git_url"], "upstream owner name"
+    assert obsidian["license"] == "MIT"
+    for tree in ("README.md", "docs", "_CANONICAL-SKILLS", "BUNDLED-TOOLS/CATALOG.json"):
+        base = ROOT / tree
+        for path in ([base] if base.is_file() else base.rglob("*.md")):
+            assert "_AI-SHARED-MEMORY" not in read(path), f"{path.name} promises a shared memory folder no script creates"
+    assert "_AI-SHARED-MEMORY" not in obsidian["scope_note"]
+    claude = read(ROOT / "1-TAILORED-PROVIDER-TREES" / "Claude" / "COPY-TO-PROVIDER-HOME" / "settings.json")
+    assert "obsidian" not in claude, "the template must not enable or register an Obsidian plugin beside the vendored skills"
+
+
 def test_recommended_engine_pack_is_pinned_and_attributed() -> None:
     """The engine pack is a pinned pointer: license, revision and precedence all recorded."""
     import json as _json
@@ -3801,6 +3817,7 @@ def main() -> int:
         test_recommended_engine_pack_is_pinned_and_attributed,
         test_asset_forge_is_a_detected_owner,
         test_skills_git_survives_an_upstream_folder_move,
+        test_obsidian_component_names_no_folder_nothing_creates_and_loads_once,
         test_partial_reverse_run_degrades_instead_of_aborting,
         test_pre_tool_hooks_leave_before_their_imports,
         test_pre_tool_gates_share_one_process,

@@ -57,7 +57,8 @@ status). The nearest `WORKSPACE.md` maps a multi-project folder. Read those
 first; they are cheaper than re-discovering the tree and they are never
 published. Codebase-memory is per owner project, not per drive: use the graph
 for structural questions when that project is indexed, and index on demand
-after reviewing `.cbmignore`.
+after reviewing `.cbmignore`. Codebase-memory is opt-in and absent by default:
+when no such tool is listed, use Serena and grep/read instead.
 
 ## Rules that apply to every card
 

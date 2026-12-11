@@ -407,14 +407,14 @@
     },
     {
       "id": "obsidian-skills",
-      "name": "Obsidian Skills (kepano)",
+      "name": "Obsidian Skills (Obsidian)",
       "kind": "skills-git",
       "install": "skills-git",
       "github": {
-        "owner": "kepano",
+        "owner": "obsidianmd",
         "repo": "obsidian-skills"
       },
-      "git_url": "https://github.com/kepano/obsidian-skills.git",
+      "git_url": "https://github.com/obsidianmd/obsidian-skills.git",
       "skills_subdir": "plugins/obsidian/skills",
       "skill_folder": null,
       "providers": [
@@ -425,14 +425,14 @@
         "Hermes",
         "Antigravity"
       ],
-      "license": "see-upstream",
+      "license": "MIT",
       "required_for": [
         "docs-authoring",
         "vault-notes",
         "web-to-markdown"
       ],
       "offline_asset": null,
-      "scope_note": "Markdown/vault/canvas authoring for _AI-SHARED-MEMORY and mod docs. Never used to author Skyrim records or framework INIs."
+      "scope_note": "Markdown, Bases and canvas authoring for docs and notes; no vault or Obsidian install is created or assumed. Never used to author Skyrim records or framework INIs."
     },
     {
       "id": "claude-mem",
