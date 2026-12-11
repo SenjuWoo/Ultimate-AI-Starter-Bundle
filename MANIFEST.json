@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 80173,
-  "sha256": "46e10d58dd9ddf2712d31975cefff0fd69b824db03fb2703a7951b7581db8c22"
+  "sha256": "1b203113311188a320b7e562f8ac7873ebc69daeeed65d8551d8dc39d763967b"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -292,7 +292,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1549,
-  "sha256": "561ab68592fa0628d2d868918830d69eddcab5cff78226fa35c739949accffd3"
+  "sha256": "4b9a342c1626025721bb9285507bd3aef07c59b913935cb166c58323efd3fa18"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -302,7 +302,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 51260,
-  "sha256": "4e8c2bc42ac89ab9c4248d17a924ae0565695623599586dd7df677bb542e8779"
+  "sha256": "03e786d0f11bb01d517e10415b17e1f3f3d1894bd487ba53373645ccdb5a97d0"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -5026,8 +5026,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 514008,
-  "sha256": "84fcf7cbae13dfbb537f607dc1f7c5bb89405bf7d16a91b4c53ec56eda4a9a1d"
+  "size": 514561,
+  "sha256": "ad3b4886e4c17629edcc5e1394e4133b024d2e1452256d98c0e2df0c6dbdd889"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5167,17 +5167,17 @@
  {
   "path": "README.md",
   "size": 19692,
-  "sha256": "e9a51651755cd1bbdbda31753de7cf59ae822789fbb778f6294ff80aa4dfb2ad"
+  "sha256": "12f4194609f49d7071aefffba982e5e0b524855004b7c6d30508ad8b9ca680d9"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "3c7a56ec2ec4868fe0a1f0f76cf248f776759edd88373e48397f66bbdaf410e6"
+  "sha256": "45d98c4e279a6733ef1382de5b480fe0d4efcc02d84472b66dbd3439459baa9f"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "01433c5d3a364f6d9d98a2b5ccf42fb1f498578e7233d40ae15113c38b419a78"
+  "sha256": "d9aaee4fd1e7d1c7693b23d63b02676c33d3a10284bbfe656befa2f2398f74db"
  },
  {
   "path": "STATE.md",
@@ -6482,12 +6482,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "110bfcc52a4f6c54c7251771197626ba352092d765ef0816b88d73831adb34ed"
+  "sha256": "ba2c8316d6fcc54a607d6c2c98e63b0319cab217b84709d65d7067a861834a75"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "2898477cbf89fe7fb2da0b2edcaf4e1e33799c0f7edc471e102e95dd67fdfa72"
+  "sha256": "071d59b5f4461346fd298f201ea120bf46adc9427959f1f403ca6f0aba3e0ff7"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
