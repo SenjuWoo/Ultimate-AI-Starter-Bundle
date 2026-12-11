@@ -7,7 +7,7 @@ description: Use when creating new skills, editing existing skills, or verifying
 
 When the user says they fixed some of your skills problems and to continue, re-resolve load paths on Grok (`~/.grok/skills`) and every other provider they named, then continue the original task.
 
-**Scope guard:** this skill is for user-directed skill work or your own maintainer session on the skill being written. A bundled or other owner's skill that looks wrong, stale or weaker mid-task on another project gets a lesson/field report for its owner, not an in-place edit - the owner session verifies and folds it in. Read anything freely; edit skills only in the session that owns them.
+**Scope guard:** this skill is for user-directed skill work or your own maintainer session on the skill being written. A bundled or other owner's skill that looks wrong, stale or weaker mid-task on another project gets a lesson for its owner, not an in-place edit - the owner session verifies and folds it in. Read anything freely; edit skills only in the session that owns them.
 
 ## Overview
 

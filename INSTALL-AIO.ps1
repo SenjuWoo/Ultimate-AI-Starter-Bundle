@@ -964,6 +964,11 @@ if (-not $ToolsOnly) {
     Sync-UabsProviderSkills -From $srcSkills -To $destSkills -Provider $prov -ExcludeNames ($baseExclude + $ownedSkip) -ExternalNames $externalNames
     $null = Sync-UabsOptionalSkills -SourceRoot (Join-Path $PackRoot 'BUNDLED-TOOLS\optional-skills') -SkillsDir $destSkills -Provider $prov -Requested $OptionalSkills
     if ($prov -eq 'Hermes') {
+      # Hermes ships built-in twins of three canonical skills under
+      # skills/software-development/; same-name copies make skill_view
+      # ambiguous and hide the bundle copy (lesson 20261211-170959).
+      $clashAside = Move-UabsSkillsAside -SkillsDir (Join-Path $destSkills 'software-development') -Names @('systematic-debugging', 'test-driven-development', 'requesting-code-review') -Label 'hermes-builtin-clash'
+      if ($clashAside.Moved.Count) { Write-UabsOk ("Hermes: {0} built-in skill twin(s) moved out of the index -> {1}" -f $clashAside.Moved.Count, $clashAside.Backup) }
       # A Hermes profile clones the default skills folder when it is created
       # and nothing refreshes it afterwards: measured 26-47 stale bundle skills
       # per profile and ~72 retired ones in three of them. Refresh the profiles
@@ -977,6 +982,8 @@ if (-not $ToolsOnly) {
           Sync-UabsProviderSkills -From $srcSkills -To $profileSkills -Provider ('Hermes.' + $pf.Name) -ExternalNames $externalNames -ExcludeNames (@($notHere) + $hermesOverrides + @($ponyParked))
           $aside = Move-UabsSkillsAside -SkillsDir $profileSkills -Names @($notHere | Where-Object { $externalNames -notcontains $_ }) -Label ('hermes-profile-' + $pf.Name + '-pack-skills')
           if ($aside.Moved.Count) { Write-UabsOk ("Hermes profile {0}: {1} pack skill(s) moved out of its index -> {2}" -f $pf.Name, $aside.Moved.Count, $aside.Backup) }
+          $clashAsideP = Move-UabsSkillsAside -SkillsDir (Join-Path $profileSkills 'software-development') -Names @('systematic-debugging', 'test-driven-development', 'requesting-code-review') -Label ('hermes-profile-' + $pf.Name + '-builtin-clash')
+          if ($clashAsideP.Moved.Count) { Write-UabsOk ("Hermes profile {0}: {1} built-in skill twin(s) moved out of its index -> {2}" -f $pf.Name, $clashAsideP.Moved.Count, $clashAsideP.Backup) }
           Write-UabsOk ("Hermes profile {0}: skills refreshed" -f $pf.Name)
         } catch { Write-UabsWarn ("Hermes profile {0} skills: {1}" -f $pf.Name, $_.Exception.Message) }
       }
@@ -1342,7 +1349,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           if ($hc) { $hermesExe = $hc.Source } else { $hermesExe = $null }
         }
         if (-not $hermesExe) {
-          foreach ($pluginId in @('superpowers', 'ponytail')) {
+          foreach ($pluginId in @('canonical-skills', 'ponytail')) {
             $pstate.plugins[$pluginId] = New-UabsPluginStateEntry -Status 'fallback-skills' -Reason 'hermes CLI not found; copied skills stay'
           }
           Write-UabsWarn 'Hermes CLI not found - plugins stay as copied skills'
@@ -1355,7 +1362,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         if ($gatewayWasRunning -or $hermesDesktop) {
           # Keep active sessions alive and retain ownership of plugins already installed.
           $listed = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins', 'list')
-          foreach ($pluginId in @('superpowers', 'ponytail')) {
+          foreach ($pluginId in @('canonical-skills', 'ponytail')) {
             $entry = New-UabsPluginStateEntry -Status 'deferred-live-gateway' -Reason 'Hermes is running; existing plugins and copied skills stay'
             $entry.native = $listed -match ('(?m)\b' + [regex]::Escape($pluginId) + '\b')
             $pstate.plugins[$pluginId] = $entry
@@ -1367,9 +1374,18 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         # findings; --force does not override) - disarm scan-at-install first.
         $pstate.scan_on_install_fix = Set-UabsHermesPluginScanOff -ConfigPath (Join-Path $providerHome 'config.yaml')
         if ($pstate.scan_on_install_fix -eq 'failed') { throw 'Hermes plugin scanner override failed' }
+        # Hermes loads the bundle's canonical-skills plugin instead of the
+        # superpowers plugin twins (lesson 20261211-171000-quality-hermes-small):
+        # the small default model loads plugin copies over the profile's own
+        # installed skills. canonical-skills registers no skills; it only
+        # injects the first-turn skill check naming the profile's own index.
+        [void](Invoke-UabsNative $hermesExe @('plugins', 'disable', 'superpowers'))
+        foreach ($pf in @(Get-UabsHermesManagedProfiles -HermesHome $providerHome -SoulFile (Join-Path $PackRoot '2-PREAMBLES\SOUL.md') -RequireSkills)) {
+          [void](Invoke-UabsNative $hermesExe @('-p', $pf.Name, 'plugins', 'disable', 'superpowers'))
+        }
         $newInstalls = 0
         try {
-          foreach ($pluginId in @('superpowers', 'ponytail')) {
+          foreach ($pluginId in @('canonical-skills', 'ponytail')) {
           $hEntry = New-UabsPluginStateEntry
           $pstate.plugins[$pluginId] = $hEntry
           # Offline bridge: Hermes rejects plain local paths, so stage the
@@ -1512,6 +1528,18 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
               Write-UabsOk ('Hermes: ' + $pluginId + ' copies stay under ' + $skillsDir + ' (slash commands load that path; plugin path is opaque)')
             }
           }
+        # Enable canonical-skills in every managed profile. A profile with
+        # its own plugins folder (minecraft) cannot see the default home's
+        # plugin payload, so junction it in first when missing.
+        foreach ($pf in @(Get-UabsHermesManagedProfiles -HermesHome $providerHome -SoulFile (Join-Path $PackRoot '2-PREAMBLES\SOUL.md') -RequireSkills)) {
+          $pfPlugins = Join-Path $pf.FullName 'plugins'
+          $pfLink = Join-Path $pfPlugins 'canonical-skills'
+          $defaultPlugin = Join-Path $providerHome 'plugins\canonical-skills'
+          if ((Test-Path -LiteralPath $pfPlugins -PathType Container) -and -not (Test-Path -LiteralPath $pfLink) -and (Test-Path -LiteralPath $defaultPlugin -PathType Container)) {
+            try { [void](Invoke-UabsNative 'cmd.exe' @('/c', 'mklink', '/J', $pfLink, $defaultPlugin)) } catch { Write-UabsWarn ("Hermes profile {0}: canonical-skills junction failed: {1}" -f $pf.Name, $_.Exception.Message) }
+          }
+          [void](Invoke-UabsNative $hermesExe @('-p', $pf.Name, 'plugins', 'enable', 'canonical-skills'))
+        }
         } finally {
           # Restore the operator's scanner setting; running Hermes was deferred above.
           $pstate.scan_on_install_restore = Restore-UabsHermesPluginScan `

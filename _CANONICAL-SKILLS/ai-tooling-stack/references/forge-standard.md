@@ -184,14 +184,16 @@ forge exists on a machine where it is not installed yet. The bundle detects and
 routes; the forge installs, updates and heals itself. No forge skill or tool is
 copied into the bundle.
 
-## Field reports
+## Lesson inbox
 
 Agents using the forge from another project drop one lesson file per defect or
-better way into `lessons/` at the forge's root (the bundle's `TOOLS/lesson.py drop`
-and `TOOLS/field_report.py` write it and keep it out of commits; an older
-`FIELD-REPORTS.md` is still listed). A maintainer session reads it before anything
-else (`lesson.py inbox <owner-id>`): reproduce, fix with a test where the change
-needs one, note the fix in the changelog, then `lesson.py done <file>`.
+better way into `lesson-inbox/` at the forge's root (the bundle's `TOOLS/lesson.py
+drop` and `TOOLS/field_report.py` write it and keep it out of commits; never write
+there by hand). A maintainer session reads it before anything else
+(`lesson.py inbox <owner-id>`): reproduce, fix with a test where the change needs
+one, note the fix in the changelog, then `lesson.py done <file>`. Release staging
+never ships `lesson-inbox/`. Permanent write-ups go elsewhere (`docs/`), never in a
+folder named like the inbox.
 
 ## Quick audit
 

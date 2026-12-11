@@ -155,7 +155,7 @@ class InboxTests(unittest.TestCase):
                    "--agent", "test", *extra)
 
     def files(self, owner):
-        return sorted(p for p in (Path(owner) / "lessons").glob("*.md") if p.name != "README.md")
+        return sorted(p for p in (Path(owner) / "lesson-inbox").glob("*.md") if p.name != "README.md")
 
     def test_drop_writes_one_named_file_per_finding(self):
         with tempfile.TemporaryDirectory() as d:
@@ -178,22 +178,41 @@ class InboxTests(unittest.TestCase):
             self.assertEqual(code, 0, out)
             self.assertIn("texture import ignores the srgb flag", out)
 
-    def test_inbox_sees_a_legacy_docs_lessons_file(self):
-        # done() accepts any folder named lessons; inbox must list the legacy
-        # docs/lessons/ inbox too, or a file there is invisible yet deletable.
+    def test_docs_write_ups_are_not_inbox_items(self):
+        # A tracked docs/lessons/ folder of write-ups was listed as open lessons
+        # (Wallpaper-Forge, 8.64.0): an owner pass would fold and delete them.
         with tempfile.TemporaryDirectory() as d:
-            legacy = Path(d) / "docs" / "lessons" / "legacy.md"
-            legacy.parent.mkdir(parents=True)
-            legacy.write_text("# legacy finding\n\n- Owner: proj\n- Kind: defect\n", encoding="utf-8")
+            doc = Path(d) / "docs" / "lessons" / "write-up.md"
+            doc.parent.mkdir(parents=True)
+            doc.write_text("# a permanent write-up\n", encoding="utf-8")
             code, out = run(d, "inbox", d)
             self.assertEqual(code, 0, out)
-            self.assertIn("legacy finding", out)
-            self.assertIn("docs/lessons/legacy.md", out.replace("\\", "/"))
-            code, out = run(d, "done", legacy)
-            self.assertEqual(code, 0, out)
-            self.assertFalse(legacy.exists())
+            self.assertNotIn("permanent write-up", out)
+            self.assertTrue(doc.is_file())
+
+    def test_older_inbox_names_move_into_lesson_inbox(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", d], check=True)
+            exclude = Path(d) / ".git" / "info" / "exclude"
+            exclude.write_text("# keep\nlessons/\nFIELD-REPORTS.md\n", encoding="utf-8")
+            old = Path(d) / "lessons"
+            old.mkdir()
+            (old / "README.md").write_text("# Lessons inbox\n\nold stub\n", encoding="utf-8")
+            (old / "20261201-000000-defect-old-one-ab12.md").write_text(
+                "# an old finding\n\n- Owner: proj\n- Kind: defect\n", encoding="utf-8")
+            (Path(d) / "FIELD-REPORTS.md").write_text("# Field reports\n\n## an older defect\n", encoding="utf-8")
             code, out = run(d, "inbox", d)
-            self.assertNotIn("legacy finding", out)
+            self.assertEqual(code, 0, out)
+            self.assertIn("an old finding", out)
+            self.assertIn("Entries moved from FIELD-REPORTS.md", out)
+            self.assertFalse(old.exists(), "the old folder is gone once its lessons moved")
+            self.assertFalse((Path(d) / "FIELD-REPORTS.md").exists())
+            moved = Path(d) / "lesson-inbox" / "20261201-000000-defect-old-one-ab12.md"
+            self.assertTrue(moved.is_file())
+            self.assertIn("an older defect", "".join(p.read_text(encoding="utf-8") for p in self.files(d)))
+            self.assertEqual(exclude.read_text(encoding="utf-8").split(), ["#", "keep", "/lesson-inbox/"])
+            code, out = run(d, "done", moved)
+            self.assertEqual(code, 0, out)
 
     def test_high_confidence_needs_evidence(self):
         with tempfile.TemporaryDirectory() as d:
@@ -234,20 +253,16 @@ class InboxTests(unittest.TestCase):
             [lesson] = self.files(d)
             code, out = run(d, "done", str(Path(d) / "LESSONS.md"), "--into", "x")
             self.assertNotEqual(code, 0)
-            notes = Path(d) / "lessons" / "notes.md"
+            notes = Path(d) / "lesson-inbox" / "notes.md"
             notes.write_text("# my own notes\n", encoding="utf-8")
             code, out = run(d, "done", str(notes))
             self.assertNotEqual(code, 0)
             self.assertTrue(notes.is_file(), "a hand-written file in a lessons folder is not deleted")
             notes.unlink()
-            (Path(d) / "FIELD-REPORTS.md").write_text("# Field reports\n\n## an older defect\n", encoding="utf-8")
-            code, out = run(d, "inbox", d)
-            self.assertIn("an older defect", out)
-            (Path(d) / "FIELD-REPORTS.md").unlink()
             code, out = run(d, "done", str(lesson))
             self.assertEqual(code, 0, out)
             self.assertIn("folded in", out)
-            self.assertFalse((Path(d) / "lessons").exists(), "an empty inbox folder is removed")
+            self.assertFalse((Path(d) / "lesson-inbox").exists(), "an empty inbox folder is removed")
 
 
 if __name__ == "__main__":

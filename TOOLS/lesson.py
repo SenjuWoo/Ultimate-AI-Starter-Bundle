@@ -1,13 +1,13 @@
 """Drop lessons where they belong; record, verify and promote bundle lessons.
 
 The everyday loop is the per-owner inbox (TOOLS/lesson_inbox.py): one file per
-finding in the owner's `lessons/` folder, read and deleted by the owner's session.
+finding in the owner's `lesson-inbox/` folder, read and deleted by the owner's session.
 
     python TOOLS/lesson.py drop <owner-id|project path> --kind better|outdated|faster|quality|defect \\
         --target <skill/file/command> --title "..." --says "..." --better "..." \\
         --confidence high|medium|low --why "..." --evidence "..." [--found-in "..."] [--agent "..."]
     python TOOLS/lesson.py inbox [<owner-id|project path>] [--json]   # no owner: every owner found
-    python TOOLS/lesson.py done <owner>/lessons/<file>.md --into "<file or commit>"   # or "rejected: why"
+    python TOOLS/lesson.py done <owner>/lesson-inbox/<file>.md --into "<file or commit>"   # or "rejected: why"
 
 The ledger below (LESSONS.md) keeps the bundle's verified and rejected history.
 
@@ -320,7 +320,7 @@ def main() -> int:
     p = sub.add_parser("list"); p.add_argument("--status", choices=STATUSES)
     p.set_defaults(fn=cmd_list)
 
-    p = sub.add_parser("drop", help="one finding, one file, in the owner's lessons/ folder")
+    p = sub.add_parser("drop", help="one finding, one file, in the owner's lesson-inbox/ folder")
     p.add_argument("owner", help="'bundle', a companion registry id, or a project directory")
     p.add_argument("--kind", required=True, choices=("better", "outdated", "faster", "quality", "defect"))
     p.add_argument("--title", required=True)

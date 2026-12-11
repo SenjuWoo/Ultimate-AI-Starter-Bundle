@@ -8,6 +8,17 @@
 - **Lessons.** Nine lessons folded in; one (example blocks in the output style) stays open until it can be measured.
 - 88 canonical skills total shipped.
 
+## 8.65.0 (2026-12-11)
+
+- **Lesson inbox renamed and hardened.** `lessons/` is now `lesson-inbox/` (written by `lesson.py`/`field_report.py` only, never by hand, never shipped in release staging); reads migrate older inboxes, and the field-report list test runs against the live registry.
+- **Hermes skill twins moved aside at install.** Hermes ships built-ins with the same names as three canonical skills (`systematic-debugging`, `test-driven-development`, `requesting-code-review`) under `skills/software-development/`, which made `skill_view` ambiguous. The installer now moves those copies aside (reversible backup) in the default home and every managed profile, and the installed-state doctor fails on any remaining duplicate skill name.
+- **Hermes gets the canonical-skills plugin instead of superpowers.** The bundle ships `canonical-skills` (first-turn skill check naming the profile's own installed skills; it registers no skills of its own and stays silent while a superpowers plugin is enabled). The Hermes native-plugin step installs it and disables superpowers in every managed profile; Claude Code, Codex, Grok and Antigravity keep their superpowers wiring unchanged.
+- **Efficiency defaults reach every Hermes profile.** The compression caps (320K/80K reclaim) and `skills.index_desc_limit: 160` are now filled per managed profile, not only in the default home (six profiles previously compacted near 524K tokens, and 79 of 88 skill descriptions were clipped at 60 chars; measured A/B: 11/14 correct loads at 60 vs 13/14 at 160).
+- **Doctor warns on dead model IDs.** Configured Hermes model IDs are checked against the live OpenRouter catalog; missing IDs warn (parked MoA presets labelled).
+- **Prompt router names debugging skills.** `systematic-debugging`, `ci-convergence` and `reverse-engineering` joined the router hook's high-value set, so a root-cause debugging prompt now names its skill instead of staying silent.
+- **Template sentence scoped.** The consent-structure sentence in the general/flash prompts now reads "on censored models", matching the contract, so uncensored models are not steered by it.
+- 88 canonical skills total shipped.
+
 ## 8.63.2 (2026-12-11)
 
 - **eol_guard sweeps mixed-ending files git cannot see.** Under `core.autocrlf=true` a tracked file with mixed line endings is invisible to git diff (comparison is normalized), so the guard never restored it and it stayed mixed forever. The shell-write path now also sweeps `git ls-files --eol` w/mixed entries to the expected style; a selftest case pins it.

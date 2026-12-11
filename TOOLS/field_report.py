@@ -1,10 +1,9 @@
 """Record a defect found in an owner's forge or tool while using it from another project.
 
 The session that hits the defect does not own that code, so it neither patches it
-nor drops it: it writes one lesson file (kind: defect) into the owner's lessons/
-folder and carries on with a workaround. The owner's own session reproduces it,
-fixes it with a test and deletes the file (`lesson.py done`). Entries left in an
-older FIELD-REPORTS.md are still listed until the owner clears them.
+nor drops it: it writes one lesson file (kind: defect) into the owner's
+lesson-inbox/ folder and carries on with a workaround. The owner's own session
+reproduces it, fixes it with a test and deletes the file (`lesson.py done`).
 
     python TOOLS/field_report.py roblox-forge --title "doctor fails on a path with a space" \
         --version 0.16.3 --command "rbforge doctor" --expected "exit 0" --actual "traceback ..." \
@@ -33,7 +32,6 @@ import companion_registry  # noqa: E402
 # its import name so both spellings are the same module.
 sys.modules.setdefault("field_report", sys.modules[__name__])
 
-INBOX = "FIELD-REPORTS.md"
 FIELDS = (("version", "Version"), ("command", "Command"), ("expected", "Expected"),
           ("actual", "Actual"), ("workaround", "Workaround"), ("found_in", "Found while"))
 
@@ -71,16 +69,11 @@ def owner_root(owner, data=None, search_roots=None, bundle_root=None):
     return root
 
 
-def _titles(text):
-    return [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
-
-
 def record(owner, title, data=None, search_roots=None, today=None, bundle_root=None, **fields):
-    """One defect, one lesson file in the owner's lessons/ folder (kind: defect).
+    """One defect, one lesson file in the owner's lesson-inbox/ folder (kind: defect).
 
     A repeat of an open defect adds a 'Seen again' line to that file instead of a
-    second file. Older FIELD-REPORTS.md entries are still listed until the owner
-    clears them."""
+    second file."""
     import lesson_inbox
     now = None
     if today:
@@ -97,7 +90,7 @@ def record(owner, title, data=None, search_roots=None, today=None, bundle_root=N
 
 
 def open_reports(data=None, search_roots=None, bundle_root=None):
-    """Every owner on this machine with an open defect: lesson files plus legacy inbox entries."""
+    """Every owner on this machine with an open defect lesson."""
     import lesson_inbox
     data = data or companion_registry.load()
     roots = companion_registry.roots() if search_roots is None else search_roots
@@ -122,7 +115,6 @@ def open_reports(data=None, search_roots=None, bundle_root=None):
                 # 8.3 short segments (CI temp dirs) that must name the same
                 # folder as the resolved path callers compare against.
                 root = os.path.realpath(chosen)
-            # inbox() also lists entries left in an older FIELD-REPORTS.md.
             titles = [r["title"] for r in lesson_inbox.inbox(cid, data, roots, explicit, root=root) if r.get("kind") == "defect"]
         except (UnknownOwner, lesson_inbox.LessonError):
             continue
