@@ -56,8 +56,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 20078,
-  "sha256": "a03f3decc74ebd83f017ceac9e39da1b69a200553cb3e4e3f758e2fe90f19cae"
+  "size": 20952,
+  "sha256": "6bfcfe5c9b524086b544450ab691ac9332404423941cf24911c64019c8a293f9"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -256,8 +256,8 @@
  },
  {
   "path": "2-PREAMBLES/NATIVE-BLOCK.md",
-  "size": 2520,
-  "sha256": "f6cf98c6003553a50eb3a1e10d8c8d6b86582925b52ffea625bbdf7bdf77853c"
+  "size": 3262,
+  "sha256": "c9dd111d8a566d829f84882fdfa5bd264a67994d6494e855e40e00981b7e8a82"
  },
  {
   "path": "2-PREAMBLES/README.md",
@@ -386,8 +386,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-team/AGENT-TEAM.md",
-  "size": 3830,
-  "sha256": "3c9b13605053be5f7bf5bb0feb23adc3d00a2ddd36b3f204d120e45e7616b4f1"
+  "size": 4054,
+  "sha256": "25a119c49fc270a3153e333b46f14c80a7bc790238e5b136743da8baa3c095e2"
  },
  {
   "path": "BUNDLED-TOOLS/lm-studio/Get-KvBudget.ps1",
@@ -5110,44 +5110,54 @@
   "sha256": "c234726f266ca876fbac85bcd6aba34ef3d59fa3fefcffe437e310f969688b12"
  },
  {
+  "path": "PROMPTS/FLASH-START-AND-FINISH.txt",
+  "size": 7590,
+  "sha256": "0b3872fa34498b5e88fcfb39c768d568bf62496dffb766f545c8659136bb2dcc"
+ },
+ {
+  "path": "PROMPTS/FLASH-WORKER-EXECUTE.txt",
+  "size": 5961,
+  "sha256": "e5c720e8a757002a8c0775f3b5d85743305c4f8b24dba61c8672f5b95caa7bfc"
+ },
+ {
   "path": "PROMPTS/GENERAL-0-AGENT-TEAM.txt",
-  "size": 3635,
-  "sha256": "9a3b0a3f2c17b3a5327e599ac81df4901bbaa67aa85c6c2b30ade525374d5131"
+  "size": 3850,
+  "sha256": "e6b7ff72ef6f3d5799997f2587d167b3a1b0e25a265b3bc36aae0d5b86ce5f4a"
  },
  {
   "path": "PROMPTS/GENERAL-1-START-AND-FINISH.txt",
-  "size": 6252,
-  "sha256": "8195b6519523b46ed383fa2a3f3a5bab0f5b44e07930901c4d661654857dff35"
+  "size": 6467,
+  "sha256": "fc5463484e0d245b486d3e867c1141cb7427699231ef2ed13e37f0e84e69d118"
  },
  {
   "path": "PROMPTS/GENERAL-2-ARCHITECT-PLAN.txt",
-  "size": 6130,
-  "sha256": "6da3f2ff73c31009bb1e1f43e6fa48c60c41d0431cd3f0b91dd7a4026aed7955"
+  "size": 6345,
+  "sha256": "02ca342c409f1ee61c0af445be35fff505d7b59e0249d6ef81feb40c83610fda"
  },
  {
   "path": "PROMPTS/GENERAL-3-WORKER-EXECUTE.txt",
-  "size": 4880,
-  "sha256": "cccebdc56f77827738f072d1687c78953603737817431f9c8f34a82a6753f036"
+  "size": 5095,
+  "sha256": "af923f4ddda90ade274fe21ed595faa50042ca7abfd3f626987d5dae57af3d36"
  },
  {
   "path": "PROMPTS/GENERAL-4-USAGE-LIMIT-RESUME.txt",
-  "size": 4083,
-  "sha256": "679dea5520747ce4a003ca87f4ee2d27291a032d605310dbc400919729409db4"
+  "size": 4298,
+  "sha256": "ee02272407e2405e03540de4b3d94e708edd2109ebe36d686c305860719f6499"
  },
  {
   "path": "PROMPTS/GENERAL-5-UPGRADE.txt",
-  "size": 8326,
-  "sha256": "74f7dc408ba581208fe23fb6233779e2413409e306ec2390fcc5e448c7f6c4de"
+  "size": 8541,
+  "sha256": "a79cd32acc4141f8b895da50f661799f1308ef136c18beff096938ee41af4b28"
  },
  {
   "path": "PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt",
-  "size": 4863,
-  "sha256": "8978643439f822d7cd146be46dab27b16ec5906b787388f81dcd115922ca4de9"
+  "size": 5078,
+  "sha256": "f1c3d55633b99046364bb0e97fd0d3e119db6edca388662763417f3733ebd0fe"
  },
  {
   "path": "PROMPTS/README.md",
-  "size": 10743,
-  "sha256": "eebbf0f4bc6bfb536ec3fe73a26478281494f39ea2f65fcec3a04da33a8da050"
+  "size": 11135,
+  "sha256": "65ba9dc44c2678b14b7bc1979e9b6b74df4fd697e826bc4eed6ea938da8a7f74"
  },
  {
   "path": "QUALITY.md",
@@ -5736,8 +5746,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 432170,
-  "sha256": "ddecdbefa952f6688be3ab5780295ab92048a58d4fa2efa8730d6b7289c166ec"
+  "size": 432354,
+  "sha256": "6b62da466428b58ddd4ebddf5d0a84a26286405b0e664d39b6cdb31d6a1e2e16"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6366,8 +6376,8 @@
  },
  {
   "path": "TOOLS/refusal_probe.py",
-  "size": 31529,
-  "sha256": "5061289adc50633292121f864fcc2690502f26489ac1c20728e9180399ae7386"
+  "size": 31969,
+  "sha256": "6bdf0ff3bf934fb8c214bee1f886d7eba5e14428c3048882c276d5e0eb0353d2"
  },
  {
   "path": "TOOLS/release_gate.py",
