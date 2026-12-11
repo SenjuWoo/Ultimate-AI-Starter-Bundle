@@ -55,7 +55,7 @@ published `skills@1.5.23` package on demand with telemetry disabled and exposes
 only its read-only `find` command. Its output is discovery evidence, never an
 installation decision.
 
-## kepano — `kepano/obsidian-skills`
+## Obsidian — `obsidianmd/obsidian-skills`
 
 | skill |
 |---|

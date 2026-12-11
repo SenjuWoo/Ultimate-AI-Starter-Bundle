@@ -27,7 +27,7 @@ Source routing only. Progress belongs in STATE.md; machine paths/preferences bel
 | catalog:headroom | Core MCP remains three tools | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:housecarl | houseCARL | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:impeccable | The cross-provider skill is vendored from the official skill-v4.1.3 universal.zip and bound to its published SHA-256 | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
-| catalog:obsidian-skills | Markdown/vault/canvas authoring for _AI-SHARED-MEMORY and mod docs | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
+| catalog:obsidian-skills | Markdown, Bases and canvas authoring for docs and notes; no vault or Obsidian install is created or assumed | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:omni | CLI + host hook, zero standing tokens -- same slot as rtk, different mechanism, so they stack rather than compete: rtk filters ONE command's output, OMNI remembers output across calls and returns a handle instead of resending what the agent already saw | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:perplexity-mcp | REQUIRES PERPLEXITY_API_KEY (paid) | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |
 | catalog:playwright-cli | No MCP registration or provider skill installer | BUNDLED-TOOLS/CATALOG.json | python .github/scripts/check_versions.py | ai-tooling-stack |

@@ -973,7 +973,7 @@ commits and compatibility holds belong in [CATALOG.json](../BUNDLED-TOOLS/CATALO
 | `codeburn` | [CodeBurn](https://github.com/getagentseal/codeburn) | Default on-demand CLI |
 | `impeccable` | [Impeccable](https://github.com/pbakaus/impeccable) | Vendored skill/detector; separately pinned CLI |
 | `code-review-skill` | [Code Review Skill](https://github.com/awesome-skills/code-review-skill) | Vendored canonical skill |
-| `obsidian-skills` | [Obsidian Skills](https://github.com/kepano/obsidian-skills) | Vendored canonical skills; no duplicate plugin needed |
+| `obsidian-skills` | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | Five skills vendored as canonical skills, the rest copied by the installer; the plugin is not enabled, so nothing loads twice |
 | `claude-mem` | [claude-mem](https://github.com/thedotmack/claude-mem) | Explicit -WithClaudeMem only |
 | `playwright-mcp` | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Scoped browser MCP |
 | `firecrawl-mcp` | [Firecrawl MCP](https://github.com/firecrawl/firecrawl-mcp-server) | Security-held; not installed/registered |

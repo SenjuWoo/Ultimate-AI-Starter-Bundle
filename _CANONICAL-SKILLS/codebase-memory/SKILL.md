@@ -119,8 +119,7 @@ works on (houseCARL, Skyrim-Forge, Grabber) DO get indexed.
 **One store, every session.** The index is not per chat or per folder: a project indexed once is
 queryable from any session by name. In a new project, call `list_projects` first; the operator's own
 tool repositories may already be there, so query them instead of re-reading their source.
-A registry of indexed projects (the operator's `%USERPROFILE%\.uabs\profile\CODEBASE-MEMORY-PROJECTS.md`,
-or a workspace `_AI-SHARED-MEMORY/locations/CODEBASE-MEMORY-PROJECTS.md`), where one exists,
+A registry of indexed projects (the operator's `%USERPROFILE%\.uabs\profile\CODEBASE-MEMORY-PROJECTS.md`), where one exists,
 is the authority on what is indexed and why — check it before deleting
 anything (an over-eager purge of five registry-listed tools once had to be
 reverted). Never index personal exports: the graph is queryable and has no

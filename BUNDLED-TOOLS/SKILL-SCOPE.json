@@ -39,7 +39,7 @@
       "keep_described": []
     },
     "obsidian": {
-      "owner": "kepano/obsidian-skills (installed outside the bundle)",
+      "owner": "obsidianmd/obsidian-skills (five vendored in _CANONICAL-SKILLS; the rest copied by the obsidian-skills installer component)",
       "names": ["obsidian-bases", "obsidian-cli", "obsidian-headless", "json-canvas", "knap"],
       "keep_described": ["obsidian-markdown"]
     },

@@ -6,7 +6,6 @@
   "enabledPlugins": {
     "claude-code-setup@claude-plugins-official": true,
     "headroom@headroom-marketplace": true,
-    "obsidian@obsidian-skills": true,
     "ponytail@ponytail": true,
     "superpowers@superpowers-dev": true
   },
@@ -33,12 +32,6 @@
       "source": {
         "source": "git",
         "url": "https://github.com/obra/superpowers.git"
-      }
-    },
-    "obsidian-skills": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/kepano/obsidian-skills.git"
       }
     }
   }
