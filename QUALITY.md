@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.63.0
+Version: 8.63.1
 Commit: ddafe76134c04ebb075af0fdcdcaee61c31191fa
-Date: 2026-12-10
-Assessor: Sonnet 5.5 in the Claude Code desktop app, a release-only session after the 8.62.0 audit (assessed by the same operator's earlier Fable 5.2 session for 8.62.0; those 8.62.0 results are carried, not re-run). Ran in this session for 8.63.0: release gate PASS (52 checks, 135 s) on the tree before the bump, pinned to the system interpreter; contracts 201/201 inside it; `sync_proof.py` PASS source = installed = remote before the bump; the installed `CLAUDE.md` grepped for the three added lines (present once each) and the hard line (present twice); the new gate interpreter choice and the line-ending notice change covered by one regression test and `eol_guard.py --selftest`. Release evidence: gate PASS (52 checks, 132 s) on the final tree after one contract failure fixed at its cause (the changelog did not state the shipped skill count); CI 48696240781, CodeQL 48696240759, Release 48697458225 all success on 6495a1a3; 9 assets, 8 digests equal to SHA256SUMS; alerts 0/0/0. Not run by this assessor: the probe campaign behind the three added contract lines (done in another session; its cells are not in this repository), any output probe battery, a fresh-machine install.
+Date: 2026-12-11
+Assessor: Sonnet 5.5 in the Claude Code desktop app; 8.63.1 is a config-and-docs follow-up to 8.63.0 (the 8.63.0 and 8.62.0 results below are carried, not re-run). Ran for 8.63.1: release gate PASS (55 checks) on the final tree; contracts 203/203; a Sonnet verifier pass on each of the two staged diffs (Obsidian wording/template fixes, then opt-in switch and marketplace retirement); advisor (Fable) consulted on the proposed shared knowledge base and rejected it. Not run: an install on this machine for 8.63.1 beyond what the release section below records.
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 

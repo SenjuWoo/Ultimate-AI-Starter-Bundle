@@ -39,7 +39,7 @@
       "keep_described": []
     },
     "obsidian": {
-      "owner": "obsidianmd/obsidian-skills (five vendored in _CANONICAL-SKILLS; the rest copied by the obsidian-skills installer component)",
+      "owner": "obsidianmd/obsidian-skills (five vendored in _CANONICAL-SKILLS; the rest only with -WithObsidianSkills)",
       "names": ["obsidian-bases", "obsidian-cli", "obsidian-headless", "json-canvas", "knap"],
       "keep_described": ["obsidian-markdown"]
     },

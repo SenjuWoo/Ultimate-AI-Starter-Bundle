@@ -2634,6 +2634,20 @@ def test_obsidian_component_names_no_folder_nothing_creates_and_loads_once() -> 
     assert "obsidian" not in claude, "the template must not enable or register an Obsidian plugin beside the vendored skills"
 
 
+def test_obsidian_skills_is_opt_in_and_old_marketplace_is_retired() -> None:
+    """The unpinned upstream clone is not a default extra; the old double-load registration is retired."""
+    aio = read(ROOT / "INSTALL-AIO.ps1")
+    extras = aio[aio.index("if (-not $CoreOnly -and -not $namedRepair) {"):]
+    extras = extras[:extras.index("}")]
+    assert "obsidian-skills" not in extras, "obsidian-skills is back in the default extras (unpinned upstream HEAD)"
+    assert "[switch]$WithObsidianSkills" in aio and "if ($WithObsidianSkills)" in aio, "-WithObsidianSkills opt-in missing or unused"
+    retired = json.loads(read(ROOT / "BUNDLED-TOOLS" / "RETIRED-PLUGINS.json"))["retired"]
+    old = [e for e in retired if e["marketplace"] == "obsidian-skills"]
+    assert old and "kepano/obsidian-skills" in old[0]["url"], "old obsidian-skills marketplace is not retired"
+    for tree in ("README.md", "docs/GUIDE.md", "BUNDLED-TOOLS/CATALOG.json", "BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md"):
+        assert "kepano" not in read(ROOT / tree), f"{tree} still names the old upstream owner"
+
+
 def test_recommended_engine_pack_is_pinned_and_attributed() -> None:
     """The engine pack is a pinned pointer: license, revision and precedence all recorded."""
     import json as _json
@@ -3818,6 +3832,7 @@ def main() -> int:
         test_asset_forge_is_a_detected_owner,
         test_skills_git_survives_an_upstream_folder_move,
         test_obsidian_component_names_no_folder_nothing_creates_and_loads_once,
+        test_obsidian_skills_is_opt_in_and_old_marketplace_is_retired,
         test_partial_reverse_run_degrades_instead_of_aborting,
         test_pre_tool_hooks_leave_before_their_imports,
         test_pre_tool_gates_share_one_process,

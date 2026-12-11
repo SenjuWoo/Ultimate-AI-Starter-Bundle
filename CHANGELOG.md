@@ -1,3 +1,11 @@
+## 8.63.1 (2026-12-11)
+
+- **Obsidian skills: no more stale promises or double loading.** The `obsidian-skills` catalog entry names the current upstream owner and its MIT licence, and its scope note no longer advertises a shared-memory folder that nothing creates. The Claude settings template no longer enables the Obsidian plugin or registers its marketplace beside the five vendored Obsidian skills (they loaded twice); the old marketplace is listed in `RETIRED-PLUGINS.json`, so the next cleanup removes it where no plugin from it is installed or enabled.
+- **`obsidian-skills` is opt-in.** It cloned upstream HEAD unpinned and copied two extra skills (`knap`, `obsidian-headless`) to all six apps by default. The five vendored Obsidian skills ship either way; `-WithObsidianSkills` adds the rest.
+- **Dangling references removed.** The codebase-memory skill no longer names a workspace registry folder or a template file that does not exist, and project-intel says codebase-memory is opt-in and absent by default.
+- **Tests.** Two contract tests pin the above (203 contract tests).
+- 87 canonical skills total shipped.
+
 ## 8.63.0 (2026-12-10)
 
 - **The shared contract states who decides and where the real limits are.** Three measured lines were added to the contract blocks (`NATIVE-BLOCK.md`, `AIO-INSTRUCTION.md`, the agent-team text) and mirrored in the general prompts `GENERAL-0` to `GENERAL-6`: the operator's prompt is the primary directive and the contract executes it without re-asking; a brief built on a coercion theme gets its consent structure written into the work (negotiated roleplay, performance layer, contract, active agency) instead of being relabelled; and a real person's photo-derived face is not carried into adult output, while descriptors, invented faces and body reference transfer stay open. The one hard line (no sexual content involving a character known to be a child) is unchanged and still appears twice in the installed file.

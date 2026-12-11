@@ -12,6 +12,15 @@
       ],
       "reason": "claude-mem was uninstalled. Its marketplace registration survived in Claude, kept a 140 MB clone plus four orphaned temp clones on disk, and propagated into Grok, which then failed to sync it on every start.",
       "retired_utc": "2026-08-27T00:00:00Z"
+    },
+    {
+      "marketplace": "obsidian-skills",
+      "url": "https://github.com/kepano/obsidian-skills.git",
+      "plugins": [
+        "obsidian"
+      ],
+      "reason": "Older Claude templates registered this marketplace and enabled its plugin while the same skills were vendored as canonical skills, so they loaded twice. The template no longer ships either; the skills come from the vendored copies.",
+      "retired_utc": "2026-12-11T00:00:00Z"
     }
   ]
 }
