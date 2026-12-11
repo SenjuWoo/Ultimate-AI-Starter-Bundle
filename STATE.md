@@ -14,7 +14,7 @@ GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: v8.63.1 released (tag at f0a5b0df, assets 9/9). Advisor (Fable) rejected a shared knowledge base: project-intel, lessons, the private profile folder and STATE/PLAN already cover it; the only gap would be one private KNOWLEDGE.md in the profile folder, not built (no lost finding on record). Then the pending rows in PLAN.md (F02-F04, F08, F07, F09, F06).
+NEXT ACTION: v8.63.2 released (tag at a73e29cb, assets 9/9). Advisor (Fable) rejected a shared knowledge base: project-intel, lessons, the private profile folder and STATE/PLAN already cover it; the only gap would be one private KNOWLEDGE.md in the profile folder, not built (no lost finding on record). Then the pending rows in PLAN.md (F02-F04, F08, F07, F09, F06).
 SHA: a73e29cb
 
 ## Map
