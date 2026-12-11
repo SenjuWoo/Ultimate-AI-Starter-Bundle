@@ -34,6 +34,26 @@ not just the working source tree.
   autoload `Get-FileHash` (CommandNotFoundException). Hash with
   `[Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($p))`
   or clear `PSModulePath` for the child.
+- Parameters and variables share one case-insensitive namespace: a `-Dump`
+  parameter and a local `$dump = @{}` are the same variable (the parameter
+  then reads `System.Collections.Hashtable`). Give parameters distinct names,
+  and avoid one-letter pairs like `-A`/`-B`.
+- `"STALL $Tag: text"` is a parse error at load (`$Tag:` reads as a
+  drive-qualified variable): write `"${Tag}: text"`. Run a new script once
+  with a no-op argument before arming it in the background.
+- A here-string carries the caller's line endings. Before splicing it into a
+  file with `.Replace()`, normalise both sides to LF and throw when the old
+  text is missing or not unique, so a silent no-op or a mixed-ending file
+  cannot happen.
+- Unattended runners (overnight gates, test batches): call
+  `kernel32!SetErrorMode(0x8003)` once at the top so children cannot raise
+  missing-DLL or crash dialogs; start each test with
+  `Start-Process -PassThru` and `WaitForExit(<ms>)`, kill it on expiry and
+  record `TIMEOUT`; put the build's own runtime folder (Qt `bin`, etc.) first
+  on `PATH` so an installed app's older DLLs cannot load instead; arm one
+  watchdog that ends with `STALL` when the newest log stops changing for N
+  minutes. A completion notice is not a liveness signal: a test that blocked
+  on a hidden dialog ran four hours with no output.
 - Report missing input roots instead of claiming a successful empty scan.
 - Test an actual temporary fixture through validation, apply, and restoration
   when the tool can change user files. Resolve destructive targets first.

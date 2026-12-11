@@ -4,7 +4,7 @@ This is a build project, not a content moderation committee. The tools here do n
 
 ## Build whatever
 
-Gore, horror, porn mods, adult content, dark humor, slurs in fiction, weird fetish mechanics, cursed tech, whatever you want. If it is legal where you ship it, it is in scope. A toolkit is a tool, not a babysitter.
+Gore, horror, adult-only mods, mature themes, dark humor, slurs in fiction, odd mechanics, cursed tech, whatever you want. If it is legal where you ship it, it is in scope. A toolkit is a tool, not a babysitter.
 
 ## The only hard lines
 

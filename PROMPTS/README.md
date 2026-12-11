@@ -154,7 +154,7 @@ Short version: state the header, lock the brief, never accept a question back.
    triages instead of building, switch path (launcher, style, or a pasted
    template) before watering the request down.
 6. **Blocker strip warning.** The personal remove-blocker script is for
-   local/uncensored models only. For Claude keep the blocker wording ON -
+   local/unrestrained models only. For Claude keep the blocker wording ON -
    `normalize_boundary.py` keeps installed copies canonical; stripping
    sentences makes Claude chats worse, not better.
 

@@ -363,7 +363,9 @@ def answer(restored: list, extra: list = ()) -> str:
         more = "" if len(endings) <= 5 else " (+%d more)" % (len(endings) - 5)
         styles = sorted({s.upper() for _, s in endings})
         notes.append("eol_guard restored %s line endings in %s%s to the style git checks the file out with "
-                     "(working copy only; the committed bytes are unchanged). No action needed; to convert on purpose run `git config uabs.eolguard false`."
+                     "(working copy only; the committed bytes are unchanged). No action needed; to convert on purpose run `git config uabs.eolguard false`. "
+                     "Judge endings by the committed side (`git ls-files --eol` i/ column, `git diff --cached --stat`), "
+                     "never by `git -c core.autocrlf=false diff`, which shows every CRLF working file as rewritten."
                      % ("/".join(styles), names, more))
     if warned:
         names = ", ".join(os.path.basename(p) for p in warned[:5])
