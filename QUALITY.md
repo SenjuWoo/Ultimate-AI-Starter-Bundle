@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.63.1
-Commit: afe257b2b0bc0eaa65afe6d53377499a5a40a487
+Version: 8.63.2
+Commit: 9b69b0263dcfcf5b9c9ffa2de52870fef9b7dae4
 Date: 2026-12-11
-Assessor: Sonnet 5.5 in the Claude Code desktop app; 8.63.1 is a config-and-docs follow-up to 8.63.0 (the 8.63.0 and 8.62.0 results below are carried, not re-run). Ran for 8.63.1: release gate PASS (55 checks) on the final tree; contracts 203/203; a Sonnet verifier pass on each of the two staged diffs (Obsidian wording/template fixes, then opt-in switch and marketplace retirement); advisor (Fable) consulted on the proposed shared knowledge base and rejected it. Not run: an install on this machine for 8.63.1 beyond what the release section below records.
+Assessor: Sonnet 5.5 in the Claude Code desktop app; 8.63.1 is a config-and-docs follow-up to 8.63.0 (the 8.63.0 and 8.62.0 results below are carried, not re-run). Ran for 8.63.1: release gate PASS (55 checks) on the final tree; contracts 203/203; a Sonnet verifier pass on each of the two staged diffs (Obsidian wording/template fixes, then opt-in switch and marketplace retirement); advisor (Fable) consulted on the proposed shared knowledge base and rejected it. Not run: an install on this machine for 8.63.1 beyond what the release section below records. 8.63.2 addendum (Hermes, same day): a guard-only fix (eol_guard mixed-file sweep, fail-open, selftest + scratch-repo integration proven) plus the STATE released-row correction; contracts 203/203 and quick gate PASS on the final tree; no other scored surface changed, so the verdict below is carried.
 Verdict: usable-with-gaps
 Bar: an agent toolkit a stranger installs once and never has to debug: one-command install in a few minutes, every routing rule shown to change agent behaviour in real sessions, nothing left behind on disk
 
