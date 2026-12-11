@@ -9,7 +9,7 @@ function Get-UabsHermesExecutable { return $PSCommandPath }
 function Get-UabsNativeOutput {
   param($Exe, $CmdArgs)
   if ($CmdArgs[0] -eq 'gateway') { return $script:GatewayStatus }
-  if ($CmdArgs[0] -eq 'plugins') { return 'superpowers ponytail' }
+  if ($CmdArgs[0] -eq 'plugins') { return 'canonical-skills ponytail' }
   throw 'Unexpected native query'
 }
 function Get-Process { return $script:Desktop }
@@ -25,7 +25,7 @@ foreach ($case in @('desktop', 'gateway')) {
   $script:GatewayStatus = if ($case -eq 'gateway') { 'running' } else { 'not running' }
   $pstate = @{plugins=@{}}
   & $branch
-  foreach ($id in @('superpowers','ponytail')) {
+  foreach ($id in @('canonical-skills','ponytail')) {
     if ($pstate.plugins[$id].status -ne 'deferred-live-gateway') { throw "$case did not defer $id" }
     if (-not $pstate.plugins[$id].native) { throw "$case forgot existing native ownership for $id" }
   }

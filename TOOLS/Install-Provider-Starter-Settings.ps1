@@ -135,13 +135,21 @@ function Copy-UabsStarterIfMissing {
 }
 
 function Merge-UabsHermesEfficiencyDefaults {
-  param([string]$Dest)
+  param([string]$Dest, [string]$ProfileName = '')
   if (-not (Test-Path -LiteralPath $Dest -PathType Leaf)) { return }
   $exe = Get-UabsHermesExecutable
   if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
     Write-UabsWarn 'Hermes config exists but the official CLI is unavailable; efficiency defaults were not merged'
     return
   }
+  # Per-profile fill (lesson 20261211-171000-*): the batch classifier and the
+  # CLI both resolve the default home unless HERMES_HOME points at this
+  # profile's home. CLI calls also pass -p <name> explicitly.
+  $profArgs = @()
+  if ($ProfileName) { $profArgs = @('-p', $ProfileName) }
+  $prevHermesHome = $env:HERMES_HOME
+  $env:HERMES_HOME = Split-Path -Parent $Dest
+  try {
 
   # Fill only absent keys through Hermes' own config API. This repairs an
   # upstream reset without replacing the user's model, credentials, plugins,
@@ -164,6 +172,7 @@ function Merge-UabsHermesEfficiencyDefaults {
     'openrouter.response_cache'                = 'false'
     'openrouter.response_cache_ttl'            = '300'
     'auxiliary.transient_retries'              = '1'
+    'skills.index_desc_limit'                  = '160'
   }
 
   # One Python process classifies every key through the same load_config +
@@ -188,7 +197,7 @@ function Merge-UabsHermesEfficiencyDefaults {
   foreach ($key in $cliKeys) {
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { $probe = (& $exe config get $key --json 2>&1 | Out-String); $code = $LASTEXITCODE }
+    try { $probe = (& $exe @profArgs config get $key --json 2>&1 | Out-String); $code = $LASTEXITCODE }
     finally { $ErrorActionPreference = $prevEap }
     if ($code -eq 0) { continue }
     # A key this Hermes version no longer knows is not a failed read; skip it.
@@ -209,7 +218,7 @@ function Merge-UabsHermesEfficiencyDefaults {
     if ($missing -contains $key) { continue }
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { $raw = (& $exe config get $key --json 2>&1 | Out-String) ; $code = $LASTEXITCODE }
+    try { $raw = (& $exe @profArgs config get $key --json 2>&1 | Out-String) ; $code = $LASTEXITCODE }
     finally { $ErrorActionPreference = $prevEap }
     if ($code -ne 0) { continue }
     # A CLI warning on stderr rides along with the value; parse the last
@@ -229,11 +238,14 @@ function Merge-UabsHermesEfficiencyDefaults {
   foreach ($key in $missing) {
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { & $exe config set $key $defaults[$key] 2>&1 | ForEach-Object { Write-Host ('     ' + $_) }; $code = $LASTEXITCODE }
+    try { & $exe @profArgs config set $key $defaults[$key] 2>&1 | ForEach-Object { Write-Host ('     ' + $_) }; $code = $LASTEXITCODE }
     finally { $ErrorActionPreference = $prevEap }
     if ($code -ne 0) { throw "Hermes rejected efficiency default ${key}." }
   }
   Write-UabsOk ("Hermes filled {0} missing efficiency/cache setting(s); existing values preserved" -f $missing.Count)
+  } finally {
+    if ($null -eq $prevHermesHome) { Remove-Item Env:HERMES_HOME -ErrorAction SilentlyContinue } else { $env:HERMES_HOME = $prevHermesHome }
+  }
 }
 
 function Remove-UabsHermesLegacyOpenRouterExtra {
@@ -464,6 +476,13 @@ foreach ($prov in $Providers) {
         Remove-UabsHermesLegacyOpenRouterExtra -Dest $dest
         Install-UabsHermesOpenRouterCatalogShim -Dest $dest
         Merge-UabsHermesEfficiencyDefaults -Dest $dest
+        $soulFile = Join-Path $provHome 'SOUL.md'
+        foreach ($pf in @(Get-UabsHermesManagedProfiles -HermesHome $provHome -SoulFile $soulFile -RequireSkills)) {
+          $pdest = Join-Path $pf.FullName 'config.yaml'
+          if (Test-Path -LiteralPath $pdest -PathType Leaf) {
+            Merge-UabsHermesEfficiencyDefaults -Dest $pdest -ProfileName $pf.Name
+          }
+        }
       }
     }
   }

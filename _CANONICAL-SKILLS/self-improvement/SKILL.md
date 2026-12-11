@@ -1,6 +1,6 @@
 ---
 name: self-improvement
-description: Drop a lesson for the owner when you find a better, newer, faster or higher-quality way than a forge, skill, tool or doc prescribes, or its guidance is wrong - one file per finding in the owner's lessons/ folder, read and deleted by the owner's session.
+description: Drop a lesson for the owner when you find a better, newer, faster or higher-quality way than a forge, skill, tool or doc prescribes, or its guidance is wrong - one file per finding in the owner's lesson-inbox/ folder, read and deleted by the owner's session.
 ---
 
 # Self-improvement
@@ -20,7 +20,7 @@ Drop a lesson when all three hold:
 3. Your way worked, and you can say how you know.
 
 Do not drop one for routine work, a one-off preference, a project fact (that goes
-in the project's STATE.md), or something already open in that owner's `lessons/`.
+in the project's STATE.md), or something already open in that owner's `lesson-inbox/`.
 One finding per file, a few lines each: a lesson that costs more than the mistake
 it prevents is noise.
 
@@ -37,9 +37,9 @@ python TOOLS/lesson.py drop <owner-id|project path> --kind better|outdated|faste
 - Owner: `bundle` for the bundle's own skills and tools, a companion id
   (`python TOOLS/companion_registry.py --verify` lists them) for a forge, or the
   project folder for a project.
-- The file lands in `<owner>/lessons/` as `<YYYYMMDD-HHMMSS>-<kind>-<topic>-<id>.md`,
+- The file lands in `<owner>/lesson-inbox/` as `<YYYYMMDD-HHMMSS>-<kind>-<topic>-<id>.md`,
   with the time, owner, target, confidence, evidence and agent recorded. The folder
-  is kept out of the owner's commits.
+  is kept out of the owner's commits. Never write or edit files there by hand.
 - A matching open lesson (same title, or the same target and mostly the same words)
   gets a `Seen again` line instead of a second file, so agents working in parallel
   do not stack duplicates. `--force` writes a new file anyway.
@@ -60,7 +60,7 @@ depart from the brief, a forge or a skill, say what and why in your report.
 Before working on a project, forge or skill you own:
 
 1. `python TOOLS/lesson.py inbox <owner-id|project path>` (no argument: every owner
-   found on this machine). Older `FIELD-REPORTS.md` entries are listed with them.
+   found on this machine).
 2. For each file: reproduce it when it is a defect, fold in what holds (with a test
    where the change needs one), and check it against the brief.
 3. `python TOOLS/lesson.py done <file> --into "<file or commit>"`, or

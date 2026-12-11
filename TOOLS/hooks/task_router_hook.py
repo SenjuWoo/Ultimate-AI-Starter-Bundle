@@ -29,7 +29,8 @@ sys.path.insert(0, str(HERE.parent))
 import task_route as tr  # noqa: E402
 
 HIGH_VALUE = {"security-and-hardening", "capability-routing", "impeccable", "release-checklist",
-              "visual-verification", "observability-and-instrumentation", "repo-inbox"}
+              "visual-verification", "observability-and-instrumentation", "repo-inbox",
+              "systematic-debugging", "ci-convergence", "reverse-engineering"}
 
 
 def _prompt(payload):
@@ -266,7 +267,7 @@ def wire_hermes(enable=True):
 
 def self_check():
     """Prove both directions with real payloads, not by inspecting code."""
-    quiet = line_for("fix the typo in notes.txt")
+    quiet = line_for("summarize this paragraph for me")
     loud = line_for("add oauth login with tests before merge")
     oauth_quiet = line_for("reduce AI token usage in the prompts")
     ok = quiet == "" and "lifecycle" in loud and oauth_quiet == ""

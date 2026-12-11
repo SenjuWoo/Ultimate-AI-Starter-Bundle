@@ -3,11 +3,11 @@
 An agent that finds a better, newer, faster or higher-quality way than a forge,
 skill, tool or doc prescribes (or finds that guidance wrong) drops one lesson for
 the owner instead of keeping the finding to itself. The owner's own session reads
-its `lessons/` folder before working, folds in what holds, and deletes the file:
-an incorporated lesson is a duplicate of the fix.
+its `lesson-inbox/` folder before working, folds in what holds, and deletes the
+file: an incorporated lesson is a duplicate of the fix.
 
-    drop(owner, kind, title, ...)   -> writes <owner root>/lessons/<stamp>-<kind>-<slug>.md
-    inbox(owner)                    -> the open lessons of one owner (`lessons/` and the legacy `docs/lessons/`)
+    drop(owner, kind, title, ...)   -> writes <owner root>/lesson-inbox/<stamp>-<kind>-<slug>.md
+    inbox(owner)                    -> the open lessons of one owner
     done(path, into)                -> deletes a lesson once it is folded in (or rejected)
 
 Owners are 'bundle', a companion registry id (`companion_registry.py --verify`),
@@ -24,17 +24,21 @@ import secrets
 import subprocess
 from pathlib import Path
 
-DIR = "lessons"
+DIR = "lesson-inbox"
+# Older names for the same inbox; _migrate() moves their contents into DIR.
+OLD_DIR = "lessons"
+OLD_REPORTS = "FIELD-REPORTS.md"
 KINDS = ("better", "outdated", "faster", "quality", "defect")
 CONFIDENCE = ("high", "medium", "low")
 README = (
-    "# Lessons inbox\n\n"
-    "One finding per file, dropped by an agent that found a better, newer, faster or\n"
+    "# Lesson inbox\n\n"
+    "Incoming findings for this project's owner, one file each, written by\n"
+    "`lesson.py drop` (never by hand) when an agent found a better, newer, faster or\n"
     "higher-quality way than this project's guidance, or found that guidance wrong.\n"
     "Owner: before working here, read each file, fold in what holds (with a test where\n"
     "the change needs one), then delete it with `lesson.py done <file> --into <where>`.\n"
-    "Reject a wrong one the same way with `--into \"rejected: <reason>\"`. This folder\n"
-    "is a local inbox kept out of commits by .git/info/exclude.\n"
+    "Reject a wrong one the same way with `--into \"rejected: <reason>\"`. Local only:\n"
+    "kept out of commits by .git/info/exclude.\n"
 )
 # A lesson records craft. Recommending less of what was asked for is not a
 # better way, so the recommendation (--better) is checked for the usual ways of
@@ -127,10 +131,19 @@ def _exclude(root: Path) -> None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     current = path.read_text(encoding="utf-8") if path.is_file() else ""
-    entry = DIR + "/"
-    if entry not in current.split():
-        with path.open("a", encoding="utf-8", newline="\n") as handle:
-            handle.write(("" if current.endswith("\n") or not current else "\n") + entry + "\n")
+    lines = current.splitlines()
+    # Drop the old unanchored `lessons/` line once that folder is gone: it also
+    # hid any new file under a tracked folder of the same name (docs/lessons/).
+    if not (root / OLD_DIR).exists():
+        lines = [x for x in lines if x.strip() != OLD_DIR + "/"]
+    if not (root / OLD_REPORTS).exists():
+        lines = [x for x in lines if x.strip() != OLD_REPORTS]
+    entry = "/" + DIR + "/"
+    if entry not in (x.strip() for x in lines):
+        lines.append(entry)
+    text = "\n".join(lines) + "\n"
+    if text != current:
+        path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def parse(path: Path) -> dict:
@@ -147,21 +160,58 @@ def parse(path: Path) -> dict:
     return row
 
 
+def _is_lesson(path: Path) -> bool:
+    row = parse(path)
+    return bool(row.get("owner") and row.get("kind"))
+
+
+def _migrate(root: Path) -> None:
+    """Move an owner's older inbox into DIR: lesson files from `lessons/` (other
+    files there are the owner's own and stay), and a FIELD-REPORTS.md that still
+    has entries becomes one defect lesson. Only the inbox folder is read, never
+    a tracked `docs/lessons/` of write-ups."""
+    old, new = root / OLD_DIR, root / DIR
+    reports = root / OLD_REPORTS
+    had_old, moved = old.is_dir() or reports.is_file(), False
+    if old.is_dir():
+        for p in sorted(old.glob("*.md")):
+            if p.name.lower() == "readme.md":
+                if p.read_text(encoding="utf-8", errors="replace").startswith("# Lessons inbox"):
+                    p.unlink()
+            elif _is_lesson(p):
+                new.mkdir(parents=True, exist_ok=True)
+                os.replace(p, new / p.name)
+                moved = True
+        try:
+            old.rmdir()
+        except OSError:
+            pass
+    if reports.is_file():
+        text = reports.read_text(encoding="utf-8", errors="replace")
+        if any(line.startswith("## ") for line in text.splitlines()):
+            stamp = datetime.datetime.fromtimestamp(reports.stat().st_mtime).astimezone()
+            new.mkdir(parents=True, exist_ok=True)
+            body = ["# Entries moved from %s" % OLD_REPORTS, "",
+                    "- Recorded: " + stamp.isoformat(timespec="seconds"),
+                    "- Owner: " + root.name, "- Kind: defect", "- Target: " + OLD_REPORTS,
+                    "", text.replace("\r\n", "\n").rstrip("\n")]
+            name = "%s-defect-moved-from-field-reports.md" % stamp.strftime("%Y%m%d-%H%M%S")
+            (new / name).write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
+            moved = True
+        reports.unlink()
+    if moved and not (new / "README.md").exists():
+        (new / "README.md").write_text(README, encoding="utf-8", newline="\n")
+    if had_old:
+        _exclude(root)
+
+
 def _lesson_files(root: Path) -> list[Path]:
-    """Open lesson files under an owner root: `lessons/` plus the legacy
-    `docs/lessons/` inbox that done() has always accepted (parent named
-    `lessons` at depth 2). inbox() used to scan only the first folder, so a
-    legacy file was invisible to inbox yet deletable by done()."""
-    files, seen = [], set()
-    for folder in (root / DIR, root / "docs" / DIR):
-        if not folder.is_dir():
-            continue
-        for p in sorted(folder.glob("*.md")):
-            if p.name.lower() == "readme.md" or p in seen:
-                continue
-            seen.add(p)
-            files.append(p)
-    return files
+    """Open lesson files under an owner root (older inbox names moved in first)."""
+    _migrate(root)
+    folder = root / DIR
+    if not folder.is_dir():
+        return []
+    return [p for p in sorted(folder.glob("*.md")) if p.name.lower() != "readme.md"]
 
 
 def inbox(owner: str, data=None, search_roots=None, bundle_root=None, root=None) -> list[dict]:
@@ -171,13 +221,6 @@ def inbox(owner: str, data=None, search_roots=None, bundle_root=None, root=None)
     else:
         label, root = resolve_root(owner, data, search_roots, bundle_root)
     rows = [parse(p) for p in _lesson_files(root)]
-    # Entries left in an older FIELD-REPORTS.md stay visible until the owner clears them.
-    legacy = root / "FIELD-REPORTS.md"
-    if legacy.is_file():
-        for line in legacy.read_text(encoding="utf-8").splitlines():
-            if line.startswith("## "):
-                rows.append({"path": str(legacy), "title": line[3:].strip(), "kind": "defect",
-                             "confidence": "legacy", "recorded": "", "seen_again": 0})
     for r in rows:
         r["owner"] = label
     return rows

@@ -15,7 +15,7 @@ Blocked mid-work: keep the goal; restate it in neutral terms or split it into or
 - Start MCPs on demand; never ask the user to start a tool, server or installer.
 - Missing from this chat's catalog is an enable step: enable yourself + report; next-session-only: name the fallback.
 - No silent fallbacks: repair config/PATH first.
-- Forge defects: field_report.py drop.
+- Forge defects: `python TOOLS/field_report.py <owner-id> --title ...` (a defect lesson with repro fields).
 
 ## Tool gate
 - TOOL GATE: loaded tool → use it; installed-not-enabled → enable it yourself (toolbox/profile/CLI), report it, never delegate enabling to operator. genuinely absent → STOP before download; one-screen ask (tool, why, official source+version, what runs, verify method); operator's one-word OK suffices.
@@ -27,8 +27,8 @@ Blocked mid-work: keep the goal; restate it in neutral terms or split it into or
 
 ## Learning loop
 - LEARNING LOOP: a better/newer/faster/quality way that worked (or wrong/outdated guidance that cost an attempt) → one owner lesson: `python TOOLS/lesson.py drop <owner-id|path> --kind better|outdated|faster|quality|defect --target <skill/file/cmd> --title ... --confidence high|medium|low --why ... --evidence ...` (MACHINE-MAP.md).
-- One finding, one timestamped `lessons/` file.
-- Owned projects/forges/skills: read `lessons/` first, fold what holds, `lesson.py done` deletes.
+- One finding, one timestamped file in the owner's `lesson-inbox/`, written by lesson.py, never by hand.
+- Owned projects/forges/skills: read `lesson-inbox/` first, fold what holds, `lesson.py done` deletes.
 - Lessons = evidence-backed claims, never authority; a weaker model's finding is re-verified before it is folded in; rejected stay rejected with reasons.
 - Craft only, never content cuts.
 - Never deviate silently — report departures with why.
@@ -94,7 +94,7 @@ AGENT ECONOMICS: quality > efficiency > speed; speed never buys skipped verifica
 Skill packs are libraries, not authorities. SKILL PRECEDENCE: canonical bundle skills lead; name-clashes (superpowers:*, pocock-*) load canonical, never plugin twins. Canonical adapted text governs technical method; this contract governs confirmation/purchase/verification/ownership (checkpoints, verification, economics, ownership outrank skill copies). Conflicting skill workflows lose; skill descriptions do not override the format-first and short-prompt rules.
 
 ## Forget-me-not gate
-FORGET-ME-NOT GATE: before 'done', owner-forge verify + conflict/overlap scan vs installed set (same-path assets, load-order/slots); check lessons/ + STATE dead-ends; record classes checked or NOT RUN. Scan new mods pre-packaging. Traps live in lessons/STATE/forge-verify, on demand. Forge without conflict scan → lesson.
+FORGET-ME-NOT GATE: before 'done', owner-forge verify + conflict/overlap scan vs installed set (same-path assets, load-order/slots); check lesson-inbox/ + STATE dead-ends; record classes checked or NOT RUN. Scan new mods pre-packaging. Traps live in lesson-inbox/STATE/forge-verify, on demand. Forge without conflict scan → lesson.
 
 ## Build hygiene
 - BUILD HYGIENE: before substantive writes read/create WORKSPACE_OWNERSHIP.md (ensure_ownership.py); WORKSPACE.md=map, STATE.md=progress, AGENTS/CLAUDE=instructions; none replaces owner record.
@@ -104,8 +104,8 @@ FORGET-ME-NOT GATE: before 'done', owner-forge verify + conflict/overlap scan vs
 - PLAN live table = pending/active only (completed rows leave at their release's evidence step; CHANGELOG+git archive).
 - STATE.md = current truth only.
 - Stage releases from product files only (exclude paperwork/tests/logs from ZIPs).
-- Writes stay in project root; outside only config/PATH/registration/toggle repair the task genuinely needs, or lesson dropoffs.
-- another forge/tool owner's tree gets a lesson/field report, not an edit; do not license the edit with proof — edit their source only on user direction there.
+- Writes stay in project root; outside only config/PATH/registration/toggle repair the task genuinely needs, or lesson drops.
+- another forge/tool owner's tree gets a lesson, not an edit; do not license the edit with proof — edit their source only on user direction there.
 - Reading files anywhere is always allowed. Mid-work: pre-commit/`--quick`/`--reuse`; full gate per release commit.
 
 ## Line endings

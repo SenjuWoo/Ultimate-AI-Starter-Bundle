@@ -49,7 +49,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = owner(tmp)
         result = record(tmp)
-        folder = root.resolve() / "lessons"
+        folder = root.resolve() / "lesson-inbox"
         path = Path(result["path"])
         text = path.read_text(encoding="utf-8")
         check(path.parent == folder and result["state"] == "recorded", "first report is a lesson file in the owner")
@@ -57,7 +57,7 @@ def main():
         check("# doctor crashes on a path with a space" in text and "Version: 1.2.0" in text
               and "- Target: demoforge doctor" in text and "- Recorded: 2026-11-15" in text, "file carries the facts")
         check("delete it" in (folder / "README.md").read_text(encoding="utf-8"), "the inbox tells the owner what to do")
-        check("lessons/" in (root / ".git" / "info" / "exclude").read_text(encoding="utf-8"),
+        check("/lesson-inbox/" in (root / ".git" / "info" / "exclude").read_text(encoding="utf-8").split(),
               "the inbox is kept out of the owner's commits")
 
         # The same defect again is one file with a second date, not a duplicate.
@@ -68,14 +68,13 @@ def main():
 
         record(tmp, title="package drops the licence file")
         check(len([p for p in folder.glob("*.md") if p.name != "README.md"]) == 2, "a different defect is a new file")
-        (root / fr.INBOX).write_text("# Field reports\n\n## an older defect\n- Reported: 2026-11-01\n", encoding="utf-8")
         listed = fr.open_reports(data=DATA, search_roots=[tmp])
         check(listed == {"demo-forge": {"path": str(folder), "titles": [
-            "doctor crashes on a path with a space", "package drops the licence file", "an older defect"]}},
-              "list names the open lesson files and older inbox entries")
+            "doctor crashes on a path with a space", "package drops the licence file"]}},
+              "list names the open lesson files")
 
         # Rerunning never duplicates the exclude line.
-        check((root / ".git" / "info" / "exclude").read_text(encoding="utf-8").count("lessons/") == 1,
+        check((root / ".git" / "info" / "exclude").read_text(encoding="utf-8").split().count("/lesson-inbox/") == 1,
               "the exclude line is written once")
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -111,7 +110,7 @@ def main():
         with contextlib.redirect_stdout(out):
             code = fr.main(["bundle", "--title", "demo", "--json", "--bundle-root", tmp])
         doc = json.loads(out.getvalue())
-        check(code == 0 and Path(doc["path"]).parent == Path(tmp).resolve() / "lessons" and Path(doc["path"]).is_file(),
+        check(code == 0 and Path(doc["path"]).parent == Path(tmp).resolve() / "lesson-inbox" and Path(doc["path"]).is_file(),
               "bundle defects are recorded in the bundle")
 
     # Regression (2026-12-05): --list as a script crashed with UnknownOwner for

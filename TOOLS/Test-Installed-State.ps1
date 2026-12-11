@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Final fail-closed installed-state doctor for Ultimate AI Starter Bundle.
 #>
@@ -1273,8 +1273,64 @@ if ($unregisteredMcp.Count) {
   }
 }
 
+
+# Duplicate Hermes skill names (canonical copy beside a built-in twin) make
+# skill_view ambiguous and hide the bundle copy. The installer moves the three
+# known twins aside; flag any same-name pair so a new twin cannot hide silently.
+try {
+  $dupHome = $null
+  try { $dupHome = (Get-UabsHermesPaths).Home } catch { }
+  if (-not $dupHome) { $dupHome = Join-Path $env:LOCALAPPDATA 'hermes' }
+  $dupHomes = @(@{ Name = 'default'; Root = $dupHome })
+  $dupProfiles = Join-Path $dupHome 'profiles'
+  if (Test-Path -LiteralPath $dupProfiles -PathType Container) {
+    foreach ($pd in @(Get-ChildItem -LiteralPath $dupProfiles -Directory)) {
+      if ($pd.Name -like '.*') { continue }
+      $dupHomes += @{ Name = $pd.Name; Root = $pd.FullName }
+    }
+  }
+  $dupFound = @()
+  foreach ($h in $dupHomes) {
+    $skillsRoot = Join-Path $h.Root 'skills'
+    if (-not (Test-Path -LiteralPath $skillsRoot -PathType Container)) { continue }
+    $byName = @{}
+    foreach ($sm in @(Get-ChildItem -LiteralPath $skillsRoot -Recurse -Filter 'SKILL.md' -Depth 3 -File -ErrorAction SilentlyContinue)) {
+      $n = $sm.Directory.Name
+      if (-not $byName.ContainsKey($n)) { $byName[$n] = @() }
+      $byName[$n] += $sm.FullName
+    }
+    foreach ($k in $byName.Keys) {
+      if ($byName[$k].Count -gt 1) { $dupFound += ("{0}: skill '{1}' in {2} places ({3})" -f $h.Name, $k, $byName[$k].Count, ($byName[$k] -join '; ')) }
+    }
+  }
+  if ($dupFound.Count) {
+    Write-Host ''
+    Write-UabsStep 'Hermes duplicate skill names'
+    foreach ($m in $dupFound) { Err $m }
+  }
+} catch { Warn ("Hermes duplicate skill check skipped: " + $_.Exception.Message) }
+
+# Configured Hermes model IDs that left the OpenRouter catalog. Warn-level:
+# IDs rot silently between visits and nothing else watches them.
+try {
+  $modelPy = $null
+  try { $modelPy = Get-UabsPythonExecutable } catch { }
+  if (-not $modelPy) { $modelPy = 'python' }
+  $modelScript = Join-Path $PSScriptRoot 'check_hermes_models.py'
+  if (Test-Path -LiteralPath $modelScript -PathType Leaf) {
+    $modelOut = @(& $modelPy $modelScript 2>&1)
+    $missingLines = @($modelOut | Where-Object { $_ -match '^MISSING' })
+    if ($missingLines.Count) {
+      Write-Host ''
+      Write-UabsStep 'Hermes model IDs missing from the live catalog'
+      foreach ($m in $missingLines) { Warn ([string]$m) }
+    }
+  }
+} catch { Warn ("Hermes model-ID check skipped: " + $_.Exception.Message) }
+
 if ($hookMisdirection.Count) {
   Write-Host ''
+
   Write-UabsStep 'Session hooks pointing at unregistered MCP servers'
   foreach ($m in ($hookMisdirection | Select-Object -Unique)) {
     Write-UabsWarn $m

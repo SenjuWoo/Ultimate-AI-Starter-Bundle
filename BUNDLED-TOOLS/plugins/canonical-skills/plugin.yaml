@@ -1,0 +1,6 @@
+name: canonical-skills
+version: 0.1.0
+description: First-turn skill check that names the profile's own installed skills
+author: SenjuWoo
+provides_hooks:
+  - pre_llm_call

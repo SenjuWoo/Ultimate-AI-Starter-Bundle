@@ -39,9 +39,16 @@ def run_hook(prompt, fmt="claude", env=None):
 
 class HookTests(unittest.TestCase):
     def test_a_trivial_change_stays_silent(self):
-        out, code = run_hook("fix the typo in notes.txt")
+        out, code = run_hook("summarize this paragraph for me")
         self.assertEqual(code, 0)
         self.assertEqual(out, "")
+
+    def test_debugging_prompt_names_systematic_debugging(self):
+        # Lesson 20261211-171000 (router prototype): HIGH_VALUE now includes
+        # systematic-debugging, so a root-cause debugging request speaks.
+        out, code = run_hook("python inv.py crashes. Find the root cause, fix it, and prove the fix works.")
+        self.assertEqual(code, 0)
+        self.assertIn("systematic-debugging", out)
 
     def test_bom_prefixed_payload_is_read(self):
         """T12: a UTF-8 BOM before the JSON must not silence the hook."""

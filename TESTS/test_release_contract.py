@@ -2702,7 +2702,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "42a4959b51136d2c2dadb33e797dfedc966c5f6c6a41f6369dca6d18fcda7cf6", (
+    assert digest == "b61b40963dd8c1ec5ce1d2106cca1c32627dbc08768b395cf9933997eff5adcb", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2812,7 +2812,7 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     for needle in ("prompt-cache locality", "cached-input tokens", "Installed is not enabled",
                    "exact commit SHA", "terminal successful state",
                    "TOOL HORIZON", "SAFE-TOOLS.md", "docs/TOOL-EVALUATIONS.md",
-                   "CHECKPOINTS:", "AGENT ECONOMICS:", "0.5-0.9M cache-write", "Skill packs are libraries, not authorities", "SKILL PRECEDENCE:", "canonical bundle skills lead", "FORGET-ME-NOT GATE:", "before baking, packaging, or shipping", "Missing from this chat's catalog is an enable step", "is re-verified before it is folded in", "another forge/tool owner's tree gets a lesson/field report, not an edit",
+                   "CHECKPOINTS:", "AGENT ECONOMICS:", "0.5-0.9M cache-write", "Skill packs are libraries, not authorities", "SKILL PRECEDENCE:", "canonical bundle skills lead", "FORGET-ME-NOT GATE:", "before baking, packaging, or shipping", "Missing from this chat's catalog is an enable step", "is re-verified before it is folded in", "another forge/tool owner's tree gets a lesson, not an edit",
                    "TOOL GATE:", "genuinely absent", "one-word OK", "never batch across a gate", "bisect if the big check fails"):
         assert needle in prompt, f"AIO prompt lost its efficiency/release contract: {needle}"
     compact = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md")
@@ -2838,8 +2838,8 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         "compact re-licenses modernizing bundled skills/other owners' trees in place"
     )
     worker = read(ROOT / "PROMPTS" / "GENERAL-3-WORKER-EXECUTE.txt")
-    assert "a forge source defect gets a field report, not an edit" in worker, (
-        "GENERAL-3 re-licenses repairing a forge instead of field-reporting it"
+    assert "a forge source defect gets a lesson, not an edit" in worker, (
+        "GENERAL-3 re-licenses repairing a forge instead of dropping a lesson for it"
     )
     assert "make the smallest fix that makes Verify pass honestly" in worker, (
         "GENERAL-3 lost its guard against green-looking fixes"
@@ -2877,7 +2877,7 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         ROOT / "2-PREAMBLES" / "MANUAL-PASTE.txt",
     ]
     for p in forms:
-        assert "owner's tree gets a lesson/field report, not an edit" in read(p).lower(), (
+        assert "owner's tree gets a lesson, not an edit" in read(p).lower(), (
             f"{p.name} lost the workspace-write scope rule"
         )
     # Echo hygiene ships in every instruction form too: agents reason from a

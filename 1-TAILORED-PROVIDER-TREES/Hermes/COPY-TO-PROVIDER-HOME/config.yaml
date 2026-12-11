@@ -246,6 +246,7 @@ moa:
   privacy_filter: ''
 skills:
   creation_nudge_interval: 0
+  index_desc_limit: 160
 security:
   allow_private_urls: true
 kanban:
@@ -274,7 +275,7 @@ mcp_servers: {}
 plugins:
   enabled:
   - ponytail
-  - superpowers/.hermes-plugin
+  - canonical-skills
   disabled:
   - web/brave_free
   - rtk-rewrite
