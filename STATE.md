@@ -14,8 +14,8 @@ GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: v8.62.0 released (tag at 5758d345, assets 9/9, alerts 0/0/0). Next: the pending rows in PLAN.md (owner decisions F02-F04 and F08; install time F07; helper-agent runs in Antigravity and a signed-in Grok F09; clean-machine install F06).
-SHA: 5758d345
+NEXT ACTION: release 8.63.0 from the bump commit ddafe761 plus this records commit: push, CI on the exact SHA, Release workflow, asset digests against SHA256SUMS, alerts, evidence commit. v8.62.0 stays the published release until then (tag at 5758d345).
+SHA: ddafe761
 
 ## Map
 

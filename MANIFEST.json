@@ -5026,8 +5026,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 512838,
-  "sha256": "148f9800eeb0635496742a5f36a7507362b1015c7a2053faceb0205c9e5aa2c4"
+  "size": 512876,
+  "sha256": "c730d6e058151268169aa04108e35ab4751d47e2a926c0ee49213a4f002b0af2"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5161,8 +5161,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 13239,
-  "sha256": "d3fc11eb2dbfb9fde24d0e6e40f8529861f4e4e2b6de00e01929f2159f95f232"
+  "size": 12848,
+  "sha256": "dd4f569db0fa2d7ce1a674bfeb2380585341db61d286b404b4a7e33933bddd3c"
  },
  {
   "path": "README.md",
@@ -5181,8 +5181,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 7960,
-  "sha256": "dcc14b39e7fd16b74155dcb323ec2c696af9e8ff1fd029464e6e715328a31130"
+  "size": 7966,
+  "sha256": "7ca2137490b116c8e656d7974027ce19b71af82d7c82fca7a45ed28628dc0cd4"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",

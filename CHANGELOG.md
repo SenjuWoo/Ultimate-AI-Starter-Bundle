@@ -7,6 +7,7 @@
 - **The gate runs under an interpreter that has PyYAML.** A shell started by another app can resolve `python` to that app's own environment, which has no PyYAML; the hook self-tests then failed only in that shell while the same gate passed in a normal one. `TOOLS/release_gate.py` now re-runs itself under the first interpreter that imports `yaml` and says so on stderr. A regression test pins the choice.
 - **The line-ending notice names the side it compared.** `eol_guard` now says it restored the style git checks the file out with and that the committed bytes are unchanged.
 - **Lessons.** Four older lessons were already folded in earlier releases and one new one is folded here; four others stay open because they need wording changes in files this release leaves alone.
+- 87 canonical skills total shipped.
 
 ## 8.62.0 (2026-12-10)
 
