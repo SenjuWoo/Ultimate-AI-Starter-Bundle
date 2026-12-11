@@ -213,6 +213,30 @@ def _tool_path(tool_input: dict) -> str:
     return ""
 
 
+def _mixed_in_repo(root: str) -> list:
+    """Tracked files whose WORKTREE endings are mixed.
+
+    git diff cannot see these under core.autocrlf=true (comparison is
+    normalized), so changed_in_repo misses them and a mixed file stays
+    mixed forever. ls-files --eol reports the worktree style directly.
+    """
+    try:
+        out = _git(root, "ls-files", "--eol")
+    except Exception:
+        return []
+    if out.returncode != 0:
+        return []
+    paths = []
+    for line in out.stdout.decode("utf-8", "replace").splitlines():
+        head, sep, name = line.partition("\t")
+        if not sep:
+            continue
+        fields = head.split()
+        if len(fields) >= 2 and fields[1] == "w/mixed":
+            paths.append(os.path.join(root, name.strip()))
+    return paths
+
+
 def _manifest_listed(path: str, root) -> bool:
     """True when path is recorded in <root>/MANIFEST.json (edit-time warn, T18)."""
     if not root:
@@ -253,6 +277,12 @@ def handle(payload: dict, raw: bytes = b"") -> list:
                 restored.append((path, done))
             if _manifest_listed(path, root):
                 restored.append((path, "manifest"))
+        # Mixed worktree files git's normalized diff cannot see: sweep them
+        # to the expected style so they converge instead of staying mixed.
+        for path in _mixed_in_repo(root):
+            done = fix_file(path, root)
+            if done:
+                restored.append((path, done))
         return restored
     if tool in WRITER_TOOLS or not tool:
         path = _tool_path(tool_input)
@@ -420,6 +450,20 @@ def selftest() -> int:
             fh.write(b"@echo off\n:top\n")
         handle({"tool_name": "Write", "tool_input": {"file_path": new_bat}, "cwd": tmp})
         assert open(new_bat, "rb").read() == b"@echo off\r\n:top\r\n"
+        # Mixed worktree over an LF blob under autocrlf: git's normalized
+        # diff cannot see it, so the sweep must find and fix it.
+        subprocess.run(["git", "-C", tmp, "config", "core.autocrlf", "true"], check=True, capture_output=True)
+        sweep_file = os.path.join(tmp, "sweep.py")
+        with open(sweep_file, "wb") as fh:
+            fh.write(b"a\nb\n")
+        subprocess.run(["git", "-C", tmp, "add", "sweep.py"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", tmp, "commit", "-qm", "sweep"], check=True, capture_output=True)
+        with open(sweep_file, "wb") as fh:
+            fh.write(b"a\nb\r\n")
+        assert any(os.path.abspath(p) == os.path.abspath(sweep_file) for p in _mixed_in_repo(tmp))
+        got = handle({"tool_name": "Bash", "tool_input": {"command": "python -c \"open('other.py','w')\""}, "cwd": tmp})
+        assert open(sweep_file, "rb").read() == b"a\nb\n", got
+        subprocess.run(["git", "-C", tmp, "config", "core.autocrlf", "false"], check=True, capture_output=True)
         # Opt-out: a deliberate conversion stays.
         subprocess.run(["git", "-C", tmp, "config", "uabs.eolguard", "false"], check=True, capture_output=True)
         with open(crlf_file, "wb") as fh:

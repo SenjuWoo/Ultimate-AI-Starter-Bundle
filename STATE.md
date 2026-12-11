@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.63.0 at `6495a1a3` (CI 48696240781, CodeQL 48696240759, Release 48697458225, assets 9/9 with digests equal to SHA256SUMS, alerts 0/0/0; gate PASS 52 checks on the final tree, 132 s) |
+| Released | v8.63.1 at `f0a5b0df` (CI 48705527853, CodeQL 48705527849, Release 48706265913, assets 9/9, alerts 0/0/0; gate PASS 55 checks on the final tree) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: v8.63.1 committed (afe257b2: obsidian-skills opt-in, old marketplace retired, Obsidian wording and dangling references fixed); push, CI on the exact SHA and release verification are the open steps. Advisor (Fable) rejected a shared knowledge base: project-intel, lessons, the private profile folder and STATE/PLAN already cover it; the only gap would be one private KNOWLEDGE.md in the profile folder, not built (no lost finding on record). Then the pending rows in PLAN.md (F02-F04, F08, F07, F09, F06).
-SHA: 6495a1a3
+NEXT ACTION: v8.63.1 released (tag at f0a5b0df, assets 9/9). Advisor (Fable) rejected a shared knowledge base: project-intel, lessons, the private profile folder and STATE/PLAN already cover it; the only gap would be one private KNOWLEDGE.md in the profile folder, not built (no lost finding on record). Then the pending rows in PLAN.md (F02-F04, F08, F07, F09, F06).
+SHA: f0a5b0df
 
 ## Map
 
