@@ -5181,8 +5181,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 8180,
-  "sha256": "d53f94e51326935238477eb40ebfb8cdef00711ab366253381df0143a240743e"
+  "size": 7990,
+  "sha256": "b584323cb6c9a405958d251b7adfc1574b70cda4a546cc8c53ce23ff76d698de"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -6226,8 +6226,8 @@
  },
  {
   "path": "TOOLS/hooks/eol_guard.py",
-  "size": 22643,
-  "sha256": "1214b7065ce2fcfe87fb3aa1be74c2ed8fa8359a70cc6296b8aabecb3ddb19e7"
+  "size": 24779,
+  "sha256": "fa8c0560f8867ea62f8927b3fd85e435ec51824a73392c53fae86c19e88169a0"
  },
  {
   "path": "TOOLS/hooks/evidence_guard.py",
