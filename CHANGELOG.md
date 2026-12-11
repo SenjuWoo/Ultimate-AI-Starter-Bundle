@@ -1,3 +1,9 @@
+## 8.63.2 (2026-12-11)
+
+- **eol_guard sweeps mixed-ending files git cannot see.** Under `core.autocrlf=true` a tracked file with mixed line endings is invisible to git diff (comparison is normalized), so the guard never restored it and it stayed mixed forever. The shell-write path now also sweeps `git ls-files --eol` w/mixed entries to the expected style; a selftest case pins it.
+- **STATE released row corrected** to the current release (the 8.63.1 records commit missed it; the contract test caught it).
+- 87 canonical skills total shipped.
+
 ## 8.63.1 (2026-12-11)
 
 - **Obsidian skills: no more stale promises or double loading.** The `obsidian-skills` catalog entry names the current upstream owner and its MIT licence, and its scope note no longer advertises a shared-memory folder that nothing creates. The Claude settings template no longer enables the Obsidian plugin or registers its marketplace beside the five vendored Obsidian skills (they loaded twice); the old marketplace is listed in `RETIRED-PLUGINS.json`, so the next cleanup removes it where no plugin from it is installed or enabled.
