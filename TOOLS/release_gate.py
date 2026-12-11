@@ -38,6 +38,7 @@ the gate's own lock tests never contend with the outer gate.
 import argparse
 import ast
 import fnmatch
+import glob
 import hashlib
 import json
 import os
@@ -109,6 +110,26 @@ def base_args(root):
                          capture_output=True, text=True)
     tag = out.stdout.strip()
     return ["--base", tag] if out.returncode == 0 and tag else []
+
+
+def interpreter_with_yaml(candidates=None, current=None):
+    """The interpreter the gate should run under: the current one when it can import
+    PyYAML (the hook self-tests need it), else the first candidate that can. A shell
+    started by an app can resolve `python` to that app's own environment, which has
+    no PyYAML, and the hook self-tests then fail only in that shell. None means no
+    candidate works; the gate runs as it is and the failing step says why."""
+    current = current or sys.executable
+    if candidates is None:
+        local = os.environ.get("LOCALAPPDATA", "")
+        candidates = sorted(glob.glob(os.path.join(local, "Python", "pythoncore-*", "python.exe")), reverse=True)
+        candidates += [p for p in (shutil.which("python3"), shutil.which("python")) if p]
+    for exe in [current] + [c for c in candidates if c != current]:
+        try:
+            if subprocess.run([exe, "-c", "import yaml"], capture_output=True, timeout=60).returncode == 0:
+                return exe
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return None
 
 
 def checks(root=ROOT):
@@ -583,6 +604,12 @@ def main(argv=None):
     ap.add_argument("--ci-contracts", action="store_true",
                     help="run the rows CI's Release contracts step owns; never reuses or skips")
     args = ap.parse_args(argv)
+    if not args.list and os.environ.get("UABS_GATE_REEXEC") != "1":
+        better = interpreter_with_yaml()
+        if better and os.path.normcase(better) != os.path.normcase(sys.executable):
+            print("release_gate: this python has no PyYAML; running under %s" % better, file=sys.stderr)
+            env = dict(os.environ, UABS_GATE_REEXEC="1")
+            return subprocess.run([better, os.path.abspath(__file__)] + (sys.argv[1:] if argv is None else list(argv)), env=env).returncode
     if args.ci_contracts and (args.quick or args.reuse):
         ap.error("--ci-contracts runs every contract fresh; it does not combine with --quick or --reuse")
     jobs = max(1, args.jobs)

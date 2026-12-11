@@ -5591,8 +5591,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 69745,
-  "sha256": "9ede65397165bb48e07cf264ffe4addd98d703f67f2814d45c34677c746f67b3"
+  "size": 70350,
+  "sha256": "6a840a9248100a76b4c9ec8e497d109527037bac398bbb87ec33bafb48acbae4"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -6226,8 +6226,8 @@
  },
  {
   "path": "TOOLS/hooks/eol_guard.py",
-  "size": 22574,
-  "sha256": "ace9898dfc724310808356ab1ac007293f4935d5826728d3a4236e9f80641481"
+  "size": 22643,
+  "sha256": "1214b7065ce2fcfe87fb3aa1be74c2ed8fa8359a70cc6296b8aabecb3ddb19e7"
  },
  {
   "path": "TOOLS/hooks/evidence_guard.py",
@@ -6381,8 +6381,8 @@
  },
  {
   "path": "TOOLS/release_gate.py",
-  "size": 33323,
-  "sha256": "4a2494232af19649be88f78c6596e2023316bb1e41ee3116449df8ce1b943ed0"
+  "size": 34961,
+  "sha256": "8ef47ed57ce5ce714529e3341529160e7f32fb5032d77858f057d177e0f5a5b9"
  },
  {
   "path": "TOOLS/release_provenance.py",
