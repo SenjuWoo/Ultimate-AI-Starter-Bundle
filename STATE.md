@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.63.1 at `f0a5b0df` (CI 48705527853, CodeQL 48705527849, Release 48706265913, assets 9/9, alerts 0/0/0; gate PASS 55 checks on the final tree) |
+| Released | v8.63.2 at `a73e29cb` (CI 48714298558, CodeQL 48714298538, Release 48715410736, assets 9/9, alerts 0/0/0; gate PASS on the final tree) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
@@ -15,7 +15,7 @@ instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
 NEXT ACTION: v8.63.1 released (tag at f0a5b0df, assets 9/9). Advisor (Fable) rejected a shared knowledge base: project-intel, lessons, the private profile folder and STATE/PLAN already cover it; the only gap would be one private KNOWLEDGE.md in the profile folder, not built (no lost finding on record). Then the pending rows in PLAN.md (F02-F04, F08, F07, F09, F06).
-SHA: f0a5b0df
+SHA: a73e29cb
 
 ## Map
 
