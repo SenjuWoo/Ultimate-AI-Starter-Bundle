@@ -725,7 +725,9 @@ CMD_TABLE = ("set \"UABS_PY=%UABS_PYTHON%\"\r\n"
 CMD_SHIM = ("@echo off\r\n"
             "setlocal EnableExtensions DisableDelayedExpansion\r\n" + CMD_TABLE)
 SH_SHIM = ("#!/bin/sh\n"
-           "exec \"${{UABS_PYTHON:-python}}\" -I \"$(dirname \"$0\")/uabs_launch.py\" {name} \"$@\"\n")
+           "d=\"$(dirname \"$0\")\"\n"
+           "command -v cygpath >/dev/null 2>&1 && d=\"$(cygpath -m \"$d\")\"\n"
+           "exec \"${{UABS_PYTHON:-python}}\" -I \"$d/uabs_launch.py\" {name} \"$@\"\n")
 
 
 def _batch_safe(path):
