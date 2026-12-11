@@ -332,8 +332,8 @@ def answer(restored: list, extra: list = ()) -> str:
         names = ", ".join(os.path.basename(p) for p, _ in endings[:5])
         more = "" if len(endings) <= 5 else " (+%d more)" % (len(endings) - 5)
         styles = sorted({s.upper() for _, s in endings})
-        notes.append("eol_guard restored %s line endings in %s%s to match the committed file. "
-                     "No action needed; to convert on purpose run `git config uabs.eolguard false`."
+        notes.append("eol_guard restored %s line endings in %s%s to the style git checks the file out with "
+                     "(working copy only; the committed bytes are unchanged). No action needed; to convert on purpose run `git config uabs.eolguard false`."
                      % ("/".join(styles), names, more))
     if warned:
         names = ", ".join(os.path.basename(p) for p in warned[:5])

@@ -184,6 +184,15 @@ class PrivacyCoverage(unittest.TestCase):
             self.assertIn("personal e-mail address", output.getvalue())
 
 
+class GateInterpreter(unittest.TestCase):
+    def test_gate_leaves_an_interpreter_without_pyyaml_for_one_that_has_it(self):
+        gate = load_tool("release_gate_probe", ROOT / "TOOLS/release_gate.py")
+        import sys
+        self.assertEqual(gate.interpreter_with_yaml(candidates=[], current=sys.executable), sys.executable)
+        self.assertEqual(gate.interpreter_with_yaml(candidates=[sys.executable], current=str(ROOT / "no-such-python.exe")), sys.executable)
+        self.assertIsNone(gate.interpreter_with_yaml(candidates=[str(ROOT / "none.exe")], current=str(ROOT / "no-such-python.exe")))
+
+
 class CostModel(unittest.TestCase):
     """Prices and replays behind the workflow comparison in docs/USAGE-ECONOMY.md."""
 
