@@ -1,6 +1,6 @@
 ---
 name: github-fleet-maintenance
-description: Create, finish, or maintain GitHub repos with CI, Dependabot, code scanning, security settings, docs, and verified release artifacts. Applies to one new repo or an explicitly requested fleet.
+description: "GitHub repo maintenance: CI workflows, Dependabot, code scanning, security settings, docs, and releases."
 ---
 
 # GitHub Fleet Maintenance

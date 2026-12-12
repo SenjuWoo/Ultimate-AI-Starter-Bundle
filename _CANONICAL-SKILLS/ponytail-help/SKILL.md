@@ -1,8 +1,6 @@
 ---
 name: ponytail-help
-description: >
-  Quick reference for ponytail levels, skills and commands. One-shot display.
-  Use for /ponytail-help, "ponytail help", "how do I use ponytail".
+description: "Ponytail reference (/ponytail-help): quick guide to ponytail levels, skills, and slash commands."
 ---
 
 # Ponytail Help

@@ -1,6 +1,6 @@
 ---
 name: capability-profiles
-description: Use when making or modding games, building web/UI or 3D assets, preparing publication, combining skills with MCPs, selecting task profiles, or diagnosing unavailable tools and excessive context overhead.
+description: "Capability profiles & tool vs shell/python/node routing (crawler, parser, browser, failed twice) under context budgets."
 ---
 
 # Capability profiles
@@ -266,7 +266,7 @@ the question more cheaply.
 
 This skill answers **which server to turn on**. For the other half — choosing
 between a capability you already have and writing the thing yourself, and what
-to do when the tool you picked fails — see `capability-routing`. The short
+to do when the tool you picked fails — see [capability routing](references/capability-routing.md). The short
 version: do not rebuild an installed capability with a weaker ad-hoc script,
 and do not reach for machinery a file read would have finished.
 

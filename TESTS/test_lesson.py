@@ -264,6 +264,21 @@ class InboxTests(unittest.TestCase):
             self.assertIn("folded in", out)
             self.assertFalse((Path(d) / "lesson-inbox").exists(), "an empty inbox folder is removed")
 
+    def test_index_emits_cue_table_for_ledger_and_inbox(self):
+        with tempfile.TemporaryDirectory() as d:
+            run(d, "add", "--title", "ledger cue alpha")
+            self.drop(d, title="inbox cue beta")
+            code, out = run(d, "index")
+            self.assertEqual(code, 0, out)
+            self.assertIn("| ID | Cue |", out)
+            self.assertIn("ledger cue alpha", out)
+            self.assertIn("inbox cue beta", out)
+            code, out = run(d, "index", "--write")
+            self.assertEqual(code, 0, out)
+            idx = Path(d) / "lesson-inbox" / "INDEX.md"
+            self.assertTrue(idx.is_file())
+            self.assertIn("inbox cue beta", idx.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

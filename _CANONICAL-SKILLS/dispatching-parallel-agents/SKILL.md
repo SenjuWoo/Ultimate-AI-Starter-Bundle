@@ -1,6 +1,6 @@
 ---
 name: dispatching-parallel-agents
-description: Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies
+description: "Dispatch parallel agents when 2+ independent tasks share no mutable state or sequential dependency."
 ---
 
 # Dispatching Parallel Agents

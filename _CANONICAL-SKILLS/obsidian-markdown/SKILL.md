@@ -1,6 +1,6 @@
 ---
 name: obsidian-markdown
-description: Create and edit Obsidian Flavored Markdown with wikilinks, embeds, callouts, properties, and other Obsidian-specific syntax. Use when working with .md files in Obsidian, or when the user mentions wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes.
+description: "Obsidian Markdown, Bases (.base), JSON Canvas (.canvas), wikilinks, callouts, properties, and Obsidian CLI."
 ---
 
 # Obsidian Flavored Markdown Skill
@@ -192,6 +192,14 @@ The algorithm uses $O(n \log n)$ sorting. See [[Algorithm Notes#Sorting]] for de
 
 Reviewed in [[Meeting Notes 2024-01-10#Decisions]].
 ````
+
+## Vault workflows (Bases, Canvas, CLI)
+
+| Workflow | Read |
+|---|---|
+| Obsidian Bases (`.base` views, filters, formulas, functions) | `references/obsidian-bases/GUIDE.md` |
+| JSON Canvas (`.canvas` nodes, edges, groups, connections) | `references/json-canvas/GUIDE.md` |
+| Obsidian CLI (vault search/notes/tasks/plugin & theme dev) | `references/obsidian-cli/GUIDE.md` |
 
 ## References
 

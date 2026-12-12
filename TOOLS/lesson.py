@@ -299,6 +299,57 @@ def cmd_done(a) -> int:
     return 0
 
 
+def cmd_index(a) -> int:
+    """Emit a compact cue-indexed summary of LESSONS.md + open lesson-inbox/ items."""
+    import json
+    import lesson_inbox
+
+    root = _root(a.root)
+    entries: list[dict] = []
+    for r in load(root):
+        if r["status"] == "rejected" and not a.include_rejected:
+            continue
+        entries.append({
+            "id": r["id"],
+            "cue": r["lesson"][:100],
+            "kind": r["scope"],
+            "confidence": "ledger",
+            "status": r["status"],
+            "target": r["to"] if r["to"] != "-" else r["evidence"],
+        })
+    inbox_dir = root / "lesson-inbox"
+    if inbox_dir.is_dir():
+        for item in lesson_inbox.inbox("bundle", bundle_root=str(root)):
+            entries.append({
+                "id": Path(item["path"]).stem[:28],
+                "cue": item.get("title", "")[:100],
+                "kind": item.get("kind", "?"),
+                "confidence": str(item.get("confidence", "?")).split(" ")[0],
+                "status": "inbox",
+                "target": item.get("target") or item.get("path", ""),
+            })
+    if a.json:
+        print(json.dumps(entries, indent=1))
+        return 0
+    if not entries:
+        print("no indexed lessons")
+        return 0
+    lines = ["| ID | Cue | Kind | Confidence | Status | Target |", "|---|---|---|---|---|---|"]
+    for e in entries:
+        lines.append(
+            f"| {e['id']} | {_clean(e['cue'])} | {_clean(e['kind'])} | "
+            f"{_clean(e['confidence'])} | {_clean(e['status'])} | {_clean(e['target'])} |"
+        )
+    text = "\n".join(lines) + "\n"
+    if a.write:
+        out_path = root / "lesson-inbox" / "INDEX.md" if inbox_dir.is_dir() else root / "LESSONS-INDEX.md"
+        out_path.write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote {len(entries)} cue(s) -> {out_path}")
+    else:
+        print(text, end="")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Drop, read and close lessons; record bundle lessons")
     ap.add_argument("--root", default=None, help="bundle root (default: this checkout)")
@@ -342,6 +393,12 @@ def main() -> int:
     p = sub.add_parser("done", help="delete a lesson once folded in or rejected")
     p.add_argument("path"); p.add_argument("--into", default="folded in", help="where it was folded in, or 'rejected: why'")
     p.set_defaults(fn=cmd_done)
+
+    p = sub.add_parser("index", help="compact cue-indexed summary of LESSONS.md + open lesson-inbox/")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--include-rejected", action="store_true")
+    p.add_argument("--write", action="store_true", help="write INDEX.md inside lesson-inbox/ (or LESSONS-INDEX.md)")
+    p.set_defaults(fn=cmd_index)
 
     a = ap.parse_args()
     sys.path.insert(0, str(Path(__file__).resolve().parent))

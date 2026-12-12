@@ -1,6 +1,6 @@
 ---
 name: agent-team
-description: "Use when delegating to subagents or running a multi-agent build: role tiers per app, self-contained briefs, a verifier pass per milestone, two-strike escalation, and checking agent reports before they count."
+description: "Agent team orchestration: subagent role tiers, self-contained briefs, verifier gates, and two-strike escalation."
 ---
 
 # Agent team
@@ -22,7 +22,7 @@ Antigravity).
 | runner / scout | cheapest | run exact commands or locate paths; verdict plus key lines | edit, install, paraphrase errors |
 
 - Claude Code: `~/.claude/agents/` (planner, implementer, worker, researcher, verifier, runner, Explore).
-- Codex, Grok, Antigravity: the bundle's helper agents (scout, runner, researcher, verifier) beside each app's built-ins.
+- Codex, Grok, Antigravity: the bundle's helper agents (scout, runner, researcher, verifier) beside each app's built-ins; in Antigravity, pass `Model="flash_lite"` for `scout`/`runner` (read-only search via `run_command`) and `Model="flash"` for `browser`/bounded checks.
 - Hermes: `delegate_task`. Children inherit the parent model unless `delegation.provider`/`delegation.model` pin one; name the tier in the goal; never spawn the same model for builds or recon. Children cannot ask the user, so the brief must settle everything.
 
 If you are the strong tier already, build inline and hand down only the

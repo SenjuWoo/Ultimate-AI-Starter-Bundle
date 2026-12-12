@@ -8,8 +8,7 @@
       "profiles": [],
       "skills": [
         "tool-discovery",
-        "verification-discipline",
-        "check-work"
+        "verification-discipline"
       ],
       "cli": [],
       "hermes_profile": "default",
@@ -30,7 +29,7 @@
         "coding-discipline",
         "codebase-memory",
         "test-driven-development",
-        "check-work"
+        "verification-discipline"
       ],
       "cli": [],
       "hermes_profile": "code",
@@ -45,8 +44,7 @@
       "profiles": [],
       "skills": [
         "systematic-debugging",
-        "verification-discipline",
-        "check-work"
+        "verification-discipline"
       ],
       "cli": [],
       "hermes_profile": "default",
@@ -67,7 +65,7 @@
         "coding-discipline",
         "impeccable",
         "visual-verification",
-        "check-work"
+        "verification-discipline"
       ],
       "cli": [
         "playwright-cli"
@@ -90,8 +88,7 @@
         "coding-discipline",
         "visual-verification",
         "verification-discipline",
-        "observability-first",
-        "check-work"
+        "reliability-engineering"
       ],
       "cli": [
         "playwright-cli"
@@ -117,8 +114,7 @@
         "universal-modder",
         "visual-verification",
         "verification-discipline",
-        "observability-first",
-        "check-work"
+        "reliability-engineering"
       ],
       "cli": [
         "universal-modder"
@@ -143,8 +139,7 @@
         "universal-modder",
         "visual-verification",
         "verification-discipline",
-        "observability-first",
-        "check-work"
+        "reliability-engineering"
       ],
       "cli": [
         "universal-modder"
@@ -169,8 +164,8 @@
         "coding-discipline",
         "universal-modder",
         "visual-verification",
-        "observability-first",
-        "check-work"
+        "reliability-engineering",
+        "verification-discipline"
       ],
       "cli": [
         "universal-modder"
@@ -192,8 +187,8 @@
         "ai-tooling-stack",
         "universal-modder",
         "visual-verification",
-        "observability-first",
-        "check-work"
+        "reliability-engineering",
+        "verification-discipline"
       ],
       "cli": [
         "universal-modder"
@@ -213,8 +208,8 @@
         "universal-modder",
         "game-modding",
         "tool-discovery",
-        "observability-first",
-        "check-work"
+        "reliability-engineering",
+        "verification-discipline"
       ],
       "cli": [
         "universal-modder"
@@ -235,9 +230,8 @@
       "skills": [
         "universal-modder",
         "game-modding",
-        "unity-mod-frameworks",
-        "observability-first",
-        "check-work"
+        "reliability-engineering",
+        "verification-discipline"
       ],
       "cli": [
         "universal-modder"
@@ -258,9 +252,8 @@
       "skills": [
         "universal-modder",
         "game-modding",
-        "unreal-mod-frameworks",
-        "observability-first",
-        "check-work"
+        "reliability-engineering",
+        "verification-discipline"
       ],
       "cli": [
         "universal-modder"
@@ -287,7 +280,7 @@
         "universal-modder",
         "skyrim-forge",
         "skyrim-ship-gate",
-        "observability-first"
+        "reliability-engineering"
       ],
       "cli": [
         "universal-modder",
@@ -330,8 +323,8 @@
         "ai-tooling-stack",
         "universal-modder",
         "game-modding",
-        "observability-first",
-        "check-work"
+        "reliability-engineering",
+        "verification-discipline"
       ],
       "cli": [
         "universal-modder"
@@ -354,8 +347,7 @@
       "skills": [
         "universal-modder",
         "verification-discipline",
-        "visual-verification",
-        "check-work"
+        "visual-verification"
       ],
       "cli": [
         "universal-modder"
@@ -374,9 +366,8 @@
       "profiles": [],
       "skills": [
         "verification-discipline",
-        "public-copy-durability",
-        "github-fleet-maintenance",
-        "release-checklist"
+        "release-checklist",
+        "github-fleet-maintenance"
       ],
       "cli": [],
       "hermes_profile": "default",
@@ -394,7 +385,7 @@
       "skills": [
         "research-verification",
         "reliability-engineering",
-        "capability-routing"
+        "capability-profiles"
       ],
       "cli": [],
       "hermes_profile": "default",

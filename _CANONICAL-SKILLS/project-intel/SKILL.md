@@ -1,6 +1,6 @@
 ---
 name: project-intel
-description: "Use when starting, resuming, or advising on any project — settled results from real project history: proven approaches, known dead ends, and era-tagged evidence, so nothing already decided gets re-searched."
+description: "Project intel: consult settled project history, proven routes, and known dead ends before re-searching."
 ---
 
 # Project Intel

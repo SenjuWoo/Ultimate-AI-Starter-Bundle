@@ -82,7 +82,7 @@ Applied in this order, first match wins:
 2. The engine version installed on the machine and its official documentation.
 3. The owning Forge — RobloxForge, SkyrimForge, or the project's own forge.
 4. This pack's generic skill for the same engine and discipline.
-5. The bundle's engine-neutral guidance (`game-dev-starter`, `capability-routing`).
+5. The bundle's engine-neutral guidance (`game-dev-starter`, `capability-profiles`).
 
 ## What the bundle actually does: discovery, not loading
 
@@ -97,7 +97,7 @@ The bundle runs no install step and loads none of these skills. What exists toda
     parse; verify with `git -C <path> rev-parse HEAD` against the pin.
   - `NOT_FOUND` — no such folder in the searched roots.
 - That is the whole integration. Reading a skill is still the agent's decision,
-  made through `game-dev-starter` and `capability-routing`.
+  made through `game-dev-starter` and `capability-profiles`.
 
 ### How the detector finds a manual clone
 

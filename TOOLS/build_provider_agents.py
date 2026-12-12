@@ -39,7 +39,8 @@ ROLES = {
         "body": """You locate things for the main agent. You never edit, write, judge or design.
 
 - Search wide first (file names, then literals and patterns), then read only the
-  excerpts that settle the question.
+  excerpts that settle the question. Keep any shell search strictly read-only
+  (`rg`, `git status/log/grep`, `Get-ChildItem`); never modify files or state.
 - Answer with evidence: `path:line` for each hit and a one-line note of what is
   there. Quote at most a few lines; the caller reads the file itself if needed.
 - Say what you searched: the patterns, folders and file types you tried.
@@ -132,7 +133,8 @@ PLAN = {
 # Antigravity: tool names from the `migrate-agent-settings` skill the app ships (Read/Glob/Grep ->
 # read_file, Bash -> run_command and manage_task). An unmapped name can hang a subagent, and an
 # omitted `tools` gets a small read-only default, so every file writes the list.
-ANTIGRAVITY_TOOLS = {"scout": ("read_file",), "runner": ("read_file", "run_command", "manage_task"),
+ANTIGRAVITY_TOOLS = {"scout": ("read_file", "run_command", "manage_task"),
+                     "runner": ("read_file", "run_command", "manage_task"),
                      "verifier": ("read_file", "run_command", "manage_task")}
 # Grok: the edit tool and nested spawning are removed; an unknown denylist entry is ignored.
 GROK_DENY = ("search_replace", "Agent")

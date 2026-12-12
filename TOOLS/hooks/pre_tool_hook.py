@@ -18,7 +18,9 @@ Decisions are the gates' own. Nothing here judges a command:
   in the tool input, so the common call leaves with only os and sys loaded.
 - Answer: any deny the host honours wins. One deny is printed as its gate
   produced it; several are merged into one answer that carries every reason.
-  With no deny, a rewrite (rtk_safe_hook) is printed; otherwise nothing.
+  With no deny, a rewrite (rtk_safe_hook) is printed; otherwise nothing, except
+  under Antigravity, which is fail-closed on PreToolUse: a reply without a
+  `decision` blocks the tool, so every no-op there answers `{"decision":"allow"}`.
 - A gate that crashes or overruns is skipped with one stderr line naming it.
   That is fail-open for that gate only; the other gates' answers still count.
 
@@ -47,6 +49,9 @@ HOOK_NEEDLES = {
 }
 _NEEDLES = tuple(needle for needles in HOOK_NEEDLES.values() for needle in needles)
 _RAW = None  # payload bytes the prefilter already consumed
+
+
+_NOOP_JSON = '{"decision":"allow"}'  # this host's "nothing to say" reply
 
 
 def _read_stdin(timeout: float = 2.0) -> bytes:
@@ -110,6 +115,9 @@ if __name__ == "__main__" and "--pre" in sys.argv[1:] and "--selftest" not in sy
                              _low.find(b'"args"')) if _at >= 0]
     _scope = _low[min(_keys):] if _keys else _low
     if not any(_needle in _scope for _needle in _NEEDLES) and not _has_unicode_escape(_scope):
+        if b'"toolcall"' in _low or b'"hookeventname"' in _low:
+            sys.stdout.write(_NOOP_JSON + "\n")
+            sys.stdout.flush()
         os._exit(0)
 
 import copy
@@ -211,6 +219,53 @@ def run_hooks(raw: bytes, names: list, loader=load_hook, deadline: float = DEADL
 def _hermes_host(payload: dict) -> bool:
     # The gates pick their own output dialect from the same field.
     return payload.get("hook_event_name") == "pre_tool_call"
+
+
+def _antigravity_host(payload: dict) -> bool:
+    return isinstance(payload.get("toolCall"), dict) or "hookEventName" in payload
+
+
+def _normalize_antigravity(raw: bytes, payload: dict):
+    """Translate Antigravity camelCase toolCall payload into Claude-like internal payload."""
+    tc = payload.get("toolCall") if isinstance(payload.get("toolCall"), dict) else {}
+    orig_tool = str(tc.get("name") or "")
+    args = tc.get("args") if isinstance(tc.get("args"), dict) else {}
+    ti = dict(args)
+    if "CommandLine" in args and "command" not in ti:
+        ti["command"] = args["CommandLine"]
+    if "Path" in args and "file_path" not in ti:
+        ti["file_path"] = args["Path"]
+    if "TargetFile" in args and "file_path" not in ti:
+        ti["file_path"] = args["TargetFile"]
+    norm = {
+        "cwd": payload.get("cwd") or "",
+        "hook_event_name": str(payload.get("hookEventName") or "PreToolUse"),
+        "tool_name": orig_tool,
+        "tool_input": ti,
+    }
+    return json.dumps(norm).encode("utf-8"), norm, orig_tool
+
+
+def _format_antigravity(answer, orig_tool: str) -> dict:
+    """Translate combined gate decision back into strict Antigravity protojson.
+
+    `decision` is required: Antigravity is fail-closed on PreToolUse, so a reply
+    without it (including `{}`) blocks the tool with an empty reason. Every
+    no-op therefore answers `allow`, which leaves the call to Antigravity's own
+    permission rules. `overwrite` is a shallow merge into `toolCall.args`.
+    """
+    if not isinstance(answer, dict) or not answer:
+        return {"decision": "allow"}
+    if _deny_slot(answer, False):
+        return {
+            "decision": "deny",
+            "reason": _any_deny_reason(answer) or "blocked by a bundle gate",
+        }
+    if _is_rewrite(answer, False) and orig_tool == "run_command":
+        cmd = (answer.get("hookSpecificOutput") or {}).get("updatedInput", {}).get("command")
+        if cmd:
+            return {"decision": "allow", "overwrite": {"CommandLine": cmd}}
+    return {"decision": "allow"}
 
 
 def _deny_slot(answer: dict, hermes: bool):
@@ -369,11 +424,19 @@ def main() -> int:
         return 0
     raw = _RAW if _RAW is not None else _read_stdin()
     payload = parse_payload(raw)
+    ag_host = _antigravity_host(payload)
+    orig_tool = ""
+    if ag_host:
+        raw, payload, orig_tool = _normalize_antigravity(raw, payload)
     names = selected_hooks(raw, payload)
     if not names:
+        if ag_host:
+            print('{"decision":"allow"}')
         return 0
     answer = combine(payload, run_hooks(raw, names))
-    if answer is not None:
+    if ag_host:
+        print(json.dumps(_format_antigravity(answer, orig_tool)))
+    elif answer is not None:
         print(json.dumps(answer))
     return 0
 

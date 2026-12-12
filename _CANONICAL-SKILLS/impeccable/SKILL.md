@@ -1,6 +1,6 @@
 ---
 name: impeccable
-description: "Design, critique or improve frontend UI: UX, visual design, accessibility, responsive behavior and live browser iteration. Not for backend-only work."
+description: "Frontend UI design & polish: UX, visual design, accessibility, responsive layout, and live browser iteration."
 metadata:
   version: 4.1.3
 ---

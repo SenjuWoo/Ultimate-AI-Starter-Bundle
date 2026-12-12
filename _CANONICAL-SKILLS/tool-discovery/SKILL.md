@@ -1,6 +1,6 @@
 ---
 name: tool-discovery
-description: Resolve optional AI tooling on the current machine without assuming drive letters or usernames. Use at session start, when a tool path is unknown, or before recommending install.
+description: "Tool discovery on Windows without hardcoded paths, plus Defuddle CLI web-markdown extraction."
 metadata:
   version: 6.2.0
 ---
@@ -17,7 +17,8 @@ with their app and do not become the shared Python.
 
 For browser work, use native tools first; the optional shell fallback is
 [Playwright CLI](references/browser-cli.md), installed without an MCP schema
-or a second skill-directory writer.
+or a second skill-directory writer. For clean Markdown extraction from HTML URLs,
+see [Defuddle CLI](references/defuddle.md).
 
 For local image/video workflows, discover ComfyUI first and consult the
 optional [ComfyUI CLI](references/comfy-cli.md). It adds no standing MCP schemas.

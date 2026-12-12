@@ -1,6 +1,6 @@
 ---
 name: game-mashup-passthrough
-description: Use when making game A show game B's characters, models or effects inside A (a mashup, cross-engine character swap, or companion renderer drawn over a host game), or when a host-mod needs bone reads, a pre-UI draw hook or a ReShade add-on.
+description: Use when making game A show game B's characters, models or effects inside A (mashup, passthrough, bone reads, pre-UI hook, ReShade).
 ---
 
 # Game mashup by passthrough

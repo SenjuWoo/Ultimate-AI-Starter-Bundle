@@ -1,6 +1,6 @@
 ---
 name: windows-workspace-ops
-description: Windows workspace plumbing - directory junctions, paths containing "!" and spaces, git overlay repositories, push recovery, and byte-exact edits that survive PowerShell quoting.
+description: "Windows workspace plumbing: junctions, !/space paths, git overlays, push recovery, and byte-exact edits."
 ---
 
 # Windows workspace ops (git-bash / Hermes terminal)

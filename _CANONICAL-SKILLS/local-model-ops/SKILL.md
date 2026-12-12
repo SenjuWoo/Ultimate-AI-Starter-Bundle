@@ -1,6 +1,6 @@
 ---
 name: local-model-ops
-description: Run a local LM Studio model as a Hermes provider - context floors, VRAM budget, aliases, and keyless web search. Load before wiring local inference or when an API model must be avoided.
+description: "Local LM Studio model wiring for Hermes: context floors, VRAM budgets, aliases, and keyless web search."
 metadata:
   version: 1.1.0
 ---

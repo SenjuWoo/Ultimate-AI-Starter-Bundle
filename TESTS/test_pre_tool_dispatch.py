@@ -198,6 +198,73 @@ class DispatchParity(unittest.TestCase):
         for raw in (b"", b"{not json", b"[1, 2]", b'{"tool_input": "x | y"}'):
             self.assert_parity(raw, expect_deny=False)
 
+    def test_antigravity_camel_case_protojson(self):
+        # Antigravity is fail-closed: PreToolUse `decision` is required, and a
+        # reply without it (including {}) blocks the tool with an empty reason.
+        # Every no-op therefore answers allow; deny carries a non-empty reason.
+        code, answer, err = run("pre_tool_hook.py", json.dumps({
+            "hookEventName": "PreToolUse",
+            "cwd": str(ROOT),
+            "toolCall": {"id": "1", "name": "run_command", "args": {"CommandLine": "ls -la"}},
+        }).encode("utf-8"))
+        self.assertEqual((code, answer, err.strip()), (0, {"decision": "allow"}, ""))
+
+        # A payload with no gate needle still answers allow (prefilter fast path).
+        code, answer, err = run("pre_tool_hook.py", json.dumps({
+            "hookEventName": "PreToolUse",
+            "cwd": str(ROOT),
+            "toolCall": {"id": "1b", "name": "run_command", "args": {"CommandLine": "dir"}},
+        }).encode("utf-8"))
+        self.assertEqual((code, answer, err.strip()), (0, {"decision": "allow"}, ""))
+
+        # Deny emits decision=deny + reason.
+        code, answer, err = run("pre_tool_hook.py", json.dumps({
+            "hookEventName": "PreToolUse",
+            "cwd": str(ROOT),
+            "toolCall": {"id": "2", "name": "run_command", "args": {"CommandLine": PIPE_TO_SHELL}},
+        }).encode("utf-8"))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(answer.get("decision"), "deny")
+        self.assertTrue(answer.get("reason", "").strip())
+        self.assertIn("pipes remote content", answer.get("reason", ""))
+
+        # Rewrite emits decision=allow + overwrite.CommandLine.
+        code, answer, err = run("pre_tool_hook.py", json.dumps({
+            "hookEventName": "PreToolUse",
+            "cwd": str(ROOT),
+            "toolCall": {"id": "3", "name": "run_command", "args": {"CommandLine": "git status"}},
+        }).encode("utf-8"))
+        self.assertEqual(code, 0, err)
+        self.assertIn(answer.get("decision"), (None, "allow"))
+        if answer:
+            self.assertIn("overwrite", answer)
+            self.assertIn("CommandLine", answer["overwrite"])
+
+    def test_antigravity_always_carries_a_decision(self):
+        # Fail-closed contract: every PreToolUse reply Antigravity can receive
+        # must name a decision, or the tool is blocked with no reason.
+        for command in ("dir", "ls -la", "git status", PIPE_TO_SHELL, "echo hi"):
+            code, answer, err = run("pre_tool_hook.py", json.dumps({
+                "hookEventName": "PreToolUse",
+                "cwd": str(ROOT),
+                "toolCall": {"id": "4", "name": "run_command", "args": {"CommandLine": command}},
+            }).encode("utf-8"))
+            self.assertEqual(code, 0, err)
+            self.assertIsInstance(answer, dict, command)
+            self.assertIn(answer.get("decision"), ("allow", "deny"), command)
+            if answer.get("decision") == "deny":
+                self.assertTrue(answer.get("reason", "").strip(), command)
+
+        # File tools run only the assumption gate; an allow is still required.
+        code, answer, err = run("pre_tool_hook.py", json.dumps({
+            "hookEventName": "PreToolUse",
+            "cwd": str(ROOT),
+            "toolCall": {"id": "5", "name": "write_file",
+                         "args": {"Path": str(ROOT / "x.md"), "Content": "Write-Host ok"}},
+        }).encode("utf-8"))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(answer.get("decision"), "allow")
+
 
 class DispatchInProcess(unittest.TestCase):
     @classmethod

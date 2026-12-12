@@ -322,7 +322,7 @@ The supplied screenshots are CodeBurn 0.9.27 advice, not Firecrawl. Its cap
 recommendation estimates from cap differences, and its MCP-coverage explanation
 does not model every host's deferred tool loading. Do not automatically apply
 removal commands, 4:1 read quotas or global output clipping. The on-demand
-[decision guide](../_CANONICAL-SKILLS/codeburn/references/recommendations.md)
+[decision guide](../_CANONICAL-SKILLS/token-efficiency/references/codeburn/references/recommendations.md)
 records all eight recommendations. No usage/billing/quality saving is certified.
 
 ## 2026-10-10 full MCP remeasurement (v8.7.40)
@@ -1665,13 +1665,25 @@ never decide from compressed/truncated text without reading the original.
 
 ### Verdict and revisit conditions
 
-**Not bundled. No installer, runtime or skill change.** If revisited, the
-trial must satisfy, in order: (1) demo green on Windows at a tagged release;
-(2) acceptance signal independent of the proposer — code checks or a
-known-answer battery, per the Alulema postmortem, not trajectory vibes;
-(3) design-time, maintainer-side only, explicit budget, ADR-0005 intact;
-(4) a substrate/channel story for the providers actually shipped. Until then
-the cheapest real step is the one already queued: F10 on `refusal_probe.py`
-when credits reset. Paper-internal numbers above are from the abstract and
-repo docs; they were not independently rerun (no Vertex/OpenCode setup was
-built and no model credits were spent for this evaluation).
+**Not bundled as a runtime; three zero-cost design-time patterns adopted natively in v8.68.0.**
+Re-checked at upstream HEAD `6868817` (no commits since 2026-11-02; Windows demo fix PR #256
+and security review #252/#253 still open): runtime/installer adoption remains rejected on
+Windows breakage, narrow substrates, and ADR-0005 cost. Instead, v8.68.0 adopts three
+zero-cost patterns natively: (1) `TOOLS/context_budget.py` (`SurfaceSpec`-style per-provider
+rot gate wired into `release_gate.py` and doctor); (2) `TOOLS/lesson.py index` cue-indexed
+lesson summary + `writing-skills`/`self-improvement` rules (form ladder, workspace fact vs
+procedure, evidence-as-data); and (3) `TOOLS/refusal_probe.py --blind-compare` for anonymized
+operator-triggered A/Bs. Revisit runtime adoption only if: (1) demo green on Windows at a
+tagged release; (2) acceptance signal independent of the proposer — code checks or a
+known-answer battery, per the Alulema postmortem, not trajectory vibes; (3) design-time,
+maintainer-side only, explicit budget, ADR-0005 intact; (4) a substrate/channel story for
+the providers actually shipped. Paper-internal numbers above are from the abstract and
+repo docs; they were not independently rerun (no Vertex/OpenCode setup was built and no
+model credits were spent for this evaluation).
+
+## 2026-12-12 — Catalog freshness recheck (v8.68.0)
+
+- **`firecrawl-mcp` (`3.40.0` vs `3.43.1`)**: `python TOOLS/audit_catalog_versions.py --verify firecrawl-mcp` returned `HOLD` (`tools/list 28 -> 28`; removed/renamed `firecrawl_find_tools`, added `firecrawl_research_lookup_protein`, schema bytes `96,708 -> 106,347`). Kept `3.40.0`.
+- **`impeccable` (`3.6.1`/`4.1.3` vs `4.13.11`/`4.13.8`, engine `@impeccable/cli-windows-x64@0.1.46`)**: `python TOOLS/audit-impeccable-engine.py` PASSed well-formed/control fixtures and FAILED both malformed close-tag leak fixtures (`malformed-script`, `malformed-style`). Security hold kept.
+- **`superpowers` (`7.0.2` vs `7.1.0`) & `ponytail` (`5.3.3` vs `5.4.0`)**: Checked GitHub compares (`v7.0.2...v7.1.0`, `v5.3.3...v5.4.0`); both upstream releases modify files carrying UABS security/compaction deltas (`helper.js`, `hooks/session-start`, `.hermes-plugin/plugin.yaml`, Cursor adapter) or add unverified workflows (`/ponytail-task-to-pr`). Kept audited patched pins `7.0.2` / `5.3.3`; Codex defaults to canonical-only skills in `~/.agents/skills/`.
+- **`mattpocock/skills` (`f72828b` / `b2fb441` vs `8497ce4`)**: Checked 8 upstream commits since the pinned snapshot; changes outside `tdd` mock-drift and `grilling` verification are in skipped/absorbed skills (`wayfinder`, `ask-matt`, `domain-modeling`). Pin kept.

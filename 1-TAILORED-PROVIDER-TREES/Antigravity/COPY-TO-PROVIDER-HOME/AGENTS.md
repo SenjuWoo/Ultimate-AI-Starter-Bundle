@@ -1,19 +1,7 @@
 # Antigravity instructions
 
-Where Antigravity keeps customizations:
+Paths: global rules `%USERPROFILE%\.gemini\config\AGENTS.md` (NEVER create `%USERPROFILE%\.gemini\AGENTS.md`; private profile lives in skill `uabs-operator-profile`), workspace rules `AGENTS.md`/`.agents/AGENTS.md`/`.agents/rules/*.md`, global skills `%USERPROFILE%\.gemini\config\skills\<name>\SKILL.md`, workspace skills `<workspace>\.agents\skills\<name>\SKILL.md`, MCP `%USERPROFILE%\.gemini\config\mcp_config.json` or `<workspace>\.agents\mcp_config.json`.
 
-- Global rules: `%USERPROFILE%\.gemini\config\AGENTS.md` (do not create a second always-on rules file at `%USERPROFILE%\.gemini\AGENTS.md`; operator profile and overflow contract rules live in the on-demand skills `uabs-operator-profile` and `uabs-contract-tail`).
-- Workspace rules: `AGENTS.md` or `GEMINI.md` in a project, plus
-  `.agents/AGENTS.md` and `.agents/rules/*.md`.
-- Global skills: `%USERPROFILE%\.gemini\config\skills\<name>\SKILL.md`.
-- Workspace skills: `<workspace>\.agents\skills\<name>\SKILL.md`.
-- MCP servers: `%USERPROFILE%\.gemini\config\mcp_config.json` (global) or
-  `<workspace>\.agents\mcp_config.json` (per project), both `mcpServers`.
-
-Rules truncate past 24,000 bytes per file and share a 20,000-token budget, so
-keep this file terse; put detail in skills. Do not copy skills into another
-app's home; duplicate copies drift.
-
-- Read the workspace's `AGENTS.md` / `.agents/rules` first: they win where more
-  specific.
+- Rules truncate past 24,000 bytes/file (20,000-token shared cap); keep rules concise and put detail in skills. Read workspace rules first.
+- Subagent tiers: use `Model="flash_lite"` for `scout`/`runner`, `Model="flash"` for `browser`/bounded checks, and `Model="inherit"` only for complex coding/planning.
 - Prefer Antigravity's browser and terminal tools; state what you verified.

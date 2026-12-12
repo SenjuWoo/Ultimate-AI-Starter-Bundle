@@ -1,6 +1,6 @@
 ---
 name: game-production-quality
-description: "Use for any game or level work: fidelity, performance, feel, world, systems, assets, playtests."
+description: "Game & level quality: fidelity, performance, feel, systems, assets, playtests, and C-game regression tests."
 version: 1.0.0
 author: Ultimate-AI-Starter-Bundle
 license: MIT
@@ -18,10 +18,7 @@ metadata:
 - A request sounds visual ("make it look better", "it stutters", "it feels slow") and needs the real cause.
 - Deciding what to optimize, what detail to keep, and what to verify.
 
-Engine commands, SDKs and plugin specifics belong to the owning forge: RobloxForge for
-Roblox, `unreal-mod-frameworks` for UE, `unity-mod-frameworks` for Unity,
-`bethesda-creation-modding` for Fallout/Starfield, and `game-modding` for the rest.
-This skill decides *what matters*; the forge supplies *how*.
+Engine commands belong to owning forges: RobloxForge for Roblox; `game-modding` (unreal, unity, bethesda, and other non-forge engines). This skill decides *what matters*; the forge supplies *how*.
 
 ## Universal rules
 
@@ -51,15 +48,11 @@ This skill decides *what matters*; the forge supplies *how*.
 | How to prove it works: playtest, benchmark, device matrix, regression | `references/systems-assets-and-playtests.md` |
 | Writing a budget, brief, asset acceptance or regression report | `templates/production-templates.md` |
 | What an engine forge must expose to be usable here | `references/forge-capability-contract.md` |
+| Regression-testing a single-file C game (`*_test.c` glob suites) | `references/c-game-regression-testing/GUIDE.md` |
 
 Load one reference, not all of them. A question that spans two areas is two passes:
 fix the cause, then verify the player-visible result.
 
 ## Verification
 
-A quality claim needs evidence: frame-time capture, before/after screenshot,
-recorded playtest, or passing automated scenario. Pair visual changes with
-`visual-verification`, performance changes with the same benchmark on the same
-device/scene, and run the critical player journey, not only the touched effect.
-Mods: run the forge conflict scan vs the installed set before packaging and at
-done (`mrforge conflicts`); record classes checked or NOT RUN.
+A quality claim needs evidence: frame-time capture, screenshots, playtest, or automated scenario. Pair visuals with `visual-verification`, perf with matching benchmarks, and run the critical journey. Mods run the forge conflict scan pre-package (`mrforge conflicts`).

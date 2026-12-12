@@ -53,7 +53,7 @@ private paths in it.
 2. Build and test locally first through the normal engine route (`game-modding`,
    `universal-modder` mashup guide, `skyrim-tool-router` for Skyrim) with
    BUILD HYGIENE: semantic version, changelog, last-known-good copy, toggleable
-   debug log (`observability-first`).
+   debug log (`reliability-engineering` -> `references/observability-first/GUIDE.md`).
 3. Before any upload: `inspect_package` on the exact archive or folder you
    built, then `validate_recipe` and `one_click_check`. A release that is not
    one click is blocked. Multiplayer: `setup_multiplayer` before

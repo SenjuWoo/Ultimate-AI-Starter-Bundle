@@ -44,11 +44,11 @@ def generate(root: Path) -> str:
             "python TOOLS/audit_skills.py _CANONICAL-SKILLS", name)
 
     # Ownership is routing metadata, not a second implementation of each contract.
-    owners = {"Wait-External.ps1": "ci-convergence", "Clean-MergedBranches.ps1": "ci-convergence",
+    owners = {"Wait-External.ps1": "release-checklist", "Clean-MergedBranches.ps1": "release-checklist",
               "Set-GitHubProtection.ps1": "github-fleet-maintenance", "repo_inbox.py": "repo-inbox",
               "build_release.py": "release-checklist", "Build-Release.ps1": "release-checklist",
               "Update-MemoryIndex.ps1": "reasoning-discipline", "update_memory_index.py": "reasoning-discipline",
-              "verify_docs.py": "check-work", "verify_manifest.py": "verification-discipline",
+              "verify_docs.py": "verification-discipline", "verify_manifest.py": "verification-discipline",
               "verify_product.py": "verification-discipline"}
     tool_paths = list((root / "TOOLS").iterdir()) + list((root / "TOOLS" / "hooks").glob("*.py"))
     for path in sorted(tool_paths):
@@ -91,7 +91,7 @@ def generate(root: Path) -> str:
              "Source routing only. Progress belongs in STATE.md; machine paths/preferences belong in MACHINE-MAP.md / PROFILE.md.", "",
              "| Question | Source | Command |", "|---|---|---|",
              "| Which gates exist / run the full gate? | TESTS/Test-Pack.ps1 | `powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1` |",
-             "| CI convergence for this commit? | TOOLS/Wait-External.ps1; _CANONICAL-SKILLS/ci-convergence/SKILL.md | `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Wait-External.ps1 -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA` |",
+             "| CI convergence for this commit? | TOOLS/Wait-External.ps1; _CANONICAL-SKILLS/release-checklist/references/ci-convergence/GUIDE.md | `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Wait-External.ps1 -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA` |",
              "| Catalog / companion owners? | BUNDLED-TOOLS/CATALOG.json; BUNDLED-TOOLS/COMPANIONS.json | `python TOOLS/companion_registry.py --verify` |",
              "| Docs / index current? | TOOLS/verify_docs.py | `python TOOLS/verify_docs.py` |", "",
              "| Name | What it does | Path | Verify command | Owning skill / project |", "|---|---|---|---|---|"]

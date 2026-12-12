@@ -1,6 +1,6 @@
 ---
 name: code-review-skill
-description: Use when reviewing code, pull requests, architecture, security, performance, maintainability, or language/framework-specific defects.
+description: "Code review for PRs, architecture, security, performance, maintainability, and language defects."
 allowed-tools:
   - Read
   - Grep

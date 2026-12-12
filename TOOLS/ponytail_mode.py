@@ -111,16 +111,37 @@ def installed_skill_dirs(home_dir):
     return found
 
 
-# Where each provider records whether the ponytail plugin is enabled. Only Claude
-# has a plugin switch the bundle writes; Antigravity's config.json is owned by its
-# language server and must not be hand-edited.
-PLUGIN_SWITCHES = {"Claude": "settings.json"}
+# Where each provider records whether the ponytail plugin is enabled. Claude uses
+# settings.json (enabledPlugins); Codex uses ~/.codex/config.toml ([plugins."ponytail@ponytail"]).
+# Antigravity's config.json is owned by its language server and must not be hand-edited.
+PLUGIN_SWITCHES = {"Claude": "settings.json", "Codex": "config.toml"}
+
+
+def _codex_config_path(home_dir):
+    return home_dir.parent / ".codex" / "config.toml"
 
 
 def plugin_switch(provider, home_dir):
     """(path, key, enabled) for the provider's ponytail plugin entry, or None if absent."""
     if provider not in PLUGIN_SWITCHES:
         return None
+    if provider == "Codex":
+        import re
+        path = _codex_config_path(home_dir)
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            return None
+        m = re.search(
+            r'(?ms)^\[plugins\."ponytail@ponytail"\][^\r\n]*\r?\n(.*?)(?=^\[|\Z)',
+            text,
+        )
+        if not m:
+            return None
+        em = re.search(r'(?m)^[ \t]*enabled[ \t]*=[ \t]*(true|false)\b', m.group(1))
+        if not em:
+            return None
+        return path, 'ponytail@ponytail', (em.group(1).lower() == "true")
     path = home_dir / PLUGIN_SWITCHES[provider]
     data, err = read_json(path)
     if err or not isinstance(data, dict):
@@ -304,6 +325,32 @@ def execute(actions, stamp=None):
             results.append(dict(action, ok=True))
         elif kind == "plugin_enable":
             path = Path(action["path"])
+            if action["provider"] == "Codex":
+                import re
+                try:
+                    raw = path.read_bytes()
+                    text = raw.decode("utf-8-sig")
+                except (OSError, UnicodeDecodeError) as exc:
+                    results.append(dict(action, ok=False, message="%s unreadable (%s)" % (path.name, exc)))
+                    continue
+                nl = "\r\n" if "\r\n" in text else "\n"
+                val = "true" if action["to"] else "false"
+                new_text, count = re.subn(
+                    r'(?ms)(^\[plugins\."ponytail@ponytail"\][^\r\n]*\r?\n(?:(?!^\[).)*?^[ \t]*enabled[ \t]*=[ \t]*)(?:true|false)\b',
+                    r'\g<1>' + val,
+                    text,
+                    count=1,
+                )
+                if count != 1:
+                    results.append(dict(action, ok=False, message="ponytail plugin table missing in config.toml"))
+                    continue
+                if new_text != text:
+                    shutil.copy2(path, path.with_suffix(".toml.bak-ponytail-%s" % stamp))
+                    temp = path.with_suffix(".toml.ponytail.tmp")
+                    temp.write_bytes(new_text.encode("utf-8"))
+                    os.replace(temp, path)
+                results.append(dict(action, ok=True))
+                continue
             data, err = read_json(path)
             table = "enabledPlugins" if action["provider"] == "Claude" else "plugins"
             if err or not isinstance(data, dict) or not isinstance(data.get(table), dict):

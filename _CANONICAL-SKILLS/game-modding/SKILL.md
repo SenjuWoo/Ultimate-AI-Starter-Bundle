@@ -1,6 +1,6 @@
 ---
 name: game-modding
-description: Modding games without an owner forge - Baldur's Gate 3, Factorio, Terraria, Arma 3, DayZ, Project Zomboid, Garry's Mod, No Man's Sky, Witcher 3, Bannerlord, Space Engineers, and 20 more, plus the cross-game workflow, packaging, crash, and release rules.
+description: "Game modding without an owner forge: Paradox, Unity/BepInEx, Unreal/UE4SS, Fallout 4/Starfield, and 20+ titles."
 ---
 
 # Modding any game other than Skyrim
@@ -9,7 +9,7 @@ Read `references/MODDING-LAWS.md` before the first write. It is not optional:
 it carries ownership and versioning (Git with a tag per release; snapshot folders only for existing
 snapshot projects), the evidence ladder, and the never-invent rules that every game below depends on.
 
-For a new or messy project, read `mod-workspace-organization` before the first
+For a new or messy project, read `workspace-organization` (`references/mod-workspace-organization.md`) before the first
 write. Run `TOOLS/workspace_doctor.py <root>` before reorganizing anything; a
 FOMOD package root and every game/binary asset are path-dependent. Before a
 public release, read `mod-presentation` and run
@@ -42,10 +42,10 @@ the three-agent split and the post-mortem encyclopedia sync.
 
 | Game family | Skill |
 |---|---|
-| Paradox grand strategy | `paradox-modding` |
-| Unity / BepInEx / Harmony | `unity-mod-frameworks` |
-| Unreal Engine / UE4SS | `unreal-mod-frameworks` |
-| Fallout 4, Starfield | `bethesda-creation-modding` |
+| Paradox grand strategy | `references/paradox/GUIDE.md` (sub-guides in `references/paradox/references/`) |
+| Unity / BepInEx / Harmony | `references/unity/GUIDE.md` (sub-guides in `references/unity/references/`) |
+| Unreal Engine / UE4SS | `references/unreal/GUIDE.md` (sub-guides in `references/unreal/references/`) |
+| Fallout 4, Starfield | `references/bethesda/GUIDE.md` (`references/bethesda/references/{fallout4,starfield}.md`) |
 | Has an owner forge (Skyrim, Cyberpunk 2077, Risk of Rain 2, Roblox, Minecraft NeoForge, RimWorld, Saints Row 3/4, VRChat avatars) | the forge registry in `ai-tooling-stack`; use the forge's own skill and CLI |
 
 ## Games covered here
@@ -103,7 +103,7 @@ engine references; it does not replace their version or release gates.
 | Roots, manifests, dependencies, optional branches | `references/game-mod-packaging.md` |
 | Dependency graph, load order, patch precedence | `references/game-mod-load-order-compatibility.md` |
 | Startup failures, crashes, loader and script errors | `references/game-mod-crash-diagnostics.md` |
-| Toggleable debug log and where each engine writes it | `observability-first` (`references/game-mod-logging.md`) |
+| Toggleable debug log and where each engine writes it | `reliability-engineering` (`references/observability-first/references/game-mod-logging.md`) |
 | CPU, GPU, memory, I/O, startup cost | `references/game-mod-performance-profiling.md` |
 The cross-game error registry is `references/ERROR-REGISTRY.json`; read it
 before substantial repair, packaging, or release work.

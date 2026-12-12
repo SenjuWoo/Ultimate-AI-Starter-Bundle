@@ -173,11 +173,19 @@ if ($rtkComponent -and $rtkInstalled) {
 $grokHookIssues = @()
 $umRecorded = if ($state -and $state.components) { $state.components.PSObject.Properties['universal-modder'] } else { $null }
 if ($umRecorded) {
+  $umState = $umRecorded.Value
   $umCommand = Get-Command um -ErrorAction SilentlyContinue
   $umCatalog = @($catalog.components | Where-Object { $_.id -eq 'universal-modder' }) | Select-Object -First 1
-  if (-not $umCommand) { Err 'Universal Modder is recorded as installed but um does not resolve on PATH.' }
+  # A PATH edit reaches new processes only. Probe the recorded exe before
+  # calling a working install missing, or a fresh install reads as broken
+  # until the app is restarted.
+  $umPath = $null
+  if ($umCommand) { $umPath = [string]$umCommand.Source }
+  elseif ($umState.exe -and (Test-Path -LiteralPath ([string]$umState.exe) -PathType Leaf)) { $umPath = [string]$umState.exe }
+  if (-not $umPath) { Err 'Universal Modder is recorded as installed but um does not resolve on PATH.' }
   else {
-    $umVersion = (& $umCommand.Source --version | Out-String).Trim()
+    if (-not $umCommand) { Warn "um is installed at $umPath but this process PATH does not list it yet; a new shell resolves it." }
+    $umVersion = (& $umPath --version | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or $umVersion -ne ('universal-modder ' + $umCatalog.version)) { Err "Universal Modder active version mismatch: $umVersion" }
     else { Write-UabsOk "Universal Modder active version $($umCatalog.version) matches CATALOG." }
   }
@@ -301,37 +309,66 @@ if(-not $SkipSkills){
     $verified=0
     $nativeOwned=0
     $builtinOwned=0
-    foreach($skillDir in $expectedSkills){
-      $skill=$skillDir.Name
-      # Ponytail is installed-but-parked when its mode is off; a missing copy is the
-      # intended state, not a missing skill.
-      if($script:ponyOff -and $skill -like 'ponytail*'){continue}
-      if($preserved -contains $skill){$localOwned++;continue}
-      $src=Join-Path $skillDir.FullName 'SKILL.md'
-      $dst=Join-Path $destSkills ("$skill\SKILL.md")
-      if(Test-Path -LiteralPath $dst -PathType Leaf){
-        $srcHash=(Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash
-        $dstHash=(Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash
-        if($srcHash -ne $dstHash){
-          $dstSkillDir=Join-Path $destSkills $skill
-          if($skyrimPackSkills.Contains($skill) -and $ledgerDigests.ContainsKey($skill) -and ((Get-UabsTreeDigest -Path $dstSkillDir) -ceq $ledgerDigests[$skill])){
-            $verified++
-            continue
+    $usedFastVerify=$false
+    $syncVerifyPy=Join-Path $PackRoot 'TOOLS\sync_skills.py'
+    $verifyPython=$null
+    if (Test-Path -LiteralPath $syncVerifyPy -PathType Leaf) {
+      try { $verifyPython=Get-UabsPythonExecutable } catch { $verifyPython=$null }
+    }
+    if ($verifyPython) {
+      $natB64=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($nativeDeduped) -Compress)))
+      $bltB64=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($builtinDeduped) -Compress)))
+      $skyB64=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($skyrimPackSkills) -Compress)))
+      $vArgs=@($syncVerifyPy,'verify-doctor','--source',$sourceSkills,'--dest',$destSkills,'--provider',$provider,'--state-root',(Get-UabsStateRoot),'--native-b64',$natB64,'--builtin-b64',$bltB64,'--skyrim-b64',$skyB64)
+      if ($script:ponyOff) { $vArgs += '--pony-off' }
+      $prevV=$ErrorActionPreference; $ErrorActionPreference='Continue'
+      try { $vOut=@(& $verifyPython @vArgs 2>&1); $vCode=$LASTEXITCODE } finally { $ErrorActionPreference=$prevV }
+      $vJsonLine=@($vOut | Where-Object { ([string]$_).TrimStart().StartsWith('{') } | Select-Object -Last 1)
+      if ($vCode -eq 0 -and $vJsonLine.Count) {
+        try {
+          $vObj=([string]$vJsonLine[0]) | ConvertFrom-Json
+          $verified=[int]$vObj.verified
+          $nativeOwned=[int]$vObj.native_owned
+          $builtinOwned=[int]$vObj.builtin_owned
+          $localOwned=[int]$vObj.local_owned
+          foreach ($verr in @($vObj.errors)) { if ($verr) { Err ([string]$verr) } }
+          $usedFastVerify=$true
+        } catch { $usedFastVerify=$false }
+      }
+    }
+    if (-not $usedFastVerify) {
+      foreach($skillDir in $expectedSkills){
+        $skill=$skillDir.Name
+        # Ponytail is installed-but-parked when its mode is off; a missing copy is the
+        # intended state, not a missing skill.
+        if($script:ponyOff -and $skill -like 'ponytail*'){continue}
+        if($preserved -contains $skill){$localOwned++;continue}
+        $src=Join-Path $skillDir.FullName 'SKILL.md'
+        $dst=Join-Path $destSkills ("$skill\SKILL.md")
+        if(Test-Path -LiteralPath $dst -PathType Leaf){
+          $srcHash=(Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash
+          $dstHash=(Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash
+          if($srcHash -ne $dstHash){
+            $dstSkillDir=Join-Path $destSkills $skill
+            if($skyrimPackSkills.Contains($skill) -and $ledgerDigests.ContainsKey($skill) -and ((Get-UabsTreeDigest -Path $dstSkillDir) -ceq $ledgerDigests[$skill])){
+              $verified++
+              continue
+            }
+            Err "$provider bundled skill is stale/modified: $skill";continue
           }
-          Err "$provider bundled skill is stale/modified: $skill";continue
+          $verified++
+          continue
         }
-        $verified++
-        continue
+        if($nativeDeduped.Contains($skill)){
+          $nativeOwned++
+          continue
+        }
+        if($builtinDeduped.Contains($skill)){
+          $builtinOwned++
+          continue
+        }
+        Err "$provider missing bundled skill with no native-plugin ownership record: $skill"
       }
-      if($nativeDeduped.Contains($skill)){
-        $nativeOwned++
-        continue
-      }
-      if($builtinDeduped.Contains($skill)){
-        $builtinOwned++
-        continue
-      }
-      Err "$provider missing bundled skill with no native-plugin ownership record: $skill"
     }
     $ownedNote=''
     if($builtinOwned){ $ownedNote=", $builtinOwned owned by Codex itself" }
@@ -1763,6 +1800,20 @@ if ($appNamePython -and (Test-Path -LiteralPath $hermesMemoryScript -PathType Le
 # Domain skill families (Roblox specialists, Unity, Replica) belong in Claude's
 # listing by name only; their full descriptions cost tokens on every request.
 $skillScopePending = 0
+$contextBudgetScript = Join-Path $PSScriptRoot 'context_budget.py'
+if ($appNamePython -and (Test-Path -LiteralPath $contextBudgetScript -PathType Leaf)) {
+  $prevEapCb = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $cbJson = @(& $appNamePython $contextBudgetScript '--installed' '--json' 2>$null) -join "`n"
+  $ErrorActionPreference = $prevEapCb
+  try { $cbReport = $cbJson | ConvertFrom-Json } catch { $cbReport = $null }
+  if ($cbReport) {
+    foreach ($cbErr in @($cbReport.errors)) { Err ([string]$cbErr) }
+    foreach ($cbWarn in @($cbReport.warnings)) { Write-UabsInfo ('context budget: ' + [string]$cbWarn) }
+    if (-not @($cbReport.errors).Count) {
+      Write-UabsOk ('Context budget: {0} canonical skills ({1} tier-1 desc chars); all installed instruction files within hard caps' -f $cbReport.skills.count, $cbReport.skills.total_desc_chars)
+    }
+  }
+}
 $skillScopeScript = Join-Path $PSScriptRoot 'skill_scope.py'
 if ($appNamePython -and (Test-Path -LiteralPath $skillScopeScript -PathType Leaf)) {
   $prevEapS = $ErrorActionPreference; $ErrorActionPreference = 'Continue'

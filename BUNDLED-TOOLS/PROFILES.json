@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "8.67.0",
-  "pack_version": "8.67.0",
+  "catalog_version": "8.68.0",
+  "pack_version": "8.68.0",
   "updated_utc": "2026-10-18",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
@@ -163,6 +163,33 @@
         ],
         "detect": null,
         "note": "Reverse-engineering agent MCP (rea-mcp.cmd from the Reverse-this sandbox). The toolbox starts it on demand; parking it machine-wide keeps Grok's six-server budget for the always-on core."
+      },
+      {
+        "id": "roblox-studio",
+        "title": "Roblox Studio MCP",
+        "keywords": [
+          "roblox",
+          "studio"
+        ],
+        "match": [
+          "\\Roblox && .\\mcp.bat",
+          "Roblox\\mcp.bat"
+        ],
+        "profile": "game-roblox",
+        "note": "Roblox Studio MCP bridge. The toolbox starts it on demand from the parked entry."
+      },
+      {
+        "id": "forge-mcp",
+        "title": "Forge MCP (remote)",
+        "keywords": [
+          "forgegui",
+          "forge-mcp"
+        ],
+        "match": [
+          "forgegui.com/mcp"
+        ],
+        "detect": null,
+        "note": "Third-party remote Forge MCP (requires account/auth). Parked machine-wide so unrelated chats do not stall on OAuth or extra tools."
       }
     ]
   },

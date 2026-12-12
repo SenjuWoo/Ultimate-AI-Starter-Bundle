@@ -1,6 +1,6 @@
 ---
 name: codebase-memory
-description: Use when exploring a codebase graph, tracing callers/dependencies, finding structure or dead code, or indexing/re-indexing codebase-memory.
+description: "Codebase graph indexing and queries via codebase-memory-mcp to trace callers, dependencies, and dead code."
 ---
 
 # Codebase Memory — Knowledge Graph Tools
@@ -144,7 +144,7 @@ addition to vendored deps and Skyrim assets.
 
 **Auto-routing per provider:** agents enable the graph per project with
 `TOOLS\Set-McpProfile.ps1 -Task code -Path <project>` (profile `code-intel`:
-`coding-discipline` + `codebase-memory` + `test-driven-development` + `check-work`;
+`coding-discipline` + `codebase-memory` + `test-driven-development` + `verification-discipline` (`references/check-work.md`);
 Hermes uses its native `code` profile). Claude/Grok/Codex are project-scoped by
 design; Kimi needs explicit global opt-in. Never global-register it just because
 the executable exists.

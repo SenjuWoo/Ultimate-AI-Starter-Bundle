@@ -13,9 +13,9 @@
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: -
-NEXT ACTION: v8.67.0 released (tag at 63f29573, assets 9/9, alerts 0/0/0). Lesson inbox empty. Next: PLAN rows F01/F04/F09 (Grok half)/F10 as inputs allow (F02/F03/F08 closed by owner, F06 deferred).
-SHA: 63f29573
+CURRENT TASK: v8.68.0 committed at e7b5c4f9 (gate PASS 57 checks, full install INSTALL COMPLETE 8.3 min, doctor PASS 0 errors). Not pushed.
+NEXT ACTION: git push origin main; then CI on that SHA -> Release workflow -> evidence commit (STATE/QUALITY/PLAN/MANIFEST) -> push -> read back CI and alerts.
+SHA: e7b5c4f9445113d7f52e1d6f2259477385fe4300 (v8.68.0, local only; v8.67.0 tag at 63f29573)
 
 ## Map
 

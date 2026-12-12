@@ -1,11 +1,11 @@
 {
  "pack": "Ultimate AI Starter Bundle",
- "version": "8.67.0",
- "generated": "2026-12-11",
- "release_tag": "v8.67.0",
- "canonical_skills": 88,
+ "version": "8.68.0",
+ "generated": "2026-12-12",
+ "release_tag": "v8.68.0",
+ "canonical_skills": 65,
  "provider_trees": 6,
- "registry_entries": 88,
+ "registry_entries": 65,
  "gates": [
   "TESTS/test_audit_regressions.py",
   "TESTS/Test-Pack.ps1",
@@ -53,5 +53,5 @@
   "TESTS/Test-InstallerSafety.ps1"
  ],
  "runtime_status": "Per-release evidence is generated, not written here: each GitHub release carries VALIDATION.json (this file plus the check runs observed on the exact release SHA), BUILD-RECEIPT.json, SBOM.spdx.json, SHA256SUMS.txt and a GitHub build attestation. Game/GUI targets, guest sandboxes, paid inference and absent-provider installs remain outside CI.",
- "notes": "Toolbox use cases per set, paste-and-go install prompt, evidence-gated learning loop (LESSONS.md + TOOLS/lesson.py); toolbox 1.0.5."
+ "notes": "Harness2 design-time mechanisms (context_budget SurfaceSpec, lesson.py index, refusal_probe blind-compare), 88->65 canonical skill merge, Antigravity <24KB contract+hooks+scout fix, Codex [[skills.config]] scoping, parallel TOOLS/sync_skills.py + live Hermes/MCP handshake speedups."
 }

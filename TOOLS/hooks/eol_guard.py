@@ -256,12 +256,30 @@ def _manifest_listed(path: str, root) -> bool:
         return False
 
 
-def handle(payload: dict, raw: bytes = b"") -> list:
-    """Fix what the tool call may have flipped. Returns [(path, style)] restored."""
-    tool = payload.get("tool_name") or payload.get("toolName") or ""
+def _unpack_payload(payload: dict) -> tuple[str, dict]:
+    """Return (tool_name, tool_input) across Claude/Grok/Hermes and Antigravity toolCall payloads."""
+    if isinstance(payload.get("toolCall"), dict):
+        tc = payload["toolCall"]
+        tool = str(tc.get("name") or "")
+        args = tc.get("args") if isinstance(tc.get("args"), dict) else {}
+        ti = dict(args)
+        if "CommandLine" in args and "command" not in ti:
+            ti["command"] = args["CommandLine"]
+        if "Path" in args and "file_path" not in ti:
+            ti["file_path"] = args["Path"]
+        if "TargetFile" in args and "file_path" not in ti:
+            ti["file_path"] = args["TargetFile"]
+        return tool, ti
+    tool = str(payload.get("tool_name") or payload.get("toolName") or "")
     tool_input = payload.get("tool_input") or payload.get("toolInput") or {}
     if not isinstance(tool_input, dict):
         tool_input = {}
+    return tool, tool_input
+
+
+def handle(payload: dict, raw: bytes = b"") -> list:
+    """Fix what the tool call may have flipped. Returns [(path, style)] restored."""
+    tool, tool_input = _unpack_payload(payload)
     cwd = payload.get("cwd") or os.getcwd()
     restored = []
     if tool in SHELL_TOOLS:
@@ -318,11 +336,8 @@ _GIT_COMMIT = re.compile(
 
 def cause_notes(payload: dict) -> list:
     """End-of-turn gate findings, reported now. Never raises; silence on any error."""
-    tool = payload.get("tool_name") or payload.get("toolName") or ""
+    tool, tool_input = _unpack_payload(payload)
     if tool not in SHELL_TOOLS:
-        return []
-    tool_input = payload.get("tool_input") or payload.get("toolInput") or {}
-    if not isinstance(tool_input, dict):
         return []
     text = str(tool_input.get("command") or tool_input.get("cmd") or "")
     command = text.lower().encode("utf-8", "replace")
@@ -548,12 +563,17 @@ def main() -> int:
         return 0
     if not isinstance(payload, dict):
         return 0
+    ag_host = isinstance(payload.get("toolCall"), dict) or "hookEventName" in payload
     try:
         text = answer(handle(payload, raw), cause_notes(payload))
     except Exception as exc:  # never fail the tool call
         sys.stderr.write("eol_guard skipped: %s\n" % exc)
+        if ag_host:
+            sys.stdout.write("{}\n")
         return 0
-    if text:
+    if ag_host:
+        sys.stdout.write("{}\n")
+    elif text:
         sys.stdout.write(text)
     return 0
 

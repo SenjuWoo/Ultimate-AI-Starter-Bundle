@@ -59,9 +59,9 @@ class SkillPointers(unittest.TestCase):
         self.assertIn("not a gate", text, "the radar must never become a blocker")
 
     def test_skill_creator_points_at_the_capture_checklist(self):
-        skill = ROOT / "_CANONICAL-SKILLS" / "skill-creator"
+        skill = ROOT / "_CANONICAL-SKILLS" / "writing-skills" / "references" / "skill-creator"
         self.assertTrue((skill / "references" / "learning-capture.md").is_file())
-        self.assertIn("references/learning-capture.md", (skill / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("references/learning-capture.md", (skill / "GUIDE.md").read_text(encoding="utf-8"))
 
     def test_no_canonical_skill_exceeds_the_ceiling(self):
         over = [p.parent.name for p in (ROOT / "_CANONICAL-SKILLS").glob("*/SKILL.md")

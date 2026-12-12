@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILL_ROOT = ROOT / "_CANONICAL-SKILLS" / "skill-creator"
+SKILL_ROOT = ROOT / "_CANONICAL-SKILLS" / "writing-skills" / "references" / "skill-creator"
 
 
 def load_module():

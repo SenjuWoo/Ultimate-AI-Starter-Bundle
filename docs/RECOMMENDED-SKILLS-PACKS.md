@@ -74,9 +74,9 @@ its directory name is also its `name:` field, so provider discovery and the rout
 
 Every optional specialist has an installed fallback, so a task never stalls on a missing
 pack: `security-and-hardening` -> `code-review-skill`, `observability-and-instrumentation`
--> `observability-first`, `context-engineering` -> `token-efficiency`, `to-spec` /
+-> `reliability-engineering`, `context-engineering` -> `token-efficiency`, `to-spec` /
 `codebase-design` -> `writing-plans`, `triage` -> `systematic-debugging`,
-`writing-for-agents` -> `skill-creator`, `impeccable` -> `popular-web-designs`. The router
+`writing-for-agents` -> `writing-skills`, `impeccable` -> `popular-web-designs`. The router
 resolves names against what is actually present (`bundle`, `installed`, `fallback`) and
 never returns a skill that does not exist.
 

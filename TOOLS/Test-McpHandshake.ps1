@@ -39,7 +39,8 @@ param(
   [string[]]$Name,
   [string]$Path,
   [int]$TimeoutSeconds = 60,
-  [switch]$RequireMatch
+  [switch]$RequireMatch,
+  [string]$CacheFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -297,33 +298,105 @@ elseif ($Provider -ne 'Codex') { Write-Host '  machine-wide config only -- pass 
 if ($Provider -eq 'Codex') { Write-Host '  Codex: native effective discovery (trust respected), stdio servers only.' }
 Write-Host '  Transport smoke test only: shell environment; config env/cwd and provider tool filters are not replayed.'
 Write-Host ''
+function Get-McpCacheKey([hashtable]$Spec) {
+  $payload = ConvertTo-Json -InputObject @{ cmd = [string]$Spec.command; args = @($Spec.args) } -Depth 4 -Compress
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try { return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($payload)))).Replace('-', '').ToLowerInvariant() }
+  finally { $sha.Dispose() }
+}
+
+$hsCache = @{}
+if ($CacheFile -and (Test-UabsPath -LiteralPath $CacheFile -PathType Leaf)) {
+  try {
+    $loadedCache = [IO.File]::ReadAllText($CacheFile) | ConvertFrom-Json
+    if ($loadedCache) {
+      foreach ($p in @($loadedCache.PSObject.Properties)) {
+        if ($p.Value -and $p.Value.Ok) {
+          $hsCache[$p.Name] = @{
+            Ok = $true
+            Protocol = [string]$p.Value.Protocol
+            ServerName = [string]$p.Value.ServerName
+            ToolCount = [int]$p.Value.ToolCount
+            Cached = $true
+          }
+        }
+      }
+    }
+  } catch { $hsCache = @{} }
+}
+
+$resolvedSpecs = @()
+$specKeys = @()
+$uncachedIndices = @()
+$uncachedServers = @()
+for ($i = 0; $i -lt $servers.Count; $i++) {
+  $sp = Resolve-McpCommandSpec -Command $servers[$i].command -Arguments $servers[$i].args -TimeoutSeconds $TimeoutSeconds
+  $resolvedSpecs += $sp
+  $k = Get-McpCacheKey $sp
+  $specKeys += $k
+  if ($CacheFile -and $hsCache.ContainsKey($k)) {
+    continue
+  }
+  $uncachedIndices += $i
+  $uncachedServers += $servers[$i]
+}
+
 $failed = 0
 $totalTools = 0
-$results = @()
-if ($servers.Count -gt 1) {
-  try {
-    $results = @(Invoke-McpHandshakeBatch -Servers $servers -TimeoutSeconds $TimeoutSeconds)
-  } catch {
-    $errMsg = $_.Exception.Message
-    $results = @($servers | ForEach-Object { @{ Ok = $false; Reason = $errMsg } })
+$results = New-Object object[] $servers.Count
+for ($i = 0; $i -lt $servers.Count; $i++) {
+  if ($CacheFile -and $hsCache.ContainsKey($specKeys[$i])) {
+    $results[$i] = $hsCache[$specKeys[$i]]
   }
 }
+
+if ($uncachedServers.Count -gt 1) {
+  try {
+    $uncachedResults = @(Invoke-McpHandshakeBatch -Servers $uncachedServers -TimeoutSeconds $TimeoutSeconds)
+  } catch {
+    $errMsg = $_.Exception.Message
+    $uncachedResults = @($uncachedServers | ForEach-Object { @{ Ok = $false; Reason = $errMsg } })
+  }
+  for ($j = 0; $j -lt $uncachedIndices.Count; $j++) {
+    $results[$uncachedIndices[$j]] = $uncachedResults[$j]
+  }
+} elseif ($uncachedServers.Count -eq 1) {
+  $idx0 = $uncachedIndices[0]
+  $s0 = $servers[$idx0]
+  try {
+    $results[$idx0] = Invoke-McpHandshake -Command $s0.command -Arguments $s0.args -TimeoutSeconds $TimeoutSeconds
+  } catch {
+    $results[$idx0] = @{ Ok = $false; Reason = $_.Exception.Message }
+  }
+}
+
+$cacheDirty = $false
+if ($CacheFile) {
+  for ($i = 0; $i -lt $servers.Count; $i++) {
+    $r = $results[$i]
+    if ($r -and $r.Ok -and -not $r.Cached) {
+      $hsCache[$specKeys[$i]] = @{ Ok = $true; Protocol = [string]$r.Protocol; ServerName = [string]$r.ServerName; ToolCount = [int]$r.ToolCount }
+      $cacheDirty = $true
+    }
+  }
+  if ($cacheDirty) {
+    $cacheDir = Split-Path -Parent $CacheFile
+    if ($cacheDir -and -not (Test-UabsPath -LiteralPath $cacheDir -PathType Container)) { New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null }
+    $tmpCache = $CacheFile + '.tmp-' + $PID
+    [IO.File]::WriteAllText($tmpCache, (ConvertTo-Json -InputObject $hsCache -Depth 5 -Compress), (New-Object Text.UTF8Encoding $false))
+    Move-Item -LiteralPath $tmpCache -Destination $CacheFile -Force
+  }
+}
+
 for ($idx = 0; $idx -lt $servers.Count; $idx++) {
   $s = $servers[$idx]
   $tag = if ($s.scope -eq 'project') { ' [project]' } else { '' }
   Write-Host ("  {0,-24} " -f ($s.id + $tag)) -NoNewline
-  if ($servers.Count -gt 1) {
-    $r = $results[$idx]
-  } else {
-    try {
-      $r = Invoke-McpHandshake -Command $s.command -Arguments $s.args -TimeoutSeconds $TimeoutSeconds
-    } catch {
-      $r = @{ Ok = $false; Reason = $_.Exception.Message }
-    }
-  }
+  $r = $results[$idx]
   if ($r.Ok) {
     $totalTools += $r.ToolCount
-    Write-Host ("OK   {0,3} tools   proto {1}" -f $r.ToolCount, $r.Protocol) -ForegroundColor Green
+    $cachedNote = if ($r.Cached) { '   (cached)' } else { '' }
+    Write-Host ("OK   {0,3} tools   proto {1}{2}" -f $r.ToolCount, $r.Protocol, $cachedNote) -ForegroundColor Green
   } else {
     $failed++
     Write-Host ("FAIL {0}" -f $r.Reason) -ForegroundColor Red

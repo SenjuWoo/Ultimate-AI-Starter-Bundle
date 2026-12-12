@@ -33,6 +33,9 @@ _NEEDLES = (b"hermes",)
 _RAW = None  # payload bytes the prefilter already consumed
 
 
+_NOOP_JSON = '{}'  # this host's "nothing to say" reply
+
+
 def _read_stdin(timeout: float = 2.0) -> bytes:
     """Read the hook payload from stdin without ever blocking the host.
 
@@ -94,6 +97,9 @@ if __name__ == "__main__" and "--pre" in sys.argv[1:] and "--selftest" not in sy
                              _low.find(b'"args"')) if _at >= 0]
     _scope = _low[min(_keys):] if _keys else _low
     if not any(_needle in _scope for _needle in _NEEDLES) and not _has_unicode_escape(_scope):
+        if b'"toolcall"' in _low or b'"hookeventname"' in _low:
+            sys.stdout.write(_NOOP_JSON + "\n")
+            sys.stdout.flush()
         os._exit(0)
 
 import json

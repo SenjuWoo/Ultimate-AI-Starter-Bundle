@@ -67,6 +67,17 @@ def claude_home():
     return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 
 
+def codex_home():
+    return os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex")
+
+
+def codex_skills_roots():
+    return [
+        os.path.join(os.path.expanduser("~"), ".agents", "skills"),
+        os.path.join(codex_home(), "skills"),
+    ]
+
+
 def hermes_root():
     """The Hermes home, never a profile: Hermes desktop exports HERMES_HOME as the active profile."""
     explicit = os.environ.get("HERMES_HOME")
@@ -178,6 +189,7 @@ def read_receipt():
     data = load_json(receipt_path(), {}) or {}
     data.setdefault("schema", 1)
     data.setdefault("claude", {})
+    data.setdefault("codex", {})
     data.setdefault("hermes", {})
     return data
 
@@ -258,6 +270,109 @@ def claude_apply(plan, receipt, undo=False):
         settings.pop("skillOverrides", None)
     write_json_atomic(settings_path, settings, backup=True)
     receipt["claude"] = {"settings": settings_path, "managed": managed}
+
+
+# ------------------------------------------------------------------ codex ---
+CODEX_BEGIN = "# UABS-SKILL-SCOPE-BEGIN"
+CODEX_END = "# UABS-SKILL-SCOPE-END"
+_CODEX_BLOCK_RE = re.compile(
+    r"(?ms)(?:^|\r?\n)" + re.escape(CODEX_BEGIN) + r"\r?\n.*?" + re.escape(CODEX_END) + r"[ \t]*(?:\r?\n|$)"
+)
+
+
+def _strip_codex_scope_block(text):
+    cleaned = _CODEX_BLOCK_RE.sub("\n", text)
+    return re.sub(r"\n{3,}", "\n\n", cleaned).strip("\r\n")
+
+
+def _codex_user_disabled_names(text):
+    """Names configured via [[skills.config]] outside the bundle's own marker block."""
+    outside = _strip_codex_scope_block(text)
+    names = set()
+    for m in re.finditer(r'(?ms)^\[\[skills\.config\]\][ \t]*\r?\n(.*?)(?=^\[|\Z)', outside):
+        nm = re.search(r'(?m)^name[ \t]*=[ \t]*["\']([^"\']+)["\']', m.group(1))
+        if nm:
+            names.add(nm.group(1))
+    return names
+
+
+def codex_plan(policy, receipt, home=None, roots=None):
+    c_home = home or codex_home()
+    config_path = os.path.join(c_home, "config.toml")
+    scan_roots = roots if roots is not None else codex_skills_roots()
+    installed = set()
+    for r in scan_roots:
+        installed |= installed_skills(r)
+    desired = set()
+    for family_id in (policy.get("codex") or {}).get("disabled", []):
+        if family_id not in policy.get("families", {}):
+            continue
+        keep = set(policy["families"][family_id].get("keep_described", []))
+        desired |= members(policy, family_id, installed) - keep
+    text = ""
+    if os.path.isfile(config_path):
+        try:
+            with open(config_path, encoding="utf-8-sig") as handle:
+                text = handle.read()
+        except OSError as exc:
+            return {"provider": "codex", "error": str(exc), "config": config_path}
+    user_owned = _codex_user_disabled_names(text)
+    managed = set((receipt.get("codex") or {}).get("managed") or [])
+    target = sorted(desired - user_owned)
+    add = sorted(set(target) - managed)
+    remove = sorted(managed - set(target))
+    return {
+        "provider": "codex",
+        "config": config_path,
+        "skills": len(installed),
+        "desired": target,
+        "add": add,
+        "remove": remove,
+        "user_overrides": sorted(desired & user_owned),
+        "managed": target,
+    }
+
+
+def codex_apply(plan, receipt, undo=False):
+    config_path = plan["config"]
+    text = ""
+    crlf = True
+    if os.path.isfile(config_path):
+        with open(config_path, "rb") as handle:
+            raw = handle.read()
+        crlf = b"\r\n" in raw or b"\n" not in raw
+        text = raw.decode("utf-8-sig", "replace")
+    nl = "\r\n" if crlf else "\n"
+    base = _strip_codex_scope_block(text.replace("\r\n", "\n"))
+    if undo or not plan["desired"]:
+        new_text = (base.replace("\n", nl) + nl) if base else ""
+        managed = []
+    else:
+        lines = [CODEX_BEGIN]
+        for name in plan["desired"]:
+            esc = name.replace("\\", "\\\\").replace('"', '\\"')
+            lines.append("[[skills.config]]")
+            lines.append('name = "%s"' % esc)
+            lines.append("enabled = false")
+        lines.append(CODEX_END)
+        block = "\n".join(lines)
+        merged = (base + "\n\n" + block) if base else block
+        new_text = merged.replace("\n", nl) + nl
+        managed = list(plan["desired"])
+    norm_before = text.replace("\r\n", nl)
+    if new_text != norm_before and (os.path.isfile(config_path) or new_text):
+        os.makedirs(os.path.dirname(config_path), exist_ok=True)
+        if os.path.isfile(config_path):
+            stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
+            with open(config_path, "rb") as handle:
+                original = handle.read()
+            with open("%s.before-skill-scope-%s.bak" % (config_path, stamp), "wb") as handle:
+                handle.write(original)
+        temp = config_path + ".skill-scope.tmp"
+        with open(temp, "wb") as handle:
+            handle.write(new_text.encode("utf-8"))
+        os.replace(temp, config_path)
+    receipt["codex"] = {"config": config_path, "managed": managed}
 
 
 # ----------------------------------------------------------------- hermes ---
@@ -341,9 +456,15 @@ def main(argv=None):
     parser.add_argument("--undo", action="store_true")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--hermes-live", action="store_true", help="change Hermes profiles while its gateway runs")
-    parser.add_argument("--provider", choices=["claude", "hermes", "all"], default="all")
+    parser.add_argument("--provider", default="all",
+                        help="claude, codex, hermes, all, or comma-separated list")
     parser.add_argument("--force", action="store_true", help="apply even after --undo opted out")
     args = parser.parse_args(argv)
+    prov_tokens = {t.strip().lower() for t in args.provider.split(",") if t.strip()}
+    valid_provs = {"claude", "codex", "hermes", "all"}
+    bad = prov_tokens - valid_provs
+    if not prov_tokens or bad:
+        parser.error("invalid --provider value: %s" % ", ".join(sorted(bad or {""})))
 
     policy = load_policy()
     receipt = read_receipt()
@@ -351,7 +472,7 @@ def main(argv=None):
     report = {"policy": POLICY, "opted_out": opted_out, "providers": []}
     refused = False
 
-    if args.provider in ("claude", "all") and os.path.isdir(claude_home()):
+    if ("claude" in prov_tokens or "all" in prov_tokens) and os.path.isdir(claude_home()):
         plan = claude_plan(policy, receipt)
         report["providers"].append(plan)
         if "error" in plan and (args.fix or args.undo):
@@ -365,8 +486,24 @@ def main(argv=None):
                 claude_apply(plan, receipt)
                 plan["applied"] = "yes"
 
+    if ("codex" in prov_tokens or "all" in prov_tokens) and os.path.isdir(codex_home()):
+        plan = codex_plan(policy, receipt)
+        report["providers"].append(plan)
+        if "error" in plan and (args.fix or args.undo):
+            refused = True
+            print("codex: refusing to change config: %s" % plan["error"], file=sys.stderr)
+        if "error" not in plan:
+            if args.undo:
+                codex_apply(plan, receipt, undo=True)
+                plan["applied"] = "undone"
+            elif args.fix and not opted_out and (plan["add"] or plan["remove"] or (
+                not (receipt.get("codex") or {}).get("managed") and plan["desired"]
+            )):
+                codex_apply(plan, receipt)
+                plan["applied"] = "yes"
+
     root = hermes_root()
-    exe = hermes_exe(root) if args.provider in ("hermes", "all") else None
+    exe = hermes_exe(root) if ("hermes" in prov_tokens or "all" in prov_tokens) else None
     if exe and os.path.isdir(os.path.join(root, "profiles")):
         runtime = None
         reader = None
@@ -423,6 +560,14 @@ def main(argv=None):
             print("claude: %d skills, listing ~%d chars -> ~%d with name-only families; add %d, remove %d%s" % (
                 plan["skills"], plan["listing_chars"], plan["listing_chars_after"], len(plan["add"]),
                 len(plan["remove"]), (", applied" if plan.get("applied") else "")))
+            if plan["user_overrides"]:
+                print("  left as you set them: " + ", ".join(plan["user_overrides"]))
+        elif plan["provider"] == "codex":
+            if "error" in plan:
+                print("codex: %s (%s)" % (plan["error"], plan["config"]))
+                continue
+            print("codex: %d skills; disable %d dormant domain skill(s)%s" % (
+                plan["skills"], len(plan["desired"]), (", applied" if plan.get("applied") else "")))
             if plan["user_overrides"]:
                 print("  left as you set them: " + ", ".join(plan["user_overrides"]))
         else:
