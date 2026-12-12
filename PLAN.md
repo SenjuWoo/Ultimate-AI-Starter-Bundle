@@ -29,6 +29,7 @@ goal: live work only - completed rows leave the table at their release's evidenc
 
 ## Standing decisions from the 8.61.0 audit
 - Published history is not rewritten without the owner's call (F03).
+- 8.66.2 owner calls: F03 closed - history stays as-is, no rewrite or retag. F06 clean-machine proof deferred by the owner (no clean machine or credits); standing proof is the gate's product-delivery and installed-state tests plus CI. F02 (canonical-only recommended) and F08 (same-model + effort-split recommended) await owner picks.
 - "Model names only in quality assessments" means authorship credit. Routing tables, agent `model:` fields and tier docs name models as configuration and stay.
 - Technical and code judgment stays with the frontier model on every surface (test-pinned); local specialists are never technical advisors.
 

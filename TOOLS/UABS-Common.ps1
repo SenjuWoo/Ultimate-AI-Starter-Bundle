@@ -1215,7 +1215,7 @@ function Update-UabsGrokMcpBlock {
 function Copy-UabsRobo([string]$From, [string]$To) {
   New-Item -ItemType Directory -Force -Path $To | Out-Null
   $clock = [Diagnostics.Stopwatch]::StartNew()
-  & robocopy $From $To /E /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS | Out-Null
+  & robocopy $From $To /E /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /MT:16 | Out-Null
   $code = $LASTEXITCODE
   Add-UabsCallTime -Exe 'robocopy' -CmdArgs @($From, $To) -Clock $clock
   if ($code -ge 8) {
