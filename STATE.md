@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.66.1 at `026b1f9f` (CI 48931291791, CodeQL 48931291810, Release 48932161841, assets 9/9, alerts 0/0/0; gate PASS on the final tree) |
+| Released | v8.66.2 at `f4aad3d1` (CI 48939087139, CodeQL 48939087104, Release 48939897200, assets 9/9, alerts 0/0/0; gate PASS on the final tree) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: v8.66.1 released (tag at 026b1f9f, assets 9/9, alerts 0/0/0). Lesson inbox empty. Next: PLAN owner rows F01-F10 (clean-machine proof, fresh-session A/B probes, delegation-model agreement, install-step timing).
-SHA: 026b1f9f
+NEXT ACTION: v8.66.2 released (tag at f4aad3d1, assets 9/9, alerts 0/0/0). Lesson inbox empty. Owner picks landed: F08=A (same-model delegation, effort split aligned), F02=A (canonical-only); 8.66.3 alignment queued immediately behind this evidence commit, then PLAN rows F01/F04/F09/F10 as inputs allow.
+SHA: f4aad3d1
 
 ## Map
 
