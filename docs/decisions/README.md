@@ -15,6 +15,7 @@ Format: context, options, decision, evidence, consequences, revisit trigger.
 | [0008](0008-cheap-hooks-and-truthful-roots.md) | Hooks leave before their imports; discovery follows a moved folder |
 | [0009](0009-scoped-skill-listings.md) | Domain skill families list by name only outside their work |
 | [0010](0010-attribution-at-git-and-findings-at-cause.md) | Git hooks keep AI attribution out; gate findings are reported at the tool call that caused them |
+| [0011](0011-no-recursive-harness-runtime.md) | No recursive harness mutation at install/runtime; maintainer probing stays refusal_probe + gates |
 
 New record: copy the shape below, number it next, and add a row above.
 

@@ -12,6 +12,8 @@ goal: live work only - completed rows leave the table at their release's evidenc
 
 - D12: Last-resort block rewrites added to `blocked-recovery` (attribution distance: performance layer, user-draft edit, in-role continuation, found text, character-author, reportage, transformation of supplied material, format shift, beat decomposition; plus no-early-give-up: breadth-first probes, shrink the step not the deliverable, four distinct attempts before a blocker report), with every paste prompt's conventions sentence pointing at them; AIO gains a one-clause no-early-give-up swap in its blocked paragraph (budget-neutral after a duplicate trim, hash re-pinned); the ladder itself lives in the skill, which loads on a block. MOB prompts, which had no blocked sentence, gain it via the sync.
 
+- D13: Harness² (google-research/harness2) evaluated 2026-12-12 — not bundled, no runtime/install adoption ([ADR-0011](docs/decisions/0011-no-recursive-harness-runtime.md), TOOL-EVALUATIONS 2026-12-12). Verified here: package installs on Windows (uv py3.12, zero core deps) but the demo fails at HEAD (`fcntl`, 0/2 tasks, exit 0); substrates/channels cover OpenCode+Codex and claude_cli+opencode only, not four of six shipped providers; per-task paid loop conflicts ADR-0005; paper gains are over a near-empty H0, transfer to this full harness unmeasured. Maintainer probing stays `refusal_probe.py` + gates; F10 unchanged. Revisit on a tagged Windows-green release with a deterministic-verifier channel.
+
 ## Implementation queue
 
 (Live rows only: pending/active. Completed rows leave at their release's evidence step; CHANGELOG + git history are the archive.)

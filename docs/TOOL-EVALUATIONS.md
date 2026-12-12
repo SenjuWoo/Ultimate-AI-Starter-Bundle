@@ -1545,3 +1545,133 @@ The two Stop gates (release consistency, machine paths) reported at the end of t
 - `skillListingBudgetFraction` stays 0.02: about 70 described skills need roughly 1.6% of a 200k window after the name-only overrides; the documented default 0.01 drops descriptions again. The guide said 0.03 and now matches the shipped value.
 - Shared hook plumbing (stdin reader, session scope, first-report ledger) stays duplicated in `completeness_gate.py` and `assumption_gate.py`: each hook must start and leave without importing a sibling, and the dispatcher's parity test already keeps them equal.
 - Superpowers plugin bootstrap versus the canonical `using-superpowers` text: still an owner decision; the measured A/B it waits for needs fresh host sessions.
+
+## 2026-12-12 — Harness² (`google-research/harness2`): not bundled; runtime rejected, method mostly already ours
+
+**DOCUMENTED, NOT BUNDLED — gate 1 (install/runtime fit), gate 2 (duplication of the probe layer), gate 4 (automatic paid loop vs ADR-0005).** Decision record: [ADR-0011](decisions/0011-no-recursive-harness-runtime.md). PLAN decision D13.
+
+### What it is
+
+Harness² (Xu et al., arXiv:2610.14224, 9 Oct 2026; repo Apache-2.0, v0.1.0, no
+releases or tags, research-release disclaimer) edits the eight files around a
+frozen model — system prompt, guardrails, memory, tool guidance, subagents,
+skills, scripts, plugins — in a contrastive Propose–Probe–Compose step per
+task (reference rollout, general + domain candidate harnesses probed on the
+same task, composer keeps evidence-supported edits, `KEEP_BASE` allowed), plus
+a harnessing-level library that stores adopted harnesses and
+evidence-supported lessons per domain. Reported one-step gains over the base
+harness: up to +11.5 points WorkBuddy-Bench, +4.5 JobBench, +11.8pp LAB
+partial pass, executors GLM-5 and Gemini 3.5 Flash, improver a frontier coding
+agent. Parallel recursion explores candidates; sequential carries the refined
+harness forward. Executor substrates: OpenCode and Codex. Proposer/selector
+channels: `claude_cli` and `opencode` only (`harness2/core/spec.py` CHANNELS).
+Default model route is Vertex AI (Gemini executor/judge, Vertex Claude or
+Gemini improver); a LiteLLM bridge fronts Codex.
+
+### Verified here (2026-12-12, upstream HEAD `6868817`)
+
+- Installs clean on Windows in a uv Python 3.12 venv (`requires-python >=3.12,<3.14`;
+  this machine's shared Python is 3.14, so the uv-fetched 3.12 interpreter is
+  required). Core dependencies: none. Optional: `render` (openpyxl, python-pptx),
+  `bridge` (pinned litellm proxy, fastapi, google-auth).
+- The credential-free demo **fails on Windows**: `harness2-demo` at both
+  `--k 1` and `--k 2` ends `0 tasks completed; 2 failed` with
+  `ModuleNotFoundError: No module named 'fcntl'` (`harness2/core/schedule.py`),
+  and the process still exits 0. POSIX-only calls recur (`os.killpg` in all
+  three benchmark adapters, `.venv/bin/python` paths in setup/preflight);
+  `pyproject.toml` classifies POSIX and SETUP.md requires Linux, Pandoc/Poppler
+  and Docker for the benchmarks. An upstream issue (2026-10-28) reports a
+  different Windows demo failure (`--k >= 2` pool/selection `StopIteration`).
+  Either way: Windows is unsupported in practice at HEAD, and this bundle is
+  Windows-first.
+- Maturity/security signals at evaluation: 200+ open issues/PRs; an open
+  dependency-advisory security review (2026-12-04); an open issue that
+  `scrub_env`'s blocklist misses provider credentials, which then ride into
+  the unsandboxed executor (2026-11-18); Codex runs with its sandbox disabled
+  and executor web access unrestricted by design — their own EXPERIMENTS.md
+  records a Codex rollout downloading its JobBench rubric unprompted.
+
+### Do the paper's gains transfer here? Unmeasured, and the baseline says expect small
+
+The paper's H0 is near-empty (benchmark instructions only, per the upstream
+`third_party` baseline tree and secondary summaries). This bundle's harness
+starts full: 88 canonical skills, ~21.8 KB of always-on AIO text plus SOUL.md
+(4,941 bytes) under a hash-pinned wired prefix, 15 hooks, per-domain skills and
+forges. Adding an automated editor on top of a curated harness is a different
+experiment from improving an empty one, and the transfer has not been measured
+by anyone. Community evidence points the same way: a WorkBuddy-Bench self-test
+issue (2026-11-12) reports healthy adoption and lower cost but no measurable
+score gain on two executors, and a best-of-k fairness question is open
+(2026-11-28) — the loop buys several rollouts per task, so part of any gain is
+extra compute, not better text.
+
+The two adaptations actually attempted are more informative than the headline
+numbers:
+
+- **Reimplementation with a same-model judge** (Alulema, Nov 2026, live demo
+  with 1.5B/2B CPU models): all 26 recorded comparisons accepted the proposal,
+  18 with exactly equal scores, and the judge rewarded backwards arithmetic.
+  The author's conditions for using the pattern at all: a signal that does not
+  come from the proposing model, a known-answer regression battery, and
+  design-time use only. A loop whose judge never says no adds text, not quality.
+- **Real repo pointed at a red-team agent** (Huang, OpenRouter free tier, ~$0):
+  the loop rejected three of its own proposed trees — including a no-op,
+  because the base shipped an invalid plugin file — kept the working harness,
+  and surfaced two real defects that were fixed and verified. The audit value
+  is real even when score gains are not; this bundle already buys that value
+  with the contract suite, pack gate and doctor.
+
+### Component map: Harness² vs this bundle
+
+| Harness² component | Bundle equivalent | Verdict |
+|---|---|---|
+| system prompt | `SOUL.md` + AIO-INSTRUCTION, wired-prefix hash pinned, per-host caps measured (Codex 32 KiB bytes, Hermes window fraction, Claude warn >40k chars) | covered, capped |
+| guardrails | preamble rules + 15 hooks (`completeness_gate`, `evidence_guard`, …) | covered, enforced in the tool loop |
+| memory | `STATE.md` / `MEMORY.md`, `lesson-inbox/`, field reports — evidence + confidence required before fold-in | covered, stricter bar |
+| tool guidance | `capability-profiles`, `tool-discovery`, MCP profiles (parked by default) | covered |
+| subagents | generated provider agents (`TOOLS/build_provider_agents.py`) + agent-team tiers | covered |
+| skills | 88 canonical skills, scoped listings (ADR-0009) | covered |
+| scripts | `TOOLS/*.py` (57), owner forges on PATH by name | covered |
+| plugins | hooks + MCP servers (always-on three: context7, github, headroom/toolbox) | covered |
+| improvement library | `lesson.py` drop/verify/fold + `QUALITY.md` + TOOL-EVALUATIONS | covered, manual fold |
+| Propose–Probe–Compose | `TOOLS/refusal_probe.py`: P1–P15 battery, channels none/append/style/agent, fresh session per cell, heuristic pass + executor review of raw replies, resumable; F10 pending A/B | covered for the preamble; generalising it is the roadmap, not a vendor swap |
+
+Two Harness² prompt rules are worth recording because they match settled
+bundle practice and should not be re-derived: always-on prose is the expensive
+form (prefer skill > script > subagent > plugin, always-on last, and cut
+something to pay for additions), and `KEEP_BASE` is a legitimate outcome —
+adaptation the evidence does not support costs context and buys nothing. Both
+are already how this pack behaves (ADR-0009 scoped listings, measured
+instruction limits, lesson evidence bar). Their `obs_trunc` guardrail is also
+sound: below 10,000 observation characters the loop "fabricates defects" —
+truncated evidence produces confident wrong edits. The bundle's analogue:
+never decide from compressed/truncated text without reading the original.
+
+### Why not even maintainer-side, now
+
+- Cost shape conflicts ADR-0005 (no automatic paid evaluation): at `--k 1` a
+  task costs a reference rollout, two probes, composition, a final rollout and
+  selection/judging, improver sessions on a frontier channel. The bundle's
+  usage is already Opus/Fable-heavy; an always-on paid loop per task is the
+  opposite of usage economy.
+- Nothing to point it at yet: four of six shipped providers have no substrate
+  or channel; the demo does not run on this OS; benchmark setup (pinned Bun,
+  Docker images, Hugging Face downloads, ~1,143-task LAB stream) is a Linux
+  rig, not a Windows maintainer tool.
+- `refusal_probe.py` + F10 already cover the highest-risk surface (the
+  always-loaded preamble) in bundle shape, with a stronger acceptance signal
+  than trajectory contrast: raw replies scored by the executor, heuristic
+  first pass, unrelated controls in F10.
+
+### Verdict and revisit conditions
+
+**Not bundled. No installer, runtime or skill change.** If revisited, the
+trial must satisfy, in order: (1) demo green on Windows at a tagged release;
+(2) acceptance signal independent of the proposer — code checks or a
+known-answer battery, per the Alulema postmortem, not trajectory vibes;
+(3) design-time, maintainer-side only, explicit budget, ADR-0005 intact;
+(4) a substrate/channel story for the providers actually shipped. Until then
+the cheapest real step is the one already queued: F10 on `refusal_probe.py`
+when credits reset. Paper-internal numbers above are from the abstract and
+repo docs; they were not independently rerun (no Vertex/OpenCode setup was
+built and no model credits were spent for this evaluation).
