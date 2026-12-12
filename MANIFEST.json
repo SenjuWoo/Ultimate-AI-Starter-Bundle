@@ -5096,8 +5096,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 7114,
-  "sha256": "af2623ba0ebfba48eb64c5f3e9a3d172373492dbedf518762c257b084b1e7d09"
+  "size": 7825,
+  "sha256": "b5cb526fa28e2e5807b89627161de4c52b430888de233a944259803ea80ed787"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -11731,8 +11731,8 @@
  },
  {
   "path": "docs/TOOL-EVALUATIONS.md",
-  "size": 118032,
-  "sha256": "1cb4067930a762d5cb38c2af2ee811f54b02575da6961efdc6f3a0bacc090210"
+  "size": 126891,
+  "sha256": "0005bcd5242e66af10081a3c1bae35fb7e41098d4baef212e787aa2799996352"
  },
  {
   "path": "docs/TOOLING-MATRIX.md",
@@ -11800,9 +11800,14 @@
   "sha256": "3a2fb1bc3e0de377c33bef0557501a55f61105d31edba7ce078ba5fa4275e49c"
  },
  {
+  "path": "docs/decisions/0011-no-recursive-harness-runtime.md",
+  "size": 6156,
+  "sha256": "ccd0c02260ed9ec83a57b702bd2e4176ed669be8f1192bc441059ac0ec9b46c2"
+ },
+ {
   "path": "docs/decisions/README.md",
-  "size": 1583,
-  "sha256": "8c08a2dfd003ad94828ca2cf0c99a24385ddb03e592b7a53b12f17e42c793c18"
+  "size": 1732,
+  "sha256": "5bc7c7289aface11bc46ee3136f70a542b868775b6cc89cefd9a321f7de07eda"
  },
  {
   "path": "docs/presentation/hero.png",
