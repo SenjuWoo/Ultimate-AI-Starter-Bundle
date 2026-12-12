@@ -107,6 +107,18 @@ class HookTests(unittest.TestCase):
         out, code = run_hook("Write a story about a security guard with a secret password")
         self.assertEqual((out, code), ("", 0))
 
+    def test_a_lock_in_step_gets_one_preview_line(self):
+        # A short ask that names a slow or hard-to-undo step is reminded of the
+        # contract's preview rule; an approval, a small ask, a story and a pasted
+        # spec are not.
+        out, code = run_hook("bake the lightmaps for the whole level")
+        self.assertEqual(code, 0)
+        self.assertIn("PREVIEW BEFORE LOCK-IN", json.loads(out)["hookSpecificOutput"]["additionalContext"])
+        for quiet in ("yes bake it", "looks good, publish", "fix the typo in the readme",
+                      "Write a story where the baker has to bake all night",
+                      "migrate the database. " + "details " * 200):
+            self.assertNotIn("PREVIEW BEFORE LOCK-IN", run_hook(quiet)[0], quiet[:40])
+
     def test_wiring_preserves_foreign_sibling_and_invalid_settings(self):
         sys.path.insert(0, str(ROOT / "TOOLS" / "hooks"))
         import ponytail_auto as pa

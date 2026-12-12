@@ -20,4 +20,5 @@ Most expensive mistakes are a wrong premise acted on confidently. Pick the row t
 | A task depends on runtimes, CLIs, SDKs, APIs, provider features, plugins, or platform-specific behavior | `references/dependency-capability-check.md` |
 | A workflow asks the user to copy, edit, approve, restart, configure, repair, or verify steps that software may be able to perform | `references/automation-first.md` |
 | The work is unfamiliar (genre, engine, art style, format or technique with no proven recipe here) and needs examples to build from | `references/examples-first.md` |
+| The ask is loosely worded (typos, slang, shorthand, a short prompt), you spotted a mistake in it or know a clearly better way, or the next step is slow or hard to undo (bake, render, long run, mass edit, publish) | `references/reading-the-ask.md` |
 | The user named a consequential method you can prove is worse for automation or intelligence, or omitted a step the finished job needs | Say the proof before executing. Confirmation still means do their method. A missing sentence is not a scope cut. Not a refusal. See `references/user-intent-lock.md`. |

@@ -66,6 +66,41 @@ def line_for(prompt, provider=None):
     return "; ".join(parts)[:240 - len(suffix)] + suffix
 
 
+# Preview hint. The contract's PREVIEW BEFORE LOCK-IN rule sits deep in a long
+# instruction file; this says it at the moment a short ask names a slow or
+# hard-to-undo step. It names the rule and stays advisory: the classifier cannot
+# know what was already shown or approved, so it never demands a stop.
+LOCK_IN = re.compile(
+    r"\b(re-?bak(?:e|ing)|bak(?:e|ing)|final render|render (?:the|all|every|out)\b|"
+    r"train(?:ing)? (?:the |a |an |my )?(?:lora|model|checkpoint|embedding)|fine-?tun(?:e|ing)|"
+    r"batch[- ](?:export|convert|process|render|generate)|bulk[- ](?:export|rename|edit|delete|convert)|"
+    r"mass[- ](?:rename|edit|replace|delete)|migrat(?:e|ion)|overwrite|"
+    r"regenerate (?:all|every)|rebuild (?:all|every|the whole)|publish|upload (?:it|this|to)|package (?:it|this|the))\b",
+    re.I)
+# An ask that opens with an approval is the go the preview was shown for.
+APPROVAL = re.compile(
+    r"^\W*(?:yes|yep|yeah|ok(?:ay)?|go(?: ahead)?|do it|approved?|looks? (?:good|great|fine)|lgtm|"
+    r"ship it|continue|proceed|perfect|good)\b", re.I)
+# Past this length the prompt is a pasted spec or template, which carries its own rule.
+PREVIEW_MAX_CHARS = 1200
+
+
+def preview_hint(prompt):
+    """One line naming the lock-in step a short ask contains, else ''."""
+    if not prompt.strip() or len(prompt) > PREVIEW_MAX_CHARS or MACHINE_MESSAGE.match(prompt):
+        return ""
+    if APPROVAL.match(prompt):
+        return ""
+    if tr.RE_CREATIVE.search(prompt) and not (tr.RE_IMPLEMENTATION.search(prompt) or tr.RE_CONCRETE.search(prompt)):
+        return ""
+    found = LOCK_IN.search(prompt)
+    if not found:
+        return ""
+    return ("Lock-in step named (%s): show the cheapest real sample of the result and a rough time first, "
+            "unless one was already approved (PREVIEW BEFORE LOCK-IN). Advisory only; small or "
+            "cheap-to-redo work just runs." % found.group(1).lower()[:24])
+
+
 # Repo inbox hint. Once a day per GitHub repository, tell the agent to read what is
 # waiting there (TOOLS/repo_inbox.py) before it starts. This runs on every prompt, so
 # the steady state is a few stat calls and one small file read: .git/config is read
@@ -188,7 +223,7 @@ def emit(raw, fmt="hermes"):
     text = line_for(prompt, provider="claude" if fmt == "claude" else "hermes")
     cwd = payload.get("cwd")
     hint = inbox_hint(prompt, cwd if isinstance(cwd, str) and cwd else None)
-    text = "\n".join(part for part in (text, hint) if part)
+    text = "\n".join(part for part in (text, preview_hint(prompt), hint) if part)
     if not text:
         return ""
     if fmt == "claude":
@@ -271,6 +306,8 @@ def self_check():
     loud = line_for("add oauth login with tests before merge")
     oauth_quiet = line_for("reduce AI token usage in the prompts")
     ok = quiet == "" and "lifecycle" in loud and oauth_quiet == ""
+    ok = ok and "PREVIEW BEFORE LOCK-IN" in preview_hint("bake the lightmaps for the whole level")
+    ok = ok and preview_hint("yes bake it") == "" and preview_hint("fix the typo in the readme") == ""
     # Never echo the prompt-derived text: a hook log is not a place for user input.
     print("PASS" if ok else "FAIL: quiet=%s lifecycle=%s token_quiet=%s"
           % (quiet == "", "lifecycle" in loud, oauth_quiet == ""))

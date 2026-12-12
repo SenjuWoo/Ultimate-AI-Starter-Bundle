@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.65.1 -->
-# Ultimate AI Starter Bundle v8.65.1
+<!-- Ultimate AI Starter Bundle v8.66.0 -->
+# Ultimate AI Starter Bundle v8.66.0
 
 <div align="center">
 
@@ -68,6 +68,7 @@ same skills and instructions in its own format; apps you do not have are skipped
 | **Compilers** | Go, Rust, GCC, .NET, CMake/Ninja, Xmake, MSVC and the Windows SDK |
 | **Verification** | pack gate, installed-state doctor, RTK routing, evidence rules |
 | **Project state** | `PLAN.md`/`STATE.md` templates plus a deterministic task controller |
+| **Intent handling** | prompts read loose wording for the goal, flag a mistake or better way before building, and preview one real sample before slow or hard-to-undo steps |
 | **Free routes** | local models, free tiers and local asset generators; no paid component is required |
 
 The installed-state doctor runs as the installer's last step. Here it is on a
