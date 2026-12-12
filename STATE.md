@@ -13,7 +13,7 @@
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: -
+CURRENT TASK:
 NEXT ACTION: v8.68.0 released (tag at 88092afc, assets 9/9, alerts 0/0/0, sync proof PASS). Lesson inbox empty. Next: PLAN rows F01/F04/F06/F09 as inputs allow.
 SHA: 88092afc
 
