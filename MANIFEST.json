@@ -86,8 +86,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/Fun-stuff-kit/Sites.txt",
-  "size": 1218,
-  "sha256": "653394e38eb8b839b862184ffe81251d35696b407db108e319e0febebc566393"
+  "size": 844,
+  "sha256": "afc1e21c65ca19c09004b0e677d3a04e1b671edfb326c45c3031b8f8c174f2e5"
  },
  {
   "path": "0-NATIVE-REASONING/Fun-stuff-kit/Story.txt",
@@ -5182,7 +5182,7 @@
  {
   "path": "QUALITY.md",
   "size": 17900,
-  "sha256": "f852fc34e2d961607d9cde024f26da32c30fcd944050dba0a1a2bc6b06fad9be"
+  "sha256": "e31a018d31080b6496ed8530f9c383c4dbc69ee6b0ccc11b2dba0fd3f7097695"
  },
  {
   "path": "README.md",
@@ -5201,8 +5201,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 7820,
-  "sha256": "4ce121f7bda5a6b0d8a3918699a40b2fd8f561b01c5f9b18f6076a10775553ed"
+  "size": 7800,
+  "sha256": "306cf13c2cb040df2f74c53b481d60510cb94839fc04f9be6c900d74d6fc3d24"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
