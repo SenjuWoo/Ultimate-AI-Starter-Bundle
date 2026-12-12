@@ -47,3 +47,7 @@ than the lowest score allows.
 - Decide the Hermes delegation default (starter says one model for both routes, the profile migrator writes two) and make both agree.
 - One fresh Claude desktop session per glitch: a version-bump commit without a changelog entry should show the notice at the commit, and the checklist should not close over open steps.
 - Decide plugin-vs-canonical for the superpowers bootstrap with a measured A/B; decide whether to raise the Claude budget toward the 40,000-character warning line or keep trimming.
+
+## Post-release checks
+
+- 8.66.4: owner full-run audit (install log, doctor report, PATH and plugin state) recorded in the 8.66.4 addendum above; wave-2 checks run on the evidence commit.
