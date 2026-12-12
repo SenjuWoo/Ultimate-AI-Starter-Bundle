@@ -480,9 +480,9 @@ Run `hermes model` outside a chat to configure a provider; `/model` switches
 within an existing chat. Use `hermes model --refresh` when its cached catalog
 looks stale. [Official provider guide](https://hermes-agent.nousresearch.com/docs/integrations/providers).
 
-The portable starter uses `deepseek/deepseek-v4.1-flash-1017` through OpenRouter
-with `agent.reasoning_effort: high`. The starter config is the only source for
-that ID and a contract test fails if this page disagrees. This is a shipped
+The portable starter uses `openrouter/auto` through OpenRouter
+with `agent.reasoning_effort: high`. The starter config is the source of truth
+for that routing and a contract test fails if this page disagrees. This is a shipped
 default, not a claim that it is the newest or best model. Existing main-model
 choices are preserved. See [the dated live-catalog review](HERMES-MODELS.md) for
 candidates, legacy aliases, free fallbacks and local options.
@@ -511,11 +511,12 @@ entries if you want failover, and only with models that accept the same
 modalities as the main model. Custom chains remain user-owned; migration clears
 a superseded pack chain and leaves a user-written one untouched.
 
-One model by default: `deepseek/deepseek-v4.1-flash-1017` runs ordinary turns,
+One routed default: `openrouter/auto` runs ordinary turns,
 tool loops and delegation, so a subagent never bills a second provider. The
-`deepseek_particle` MoA preset is kept but shipped disabled — its Particle
-aggregator was the unreliable piece — and delegation's `execute` and `research`
-routes both resolve to the main model with concurrency 2.
+`deepseek_particle` MoA preset is kept but shipped disabled — its aggregator
+was the unreliable piece when it pointed at a rotating snapshot ID — and
+delegation's `execute` and `research` routes both resolve to the main model
+with concurrency 2.
 Auxiliary tasks follow the main model (`provider: auto`), title generation and
 background review are off, and `prompt_caching.cache_ttl` is 1h with
 price-first provider routing. Nothing automatic reaches GPT, Claude, Gemini

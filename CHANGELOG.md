@@ -8,6 +8,14 @@
 - **Lessons.** Nine lessons folded in; one (example blocks in the output style) stays open until it can be measured.
 - 88 canonical skills total shipped.
 
+## 8.65.1 (2026-12-11)
+
+- **Hermes starter/migration defaults are `openrouter/auto`.** The shipped default was a dated snapshot ID (`deepseek/deepseek-v4.1-flash-1017`) and the migration template wrote a dead one (`particle-ai/particle-1`); dated IDs leave the OpenRouter catalog and rot silently. Starter config, delegation routes, MoA preset slots, the profile migration template, GUIDE/HERMES-MODELS/README and the contract pins now use the routed default, which cannot rot. Explicit IDs remain available via aliases.
+- **`context_file_max_chars: 40000` pinned.** Hermes cuts the middle of the assembled SOUL.md on models with small or unknown windows; the pin (starter config + per-profile efficiency fill) loads the whole contract everywhere.
+- **MoA dead preset gone.** The parked "Free mix" preset (five dead model IDs) was deleted from live profiles; shipped preset aggregators/references are auto-routed.
+- **Output-style examples measured and kept.** An API A/B of the filled `<examples>` block versus format skeletons (2026-12-11): filled scored 6/6 on the spec-cell format against the skeleton's 3/6, with no example leakage into neutral writing either way. The skeleton swap was rejected with evidence.
+- 88 canonical skills total shipped.
+
 ## 8.65.0 (2026-12-11)
 
 - **Lesson inbox renamed and hardened.** `lessons/` is now `lesson-inbox/` (written by `lesson.py`/`field_report.py` only, never by hand, never shipped in release staging); reads migrate older inboxes, and the field-report list test runs against the live registry.

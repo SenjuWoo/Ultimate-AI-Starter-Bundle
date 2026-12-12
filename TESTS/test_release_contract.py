@@ -1381,14 +1381,14 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
             routes[current]["model"] = line.split(":", 1)[1].strip()
         elif current and indent >= 8 and line.startswith("reasoning_effort: "):
             routes[current]["effort"] = line.split(":", 1)[1].strip()
-    assert routes.get("execute") == {"model": "deepseek/deepseek-v4.1-flash-1017", "effort": "high"}, (
-        "execute route is not the shipped default at high reasoning: %r" % routes.get("execute"))
-    assert routes.get("research") == {"model": "deepseek/deepseek-v4.1-flash-1017", "effort": "high"}, (
-        "research route is not DeepSeek V4.1 Flash at high reasoning: %r" % routes.get("research"))
+    assert routes.get("execute") == {"model": "openrouter/auto", "effort": "high"}, (
+        "execute route is not the shipped auto default at high reasoning: %r" % routes.get("execute"))
+    assert routes.get("research") == {"model": "openrouter/auto", "effort": "high"}, (
+        "research route is not the shipped auto default at high reasoning: %r" % routes.get("research"))
     assert "google/gemini" not in delegation and "crouton" not in delegation.lower(), (
         "a retired or temporary model is still routed automatically")
 
-    assert re.search(r"(?m)^  default: deepseek/deepseek-v4.1-flash-1017$", text), (
+    assert re.search(r"(?m)^  default: openrouter/auto$", text), (
         "the starter default moved; update this contract and docs/HERMES-MODELS.md together")
     assert "cache_ttl: 1h" in text
     assert "sort: price" in text and "require_parameters: true" in text
@@ -1411,9 +1411,9 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
     assert re.search(r"(?m)^      fanout: user_turn$", preset_text), (
         "MoA fanout is not user_turn")
     refs = re.findall(r"(?m)^        model: (\S+)$", preset_text.split("      aggregator:")[0])
-    assert refs and all(r == "deepseek/deepseek-v4.1-flash-1017" for r in refs) and len(refs) == 1, (
-        "the preset must carry exactly one DeepSeek V4.1 Flash reference: %r" % refs)
-    assert re.search(r"(?ms)^      aggregator:\n        provider: openrouter\n        model: deepseek/deepseek-v4.1-flash-1017\n        reasoning_effort: high$", preset_text), (
+    assert refs and all(r == "openrouter/auto" for r in refs) and len(refs) == 1, (
+        "the preset must carry exactly one auto-routed reference: %r" % refs)
+    assert re.search(r"(?ms)^      aggregator:\n        provider: openrouter\n        model: openrouter/auto\n        reasoning_effort: high$", preset_text), (
         "the aggregator is not the shipped default at high reasoning")
     for banned in ("google/gemini", "openai/gpt", "anthropic/", "x-ai/grok", "crouton"):
         assert banned not in moa_text.lower(), (

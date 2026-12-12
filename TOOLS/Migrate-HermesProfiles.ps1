@@ -626,11 +626,11 @@ $script:UabsInheritedMoaReferences = @(
 # the pack's alias list, so a later `moa on` cannot reach a premium endpoint or
 # a provider the user never authenticated.
 $script:UabsMoaReferenceModels = @(
-  @{ provider = 'openrouter'; model = 'deepseek/deepseek-v4.1-flash-1017'; enabled = $true; reasoning_effort = 'high' }
+  @{ provider = 'openrouter'; model = 'openrouter/auto'; enabled = $true; reasoning_effort = 'high' }
 )
-# The one shipped on-demand preset. Particle acts; DeepSeek advises once per
-# user turn, so the worker's cached prefix survives and ordinary chat stays
-# single-model.
+# The one shipped on-demand preset. The aggregator acts; references advise
+# once per user turn, so the worker's cached prefix survives and ordinary chat
+# stays single-model.
 $script:UabsMoaPresetName = 'deepseek_particle'
 
 function Get-MoaModelId([string]$Value) {
@@ -677,7 +677,7 @@ function Get-MoaMigrationPlan([object]$Moa, [bool]$IsVendorDefault = $false, [st
 
   $provider = if ($MainProvider) { $MainProvider } else { 'openrouter' }
   $model = Get-MoaModelId $MainModel
-  if (-not $model) { $model = 'particle-ai/particle-1' }
+  if (-not $model) { $model = 'openrouter/auto' }
   return @{
     enabled = $true
     default_preset = $script:UabsMoaPresetName
@@ -695,7 +695,7 @@ function Get-MoaMigrationPlan([object]$Moa, [bool]$IsVendorDefault = $false, [st
 # Delegation routes (v8.30.5)
 #
 # The pack's default delegation backend is a two-route model map: `execute`
-# on the cheap worker, `research` on the stronger DeepSeek model. Only an
+# on the cheap worker, `research` on the stronger routed model. Only an
 # untouched block (backend `default` and no model map) is migrated; a profile
 # the owner routed to `model_map`, `profile_routes` or a plugin keeps it.
 # ---------------------------------------------------------------------------
@@ -704,12 +704,12 @@ $script:UabsDelegationModelMap = [ordered]@{
     @{
       name = 'execute'
       description = 'Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.'
-      provider = 'openrouter'; model = 'particle-ai/particle-1'; reasoning_effort = 'medium'
+      provider = 'openrouter'; model = 'openrouter/auto'; reasoning_effort = 'medium'
     }
     @{
       name = 'research'
       description = 'Investigate complex bugs, research unfamiliar systems, compare technical approaches, and design architectures. Return evidence and actionable plans.'
-      provider = 'openrouter'; model = 'deepseek/deepseek-v4.1-flash-1017'; reasoning_effort = 'high'
+      provider = 'openrouter'; model = 'openrouter/auto'; reasoning_effort = 'high'
     }
   )
   default = 'execute'
@@ -772,9 +772,9 @@ function Ensure-UabsProfilePrefs([string]$Profile) {
   $delegationMigration = Get-DelegationMigrationPlan -Delegation $current.delegation
   if ($delegationMigration) {
     Add-UabsPlan -Kind 'SetPrefs' -Profile $Profile -Id 'delegation' -Key 'delegation' -Value $delegationMigration `
-      -Detail 'route subagents: execute on Particle, research on DeepSeek; concurrency 2'
+      -Detail 'route subagents: execute and research on openrouter/auto; concurrency 2'
     $wanted['delegation'] = $delegationMigration
-    Add-UabsLedger 'migrated' "$Profile delegation: execute=Particle, research=DeepSeek, concurrency 2"
+    Add-UabsLedger 'migrated' "$Profile delegation: execute=openrouter/auto, research=openrouter/auto, concurrency 2"
   } else {
     Add-UabsLedger 'kept' "$Profile delegation routing is a user choice"
   }

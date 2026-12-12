@@ -1251,8 +1251,8 @@ if ($helperStart -lt 0 -or $helperEnd -le $helperStart -or $moaStart -lt 0 -or $
   Is ([string]$preset['aggregator']['reasoning_effort']) 'high' 'the aggregator thinks at high effort'
   Is ([string]$preset['fanout']) 'user_turn' 'the advisor runs once per user turn'
   $planRefs = @($preset['reference_models'] | ForEach-Object { [string]$_['model'] })
-  if ($planRefs.Count -eq 1 -and $planRefs[0] -eq 'deepseek/deepseek-v4.1-flash-1017') {
-    Good 'exactly one DeepSeek advisor replaces the vendor references'
+  if ($planRefs.Count -eq 1 -and $planRefs[0] -eq 'openrouter/auto') {
+    Good 'exactly one auto-routed advisor replaces the vendor references'
   } else {
     Bad ('advisor list still carries the vendor default: ' + ($planRefs -join ', '))
   }

@@ -11,10 +11,10 @@ evidence, not a quality benchmark or guaranteed availability.
 `hermes model` opens the provider/model picker. `hermes model --refresh` clears
 its cache and refetches catalogs; `/model` switches inside a chat. Compare task
 accuracy, latency, modalities and budget, not release date alone. The starter
-default is `deepseek/deepseek-v4.1-flash-1017` with
+default is `openrouter/auto` with
 `agent.reasoning_effort: high`; the starter config
 `1-TAILORED-PROVIDER-TREES/Hermes/COPY-TO-PROVIDER-HOME/config.yaml` is the source of truth for that
-ID, and `TESTS/test_release_contract.py` fails if this page disagrees. Verify the
+routing, and `TESTS/test_release_contract.py` fails if this page disagrees. Verify the
 current context, price and modality listing on OpenRouter before quoting a
 number. Upgrades do not replace an existing main or auxiliary choice with a
 newer paid model.
@@ -34,9 +34,11 @@ quotes. None was benchmarked or promoted to a default by this update.
 
 ## One shipped default, no planner/worker split
 
-Catalog check: **2026-11-06**. The starter runs one model end to end:
+Catalog check: **2026-12-11** (`openrouter/auto` verified in the live
+catalog; dated snapshot IDs rot out of the catalog, the routed default does
+not). The starter runs one routed default end to end:
 
-- **Main model:** `deepseek/deepseek-v4.1-flash-1017`, reasoning effort `high`.
+- **Main model:** `openrouter/auto`, reasoning effort `high`.
   Every ordinary turn is single-model.
 - **Auxiliary tasks:** `provider: auto` with an empty model, so they follow the
   main model. Automatic title generation and background review are **off**.
@@ -90,10 +92,13 @@ turn and past the range where most models hold quality. 320k keeps the working
 set large enough for multi-file work while bounding per-turn input cost and cache
 invalidation frequency.
 
-Cost at 320,000 input tokens for the shipped model,
-`deepseek/deepseek-v4.1-flash-1017`, OpenRouter catalog checked **2026-11-06**:
+Worked example with an explicit snapshot model set as the default,
+`deepseek/deepseek-v4.1-flash-1017` (OpenRouter catalog checked **2026-11-06**):
 $0.15/M input, $0.003/M cached input and $0.60/M output, so the prompt is
-**$0.048** uncached or **$0.00096** fully cached; output is billed separately.
+**$0.048** uncached or **$0.00096** fully cached at 320,000 input tokens;
+output is billed separately. With the shipped `openrouter/auto` default the
+routed model's own rates apply instead — quote the live catalog page for the
+routed model rather than a shipped snapshot price.
 `python TOOLS/refresh-provider-routing.py` prints the live per-provider
 cache-read prices rather than quoting a table that goes stale. These are catalog
 rates, not a bill: reasoning, retries and cache misses change the total.
