@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.64.0 at `8a222acf` (CI 48869521647, CodeQL 48869521575, Release 48870610235, assets 9/9, alerts 0/0/0; gate PASS on the final tree) |
+| Released | v8.65.0 at `9da9334c` (CI 48900893786, CodeQL 48900893825, Release 48902102882, assets 9/9, alerts 0/0/0; gate PASS on the final tree) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK: -
-NEXT ACTION: v8.64.0 released (tag at 8a222acf, assets 9/9). Lessons inbox: one open (output-style example blocks), waiting on the A/B in PLAN F10 after the Claude weekly limit resets 2026-12-15. Then the pending rows in PLAN.md (F02-F04, F08, F07, F09, F06).
-SHA: 8a222acf
+NEXT ACTION: v8.65.0 released (tag at 9da9334c, assets 9/9). Open operator decisions: Hermes SOUL-size route (pin context_file_max_chars vs Compact AIO) and starter default model - both recorded as open lessons. Remaining inbox: SOUL-size lesson + output-style example A/B (PLAN F10, after Claude weekly limit resets 2026-12-15).
+SHA: 9da9334c
 
 ## Map
 
