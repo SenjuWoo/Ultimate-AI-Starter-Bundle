@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.67.0 at `63f29573` (CI 49026000212, CodeQL 49026000335, Release 49026592321, assets 9/9, alerts 0/0/0; gate PASS on the final tree) |
+| Released | v8.68.0 at `88092afc` (CI 49039995316, CodeQL 49039995364, Release 49040900315, assets 9/9, alerts 0/0/0; gate PASS 57 checks on the final tree) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
-CURRENT TASK: R01
-NEXT ACTION: git push origin main (blocked: needs a user turn); then CI on dfba0a48 -> Release workflow -> evidence commit -> push -> read back CI and alerts. Gate PASS 57 checks, install INSTALL COMPLETE 8.3 min, doctor PASS 0 errors.
-SHA: dfba0a4830b311a71c38099feb6b382233f6f8ca
+CURRENT TASK: -
+NEXT ACTION: v8.68.0 released (tag at 88092afc, assets 9/9, alerts 0/0/0, sync proof PASS). Lesson inbox empty. Next: PLAN rows F01/F04/F06/F09 as inputs allow.
+SHA: 88092afc
 
 ## Map
 
@@ -53,7 +53,7 @@ release tag.
 ## Known good
 
 - Gate PASS 52 checks, 109 s wall on an idle machine and about 240 s with other heavy jobs running (2026-12-10, measured).
-- Full install 18.8 min on an idle machine, 11.3 min with Hermes open (its plugin and profile steps deferred); per-step and per-command times are in the tool output log (2026-12-10, measured).
+- Full install 18.8 min on an idle machine, 11.3 min with Hermes open (its plugin and profile steps deferred); per-step and per-command times are in the tool output log (2026-12-10, measured). v8.68.0 measured 8.3 min with Hermes open (provider skills 168.6 s), doctor PASS.
 - Usage at list prices, 14 days: Opus main chats 46%, Fable main chats 23%, implementer 19%, advisor 6%; a Fable plan plus a fresh Opus build chat costs 6-10% more than Opus alone; figures and method in `docs/USAGE-ECONOMY.md` (`python TOOLS/claude_cost_model.py --days 14`).
 - CI about 4.5 min per push; CodeQL about 1.5 min (run list read 2026-12-08).
 - Tool decisions with evidence: `docs/TOOL-EVALUATIONS.md` (codebase-memory opt-in,
@@ -85,8 +85,10 @@ release tag.
 - Helper agents for Codex, Grok and Antigravity are generated: edit the role texts in `TOOLS/build_provider_agents.py`, run it, commit the nine files (`--check` is in the contract suite). A user's own same-named agent file is never replaced; the installer refreshes only files carrying its stamp line.
 - Grok reads Claude's instruction file and agents unless `[compat.claude]` has `rules = false` and `agents = false`; `grok inspect --json` lists everything it finds whatever the cells say, so read each item's `compatibilityStatus`, not the counts.
 - Open: fresh-chat measurement of routing and agent rules (NOT RUN; no fresh host
-  session available to the builder); Antigravity second-rules-file live check and
-  a helper-agent run inside Antigravity and a signed-in Grok;
+  session available to the builder); a real Antigravity turn through the fixed
+  hook (v8.68.0 proves it with Antigravity's own payload shape against the
+  installed binary, not in a live session) and a helper-agent run inside
+  Antigravity and a signed-in Grok;
   fresh-machine install/uninstall (no clean VM).
 
 ## History
