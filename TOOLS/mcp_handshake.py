@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 import collections
+import concurrent.futures
 import json
 import os
 import queue
@@ -163,6 +164,21 @@ def probe(command: str, args: list[str], timeout: int, shell_command: str | None
         _stop_tree(proc)
 
 
+def probe_batch(specs: list[dict]) -> list[dict]:
+    """Run multiple stdio MCP probes concurrently and preserve input order."""
+    if not specs:
+        return []
+    def _one(spec: dict) -> dict:
+        return probe(
+            spec["command"],
+            list(spec.get("args") or []),
+            int(spec.get("timeout") or 60),
+            spec.get("shell_command"),
+        )
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(specs))) as pool:
+        return list(pool.map(_one, specs))
+
+
 def selftest() -> int:
     child = (
         "import json,sys;"
@@ -173,22 +189,38 @@ def selftest() -> int:
         "sys.stdin.readline()"
     )
     result = probe(sys.executable, ["-u", "-c", child], 10)
-    if result.get("ok") and result.get("tool_count") == 1 and result["schema_bytes"] == result["per_tool"][0]["bytes"] + 2:
+    batch = probe_batch([
+        {"command": sys.executable, "args": ["-u", "-c", child], "timeout": 10},
+        {"command": sys.executable, "args": ["-u", "-c", child], "timeout": 10},
+    ])
+    batch_ok = (
+        len(batch) == 2
+        and all(r.get("ok") and r.get("tool_count") == 1 for r in batch)
+    )
+    if result.get("ok") and result.get("tool_count") == 1 and result["schema_bytes"] == result["per_tool"][0]["bytes"] + 2 and batch_ok:
         print("MCP HANDSHAKE SELFTEST: PASS")
         return 0
-    print("MCP HANDSHAKE SELFTEST: FAIL " + json.dumps(result, separators=(",", ":")))
+    print("MCP HANDSHAKE SELFTEST: FAIL " + json.dumps({"single": result, "batch": batch}, separators=(",", ":")))
     return 1
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--spec", help="base64-encoded JSON: command, args, timeout")
+    parser.add_argument("--batch", help="base64-encoded JSON array of specs")
     parser.add_argument("--selftest", action="store_true")
     ns = parser.parse_args()
     if ns.selftest:
         return selftest()
+    if ns.batch:
+        specs = json.loads(base64.b64decode(ns.batch).decode("utf-8"))
+        if not isinstance(specs, list):
+            parser.error("--batch must decode to a JSON array")
+        results = probe_batch(specs)
+        print(json.dumps(results, separators=(",", ":")))
+        return 0 if all(r.get("ok") for r in results) else 1
     if not ns.spec:
-        parser.error("--spec is required")
+        parser.error("--spec or --batch is required")
     spec = json.loads(base64.b64decode(ns.spec).decode("utf-8"))
     result = probe(spec["command"], list(spec.get("args") or []), int(spec.get("timeout") or 60), spec.get("shell_command"))
     print(json.dumps(result, separators=(",", ":")))

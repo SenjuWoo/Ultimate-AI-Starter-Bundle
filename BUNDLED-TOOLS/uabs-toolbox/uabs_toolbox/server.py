@@ -224,8 +224,9 @@ def tool_list(catalog: Catalog) -> list[types.Tool]:
                          "as describe showed them. Returns that tool's own result."),
             inputSchema={"type": "object", "required": ["tool"], "properties": {
                 "tool": {"type": "string"},
-                # A JSON string is accepted too: models sometimes serialize nested objects.
-                "arguments": {"type": ["object", "string"], "description": "The tool's arguments as describe showed them."},
+                # Keep schema type scalar ("object") for Gemini FunctionDeclaration compatibility;
+                # do_call() still accepts a JSON string at runtime if a model serializes it.
+                "arguments": {"type": "object", "description": "The tool's arguments as describe showed them."},
                 "project": PROJECT_ARG}},
             annotations=types.ToolAnnotations(openWorldHint=True)),
     ]
@@ -337,6 +338,8 @@ async def _resolve(mgr: Manager, full_name: str, project: str | None) -> tuple[C
 
 
 async def do_describe(mgr: Manager, names: list, project: str | None) -> str:
+    if not names:
+        raise ToolboxError("tools must be a non-empty list of names in set.tool form")
     out: dict = {"tools": {}, "not_found": {}}
     for full_name in list(names)[:20]:
         try:
@@ -417,7 +420,9 @@ def build_server(catalog: Catalog) -> Server:
         catalog.refresh()
         return tool_list(catalog)
 
-    @server.call_tool()
+    # Disable SDK-level jsonschema input validation so do_call() can still accept
+    # JSON-stringified arguments at runtime while advertising scalar "type": "object".
+    @server.call_tool(validate_input=False)
     async def _call_tool(name: str, arguments: dict) -> types.CallToolResult:
         mgr: Manager = server.request_context.lifespan_context
         try:

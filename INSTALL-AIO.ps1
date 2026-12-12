@@ -930,6 +930,7 @@ if (-not $ToolsOnly) {
   if ($ponyMode -in @('off', 'auto')) {
     $ponyParked = @(Get-ChildItem -LiteralPath $canonSkills -Directory -Filter 'ponytail*' -ErrorAction SilentlyContinue | ForEach-Object Name)
   }
+  $skillSourceCache = @{}
   foreach ($prov in $Providers) {
     $srcSkills = $canonSkills
     if (-not (Test-Path $srcSkills)) { Write-UabsBad "Missing $srcSkills"; continue }
@@ -968,7 +969,7 @@ if (-not $ToolsOnly) {
     $script:UabsSkillSyncArgs[$prov] = @{ From = $srcSkills; To = $destSkills; Exclude = $baseExclude; External = $externalNames }
     $ownedSkip = @()
     if ($script:UabsOwnedSkip.ContainsKey($prov)) { $ownedSkip = @($script:UabsOwnedSkip[$prov].Values | ForEach-Object { $_ }) }
-    Sync-UabsProviderSkills -From $srcSkills -To $destSkills -Provider $prov -ExcludeNames ($baseExclude + $ownedSkip) -ExternalNames $externalNames
+    Sync-UabsProviderSkills -From $srcSkills -To $destSkills -Provider $prov -ExcludeNames ($baseExclude + $ownedSkip) -ExternalNames $externalNames -SourceCache $skillSourceCache
     $null = Sync-UabsOptionalSkills -SourceRoot (Join-Path $PackRoot 'BUNDLED-TOOLS\optional-skills') -SkillsDir $destSkills -Provider $prov -Requested $OptionalSkills
     if ($prov -eq 'Hermes') {
       # Hermes ships built-in twins of three canonical skills under
@@ -986,7 +987,7 @@ if (-not $ToolsOnly) {
         $profileSkills = Join-Path $pf.FullName 'skills'
         $notHere = if ($pf.Name -eq 'skyrim') { @($packSel.ExcludedSkills) } else { $allPackSkills }
         try {
-          Sync-UabsProviderSkills -From $srcSkills -To $profileSkills -Provider ('Hermes.' + $pf.Name) -ExternalNames $externalNames -ExcludeNames (@($notHere) + $hermesOverrides + @($ponyParked))
+          Sync-UabsProviderSkills -From $srcSkills -To $profileSkills -Provider ('Hermes.' + $pf.Name) -ExternalNames $externalNames -ExcludeNames (@($notHere) + $hermesOverrides + @($ponyParked)) -SourceCache $skillSourceCache
           $aside = Move-UabsSkillsAside -SkillsDir $profileSkills -Names @($notHere | Where-Object { $externalNames -notcontains $_ }) -Label ('hermes-profile-' + $pf.Name + '-pack-skills')
           if ($aside.Moved.Count) { Write-UabsOk ("Hermes profile {0}: {1} pack skill(s) moved out of its index -> {2}" -f $pf.Name, $aside.Moved.Count, $aside.Backup) }
           $clashAsideP = Move-UabsSkillsAside -SkillsDir (Join-Path $profileSkills 'software-development') -Names @('systematic-debugging', 'test-driven-development', 'requesting-code-review') -Label ('hermes-profile-' + $pf.Name + '-builtin-clash')
@@ -1386,9 +1387,48 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         # the small default model loads plugin copies over the profile's own
         # installed skills. canonical-skills registers no skills; it only
         # injects the first-turn skill check naming the profile's own index.
-        [void](Invoke-UabsNative $hermesExe @('plugins', 'disable', 'superpowers'))
-        foreach ($pf in @(Get-UabsHermesManagedProfiles -HermesHome $providerHome -SoulFile (Join-Path $PackRoot '2-PREAMBLES\SOUL.md') -RequireSkills)) {
-          [void](Invoke-UabsNative $hermesExe @('-p', $pf.Name, 'plugins', 'disable', 'superpowers'))
+        # Read each profile's config.yaml in one Python pass so already-settled
+        # profiles skip the ~10 s per-call Hermes CLI startup.
+        $hermesManaged = @(Get-UabsHermesManagedProfiles -HermesHome $providerHome -SoulFile (Join-Path $PackRoot '2-PREAMBLES\SOUL.md') -RequireSkills)
+        $hermesPluginCfg = @{}
+        $hpPy = $null
+        try { $hpPy = Get-UabsPythonExecutable } catch { }
+        if ($hpPy) {
+          $hpSpecs = @(@{ name = 'default'; dir = $providerHome }) + @($hermesManaged | ForEach-Object { @{ name = $_.Name; dir = $_.FullName } })
+          $hpCode = 'import json,os,sys,yaml; out={};' +
+            '[out.__setitem__(s["name"], (lambda p: (lambda d: {"ok":True,"enabled":[str(x) for x in ((d.get("plugins") or {}).get("enabled") or [])],"disabled":[str(x) for x in ((d.get("plugins") or {}).get("disabled") or [])]})(yaml.safe_load(open(p,encoding="utf-8")) or {}) if os.path.isfile(p) else {"ok":False}) (os.path.join(s["dir"],"config.yaml"))) for s in json.loads(sys.argv[1])];' +
+            'print(json.dumps(out))'
+          $hpJson = ConvertTo-Json -InputObject $hpSpecs -Compress
+          $hpOut = Get-UabsNativeStdout -Exe $hpPy -CmdArgs @('-c', $hpCode, $hpJson)
+          $hpLine = @($hpOut | Where-Object { ([string]$_).TrimStart().StartsWith('{') }) | Select-Object -Last 1
+          if ($hpLine) {
+            try {
+              $hpObj = $hpLine | ConvertFrom-Json
+              foreach ($prop in @($hpObj.PSObject.Properties)) { $hermesPluginCfg[$prop.Name] = $prop.Value }
+            } catch { $hermesPluginCfg = @{} }
+          }
+        }
+        $needSuperpowersDisable = {
+          param([string]$ProfName, [string]$ProfDir)
+          $st = $hermesPluginCfg[$ProfName]
+          if (-not $st -or -not $st.ok) { return $true }
+          $en = @($st.enabled)
+          $dis = @($st.disabled)
+          if (($en -contains 'superpowers') -or ($en -contains 'superpowers/.hermes-plugin')) { return $true }
+          if ((Test-Path -LiteralPath (Join-Path $ProfDir 'plugins\superpowers')) -and -not (($dis -contains 'superpowers') -or ($dis -contains 'superpowers/.hermes-plugin'))) { return $true }
+          return $false
+        }
+        $skippedSpDisable = 0
+        if (& $needSuperpowersDisable 'default' $providerHome) {
+          [void](Invoke-UabsNative $hermesExe @('plugins', 'disable', 'superpowers'))
+        } else { $skippedSpDisable++ }
+        foreach ($pf in $hermesManaged) {
+          if (& $needSuperpowersDisable $pf.Name $pf.FullName) {
+            [void](Invoke-UabsNative $hermesExe @('-p', $pf.Name, 'plugins', 'disable', 'superpowers'))
+          } else { $skippedSpDisable++ }
+        }
+        if ($skippedSpDisable) {
+          Write-UabsOk ("Hermes: superpowers already disabled across {0} profile(s)" -f $skippedSpDisable)
         }
         $newInstalls = 0
         try {
@@ -1547,14 +1587,23 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         # Enable canonical-skills in every managed profile. A profile with
         # its own plugins folder (minecraft) cannot see the default home's
         # plugin payload, so junction it in first when missing.
-        foreach ($pf in @(Get-UabsHermesManagedProfiles -HermesHome $providerHome -SoulFile (Join-Path $PackRoot '2-PREAMBLES\SOUL.md') -RequireSkills)) {
+        $skippedCanonEnable = 0
+        foreach ($pf in $hermesManaged) {
           $pfPlugins = Join-Path $pf.FullName 'plugins'
           $pfLink = Join-Path $pfPlugins 'canonical-skills'
           $defaultPlugin = Join-Path $providerHome 'plugins\canonical-skills'
           if ((Test-Path -LiteralPath $pfPlugins -PathType Container) -and -not (Test-Path -LiteralPath $pfLink) -and (Test-Path -LiteralPath $defaultPlugin -PathType Container)) {
             try { [void](Invoke-UabsNative 'cmd.exe' @('/c', 'mklink', '/J', $pfLink, $defaultPlugin)) } catch { Write-UabsWarn ("Hermes profile {0}: canonical-skills junction failed: {1}" -f $pf.Name, $_.Exception.Message) }
           }
-          [void](Invoke-UabsNative $hermesExe @('-p', $pf.Name, 'plugins', 'enable', 'canonical-skills'))
+          $st = $hermesPluginCfg[$pf.Name]
+          if (-not $st -or -not $st.ok -or (@($st.enabled) -notcontains 'canonical-skills')) {
+            [void](Invoke-UabsNative $hermesExe @('-p', $pf.Name, 'plugins', 'enable', 'canonical-skills'))
+          } else {
+            $skippedCanonEnable++
+          }
+        }
+        if ($skippedCanonEnable) {
+          Write-UabsOk ("Hermes: canonical-skills already enabled across {0} managed profile(s)" -f $skippedCanonEnable)
         }
         } finally {
           # Restore the operator's scanner setting; running Hermes was deferred above.
@@ -2138,10 +2187,68 @@ if (-not $ToolsOnly) {
     # tells the model to read when a task needs machine paths.
     $targets = @($targets | Where-Object { -not ($_ -match '(?i)(^|[\\/])SOUL\.md$') })
     # A provider that truncates its instruction file (Antigravity cuts each rules
-    # file at 24,000 bytes) reads the profile from a second always-on file, so
-    # the preamble in the main file is never the part that gets cut off.
+    # file at 24,000 bytes) used to read the profile from a second always-on file.
+    # On Antigravity that second file (..\AGENTS.md) breaks the app outright:
+    # while it exists every model call fails with HTTP 429 "model unavailable,
+    # retrying", and reinstalling the app does not clear it because the file is
+    # in the provider home. The profile therefore goes into an on-demand skill -
+    # only its one-line description rides in context, and no second always-on
+    # rules file exists. Verified on 2.40.0: rules file 23,701 B fine, 132 skills
+    # fine, MCP config fine, helper agents fine, profile in a skill fine; adding
+    # ..\AGENTS.md back reproduces the 429 on the next message.
     $profileFile = $catalog.providers.$prov.profile_file
-    if ($profileFile -and $prov -ne 'Hermes') {
+    $profileSkill = $catalog.providers.$prov.profile_skill
+    if ($profileSkill -and $prov -ne 'Hermes') {
+      if (-not $SkipProfile -and $profileReady) {
+        foreach ($t in $targets) {
+          try {
+            if (Update-UabsInstructionProfile -Path $t -Text '') { Write-UabsOk ("{0}: personal profile moved out of {1}" -f $prov, $t) }
+          } catch { Write-UabsWarn ("$prov instructions: " + $_.Exception.Message) }
+        }
+        $skillDir = Join-Path $provHome $profileSkill
+        $skillPath = Join-Path $skillDir 'SKILL.md'
+        try {
+          $skillHead = @(
+            '---'
+            'name: uabs-operator-profile'
+            'description: >-'
+            "  The operator's machine map, project owners, working preferences and public-name"
+            '  rules for this PC. Use when a task needs local paths, project ownership, model'
+            '  routing preferences, or anything about how this operator wants work delivered.'
+            '---'
+            ''
+            ''
+          ) -join "`n"
+          if ($profileText) {
+            $skillText = $skillHead + ($profileText.Trim() -replace '\r?\n', "`n") + "`n"
+            $skillPre = if (Test-Path -LiteralPath $skillPath -PathType Leaf) { [IO.File]::ReadAllText($skillPath) } else { '' }
+            if ($skillPre -cne $skillText) {
+              New-Item -ItemType Directory -Force -Path $skillDir | Out-Null
+              [IO.File]::WriteAllText($skillPath, $skillText, (New-Object System.Text.UTF8Encoding $false))
+              Write-UabsOk ("{0}: personal profile -> {1}" -f $prov, $skillPath)
+            }
+          } elseif (Test-Path -LiteralPath $skillPath -PathType Leaf) {
+            Remove-Item -LiteralPath $skillPath -Force
+            Write-UabsOk ("{0}: personal profile skill removed -> {1}" -f $prov, $skillPath)
+          }
+        } catch { Write-UabsWarn ("$prov profile skill: " + $_.Exception.Message) }
+      }
+      # Retire the second always-on rules file older bundle versions wrote here.
+      # Only a file carrying the bundle's own profile marker is touched.
+      try {
+        $legacyProfile = [IO.Path]::GetFullPath((Join-Path $provHome '..\AGENTS.md'))
+        if (Test-Path -LiteralPath $legacyProfile -PathType Leaf) {
+          $legacyText = [IO.File]::ReadAllText($legacyProfile)
+          if ($legacyText -match '<!-- UABS-PROFILE -->') {
+            if (Update-UabsInstructionProfile -Path $legacyProfile -Text '') { Write-UabsOk ("{0}: retired second rules file -> {1}" -f $prov, $legacyProfile) }
+            if (([IO.File]::ReadAllText($legacyProfile)).Trim() -eq '') {
+              Remove-Item -LiteralPath $legacyProfile -Force
+              Write-UabsOk ("{0}: removed empty {1}" -f $prov, $legacyProfile)
+            }
+          }
+        }
+      } catch { Write-UabsWarn ("$prov legacy profile file: " + $_.Exception.Message) }
+    } elseif ($profileFile -and $prov -ne 'Hermes') {
       $profilePath = [IO.Path]::GetFullPath((Join-Path $provHome $profileFile))
       if (-not $SkipProfile -and $profileReady) {
         foreach ($t in $targets) {
@@ -2165,7 +2272,7 @@ if (-not $ToolsOnly) {
         if (Update-UabsInstructionPacks -Path $t -PackRoot $PackRoot -Enabled $packsHere -GeneralTemplate $general) {
           Write-UabsOk ("{0}: old pack block removed; pack guidance stays in its skills -> {1}" -f $prov, $t)
         }
-        if (-not $profileFile -and -not $SkipProfile -and $profileReady -and (Update-UabsInstructionProfile -Path $t -Text $profileText)) {
+        if (-not $profileFile -and -not $profileSkill -and -not $SkipProfile -and $profileReady -and (Update-UabsInstructionProfile -Path $t -Text $profileText)) {
           Write-UabsOk ("{0}: personal profile {1} -> {2}" -f $prov, $(if ($profileText) { 'updated' } else { 'removed' }), $t)
         }
       } catch { Write-UabsWarn ("$prov instructions: " + $_.Exception.Message) }
@@ -2238,11 +2345,37 @@ if (-not $ToolsOnly -and -not $SkipPreamble) {
       Write-UabsWarn ("$prov preamble skipped: 2-PREAMBLES or 0-NATIVE-REASONING/AIO-INSTRUCTION.md missing")
       continue
     }
-    # A capped instruction file (Antigravity) overflows into the provider's
-    # second always-on file instead of losing the end of the preamble.
+    # A capped instruction file (Antigravity cuts rules at 24,000 bytes) keeps
+    # SOUL plus as many whole AIO paragraphs as fit. The rest must NOT go into a
+    # second always-on rules file: on Antigravity that file (..\AGENTS.md) makes
+    # every model call fail with HTTP 429 "model unavailable, retrying" until it
+    # is deleted, and reinstalling the app does not clear it. It goes to an
+    # on-demand skill instead, whose description points at the tail.
     $capArgs = @{}
-    if ($pmeta.instructions_max_bytes -and $pmeta.profile_file) {
-      $capArgs = @{ MaxBytes = [int]$pmeta.instructions_max_bytes; OverflowPath = [IO.Path]::GetFullPath((Join-Path (Split-Path $target -Parent) $pmeta.profile_file)) }
+    if ($pmeta.instructions_max_bytes) {
+      $capArgs = @{ MaxBytes = [int]$pmeta.instructions_max_bytes }
+      $provHome = Split-Path $target -Parent
+      if ($pmeta.profile_file) {
+        $capArgs.OverflowPath = [IO.Path]::GetFullPath((Join-Path $provHome $pmeta.profile_file))
+      } elseif ($pmeta.profile_skill) {
+        $tailSkill = Join-Path $provHome 'skills\uabs-contract-tail'
+        $capArgs.OverflowPath = Join-Path $tailSkill 'references\preamble-tail.md'
+        New-Item -ItemType Directory -Force -Path (Join-Path $tailSkill 'references') | Out-Null
+        $tailSkillMd = @(
+          '---'
+          'name: uabs-contract-tail'
+          'description: >-'
+          "  The closing sections of the delivery contract that do not fit this app's"
+          '  24 KB rules-file cap. Read references/preamble-tail.md when a task reaches'
+          '  delivery, verification, refusals, or public-facing text.'
+          '---'
+          ''
+          'Read [preamble-tail.md](./references/preamble-tail.md) before finishing a task:'
+          "it carries the contract sections the app's rules cap cuts off."
+          ''
+        ) -join "`n"
+        [IO.File]::WriteAllText((Join-Path $tailSkill 'SKILL.md'), $tailSkillMd, (New-Object System.Text.UTF8Encoding $false))
+      }
     }
     try {
       Install-UabsPreambleBlock -Path $target -SoulFile $soulF -AioFile $aioF -Force:$ForcePreamble @capArgs
@@ -2408,26 +2541,31 @@ if (-not $SkillsOnly) {
               $ok = $false
               $hrInstalled = $null
               $installMethod = 'pip'
+              $uvSkip = $false
+              $uvSkippedInUse = $false
+              $uvCurrent = $null; $uvWanted = $null; $uvName = $null
+              $uvToolDir = $null; $uvBinDir = $null; $toolVenvDir = $null; $uvBinExe = $null
+              $activeHeadroom = Get-Command $cliName -ErrorAction SilentlyContinue
               if ($uv) {
                 # Already at this exact version and it runs: leave it. Reinstalling
                 # every run re-downloaded its dependencies and killed the copy each
                 # open chat was using (headroom, the toolbox).
-                $uvCurrent = $null; $uvWanted = $null; $uvName = $null
                 $wheelName = if ($asset -and $asset.EndsWith('.whl')) { Split-Path -Leaf $asset } else { [string]$comp.offline_asset }
                 if ($wheelName -match '^(?<n>[^-]+)-(?<v>[^-]+)-') { $uvName = $Matches['n'].Replace('_', '-').ToLowerInvariant(); $uvWanted = $Matches['v'] }
+                $uvToolDir = @(Get-UabsNativeStdout -Exe $uv.Source -CmdArgs @('tool','dir')) | Select-Object -Last 1
+                $uvBinDir = @(Get-UabsNativeStdout -Exe $uv.Source -CmdArgs @('tool','dir','--bin')) | Select-Object -Last 1
+                if ($uvToolDir -and $uvName) { $toolVenvDir = Join-Path ([string]$uvToolDir) $uvName }
+                if ($uvBinDir) { $uvBinExe = Join-Path ([string]$uvBinDir) ($cliName + '.exe') }
                 if ($uvName) {
                   foreach ($toolLine in @(Get-UabsNativeStdout -Exe $uv.Source -CmdArgs @('tool', 'list'))) {
                     if ($toolLine -match ('^' + [regex]::Escape($uvName) + ' v(?<v>\S+)\s*$')) { $uvCurrent = $Matches['v'] }
                   }
                 }
-                $activeHeadroom = Get-Command $cliName -ErrorAction SilentlyContinue
-                $uvSkip = $false
                 if ($uvCurrent -and $uvCurrent -ceq $uvWanted -and $activeHeadroom -and $activeHeadroom.Source) {
                   $null = Get-UabsNativeStdout -Exe $activeHeadroom.Source -CmdArgs @('--version')
                   $uvSkip = ($LASTEXITCODE -eq 0)
-                  if ($uvSkip -and $env:UABS_PYTHON) {
-                    $uvToolDir = @(Get-UabsNativeStdout -Exe $uv.Source -CmdArgs @('tool','dir')) | Select-Object -Last 1
-                    $toolPy = Join-Path $uvToolDir ($uvName + '\Scripts\python.exe')
+                  if ($uvSkip -and $env:UABS_PYTHON -and $toolVenvDir) {
+                    $toolPy = Join-Path $toolVenvDir 'Scripts\python.exe'
                     $toolBase = @(Get-UabsNativeStdout -Exe $toolPy -CmdArgs @('-I','-c','import json,sys;print(json.dumps(sys._base_executable))')) | Select-Object -Last 1
                     if ($LASTEXITCODE -eq 0 -and $toolBase) { $toolBase = [string]($toolBase | ConvertFrom-Json) }
                     $uvSkip = ($LASTEXITCODE -eq 0 -and $toolBase -ieq $env:UABS_PYTHON)
@@ -2442,8 +2580,24 @@ if (-not $SkillsOnly) {
                 # Prefer uv's isolated tool environment. A pip --user install
                 # can succeed into a Scripts directory that is not on PATH,
                 # leaving an older ~/.local/bin/headroom.exe active.
+                # Stop processes holding both the wrapper exe and the tool venv's
+                # Scripts\python.exe (uv tool install --force removes Scripts).
                 if ($activeHeadroom -and $activeHeadroom.Source) {
-                  [void](Stop-UabsProcessUsingExecutable $activeHeadroom.Source)
+                  try { [void](Stop-UabsProcessUsingExecutable $activeHeadroom.Source) } catch { }
+                }
+                $stopTargets = @()
+                foreach ($cand in @(
+                  $uvBinExe,
+                  $(if ($toolVenvDir) { Join-Path $toolVenvDir 'Scripts\python.exe' }),
+                  $(if ($toolVenvDir) { Join-Path $toolVenvDir ('Scripts\' + $cliName + '.exe') })
+                )) {
+                  if ($cand -and (Test-Path -LiteralPath $cand -PathType Leaf)) {
+                    $fullCand = [IO.Path]::GetFullPath($cand)
+                    if ($stopTargets -notcontains $fullCand) { $stopTargets += $fullCand }
+                  }
+                }
+                foreach ($stopExe in $stopTargets) {
+                  try { [void](Stop-UabsProcessUsingExecutable $stopExe) } catch { }
                 }
                 $uvSpec = if ($asset -and $asset.EndsWith('.whl')) { $asset + $extras } else { $packageSpec }
                 $uvArgs = @('tool','install','--force')
@@ -2459,12 +2613,42 @@ if (-not $SkillsOnly) {
                     if (Test-Path -LiteralPath $candidate -PathType Leaf) { $hrInstalled = $candidate }
                   }
                   Refresh-ProcessPath
+                } elseif ($uvCurrent -and $activeHeadroom -and $activeHeadroom.Source -and (Test-Path -LiteralPath $activeHeadroom.Source -PathType Leaf)) {
+                  $null = Get-UabsNativeStdout -Exe $activeHeadroom.Source -CmdArgs @('--version')
+                  $existingWorks = ($LASTEXITCODE -eq 0)
+                  $stillInUse = $false
+                  if ($existingWorks) {
+                    if (($uvBinExe -and (Test-Path -LiteralPath $uvBinExe -PathType Leaf) -and (Test-UabsFileLocked $uvBinExe)) -or
+                        (Test-UabsFileLocked $activeHeadroom.Source)) {
+                      $stillInUse = $true
+                    }
+                    if (-not $stillInUse) {
+                      $lockPrefix = if ($toolVenvDir) { ([IO.Path]::GetFullPath($toolVenvDir).TrimEnd('\') + '\') } else { '' }
+                      $actFull = [IO.Path]::GetFullPath($activeHeadroom.Source)
+                      foreach ($proc in @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)) {
+                        if (-not $proc.ExecutablePath) { continue }
+                        $ep = [IO.Path]::GetFullPath($proc.ExecutablePath)
+                        if ($ep.Equals($actFull, [StringComparison]::OrdinalIgnoreCase) -or
+                            ($lockPrefix -and $ep.StartsWith($lockPrefix, [StringComparison]::OrdinalIgnoreCase))) {
+                          $stillInUse = $true; break
+                        }
+                      }
+                    }
+                  }
+                  if ($existingWorks -and $stillInUse) {
+                    $lockTarget = if ($toolVenvDir) { $toolVenvDir } else { $activeHeadroom.Source }
+                    Write-UabsWarn ("$($comp.name) $uvCurrent is in use by a running AI app; keeping $uvCurrent for now. Close every AI app and re-run to upgrade to $uvWanted. Nothing else in this install was affected.")
+                    Set-UabsUserEnv $cliEnv $activeHeadroom.Source
+                    $installed[$id] = @{ status = 'skipped-in-use'; exe = $activeHeadroom.Source; version = $uvCurrent; wanted_version = $uvWanted; locked = @($lockTarget) }
+                    if ($id -eq 'headroom') { $installed[$id].headroom = $activeHeadroom.Source }
+                    $uvSkippedInUse = $true
+                  }
                 }
               }
-              if (-not $ok -and $env:UABS_PYTHON) {
+              if (-not $uvSkippedInUse -and -not $ok -and $env:UABS_PYTHON) {
                 throw "${id}: installation failed with the selected shared Python. No alternate interpreter was downloaded and no packages were added to the base runtime."
               }
-              if (-not $ok -and $asset -and $asset.EndsWith('.whl') -and $py) {
+              if (-not $uvSkippedInUse -and -not $ok -and $asset -and $asset.EndsWith('.whl') -and $py) {
                 Write-Host "  pip install $asset"
                 $env:PYTHONPATH = ''
                 $wheelSpec = $asset + $extras
@@ -2473,19 +2657,21 @@ if (-not $SkillsOnly) {
                 if ($py -eq 'py') { $ok = Invoke-UabsNative 'py' (@('-3','-m','pip','install','--user',$wheelSpec)) }
                 else { $ok = Invoke-UabsNative $py @('-m','pip','install','--user',$wheelSpec) }
               }
-              if (-not $ok -and $py) {
+              if (-not $uvSkippedInUse -and -not $ok -and $py) {
                 $spec = $packageSpec
                 $env:PYTHONPATH = ''
                 if ($py -eq 'py') { $ok = Invoke-UabsNative 'py' (@('-3','-m','pip','install','--user',$spec)) }
                 else { $ok = Invoke-UabsNative $py @('-m','pip','install','--user',$spec) }
               }
-              if ($ok -and -not $hrInstalled -and $py) {
+              if (-not $uvSkippedInUse -and $ok -and -not $hrInstalled -and $py) {
                 $scriptsProbe = "import os,sysconfig; print(os.path.join(sysconfig.get_path('scripts', scheme='nt_user'), '$cliName.exe'))"
                 $probeArgs = if ($py -eq 'py') { @('-3','-c',$scriptsProbe) } else { @('-c',$scriptsProbe) }
                 $candidate = @(& $py @probeArgs 2>$null | Where-Object { $_ } | Select-Object -Last 1)
                 if ($candidate.Count -and (Test-Path -LiteralPath $candidate[0] -PathType Leaf)) { $hrInstalled = [string]$candidate[0] }
               }
-        if ($ok) {
+        if ($uvSkippedInUse) {
+          # Already recorded skipped-in-use above.
+        } elseif ($ok) {
           $hr = $hrInstalled
           if (-not $hr) { try { $hr = (Get-Command $cliName -EA SilentlyContinue).Source } catch {} }
           if ($hr) { Set-UabsUserEnv $cliEnv $hr }
@@ -3306,72 +3492,14 @@ if (-not $ToolsOnly) {
   }
 
   $hermesProfiles = Join-Path $PackRoot 'TOOLS\Migrate-HermesProfiles.ps1'
-  # Antigravity discovers plugins one directory deep under its customization
-  # root (~/.gemini/config/plugins) keyed by a minimal root plugin.json. Its
-  # loader only stages Claude-style trees through the `agy` CLI, which is not
-  # always present, so write the root manifest ourselves and then enable the
-  # plugins in config.json (config.json wins over what a plugin declares).
-  if ($Providers -contains 'Antigravity') {
-    try {
-      $agHome = Get-UabsProviderHome -Provider 'Antigravity' -Catalog $catalog
-      if (Test-Path -LiteralPath $agHome) {
-        $agPlugins = Join-Path $agHome 'plugins'
-        New-Item -ItemType Directory -Force -Path $agPlugins | Out-Null
-        $agEnable = @()
-        foreach ($pluginId in @('superpowers', 'ponytail')) {
-          $src = Join-Path $plugins $pluginId
-          if (-not (Test-Path -LiteralPath $src)) { continue }
-          $dst = Join-Path $agPlugins $pluginId
-          # Every run, not only the first: robocopy /E copies just what changed
-          # and deletes nothing, so a bundled plugin update reaches Antigravity.
-          Copy-UabsRobo -From $src -To $dst
-          $manifest = Join-Path $dst 'plugin.json'
-          if (-not (Test-Path -LiteralPath $manifest)) {
-            [IO.File]::WriteAllText($manifest, ('{ "name": "' + $pluginId + '" }' + "`n"), (New-Object Text.UTF8Encoding $false))
-          }
-          $agEnable += $pluginId
-        }
-        if ($agEnable.Count) {
-          $cfgPath = Join-Path $agHome 'config.json'
-          if (Test-Path -LiteralPath $cfgPath) {
-            $cfg = [IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json
-            $cfgChanged = $false
-            if ($null -eq $cfg.plugins) {
-              $cfg | Add-Member -NotePropertyName plugins -NotePropertyValue ([pscustomobject]@{})
-            }
-            foreach ($pluginId in $agEnable) {
-              $entry = $cfg.plugins.PSObject.Properties[$pluginId]
-              if (-not $entry) {
-                $cfg.plugins | Add-Member -NotePropertyName $pluginId -NotePropertyValue ([pscustomobject]@{ enabled = $true })
-                $cfgChanged = $true
-              } elseif ($entry.Value -isnot [pscustomobject]) {
-                $entry.Value = [pscustomobject]@{ enabled = $true }
-                $cfgChanged = $true
-              } elseif ($pluginId -eq 'ponytail' -and $entry.Value.PSObject.Properties['enabled']) {
-                # TOOLS\ponytail_mode.py owns this switch (off/auto disable it), so an
-                # existing entry is left as the operator's mode set it.
-              } elseif ($entry.Value.PSObject.Properties['enabled']) {
-                if ($entry.Value.enabled -ne $true) { $entry.Value.enabled = $true; $cfgChanged = $true }
-              } else {
-                # Assigning a property the object never had throws in PS 5.1.
-                $entry.Value | Add-Member -NotePropertyName enabled -NotePropertyValue $true
-                $cfgChanged = $true
-              }
-            }
-            # Rewrite only on a real change: ConvertTo-Json reformats the whole
-            # file, and the user's own config should not churn every install.
-            if ($cfgChanged) {
-              Copy-Item -LiteralPath $cfgPath -Destination ($cfgPath + '.bak-uabs') -Force
-              [IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json -Depth 12), (New-Object Text.UTF8Encoding $false))
-            }
-          }
-          Write-UabsOk ('Antigravity: plugins enabled - ' + ($agEnable -join ', '))
-        }
-      }
-    } catch {
-      Write-UabsWarn ('Antigravity plugins: ' + $_.Exception.Message)
-    }
-  }
+  # Antigravity receives canonical skills directly in ~/.gemini/config/skills.
+  # Never stage bundled plugins with a synthetic root plugin.json (it shadows
+  # .antigravity-plugin/plugin.json) and never hand-edit ~/.gemini/config/config.json:
+  # Antigravity's language server owns config.json (userSettings, sidecars, grants),
+  # and writing it from an installer bypasses live state and can break sessions.
+  # Users who install plugins natively via Antigravity's Marketplace/UI keep their
+  # config.json untouched, while Get-UabsAntigravityNativePluginIds still prevents
+  # duplicate skill copies if a native plugin is already enabled.
 
   # Bundle instructions Hermes imported into its memory (machine map, pack
   # blocks, preamble) are frozen on the day of the import and repeated to every
@@ -3560,6 +3688,7 @@ if (-not $ToolsOnly) {
     if ($tbCheck -and (Test-Path -LiteralPath $tbCheck -PathType Leaf)) { $coreMcp += 'toolbox' }
     foreach ($prov in $Providers) {
       if ($prov -eq 'Grok' -and $SkipGrokMcp) { continue }
+      $provMcps = @()
       foreach ($serverName in $coreMcp) {
         if ($serverName -eq 'github') {
           $ghCfgPaths = @{
@@ -3584,15 +3713,19 @@ if (-not $ToolsOnly) {
             continue
           }
         }
+        $provMcps += $serverName
+      }
+      if ($provMcps.Count) {
         $handshakeOk = $false
+        $mcpArgList = $provMcps -join ','
         foreach ($attempt in 1..2) {
           # A first failure is retried silently; only the final one shows its output.
-          $hsCode = Invoke-UabsChildScript -Title ("MCP handshake {0}/{1} attempt {2}" -f $prov, $serverName, $attempt) -File $probe -ArgList @('-Provider', $prov, '-Name', $serverName, '-TimeoutSeconds', '90', '-RequireMatch') -NoTail:($attempt -eq 1)
+          $hsCode = Invoke-UabsChildScript -Title ("MCP handshake {0} ({1}) attempt {2}" -f $prov, $mcpArgList, $attempt) -File $probe -ArgList @('-Provider', $prov, '-Name', $mcpArgList, '-TimeoutSeconds', '90', '-RequireMatch') -NoTail:($attempt -eq 1)
           if ($hsCode -eq 0) { $handshakeOk = $true; break }
         }
-        if (-not $handshakeOk) { throw "MCP handshake failed: $prov/$serverName after 2 attempts" }
+        if (-not $handshakeOk) { throw "MCP handshake failed: $prov/$mcpArgList after 2 attempts" }
+        Write-UabsOk ('{0}: always-on tools answer ({1})' -f $prov, ($provMcps -join ', '))
       }
-      if ($coreMcp.Count) { Write-UabsOk ('{0}: always-on tools answer ({1})' -f $prov, ($coreMcp -join ', ')) }
     }
   }
 }

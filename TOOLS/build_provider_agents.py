@@ -9,14 +9,14 @@ written in each app's documented format:
                                                   model_reasoning_effort (built-ins: default, worker, explorer)
   Grok         ~/.grok/agents/<name>.md           name, description, disallowedTools
                                                   (built-ins: general-purpose, explore, plan)
-  Antigravity  ~/.gemini/config/agents/<name>.md  name, description, tools, subagent, mainAgent, model
+  Antigravity  ~/.gemini/config/agents/<name>.md  name, description, tools, subagent, mainAgent
                                                   (built-ins: self, browser, research, deepagent, review-agent)
 
 No file names a model id: plans differ, and an id an account does not have
 breaks the agent. Cost is set with the lever each app documents without one:
-reasoning effort on Codex, the `flash` tier on Antigravity. Grok agents inherit
-the session model; `[subagents.models]` in its config.toml routes one to a
-lighter model for an owner who wants that.
+reasoning effort on Codex. Grok and Antigravity agents inherit the session model
+(Antigravity's own `migrate-agent-settings` guide drops `model`); `[subagents.models]`
+in Grok's config.toml routes one to a lighter model for an owner who wants that.
 
     python TOOLS/build_provider_agents.py            # write BUNDLED-TOOLS/provider-agents
     python TOOLS/build_provider_agents.py --check    # exit 1 when a file is stale or hand-edited
@@ -127,7 +127,7 @@ report, and the main agent routes fixes.
 PLAN = {
     "Codex": {"runner": "low", "researcher": "medium", "verifier": "high"},
     "Grok": {"runner": None, "researcher": None, "verifier": None},
-    "Antigravity": {"scout": "flash", "runner": "flash", "verifier": "inherit"},
+    "Antigravity": {"scout": None, "runner": None, "verifier": None},
 }
 # Antigravity: tool names from the `migrate-agent-settings` skill the app ships (Read/Glob/Grep ->
 # read_file, Bash -> run_command and manage_task). An unmapped name can hang a subagent, and an
@@ -155,11 +155,12 @@ def grok(name: str, _tier) -> str:
             f"{role['body']}\n\n<!-- {STAMP} -->\n")
 
 
-def antigravity(name: str, tier: str) -> str:
+def antigravity(name: str, tier: str | None) -> str:
     role = ROLES[name]
     tools = "".join(f"  - {t}\n" for t in ANTIGRAVITY_TOOLS[name])
+    model_line = f"model: {tier}\n" if tier else ""
     return (f"---\nname: {name}\ndescription: {role['description']}\ntools:\n{tools}subagent: true\nmainAgent: false\n"
-            f"model: {tier}\n---\n{role['body']}\n\n<!-- {STAMP} -->\n")
+            f"{model_line}---\n{role['body']}\n\n<!-- {STAMP} -->\n")
 
 
 WRITERS = {"Codex": (codex, ".toml"), "Grok": (grok, ".md"), "Antigravity": (antigravity, ".md")}

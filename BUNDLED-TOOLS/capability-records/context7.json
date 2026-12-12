@@ -1,10 +1,10 @@
 {
   "component": "context7",
-  "command": "npx -y @upstash/context7-mcp@4.9.7",
-  "tested_utc": "2026-12-07T19:44:14Z",
+  "command": "npx -y @upstash/context7-mcp@4.9.9",
+  "tested_utc": "2026-12-12T20:38:18Z",
   "credentials": "none (environment reduced to 24 process variables)",
   "tools": 2,
-  "schema_bytes": 5901,
+  "schema_bytes": 5961,
   "keyless": [
     "resolve-library-id"
   ],

@@ -102,6 +102,21 @@ async def run_gate(state: Path, project: Path) -> None:
             check("find" in (init.instructions or ""), "server instructions do not explain find")
             tools = {t.name: t for t in (await session.list_tools()).tools}
             check(set(tools) == {"find", "describe", "call"}, f"unexpected tool surface: {sorted(tools)}")
+
+            def _check_schema(node: object, where: str) -> None:
+                if isinstance(node, dict):
+                    if "type" in node:
+                        check(isinstance(node["type"], str), f"{where}: schema type must be scalar str, got {node['type']!r}")
+                    if node.get("type") == "array":
+                        check(isinstance(node.get("items"), dict), f"{where}: array schema missing items dict")
+                    for k, v in node.items():
+                        _check_schema(v, f"{where}.{k}")
+                elif isinstance(node, list):
+                    for idx, item in enumerate(node):
+                        _check_schema(item, f"{where}[{idx}]")
+
+            for tname, tdef in tools.items():
+                _check_schema(tdef.inputSchema, tname)
             available = tools["find"].description.split("Available now:")[-1]
             check("parkedfake" in available and "tomlfake" in available, "find does not name the available sets")
             check("missingfake" not in available and "projfake" not in available,

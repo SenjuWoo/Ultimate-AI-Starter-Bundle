@@ -1656,23 +1656,26 @@ function Test-UabsInterpreterCache([string]$Path) {
 }
 
 function Get-UabsTreeDigest([string]$Path, [switch]$Ordinal, [switch]$SkipCaches) {
-  $root = (Resolve-Path -LiteralPath $Path).Path.TrimEnd('\') + '\'
+  $resolved = (Resolve-Path -LiteralPath $Path).Path
+  $root = $resolved.TrimEnd('\') + '\'
   # One SHA256 for the whole tree, same bytes and hex as Get-FileHash's .Hash:
-  # the cmdlet costs several ms per file in PS 5.1, and an install digests
-  # ~2,400 skill trees.
+  # the cmdlet costs several ms per file in PS 5.1, and EnumerateFiles avoids
+  # FileInfo wrapper allocations across ~2,400 skill trees.
   $fileSha = [Security.Cryptography.SHA256]::Create()
   try {
-    $rows = @(Get-ChildItem -LiteralPath $Path -Recurse -File -Force -ErrorAction Stop |
-      Where-Object { -not ($SkipCaches -and (Test-UabsInterpreterCache $_.FullName)) } | ForEach-Object {
-      $stream = [IO.File]::OpenRead($_.FullName)
+    $rows = [System.Collections.Generic.List[string]]::new()
+    foreach ($filePath in [IO.Directory]::EnumerateFiles($resolved, '*', [IO.SearchOption]::AllDirectories)) {
+      if ($SkipCaches -and (Test-UabsInterpreterCache $filePath)) { continue }
+      $stream = [IO.File]::OpenRead($filePath)
       try { $hex = [BitConverter]::ToString($fileSha.ComputeHash($stream)).Replace('-', '') } finally { $stream.Dispose() }
-      $_.FullName.Substring($root.Length).Replace('\','/') + '=' + $hex
-    })
+      [void]$rows.Add(($filePath.Substring($root.Length).Replace('\', '/') + '=' + $hex))
+    }
   } finally { $fileSha.Dispose() }
   # New portable fingerprints use ordinal sorting; keep old ledger semantics.
-  if ($Ordinal) { [string[]]$rows = $rows; [Array]::Sort($rows, [StringComparer]::Ordinal) }
-  else { $rows = @($rows | Sort-Object) }
-  $bytes = [Text.Encoding]::UTF8.GetBytes(($rows -join "`n"))
+  $arr = $rows.ToArray()
+  if ($Ordinal) { [Array]::Sort($arr, [StringComparer]::Ordinal) }
+  else { $arr = @($arr | Sort-Object) }
+  $bytes = [Text.Encoding]::UTF8.GetBytes(($arr -join "`n"))
   $sha = [Security.Cryptography.SHA256]::Create()
   try { return ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-','') } finally { $sha.Dispose() }
 }
@@ -1706,7 +1709,8 @@ function Sync-UabsProviderSkills(
   [string]$To,
   [string]$Provider = '',
   [string[]]$ExcludeNames = @(),
-  [string[]]$ExternalNames = @()
+  [string[]]$ExternalNames = @(),
+  [hashtable]$SourceCache = $null
 ) {
   <#
     Bundle-owned provider skills are content-authoritative.
@@ -1796,15 +1800,27 @@ function Sync-UabsProviderSkills(
 
   foreach ($skillDir in @(Get-ChildItem -LiteralPath $From -Directory -Force -ErrorAction Stop)) {
     if ($ExcludeNames -contains $skillDir.Name) { continue }
-    $sourceSkillMd = Join-Path $skillDir.FullName 'SKILL.md'
-    if (-not (Test-Path -LiteralPath $sourceSkillMd -PathType Leaf)) { continue }
-    if (($skillDir.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
-      throw ('provider skill source is a reparse point: ' + $skillDir.FullName)
-    }
-    foreach ($sourceItem in @(Get-ChildItem -LiteralPath $skillDir.FullName -Recurse -Force -ErrorAction Stop)) {
-      if (($sourceItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
-        throw ('provider skill source contains a reparse point: ' + $sourceItem.FullName)
+    $srcKey = $skillDir.FullName
+    if ($null -ne $SourceCache -and $SourceCache.ContainsKey($srcKey)) {
+      $cached = $SourceCache[$srcKey]
+      if ($cached.Skip) { continue }
+      $srcDigest = $cached.Digest
+    } else {
+      $sourceSkillMd = Join-Path $skillDir.FullName 'SKILL.md'
+      if (-not (Test-Path -LiteralPath $sourceSkillMd -PathType Leaf)) {
+        if ($null -ne $SourceCache) { $SourceCache[$srcKey] = @{ Skip = $true } }
+        continue
       }
+      if (($skillDir.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw ('provider skill source is a reparse point: ' + $skillDir.FullName)
+      }
+      foreach ($sourceItem in @(Get-ChildItem -LiteralPath $skillDir.FullName -Recurse -Force -ErrorAction Stop)) {
+        if (($sourceItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+          throw ('provider skill source contains a reparse point: ' + $sourceItem.FullName)
+        }
+      }
+      $srcDigest = Get-UabsTreeDigest $skillDir.FullName -Ordinal -SkipCaches
+      if ($null -ne $SourceCache) { $SourceCache[$srcKey] = @{ Skip = $false; Digest = $srcDigest } }
     }
 
     $destSkill = Join-Path $To $skillDir.Name
@@ -1812,7 +1828,7 @@ function Sync-UabsProviderSkills(
     # and reappear in running apps on each install.
     if ((Test-Path -LiteralPath $destSkill -PathType Container) -and
         -not ((Get-Item -LiteralPath $destSkill -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -and
-        (Get-UabsTreeDigest $destSkill -Ordinal -SkipCaches) -ceq (Get-UabsTreeDigest $skillDir.FullName -Ordinal -SkipCaches)) { continue }
+        (Get-UabsTreeDigest $destSkill -Ordinal -SkipCaches) -ceq $srcDigest) { continue }
     $nonce = [Guid]::NewGuid().ToString('N')
     # Stage beside the skills root, not inside it: apps index every folder in
     # the root, so a staging copy showed up as a second skill mid-install.
@@ -2338,8 +2354,8 @@ function Install-UabsPreambleBlock {
     [switch]$Force,
     # An app that cuts its instruction file at a byte cap (Antigravity: 24,000)
     # gets SOUL plus as many whole AIO paragraphs as fit; the rest goes into a
-    # marked UABS-PREAMBLE-2 block in its second always-on file, so no
-    # paragraph is silently dropped. Under the cap no second block exists.
+    # marked UABS-PREAMBLE-2 block at OverflowPath (an on-demand skill reference
+    # for Antigravity), so no paragraph is silently dropped. Under the cap no second block exists.
     [int]$MaxBytes = 0,
     [string]$OverflowPath
   )

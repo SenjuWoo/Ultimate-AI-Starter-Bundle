@@ -14,10 +14,11 @@ and a collision is reported instead of resolved by destruction.
 An enabled plugin is the same path in another form: it lists its skills,
 descriptions included, in every session, and Claude Code's skillOverrides does
 not apply to plugin skills. So "off" and "auto" also switch the plugin off where
-the bundle owns the switch - Claude's settings.json enabledPlugins[ponytail@...]
-and Antigravity's config.json plugins.ponytail.enabled - each file backed up
-first with every other key kept; lite/full/ultra switch it back on. While off,
-/ponytail is not available there; `ponytail_mode.py lite --apply` brings it back.
+the bundle owns the switch - Claude's settings.json enabledPlugins[ponytail@...] -
+backed up first with every other key kept; lite/full/ultra switch it back on.
+Antigravity's config.json is left untouched (owned by Antigravity's language
+server; copied ponytail* skills are still parked). While off, /ponytail is not
+available in Claude; `ponytail_mode.py lite --apply` brings it back.
 
 `auto` is the third state: a deterministic classifier in TOOLS/hooks/ponytail_auto.py
 reads each prompt and decides off/lite/full (never ultra; creative work stays off).
@@ -110,9 +111,10 @@ def installed_skill_dirs(home_dir):
     return found
 
 
-# Where each provider records whether the ponytail plugin is enabled. Only these
-# two have a plugin switch the bundle writes; elsewhere the plugin is left alone.
-PLUGIN_SWITCHES = {"Claude": "settings.json", "Antigravity": "config.json"}
+# Where each provider records whether the ponytail plugin is enabled. Only Claude
+# has a plugin switch the bundle writes; Antigravity's config.json is owned by its
+# language server and must not be hand-edited.
+PLUGIN_SWITCHES = {"Claude": "settings.json"}
 
 
 def plugin_switch(provider, home_dir):
