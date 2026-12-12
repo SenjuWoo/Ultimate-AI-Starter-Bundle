@@ -41,23 +41,23 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Compact.md",
-  "size": 12105,
-  "sha256": "f6a8364ef961b7781d8abe6bd39c00896f870262c12de27026233feb5f06cf3c"
+  "size": 12158,
+  "sha256": "369caa0b7373f9dba096547b4db757359aae2490432f0abb285a3c0ca41c7b0c"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web Light.md",
-  "size": 3494,
-  "sha256": "0e3c4b5615e7f5769e20b2b448c1648993b93260b388335f6cea3277f6406206"
+  "size": 3509,
+  "sha256": "c87d7d8de28607be20e05f6d177ecd5e100b4db60c88b74c97b06bdaa1270467"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION \u2014 Web.md",
-  "size": 5415,
-  "sha256": "b13786c6ab47443a59c9ff496f342a364208569343b93b77e0b46deb65d17624"
+  "size": 5419,
+  "sha256": "6d6c0404fcee8f516b888a7aa8581baeab9724217f35dabe7170d4204a976b45"
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 21809,
-  "sha256": "e70691e9111d68d4bee44a6b4717679893ce8c02807da746f0af1cb1a85553ec"
+  "size": 21806,
+  "sha256": "66819afde1c6cbac5beb7f11ea24d2a918ef0ab0142bfe4ef691a4192b3e23e9"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -251,8 +251,8 @@
  },
  {
   "path": "2-PREAMBLES/MANUAL-PASTE.txt",
-  "size": 8016,
-  "sha256": "899b07f471499d1e0adbb8257b2dcf9c06729571968442bbb08b727f0a9a4eb3"
+  "size": 8020,
+  "sha256": "114c89562918f7e444762e969a16693eeb1f368adc4a332eb6af5ee62be6ecfd"
  },
  {
   "path": "2-PREAMBLES/NATIVE-BLOCK.md",
@@ -282,7 +282,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 80173,
-  "sha256": "55cd291a1cd0e20d01338ecfa3706dbab11103398fe89deb2d992566a3723854"
+  "sha256": "7fdb9c2aedc7e4fffbf40a504e45b07c887de83a8659adafc9400292d35cd31b"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -292,7 +292,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1549,
-  "sha256": "f524ac13e9452239674a34de0ad72dbc489c9882bc4269459ecc7896fd828056"
+  "sha256": "cadd18342f8ef1b8f95181e75195a3842ed31cfeacc2bbbdb1193bd5f6cb6609"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -302,7 +302,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 51260,
-  "sha256": "292cb7a4f98a9785abc1e13f3167fe9129672603b82c102872295d4ac7be0d80"
+  "sha256": "4f26240d46809492d8111880cf655288369bde5811b2528ba34fc017cfd528f2"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -5041,8 +5041,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 522802,
-  "sha256": "9d156e20124c6b0ca990737f928400c81178e7589db2478d84894aea142f24c7"
+  "size": 523351,
+  "sha256": "51a5b6579407ffa30fcc4ddd40e960bee3f222aae3ca7a628fda94738382997a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5126,13 +5126,13 @@
  },
  {
   "path": "PROMPTS/FLASH-START-AND-FINISH.txt",
-  "size": 8375,
-  "sha256": "9b9c598e879a55337c8cf497022f27595bce76290ba672b5c8b5a1ef244e41ac"
+  "size": 8456,
+  "sha256": "1bdbfa603aaad0e40e5349ec62cf0a6ef85ffa9fcac0579d67c8f5f34f93fa22"
  },
  {
   "path": "PROMPTS/FLASH-WORKER-EXECUTE.txt",
-  "size": 6470,
-  "sha256": "406d26afc531454ccd6763b4c43657fa596a880ad75b7f49b4f5e717249f04dd"
+  "size": 6553,
+  "sha256": "b286f19c9bbc7561a13defc8a264b2b9b8c4f45c42f6181f349d999902f05638"
  },
  {
   "path": "PROMPTS/GENERAL-0-AGENT-TEAM.txt",
@@ -5141,18 +5141,18 @@
  },
  {
   "path": "PROMPTS/GENERAL-1-START-AND-FINISH.txt",
-  "size": 7252,
-  "sha256": "5e31aa668a4cdf996253a9cd5023ec5e7d1b4f91b0f399fd87c73036c346a5a4"
+  "size": 7333,
+  "sha256": "09e98c2a7691ed60993d2330dc3b1e00974d5c310e64a2a115bca0818d6b406d"
  },
  {
   "path": "PROMPTS/GENERAL-2-ARCHITECT-PLAN.txt",
-  "size": 7134,
-  "sha256": "460c7f20bf5c6ee7635d4c4b9286a3eb4666e61b8d3728393a62cb33d088ef13"
+  "size": 7215,
+  "sha256": "5d19809143840f8793b1eb474a5b646810999c5ac6491ea870a0efad535433fc"
  },
  {
   "path": "PROMPTS/GENERAL-3-WORKER-EXECUTE.txt",
-  "size": 5598,
-  "sha256": "b3b4a754dd9d2d9b89d14aad634e08833c5094d11884a4eff3b5e8dc27e92d58"
+  "size": 5681,
+  "sha256": "31cf5ab4effece6890aefd29cc52cb39b199cd69c9bfd5028a638deda517a740"
  },
  {
   "path": "PROMPTS/GENERAL-4-USAGE-LIMIT-RESUME.txt",
@@ -5161,8 +5161,8 @@
  },
  {
   "path": "PROMPTS/GENERAL-5-UPGRADE.txt",
-  "size": 9326,
-  "sha256": "47b1d20971b18a59aa03c6207f92642fbcb57deee9018728f795c3fa53aa54aa"
+  "size": 9407,
+  "sha256": "052879f0f83384361e76da5889cab26165dcc9baf9549c5197922697a58b5ec9"
  },
  {
   "path": "PROMPTS/GENERAL-6-INSTALL-OR-UPDATE.txt",
@@ -5176,23 +5176,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 15447,
-  "sha256": "33878f1052ac4cc0e3946e8f3d750a3b1d25407d848dc4c8cfa72c4075f814db"
+  "size": 15769,
+  "sha256": "a98b4f353a89541614cf35170361def9cfdb66694dfcebe3a4569068cb624d9e"
  },
  {
   "path": "README.md",
   "size": 19878,
-  "sha256": "0c8aacf97bd186f504863c6982964f69127786b1eff665ef49b3925c7d9df404"
+  "sha256": "81e9dc9b3ee8947454a3210d666fa98347ae71a65042015a7380493242cdaac2"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "9f9419864e320e7a5e4d5591a3c866b1ccd2d5935b0b22f69a8560ee88f10ac3"
+  "sha256": "11da32d39e61a2a5b9c6182ccae8b05a7cda58fc890d86e4c02753369b097bc9"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "9872f0910c08b38bd74b8c377cf75ba342d0063d150afd90e6c060bf0df2b716"
+  "sha256": "bcfa37b7f9473a4b8efb30396f870be369bc9e8fc5755eed16c76f1adf3c2f46"
  },
  {
   "path": "STATE.md",
@@ -5762,7 +5762,7 @@
  {
   "path": "TESTS/test_release_contract.py",
   "size": 434689,
-  "sha256": "0fbd80c00dcf740f98315452d176353d7727f81c4bdc0c466dec2736a6a99430"
+  "sha256": "c0c9e76e3e6aca26400620b5728c465a7b2f357ea93307d34ccfd6b96b6e6dfb"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6502,12 +6502,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "f62bba55ce5c8b1e9de9b2b9c79cab3c27c05d47e3ec367ed942c7024a9fdcd6"
+  "sha256": "1e5158d1c3ffefa0fed100934f8a186c0662e083cc54089e31e4b37bc2547e96"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "ba72f32a0ed83ced38fcd753a02fe231a51d202ac1ed81b4409306e7509c8c8d"
+  "sha256": "fc4edee746c77fd6b90ed033af252d3c4b6d5c6c53aa573ca69340e3c5f0371b"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -10681,8 +10681,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/reasoning-discipline/references/reading-the-ask.md",
-  "size": 4188,
-  "sha256": "f1e49d227f37fefd5eea8330462a04700952a8b4e5a0893e7490c87f475def0d"
+  "size": 4491,
+  "sha256": "695d89ab2dd075844ba343457e9af7a39e90565fe91342c7766d3b2065c76afe"
  },
  {
   "path": "_CANONICAL-SKILLS/reasoning-discipline/references/requirements-traceability.md",
