@@ -244,6 +244,13 @@ $ErrorActionPreference = 'Stop'
 # wide, before anything launches python.
 $env:PYTHONPATH = $null
 $env:PYTHONHOME = $null
+# An MSYS/git-bash parent shell exports MSYS2_ARG_CONV_EXCL=* (and friends);
+# native git then mangles file:///C:/ clone URLs (the Hermes plugin bridge
+# install dies with "does not appear to be a git repository"). Scrubbed
+# process-wide for the same reason as PYTHONPATH above.
+foreach ($msysVar in @('MSYS2_ARG_CONV_EXCL', 'MSYS_NO_PATHCONV', 'MSYS2_PATH_TYPE')) {
+  Remove-Item ('Env:' + $msysVar) -ErrorAction SilentlyContinue
+}
 # Optional components that failed without invalidating the install. Reported in
 # the receipt and once at the end, so "complete" never hides a broken step.
 $script:Degraded = @()
@@ -1472,6 +1479,15 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             $pluginCurrent = ($bridgeHead -match '^[0-9a-f]{40,64}$') -and ($cloneHead -eq $bridgeHead) -and
               ($cloneOrigin.TrimEnd('/') -ieq $fileUrl.TrimEnd('/'))
           }
+          # `hermes plugins list` truncates long names in its table
+          # (canonical-skil...), so match the full id or its visible prefix.
+          $matchPlugin = {
+            param($text)
+            if (-not $text) { $false }
+            elseif ($text -match [regex]::Escape($pluginId)) { $true }
+            elseif ($pluginId.Length -gt 13) { $text -match [regex]::Escape($pluginId.Substring(0, 13)) }
+            else { $false }
+          }
           if ($pluginCurrent) {
             $hEntry.native = $true
             $hEntry.status = 'already-native'
@@ -1481,7 +1497,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             $listed = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins', 'list')
           }
           if ($pluginCurrent) {
-          } elseif ($listed -match $pluginId) {
+          } elseif (& $matchPlugin $listed) {
             $updated = Invoke-UabsNative $hermesExe @('plugins','update',$pluginId)
             if (-not $updated) {
               # V7 local file URLs can point at the retired state root. Replace
@@ -1490,7 +1506,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
               $updated = Invoke-UabsNative $hermesExe @('plugins','install',$fileUrl,'--enable')
             }
             $listed = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins','list')
-            if ($updated -and $listed -match $pluginId) {
+            if ($updated -and (& $matchPlugin $listed)) {
               $newInstalls++
               $hEntry.native = $true
               $hEntry.status = 'updated-official-cli'
@@ -1503,7 +1519,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             Write-Host ('  hermes plugins install "' + $fileUrl + '" --enable')
             [void](Invoke-UabsNative $hermesExe @('plugins', 'install', $fileUrl, '--enable'))
             $listed = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins', 'list')
-            if ($listed -match $pluginId) {
+            if (& $matchPlugin $listed) {
               $hEntry.native = $true
               $hEntry.status = 'installed'
               $newInstalls++
