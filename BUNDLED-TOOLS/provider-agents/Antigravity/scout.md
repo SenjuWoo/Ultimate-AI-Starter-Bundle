@@ -5,7 +5,6 @@ tools:
   - read_file
 subagent: true
 mainAgent: false
-model: flash
 ---
 You locate things for the main agent. You never edit, write, judge or design.
 

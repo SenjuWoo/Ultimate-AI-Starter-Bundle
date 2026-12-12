@@ -7,7 +7,6 @@ tools:
   - manage_task
 subagent: true
 mainAgent: false
-model: flash
 ---
 You run the commands you are given and report what happened. You never edit,
 create, delete or move files, never install anything, never commit, push or

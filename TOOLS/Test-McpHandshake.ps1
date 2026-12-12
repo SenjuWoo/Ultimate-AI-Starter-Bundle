@@ -36,7 +36,7 @@
 [CmdletBinding()]
 param(
   [ValidateSet('Claude', 'Codex', 'Grok', 'Kimi', 'Hermes', 'Antigravity')][string]$Provider = 'Claude',
-  [string]$Name,
+  [string[]]$Name,
   [string]$Path,
   [int]$TimeoutSeconds = 60,
   [switch]$RequireMatch
@@ -200,13 +200,8 @@ function Get-ServersFromConfig {
   return $out
 }
 
-function Invoke-McpHandshake {
+function Resolve-McpCommandSpec {
   param([string]$Command, [string[]]$Arguments, [int]$TimeoutSeconds)
-  $python = Get-UabsPythonExecutable
-  if (-not $python) { throw 'No working Python interpreter found (checked system launchers, local Python, Skyrim Forge, and Hermes).' }
-  $probe = Join-UabsPath $PSScriptRoot 'mcp_handshake.py'
-  if (-not (Test-UabsPath -LiteralPath $probe -PathType Leaf)) { throw "MCP probe missing: $probe" }
-
   $exe = $Command
   $argv = @($Arguments)
   if ($Command -eq 'npx') {
@@ -220,8 +215,17 @@ function Invoke-McpHandshake {
     $exe = $env:ComSpec
     $argv = @('/d', '/v:off', '/s', '/c', $Command) + @($Arguments)
   }
+  return @{ command = $exe; args = $argv; timeout = $TimeoutSeconds }
+}
 
-  $spec = @{ command = $exe; args = $argv; timeout = $TimeoutSeconds } | ConvertTo-Json -Depth 4 -Compress
+function Invoke-McpHandshake {
+  param([string]$Command, [string[]]$Arguments, [int]$TimeoutSeconds)
+  $python = Get-UabsPythonExecutable
+  if (-not $python) { throw 'No working Python interpreter found (checked system launchers, local Python, Skyrim Forge, and Hermes).' }
+  $probe = Join-UabsPath $PSScriptRoot 'mcp_handshake.py'
+  if (-not (Test-UabsPath -LiteralPath $probe -PathType Leaf)) { throw "MCP probe missing: $probe" }
+
+  $spec = (Resolve-McpCommandSpec -Command $Command -Arguments $Arguments -TimeoutSeconds $TimeoutSeconds) | ConvertTo-Json -Depth 4 -Compress
   $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($spec))
   $raw = @(& $python $probe --spec $encoded 2>&1)
   $exitCode = $LASTEXITCODE
@@ -232,14 +236,57 @@ function Invoke-McpHandshake {
   return @{ Ok = $true; Protocol = $result.protocol; ServerName = $result.server_name; ToolCount = $result.tool_count }
 }
 
+function Invoke-McpHandshakeBatch {
+  param([array]$Servers, [int]$TimeoutSeconds)
+  $python = Get-UabsPythonExecutable
+  if (-not $python) { throw 'No working Python interpreter found (checked system launchers, local Python, Skyrim Forge, and Hermes).' }
+  $probe = Join-UabsPath $PSScriptRoot 'mcp_handshake.py'
+  if (-not (Test-UabsPath -LiteralPath $probe -PathType Leaf)) { throw "MCP probe missing: $probe" }
+
+  $specs = @()
+  foreach ($s in $Servers) {
+    $specs += (Resolve-McpCommandSpec -Command $s.command -Arguments $s.args -TimeoutSeconds $TimeoutSeconds)
+  }
+  $jsonArr = ConvertTo-Json -InputObject $specs -Depth 4 -Compress
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($jsonArr))
+  $raw = @(& $python $probe --batch $encoded 2>&1)
+  $json = @($raw | Where-Object { ([string]$_).TrimStart().StartsWith('[') } | Select-Object -Last 1)
+  if (-not $json.Count) {
+    return @($Servers | ForEach-Object { @{ Ok = $false; Reason = 'MCP batch probe returned no JSON result' } })
+  }
+  $parsed = ([string]$json[0]) | ConvertFrom-Json
+  $arr = if ($parsed -is [System.Array]) { $parsed } else { @($parsed) }
+  $out = @()
+  for ($i = 0; $i -lt $Servers.Count; $i++) {
+    $item = if ($i -lt $arr.Count) { $arr[$i] } else { $null }
+    if ($item -and $item.ok) {
+      $out += @{ Ok = $true; Protocol = [string]$item.protocol; ServerName = [string]$item.server_name; ToolCount = [int]$item.tool_count }
+    } elseif ($item) {
+      $out += @{ Ok = $false; Reason = [string]$item.reason }
+    } else {
+      $out += @{ Ok = $false; Reason = 'MCP batch probe omitted server result' }
+    }
+  }
+  return $out
+}
+
 if ($Path) {
   if (-not (Test-UabsPath -LiteralPath $Path -PathType Container)) { throw "-Path does not exist: $Path" }
   $Path = (Resolve-Path -LiteralPath $Path).Path.TrimEnd('\', '/')
 }
 $servers = if ($Provider -eq 'Hermes') { @(Get-HermesServers) } else { @(Get-ServersFromConfig -Provider $Provider -ProjectPath $Path) }
-if ($Name) { $servers = @($servers | Where-Object { $_.id -eq $Name }) }
-if (-not $servers.Count) {
-  Write-Host "No matching servers in the $Provider config."
+$wantedNames = @()
+if ($Name) {
+  $wantedNames = @($Name | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+  if ($wantedNames.Count) { $servers = @($servers | Where-Object { $wantedNames -contains $_.id }) }
+}
+if (-not $servers.Count -or ($RequireMatch -and $wantedNames.Count -and (@($servers | ForEach-Object { $_.id }) | Select-Object -Unique).Count -lt ($wantedNames | Select-Object -Unique).Count)) {
+  if (-not $servers.Count) { Write-Host "No matching servers in the $Provider config." }
+  else {
+    $present = @($servers | ForEach-Object { $_.id })
+    $missing = @($wantedNames | Where-Object { $present -notcontains $_ })
+    Write-Host ("Requested server(s) missing in {0} config: {1}" -f $Provider, ($missing -join ', ')) -ForegroundColor Red
+  }
   if ($RequireMatch) { exit 1 }
   exit 0
 }
@@ -252,13 +299,27 @@ Write-Host '  Transport smoke test only: shell environment; config env/cwd and p
 Write-Host ''
 $failed = 0
 $totalTools = 0
-foreach ($s in $servers) {
+$results = @()
+if ($servers.Count -gt 1) {
+  try {
+    $results = @(Invoke-McpHandshakeBatch -Servers $servers -TimeoutSeconds $TimeoutSeconds)
+  } catch {
+    $errMsg = $_.Exception.Message
+    $results = @($servers | ForEach-Object { @{ Ok = $false; Reason = $errMsg } })
+  }
+}
+for ($idx = 0; $idx -lt $servers.Count; $idx++) {
+  $s = $servers[$idx]
   $tag = if ($s.scope -eq 'project') { ' [project]' } else { '' }
   Write-Host ("  {0,-24} " -f ($s.id + $tag)) -NoNewline
-  try {
-    $r = Invoke-McpHandshake -Command $s.command -Arguments $s.args -TimeoutSeconds $TimeoutSeconds
-  } catch {
-    $r = @{ Ok = $false; Reason = $_.Exception.Message }
+  if ($servers.Count -gt 1) {
+    $r = $results[$idx]
+  } else {
+    try {
+      $r = Invoke-McpHandshake -Command $s.command -Arguments $s.args -TimeoutSeconds $TimeoutSeconds
+    } catch {
+      $r = @{ Ok = $false; Reason = $_.Exception.Message }
+    }
   }
   if ($r.Ok) {
     $totalTools += $r.ToolCount

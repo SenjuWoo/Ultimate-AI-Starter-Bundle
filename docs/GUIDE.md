@@ -387,10 +387,10 @@ and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 
 | Purpose | Path the installer writes | Notes |
 |---|---|---|
-| Global rules | `~/.gemini/config/AGENTS.md` | also read: `~/.gemini/AGENTS.md`; 24,000-byte cap per file, 20,000-token shared budget, so the bundle stays under Antigravity's 24 KB cap and leaves detail in skills |
+| Global rules | `~/.gemini/config/AGENTS.md` | 24,000-byte cap per file, 20,000-token shared budget, so the bundle keeps whole paragraphs under 24 KB and puts overflow plus operator profile into on-demand skills (`uabs-contract-tail`, `uabs-operator-profile`) instead of a second always-on `~/.gemini/AGENTS.md` |
 | Workspace rules | — | `AGENTS.md`, `GEMINI.md`, `.agents/AGENTS.md`, `.agents/rules/*.md` in your projects; the installer never writes there |
-| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 88 general skills (plus Forge's Skyrim pack when on), one level deep, exactly the layout its scanner expects |
-| Plugins | `~/.gemini/config/plugins/<id>/` plus `config.json` `plugins.<id>` | superpowers and ponytail. Antigravity loads an enabled plugin's skills itself, so once a plugin is staged the installer removes its copied skill folders (backed up). Ponytail's entry is its mode switch |
+| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 88 general skills (plus Forge's Skyrim pack when on), `uabs-operator-profile`, and `uabs-contract-tail`, one level deep, exactly the layout its scanner expects |
+| Plugins | — (Marketplace/UI managed) | Canonical skills install directly into `~/.gemini/config/skills/`. The installer never hand-edits `~/.gemini/config/config.json` or writes a synthetic root `plugin.json`; native Marketplace plugins you enable yourself still deduplicate against copied skills |
 | MCP servers | `~/.gemini/config/mcp_config.json` | `mcpServers`, stdio or Streamable HTTP; legacy SSE is unsupported — plus per-project `.agents/mcp_config.json`, untouched |
 
 ```powershell

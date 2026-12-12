@@ -264,16 +264,14 @@ class PonytailModeTests(unittest.TestCase):
         actions = pm.plan("off", home=self.home)
         self.assertFalse([a for a in actions if a["kind"] == "plugin_enable"])
 
-    def test_off_disables_the_antigravity_plugin_and_parks_its_copies(self):
+    def test_off_parks_antigravity_copies_without_editing_config_json(self):
         ag = self.home / ".gemini" / "config"
         (ag / "skills" / "ponytail").mkdir(parents=True)
         (ag / "skills" / "ponytail" / "SKILL.md").write_text("x", encoding="utf-8")
-        (ag / "config.json").write_text(json.dumps(
-            {"plugins": {"ponytail": {"enabled": True}, "superpowers": {"enabled": True}}}), encoding="utf-8")
+        raw_cfg = json.dumps({"plugins": {"ponytail": {"enabled": True}, "superpowers": {"enabled": True}}})
+        (ag / "config.json").write_text(raw_cfg, encoding="utf-8")
         pm.execute(pm.plan("off", home=self.home))
-        data = json.loads((ag / "config.json").read_text(encoding="utf-8"))
-        self.assertIs(data["plugins"]["ponytail"]["enabled"], False)
-        self.assertIs(data["plugins"]["superpowers"]["enabled"], True)
+        self.assertEqual((ag / "config.json").read_text(encoding="utf-8"), raw_cfg)
         self.assertFalse(pm.installed_skill_dirs(ag))
 
     def test_explicit_home_never_reaches_the_real_provider_folders(self):

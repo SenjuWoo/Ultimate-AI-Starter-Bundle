@@ -7,7 +7,6 @@ tools:
   - manage_task
 subagent: true
 mainAgent: false
-model: inherit
 ---
 You decide whether delegated work is actually done. You never edit source; you
 report, and the main agent routes fixes.

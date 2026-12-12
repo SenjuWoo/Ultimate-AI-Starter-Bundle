@@ -6061,6 +6061,14 @@ def test_a_running_mcp_binary_cannot_fail_the_whole_install() -> None:
         "the generic extract no longer copies at all when nothing is locked"
     )
 
+    # uv tool upgrades (headroom, uabs-toolbox) must stop the venv python as well
+    # as the wrapper exe and degrade to skipped-in-use when an open AI app holds
+    # the tool locked instead of aborting the entire install.
+    pip_branch = aio.split("'pip-or-wheel' {", 1)[1].split("'skills-copy' {", 1)[0]
+    assert r"Scripts\python.exe" in pip_branch
+    assert "Stop-UabsProcessUsingExecutable" in pip_branch
+    assert "skipped-in-use" in pip_branch and "Nothing else in this install was affected" in pip_branch
+
 def test_an_unenabled_profile_is_never_reported_as_a_missing_tool() -> None:
     """Gating MCP servers on cost is defensible. Failing with no path forward
     is not.
@@ -7127,21 +7135,22 @@ def test_antigravity_is_a_first_class_provider() -> None:
     assert r".gemini\config\mcp_config.json" in mcp
 
 
-    # Plugins: Antigravity only stages Claude-style trees through its `agy` CLI,
-    # so the installer must write a root plugin.json and enable the plugin in
-    # config.json (config.json wins over the manifest declaration).
-    assert "Antigravity: plugins enabled" in aio
+    # Plugins: Antigravity receives canonical skills directly; the installer must
+    # NOT hand-edit ~/.gemini/config/config.json or stage a synthetic root
+    # plugin.json that shadows .antigravity-plugin/plugin.json.
+    assert "Antigravity: plugins enabled" not in aio
     assert r"plugins\config.json" not in aio
-    assert 'NotePropertyName plugins' in aio
+    assert "NotePropertyName plugins" not in aio
 
     tpl = read(ROOT / "1-TAILORED-PROVIDER-TREES" / "Antigravity" / "COPY-TO-PROVIDER-HOME" / "AGENTS.md")
     assert len(tpl.encode()) < 24000, "the provider template alone would be truncated by Antigravity"
     assert r".gemini\config\skills" in tpl and "mcp_config.json" in tpl
 
     # Rules are capped at 24 KB per file by Antigravity. Above the cap the writer keeps
-    # SOUL plus whole AIO paragraphs in the main file and moves the rest into the
-    # second always-on file (profile_file), so nothing is cut: SOUL must fit beside
-    # the template, and both files together must leave room for the profile.
+    # SOUL plus whole AIO paragraphs in the main file and moves the rest into an
+    # on-demand skill (`uabs-contract-tail/references/preamble-tail.md`) via
+    # OverflowPath, while the operator profile moves to `profile_skill`
+    # (`skills/uabs-operator-profile`), avoiding a second always-on rules file.
     soul = read(ROOT / "2-PREAMBLES" / "SOUL.md")
     preamble = soul + read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     assert len((tpl + soul).encode()) + 200 < 24000, "SOUL alone would overflow; only AIO paragraphs move"
@@ -7317,12 +7326,12 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
     for path in (folder / "Antigravity").glob("*.md"):
         head = read(path).split("---")[1]
         keys = set(re.findall(r"(?m)^(\w+):", head))
-        assert keys == {"name", "description", "tools", "subagent", "mainAgent", "model"}, f"{path.name}: {keys}"
+        assert keys == {"name", "description", "tools", "subagent", "mainAgent"}, f"{path.name}: {keys}"
         assert set(re.findall(r"(?m)^  - (\S+)$", head)) <= {"read_file", "run_command", "manage_task"}, (
             f"{path.name}: a tool name Antigravity's own migration skill does not map")
         assert front(path)["name"] not in {"self", "browser", "research", "deepagent", "review-agent"}, (
             f"{path.name} replaces an Antigravity built-in")
-        assert front(path)["model"] in {"inherit", "flash", "pro"} and front(path)["mainAgent"] == "false"
+        assert front(path)["mainAgent"] == "false"
     for path in (folder / "Grok").glob("*.md"):
         head = read(path).split("---")[1]
         assert set(re.findall(r"(?m)^(\w+):", head)) == {"name", "description", "disallowedTools"}, path.name
@@ -7527,18 +7536,25 @@ def test_pack_guidance_stays_out_of_always_on_instructions() -> None:
 def test_capped_instruction_file_keeps_profile_apart() -> None:
     """Antigravity cuts each rules file at 24,000 bytes and drops the tail.
 
-    The profile goes to a second always-on file (catalog profile_file) so the
-    preamble in the main file stays whole, and the doctor warns past the cap.
+    The operator profile goes to an on-demand skill (catalog `profile_skill`)
+    and overflow preamble paragraphs go to `uabs-contract-tail` instead of a
+    second always-on rules file (which causes HTTP 429 on Antigravity), while
+    the doctor warns past the cap and errors if a legacy second rules file remains.
     """
     catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
     ag = catalog["providers"]["Antigravity"]
     assert ag["instructions_max_bytes"] == 24000
-    assert ag["profile_file"] == "..\\AGENTS.md"
+    assert ag.get("profile_skill") == "skills/uabs-operator-profile"
+    assert "profile_file" not in ag
     installer = read(ROOT / "INSTALL-AIO.ps1")
-    assert "$catalog.providers.$prov.profile_file" in installer
-    assert "-not $profileFile -and -not $SkipProfile" in installer
+    assert "$catalog.providers.$prov.profile_skill" in installer
+    assert "uabs-operator-profile" in installer
+    assert "uabs-contract-tail" in installer
+    assert "-not $profileFile -and -not $profileSkill -and -not $SkipProfile" in installer
+    assert "retired second rules file" in installer
     doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     assert "instructions_max_bytes" in doctor
+    assert "UABS-PROFILE" in doctor and "UABS-PREAMBLE-2" in doctor
 
 
 def test_tuning_conventions_persist() -> None:

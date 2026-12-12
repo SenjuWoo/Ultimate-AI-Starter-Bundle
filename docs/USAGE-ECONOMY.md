@@ -145,7 +145,7 @@ ones that cannot break an account, and never names a model id for you:
 | --- | --- | --- | --- |
 | Codex | built-in `default`, `worker`, `explorer`; custom TOML files in `~/.codex/agents/` | `model_reasoning_effort` per agent; `agents.default_subagent_model` | Adds `runner` (low), `researcher` (medium), `verifier` (high); they inherit your model |
 | Grok | built-in `general-purpose`, `explore`, `plan`; files in `~/.grok/agents/` | `[subagents.models]` routes a type to a lighter model | Adds `runner`, `researcher`, `verifier` (no edit tool, no nested spawns); stops Grok loading Claude's instruction file and agents |
-| Antigravity | built-in `self`, `browser`, `research`, `deepagent`, `review-agent`; files in `~/.gemini/config/agents/` with `model: inherit`, `flash` or `pro` | the `flash` tier per subagent | Adds `scout` and `runner` on `flash`, `verifier` on `inherit` |
+| Antigravity | built-in `self`, `browser`, `research`, `deepagent`, `review-agent`; files in `~/.gemini/config/agents/` | `Model` parameter on `invoke_subagent` (`inherit`, `flash_lite`, `flash`, `pro`) | Adds `scout`, `runner`, and `verifier` (omitting `model:` per `migrate-agent-settings` so they inherit the session model unless the caller passes `Model`) |
 | Kimi Code | built-in `coder`, `explore`, `plan` | none in config; the `Agent` tool takes a model per call | Routing text only |
 | Hermes | `delegation` routes; children are capped at a 5-minute cache | `delegation.model`, `max_concurrent_children`, `max_spawn_depth` | Two routes, two children at a time, depth 1, 1-hour cache on the main model, compression at 320k |
 

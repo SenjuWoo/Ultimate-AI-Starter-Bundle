@@ -1,6 +1,6 @@
 # Local image/video workflows without another MCP
 
-Comfy-Org's optional `comfy-cli` 1.29.0 can inspect, compose, validate and run
+Comfy-Org's optional `comfy-cli` 1.31.0 can inspect, compose, validate and run
 ComfyUI workflows through shell access. It is not installed by the default
 bundle, and does not replace image-generation tools already available to the
 agent. First discover the user's actual ComfyUI installation and running local
@@ -11,10 +11,10 @@ For a process-local, pinned invocation:
 ```powershell
 $env:COMFY_NO_TELEMETRY = '1'
 $env:PYTHONUTF8 = '1' # Windows redirected help contains Unicode; cp1252 raises an error.
-uvx --from comfy-cli==1.29.0 comfy --where local --version
-uvx --from comfy-cli==1.29.0 comfy --where local workflow ls-nodes .\workflow.json
-uvx --from comfy-cli==1.29.0 comfy --where local workflow validate --help
-uvx --from comfy-cli==1.29.0 comfy --where local run --help
+uvx --from comfy-cli==1.31.0 comfy --where local --version
+uvx --from comfy-cli==1.31.0 comfy --where local workflow ls-nodes .\workflow.json
+uvx --from comfy-cli==1.31.0 comfy --where local workflow validate --help
+uvx --from comfy-cli==1.31.0 comfy --where local run --help
 ```
 
 Inspect only the relevant subcommand's help. `--help-json` describes the entire

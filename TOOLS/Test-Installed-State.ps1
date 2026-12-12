@@ -1035,11 +1035,22 @@ foreach ($p in @($Providers)) {
   if (-not $cap) { continue }
   try { $h = Get-UabsProviderHome -Provider $p -Catalog $catalog } catch { continue }
   $capped = @(Join-Path $h $catalog.providers.$p.instructions)
-  # The second always-on file holds the profile and any preamble overflow; it has the same cap.
+  # A provider with a profile_file keeps a second always-on file under the same
+  # cap. Antigravity instead keeps everything that does not fit in an on-demand
+  # skill (a second always-on rules file there breaks the app with HTTP 429).
   if ($catalog.providers.$p.profile_file) { $capped += [IO.Path]::GetFullPath((Join-Path $h $catalog.providers.$p.profile_file)) }
+  if ($catalog.providers.$p.profile_skill) {
+    $legacySecond = [IO.Path]::GetFullPath((Join-Path $h '..\AGENTS.md'))
+    if (Test-Path -LiteralPath $legacySecond -PathType Leaf) {
+      $legacyBody = [IO.File]::ReadAllText($legacySecond)
+      if ($legacyBody -match '<!-- UABS-PROFILE -->|<!-- UABS-PREAMBLE-2 -->') {
+        Err ("{0}: legacy second always-on rules file breaks the app with HTTP 429; re-run the installer to retire {1}" -f $p, $legacySecond)
+      }
+    }
+  }
   foreach ($inst in $capped) {
     if ((Test-Path -LiteralPath $inst -PathType Leaf) -and (Get-Item -LiteralPath $inst).Length -gt $cap) {
-      Warn ('{0} instructions are {1} bytes, over the app''s {2}-byte cap; the tail is cut off. Re-run the installer (it splits the preamble across both rules files) and trim personal text from {3}.' -f $p, (Get-Item -LiteralPath $inst).Length, $cap, $inst)
+      Warn ('{0} instructions are {1} bytes, over the app''s {2}-byte cap; the tail is cut off. Re-run the installer (it fits whole paragraphs under the cap and puts the rest in a skill) and trim personal text from {3}.' -f $p, (Get-Item -LiteralPath $inst).Length, $cap, $inst)
     }
   }
 }

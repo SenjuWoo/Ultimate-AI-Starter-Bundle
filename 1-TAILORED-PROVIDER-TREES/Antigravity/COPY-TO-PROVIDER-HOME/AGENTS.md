@@ -2,7 +2,7 @@
 
 Where Antigravity keeps customizations:
 
-- Global rules: `%USERPROFILE%\.gemini\config\AGENTS.md` (also read: `%USERPROFILE%\.gemini\AGENTS.md`).
+- Global rules: `%USERPROFILE%\.gemini\config\AGENTS.md` (do not create a second always-on rules file at `%USERPROFILE%\.gemini\AGENTS.md`; operator profile and overflow contract rules live in the on-demand skills `uabs-operator-profile` and `uabs-contract-tail`).
 - Workspace rules: `AGENTS.md` or `GEMINI.md` in a project, plus
   `.agents/AGENTS.md` and `.agents/rules/*.md`.
 - Global skills: `%USERPROFILE%\.gemini\config\skills\<name>\SKILL.md`.

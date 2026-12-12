@@ -1,11 +1,11 @@
 {
   "generated": "2026-10-28",
-  "pack_version": "8.66.4",
+  "pack_version": "8.67.0",
   "assets": [
     {
       "file": "codebase-memory-mcp-windows-amd64.zip",
-      "size": 48508123,
-      "sha256": "4e4e0f16b45233af5c757a1fcbe3c3b16e9056375b1fbe2ce020b6de75dedcc0"
+      "size": 50189003,
+      "sha256": "8b73424bf60e94f74ab8a87476d69f999c6285400ef9e3e42cf391e7ad5f5f1e"
     },
     {
       "file": "github-mcp-server-2.3.0-windows-x86_64.zip",
@@ -13,9 +13,9 @@
       "sha256": "15b658171f82622975f9d72037c7ad1ce8a5124cd1d516925c19c908a5b646d8"
     },
     {
-      "file": "headroom_ai-0.45.0-cp310-abi3-win_amd64.whl",
-      "size": 15895937,
-      "sha256": "9ddcf12e6a70c73525783a7db31b7261a612215e47dcedec2e94d72260aa2648"
+      "file": "headroom_ai-0.46.0-cp310-abi3-win_amd64.whl",
+      "size": 16098107,
+      "sha256": "5cad61ca40308f413a8e576cd167ca1e47092cd78018efd9bad1e1276e186721"
     },
     {
       "file": "houseCARL-2.2.1.zip",
@@ -28,9 +28,9 @@
       "sha256": "dafffdafcaf7213a5ce125e5d1ffe17207ce93bbb7b69214199b0bef11dc1341"
     },
     {
-      "file": "uabs_toolbox-1.0.5-py3-none-any.whl",
-      "size": 16546,
-      "sha256": "c24e5cf357da0cb4585f101668e7509ce353c25e7a67b6cc5d93c14ec4d3e00e"
+      "file": "uabs_toolbox-1.0.6-py3-none-any.whl",
+      "size": 16698,
+      "sha256": "ff9108f1176b78c0f6fa8a6c2f76051d4f938dcd74c86d8fe848d990201f7860"
     },
     {
       "file": "universal_modder-0.2.0+uabs.a34eae7-py3-none-any.whl",
