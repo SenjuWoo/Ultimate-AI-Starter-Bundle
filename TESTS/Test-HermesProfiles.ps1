@@ -92,8 +92,8 @@ function Assert-MoaPlan($Moa, [bool]$VendorDefault, [bool]$ExpectPlan, [string]$
     if ($preset['fanout'] -ne 'user_turn') { $script:Failures.Add("$Name : fanout is not user_turn") }
     $refs = @($preset['reference_models'])
     if ($refs.Count -ne 1) { $script:Failures.Add("$Name : expected exactly one reference") }
-    elseif ($refs[0]['model'] -ne 'deepseek/deepseek-v4.1-flash-1017') {
-      $script:Failures.Add("$Name : reference is not DeepSeek V4.1 Flash")
+    elseif ($refs[0]['model'] -ne 'openrouter/auto') {
+      $script:Failures.Add("$Name : reference is not auto-routed")
     }
     if ($preset['aggregator']['model'] -ne 'particle-ai/particle-1') {
       $script:Failures.Add("$Name : aggregator is not Particle-1")
@@ -128,10 +128,10 @@ function Assert-DelegationPlan($Delegation, [bool]$ExpectPlan, [string]$Name) {
     if (($names -join ',') -ne 'execute,research') { $script:Failures.Add("$Name : routes are $($names -join ',')") }
     $execute = @($options | Where-Object { $_['name'] -eq 'execute' })
     $research = @($options | Where-Object { $_['name'] -eq 'research' })
-    if ($execute.Count -eq 1 -and ($execute[0]['model'] -ne 'particle-ai/particle-1' -or $execute[0]['reasoning_effort'] -ne 'medium')) {
+    if ($execute.Count -eq 1 -and ($execute[0]['model'] -ne 'openrouter/auto' -or $execute[0]['reasoning_effort'] -ne 'medium')) {
       $script:Failures.Add("$Name : execute route is wrong")
     }
-    if ($research.Count -eq 1 -and ($research[0]['model'] -ne 'deepseek/deepseek-v4.1-flash-1017' -or $research[0]['reasoning_effort'] -ne 'high')) {
+    if ($research.Count -eq 1 -and ($research[0]['model'] -ne 'openrouter/auto' -or $research[0]['reasoning_effort'] -ne 'high')) {
       $script:Failures.Add("$Name : research route is wrong")
     }
     if ($map['default'] -ne 'execute') { $script:Failures.Add("$Name : default route is not execute") }

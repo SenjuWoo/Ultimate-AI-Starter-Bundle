@@ -1,13 +1,13 @@
 # Portable Hermes starter config. Ships provider/model preferences only.
-# Default model: deepseek/deepseek-v4.1-flash-1017 (~$0.006 in / $0.50 out per
-# 1M, 1M context, native tools). Model page and live provider prices:
-#   https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017
+# Default model: openrouter/auto (OpenRouter-routed; a dated snapshot ID
+# rots when it leaves the catalog, the routed default does not). Set
+# model.default to an explicit ID for cost/latency control.
 # provider_routing.only keeps the cheapest cache-read providers; change it if a
 # provider is slow for you. OpenRouter's quantization filter (e.g. excluding
 # fp4) is not a Hermes routing key - set it on the OpenRouter side if needed.
 # MCP servers and hooks are wired per-machine by INSTALL-AIO.ps1.
 model:
-  default: deepseek/deepseek-v4.1-flash-1017
+  default: openrouter/auto
   provider: openrouter
   base_url: https://openrouter.ai/api/v1
   aliases:
@@ -29,6 +29,9 @@ model:
 # weaker than the main model, so a failover silently downgraded answers and
 # dropped images. Add your own entries here if you want failover; they must
 # accept the same modalities as the main model or the task changes shape.
+# Load the whole assembled SOUL.md even on small/unknown-window models;
+# Hermes otherwise cuts its middle below ~110K tokens (lesson 20261211-171000).
+context_file_max_chars: 40000
 fallback_providers: []
 database:
   journal_mode: wal
@@ -185,12 +188,12 @@ delegation:
       - name: execute
         description: Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.
         provider: openrouter
-        model: deepseek/deepseek-v4.1-flash-1017
+        model: openrouter/auto
         reasoning_effort: high
       - name: research
         description: Investigate complex bugs, research unfamiliar systems, compare technical approaches, and design architectures. Return evidence and actionable plans.
         provider: openrouter
-        model: deepseek/deepseek-v4.1-flash-1017
+        model: openrouter/auto
         reasoning_effort: high
       default: execute
   provider: auto
@@ -200,19 +203,19 @@ delegation:
   max_concurrent_children: 2
   max_spawn_depth: 1
 moa:
-  # On-demand MoA: DeepSeek plans once per user turn; Particle acts. Ordinary
-  # chat stays single-model Particle-1.
+  # On-demand MoA: reference models advise once per user turn; the aggregator
+  # acts. Ordinary chat stays single-model.
   presets:
     deepseek_particle:
       enabled: false
       reference_models:
       - provider: openrouter
-        model: deepseek/deepseek-v4.1-flash-1017
+        model: openrouter/auto
         enabled: true
         reasoning_effort: high
       aggregator:
         provider: openrouter
-        model: deepseek/deepseek-v4.1-flash-1017
+        model: openrouter/auto
         reasoning_effort: high
       degraded_reference_policy: loud
       fanout: user_turn
@@ -220,21 +223,21 @@ moa:
       enabled: false
       reference_models:
       - provider: openrouter
-        model: deepseek/deepseek-v4.1-flash-1017
+        model: openrouter/auto
         enabled: false
       aggregator:
         provider: openrouter
-        model: deepseek/deepseek-v4.1-flash-1017
+        model: openrouter/auto
       degraded_reference_policy: loud
       fanout: user_turn
   reference_models:
   - provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1017
+    model: openrouter/auto
     enabled: true
     reasoning_effort: high
   aggregator:
     provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1017
+    model: openrouter/auto
     reasoning_effort: high
   degraded_reference_policy: loud
   fanout: user_turn

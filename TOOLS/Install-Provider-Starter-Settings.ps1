@@ -173,6 +173,7 @@ function Merge-UabsHermesEfficiencyDefaults {
     'openrouter.response_cache_ttl'            = '300'
     'auxiliary.transient_retries'              = '1'
     'skills.index_desc_limit'                  = '160'
+    'context_file_max_chars'                   = '40000'
   }
 
   # One Python process classifies every key through the same load_config +
