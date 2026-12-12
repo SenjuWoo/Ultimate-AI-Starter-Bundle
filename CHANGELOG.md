@@ -1,3 +1,9 @@
+## 8.66.3 (2026-12-12)
+
+- **Hermes delegation defaults agree everywhere.** Starter config, profile migrator and the model docs now state one delegation shape (owner pick A): `execute` and `research` both resolve to `openrouter/auto` - no second provider billed silently - with the effort split execute `medium` / research `high`. The starter's execute route carried `high`; it now matches the migrator.
+- **Owner decisions recorded.** The Superpowers plugin stays uninstalled (canonical skills text only, owner pick A); published history stays unrewritten.
+- 88 canonical skills total shipped.
+
 ## 8.66.2 (2026-12-12)
 
 - **Lesson tools install where the contract names them.** `lesson.py`, `lesson_inbox.py`, `field_report.py` and `companion_registry.py` now install beside the task controller in the state tools folder, so a fresh-context agent can drop lessons from the installed bundle alone. Previously an installed-only bundle had no lesson tool at the recorded path; only a source checkout did.

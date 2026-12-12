@@ -694,8 +694,8 @@ function Get-MoaMigrationPlan([object]$Moa, [bool]$IsVendorDefault = $false, [st
 # ---------------------------------------------------------------------------
 # Delegation routes (v8.30.5)
 #
-# The pack's default delegation backend is a two-route model map: `execute`
-# on the cheap worker, `research` on the stronger routed model. Only an
+# The pack's default delegation backend is a two-route model map on one
+# model: `execute` at medium effort, `research` at high. Only an
 # untouched block (backend `default` and no model map) is migrated; a profile
 # the owner routed to `model_map`, `profile_routes` or a plugin keeps it.
 # ---------------------------------------------------------------------------

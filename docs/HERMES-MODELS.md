@@ -43,7 +43,7 @@ not). The starter runs one routed default end to end:
 - **Auxiliary tasks:** `provider: auto` with an empty model, so they follow the
   main model. Automatic title generation and background review are **off**.
 - **Delegation:** `backend: model_map`; `execute` and `research` both resolve to
-  the same model, so a subagent never silently bills a second provider.
+  the same model (efforts: execute `medium`, research `high`), so a subagent never silently bills a second provider.
 - **MoA:** the `deepseek_particle` preset is kept but disabled
   (`moa.enabled: false`, `default_preset: ''`). Its Particle-1 aggregator was the
   unreliable part; enabling it is a deliberate user choice, never a default.
