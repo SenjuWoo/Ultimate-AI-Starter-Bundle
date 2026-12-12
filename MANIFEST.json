@@ -287,7 +287,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 80173,
-  "sha256": "79a286ae97af6a8f5747add6c015b3f56d41834f1f5151e37a9891ccd049ad9c"
+  "sha256": "33235eeb4011ebb4f8b6a3aab687c41755b51756029b372c1fd234345f0140b4"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -297,7 +297,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1549,
-  "sha256": "6697498b21d8c7d09597fb97f747fc2485026f704ac3633605054693999f731d"
+  "sha256": "6ae2fcb62bc3ec909c5ff5ca523d12c0477bb234317fb3097a73330bd6eb4399"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -307,7 +307,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 51260,
-  "sha256": "5c903909e49b70d40e067859fb43b206654820fb4b2b23746a1c1d49332857b4"
+  "sha256": "89bc35c52a11314ccef45413b60ccba60f2d33189fb88f37cf2c92d31c59574e"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -5046,8 +5046,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 524956,
-  "sha256": "344a0a1c36c38e7a72c99b26babd00877b9738d181fd1450139ca6baadde31a2"
+  "size": 525994,
+  "sha256": "e9fb1a74a72aea91d655125f9a3c024acb44b42a55546a7bc1d2daf1c7455b7f"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5066,8 +5066,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 227737,
-  "sha256": "787d6eede9c10305041dc1504d1a4e1bc5e97ca806ec5931870d343520161189"
+  "size": 228636,
+  "sha256": "58ae9355152e7c1f26661b3154c6c21c1ae1033d181bf3f07fc4e04b32043081"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5181,23 +5181,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 16988,
-  "sha256": "5b6fc01c05340cb3779f637853f52e81ba94a28a47e34ad5a3f9332f8d96ff1c"
+  "size": 17900,
+  "sha256": "f852fc34e2d961607d9cde024f26da32c30fcd944050dba0a1a2bc6b06fad9be"
  },
  {
   "path": "README.md",
   "size": 19878,
-  "sha256": "052389727204b7eefc93f6f67c3ac6d54b7e63143fe8f0174a137662381824ee"
+  "sha256": "62de844aea8977eaf150859e163324028555a0f79fdb981c4617db99d2b2240b"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "5ed8a9b3d26d35867e7f0d9fea004e4c850eb509393652f1cc2fcfabb937ff0e"
+  "sha256": "5250700303948b7c7e3f52a82521fc3487afa0187422c633716124b337da448b"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "f4a4de620911471a0a0113da8fd95e9d791b1c68fd4e58a3ab62619ebc80d511"
+  "sha256": "26c8acfc043af069d80b095a9c09aeed9057b95dc450fa2f3837b3f87cbbf7f5"
  },
  {
   "path": "STATE.md",
@@ -5876,8 +5876,8 @@
  },
  {
   "path": "TOOLS/Build-MachineMap.ps1",
-  "size": 15270,
-  "sha256": "23a14cf9c8a2e9002ccca84ffbb5353750f9f8a30afefd94180bc00049314347"
+  "size": 15321,
+  "sha256": "167c3833e0bf8d81ca1f4f1ae02f5b3a324121b8dabc1c42c91ae78a55c46171"
  },
  {
   "path": "TOOLS/Build-Release.ps1",
@@ -6507,12 +6507,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2364,
-  "sha256": "30aed73a4c599b11dd984fa9ef77756cb938019e6bc983457b610cc0ea003ba5"
+  "sha256": "cd9059f3d107e9144771da731ecb019fa7572d1721f9c7fa345fccae7f46b4fb"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "47cc2f17b15c541b6db899d2a81c3ce392c6904f69be6921b7435a26cbc4c75c"
+  "sha256": "3059855355df07d0c152a798a0bcb1926617c0a818e0f3e67815c8d3717938f6"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",

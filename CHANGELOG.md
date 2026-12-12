@@ -1,3 +1,10 @@
+## 8.66.4 (2026-12-12)
+
+- **Hermes plugin install no longer false-errors.** `hermes plugins list` truncates long names (`canonical-skil...`), so the installer's presence check missed the installed canonical-skills plugin and re-ran `plugins install` every run ("already exists" error, copied-skills fallback). Presence now matches the full id or its visible prefix and takes the update route.
+- **Installs survive MSYS/git-bash shells.** The installer scrubs `MSYS2_ARG_CONV_EXCL` and friends process-wide (same pattern as the PYTHONPATH scrub): inherited from an MSYS parent, they make native git mangle `file:///C:/` bridge clone URLs, so Hermes plugin installs failed only when an agent session drove the install.
+- **Machine map says where names resolve.** The by-name app line now states names follow the user PATH and curated shells (Hermes' terminal PATH, frozen sessions) resolve full paths via `app_paths` — a curated PATH made installed apps (Blender, GCC) look missing to probes.
+- 88 canonical skills total shipped.
+
 ## 8.66.3 (2026-12-12)
 
 - **Hermes delegation defaults agree everywhere.** Starter config, profile migrator and the model docs now state one delegation shape (owner pick A): `execute` and `research` both resolve to `openrouter/auto` - no second provider billed silently - with the effort split execute `medium` / research `high`. The starter's execute route carried `high`; it now matches the migrator.

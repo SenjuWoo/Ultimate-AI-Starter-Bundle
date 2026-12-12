@@ -164,7 +164,7 @@ if ($python -and (Test-Path -LiteralPath $appScript -PathType Leaf)) {
       $label = $app.command + $(if ($app.version) { ' ' + $app.version } else { '' })
       if ($app.status -eq 'ok') { $byName += $label } else { $byPath += ($label + ' = ' + (Short $app.path)) }
     }
-    Add 'Apps on PATH (run by name in any shell; never download a second copy)' $byName
+    Add 'Apps on PATH (user PATH; curated shells: app_paths - never download a second copy)' $byName
     Add 'Apps not on PATH (run by path)' $byPath
     $forgeNames = @($appReport.forges | Where-Object { $_.status -eq 'ok' -or $_.status -eq 'provided' } | ForEach-Object { $_.name })
     if ($forgeNames.Count) { Add 'Owner forge commands on PATH (`<name> --help` first)' $forgeNames }
@@ -215,7 +215,7 @@ if ($text.Length -gt $budget -and $packShort.Length -gt 10) {
 if ($text.Length -gt $budget -and ($byName.Count -or $byPath.Count)) {
   for ($i = 0; $i -lt $lines.Count; $i++) {
     if ($lines[$i].StartsWith('- Apps on PATH')) {
-      $lines[$i] = '- Apps on PATH: ' + (($byName | ForEach-Object { ($_ -split ' ', 2)[0] }) -join '; ')
+      $lines[$i] = '- Apps on PATH (user PATH; curated shells: app_paths): ' + (($byName | ForEach-Object { ($_ -split ' ', 2)[0] }) -join ';')
     }
     if ($lines[$i].StartsWith('- Apps not on PATH')) {
       $lines[$i] = '- Apps not on PATH: ' + (($byPath | ForEach-Object { $pair = $_ -split ' = ', 2; (($pair[0] -split ' ', 2)[0] + ' = ' + $pair[1]) }) -join '; ')
