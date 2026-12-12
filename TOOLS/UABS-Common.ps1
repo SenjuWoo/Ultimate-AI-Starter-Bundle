@@ -1,4 +1,4 @@
-# UABS-Common.ps1 - shared helpers for Ultimate AI Starter Bundle AIO installer
+﻿# UABS-Common.ps1 - shared helpers for Ultimate AI Starter Bundle AIO installer
 $script:UabsPackRoot = $null
 $script:UabsHeaders = @{ 'User-Agent' = 'Ultimate-AI-Starter-Bundle-AIO' }
 
@@ -1623,11 +1623,31 @@ function Update-UabsInstructionProfile {
   $body = [regex]::Replace($pre, '(?ms)(?:\r?\n)?^[ \t]*<!-- UABS-PROFILE -->[ \t]*\r?\n.*?^[ \t]*<!-- /UABS-PROFILE -->[ \t]*(?:\r?\n|$)', '').Trim("`r", "`n")
   # Retire only a complete known copy carrying the pack's orphan closing tag.
   # Older manual copies sometimes omitted the heading's Markdown prefix.
+  $crPat = [regex]::Escape([string][char]13)
+  $lfPat = [regex]::Escape([string][char]10)
+  $nlPat = $crPat + '?' + $lfPat
   foreach ($known in $knownProfiles) {
     foreach ($candidate in @($known, ($known -replace '^## (?=Operator profile \(private; this PC only\))', ''))) {
-      $literalLines = @($candidate -split '\r?\n' | ForEach-Object { [regex]::Escape($_) })
-      $duplicate = '(?m)^' + ($literalLines -join '\r?\n') + '\r?\n[ \t]*<!-- /UABS-PROFILE -->[ \t]*(?:\r?\n|$)'
+      $literalLines = @($candidate -split $nlPat | ForEach-Object { [regex]::Escape($_) })
+      $duplicate = '(?m)^' + ($literalLines -join $nlPat) + $nlPat + '[ \t]*<!-- /UABS-PROFILE -->[ \t]*(?:' + $nlPat + '|$)'
       $body = [regex]::Replace($body, $duplicate, '').Trim("`r", "`n")
+    }
+  }
+  # A profile written before the markers existed repeats what the managed block
+  # now carries and costs every session context. Retire that unmarked copy only
+  # when it is the same text and a marker ends it: a differing copy is the
+  # operator's own writing, and deleting it would lose real instructions.
+  if ($Text) {
+    $headingRe = '(?m)^[ \t]*(?:#[ \t]+)?Operator profile \(private; this PC only\)[ \t]*' + $crPat + '?$'
+    $norm = { param($s) (($s -replace "`r`n", "`n") -replace '(?m)^[ \t]*#+[ \t]*', '').Trim() }
+    while ($true) {
+      $h = [regex]::Match($body, $headingRe)
+      if (-not $h.Success) { break }
+      $tail = $body.Substring($h.Index)
+      $stop = [regex]::Match($tail, '(?m)^[ \t]*<!--')
+      if (-not $stop.Success -or $stop.Index -le 0) { break }
+      if ((& $norm $tail.Substring(0, $stop.Index)) -cne (& $norm $Text)) { break }
+      $body = ($body.Remove($h.Index, $stop.Index)).Trim("`r", "`n")
     }
   }
   $new = $body
@@ -1724,6 +1744,47 @@ function Sync-UabsProviderSkills(
   #>
   if (-not (Test-Path -LiteralPath $From -PathType Container)) {
     throw ('provider skill source missing: ' + $From)
+  }
+  if ($env:UABS_SKILL_SYNC_PS -ne '1') {
+    $syncPy = Join-Path $PSScriptRoot 'sync_skills.py'
+    if (Test-Path -LiteralPath $syncPy -PathType Leaf) {
+      $syncPython = $null
+      if ($env:UABS_PYTHON) {
+        $syncPython = Get-UabsPythonExecutable
+      } elseif ($script:UabsSyncPythonExe -and (Test-Path -LiteralPath $script:UabsSyncPythonExe -PathType Leaf)) {
+        $syncPython = $script:UabsSyncPythonExe
+      } else {
+        try {
+          $syncPython = Get-UabsPythonExecutable
+          if ($syncPython) { $script:UabsSyncPythonExe = $syncPython }
+        } catch { $syncPython = $null }
+      }
+      if ($syncPython) {
+        $exB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($ExcludeNames) -Compress)))
+        $extB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($ExternalNames) -Compress)))
+        $syncArgs = @($syncPy, 'sync', '--from', $From, '--to', $To, '--provider', $Provider, '--state-root', (Get-UabsStateRoot), '--exclude-b64', $exB64, '--external-b64', $extB64)
+        if ($null -ne $SourceCache -and $SourceCache.ContainsKey('__file') -and $SourceCache['__file']) {
+          $syncArgs += @('--source-cache', [string]$SourceCache['__file'])
+        }
+        $prevEapSync = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try {
+          $syncLines = @(& $syncPython @syncArgs 2>&1 | ForEach-Object { [string]$_ })
+          $syncExit = $LASTEXITCODE
+        } finally { $ErrorActionPreference = $prevEapSync }
+        $errLines = @()
+        foreach ($line in $syncLines) {
+          if ($line.StartsWith('OK:')) { Write-UabsOk $line.Substring(3) }
+          elseif ($line.StartsWith('WARN:')) { Write-UabsWarn $line.Substring(5) }
+          elseif ($line.StartsWith('ERR:')) { $errLines += $line.Substring(4) }
+          elseif ($line.Trim()) { $errLines += $line }
+        }
+        if ($syncExit -ne 0) {
+          $msg = if ($errLines.Count) { ($errLines -join "`n") } else { "provider skill sync failed (exit $syncExit)" }
+          throw $msg
+        }
+        return
+      }
+    }
   }
   $preserved = @(Get-UabsPreservedSkillNames -Provider $Provider -SkillsDir $To)
   # A skill folder that is a junction or symlink belongs to whatever made the

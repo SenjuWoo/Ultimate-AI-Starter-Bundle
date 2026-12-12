@@ -1,6 +1,6 @@
 ---
 name: mod-presentation
-description: Use when preparing a public mod page, GitHub repository or Nexus/ModDB release so it shows real images, a clear gallery and honest visual proof.
+description: "Mod presentation: prepare public Nexus/GitHub/ModDB pages with real screenshots, galleries, and honest proof."
 metadata:
   version: 1.0.0
 ---
@@ -12,9 +12,9 @@ and a wall of feature bullets with no image is a release defect. Show the thing
 the mod changes: the character, the armor, the environment, the animation, the
 menu, the fight.
 
-This skill owns the page and the images. `public-copy-durability` owns claims
+This skill owns the page and the images. `release-checklist` (`references/public-copy-durability.md`) owns claims
 that must survive a release; `visual-verification` owns checking rendered pixels;
-`impeccable` owns frontend craft. Use `mod-workspace-organization` to keep the
+`impeccable` owns frontend craft. Use `workspace-organization` (`references/mod-workspace-organization.md`) to keep the
 captures and release files out of the package root.
 
 ## The visual contract

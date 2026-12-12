@@ -1,6 +1,6 @@
 ---
 name: reverse-engineering
-description: Use when analyzing an owned game or app binary, choosing a hook/proxy/injection route, or driving the Reverse THIS! workbench (Ghidra, Frida, AOB, decompilers) - routes to the encyclopedia first; enforces downstream-sink proof and narrow module-scoped hooks.
+description: "Reverse engineering owned binaries, hooks/AOB/proxies, and Reverse THIS! (Ghidra/Frida) with sink proof."
 ---
 
 # Reverse engineering an owned target

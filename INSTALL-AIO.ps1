@@ -157,6 +157,10 @@ param(
   # plugin mechanism (Grok/Hermes/Codex), detect-only for Claude, unsupported
   # for Kimi; fallback is the copied skills. -SkipNativePlugins opts out.
   [switch]$SkipNativePlugins,
+  # Codex uses canonical skills in ~/.agents/skills by default (matching Claude
+  # canonical-only) with bundled Codex plugins disabled. Pass this to opt in to
+  # Codex's upstream native plugins via `codex plugin marketplace add`.
+  [switch]$WithCodexNativePlugins,
   # Fresh-machine default: install missing provider CLIs from each vendor's official Windows installer.
   [switch]$SkipProviderBootstrap,
   # Default install proves each always-on MCP with initialize + tools/list.
@@ -930,7 +934,8 @@ if (-not $ToolsOnly) {
   if ($ponyMode -in @('off', 'auto')) {
     $ponyParked = @(Get-ChildItem -LiteralPath $canonSkills -Directory -Filter 'ponytail*' -ErrorAction SilentlyContinue | ForEach-Object Name)
   }
-  $skillSourceCache = @{}
+  $skillCacheFile = Join-Path ([IO.Path]::GetTempPath()) ('uabs-skill-src-' + $PID + '-' + [Guid]::NewGuid().ToString('N') + '.json')
+  $skillSourceCache = @{ '__file' = $skillCacheFile }
   foreach ($prov in $Providers) {
     $srcSkills = $canonSkills
     if (-not (Test-Path $srcSkills)) { Write-UabsBad "Missing $srcSkills"; continue }
@@ -1051,6 +1056,7 @@ if (-not $ToolsOnly) {
     }
     Write-UabsOk "$prov skills installed"
   }
+  Remove-Item -LiteralPath $skillCacheFile -Force -ErrorAction SilentlyContinue
 }
 
 # ---------- Portable starter settings (v7.7.3) ----------
@@ -1364,15 +1370,30 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           break
         }
         $gitCmd = Get-Command git -EA SilentlyContinue
-        $gatewayStatus = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('gateway', 'status')
-        $gatewayWasRunning = $gatewayStatus -match '(?i)running' -and $gatewayStatus -notmatch '(?i)not running'
         $hermesDesktop = Get-Process -Name 'Hermes' -ErrorAction SilentlyContinue
-        if ($gatewayWasRunning -or $hermesDesktop) {
-          # Keep active sessions alive and retain ownership of plugins already installed.
-          $listed = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins', 'list')
+        $gatewayWasRunning = $false
+        if (-not $hermesDesktop) {
+          $gatewayStatus = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('gateway', 'status')
+          $gatewayWasRunning = $gatewayStatus -match '(?i)running' -and $gatewayStatus -notmatch '(?i)not running'
+        }
+        $script:UabsHermesLive = [bool]($hermesDesktop -or $gatewayWasRunning)
+        if ($script:UabsHermesLive) {
+          # Keep active sessions alive without incurring ~20s CLI subprocess overhead;
+          # read the installed plugins directory and config.yaml when $providerHome is known,
+          # falling back to `plugins list` in isolated mocks without $providerHome.
+          $hermesCfgText = ''
+          $hasPluginsDir = $providerHome -and (Test-Path -LiteralPath (Join-Path $providerHome 'plugins') -PathType Container)
+          $hermesCfgPath = if ($providerHome) { Join-Path $providerHome 'config.yaml' } else { '' }
+          if ($hermesCfgPath -and (Test-Path -LiteralPath $hermesCfgPath -PathType Leaf)) {
+            try { $hermesCfgText = [IO.File]::ReadAllText($hermesCfgPath) } catch { }
+          }
+          $listed = if (-not $hasPluginsDir -and -not $hermesCfgText) { Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins', 'list') } else { '' }
           foreach ($pluginId in @('canonical-skills', 'ponytail')) {
             $entry = New-UabsPluginStateEntry -Status 'deferred-live-gateway' -Reason 'Hermes is running; existing plugins and copied skills stay'
-            $entry.native = $listed -match ('(?m)\b' + [regex]::Escape($pluginId) + '\b')
+            $hasDir = $providerHome -and (Test-Path -LiteralPath (Join-Path $providerHome ('plugins\' + $pluginId)) -PathType Container)
+            $hasCfg = $hermesCfgText -match ('(?m)\b' + [regex]::Escape($pluginId) + '\b')
+            $hasListed = $listed -match ('(?m)\b' + [regex]::Escape($pluginId) + '\b')
+            $entry.native = [bool]($hasDir -or $hasCfg -or $hasListed)
             $pstate.plugins[$pluginId] = $entry
           }
           Write-UabsWarn 'Hermes is running; native plugin refresh deferred without closing any app. Existing plugins and copied skills remain usable.'
@@ -1614,6 +1635,28 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
       }
 
       'Codex' {
+        if (-not $WithCodexNativePlugins) {
+          $codexCfg = Join-Path $providerHome 'config.toml'
+          if (Test-Path -LiteralPath $codexCfg -PathType Leaf) {
+            $toml = [IO.File]::ReadAllText($codexCfg)
+            $updated = [regex]::Replace(
+              $toml,
+              '(?ms)(^\[plugins\."superpowers@superpowers-dev"\][^\r\n]*\r?\n(?:(?!^\[).)*?^[ \t]*enabled[ \t]*=[ \t]*)true\b',
+              '${1}false'
+            )
+            if ($updated -cne $toml) {
+              Copy-Item -LiteralPath $codexCfg -Destination ($codexCfg + '.bak-plugin-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff')) -Force
+              [IO.File]::WriteAllText($codexCfg, $updated, (New-Object System.Text.UTF8Encoding $false))
+              Write-UabsOk 'Codex: disabled superpowers@superpowers-dev plugin (canonical skills in ~/.agents/skills stay active)'
+            }
+          }
+          foreach ($pluginId in @('superpowers','ponytail')) {
+            $pstate.plugins[$pluginId] = New-UabsPluginStateEntry -Status 'canonical-only' -Reason 'canonical skills active in ~/.agents/skills; pass -WithCodexNativePlugins to opt in'
+          }
+          Write-UabsOk 'Codex: canonical-only skill routing active (zero plugin duplicates)'
+          break
+        }
+
         $codexCli = Get-UabsCodexCli
         if (-not $codexCli) {
           foreach ($pluginId in @('superpowers','ponytail')) {
@@ -2360,25 +2403,37 @@ if (-not $ToolsOnly -and -not $SkipPreamble) {
       } elseif ($pmeta.profile_skill) {
         $tailSkill = Join-Path $provHome 'skills\uabs-contract-tail'
         $capArgs.OverflowPath = Join-Path $tailSkill 'references\preamble-tail.md'
-        New-Item -ItemType Directory -Force -Path (Join-Path $tailSkill 'references') | Out-Null
-        $tailSkillMd = @(
-          '---'
-          'name: uabs-contract-tail'
-          'description: >-'
-          "  The closing sections of the delivery contract that do not fit this app's"
-          '  24 KB rules-file cap. Read references/preamble-tail.md when a task reaches'
-          '  delivery, verification, refusals, or public-facing text.'
-          '---'
-          ''
-          'Read [preamble-tail.md](./references/preamble-tail.md) before finishing a task:'
-          "it carries the contract sections the app's rules cap cuts off."
-          ''
-        ) -join "`n"
-        [IO.File]::WriteAllText((Join-Path $tailSkill 'SKILL.md'), $tailSkillMd, (New-Object System.Text.UTF8Encoding $false))
       }
     }
     try {
       Install-UabsPreambleBlock -Path $target -SoulFile $soulF -AioFile $aioF -Force:$ForcePreamble @capArgs
+      if ($pmeta.profile_skill -and $capArgs.OverflowPath) {
+        $tailSkill = Join-Path (Split-Path $target -Parent) 'skills\uabs-contract-tail'
+        $tailRef = Join-Path $tailSkill 'references\preamble-tail.md'
+        if ((Test-Path -LiteralPath $tailRef -PathType Leaf) -and ([IO.File]::ReadAllText($tailRef).Trim())) {
+          New-Item -ItemType Directory -Force -Path $tailSkill | Out-Null
+          $tailSkillMd = @(
+            '---'
+            'name: uabs-contract-tail'
+            'description: >-'
+            "  The closing sections of the delivery contract that do not fit this app's"
+            '  24 KB rules-file cap. Read references/preamble-tail.md when a task reaches'
+            '  delivery, verification, refusals, or public-facing text.'
+            '---'
+            ''
+            'Read [preamble-tail.md](./references/preamble-tail.md) before finishing a task:'
+            "it carries the contract sections the app's rules cap cuts off."
+            ''
+          ) -join "`n"
+          [IO.File]::WriteAllText((Join-Path $tailSkill 'SKILL.md'), $tailSkillMd, (New-Object System.Text.UTF8Encoding $false))
+        } elseif (Test-Path -LiteralPath $tailSkill -PathType Container) {
+          $tailBakDir = Join-Path (Get-UabsStateRoot) 'backups'
+          New-Item -ItemType Directory -Force -Path $tailBakDir | Out-Null
+          $tailBak = Join-Path $tailBakDir ('uabs-contract-tail-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
+          Move-Item -LiteralPath $tailSkill -Destination $tailBak -Force -EA SilentlyContinue
+          Write-UabsOk ('antigravity: archived unneeded overflow skill (AGENTS.md fits under ' + $capArgs.MaxBytes + ' B)')
+        }
+      }
     } catch {
       Write-UabsWarn ("$prov preamble failed: " + $_.Exception.Message)
     }
@@ -2895,6 +2950,13 @@ if (-not $SkillsOnly) {
             $ownedByCanonical = @(Get-ChildItem -LiteralPath $canonRoot -Directory -EA SilentlyContinue |
               Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } |
               ForEach-Object { $_.Name })
+          }
+          $retiredJson = Join-Path $PackRoot 'BUNDLED-TOOLS\RETIRED-SKILLS.json'
+          if (Test-Path -LiteralPath $retiredJson -PathType Leaf) {
+            try {
+              $retiredData = (Get-Content -LiteralPath $retiredJson -Raw -Encoding UTF8) | ConvertFrom-Json
+              $ownedByCanonical += @($retiredData.retired | ForEach-Object { [string]$_.name } | Where-Object { $_ })
+            } catch { }
           }
           $skipped = @($pairs | Where-Object { $ownedByCanonical -contains $_.name } | ForEach-Object { $_.name })
           $pairs = @($pairs | Where-Object { $ownedByCanonical -notcontains $_.name })
@@ -3519,20 +3581,21 @@ if (-not $ToolsOnly) {
   }
 
   # Domain skill families (Roblox specialists, Unity, Replica) stay installed and
-  # callable but list by name only in Claude, and Hermes named profiles disable
-  # the families that are not theirs. `TOOLS\skill_scope.py --undo` turns it off.
-  if (($Providers -contains 'Claude') -or ($Providers -contains 'Hermes')) {
+  # callable in Claude (`skillOverrides`), disabled as dormant entries in Codex
+  # (`[[skills.config]]`), and disabled in unmatched Hermes named profiles.
+  # `TOOLS\skill_scope.py --undo` turns it off.
+  $scopeProviders = @($Providers | Where-Object { $_ -in @('Claude', 'Codex', 'Hermes') })
+  if ($SkipHermesConfig) { $scopeProviders = @($scopeProviders | Where-Object { $_ -ne 'Hermes' }) }
+  if ($scopeProviders.Count) {
     try {
       $scopePython = Get-UabsPythonExecutable
       $scopeScript = Join-Path $PackRoot 'TOOLS\skill_scope.py'
       if ($scopePython -and (Test-Path -LiteralPath $scopeScript -PathType Leaf)) {
-        $scopeArgs = @($scopeScript, '--fix')
-        if (-not ($Providers -contains 'Hermes') -or $SkipHermesConfig) { $scopeArgs += @('--provider', 'claude') }
-        elseif (-not ($Providers -contains 'Claude')) { $scopeArgs += @('--provider', 'hermes') }
+        $scopeArgs = @($scopeScript, '--fix', '--provider', (($scopeProviders | ForEach-Object { $_.ToLowerInvariant() }) -join ','))
         $prevEapScope = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         try { $scopeLines = @(& $scopePython @scopeArgs 2>&1 | ForEach-Object { [string]$_ }); $scopeExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapScope }
         Add-UabsDetails -Title 'Skill listing scope' -Lines $scopeLines
-        foreach ($line in @($scopeLines | Where-Object { $_ -match '^(claude:|hermes: )' })) { Write-UabsOk $line.Trim() }
+        foreach ($line in @($scopeLines | Where-Object { $_ -match '^(claude:|codex:|hermes: )' })) { Write-UabsOk $line.Trim() }
         # skill_scope refuses (exit 1) rather than rewrite a settings file it cannot parse.
         if ($scopeExit) { Write-UabsWarn ('skill listing scope left unchanged (exit ' + $scopeExit + '); see the details log') }
       }
@@ -3542,14 +3605,16 @@ if (-not $ToolsOnly) {
   if (-not $SkillsOnly -and -not $SkipMcpWire -and ($Providers -contains 'Hermes') -and (Test-Path -LiteralPath $hermesProfiles)) {
     try {
       # The migrator's defer guard protects a live desktop/gateway without ending sessions.
-      $hermesGw = Get-UabsHermesExecutable
-      $gwUp = $false
-      if ($hermesGw -and (Test-Path -LiteralPath $hermesGw -PathType Leaf)) {
-        $gwText = Get-UabsNativeOutput -Exe $hermesGw -CmdArgs @('gateway', 'status')
-        $gwUp = $gwText -match '(?i)running' -and $gwText -notmatch '(?i)not running'
-      }
       $hermesUp = Get-Process -Name 'Hermes' -ErrorAction SilentlyContinue
-      $hermesLive = [bool]($gwUp -or $hermesUp)
+      $gwUp = $false
+      if (-not $hermesUp -and -not $script:UabsHermesLive) {
+        $hermesGw = Get-UabsHermesExecutable
+        if ($hermesGw -and (Test-Path -LiteralPath $hermesGw -PathType Leaf)) {
+          $gwText = Get-UabsNativeOutput -Exe $hermesGw -CmdArgs @('gateway', 'status')
+          $gwUp = $gwText -match '(?i)running' -and $gwText -notmatch '(?i)not running'
+        }
+      }
+      $hermesLive = [bool]($script:UabsHermesLive -or $gwUp -or $hermesUp)
       $profileArgs = @('-Apply', '-DeferLiveGateway')
       # Resolve the REAL Hermes home, not the active profile: Hermes desktop
       # exports HERMES_HOME as profiles\<name> for everything it launches, and
@@ -3686,46 +3751,51 @@ if (-not $ToolsOnly) {
     $tbCheck = [Environment]::GetEnvironmentVariable('UABS_TOOLBOX_CMD','User')
     if (-not $tbCheck) { try { $tbCheck = (Get-Command uabs-toolbox -ErrorAction SilentlyContinue).Source } catch { } }
     if ($tbCheck -and (Test-Path -LiteralPath $tbCheck -PathType Leaf)) { $coreMcp += 'toolbox' }
-    foreach ($prov in $Providers) {
-      if ($prov -eq 'Grok' -and $SkipGrokMcp) { continue }
-      $provMcps = @()
-      foreach ($serverName in $coreMcp) {
-        if ($serverName -eq 'github') {
-          $ghCfgPaths = @{
-            Claude = (Join-Path $HOME '.claude.json')
-            Codex = (Join-Path $HOME '.codex\config.toml')
-            Grok = (Join-Path $HOME '.grok\config.toml')
-            Kimi = (Join-Path $HOME '.kimi-code\mcp.json')
-            Antigravity = (Join-Path $HOME '.gemini\config\mcp_config.json')
+    $hsCacheFile = Join-Path ([IO.Path]::GetTempPath()) ('uabs-mcp-hs-' + $PID + '-' + [Guid]::NewGuid().ToString('N') + '.json')
+    try {
+      foreach ($prov in $Providers) {
+        if ($prov -eq 'Grok' -and $SkipGrokMcp) { continue }
+        $provMcps = @()
+        foreach ($serverName in $coreMcp) {
+          if ($serverName -eq 'github') {
+            $ghCfgPaths = @{
+              Claude = (Join-Path $HOME '.claude.json')
+              Codex = (Join-Path $HOME '.codex\config.toml')
+              Grok = (Join-Path $HOME '.grok\config.toml')
+              Kimi = (Join-Path $HOME '.kimi-code\mcp.json')
+              Antigravity = (Join-Path $HOME '.gemini\config\mcp_config.json')
+            }
+            $ghCfg = $null
+            if ($prov -eq 'Hermes') {
+              $ghRoot = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
+              if ($ghRoot) { $ghCfg = Join-Path $ghRoot 'config.yaml' }
+            } elseif ($ghCfgPaths.ContainsKey($prov)) { $ghCfg = $ghCfgPaths[$prov] }
+            $ghWired = $false
+            if ($ghCfg -and (Test-Path -LiteralPath $ghCfg -PathType Leaf)) {
+              $ghText = [IO.File]::ReadAllText($ghCfg)
+              $ghWired = ($ghText -match '\[mcp_servers\.github\]') -or ($ghText -match '"github"\s*:') -or ($ghText -match '(?m)^[ 	]*github\s*:')
+            }
+            if (-not $ghWired) {
+              Write-UabsOk ("$prov/github not wired (parked or over the provider tool budget); handshake skipped")
+              continue
+            }
           }
-          $ghCfg = $null
-          if ($prov -eq 'Hermes') {
-            $ghRoot = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
-            if ($ghRoot) { $ghCfg = Join-Path $ghRoot 'config.yaml' }
-          } elseif ($ghCfgPaths.ContainsKey($prov)) { $ghCfg = $ghCfgPaths[$prov] }
-          $ghWired = $false
-          if ($ghCfg -and (Test-Path -LiteralPath $ghCfg -PathType Leaf)) {
-            $ghText = [IO.File]::ReadAllText($ghCfg)
-            $ghWired = ($ghText -match '\[mcp_servers\.github\]') -or ($ghText -match '"github"\s*:') -or ($ghText -match '(?m)^[ 	]*github\s*:')
-          }
-          if (-not $ghWired) {
-            Write-UabsOk ("$prov/github not wired (parked or over the provider tool budget); handshake skipped")
-            continue
-          }
+          $provMcps += $serverName
         }
-        $provMcps += $serverName
-      }
-      if ($provMcps.Count) {
-        $handshakeOk = $false
-        $mcpArgList = $provMcps -join ','
-        foreach ($attempt in 1..2) {
-          # A first failure is retried silently; only the final one shows its output.
-          $hsCode = Invoke-UabsChildScript -Title ("MCP handshake {0} ({1}) attempt {2}" -f $prov, $mcpArgList, $attempt) -File $probe -ArgList @('-Provider', $prov, '-Name', $mcpArgList, '-TimeoutSeconds', '90', '-RequireMatch') -NoTail:($attempt -eq 1)
-          if ($hsCode -eq 0) { $handshakeOk = $true; break }
+        if ($provMcps.Count) {
+          $handshakeOk = $false
+          $mcpArgList = $provMcps -join ','
+          foreach ($attempt in 1..2) {
+            # A first failure is retried silently; only the final one shows its output.
+            $hsCode = Invoke-UabsChildScript -Title ("MCP handshake {0} ({1}) attempt {2}" -f $prov, $mcpArgList, $attempt) -File $probe -ArgList @('-Provider', $prov, '-Name', $mcpArgList, '-TimeoutSeconds', '90', '-RequireMatch', '-CacheFile', $hsCacheFile) -NoTail:($attempt -eq 1)
+            if ($hsCode -eq 0) { $handshakeOk = $true; break }
+          }
+          if (-not $handshakeOk) { throw "MCP handshake failed: $prov/$mcpArgList after 2 attempts" }
+          Write-UabsOk ('{0}: always-on tools answer ({1})' -f $prov, ($provMcps -join ', '))
         }
-        if (-not $handshakeOk) { throw "MCP handshake failed: $prov/$mcpArgList after 2 attempts" }
-        Write-UabsOk ('{0}: always-on tools answer ({1})' -f $prov, ($provMcps -join ', '))
       }
+    } finally {
+      Remove-Item -LiteralPath $hsCacheFile -Force -ErrorAction SilentlyContinue
     }
   }
 }

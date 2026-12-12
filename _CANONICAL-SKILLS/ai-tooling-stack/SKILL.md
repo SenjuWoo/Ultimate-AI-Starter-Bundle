@@ -1,6 +1,6 @@
 ---
 name: ai-tooling-stack
-description: "Which tool or owner forge to use for a task: general AI, compiler and workspace tools, game forges (Skyrim, Cyberpunk, GTA V, Roblox, Minecraft, RimWorld and more), reverse engineering, assets, ComfyUI/music, Koikatsu cards. Discover installs first."
+description: "Tool & forge router: pick general AI tools, game forges (Skyrim, Cyberpunk, GTA V, Roblox, Minecraft, RimWorld), or RE."
 metadata:
   version: 7.7.0
 ---
@@ -18,10 +18,10 @@ proof that a tool is installed, enabled or healthy. Preserve models, reasoning, 
 | Source navigation and impact | Serena + text search by default; codebase-memory only via the opt-in `code-graph` profile; index source, never asset or dependency trees |
 | Current library/API documentation | Context7, else the vendor's primary docs |
 | Context and token management | `headroom`, `token-efficiency`; measure real usage, not schema bytes as billed tokens |
-| Coding, tests, releases | `coding-discipline`, `check-work`, `release-checklist`, authenticated `gh` |
+| Coding, tests, releases | `coding-discipline`, `verification-discipline`, `release-checklist`, authenticated `gh` |
 | Compilers, shared Python/Node | the bundle's prerequisite installer; reuse current tools, keep project pins |
 | Free procedural assets: 3D, textures, images, music, sound, games | `game-dev-starter` (`references/free-creative-tools.md`), img2threejs (AssetForge-owned; installs itself with `npx img2threejs install`); AssetForge and comfy-forge when installed |
-| Unknown game: engine recon, sprites, gameplay video | `universal-modder` (`um`), then the engine skill (`unity-`/`unreal-mod-frameworks`, `game-modding`) |
+| Unknown game: engine recon, sprites, gameplay video | `universal-modder` (`um`), then `game-modding` (`references/{unity,unreal}/SKILL.md`) |
 
 ## Specialist forges (separate public repositories)
 

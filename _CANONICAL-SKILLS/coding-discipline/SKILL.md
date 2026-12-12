@@ -1,6 +1,6 @@
 ---
 name: coding-discipline
-description: Operating contract for changing code, scripts, configuration, or build files. Use before implementation work.
+description: "Coding contract for edits, scripts, builds, one-shot completion, and scratch hygiene. Use before implementation."
 metadata:
   version: 4.3.0
   updated: '2026-07-22'
@@ -45,7 +45,7 @@ in Papyrus/INI, `--` in Lua/SQL, `<!-- -->` in XML/HTML, `'`/`Rem` in batch/VB).
 - Never comment out dead code and leave it; delete it (git keeps it). JSON has no comments; put the explanation in the README or a sibling `.md`.
 - Keep comments true: when you change a section, change its comment in the same edit.
 
-Anything you build also gets a toggleable debug log (`observability-first`) and a `STATE.md` recovery note (`state-resumption`, "Handoff for what you build").
+Anything you build also gets a toggleable debug log (`reliability-engineering` -> `references/observability-first/GUIDE.md`) and a `STATE.md` recovery note (`state-resumption`, "Handoff for what you build").
 
 ## No hard blockers
 
@@ -75,7 +75,7 @@ or route the author did not foresee must still be able to finish the job.
 - Exercise failure paths and boundary cases.
 - Never claim a command ran unless its output was observed.
 - Report remaining risks explicitly.
-- After you create a repository, push, or update a dependency, fix the cause of that repository's open Dependabot, code-scanning, and secret-scanning alerts before calling the push done. Load `ci-convergence`. Use `TOOLS/Get-GitHubFlags.ps1` when the checkout has it; otherwise `gh api` those open-alert endpoints on the repository you just wrote. `flags=unknown` is not a clean repository. Do not dismiss an alert. Do not print a secret. A 403 or 404 on code quality is unavailable; leave it off.
+- After you create a repository, push, or update a dependency, fix the cause of that repository's open Dependabot, code-scanning, and secret-scanning alerts before calling the push done. Read `release-checklist` (`references/ci-convergence/GUIDE.md`). Use `TOOLS/Get-GitHubFlags.ps1` when the checkout has it; otherwise `gh api` those open-alert endpoints on the repository you just wrote. `flags=unknown` is not a clean repository. Do not dismiss an alert. Do not print a secret. A 403 or 404 on code quality is unavailable; leave it off.
 
 ## Context efficiency
 
@@ -119,3 +119,5 @@ Create the smallest buildable artifact early. Compile and checkpoint after each 
 - A guessed fact, two readings of a request, conflicting sources, or a manual step you could automate:
   `reasoning-discipline`.
 - Long or costly work, cache and context pressure: `token-efficiency`.
+- End-to-end "do it all" deliverable completion: `references/one-shot-completion.md`.
+- Temporary files, scratch folders, and workspace hygiene: `references/scratch-hygiene.md`.

@@ -1,6 +1,6 @@
 ---
 name: repo-inbox
-description: "Use before starting work in a project that has a GitHub remote, and when asked to handle issues or pull requests: read open issues, pull requests, alerts and default-branch CI, then fix, merge, answer or decline each one with a reason."
+description: "GitHub repo inbox: triage open issues, PRs, alerts, and default-branch CI before starting repo work."
 ---
 
 # Repo inbox
@@ -21,7 +21,7 @@ else's repository: read, never comment unasked.
 ## Order
 
 Security alerts, red default-branch CI, pull requests, bug reports, feature
-requests, questions. Alerts and CI follow `ci-convergence`.
+requests, questions. Alerts and CI follow `release-checklist` (`references/ci-convergence/GUIDE.md`).
 
 ## Every item ends as one of
 

@@ -1,6 +1,6 @@
 ---
 name: workspace-organization
-description: Use before substantive project writes to establish WORKSPACE_OWNERSHIP.md, reuse the source owner and keep new work local/private. WORKSPACE.md is only a multi-project map.
+description: "Workspace organization: establish WORKSPACE_OWNERSHIP.md, mod workspace layout, and local/private defaults."
 ---
 
 # Workspace organization
@@ -87,9 +87,9 @@ propose one path, label it as a proposal, and keep it easy to move.
   older.
 - Paths with `!`, junctions and MSYS quoting are covered by
   `windows-workspace-ops`.
-- Temporary work never lands in the workspace at all - see `scratch-hygiene`.
+- Temporary work never lands in the workspace at all - see `coding-discipline` (`references/scratch-hygiene.md`).
 - Game mods add a package/release layer and path-dependent FOMOD folders: use
-  `mod-workspace-organization` and `TOOLS/workspace_doctor.py <root>` before
+  [mod-workspace-organization](references/mod-workspace-organization.md) and `TOOLS/workspace_doctor.py <root>` before
   reorganizing one.
 
 ## The workspace memory file

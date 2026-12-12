@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ROOT / "_CANONICAL-SKILLS" / "skill-creator" / "scripts"
+SCRIPTS = ROOT / "_CANONICAL-SKILLS" / "writing-skills" / "references" / "skill-creator" / "scripts"
 
 
 class EvalProviderHonesty(unittest.TestCase):

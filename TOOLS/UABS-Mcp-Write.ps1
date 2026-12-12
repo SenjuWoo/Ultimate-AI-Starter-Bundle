@@ -789,7 +789,7 @@ function Remove-UabsMcpToml {
   # block before the package literal -- which is exactly what was being hunted.
   # The optional leading comment is the one-line note written above each
   # entry. Leaving it behind accumulates an orphan per enable/disable cycle.
-  $pattern = '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)?^\[' + [regex]::Escape($Section) + '\.(?<name>[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)?\[|\z)'
+  $pattern = '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^\[' + [regex]::Escape($Section) + '\.(?<name>[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*\[|\z)'
   $blocks = [regex]::Matches($text, $pattern)
   # Sub-tables belong to their parent: dropping [x.github] but keeping
   # [x.github.env] leaves an orphan the TOML parser will reject or misread.
@@ -911,7 +911,7 @@ function Add-UabsMcpToml {
       # Same rule as JSON: an identical rewrite is not a change, and taking a
       # backup for it drops a .bak file into the user's project every run.
       $family = [regex]::Escape("$Section.$($s['id'])")
-      $existing = [regex]::Match($text, '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)?^\[' + $family + '\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)?\[(?!' + $family + '\.)|\z)')
+      $existing = [regex]::Match($text, '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^\[' + $family + '\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*\[(?!' + $family + '\.)|\z)')
       # Codex re-serializes its config (spacing, literal 'strings', its own
       # `enabled = true`), so compare meaning, not bytes: a byte compare
       # rewrote and backed up the same three tables on every install.
@@ -947,15 +947,19 @@ function Add-UabsMcpToml {
     $append += $block
     $added += $s['id']
   }
+  $cleaned = [regex]::Replace(($text + $append), '(?m)^([ \t]*#[^\r\n]+)\r?\n(?:\1\r?\n)+', "`$1`r`n")
   if ($added.Count -and -not $CheckOnly) {
     $dir = Split-Path -Parent $Path
     if ($dir -and -not (Test-UabsPath -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     if (Test-UabsPath -LiteralPath $Path) {
       [void](Backup-UabsMcpFile -Path $Path)
-      Set-Utf8NoBom -Path $Path -Text ($text + $append)
+      Set-Utf8NoBom -Path $Path -Text $cleaned
     } else {
-      Set-Utf8NoBom -Path $Path -Text $append
+      Set-Utf8NoBom -Path $Path -Text $cleaned
     }
+  } elseif (-not $CheckOnly -and (Test-UabsPath -LiteralPath $Path) -and ($cleaned -cne $text)) {
+    [void](Backup-UabsMcpFile -Path $Path)
+    Set-Utf8NoBom -Path $Path -Text $cleaned
   }
   return $added
 }

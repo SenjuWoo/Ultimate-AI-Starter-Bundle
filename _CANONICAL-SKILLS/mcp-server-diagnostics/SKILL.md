@@ -1,6 +1,6 @@
 ---
 name: mcp-server-diagnostics
-description: MCP server hangs, fails, or reads unavailable - handshake checks, provider CLI differences on Windows, path and launcher faults, and per-provider registration repair.
+description: "MCP server diagnostics: handshake checks, Windows CLI/launcher differences, and provider registration repair."
 ---
 
 # MCP Server Diagnostics

@@ -2,7 +2,7 @@
   "schema": 1,
   "generated_by": "TOOLS/generate_retired_skills.py",
   "why": "Skills this pack used to ship and no longer does, plus skills it ABSORBED that were never shipped from here. The installer copies the canonical tree in but never removed what left it, so a machine installed against an older version kept loading the superseded skill next to its replacement -- two skills claiming the same domain, the retired one documenting the older dialect.",
-  "current_skill_count": 88,
+  "current_skill_count": 65,
   "retired": [
     {
       "name": "adversarial-self-review",
@@ -53,12 +53,48 @@
       "superseded_by": "game-modding"
     },
     {
+      "name": "bethesda-creation-modding",
+      "superseded_by": "game-modding"
+    },
+    {
+      "name": "build-mcp-app",
+      "superseded_by": "build-mcp-server"
+    },
+    {
+      "name": "build-mcpb",
+      "superseded_by": "build-mcp-server"
+    },
+    {
+      "name": "bundle-release-metadata",
+      "superseded_by": "release-checklist"
+    },
+    {
+      "name": "c-game-regression-testing",
+      "superseded_by": "game-production-quality"
+    },
+    {
+      "name": "capability-routing",
+      "superseded_by": "capability-profiles"
+    },
+    {
+      "name": "check-work",
+      "superseded_by": "verification-discipline"
+    },
+    {
+      "name": "ci-convergence",
+      "superseded_by": "release-checklist"
+    },
+    {
       "name": "cities-skylines2-modding",
       "superseded_by": "game-modding"
     },
     {
       "name": "ck3-modding",
-      "superseded_by": "paradox-modding"
+      "superseded_by": "game-modding"
+    },
+    {
+      "name": "codeburn",
+      "superseded_by": "token-efficiency"
     },
     {
       "name": "compatibility-matrix",
@@ -97,6 +133,10 @@
       "superseded_by": "game-modding"
     },
     {
+      "name": "defuddle",
+      "superseded_by": "tool-discovery"
+    },
+    {
       "name": "dependency-capability-check",
       "superseded_by": "reasoning-discipline"
     },
@@ -114,7 +154,7 @@
     },
     {
       "name": "dotnet-harmony-patching",
-      "superseded_by": "unity-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "edge-case-matrix",
@@ -130,7 +170,7 @@
     },
     {
       "name": "eu4-modding",
-      "superseded_by": "paradox-modding"
+      "superseded_by": "game-modding"
     },
     {
       "name": "evidence-calibration",
@@ -154,7 +194,7 @@
     },
     {
       "name": "fallout4-modding",
-      "superseded_by": "bethesda-creation-modding"
+      "superseded_by": "game-modding"
     },
     {
       "name": "fresh-install-proof",
@@ -230,7 +270,7 @@
     },
     {
       "name": "hoi4-modding",
-      "superseded_by": "paradox-modding"
+      "superseded_by": "game-modding"
     },
     {
       "name": "img2threejs",
@@ -241,12 +281,16 @@
       "superseded_by": "reliability-engineering"
     },
     {
+      "name": "json-canvas",
+      "superseded_by": "obsidian-markdown"
+    },
+    {
       "name": "kerbal-space-program-modding",
-      "superseded_by": "unity-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "lethal-company-modding",
-      "superseded_by": "unity-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "local-ai-tooling-ops",
@@ -317,6 +361,10 @@
       "superseded_by": "verification-discipline"
     },
     {
+      "name": "mod-workspace-organization",
+      "superseded_by": "workspace-organization"
+    },
+    {
       "name": "no-mans-sky-modding",
       "superseded_by": "game-modding"
     },
@@ -333,16 +381,36 @@
       "superseded_by": "open-animation-replacer"
     },
     {
+      "name": "observability-first",
+      "superseded_by": "reliability-engineering"
+    },
+    {
+      "name": "obsidian-bases",
+      "superseded_by": "obsidian-markdown"
+    },
+    {
+      "name": "obsidian-cli",
+      "superseded_by": "obsidian-markdown"
+    },
+    {
+      "name": "one-shot-completion",
+      "superseded_by": "coding-discipline"
+    },
+    {
       "name": "oxygen-not-included-modding",
-      "superseded_by": "unity-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "palworld-modding",
-      "superseded_by": "unreal-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "paradox-clausewitz-jomini-modding",
-      "superseded_by": "paradox-modding"
+      "superseded_by": "game-modding"
+    },
+    {
+      "name": "paradox-modding",
+      "superseded_by": "game-modding"
     },
     {
       "name": "partial-success-accounting",
@@ -367,6 +435,10 @@
     {
       "name": "prompt-cache-discipline",
       "superseded_by": "token-efficiency"
+    },
+    {
+      "name": "public-copy-durability",
+      "superseded_by": "release-checklist"
     },
     {
       "name": "real-boundary-testing",
@@ -422,11 +494,15 @@
     },
     {
       "name": "satisfactory-sml-modding",
-      "superseded_by": "unreal-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "schema-evolution",
       "superseded_by": "reliability-engineering"
+    },
+    {
+      "name": "scratch-hygiene",
+      "superseded_by": "coding-discipline"
     },
     {
       "name": "secret-hygiene",
@@ -443,6 +519,14 @@
     {
       "name": "side-effect-safety",
       "superseded_by": "reliability-engineering"
+    },
+    {
+      "name": "skill-creator",
+      "superseded_by": "writing-skills"
+    },
+    {
+      "name": "skill-discovery",
+      "superseded_by": "writing-skills"
     },
     {
       "name": "skyrim-archive",
@@ -498,15 +582,15 @@
     },
     {
       "name": "starfield-modding",
-      "superseded_by": "bethesda-creation-modding"
+      "superseded_by": "game-modding"
     },
     {
       "name": "stellaris-modding",
-      "superseded_by": "paradox-modding"
+      "superseded_by": "game-modding"
     },
     {
       "name": "subnautica-nautilus-modding",
-      "superseded_by": "unity-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "supply-chain-verification",
@@ -526,11 +610,19 @@
     },
     {
       "name": "unity-bepinex-harmony",
-      "superseded_by": "unity-mod-frameworks"
+      "superseded_by": "game-modding"
+    },
+    {
+      "name": "unity-mod-frameworks",
+      "superseded_by": "game-modding"
+    },
+    {
+      "name": "unreal-mod-frameworks",
+      "superseded_by": "game-modding"
     },
     {
       "name": "unreal-ue4ss-modding",
-      "superseded_by": "unreal-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "unrestraint-packs",
@@ -546,7 +638,7 @@
     },
     {
       "name": "valheim-jotunn-modding",
-      "superseded_by": "unity-mod-frameworks"
+      "superseded_by": "game-modding"
     },
     {
       "name": "version-sync",
@@ -554,7 +646,7 @@
     },
     {
       "name": "victoria3-modding",
-      "superseded_by": "paradox-modding"
+      "superseded_by": "game-modding"
     },
     {
       "name": "witcher3-redkit-modding",
@@ -562,7 +654,7 @@
     },
     {
       "name": "xcom2-modding",
-      "superseded_by": "unreal-mod-frameworks"
+      "superseded_by": "game-modding"
     }
   ]
 }

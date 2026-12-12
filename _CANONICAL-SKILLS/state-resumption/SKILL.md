@@ -1,6 +1,6 @@
 ---
 name: state-resumption
-description: Use when resuming interrupted, long-running, multi-session, compacted, or partially completed work, including after a usage limit or another model's changes.
+description: "Use when resuming interrupted, compacted, or multi-session work cleanly from STATE.md."
 ---
 
 # State Resumption

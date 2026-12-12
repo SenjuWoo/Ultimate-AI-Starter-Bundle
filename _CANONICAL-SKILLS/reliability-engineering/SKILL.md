@@ -1,6 +1,6 @@
 ---
 name: reliability-engineering
-description: Reliability for code that persists, retries, migrates, runs processes or crosses a trust boundary - atomic writes, idempotent retries, migrations, concurrency, cleanup, secrets, shell quoting, portability, supply chain.
+description: "Reliability for state, retries, migrations, processes, trust boundaries, secrets, shells, and debug logging."
 ---
 
 # Reliability engineering
@@ -30,3 +30,4 @@ Code that writes state, retries, migrates, spawns processes or touches another t
 | Commands cross batch, PowerShell, cmd, Bash, native executable, subprocess, quoting, environment, or exit-code boundaries | `references/shell-boundary-safety.md` |
 | Code, installers, archives, configs, subprocesses, or scripts handle filesystem paths across machines | `references/path-portability.md` |
 | Downloading, vendoring, executing, updating, or redistributing third-party binaries, scripts, packages, actions, plugins, models, or archives | `references/supply-chain-verification.md` |
+| Adding toggleable debug logs, correlation IDs, process traces, or game-mod logging | `references/observability-first/GUIDE.md` |

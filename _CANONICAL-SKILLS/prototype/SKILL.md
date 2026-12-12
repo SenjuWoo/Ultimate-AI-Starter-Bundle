@@ -1,6 +1,6 @@
 ---
 name: prototype
-description: "Use when building a throwaway prototype to answer one design question: a logic/state demo or several switchable UI variants, captured on a throwaway branch"
+description: "Prototype throwaway branch: answer one design question via a logic demo or switchable UI variants."
 ---
 
 # Prototype

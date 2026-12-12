@@ -26,7 +26,7 @@ class OwnershipTests(unittest.TestCase):
             self.assertFalse((source/ownership.NAME).exists())
 
     def test_publication_defaults_are_explicit_and_contextual(self):
-        for rel in ('workspace-organization/SKILL.md','one-shot-completion/SKILL.md',
+        for rel in ('workspace-organization/SKILL.md','coding-discipline/references/one-shot-completion.md',
                     'github-fleet-maintenance/SKILL.md'):
             text=(ROOT/'_CANONICAL-SKILLS'/rel).read_text(encoding='utf-8')
             for term in ('local/private','MIT','Nexus','no compilation'):

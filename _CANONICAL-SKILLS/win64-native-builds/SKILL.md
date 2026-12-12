@@ -1,6 +1,6 @@
 ---
 name: win64-native-builds
-description: Build, test, and release-gate native Win64 C/C++ executables - compiler selection with or without the Windows SDK, strict warning gates, and reproducible release binaries.
+description: "Win64 native C/C++ builds: compiler discovery, strict warnings, and reproducible release executables."
 ---
 
 # Win64 Native Builds

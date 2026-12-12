@@ -1,6 +1,6 @@
 ---
 name: verification-discipline
-description: Verification that proves a change or release works - test-type selection, test oracles, real boundaries, edge cases, reproducers, regressions, fresh-install and upgrade proof, CI parity, artifacts, provenance, reproducible builds, versions, performance, numbers.
+description: "Verification & post-change audit: test oracles, real boundaries, reproducers, CI parity, and release proof."
 ---
 
 # Verification discipline
@@ -44,3 +44,4 @@ Pick the row that matches what you are about to claim and read that reference fi
 | Bumping versions, publishing packages, rebuilding binaries, changing protocol compatibility, or updating release metadata | `references/version-sync.md` |
 | Optimizing speed, memory, latency, startup time, throughput, token cost, build time, or runtime resource use | `references/performance-evidence.md` |
 | Calculations, pricing, timings, sizes, probabilities, rates, memory limits, token budgets, measurements, or converted values affect a decision | `references/numerical-sanity-check.md` |
+| Independent post-change audit of diffs, real build, validators, and artifact completeness | `references/check-work.md` |

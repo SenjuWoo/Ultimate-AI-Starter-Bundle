@@ -1,6 +1,6 @@
 ---
 name: universal-modder
-description: Discover a PC game's engine and modding route, process sprites and 3D assets, and assemble gameplay showcase videos with the local Universal Modder CLI.
+description: "Universal Modder CLI (um): detect PC game engines/loaders, process sprites/3D assets, and capture video."
 metadata:
   upstream: rehan-remade/universal-modder
   version: 0.2.0

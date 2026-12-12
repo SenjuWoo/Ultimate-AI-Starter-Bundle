@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when you have a spec or requirements for a multi-step task, before touching code
+description: "Write implementation plans with ordered steps, exact file targets, and verification commands before coding."
 ---
 
 # Writing Plans

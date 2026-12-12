@@ -1,6 +1,6 @@
 ---
 name: build-mcp-server
-description: "Build an MCP server or integration: choose deployment, tool design and the matching HTTP, stdio, MCPB or interactive-app route."
+description: "Build MCP servers & integrations: deployment model, tool design, HTTP/stdio, MCPB bundling, and interactive MCP Apps."
 version: 0.1.0
 ---
 
@@ -43,7 +43,7 @@ This determines the tool-design pattern — see Phase 3.
 ### 4. Does a tool need mid-call user input or rich display?
 
 - **Simple structured input** (pick from list, enter a value, confirm) → **Elicitation** — spec-native, zero UI code. *Host support is rolling out* (Claude Code ≥2.1.76) — clients without the capability get a refusal, so plan a non-elicitation path. On spec 2026-07-28 the tool returns an `input_required` result instead of pushing a request. See `references/elicitation.md`.
-- **Rich/visual UI** (charts, custom pickers with search, live dashboards) → **MCP app widgets** — iframe-based, needs `@modelcontextprotocol/ext-apps`. See `build-mcp-app` skill.
+- **Rich/visual UI** (charts, custom pickers with search, live dashboards) → **MCP app widgets** — iframe-based, needs `@modelcontextprotocol/ext-apps`. See `references/mcp-apps/GUIDE.md`.
 - **Neither** → plain tool returning text/JSON.
 
 ### 5. What auth does the upstream service use?
@@ -78,7 +78,7 @@ If a tool just needs the user to confirm, pick an option, or fill a short form, 
 
 **Caveat:** Host support is new (Claude Code shipped it in v2.1.76; Desktop unconfirmed). A client that doesn't declare the capability gets a refusal from the SDK, not a form, so give the tool a non-elicitation path too. Spec 2026-07-28 replaced the mid-call push (`elicitation/create`) with Multi Round-Trip Requests: the tool returns `input_required` and the client retries with the answers; 2025-era clients still get the push. SDK v2's `inputRequired(...)` serves both — see `references/elicitation.md` for the canonical pattern. This is the right spec-correct approach; host coverage will catch up.
 
-Escalate to `build-mcp-app` widgets when you need: nested/complex data, scrollable/searchable lists, visual previews, live updates.
+Escalate to `references/mcp-apps/GUIDE.md` widgets when you need: nested/complex data, scrollable/searchable lists, visual previews, live updates.
 
 ### MCP app (remote HTTP + interactive UI)
 
@@ -88,7 +88,7 @@ Same as above, plus **UI resources** — interactive widgets rendered in chat. R
 
 Usually remote, but can be shipped as MCPB if the UI needs to drive a local app.
 
-→ Hand off to the **`build-mcp-app`** skill.
+→ Hand off to **`references/mcp-apps/GUIDE.md`**.
 
 ### MCPB (bundled local server)
 
@@ -96,7 +96,7 @@ A local MCP server **packaged with its runtime** so users don't need Node/Python
 
 **Choose this when** the server *must* run on the user's machine — it reads local files, drives a desktop app, talks to localhost services, or needs OS-level access.
 
-→ Hand off to the **`build-mcpb`** skill.
+→ Hand off to **`references/mcpb/GUIDE.md`**.
 
 ### Local stdio (npx / uvx) — *not recommended for distribution*
 
@@ -163,8 +163,8 @@ If the user already has a language/stack in mind, go with it — both produce id
 Once you've settled the four decisions (deployment model, tool pattern, framework, auth), do **one** of:
 
 1. **Remote HTTP, no UI** → Scaffold inline using `references/remote-http-scaffold.md` (portable) or `references/deploy-cloudflare-workers.md` (fastest deploy). This skill can finish the job.
-2. **MCP app (UI widgets)** → Summarize the decisions so far, then load the **`build-mcp-app`** skill.
-3. **MCPB (bundled local)** → Summarize the decisions so far, then load the **`build-mcpb`** skill.
+2. **MCP app (UI widgets)** → Summarize the decisions so far, then read `references/mcp-apps/GUIDE.md`.
+3. **MCPB (bundled local)** → Summarize the decisions so far, then read `references/mcpb/GUIDE.md`.
 4. **Local stdio prototype** → Scaffold inline (simplest case), flag the MCPB upgrade path.
 
 When handing off, restate the design brief in one paragraph so the next skill doesn't re-ask.
@@ -221,3 +221,5 @@ Once the server runs:
 - `references/elicitation.md` — spec-native user input mid-tool (`input_required` on 2026-07-28, push on 2025-era, no-elicitation path)
 - `references/server-capabilities.md` — instructions, progress, cancellation; sampling, roots, logging (deprecated in 2026-07-28)
 - `references/versions.md` — version-sensitive claims ledger (check when updating)
+- `references/mcp-apps/GUIDE.md` — interactive in-chat MCP App UI widgets and `references/mcp-apps/references/`
+- `references/mcpb/GUIDE.md` — local `.mcpb` desktop/OS packaging and `references/mcpb/references/`

@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: "Use when encountering any bug, test failure, performance regression, or unexpected behavior: build a red-capable feedback loop before hypothesizing"
+description: "Systematic debugging for bugs, crashes, or test regressions: build a red reproducer before hypothesizing."
 ---
 
 # Systematic Debugging

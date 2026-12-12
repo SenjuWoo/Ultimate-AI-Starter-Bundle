@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Grilling the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test a plan or decision before building, or invokes grilling by name.
+description: "Grilling mode: stress-test a plan, design, or decision with relentless targeted questions before building."
 ---
 
 # Grilling

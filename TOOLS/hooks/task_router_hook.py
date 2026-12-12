@@ -28,9 +28,9 @@ sys.path.insert(0, str(HERE.parent))
 
 import task_route as tr  # noqa: E402
 
-HIGH_VALUE = {"security-and-hardening", "capability-routing", "impeccable", "release-checklist",
-              "visual-verification", "observability-and-instrumentation", "repo-inbox",
-              "systematic-debugging", "ci-convergence", "reverse-engineering"}
+HIGH_VALUE = {"security-and-hardening", "capability-routing", "capability-profiles", "impeccable", "release-checklist",
+              "visual-verification", "observability-and-instrumentation", "reliability-engineering",
+              "repo-inbox", "systematic-debugging", "ci-convergence", "reverse-engineering"}
 
 
 def _prompt(payload):

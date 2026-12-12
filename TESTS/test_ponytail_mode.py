@@ -291,6 +291,16 @@ class PonytailModeTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             pm.plan("turbo", home=self.home)
 
+    def test_codex_config_toml_plugin_toggles_off_and_lite(self):
+        codex_cfg = self.home / ".codex" / "config.toml"
+        codex_cfg.parent.mkdir(parents=True, exist_ok=True)
+        codex_cfg.write_text('model = "gpt-5"\n\n[plugins."ponytail@ponytail"]\nenabled = true\n', encoding="utf-8")
+        pm.execute(pm.plan("off", home=self.home))
+        self.assertIn('[plugins."ponytail@ponytail"]\nenabled = false', codex_cfg.read_text(encoding="utf-8"))
+        self.assertTrue(list(codex_cfg.parent.glob("config.toml.bak-ponytail-*")))
+        pm.execute(pm.plan("lite", home=self.home, source_tree=None))
+        self.assertIn('[plugins."ponytail@ponytail"]\nenabled = true', codex_cfg.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

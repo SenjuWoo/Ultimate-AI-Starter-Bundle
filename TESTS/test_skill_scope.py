@@ -212,5 +212,40 @@ class Robustness(unittest.TestCase):
         self.assertEqual(receipt["hermes"].get("alpha"), ["roblox-ui"])
 
 
+class Codex(unittest.TestCase):
+    def test_codex_writes_reversible_skills_config_and_keeps_user_entries(self):
+        box = Box(self)
+        codex_dir = os.path.join(box.root, "codex")
+        agents_skills = os.path.join(box.root, ".agents", "skills")
+        os.makedirs(codex_dir, exist_ok=True)
+        for name in ("roblox-game-development", "roblox-ui", "skyrim-nif", "adult-roblox-thing", "systematic-debugging"):
+            skill(agents_skills, name, "desc")
+        cfg = os.path.join(codex_dir, "config.toml")
+        initial = 'model = "gpt-5"\n\n[[skills.config]]\nname = "roblox-ui"\nenabled = true\n'
+        with open(cfg, "w", encoding="utf-8") as handle:
+            handle.write(initial)
+        with (mock.patch.dict(os.environ, {"CODEX_HOME": codex_dir, "LOCALAPPDATA": box.local}),
+              mock.patch.object(ss, "load_policy", lambda *a, **k: json.loads(json.dumps(dict(POLICY, codex={"disabled": ["roblox", "skyrim"]})))),
+              mock.patch.object(ss, "codex_skills_roots", lambda: [agents_skills])):
+            receipt = ss.read_receipt()
+            plan = ss.codex_plan(ss.load_policy(), receipt)
+            self.assertEqual(plan["desired"], ["skyrim-nif"])
+            self.assertEqual(plan["user_overrides"], ["roblox-ui"])
+            ss.codex_apply(plan, receipt)
+            with open(cfg, encoding="utf-8") as handle:
+                after = handle.read()
+            self.assertIn(ss.CODEX_BEGIN, after)
+            self.assertIn('name = "skyrim-nif"', after)
+            self.assertNotIn("adult-roblox-thing", after)
+            self.assertNotIn("roblox-game-development", after)
+            self.assertNotIn("systematic-debugging", after)
+            ss.codex_apply(plan, receipt, undo=True)
+            with open(cfg, encoding="utf-8") as handle:
+                undone = handle.read()
+            self.assertNotIn(ss.CODEX_BEGIN, undone)
+            self.assertIn('name = "roblox-ui"', undone)
+            self.assertIn('model = "gpt-5"', undone)
+
+
 if __name__ == "__main__":
     unittest.main()

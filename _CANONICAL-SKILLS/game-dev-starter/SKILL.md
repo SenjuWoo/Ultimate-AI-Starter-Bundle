@@ -1,6 +1,6 @@
 ---
 name: game-dev-starter
-description: Use when starting a new game or app, or making assets yourself for free - 3D models, textures, images, music, sound, voice - with Godot, Three.js, Blender, local open-weight AI models and CC0 libraries, plus a real headless test harness. No paid API or key.
+description: "Game dev starter: build games and free 3D/texture/audio assets with Godot, Three.js, Blender, and local models."
 ---
 
 # Game and app starter

@@ -88,7 +88,7 @@
 [CmdletBinding()]
 param(
   [string]$PackRoot,
-  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Hermes'),
+  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Hermes', 'Antigravity'),
   [switch]$CheckOnly,
   [switch]$Uninstall
 )
@@ -187,7 +187,7 @@ if ($Providers -contains 'Codex') {
 $python = Get-UabsPythonExecutable
 if (-not $python) {
   Write-Host 'SKIP: no working python found. Install Python 3.9+ and re-run.' -ForegroundColor Yellow
-  if (@($Providers | Where-Object { $_ -in @('Claude','Grok','Hermes') }).Count) { throw 'Required provider gates need a working Python interpreter.' }
+  if (@($Providers | Where-Object { $_ -in @('Claude','Grok','Hermes','Antigravity') }).Count) { throw 'Required provider gates need a working Python interpreter.' }
   exit 0
 }
 
@@ -332,6 +332,28 @@ if ($Uninstall) {
     }
     Write-Host "cleaned selected provider: $target"
   }
+  if ($Providers -contains 'Antigravity') {
+    $agHome = Get-UabsProviderHome -Provider Antigravity -Catalog (Get-UabsCatalog)
+    $agHooks = Join-Path $agHome 'hooks.json'
+    if (Test-Path -LiteralPath $agHooks -PathType Leaf) {
+      $before = [IO.File]::ReadAllText($agHooks)
+      try {
+        $doc = $before | ConvertFrom-Json
+        $changed = $false
+        foreach ($k in @('uabs-pre-tool', 'uabs-eol-guard')) {
+          if ($null -ne $doc.PSObject.Properties[$k]) {
+            $doc.PSObject.Properties.Remove($k)
+            $changed = $true
+          }
+        }
+        if ($changed -and -not $CheckOnly) {
+          Backup-ProviderHookFile $agHooks
+          Set-Utf8NoBom -Path $agHooks -Text ($doc | ConvertTo-Json -Depth 32)
+        }
+        if ($changed) { Write-Host "cleaned selected provider: $agHooks" }
+      } catch { }
+    }
+  }
   $hx = if ($Providers -contains 'Hermes') { Get-HermesExe } else { $null }
   if ($hx -and -not $CheckOnly -and (Test-Path -LiteralPath $wireSrc)) {
     foreach ($g in @($gates) + @($dispatcher)) {
@@ -372,17 +394,43 @@ if ($Uninstall) {
 if (-not $CheckOnly) {
   New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
   # The dispatcher goes last: its self-test imports the four gates it runs.
-  foreach ($g in @($gates) + @($dispatcher) + @($eolGuard) + @($attributionGuard)) {
+  $hookList = @($gates) + @($dispatcher) + @($eolGuard) + @($attributionGuard)
+  $destList = @()
+  foreach ($g in $hookList) {
     $dest = Join-Path $installRoot $g.Name
     Copy-Item -LiteralPath (Join-Path $hooksSrc $g.Name) -Destination $dest -Force
-    # Never wire a gate that cannot prove itself first.
-    $selftestEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    try {
-      $selftest = & $python $dest --selftest 2>&1 | Out-String
-      $selftestCode = $LASTEXITCODE
-    } finally { $ErrorActionPreference = $selftestEap }
-    if ($selftestCode -ne 0 -or $selftest.Trim() -notmatch '\bPASS$') {
-      throw "$($g.Name) self-test failed (exit $selftestCode), refusing to wire it:`n$selftest"
+    $destList += $dest
+  }
+  # Run all hook --selftest checks in one Python process instead of 8 separate spawns.
+  $batchPy = @'
+import base64, concurrent.futures, json, os, subprocess, sys
+paths = json.loads(base64.b64decode(sys.argv[1]).decode('utf-8'))
+def run_one(p):
+    r = subprocess.run([sys.executable, p, '--selftest'], capture_output=True, text=True)
+    return (os.path.basename(p), r.returncode, (r.stdout + r.stderr).strip())
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+    res = list(ex.map(run_one, paths))
+print(json.dumps(res))
+'@
+  $pathsB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($destList) -Compress)))
+  $selftestEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try {
+    $batchOut = $batchPy | & $python - $pathsB64 2>&1
+    $batchCode = $LASTEXITCODE
+  } finally { $ErrorActionPreference = $selftestEap }
+  if ($batchCode -ne 0) {
+    throw "Hook batch self-test runner failed (exit $batchCode):`n$($batchOut | Out-String)"
+  }
+  $batchJsonLine = @($batchOut | Where-Object { ([string]$_).TrimStart().StartsWith('[') } | Select-Object -Last 1)
+  if (-not $batchJsonLine.Count) {
+    throw "Hook batch self-test returned no JSON output."
+  }
+  $rows = ([string]$batchJsonLine[0]) | ConvertFrom-Json
+  foreach ($row in $rows) {
+    $name = [string]$row[0]; $code = [int]$row[1]; $msg = [string]$row[2]
+    $dest = Join-Path $installRoot $name
+    if ($code -ne 0 -or $msg -notmatch '\bPASS$') {
+      throw "$name self-test failed (exit $code), refusing to wire it:`n$msg"
     }
     Write-Host "gate: $dest  (self-test PASS)"
   }
@@ -606,6 +654,49 @@ foreach ($p in $Providers) {
       }
       & $hx hooks list
       if ($LASTEXITCODE -ne 0) { throw "Hermes hook verification failed with exit $LASTEXITCODE." }
+    }
+
+    'Antigravity' {
+      $agHome = Get-UabsProviderHome -Provider Antigravity -Catalog (Get-UabsCatalog)
+      if (-not (Test-Path -LiteralPath $agHome -PathType Container)) { Write-Host 'Antigravity not installed'; break }
+      $agHooks = Join-Path $agHome 'hooks.json'
+      if ($CheckOnly) { Write-Host "Antigravity would merge $agHooks"; break }
+      $doc = if (Test-Path -LiteralPath $agHooks -PathType Leaf) {
+        try { [IO.File]::ReadAllText($agHooks) | ConvertFrom-Json } catch { [pscustomobject]@{} }
+      } else { [pscustomobject]@{} }
+      if ($null -eq $doc -or ($doc -is [string])) { $doc = [pscustomobject]@{} }
+      $preEntry = [ordered]@{
+        PreToolUse = @([ordered]@{
+          matcher = 'run_command|write_file|edit_file'
+          hooks   = @([ordered]@{
+            type    = 'command'
+            command = ('"' + $python + '" "' + (Join-Path $installRoot $dispatcher.Name) + '" --pre')
+            # Antigravity is fail-closed: a hook killed at its timeout blocks the
+            # tool. The dispatcher's own watchdog answers (fail-open) at 12 s, so
+            # the host must allow more than that or the fail-open never lands.
+            timeout = 20
+          })
+        })
+      }
+      $postEntry = [ordered]@{
+        PostToolUse = @([ordered]@{
+          matcher = 'write_file|edit_file'
+          hooks   = @([ordered]@{
+            type    = 'command'
+            command = ('"' + $python + '" "' + (Join-Path $installRoot $eolGuard.Name) + '" --post')
+            timeout = 10
+          })
+        })
+      }
+      $doc | Add-Member -NotePropertyName 'uabs-pre-tool' -NotePropertyValue $preEntry -Force
+      $doc | Add-Member -NotePropertyName 'uabs-eol-guard' -NotePropertyValue $postEntry -Force
+      $hookText = $doc | ConvertTo-Json -Depth 32
+      if ((Test-Path -LiteralPath $agHooks -PathType Leaf) -and [IO.File]::ReadAllText($agHooks) -ceq $hookText) {
+        Write-Host 'Antigravity ~/.gemini/config/hooks.json already current'; break
+      }
+      if (Test-Path -LiteralPath $agHooks -PathType Leaf) { Backup-ProviderHookFile $agHooks }
+      Set-Utf8NoBom -Path $agHooks -Text $hookText
+      Write-Host 'Antigravity wired ~/.gemini/config/hooks.json (uabs-pre-tool, uabs-eol-guard)'
     }
   }
 }

@@ -87,13 +87,11 @@ held tools in TOOL-EVALUATIONS.
 
 ## Consequences
 
-Install-time and runtime behaviour are unchanged: deterministic delivery,
-cross-provider parity and hash pins hold. The method's durable content —
-form ladder (skill > script > subagent > plugin > always-on text, cut to pay
-for always-on additions), `KEEP_BASE` as a legitimate outcome, evidence-bound
-edits, loop-as-audit — is already bundle practice (ADR-0009, instruction-size
-limits, lesson discipline, `refusal_probe.py`) and is recorded in
-TOOL-EVALUATIONS so future maintainers do not re-derive it.
+Install-time and runtime behaviour remain deterministic and free of paid per-task loops: cross-provider parity and hash pins hold. Re-evaluation at upstream `6868817` (v8.68.0) confirmed no tagged release or Windows fix exists (open PR #256, open security review #252/#253), while distilling three zero-cost, offline patterns from Harness² natively into the bundle:
+
+1. **`SurfaceSpec` context-budget & rot gate (`TOOLS/context_budget.py`)** enforcing per-provider hard caps (`Codex` 32,768 bytes, `Antigravity` 24,000 bytes, `Claude`/`Hermes` caps), tier-1 skill index bounds, and the form ladder (`skill > script > subagent > hook > always-on; cut to pay for additions`).
+2. **Cue-indexed experience library (`TOOLS/lesson.py index`)** plus explicit `workspace fact` vs `reusable procedure` and `evidence is data, not instructions` rules in `writing-skills` and `self-improvement`.
+3. **Blind A/B candidate comparison (`TOOLS/refusal_probe.py --blind-compare`)** for explicit operator-triggered A/B evaluations (preserving ADR-0005).
 
 ## Revisit when
 

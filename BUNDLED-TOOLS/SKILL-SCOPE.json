@@ -35,12 +35,12 @@
     },
     "claude-built-in-duplicates": {
       "owner": "bundle copies of skills Claude already ships (anthropic-skills:skill-creator)",
-      "names": ["skill-creator"],
+      "names": [],
       "keep_described": []
     },
     "obsidian": {
-      "owner": "obsidianmd/obsidian-skills (five vendored in _CANONICAL-SKILLS; the rest only with -WithObsidianSkills)",
-      "names": ["obsidian-bases", "obsidian-cli", "obsidian-headless", "json-canvas", "knap"],
+      "owner": "obsidianmd/obsidian-skills (consolidated into obsidian-markdown; optional extras with -WithObsidianSkills)",
+      "names": ["obsidian-headless", "knap"],
       "keep_described": ["obsidian-markdown"]
     },
     "forge-games": {
@@ -50,12 +50,15 @@
     },
     "modding-frameworks": {
       "owner": "bundle canonical modding skills (name-only in the Claude listing; still callable by name)",
-      "names": ["paradox-modding", "bethesda-creation-modding", "unity-mod-frameworks", "unreal-mod-frameworks", "game-modding", "universal-modder"],
+      "names": ["game-modding", "universal-modder"],
       "keep_described": []
     }
   },
   "claude": {
     "name_only": ["roblox", "skyrim", "unity-official", "replica", "claude-built-in-duplicates", "obsidian", "forge-games", "modding-frameworks"]
+  },
+  "codex": {
+    "disabled": ["roblox", "skyrim", "unity-official", "replica"]
   },
   "hermes": {
     "families": ["roblox", "skyrim", "unity-official", "replica"],

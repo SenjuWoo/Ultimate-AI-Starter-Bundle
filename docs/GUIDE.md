@@ -381,7 +381,7 @@ for diagnostics, validation scope and persistent GitHub setup.
 ### Google Antigravity (Gemini 4 Argon)
 
 Antigravity is a first-class provider: the same SOUL + AIO contract, the same
-88 general skills (plus Forge's pack when Skyrim is on) and the pack's always-on MCP servers, written where Antigravity
+65 general skills (plus Forge's pack when Skyrim is on) and the pack's always-on MCP servers, written where Antigravity
 actually reads them — verified against the app's own `agy-customizations` guide
 and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 
@@ -389,7 +389,7 @@ and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 |---|---|---|
 | Global rules | `~/.gemini/config/AGENTS.md` | 24,000-byte cap per file, 20,000-token shared budget, so the bundle keeps whole paragraphs under 24 KB and puts overflow plus operator profile into on-demand skills (`uabs-contract-tail`, `uabs-operator-profile`) instead of a second always-on `~/.gemini/AGENTS.md` |
 | Workspace rules | — | `AGENTS.md`, `GEMINI.md`, `.agents/AGENTS.md`, `.agents/rules/*.md` in your projects; the installer never writes there |
-| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 88 general skills (plus Forge's Skyrim pack when on), `uabs-operator-profile`, and `uabs-contract-tail`, one level deep, exactly the layout its scanner expects |
+| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 65 general skills (plus Forge's Skyrim pack when on), `uabs-operator-profile`, and `uabs-contract-tail`, one level deep, exactly the layout its scanner expects |
 | Plugins | — (Marketplace/UI managed) | Canonical skills install directly into `~/.gemini/config/skills/`. The installer never hand-edits `~/.gemini/config/config.json` or writes a synthetic root `plugin.json`; native Marketplace plugins you enable yourself still deduplicate against copied skills |
 | MCP servers | `~/.gemini/config/mcp_config.json` | `mcpServers`, stdio or Streamable HTTP; legacy SSE is unsupported — plus per-project `.agents/mcp_config.json`, untouched |
 
@@ -759,7 +759,7 @@ tools appear -- three surprises for one double-click, so it moved behind a flag:
 
 ## What gets installed
 
-**Current source:** one-click setup, 88 general skills plus Forge's auto-detected
+**Current source:** one-click setup, 65 general skills plus Forge's auto-detected
 Skyrim skill pack, a small MCP core and project-specific tools. See [published packages](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/releases/latest),
 [the changelog](../CHANGELOG.md) and [evaluated component pins](../BUNDLED-TOOLS/CATALOG.json).
 
@@ -779,7 +779,7 @@ personal source edits and settings remain protected. Each release attaches a
 
 Use [Skyrim Forge](https://github.com/SenjuWoo/SkyrimForge) for Skyrim-only tools and its specialist skill pack; use [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) for reverse-engineering tools and REA. All three release independently: the bundle installs each companion's latest release, so a companion release never needs a bundle release. See [who owns what](#ownership). Disabling bundle integration leaves independently owned specialist content intact.
 
-- **Provider skills** — 88 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
+- **Provider skills** — 65 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
 - **Native plugins** — Superpowers and Ponytail use each provider's official/native plugin lifecycle; Claude-only `claude-mem` installs Bun automatically when needed.
 - **MCP servers** — context7 and Headroom are the always-on core (the official GitHub server too, where `gh` is not signed in); servers a tool's own installer registers machine-wide are parked per project. Hermes isolates codebase-memory and Serena in `code`, the official Studio MCP in `roblox`, and houseCARL in `skyrim`; the remaining browser/editor/game profiles stay off outside matching projects, and credentialed servers stay off until their key exists.
 - **houseCARL** MCP + MO2 instance or Vortex shim setup (Skyrim pack)
@@ -808,7 +808,7 @@ and the `reverse-engineering` task recipe. REA is CLI-first, not another global
 and your discovered Reverse THIS! shims remain the implementation tools.
 
 Use the [start, plan, resume and upgrade prompts](../PROMPTS/README.md) once per chat.
-[CodeBurn recommendations](../_CANONICAL-SKILLS/codeburn/references/recommendations.md)
+[CodeBurn recommendations](../_CANONICAL-SKILLS/token-efficiency/references/codeburn/references/recommendations.md)
 are evidence candidates, not automatic deletion or guaranteed usage savings.
 
 The default installer provides `um` plus the same `universal-modder` skill to all six providers. Its twelve upstream guides are on-demand references, not twelve additional skill-index entries. `um comfy` adds key-free local ComfyUI image generation. Use `um --version`, `um scan "<verified game folder>" --json`, or the relevant subcommand's `--help`. The packaged knowledge base works offline; its examples must be rechecked against your actual game. Existing engine/Skyrim skills remain the implementation specialists.
@@ -819,7 +819,7 @@ See [shared build tools and project dependencies](../_CANONICAL-SKILLS/tool-disc
 
 ### Creating a complete GitHub project
 
-"Make a repo" now routes the existing `coding-discipline` and `one-shot-completion` skills to the [repository completion contract](../_CANONICAL-SKILLS/github-fleet-maintenance/references/repository-completion.md). It covers real CI, applicable CodeQL/code scanning, Dependabot alerts/security updates/version updates, secret scanning/push protection, vulnerability reporting, a useful README, and usable release assets. The AI must verify server-side settings separately from files and verify published downloads against its build. Public release approval is reused when already given; otherwise the release is prepared before asking. Explicit empty-repo requests stay empty. This adds no MCP server or skill-index entry.
+"Make a repo" now routes the existing `coding-discipline` skills (including `references/one-shot-completion.md`) to the [repository completion contract](../_CANONICAL-SKILLS/github-fleet-maintenance/references/repository-completion.md). It covers real CI, applicable CodeQL/code scanning, Dependabot alerts/security updates/version updates, secret scanning/push protection, vulnerability reporting, a useful README, and usable release assets. The AI must verify server-side settings separately from files and verify published downloads against its build. Public release approval is reused when already given; otherwise the release is prepared before asking. Explicit empty-repo requests stay empty. This adds no MCP server or skill-index entry.
 
 ### Skyrim Forge
 
@@ -836,7 +836,7 @@ Its MCP remains task scoped. `-ForgeRoot` selects the deployment directory;
 the default is `%LOCALAPPDATA%/Skyrim-Tools/Skyrim-Forge`.
 
 Forge alone writes its specialist skills and ownership ledgers. The bundle
-alone writes 88 general skills and its own ledgers. Legacy ownership proof is
+alone writes 65 general skills and its own ledgers. Legacy ownership proof is
 read without rewriting another product's state. The general `ai-tooling-stack`
 and Skyrim-specific `skyrim-tooling-stack` have distinct names; only digest-proven
 managed legacy copies migrate automatically. Edited copies are preserved.
@@ -1035,7 +1035,7 @@ same commit (`python TOOLS/generate_manifest.py`), or the repository gate fails.
 `.gitattributes` sets `* -text`, so git stores bytes exactly as built: pushed
 bytes are the bytes that were hashed. Do not normalise line endings on the way in.
 
-[ci-convergence](../_CANONICAL-SKILLS/ci-convergence/SKILL.md) owns the lifecycle.
+[ci-convergence](../_CANONICAL-SKILLS/release-checklist/references/ci-convergence/GUIDE.md) owns the lifecycle.
 The maintainer pushes to `main` after the local gate (`TESTS/Test-Pack.ps1`); CI
 runs on that exact SHA, and `release.yml` publishes when `VERSION.txt` names a
 version with no tag yet: it waits for every other check, builds twice, requires

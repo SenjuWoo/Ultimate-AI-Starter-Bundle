@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: "Use when implementing features or fixing bugs test-first: pre-agreed seams, vertical slices, and tests that verify behavior through public interfaces"
+description: "Test-driven development: write failing tests first against public seams and vertical slices before coding."
 ---
 
 # Test-Driven Development

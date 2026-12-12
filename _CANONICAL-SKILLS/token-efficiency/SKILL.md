@@ -1,6 +1,6 @@
 ---
 name: token-efficiency
-description: Use when waiting for CI/builds, reducing repetitive reads, measuring token cost or caching, or choosing MCP/skill scope. Save round trips and irrelevant output without dropping evidence.
+description: "Token & CI efficiency: Wait-External.ps1, prompt caching, skill/MCP scoping, and CodeBurn cost analytics."
 ---
 
 # Token efficiency
@@ -66,7 +66,7 @@ tool notifications, hosted execution and later model calls may have costs.
 For GitHub releases, record the exact pushed SHA, discover its required runs,
 and wait with `TOOLS/Wait-External.ps1 -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA`.
 It reports the explicit verdict for that SHA with bounded polling and failure
-tails; `ci-convergence` owns the truth table. Verify every required check
+tails; `release-checklist` (`references/ci-convergence/GUIDE.md`) owns the truth table. Verify every required check
 succeeded on that SHA before publishing.
 Never use fixed `sleep` intervals (for example `sleep 300`) to check CI: they
 block the session and queue the user's messages behind them. Let
@@ -193,3 +193,4 @@ Sources checked 2026-09-13:
 | A task can exhaust context, tokens, API spend, memory, disk, file descriptors, processes, retries, time, concurrency, or rate limits | `references/resource-budgeting.md` |
 | Repeated model calls share large instructions, tools, context, or prefixes and cache efficiency materially affects cost or latency | `references/prompt-cache-discipline.md` |
 | Long-running work requires summarization, compaction, handoff, or context reduction without losing requirements or state | `references/context-compaction-fidelity.md` |
+| Measuring local AI token/cost spend or waste via CodeBurn CLI (`npx codeburn`) | `references/codeburn/GUIDE.md` |

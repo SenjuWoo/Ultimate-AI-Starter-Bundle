@@ -1,6 +1,6 @@
 ---
 name: visual-verification
-description: Inspect real rendered pixels and interactions before accepting visual UI, game, 3D, image, chart or preview changes; diagnose blank or broken output.
+description: "Visual verification: inspect real rendered pixels, UI state, screenshots, and interactions before accepting."
 ---
 
 # Visual Verification

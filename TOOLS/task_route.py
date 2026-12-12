@@ -179,7 +179,7 @@ def route(text, provider=None, home=None):
 FALLBACKS = {
     "security-and-hardening": ["code-review-skill", "requesting-code-review"],
     "performance-optimization": ["code-review-skill"],
-    "observability-and-instrumentation": ["observability-first"],
+    "observability-and-instrumentation": ["reliability-engineering"],
     "api-and-interface-design": ["codebase-design", "writing-plans"],
     "context-engineering": ["token-efficiency"],
     "deprecation-and-migration": ["release-checklist"],
@@ -187,11 +187,14 @@ FALLBACKS = {
     "codebase-design": ["writing-plans"],
     "to-spec": ["writing-plans"],
     "triage": ["systematic-debugging"],
-    "writing-for-agents": ["skill-creator"],
+    "writing-for-agents": ["writing-skills"],
     "impeccable": ["popular-web-designs"],
     "visual-verification": ["dogfood"],
-    "one-shot-completion": ["executing-plans"],
-    "check-work": ["check-work"],
+    "one-shot-completion": ["coding-discipline", "executing-plans"],
+    "check-work": ["verification-discipline"],
+    "ci-convergence": ["release-checklist"],
+    "capability-routing": ["capability-profiles"],
+    "public-copy-durability": ["release-checklist"],
     "repo-inbox": ["github-fleet-maintenance"],
 }
 

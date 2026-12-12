@@ -1,6 +1,6 @@
 ---
 name: reasoning-discipline
-description: Reasoning under uncertainty before acting - assumptions, ambiguity, contradictions, evidence confidence, self-review, requirement tracing, user intent, sources of truth, dependency capabilities, automation.
+description: "Reasoning under uncertainty: audit assumptions, ambiguity, contradictions, evidence, and automation first."
 ---
 
 # Reasoning discipline

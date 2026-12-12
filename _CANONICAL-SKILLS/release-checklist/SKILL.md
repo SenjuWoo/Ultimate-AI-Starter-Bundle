@@ -1,6 +1,6 @@
 ---
 name: release-checklist
-description: Use when preparing to version, tag, publish, or recover a GitHub release whose CI and shipped artifacts must be proven.
+description: "Release checklist: version bumps, CI convergence, alerts, bundle metadata, durable copy, and shipped asset proof."
 compatibility: Windows 10/11; PowerShell 5.1 and Python 3; gh CLI authenticated.
 metadata:
   version: 1.2.0
@@ -54,8 +54,8 @@ Before versioning, make the repository understandable and credible without requi
 - a compact gallery for distinct workflows, with alt text and captions that explain what each image proves;
 - verification/test commands and results kept separate from unperformed runtime tests;
 - authors, data/assets, licences, permissions, and source provenance; and
-- no stale screenshots, placeholders, private paths, tokens, personal data, or claims unsupported by the shipped artifact. A GitHub CHANGELOG and release body are public user-facing text too: product facts only, no personal names, machine paths or session stories (see `public-copy-durability`);
-- public copy stays true across releases: no version numbers, dates or counts on platform-locked pages (Nexus, Steam, itch, forums) - the version lives in the platform's version field and the changelog, and agent-editable surfaces are the only place per-release facts may be scattered. See `public-copy-durability`.
+- no stale screenshots, placeholders, private paths, tokens, personal data, or claims unsupported by the shipped artifact. A GitHub CHANGELOG and release body are public user-facing text too: product facts only, no personal names, machine paths or session stories (see `references/public-copy-durability.md`);
+- public copy stays true across releases: no version numbers, dates or counts on platform-locked pages (Nexus, Steam, itch, forums) - the version lives in the platform's version field and the changelog, and agent-editable surfaces are the only place per-release facts may be scattered. See `references/public-copy-durability.md`.
 
 Inspect the rendered README/release page and the actual image pixels with `visual-verification`. A file existing is not visual proof.
 If no real final-state screenshot is available, say so and provide a capture plan instead of inventing one.
@@ -114,7 +114,9 @@ the install test stays: it is the proof, not the hope.
 
 ## 5. Push, then converge CI for the exact pushed commit
 
-**REQUIRED SUB-SKILL:** Use `ci-convergence`.
+**REQUIRED SUB-GUIDE:** Read `references/ci-convergence/GUIDE.md` (also `references/ci-convergence/references/{github-alerts,learned}.md`).
+
+Also consult when needed: `references/bundle-release-metadata.md` (bundle manifest/version CI gates) and `references/public-copy-durability.md` (durable release/store copy).
 
 Record the exact pushed SHA and keep it as the release identity:
 
@@ -126,7 +128,7 @@ Do not use "latest on main" as a proxy. Query workflow/check state for that
 
     powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Wait-External.ps1 -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA
 
-`ci-convergence` owns the verdict truth table, branch policy and lifecycle.
+`references/ci-convergence/GUIDE.md` owns the verdict truth table, branch policy and lifecycle.
 `Wait-External.ps1` prints explicit evidence for both green and red, reads
 check-runs and external statuses, and bounds waiting and failure output.
 Proceed only on `verdict=pass` / exit 0. `none` (no CI) and `unknown` (query
@@ -192,7 +194,7 @@ After the GitHub release is proven, hand the user what they paste and upload:
 - **Source:** push the matching source to GitHub with the release; published
   binaries without published source invite tampering accusations.
 - Version numbers, dates and counts go in the site's version field and the
-  changelog, never in platform-locked page copy (`public-copy-durability`).
+  changelog, never in platform-locked page copy (`references/public-copy-durability.md`).
 
 ## 9. If a release already shipped red (recovery)
 

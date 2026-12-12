@@ -152,6 +152,9 @@ def checks(root=ROOT):
         # CI runs these three elsewhere: the docs gate in Test-Pack section 20,
         # versions in the version-consistency job, the manifest in its own job.
         Check("docs gate", [py, "TOOLS/verify_docs.py"]),
+        Check("context budget", [py, "TOOLS/context_budget.py", "--check"], ci=True),
+        Check("context budget selftest", [py, "TOOLS/context_budget.py", "--selftest"], ci=True),
+        Check("refusal probe selftest", [py, "TOOLS/refusal_probe.py", "--selftest"], ci=True),
         Check("version declarations agree", [py, ".github/scripts/check_versions.py"]),
         T("release contracts", "test_release_contract.py", inputs=None, slow=True),
         T("task controller", "test_task_state.py", ("STATE.md", "PLAN.md")),
@@ -161,6 +164,8 @@ def checks(root=ROOT):
         T("apps and forges by name", "test_app_paths.py"),
         T("Hermes memory", "test_hermes_memory.py"),
         T("skill listing scope", "test_skill_scope.py"),
+        T("parallel skill sync", "test_sync_skills.py"),
+        T("clean install smoke", "test_clean_install_smoke.py"),
         T("upstream drift report", "test_upstream_drift.py"),
         T("recommended skill packs", "test_recommended_skills.py"),
         T("skill routing", "test_skill_routing.py"),

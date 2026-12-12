@@ -1,6 +1,6 @@
 ---
 name: research-verification
-description: Use when answering niche, changing, disputed, technical, product, policy, pricing, compatibility, or current-information questions.
+description: "Use when verifying current, technical, pricing, compatibility, or disputed facts from primary sources."
 ---
 
 # Research Verification
@@ -57,7 +57,7 @@ needs a click, login, or scroll   -> browser interaction, not a guessed URL
 docs contradict installed runtime -> the runtime wins, not a third blog post
 ```
 
-Two failures of the same shape settle it; a third try at that class keeps failing. Only "wrong class" justifies switching — `capability-routing` owns the ladder.
+Two failures of the same shape settle it; a third try at that class keeps failing. Only "wrong class" justifies switching — `capability-profiles` (`references/capability-routing.md`) owns the ladder.
 
 ## Background research pattern
 

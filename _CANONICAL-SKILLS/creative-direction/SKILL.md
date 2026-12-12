@@ -1,13 +1,13 @@
 ---
 name: creative-direction
-description: "Use when a brief is an idea, not a spec: expand it, keep the vision, build a vertical slice."
+description: "Creative direction for concept-level briefs: expand the vision and build a playable vertical slice."
 version: 1.0.0
 author: Ultimate-AI-Starter-Bundle
 license: MIT
 metadata:
   hermes:
     tags: [creative, design, direction, continuity, games, apps]
-    related_skills: [project-intel, one-shot-completion, game-production-quality, brainstorming]
+    related_skills: [project-intel, coding-discipline, game-production-quality, brainstorming]
 ---
 
 # Creative direction

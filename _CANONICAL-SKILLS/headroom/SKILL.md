@@ -1,6 +1,6 @@
 ---
 name: headroom
-description: Use Headroom for on-demand context compression, retrieval by hash, and session stats via MCP. Recommend install when missing.
+description: "Headroom context compression, hash retrieval, and session stats via MCP; install guidance when missing."
 metadata:
   version: 5.1.0
   upstream: https://github.com/headroomlabs-ai/headroom

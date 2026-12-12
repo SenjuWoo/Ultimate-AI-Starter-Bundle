@@ -202,7 +202,17 @@ def description_from_fm(fm: str) -> str:
 # One-page discipline skills were folded into these routers: each body is a
 # reference file there and its old trigger line is a row in the router table.
 DISCIPLINE_ROUTERS = ("reliability-engineering", "verification-discipline",
-                      "reasoning-discipline", "token-efficiency")
+                      "reasoning-discipline", "token-efficiency",
+                      "release-checklist", "coding-discipline")
+
+
+def _find_folded_ref(name: str):
+    for r in DISCIPLINE_ROUTERS:
+        for rel in (f"references/{name}.md", f"references/{name}/GUIDE.md", f"references/{name}/SKILL.md"):
+            cand = CANON / r / rel
+            if cand.is_file():
+                return r, cand, rel
+    return None
 
 
 def test_skills() -> None:
@@ -216,15 +226,16 @@ def test_skills() -> None:
             assert desc.startswith("Use when"), f"{name}: description must start 'Use when'"
             assert len(desc) <= 420, f"{name}: description too long ({len(desc)} chars)"
         else:
-            homes = [r for r in DISCIPLINE_ROUTERS if (CANON / r / "references" / (name + ".md")).is_file()]
-            if len(homes) != 1:
+            found = _find_folded_ref(name)
+            if not found:
                 missing.append(name)
                 continue
-            p = CANON / homes[0] / "references" / (name + ".md")
-            body = read(p)
-            router = read(CANON / homes[0] / "SKILL.md")
-            assert ("`references/%s.md`" % name) in router, (
-                f"{name}: {homes[0]} no longer routes to its reference, so nothing loads it")
+            home, p, rel = found
+            raw_ref = read(p)
+            body = frontmatter(raw_ref)[1] if raw_ref.lstrip().startswith("---") else raw_ref
+            router = read(CANON / home / "SKILL.md")
+            assert f"`{rel}`" in router, (
+                f"{name}: {home} no longer routes to its reference ({rel}), so nothing loads it")
         words = len(body.split())
         assert 45 <= words <= 500, f"{name}: body should be concise/useful, got {words} words"
         low = body.lower()
@@ -262,7 +273,7 @@ def test_specialist_packs_auto_detect_for_one_click_install() -> None:
 def test_mod_presentation_and_workspace_repair_are_wired() -> None:
     """A public mod page and a messy workspace have an owner and a gate."""
     for rel in (
-        "_CANONICAL-SKILLS/mod-workspace-organization/SKILL.md",
+        "_CANONICAL-SKILLS/workspace-organization/references/mod-workspace-organization.md",
         "_CANONICAL-SKILLS/mod-presentation/SKILL.md",
         "_CANONICAL-SKILLS/mod-presentation/templates/MOD-README.md",
         "_CANONICAL-SKILLS/mod-presentation/templates/NEXUS-BBCODE.txt",
@@ -402,7 +413,9 @@ def test_bootstrap() -> None:
 def test_release_checklist_exact_sha_contract() -> None:
     p = CANON / "release-checklist" / "SKILL.md"
     text = read(p).lower()
-    assert "required sub-skill" in text and "ci-convergence" in text, "release checklist does not delegate CI convergence"
+    assert ("required sub-skill" in text or "required sub-guide" in text) and "ci-convergence" in text, (
+        "release checklist does not delegate CI convergence"
+    )
     assert "exact pushed sha" in text or "exact pushed commit" in text, "release checklist can still follow the wrong run"
     assert "--branch main --limit 1" not in text, "release checklist still polls latest-on-main instead of the pushed SHA"
 
@@ -415,7 +428,7 @@ def test_github_flags_are_queried_after_push() -> None:
     preamble and the push skills fix that repository and query again. A failed
     query is not zero, and a 404 on code quality is not zero findings.
     """
-    convergence = read(CANON / "ci-convergence" / "SKILL.md").lower()
+    convergence = read(CANON / "release-checklist" / "references" / "ci-convergence" / "GUIDE.md").lower()
     discipline = read(CANON / "coding-discipline" / "SKILL.md").lower()
     release = read(CANON / "release-checklist" / "SKILL.md").lower()
     fleet = read(CANON / "github-fleet-maintenance" / "SKILL.md").lower()
@@ -1124,10 +1137,9 @@ def test_new_skill_descriptions_are_front_loaded() -> None:
     """
     skills = _skill_descriptions()
     added = [
-        "game-modding", "paradox-modding",
-        "unity-mod-frameworks", "unreal-mod-frameworks", "bethesda-creation-modding",
+        "game-modding",
         "github-fleet-maintenance", "mcp-server-diagnostics", "win64-native-builds",
-        "windows-workspace-ops", "c-game-regression-testing",
+        "windows-workspace-ops", "game-production-quality",
     ]
     for name in added:
         assert name in skills, "%s is no longer shipped" % name
@@ -1150,19 +1162,19 @@ def test_megapack_consolidation_kept_every_game() -> None:
     reference files that cost nothing in the index.
     """
     routers = {
-        "game-modding": 19,          # one-off games (+ workflow refs + laws)
-        "paradox-modding": 5,
-        "unity-mod-frameworks": 7,
-        "unreal-mod-frameworks": 3,
-        "bethesda-creation-modding": 2,
+        CANON / "game-modding": 19,
+        CANON / "game-modding" / "references" / "paradox": 5,
+        CANON / "game-modding" / "references" / "unity": 7,
+        CANON / "game-modding" / "references" / "unreal": 3,
+        CANON / "game-modding" / "references" / "bethesda": 2,
     }
-    for name, least in routers.items():
-        d = CANON / name
-        assert (d / "SKILL.md").is_file(), "%s router is missing" % name
+    for d, least in routers.items():
+        entry = d / ("GUIDE.md" if d.parent.name == "references" else "SKILL.md")
+        assert entry.is_file(), "%s router is missing" % d.name
         refs = list((d / "references").glob("*.md"))
         assert len(refs) >= least, (
             "%s has %d reference(s), expected at least %d -- a game or workflow "
-            "reference was lost in consolidation" % (name, len(refs), least)
+            "reference was lost in consolidation" % (d.name, len(refs), least)
         )
 
     # Named games that must remain reachable, one per family, plus the auxiliary
@@ -1174,9 +1186,9 @@ def test_megapack_consolidation_kept_every_game() -> None:
         "game-modding/references/ERROR-REGISTRY.json",
         "game-modding/references/new_version.py",
         "game-modding/references/stardew-valley.md",
-        "unity-mod-frameworks/references/valheim-jotunn.md",
-        "unreal-mod-frameworks/references/palworld.md",
-        "bethesda-creation-modding/references/starfield.md",
+        "game-modding/references/unity/references/valheim-jotunn.md",
+        "game-modding/references/unreal/references/palworld.md",
+        "game-modding/references/bethesda/references/starfield.md",
         "release-checklist/references/docs-heavy-repo-sweep.md",
         "mcp-server-diagnostics/references/provider-cli-ops.md",
     ):
@@ -2702,7 +2714,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "2309fdd39196446bfd784a3cc29461970fadeb270fdde79b8490464274380f3d", (
+    assert digest == "b3fddd277b72dccaca5c80ce9175bc6678c1573cdf925ae6576ed8743cdb1b79", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2943,7 +2955,7 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "--dangerously-bypass-approvals-and-sandbox" in read(ROOT / "TOOLS" / "Codex-Native.ps1"), (
         "Codex-Native launcher lost its flag"
     )
-    assert "frontier vision/reasoning first" in read(CANON / "capability-routing" / "SKILL.md").lower(), (
+    assert "frontier vision/reasoning first" in read(CANON / "capability-profiles" / "references" / "capability-routing.md").lower(), (
         "capability-routing lost the frontier-first vision routing"
     )
     # The license wordings stay gone from every live instruction surface, not
@@ -2964,9 +2976,9 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
                     offenders.append(f"{p.relative_to(ROOT).as_posix()} -> {token}")
     assert not offenders, f"cross-owner edit licenses re-entered live instructions: {offenders[:8]}"
     # Skill authoring is owner-session work; a visiting session dropoffs instead.
-    for skill in ("skill-creator", "writing-skills"):
-        assert "**Scope guard:**" in read(CANON / skill / "SKILL.md"), (
-            f"{skill} lost its scope guard against editing other owners' skills mid-task"
+    for p_guard in (CANON / "writing-skills" / "references" / "skill-creator" / "GUIDE.md", CANON / "writing-skills" / "SKILL.md"):
+        assert "**Scope guard:**" in read(p_guard), (
+            f"{p_guard.name} lost its scope guard against editing other owners' skills mid-task"
         )
     # A stale bundle-marked CLAUDE.md at the home root is quarantined on install:
     # older install paths left assemblies there that no current writer updates,
@@ -3032,10 +3044,9 @@ def test_tool_gate_contract() -> None:
     # download; installed-but-not-enabled tools are enabled by the agent itself.
     # The gate must live in the always-loaded contract AND the routing skills, or
     # a model that skips one surface re-invents the silent fallback.
-    for rel in ("tool-discovery", "capability-routing", "capability-profiles"):
-        skill = read(ROOT / "_CANONICAL-SKILLS" / rel / "SKILL.md")
-        assert "TOOL GATE" in skill, f"{rel} lost the TOOL GATE"
-    routing = read(ROOT / "_CANONICAL-SKILLS" / "capability-routing" / "SKILL.md")
+    for p_gate in (CANON / "tool-discovery" / "SKILL.md", CANON / "capability-profiles" / "references" / "capability-routing.md", CANON / "capability-profiles" / "SKILL.md"):
+        assert "TOOL GATE" in read(p_gate), f"{p_gate.name} lost the TOOL GATE"
+    routing = read(CANON / "capability-profiles" / "references" / "capability-routing.md")
     assert "graceful skip" not in routing, "capability-routing still licenses skipping a missing Forge"
     discovery = read(ROOT / "_CANONICAL-SKILLS" / "tool-discovery" / "SKILL.md")
     assert "ASK FIRST (TOOL GATE)" in discovery and "ON DECLINE" in discovery, (
@@ -3049,7 +3060,7 @@ def test_tool_gate_contract() -> None:
     # triggers checks is not done until those checks were read back.
     finishing = read(ROOT / "_CANONICAL-SKILLS" / "finishing-a-development-branch" / "SKILL.md")
     assert "read their conclusions back" in finishing, "finishing-a-development-branch lost its PR read-back"
-    metadata = read(ROOT / "_CANONICAL-SKILLS" / "bundle-release-metadata" / "SKILL.md")
+    metadata = read(ROOT / "_CANONICAL-SKILLS" / "release-checklist" / "references" / "bundle-release-metadata.md")
     assert "read its verdict back before calling the manifest fixed" in metadata, (
         "bundle-release-metadata lost its fix-push read-back"
     )
@@ -3085,7 +3096,7 @@ def test_tool_gate_contract() -> None:
     assert "bundled specialist preset" in doctor, "doctor lost the Backroom-Forge preset-enabled check (0.1.3)"
     assert "hermes_profiles" in doctor, "doctor ignores the Vision-Forge declared profile set (0.3.1)"
     assert "backroom_verify_caption" in companions, "COMPANIONS lost the backroom caption-verify tool"
-    routing = read(ROOT / "_CANONICAL-SKILLS" / "capability-routing" / "SKILL.md")
+    routing = read(ROOT / "_CANONICAL-SKILLS" / "capability-profiles" / "references" / "capability-routing.md")
     assert "Hermes-Vision-Forge" in routing and "backroom_describe_image" in routing, (
         "capability-routing lost the vision/backroom routing rows"
     )
@@ -3465,8 +3476,8 @@ def test_game_production_quality_is_universal_and_lean() -> None:
     assert 45 <= words <= 500, f"game-production-quality body is {words} words"
     for ref in re.findall(r"`(references/[^`]+|templates/[^`]+)`", body):
         assert (skill.parent / ref).is_file(), f"missing linked file: {ref}"
-    assert "RobloxForge" in body and "unreal-mod-frameworks" in body
-    assert "unity-mod-frameworks" in body and "bethesda-creation-modding" in body
+    assert "RobloxForge" in body and "game-modding" in body
+    assert "unreal" in body and "unity" in body and "bethesda" in body
     assert "Never impose an arbitrary" in body, "the skill lost its no-arbitrary-limits rule"
 
     defaults = read(CANON / "game-dev-starter" / "SKILL.md")
@@ -3526,7 +3537,7 @@ def test_creative_direction_and_capability_discovery() -> None:
         assert needle.lower() in body.lower(), f"creative-direction lacks {needle}"
     assert (skill.parent / "templates" / "vision-contract.md").is_file()
 
-    routing = read(CANON / "capability-routing" / "SKILL.md")
+    routing = read(CANON / "capability-profiles" / "references" / "capability-routing.md")
     assert "Default order, not a law" in routing
     for step in ("native API", "CLI harness", "specialized MCP", "Browser tools", "Computer use"):
         assert step in routing, f"capability order lost {step}"
@@ -4451,14 +4462,14 @@ def test_capability_routing_owns_tool_selection() -> None:
     enabling servers -- a model about to write a crawler does not match that
     description, and description routing is how these skills load at all.
     """
-    p = CANON / "capability-routing" / "SKILL.md"
-    assert p.is_file(), "capability-routing skill is missing"
-    text = read(p)
+    p = CANON / "capability-profiles" / "SKILL.md"
+    assert p.is_file(), "capability-profiles skill is missing"
+    text = read(CANON / "capability-profiles" / "references" / "capability-routing.md")
     lower = text.lower()
 
     for cue in ("crawler", "parser", "browser", "shell/python/node", "failed twice"):
         assert cue in read(p).split("---")[1].lower(), (
-            f"capability-routing description does not trigger on {cue!r}; "
+            f"capability-profiles description does not trigger on {cue!r}; "
             "it has to fire when an ad-hoc implementation is about to be written"
         )
 
@@ -5322,7 +5333,7 @@ def test_codex_builtin_skills_are_discovered_not_hardcoded() -> None:
     # the provider-tailored source. Built-in names are different from ordinary
     # plugin dedupe: a modified copy still shadows Codex's own definition, so
     # move it to backup rather than leaving an unusable duplicate active.
-    assert (CANON / "skill-creator" / "SKILL.md").is_file(), "Codex's expected skill source is absent"
+    assert (CANON / "writing-skills" / "references" / "skill-creator" / "GUIDE.md").is_file(), "Codex's expected skill source is absent"
     codex_dedupe = installer.rsplit("Get-UabsCodexBuiltinSkillNames", 1)[1][:1100]
     assert "Remove-UabsPluginOwnedSkillCopies" in codex_dedupe, (
         "the built-in dedupe deletes directly instead of going through the "
@@ -6544,8 +6555,8 @@ def test_new_creative_skills_are_pinned_and_single_writer() -> None:
 
 def test_skill_discovery_is_search_only() -> None:
     """The catalog finder can discover candidates but cannot mutate managed skill homes."""
-    skill = read(CANON / "skill-discovery" / "SKILL.md")
-    wrapper = ps_code(CANON / "skill-discovery" / "scripts" / "find-skills.ps1")
+    skill = read(CANON / "writing-skills" / "references" / "skill-discovery" / "GUIDE.md")
+    wrapper = ps_code(CANON / "writing-skills" / "references" / "skill-discovery" / "scripts" / "find-skills.ps1")
     assert "skills@1.5.23" in wrapper and "'find'" in wrapper
     assert "DISABLE_TELEMETRY" in wrapper and "DO_NOT_TRACK" in wrapper
     assert not re.search(r"['\"](?:add|update|remove|experimental_sync)['\"]", wrapper)
@@ -6793,7 +6804,7 @@ def test_public_copy_is_version_proof() -> None:
     someone forgets. The rule has its own skill, and both presentation skills
     point at it.
     """
-    durability = read(CANON / "public-copy-durability" / "SKILL.md")
+    durability = read(CANON / "release-checklist" / "references" / "public-copy-durability.md")
     publishing = read(CANON / "skyrim-nexus-publishing" / "SKILL.md")
     release = read(CANON / "release-checklist" / "SKILL.md")
 

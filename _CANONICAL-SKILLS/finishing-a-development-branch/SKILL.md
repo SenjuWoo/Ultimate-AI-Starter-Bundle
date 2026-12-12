@@ -1,6 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: Use when implementation is complete, all tests pass, and you need to decide how to integrate the work
+description: "Finish a development branch after tests pass: verify integration, merge/PR, or worktree cleanup."
 ---
 
 # Finishing a Development Branch
@@ -121,7 +121,7 @@ git push -u origin <feature-branch>
 Then create the pull/merge request against <base-branch> with the forge's
 tooling — its CLI if one is available, or the creation URL most forges
 print when you push — following the repo's PR template and conventions if
-present, and report the URL to your human partner. Then wait for the PR's required checks on its head SHA and read their conclusions back (the ci-convergence verdict where available) before reporting the work done; a red check is reported by job name with its log tail, and the worktree stays put for the fix.
+present, and report the URL to your human partner. Then wait for the PR's required checks on its head SHA and read their conclusions back (the `release-checklist` `references/ci-convergence/GUIDE.md` verdict where available) before reporting the work done; a red check is reported by job name with its log tail, and the worktree stays put for the fix.
 
 Keep the worktree — your human partner iterates on PR feedback there.
 

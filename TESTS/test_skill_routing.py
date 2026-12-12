@@ -22,12 +22,12 @@ import recommended_skills as rs  # noqa: E402
 # must exist for that claim to be true.
 OWNERS = {
     "bugfix": ["systematic-debugging", "diagnosing-superpowers"],
-    "feature": ["writing-plans", "executing-plans", "one-shot-completion"],
+    "feature": ["writing-plans", "executing-plans", "coding-discipline"],
     "security": ["code-review-skill", "requesting-code-review"],
     "frontend": ["impeccable", "popular-web-designs"],
-    "game": ["game-dev-starter", "mod-workspace-organization", "capability-routing"],
-    "docs": ["public-copy-durability", "mod-presentation"],
-    "autonomous": ["one-shot-completion", "executing-plans", "state-resumption"],
+    "game": ["game-dev-starter", "workspace-organization", "capability-profiles"],
+    "docs": ["release-checklist", "mod-presentation"],
+    "autonomous": ["coding-discipline", "executing-plans", "state-resumption"],
 }
 
 
