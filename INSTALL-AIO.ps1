@@ -3181,10 +3181,15 @@ try {
   $taskDir = Join-Path $stateDir 'tools'
   New-Item -ItemType Directory -Force -Path $taskDir | Out-Null
   # The same holds for the repository inbox reader and the evidence-reuse runner:
-  # the preamble names them, so they must answer from any project.
-  foreach ($taskTool in @('task_state.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py')) {
+  # the preamble names them, so they must answer from any project. The lesson
+  # loop (lesson.py + its inbox/registry modules) installs beside them for the
+  # same reason: a fresh-context agent drops lessons by the installed path.
+  foreach ($taskTool in @('task_state.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
   }
+  # companion_registry resolves its registry beside the installed tools folder.
+  New-Item -ItemType Directory -Force -Path (Join-Path $stateDir 'BUNDLED-TOOLS') | Out-Null
+  Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\COMPANIONS.json') -Destination (Join-Path $stateDir 'BUNDLED-TOOLS\COMPANIONS.json') -Force
 } catch { Write-UabsWarn ('Task controller copy failed: ' + $_.Exception.Message) }
 
 # A partial run must update what it touched without forgetting everything else.

@@ -7400,6 +7400,10 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     assert "does not depend on its result" in routing and "waiting is right" in routing, "background-wait rule lost its dependency guard"
     assert "Done is not good" in routing and "quality_record.py" in routing, "routing lost the quality record"
     assert "quality_record.py" in read(ROOT / "INSTALL-AIO.ps1"), "the quality record tool is not installed beside the task controller"
+    _installer = read(ROOT / "INSTALL-AIO.ps1")
+    for _lesson_tool in ("lesson.py", "lesson_inbox.py", "field_report.py", "companion_registry.py"):
+        assert _lesson_tool in _installer, f"{_lesson_tool} is not installed beside the task controller"
+    assert ("BUNDLED-TOOLS" + chr(92) + "COMPANIONS.json") in _installer, "the companion registry data does not install beside the tools"
     gate = read(ROOT / "TOOLS" / "hooks" / "completeness_gate.py")
     assert "no QUALITY.md for" in gate and "QUALITY.md assesses" in gate, "a release can ship without a fresh quality record"
     # 2026-12-02: with no tools list the builders inherited every app UI tool

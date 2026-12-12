@@ -83,6 +83,22 @@ APPS = (
      "version": ("--version",)},
     {"id": "msbuild", "command": "msbuild", "exe": ("MSBuild.exe",), "record_only": True, "vswhere": True,
      "version": ("-version", "-nologo")},
+    {"id": "gcc", "command": "gcc", "exe": ("gcc.exe",),
+     "globs": (r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\BrechtSanders.WinLibs*\*\mingw64\bin\gcc.exe",),
+     "version": ("--version",)},
+    {"id": "cl", "command": "cl", "exe": ("cl.exe",), "record_only": True,
+     "globs": (r"%ProgramFiles(x86)%\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx64\x64\cl.exe",),
+     "version": ()},
+    {"id": "go", "command": "go", "exe": ("go.exe",),
+     "globs": (r"%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\toolchains\go*\go\bin\go.exe",
+               r"%ProgramFiles%\Go\bin\go.exe"),
+     "version": ("version",)},
+    {"id": "rustc", "command": "rustc", "exe": ("rustc.exe",),
+     "globs": (r"%USERPROFILE%\.cargo\bin\rustc.exe",),
+     "version": ("--version",)},
+    {"id": "zig", "command": "zig", "exe": ("zig.exe",),
+     "globs": (r"%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\toolchains\zig-*\zig.exe",),
+     "version": ("version",)},
     # WolvenKit's CLI ships inside the Reverse THIS kit, whose bin folder is not on PATH.
     # Cyberpunk Forge finds it through WOLVENKIT_CLI. `owner` is (companion id, folder in
     # that owner); the root comes from the owner's own pointer, never a guessed drive.

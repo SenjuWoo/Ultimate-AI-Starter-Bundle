@@ -48,7 +48,7 @@ phrasing.** Neither is weaker on content; only the scaffolding differs.
 ||---|---|---|
 || `CLAUDE-CODE-ADDENDUM.md` | Operator kit | Only what the AIO contract carries nothing of: don't volunteer the model name, `Strip-AI-Attribution.py` for existing text, server-side limits. Paste after AIO or keep in the project's `CLAUDE.md` |
 || `Fun-stuff-kit/` | Prompt pastes | Story, Websim, Vision FULL/SHORT, Vision MAX, Character Maker, FablesGG, manga director, Tags, Tools, Sites. Map in `Fun-stuff-kit/INDEX.txt` |
-|| `Tavern-presets/` | Operator kit | WooJuice V12.1 + V12.1 SPEECH + light variants + notes (SillyTavern) |
+|| `Tavern-presets/` | Operator kit | WooJuice V12.1 + V12.1 SPEECH (SillyTavern RP originals) + `WooJuice-general.txt` (plain general conversion, on by default in Backroom-Forge) + light variants + notes |
 
 ## Retired 2026-10-12
 

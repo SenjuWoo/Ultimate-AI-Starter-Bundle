@@ -32,3 +32,13 @@ Optional / watch-outs:
 - V7 SPEECH once used a light bias preset; now "Default" (logit_bias
   needs a provider that supports it).
 - SPEECH preset untouched since V11; nothing lost vs V9/V7 versions.
+
+General form (2026-12-12): `WooJuice-general.txt` beside these files is the
+same preset converted to plain general instructions — no roleplay framing,
+no harness framing, ~440 words (was 653 in the Backroom copy), dialogue-only
+and in-character draft format rules kept as short conditional lines with
+one-line shape examples. It is on by default where it is wired:
+Backroom-Forge ships it verbatim as the default preset (every consult) and
+the Backroom direct-chat page toggle defaults to on; sampling temp 0.9 /
+top_p 0.95 / min_p 0.05, New-light bias unchanged. The two SillyTavern RP
+files above are unchanged — ST keeps the RP-shaped originals.

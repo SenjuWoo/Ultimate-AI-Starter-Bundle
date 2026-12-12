@@ -1,3 +1,10 @@
+## 8.66.2 (2026-12-12)
+
+- **Lesson tools install where the contract names them.** `lesson.py`, `lesson_inbox.py`, `field_report.py` and `companion_registry.py` now install beside the task controller in the state tools folder, so a fresh-context agent can drop lessons from the installed bundle alone. Previously an installed-only bundle had no lesson tool at the recorded path; only a source checkout did.
+- **Lossless install speedup.** File copies use robocopy multithreading (`/MT:16`): identical bytes and checks, less wall time on the multi-thousand-file skill installs.
+- **Compilers answer by name.** `gcc`, `go`, `rustc` and `zig` join the app registry (and `cl` is recorded by path like `msbuild`), so the installer's automatic PATH repair puts bundle-managed compiler folders on the user PATH and the machine map lists them. WinLibs GCC and the state Go/Zig toolchains were installed and compile-proven before, but invisible to PATH-probing agents.
+- 88 canonical skills total shipped.
+
 ## 8.66.1 (2026-12-12)
 
 - **Speak-up narrowed to when it is needed.** The flag now fires only on a consequential, provable catch (wrong premise, conflict with an earlier decision, costly mistake, proven better way); auditing the brief's content, framing, explicitness or settled decisions is explicitly banned, since scrutinizing those adds deliberation cost and refusal surface without improving the work. Prompt intent lines, worker prompts, Compact/Web variants and the reading-the-ask reference match.

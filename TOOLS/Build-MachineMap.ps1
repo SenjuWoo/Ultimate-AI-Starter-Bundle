@@ -34,6 +34,10 @@ function Add([string]$label, [string[]]$items, [int]$max = 1200) {
 function Short([string]$path) {
   # Shorter and still exact: the user folder as %USERPROFILE%.
   if ($env:USERPROFILE -and $path.StartsWith($env:USERPROFILE, [StringComparison]::OrdinalIgnoreCase)) { return '%USERPROFILE%' + $path.Substring($env:USERPROFILE.Length) }
+  $pf86 = 'C:\Program Files (x86)\'
+  if ($path.StartsWith($pf86, [StringComparison]::OrdinalIgnoreCase)) { return '%ProgramFiles(x86)%\' + $path.Substring($pf86.Length) }
+  $pf = 'C:\Program Files\'
+  if ($path.StartsWith($pf, [StringComparison]::OrdinalIgnoreCase)) { return '%ProgramFiles%\' + $path.Substring($pf.Length) }
   return $path
 }
 
@@ -152,6 +156,7 @@ if ($python -and (Test-Path -LiteralPath $appScript -PathType Leaf)) {
   $prevApp = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   try { $appJson = @(& $python $appScript '--json' 2>$null) -join "`n" } finally { $ErrorActionPreference = $prevApp }
   try { $appReport = $appJson | ConvertFrom-Json } catch { $appReport = $null }
+  $byName = @(); $byPath = @()
   if ($appReport) {
     $byName = @(); $byPath = @()
     foreach ($app in @($appReport.apps | Where-Object { $_.path })) {
@@ -202,6 +207,19 @@ if ($text.Length -gt $budget -and $packShort.Length -gt 10) {
     # Keep the '- This bundle: <path>' prefix: companions parse it (contract).
     if ($lines[$i].StartsWith('- This bundle: ')) { continue }  # <bundle> elsewhere = this line's path
     else { $lines[$i] = $lines[$i].Replace($packShort + '\', '<bundle>\') }
+  }
+  $text = $header + ($lines -join "`n") + "`n"
+}
+# Still over: app labels drop their versions and the two app lines take short
+# headers. Names and by-path paths stay exact; versions are one probe away.
+if ($text.Length -gt $budget -and ($byName.Count -or $byPath.Count)) {
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i].StartsWith('- Apps on PATH')) {
+      $lines[$i] = '- Apps on PATH: ' + (($byName | ForEach-Object { ($_ -split ' ', 2)[0] }) -join '; ')
+    }
+    if ($lines[$i].StartsWith('- Apps not on PATH')) {
+      $lines[$i] = '- Apps not on PATH: ' + (($byPath | ForEach-Object { $pair = $_ -split ' = ', 2; (($pair[0] -split ' ', 2)[0] + ' = ' + $pair[1]) }) -join '; ')
+    }
   }
   $text = $header + ($lines -join "`n") + "`n"
 }
