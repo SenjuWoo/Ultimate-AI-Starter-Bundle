@@ -1381,8 +1381,8 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
             routes[current]["model"] = line.split(":", 1)[1].strip()
         elif current and indent >= 8 and line.startswith("reasoning_effort: "):
             routes[current]["effort"] = line.split(":", 1)[1].strip()
-    assert routes.get("execute") == {"model": "openrouter/auto", "effort": "high"}, (
-        "execute route is not the shipped auto default at high reasoning: %r" % routes.get("execute"))
+    assert routes.get("execute") == {"model": "openrouter/auto", "effort": "medium"}, (
+        "execute route is not the shipped auto default at medium reasoning (owner pick A, 8.66.3): %r" % routes.get("execute"))
     assert routes.get("research") == {"model": "openrouter/auto", "effort": "high"}, (
         "research route is not the shipped auto default at high reasoning: %r" % routes.get("research"))
     assert "google/gemini" not in delegation and "crouton" not in delegation.lower(), (

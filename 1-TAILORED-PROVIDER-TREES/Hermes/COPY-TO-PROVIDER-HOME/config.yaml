@@ -189,7 +189,7 @@ delegation:
         description: Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.
         provider: openrouter
         model: openrouter/auto
-        reasoning_effort: high
+        reasoning_effort: medium
       - name: research
         description: Investigate complex bugs, research unfamiliar systems, compare technical approaches, and design architectures. Return evidence and actionable plans.
         provider: openrouter
