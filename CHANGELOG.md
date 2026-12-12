@@ -1,3 +1,8 @@
+## 8.66.1 (2026-12-12)
+
+- **Speak-up narrowed to when it is needed.** The flag now fires only on a consequential, provable catch (wrong premise, conflict with an earlier decision, costly mistake, proven better way); auditing the brief's content, framing, explicitness or settled decisions is explicitly banned, since scrutinizing those adds deliberation cost and refusal surface without improving the work. Prompt intent lines, worker prompts, Compact/Web variants and the reading-the-ask reference match.
+- 88 canonical skills total shipped.
+
 ## 8.66.0 (2026-12-12)
 
 - **Read the ask, speak up, preview first.** The contract gains three sections: loose wording (typos, slang, shorthand, short prompts, profanity) is read for the goal behind it, with small gaps settled by a stated assumption instead of a question; a mistake in the ask or a clearly better way is flagged in a line or two before building (cheap to redo: take it and say so; costly: wait for the pick), never silently built the worse way or silently swapped; and anything slow or hard to undo (bake, render, long run, mass edit, publish) shows one real sample and a rough time before it locks in. The paste prompts carry the same intent line, the Compact/Web variants too, and the prompt router adds one advisory line when a short ask names a lock-in step. None of it is doubt or a content check, and settled briefs still execute as given.
