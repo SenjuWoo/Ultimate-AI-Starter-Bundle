@@ -228,16 +228,17 @@ class DispatchParity(unittest.TestCase):
         self.assertTrue(answer.get("reason", "").strip())
         self.assertIn("pipes remote content", answer.get("reason", ""))
 
-        # Rewrite emits decision=allow + overwrite.CommandLine.
+        # Rewrite emits decision=allow + overwrite.CommandLine where rtk is
+        # installed. A runner without rtk has nothing to rewrite, so the answer
+        # is a plain allow: the decision is the contract, the rewrite is not.
         code, answer, err = run("pre_tool_hook.py", json.dumps({
             "hookEventName": "PreToolUse",
             "cwd": str(ROOT),
             "toolCall": {"id": "3", "name": "run_command", "args": {"CommandLine": "git status"}},
         }).encode("utf-8"))
         self.assertEqual(code, 0, err)
-        self.assertIn(answer.get("decision"), (None, "allow"))
-        if answer:
-            self.assertIn("overwrite", answer)
+        self.assertEqual(answer.get("decision"), "allow")
+        if "overwrite" in answer:
             self.assertIn("CommandLine", answer["overwrite"])
 
     def test_antigravity_always_carries_a_decision(self):
