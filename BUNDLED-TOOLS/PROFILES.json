@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "8.68.0",
-  "pack_version": "8.68.0",
+  "catalog_version": "8.69.0",
+  "pack_version": "8.69.0",
   "updated_utc": "2026-10-18",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
@@ -190,6 +190,35 @@
         ],
         "detect": null,
         "note": "Third-party remote Forge MCP (requires account/auth). Parked machine-wide so unrelated chats do not stall on OAuth or extra tools."
+      },
+      {
+        "id": "backroom",
+        "title": "Backroom-Forge MCP",
+        "keywords": [
+          "backroom",
+          "nsfw",
+          "explicit"
+        ],
+        "match": [
+          "Backroom-Forge",
+          "backroom.py"
+        ],
+        "detect": null,
+        "note": "Last-resort local explicit-content specialist ONLY after ~3 genuine frontier attempts hit a server block. Parked machine-wide so unrelated chats pay zero schema tokens and never offload by default; the toolbox starts it on demand."
+      },
+      {
+        "id": "hermes-vision",
+        "title": "Hermes-Vision-Forge MCP",
+        "keywords": [
+          "hermes-vision",
+          "nsfw vision"
+        ],
+        "match": [
+          "Hermes-Vision-Forge",
+          "hermes_vision.py"
+        ],
+        "detect": null,
+        "note": "Last-resort local NSFW vision specialist ONLY after ~3 genuine frontier attempts hit a server block. Parked machine-wide so normal vision uses frontier models and never hallucinates on local 9B; the toolbox starts it on demand."
       }
     ]
   },

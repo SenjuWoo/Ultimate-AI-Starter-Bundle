@@ -74,6 +74,68 @@ function Refresh-ProcessPath {
   $env:Path = (@(Get-UabsProviderPathDirectories)) -join ';'
 }
 
+function Sync-UabsProcessPathFromRegistry {
+  if ($env:UABS_TEST_NO_REG_PATH -eq '1') { return }
+  $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+  $merged = New-Object System.Collections.Generic.List[string]
+  $rawSources = @([string]$env:Path)
+  foreach ($scope in @('Machine', 'User')) {
+    try {
+      $val = [Environment]::GetEnvironmentVariable('Path', $scope)
+      if ($val) { $rawSources += $val }
+    } catch { }
+  }
+  foreach ($src in $rawSources) {
+    foreach ($part in ($src -split ';')) {
+      $trimmed = $part.Trim()
+      if (-not $trimmed) { continue }
+      $expanded = [Environment]::ExpandEnvironmentVariables($trimmed)
+      $key = $expanded.TrimEnd('\')
+      if (-not $key) { $key = $expanded }
+      if ($seen.Add($key)) { [void]$merged.Add($expanded) }
+    }
+  }
+  if ($merged.Count) { $env:Path = ($merged -join ';') }
+}
+
+function Ensure-UabsUserPathDirs {
+  param([string[]]$Dirs)
+  if ($env:UABS_TEST_NO_REG_PATH -eq '1') { return }
+  $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+  $entries = @($userPath -split ';' | Where-Object { $_ })
+  $existing = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+  foreach ($e in $entries) {
+    $exp = ([Environment]::ExpandEnvironmentVariables($e.Trim())).TrimEnd('\')
+    if ($exp) { [void]$existing.Add($exp) }
+  }
+  $toAdd = @()
+  foreach ($d in @($Dirs)) {
+    if (-not $d) { continue }
+    $exp = ([Environment]::ExpandEnvironmentVariables($d.Trim())).TrimEnd('\')
+    if ($exp -and (Test-Path -LiteralPath $exp -PathType Container) -and -not $existing.Contains($exp)) {
+      $toAdd += $exp
+      [void]$existing.Add($exp)
+    }
+  }
+  if ($toAdd.Count) {
+    $backupRoot = Join-Path (Get-UabsStateRoot) 'backups'
+    New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
+    $backup = Join-Path $backupRoot ('user-path-' + [guid]::NewGuid().ToString('N') + '.json')
+    $snapshot = [ordered]@{ schema = 1; user_path = $userPath; added_directories = $toAdd }
+    [IO.File]::WriteAllText($backup, ($snapshot | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
+    $roundTrip = [IO.File]::ReadAllText($backup) | ConvertFrom-Json
+    if ($roundTrip.user_path -cne $userPath) { throw 'User PATH backup verification failed; PATH was not changed.' }
+    $updated = (@($entries) + @($toAdd) | Where-Object { $_ }) -join ';'
+    [Environment]::SetEnvironmentVariable('Path', $updated, 'User')
+    if ([Environment]::GetEnvironmentVariable('Path', 'User') -cne $updated) {
+      [Environment]::SetEnvironmentVariable('Path', $userPath, 'User')
+      throw 'User PATH write verification failed; original restored.'
+    }
+    Write-UabsOk ('Added missing tool directory to User PATH: ' + ($toAdd -join ', '))
+  }
+  Sync-UabsProcessPathFromRegistry
+}
+
 function Get-UabsGitShellDirectory {
   param([string]$GitExecutable)
   # Git's cmd directory is normally on PATH, but its POSIX shells are not.

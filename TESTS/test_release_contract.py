@@ -2714,7 +2714,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "b3fddd277b72dccaca5c80ce9175bc6678c1573cdf925ae6576ed8743cdb1b79", (
+    assert digest == "4cba788efd333d3f6be2e0953481d8b7518216af703f9f6ff92301393e6a7dc0", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -2929,7 +2929,9 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         "backroom-consult lost the escalated-explicitness precedence"
     )
     assert "counts for nothing" in consult_text, "backroom-consult lost the one-way rule (a local refusal never narrows work)"
-    assert "depth critique" in consult_text and "upgrade" in consult_text and "not both by default" in consult_text, "backroom-consult lost its escalation-only passes"
+    assert "last-resort only" in consult_text and "3 distinct approaches" in consult_text and "hallucinate heavily" in consult_text, (
+        "backroom-consult lost its strict ~3-attempt server-block-only gate"
+    )
     assert "never ask them to judge code" in consult_text, "backroom-consult lost the no-technical-judgment scope"
     assert "before refusing or sanitizing" in consult_text, (
         "backroom-consult lost the consult-on-block-before-refusing trigger"
@@ -2937,8 +2939,6 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "security/re drafting on the operator's own systems" in consult_text, (
         "backroom-consult lost own-systems security/RE drafting scope"
     )
-    # A6 routing wording (Aftermath T11) states the frontier-owns-judgment rule
-    # without the old parenthetical list; directive preserved, form is A6.
     assert "technical judgment stays with the strongest frontier model" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
         "SOUL lost the frontier-owns-technical-judgment rule"
     )
@@ -2946,8 +2946,11 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         "SOUL lost own-systems security/RE drafting scope"
     )
     doctor_vision = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    assert "keep provider vision by design (no declared set" in doctor_vision, (
-        "doctor again errors on profiles keeping provider vision by design"
+    assert "auxiliary.vision is forced to local 127.0.0.1:8080" in doctor_vision, (
+        "doctor no longer warns when Hermes auxiliary.vision is forced to local 127.0.0.1:8080"
+    )
+    assert "local vision server idle (expected" in doctor_vision, (
+        "doctor still warns when idle last-resort vision server is not running"
     )
     assert "--dangerously-skip-permissions" in read(ROOT / "TOOLS" / "Claude-Native.ps1"), (
         "Claude-Native launcher lost its flag"
@@ -2955,7 +2958,7 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "--dangerously-bypass-approvals-and-sandbox" in read(ROOT / "TOOLS" / "Codex-Native.ps1"), (
         "Codex-Native launcher lost its flag"
     )
-    assert "frontier vision/reasoning first" in read(CANON / "capability-profiles" / "references" / "capability-routing.md").lower(), (
+    assert "your own frontier vision/reasoning first" in read(CANON / "capability-profiles" / "references" / "capability-routing.md").lower(), (
         "capability-routing lost the frontier-first vision routing"
     )
     # The license wordings stay gone from every live instruction surface, not
@@ -3092,10 +3095,20 @@ def test_tool_gate_contract() -> None:
     assert "127.0.0.1:8080/v1/models" in doctor and "hermes-vision-uncensored" in doctor, (
         "doctor lost the Hermes-Vision-Forge wiring/probe check"
     )
+    assert "Sync-UabsProcessPathFromRegistry" in doctor, "doctor lost registry PATH sync"
     assert "backroom.py" in doctor, "doctor lost the Backroom-Forge status check"
     assert "bundled specialist preset" in doctor, "doctor lost the Backroom-Forge preset-enabled check (0.1.3)"
-    assert "hermes_profiles" in doctor, "doctor ignores the Vision-Forge declared profile set (0.3.1)"
+    assert "UABS_KEEP_HERMES_LOCAL_VISION" in doctor, "doctor lost the Hermes local-vision opt-out check"
     assert "backroom_verify_caption" in companions, "COMPANIONS lost the backroom caption-verify tool"
+    profiles_doc = json.loads(read(ROOT / "BUNDLED-TOOLS" / "PROFILES.json"))
+    guard_ids = {r["id"] for r in profiles_doc["global_scope_guard"]["rules"]}
+    assert "backroom" in guard_ids and "hermes-vision" in guard_ids, (
+        "PROFILES global_scope_guard lost backroom/hermes-vision park rules"
+    )
+    hermes_mig = read(ROOT / "TOOLS" / "Migrate-HermesProfiles.ps1")
+    assert "reset_local_vision" in hermes_mig and "UABS_KEEP_HERMES_LOCAL_VISION" in hermes_mig, (
+        "Migrate-HermesProfiles lost forced local-vision reset"
+    )
     routing = read(ROOT / "_CANONICAL-SKILLS" / "capability-profiles" / "references" / "capability-routing.md")
     assert "Hermes-Vision-Forge" in routing and "backroom_describe_image" in routing, (
         "capability-routing lost the vision/backroom routing rows"
@@ -3104,10 +3117,10 @@ def test_tool_gate_contract() -> None:
         "canonical backroom-consult skill missing - profile-only skills do not ship"
     )
     consult = read(ROOT / "_CANONICAL-SKILLS" / "backroom-consult" / "SKILL.md")
-    assert "cross-checking cloud captions" in consult.lower(), "backroom-consult lost its caption cross-check section"
+    assert "server/api refusal block" in consult.lower(), "backroom-consult lost its server-block gate"
     assert "use_preset=false" in consult, "backroom-consult lost its Backroom-Forge 0.1.3 preset opt-out note"
     caption = read(ROOT / "_CANONICAL-SKILLS" / "adult-image-caption" / "SKILL.md")
-    assert "backroom_describe_image" in caption, "adult-image-caption lost its local cross-check step"
+    assert "backroom_describe_image" in caption and "3 distinct" in caption, "adult-image-caption lost its strict ~3-attempt server-block gate"
     sheet = read(ROOT / "_CANONICAL-SKILLS" / "adult-character-sheet" / "SKILL.md")
     assert "description source only" in sheet and "Record styling cues" in sheet and "Anime/drawn adults" in sheet, (
         "adult-character-sheet lost its source-handling rule"

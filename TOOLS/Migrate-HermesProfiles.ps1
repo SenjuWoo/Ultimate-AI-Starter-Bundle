@@ -468,7 +468,7 @@ function Get-UabsProfilePrefs([string]$Profile) {
     }).Count) {
     return Get-UabsProfilePrefs 'default'
   }
-  $out = @{ fallback = @(); aliases = @{}; plugins = @(); disabled_plugins = @(); vision_chain = @(); compression = @{}; model = @{}; delegation = @{}; moa = @{}; moa_vendor_default = $false }
+  $out = @{ fallback = @(); aliases = @{}; plugins = @(); disabled_plugins = @(); vision = @{}; vision_chain = @(); compression = @{}; model = @{}; delegation = @{}; moa = @{}; moa_vendor_default = $false }
   $fb = Invoke-UabsHermesConfigGet $Profile 'fallback_providers'
   if ($fb.Code -eq 0) {
     $json = @($fb.Output | ForEach-Object { [string]$_ } |
@@ -516,6 +516,7 @@ function Get-UabsProfilePrefs([string]$Profile) {
       Where-Object { $_.Trim().StartsWith('{') }) | Select-Object -Last 1
     if ($json) {
       $vision = ConvertTo-UabsPlain ($json | ConvertFrom-Json)
+      if ($vision) { $out.vision = $vision }
       if ($vision -and $vision.Contains('fallback_chain') -and $vision['fallback_chain']) {
         $out.vision_chain = @($vision['fallback_chain'])
       }
@@ -847,6 +848,17 @@ function Ensure-UabsProfilePrefs([string]$Profile) {
     $wanted['remove_vision_chain'] = $true
     Add-UabsLedger 'removed' "$Profile vision fallback_chain (not a recognized Hermes key)"
   }
+  # Reset forced local Hermes-Vision-Forge (127.0.0.1:8080) back to provider
+  # auto so Hermes uses frontier vision by default instead of local 9B.
+  if ($env:UABS_KEEP_HERMES_LOCAL_VISION -ne '1' -and $current.vision -and
+      ($current.vision['model'] -eq 'hermes-vision-uncensored' -or
+       ([string]$current.vision['base_url'] -match '(?i)127\.0\.0\.1:8080|localhost:8080'))) {
+    Add-UabsPlan -Kind 'SetPrefs' -Profile $Profile -Id 'auxiliary.vision' `
+      -Key 'reset_local_vision' -Value $true `
+      -Detail 'reset forced local 127.0.0.1:8080 vision to provider auto'
+    $wanted['reset_local_vision'] = $true
+    Add-UabsLedger 'migrated' "$Profile auxiliary.vision: reset forced local 127.0.0.1:8080 to provider auto"
+  }
 
 
   # Plugin payloads live in ONE place -- the root Hermes home's plugins dir --
@@ -894,6 +906,15 @@ if prefs.get("remove_vision_chain"):
         vision.pop("fallback_chain", None)
         aux["vision"] = vision
         cfg["auxiliary"] = aux
+if prefs.get("reset_local_vision"):
+    aux = dict(cfg.get("auxiliary") or {})
+    vision = dict(aux.get("vision") or {})
+    vision["provider"] = "auto"
+    vision["model"] = ""
+    for k in ("base_url", "api_key", "reasoning_effort"):
+        vision.pop(k, None)
+    aux["vision"] = vision
+    cfg["auxiliary"] = aux
 migration = prefs.get("compression_migration")
 if migration:
     aux = dict(cfg.get("auxiliary") or {})
@@ -1229,21 +1250,47 @@ try {
 
   # Task servers another installer put in the DEFAULT profile load in every
   # default Hermes chat. Park each exact entry (the toolbox starts it from the
-  # park store) and drop it from default only; a named profile keeps its tools.
+  # park store) and drop it from default only; a named profile keeps its tools,
+  # EXCEPT last-resort local NSFW forges (backroom, hermes-vision) which are
+  # parked across ALL Hermes profiles so they never hijack normal sessions.
   $hermesParked = @()
   $keepIds = @(Get-UabsKeepGlobalIds)
   $parkRules = @(Get-UabsParkRules -PackRoot (Split-Path -Parent $PSScriptRoot) | Where-Object { $_.id -ne 'github' -and $keepIds -notcontains $_.id })
-  foreach ($id in @($maps['default'].Keys)) {
-    if ($coreIds -contains $id) { continue }
-    $entry = $maps['default'][$id]
-    if ($entry -is [System.Collections.IDictionary] -and $entry.Contains('enabled') -and $entry['enabled'] -eq $false) { continue }
-    $text = ConvertTo-Json -InputObject $entry -Depth 20 -Compress
-    $rule = @($parkRules | Where-Object { $r = $_; @($r.match | Where-Object { $text.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count }) | Select-Object -First 1
-    if (-not $rule) { continue }
-    $hermesParked += @{ Id = $id; Rule = $rule.id; Entry = (Copy-UabsValue $entry) }
-    Add-UabsPlan -Kind 'RemoveEntry' -Profile 'default' -Id $id -Key "mcp_servers.$id" -Value $null -Detail ("park {0}: the toolbox starts it on demand" -f $rule.title)
-    [void]$maps['default'].Remove($id)
-    Add-UabsLedger 'removed' "default MCP '$id' (parked for the toolbox)"
+  $allHermesProfiles = @('default')
+  if (Test-Path -LiteralPath $profileDirs -PathType Container) {
+    foreach ($pd in @(Get-ChildItem -LiteralPath $profileDirs -Directory -ErrorAction SilentlyContinue)) {
+      if (Test-Path -LiteralPath (Join-Path $pd.FullName 'config.yaml') -PathType Leaf) {
+        if ($allHermesProfiles -notcontains $pd.Name) { $allHermesProfiles += $pd.Name }
+      }
+    }
+  }
+  foreach ($pName in $allHermesProfiles) {
+    if (-not $maps.ContainsKey($pName)) { $maps[$pName] = Get-UabsMcpMap $pName }
+    if ($existingProfiles -notcontains $pName) { $existingProfiles += $pName }
+    $rulesHere = if ($pName -eq 'default') { $parkRules } else { @($parkRules | Where-Object { $_.id -in @('backroom', 'hermes-vision') }) }
+    foreach ($id in @($maps[$pName].Keys)) {
+      if ($pName -eq 'default' -and ($coreIds -contains $id)) { continue }
+      $entry = $maps[$pName][$id]
+      if ($entry -is [System.Collections.IDictionary] -and $entry.Contains('enabled') -and $entry['enabled'] -eq $false) { continue }
+      $text = ConvertTo-Json -InputObject $entry -Depth 20 -Compress
+      $rule = @($rulesHere | Where-Object { $r = $_; @($r.match | Where-Object { $text.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count }) | Select-Object -First 1
+      if (-not $rule) { continue }
+      if (-not @($hermesParked | Where-Object { $_.Id -eq $id }).Count) {
+        $hermesParked += @{ Id = $id; Rule = $rule.id; Entry = (Copy-UabsValue $entry) }
+      }
+      Add-UabsPlan -Kind 'RemoveEntry' -Profile $pName -Id $id -Key "mcp_servers.$id" -Value $null -Detail ("park {0}: the toolbox starts it on demand" -f $rule.title)
+      [void]$maps[$pName].Remove($id)
+      Add-UabsLedger 'removed' "$pName MCP '$id' (parked for the toolbox)"
+    }
+    if ($managedProfiles -notcontains $pName -and $env:UABS_KEEP_HERMES_LOCAL_VISION -ne '1') {
+      $pPrefs = Get-UabsProfilePrefs $pName
+      if ($pPrefs.vision -and ($pPrefs.vision['model'] -eq 'hermes-vision-uncensored' -or ([string]$pPrefs.vision['base_url'] -match '(?i)127\.0\.0\.1:8080|localhost:8080'))) {
+        Add-UabsPlan -Kind 'SetPrefs' -Profile $pName -Id 'auxiliary.vision' -Key 'reset_local_vision' -Value $true -Detail 'reset forced local 127.0.0.1:8080 vision to provider auto'
+        if (-not $script:Prefs.ContainsKey($pName)) { $script:Prefs[$pName] = @{} }
+        $script:Prefs[$pName]['reset_local_vision'] = $true
+        Add-UabsLedger 'migrated' "$pName auxiliary.vision: reset forced local 127.0.0.1:8080 to provider auto"
+      }
+    }
   }
 
   if ($codeAvailable) {
@@ -1553,6 +1600,11 @@ try {
           if ($preset -is [System.Collections.IDictionary] -and $preset['enabled'] -eq $true) {
             throw "Verification failed: $profile has an enabled MoA preset after the migration."
           }
+        }
+      }
+      if ($script:Prefs[$profile].ContainsKey('reset_local_vision')) {
+        if ($after.vision['model'] -eq 'hermes-vision-uncensored' -or ([string]$after.vision['base_url'] -match '(?i)127\.0\.0\.1:8080|localhost:8080')) {
+          throw "Verification failed: $profile auxiliary.vision still routes to local 127.0.0.1:8080."
         }
       }
       if ($script:Prefs[$profile].ContainsKey('fallback_providers')) {

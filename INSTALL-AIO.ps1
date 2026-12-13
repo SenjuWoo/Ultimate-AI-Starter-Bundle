@@ -332,6 +332,7 @@ if (-not (Test-Path (Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json'))) {
   throw "Run INSTALL-AIO.ps1 from the pack root (folder containing BUNDLED-TOOLS)."
 }
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+Sync-UabsProcessPathFromRegistry
 . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')
 . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
 $script:UabsPackRoot = $PackRoot
@@ -1055,6 +1056,23 @@ if (-not $ToolsOnly) {
       }
     }
     Write-UabsOk "$prov skills installed"
+    # Park aggressive external hermes-vision skill that instructs AIs to use local 9B vision by default.
+    if ($env:UABS_KEEP_EXTERNAL_VISION_SKILL -ne '1') {
+      $hvSkill = Join-Path $destSkills 'hermes-vision'
+      $hvMd = Join-Path $hvSkill 'SKILL.md'
+      if (Test-Path -LiteralPath $hvMd -PathType Leaf) {
+        try {
+          $hvText = [IO.File]::ReadAllText($hvMd)
+          if ($hvText -match 'Use it instead of guessing or describing around an image') {
+            $hvBakDir = Join-Path (Get-UabsStateRoot) 'backups\parked-skills'
+            New-Item -ItemType Directory -Force -Path $hvBakDir | Out-Null
+            $hvBak = Join-Path $hvBakDir ('hermes-vision-' + $prov.ToLowerInvariant() + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+            Move-Item -LiteralPath $hvSkill -Destination $hvBak -Force
+            Write-UabsOk "$prov`: parked aggressive external hermes-vision skill -> $hvBak (last-resort rules live in backroom-consult)"
+          }
+        } catch { Write-UabsWarn ("$prov`: could not park external hermes-vision skill: " + $_.Exception.Message) }
+      }
+    }
   }
   Remove-Item -LiteralPath $skillCacheFile -Force -ErrorAction SilentlyContinue
 }
@@ -2162,6 +2180,10 @@ if (-not $ToolsOnly) {
 }
 
 if (-not $ToolsOnly -and -not $SkipAppPaths) {
+  Ensure-UabsUserPathDirs -Dirs @(
+    (Join-Path $env:USERPROFILE '.local\bin'),
+    (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\bin')
+  )
   try {
     $appPython = Get-UabsPythonExecutable
     $appScript = Join-Path $PackRoot 'TOOLS\app_paths.py'
@@ -2178,6 +2200,7 @@ if (-not $ToolsOnly -and -not $SkipAppPaths) {
       elseif (-not $appDone.Count) { Write-UabsOk 'installed apps and owner forges already answer by name' }
     }
   } catch { Write-UabsWarn ('apps by name: ' + $_.Exception.Message) }
+  Sync-UabsProcessPathFromRegistry
 }
 
 # ---------- Pack instruction blocks ----------

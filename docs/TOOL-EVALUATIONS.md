@@ -1,5 +1,15 @@
 # Tool evaluations
 
+## 2026-12-13 — Impeccable engine-v0.1.47 re-audit, unslop, and anti-slop (v8.69.0)
+
+Reviewed from primary GitHub sources on `2026-12-13`; nothing was installed globally or vendored.
+
+| Tool | License | Upstream | Decision | Why |
+|---|---|---|---|---|
+| [Impeccable](https://github.com/pbakaus/impeccable) (`pbakaus/impeccable`) | Apache-2.0 | `4.13.11` / `engine-v0.1.47` (`2026-12-13`) | **Keep HELD** at audited patched CLI `3.6.1` / skill `4.1.3` | Direct inspection of upstream `HEAD` (`crates/detect/src/regex_matchers.rs:2748-2762`) confirms `SCRIPT_BLOCK_RE` (`</{s}>`) and `STYLE_BLOCK_RE` (`</{s}>`) still require an immediate `>` with no trailing whitespace/garbage, so browser-valid malformed close tags (`</script \t bogus>`, `</style bogus>`) still leak script/style bodies into `strip_html_to_text` / `analyze_marketing_buzzword`. Upstream 4.x also ships a 27.7 MB compiled Windows `.exe` (`impeccable-windows-x64.exe`) that cannot carry the UABS patch, plus 5 subagents and a Hermes plugin that would collide with UABS's managed layer. |
+| [unslop](https://github.com/heydamir/unslop) (`heydamir/unslop`) | CC-BY-4.0 | untagged `main` (`2026-12-11`) | **Do NOT bundle** (optional per-project add-on) | Large overlap with bundled `impeccable` + `visual-verification` (two competing UI-redesign voices). Heavy 1.42 MB skill tree (5 `.webp` reference images = 1.34 MB) with a 32.3 KB `SKILL.md` (~8,100 tokens, far over UABS's 500-line skill cap), untagged `main`-only distribution, CC-BY-4.0 attribution terms, and offers paid image-gen MCPs plus project-local Playwright/Chromium/ffmpeg for its story-video feature. Optional per-project use: copy `skills/unslop` into `<project>/.agents/skills/` or install via `claude plugin install unslop --marketplace heydamir/unslop` in a standalone session. |
+| [anti-slop](https://github.com/miqdadbadjuber/anti-slop) (`miqdadbadjuber/anti-slop`) | MIT | `v4.1.1` (`2026-12-13`) | **Do NOT bundle wholesale** (optional per-project add-on; `antislop-code` checklist is a small future fold candidate) | Ships 7 separate skills (`antislop`, `antislop-ui`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `antislop-pixel`, `antislop-code`; 27 files / 357 KB; core `SKILL.md` 56 KB ~14k tokens + `antislop-copywriting` 47 KB ~11.7k tokens), which would add 7 tier-1 index entries (undoing v8.68.0's `88 -> 65` consolidation) and ~20–25k tokens per load. Its `rules/antislop.md` also forces an interruptive mode-selection prompt on UI/copy/comment tasks, conflicting with UABS's answer-first speed, and overlaps `impeccable`, `visual-verification`, and `SOUL.md` economy rules. Optional per-project use: `npx antislop-ai` inside a specific project. |
+
 ## 2026-12-01 — img2threejs pointer retired (v8.53.18)
 
 AssetForge owns img2threejs, and its installer links the real skill as `img2threejs` into every

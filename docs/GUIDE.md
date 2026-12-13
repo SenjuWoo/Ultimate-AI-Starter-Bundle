@@ -320,8 +320,10 @@ Mobs, characters, dialogue and textures follow the proven two-chat path:
    Verify (dimensions, percentages, tolerances, screenshot/devlog gates),
    telemetry status lines, no deliberation preamble, sheet-header-first
    output.
-3. **Specialists at planning time:** vision/backroom read references and
-   critique explicitness early; the frontier model verifies and integrates.
+3. **Frontier vision & explicitness at planning time:** inspect references
+   directly with your own frontier vision and reasoning; local
+   vision/backroom models are strictly last-resort ONLY after ~3 genuine
+   frontier attempts hit an actual server block.
 4. **Verifier toning-scan:** a milestone diff-scan PASS requires "no
    explicit content removed or toned down" alongside geometry/build gates.
 
