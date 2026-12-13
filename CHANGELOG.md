@@ -1,3 +1,8 @@
+## 8.69.3 (2026-12-13)
+
+- **Release gate no longer passes a stale `STATE.md` row locally.** The state-header contract read only local git tags, so a never-fetched newest release made a stale `Released` row look allowed while CI (fresh tags) failed it — the exact 8.69.1 miss. The contract now refreshes tags best-effort before checking. No product behavior changes.
+- 65 canonical skills total shipped.
+
 ## 8.69.2 (2026-12-13)
 
 - **External hermes-vision skill handling is now deterministic.** The installer parks the external skill in every provider skills dir regardless of variant wording (previously only the aggressive-default variant, so a forge reinstall of the compliant variant made the state depend on which tool ran last and left providers inconsistent); the doctor flags any unparked copy the same way. Copies move to timestamped backups, never deleted; `UABS_KEEP_EXTERNAL_VISION_SKILL=1` opts out. The forge stays reachable on demand (`uabs-toolbox`, CLI, `backroom-consult`) — nothing else changes.
