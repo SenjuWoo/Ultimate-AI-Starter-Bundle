@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.69.0 at `45f44642` (CI 49158991212, CodeQL 49158991232, Release 49160036107, assets 9/9, alerts 0/0/0; gate PASS 57 checks on the final tree) |
+| Released | v8.69.1 at `61f5ba9f` (CI 49165212323, CodeQL 49163750608 on `775c8ad2`, Release 49166043279, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 57 checks on the final tree) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v8.68.0 released (tag at 88092afc, assets 9/9, alerts 0/0/0, sync proof PASS). Lesson inbox empty. Next: PLAN rows F01/F04/F06/F09 as inputs allow.
-SHA: 88092afc
+NEXT ACTION: v8.69.1 released (tag at 61f5ba9f, assets 9/9 verified, alerts 0/0/0). Hermes profile migration still deferred because Hermes was open during the install: close Hermes and run `TOOLS/Migrate-HermesProfiles.ps1 -Apply` (or START-HERE.bat) to clear the 8 profiles still forcing local vision. Lesson inbox empty.
+SHA: 61f5ba9f
 
 ## Map
 
