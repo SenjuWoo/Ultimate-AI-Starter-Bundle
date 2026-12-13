@@ -12,6 +12,7 @@ param(
 $ErrorActionPreference='Stop'
 if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+Sync-UabsProcessPathFromRegistry
 Set-UabsConsoleTitle  # this window keeps the title it has now
 # Join-Path, not Join-UabsPath: the helper lives inside the file being sourced.
 # Needed for Test-UabsServerDeclared in the capability-state section -- without it
@@ -149,24 +150,32 @@ if ($state -and $state.components) {
 }
 if ($rtkComponent -and $rtkInstalled) {
   $rtkCommand = Get-Command rtk -ErrorAction SilentlyContinue
-  if (-not $rtkCommand -or -not $rtkCommand.Source) {
+  $rtkPath = $null
+  if ($rtkCommand -and $rtkCommand.Source) { $rtkPath = $rtkCommand.Source }
+  else {
+    foreach ($cand in @([string]$rtkInstalled.exe, (Join-Path $env:USERPROFILE '.local\bin\rtk.exe'))) {
+      if ($cand -and (Test-Path -LiteralPath $cand -PathType Leaf)) { $rtkPath = $cand; break }
+    }
+  }
+  if (-not $rtkPath) {
     Err 'rtk is recorded as installed but does not resolve on PATH.'
   } else {
+    if (-not $rtkCommand) { Warn "rtk is installed at $rtkPath but this process PATH does not list it yet; a new shell resolves it." }
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-      $rtkVersionText = (& $rtkCommand.Source --version 2>&1 | Out-String).Trim()
+      $rtkVersionText = (& $rtkPath --version 2>&1 | Out-String).Trim()
       $rtkVersionExit = $LASTEXITCODE
     } finally { $ErrorActionPreference = $prevEap }
     $rtkVersionMatch = [regex]::Match($rtkVersionText, '(?im)^rtk\s+([0-9]+(?:\.[0-9]+){2,})\s*$')
     $rtkActual = if ($rtkVersionMatch.Success) { $rtkVersionMatch.Groups[1].Value } else { $null }
-    $rtkRuntime = [ordered]@{ path = $rtkCommand.Source; version = $rtkActual; expected = [string]$rtkComponent.version }
+    $rtkRuntime = [ordered]@{ path = $rtkPath; version = $rtkActual; expected = [string]$rtkComponent.version }
     if ($rtkVersionExit -ne 0 -or -not $rtkActual) {
       Err "rtk failed its active --version check: $rtkVersionText"
     } elseif ($rtkActual -ne [string]$rtkComponent.version) {
-      Err "active rtk version is $rtkActual, expected $($rtkComponent.version): $($rtkCommand.Source)"
+      Err "active rtk version is $rtkActual, expected $($rtkComponent.version): $rtkPath"
     } else {
-      Write-UabsOk "RTK active version $rtkActual matches CATALOG: $($rtkCommand.Source)"
+      Write-UabsOk "RTK active version $rtkActual matches CATALOG: $rtkPath"
     }
   }
 }
@@ -790,10 +799,10 @@ try {
 } catch { Warn ('MCP scope check could not run: ' + $_.Exception.Message) }
 
 # ---- Hermes-Vision-Forge + Backroom-Forge wiring -------------------------------
-# Optional companions with their own installers: when present, Hermes vision
-# must route to the local forge in EVERY profile and the server must answer;
-# Backroom must answer its status command. Absent forges are skipped silently
-# (they are opt-in companions, never bundle requirements) (8.56.29).
+# Optional last-resort companions with their own installers: Hermes profiles
+# must NOT force auxiliary.vision to local 127.0.0.1:8080 by default (local 9B
+# hallucinates and hurts normal vision tool calls); Backroom must answer status.
+# Absent forges are skipped silently.
 try {
   $forgeRoots = @()
   $rootsFile = Join-Path $env:USERPROFILE '.uabs\profile\TOOL-ROOTS.txt'
@@ -825,46 +834,41 @@ try {
         if (Test-Path -LiteralPath $pc -PathType Leaf) { $cfgFiles += @{ Name = $pd.Name; Path = $pc } }
       }
     }
-    # Vision-Forge 0.3.1+: the operator may declare which profiles get local
-    # vision (`hermes_vision.py set --hermes-profiles`); the rest keep their
-    # provider's stronger vision for UI and technical pixels. Null = every profile.
-    $declaredVision = $null
-    $visionRecord = Join-Path $visionForge '.runtime\install.json'
-    if (Test-Path -LiteralPath $visionRecord -PathType Leaf) {
-      try { $vr = [IO.File]::ReadAllText($visionRecord) | ConvertFrom-Json; if ($vr.hermes_profiles) { $declaredVision = @($vr.hermes_profiles | ForEach-Object { [string]$_ }) } } catch { }
-    }
-    $unwiredSkipped = 0
-    if ($declaredVision) { $cfgFiles = @($cfgFiles | Where-Object { $declaredVision -contains $_.Name }) }
-    else {
-      # No declared set: check only profiles already routing to local vision.
-      # Profiles keeping provider vision by design are not errors.
-      $wiredCfgs = @()
-      foreach ($cf in $cfgFiles) {
-        $cfText = [IO.File]::ReadAllText($cf.Path)
-        if ($cfText -match 'hermes-vision-uncensored' -and $cfText -match '127\.0\.0\.1:8080') { $wiredCfgs += $cf } else { $unwiredSkipped++ }
-      }
-      $cfgFiles = $wiredCfgs
-    }
-    $unwired = @()
+    $forcedLocal = @()
     foreach ($cf in $cfgFiles) {
       $text = [IO.File]::ReadAllText($cf.Path)
       $vm = [regex]::Match($text, '(?ms)^[ \t]*vision:[ \t]*\r?\n(?<b>(?:^[ \t]+.*\r?\n?)+)')
       $block = if ($vm.Success) { $vm.Groups['b'].Value } else { '' }
-      if ($block -notmatch 'hermes-vision-uncensored' -or $block -notmatch '127\.0\.0\.1:8080') { $unwired += $cf.Name }
+      if ($block -match 'hermes-vision-uncensored' -or $block -match '127\.0\.0\.1:8080|localhost:8080') {
+        $forcedLocal += $cf.Name
+      }
     }
-    if ($unwired.Count) {
-      Err ("Hermes-Vision-Forge is installed but auxiliary.vision does not point at it in: " + ($unwired -join ', ') + ". Re-run the forge installer (python hermes_vision.py install) or restore those profiles.")
+    if ($forcedLocal.Count -and $env:UABS_KEEP_HERMES_LOCAL_VISION -ne '1') {
+      Warn ('Hermes-Vision-Forge: auxiliary.vision is forced to local 127.0.0.1:8080 in: ' + ($forcedLocal -join ', ') + ' (hurts normal vision tool calls). Re-run START-HERE.bat or TOOLS\Migrate-HermesProfiles.ps1 -Apply to restore provider vision (opt out: UABS_KEEP_HERMES_LOCAL_VISION=1).')
     } else {
-      if ($declaredVision) { Write-UabsOk ('Hermes-Vision-Forge: declared profiles route vision to the local server (' + ($declaredVision -join ', ') + '); the rest keep their provider vision') }
-      else { Write-UabsOk ('Hermes-Vision-Forge: ' + $cfgFiles.Count + ' profile(s) route vision to the local server; ' + $unwiredSkipped + ' keep provider vision by design (no declared set; declare one with hermes_vision.py set --hermes-profiles to check a chosen set)') }
+      Write-UabsOk 'Hermes-Vision-Forge: installed as last-resort fallback; Hermes profiles use native/provider vision (no forced local 127.0.0.1:8080 override)'
     }
     try {
-      $models = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/models' -TimeoutSec 5 -ErrorAction Stop
+      $models = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/models' -TimeoutSec 2 -ErrorAction Stop
       $ids = @($models.data | ForEach-Object { $_.id })
-      if ($ids -contains 'hermes-vision-uncensored') { Write-UabsOk 'Hermes-Vision-Forge: local vision server answers and lists hermes-vision-uncensored' }
-      else { Err ("Hermes-Vision-Forge: server answers on 8080 but does not list hermes-vision-uncensored (got: " + ($ids -join ', ') + ")") }
+      if ($ids -contains 'hermes-vision-uncensored') { Write-UabsOk 'Hermes-Vision-Forge: local vision server is running on 127.0.0.1:8080 (stop with stop-vision when idle to free VRAM)' }
+      else { Write-UabsOk ('Hermes-Vision-Forge: server on 8080 lists: ' + ($ids -join ', ')) }
     } catch {
-      Warn 'Hermes-Vision-Forge: vision server not responding on 127.0.0.1:8080 - vision calls fail until it is started (python hermes_vision.py start)'
+      Write-UabsOk 'Hermes-Vision-Forge: local vision server idle (expected; starts on demand only after ~3 server-blocked frontier attempts)'
+    }
+  }
+  if ($env:UABS_KEEP_EXTERNAL_VISION_SKILL -ne '1') {
+    foreach ($p in @($Providers)) {
+      try {
+        $skDir = Get-UabsProviderSkillsDir -Provider $p -Catalog $catalog
+        $hvMd = Join-Path $skDir 'hermes-vision\SKILL.md'
+        if (Test-Path -LiteralPath $hvMd -PathType Leaf) {
+          $hvText = [IO.File]::ReadAllText($hvMd)
+          if ($hvText -match 'Use it instead of guessing or describing around an image') {
+            Warn "$p`: unparked aggressive external hermes-vision skill at $hvMd (hijacks default vision; re-run START-HERE.bat to park it)"
+          }
+        }
+      } catch { }
     }
   }
   $backroomForge = & $findForge 'Backroom-Forge' 'backroom.py'
