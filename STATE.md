@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.68.0 at `88092afc` (CI 49039995316, CodeQL 49039995364, Release 49040900315, assets 9/9, alerts 0/0/0; gate PASS 57 checks on the final tree) |
+| Released | v8.69.0 at `45f44642` (CI 49158991212, CodeQL 49158991232, Release 49160036107, assets 9/9, alerts 0/0/0; gate PASS 57 checks on the final tree) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
