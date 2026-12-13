@@ -1,3 +1,8 @@
+## 8.69.2 (2026-12-13)
+
+- **External hermes-vision skill handling is now deterministic.** The installer parks the external skill in every provider skills dir regardless of variant wording (previously only the aggressive-default variant, so a forge reinstall of the compliant variant made the state depend on which tool ran last and left providers inconsistent); the doctor flags any unparked copy the same way. Copies move to timestamped backups, never deleted; `UABS_KEEP_EXTERNAL_VISION_SKILL=1` opts out. The forge stays reachable on demand (`uabs-toolbox`, CLI, `backroom-consult`) — nothing else changes.
+- 65 canonical skills total shipped.
+
 ## 8.69.1 (2026-12-13)
 
 - **First-token rule added to the always-on preamble.** `SOUL.md`, `AIO-INSTRUCTION.md` and the Compact variant now open with "First output token is the work itself, not commentary about the request: interpret silently and build (a plan goes to PLAN.md, never to the chat)." — the refusal decision is made in the first output tokens (and, in reasoning models, in the opening sentence of the trace), so the preamble's highest-weight position now carries the build instruction instead of leaving output shape to a mid-file rule.

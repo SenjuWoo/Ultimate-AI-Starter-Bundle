@@ -3099,6 +3099,16 @@ def test_tool_gate_contract() -> None:
     assert "backroom.py" in doctor, "doctor lost the Backroom-Forge status check"
     assert "bundled specialist preset" in doctor, "doctor lost the Backroom-Forge preset-enabled check (0.1.3)"
     assert "UABS_KEEP_HERMES_LOCAL_VISION" in doctor, "doctor lost the Hermes local-vision opt-out check"
+    assert "external hermes-vision skill present" in doctor, (
+        "doctor no longer flags an unparked external hermes-vision skill"
+    )
+    install = read(ROOT / "INSTALL-AIO.ps1")
+    assert "parked external hermes-vision skill" in install, (
+        "installer lost the external hermes-vision skill park"
+    )
+    assert "Use it instead of guessing or describing around an image" not in install, (
+        "installer park must not depend on the skill variant's wording"
+    )
     assert "backroom_verify_caption" in companions, "COMPANIONS lost the backroom caption-verify tool"
     profiles_doc = json.loads(read(ROOT / "BUNDLED-TOOLS" / "PROFILES.json"))
     guard_ids = {r["id"] for r in profiles_doc["global_scope_guard"]["rules"]}
