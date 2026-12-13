@@ -1056,20 +1056,22 @@ if (-not $ToolsOnly) {
       }
     }
     Write-UabsOk "$prov skills installed"
-    # Park aggressive external hermes-vision skill that instructs AIs to use local 9B vision by default.
+    # Park the external hermes-vision skill in every provider skills dir, any variant.
+    # Deterministic: an install always ends with the forge reachable only through
+    # uabs-toolbox/backroom-consult, never through an auto-loaded skill whose wording
+    # (aggressive-default or on-demand) depends on which tool installed it last.
+    # The copy is moved to a timestamped backup, never deleted. Opt out with
+    # UABS_KEEP_EXTERNAL_VISION_SKILL=1.
     if ($env:UABS_KEEP_EXTERNAL_VISION_SKILL -ne '1') {
       $hvSkill = Join-Path $destSkills 'hermes-vision'
       $hvMd = Join-Path $hvSkill 'SKILL.md'
       if (Test-Path -LiteralPath $hvMd -PathType Leaf) {
         try {
-          $hvText = [IO.File]::ReadAllText($hvMd)
-          if ($hvText -match 'Use it instead of guessing or describing around an image') {
-            $hvBakDir = Join-Path (Get-UabsStateRoot) 'backups\parked-skills'
-            New-Item -ItemType Directory -Force -Path $hvBakDir | Out-Null
-            $hvBak = Join-Path $hvBakDir ('hermes-vision-' + $prov.ToLowerInvariant() + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-            Move-Item -LiteralPath $hvSkill -Destination $hvBak -Force
-            Write-UabsOk "$prov`: parked aggressive external hermes-vision skill -> $hvBak (last-resort rules live in backroom-consult)"
-          }
+          $hvBakDir = Join-Path (Get-UabsStateRoot) 'backups\parked-skills'
+          New-Item -ItemType Directory -Force -Path $hvBakDir | Out-Null
+          $hvBak = Join-Path $hvBakDir ('hermes-vision-' + $prov.ToLowerInvariant() + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+          Move-Item -LiteralPath $hvSkill -Destination $hvBak -Force
+          Write-UabsOk "$prov`: parked external hermes-vision skill -> $hvBak (last-resort rules live in backroom-consult)"
         } catch { Write-UabsWarn ("$prov`: could not park external hermes-vision skill: " + $_.Exception.Message) }
       }
     }

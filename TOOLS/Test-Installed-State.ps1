@@ -863,10 +863,7 @@ try {
         $skDir = Get-UabsProviderSkillsDir -Provider $p -Catalog $catalog
         $hvMd = Join-Path $skDir 'hermes-vision\SKILL.md'
         if (Test-Path -LiteralPath $hvMd -PathType Leaf) {
-          $hvText = [IO.File]::ReadAllText($hvMd)
-          if ($hvText -match 'Use it instead of guessing or describing around an image') {
-            Warn "$p`: unparked aggressive external hermes-vision skill at $hvMd (hijacks default vision; re-run START-HERE.bat to park it)"
-          }
+          Warn "$p`: external hermes-vision skill present at $hvMd (bundle parks it; re-run START-HERE.bat, or set UABS_KEEP_EXTERNAL_VISION_SKILL=1 to keep it)"
         }
       } catch { }
     }
