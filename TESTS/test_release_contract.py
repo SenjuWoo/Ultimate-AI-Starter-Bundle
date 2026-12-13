@@ -318,6 +318,14 @@ def test_state_header_cannot_drift_from_the_release():
     # VERSION.txt or the newest tag (8.54.1 shipped with this row still at 8.54.0).
     released = [l for l in state.splitlines() if l.startswith("| Released |")]
     if released and (ROOT / ".git").exists():
+        # Refresh tags best-effort first: `git describe` reads only local
+        # tags, so an unfetched newest release makes a stale Released row
+        # look allowed here while CI (fresh checkout tags) fails it.
+        try:
+            subprocess.run(["git", "-C", str(ROOT), "-c", "safe.directory=" + str(ROOT),
+                            "fetch", "--tags", "--quiet"], capture_output=True, timeout=120)
+        except (OSError, subprocess.SubprocessError):
+            pass
         tag = subprocess.run(["git", "-C", str(ROOT), "-c", "safe.directory=" + str(ROOT),
                               "describe", "--tags", "--abbrev=0"], capture_output=True, text=True)
         allowed = {version}
@@ -325,7 +333,7 @@ def test_state_header_cannot_drift_from_the_release():
             allowed.add(tag.stdout.strip().lstrip("vV"))
         named = re.findall(r"v(\d+\.\d+\.\d+)", released[0])
         assert named and set(named) <= allowed, (
-            "STATE.md Released row names %s; expected one of %s (newest tag is local: run `git fetch --tags` first)" % (named, sorted(allowed)))
+            "STATE.md Released row names %s; expected one of %s (tags auto-fetched best-effort; check `git fetch --tags` completed if a release was just tagged)" % (named, sorted(allowed)))
 
 
 def test_public_model_docs_match_the_effective_starter_default() -> None:
