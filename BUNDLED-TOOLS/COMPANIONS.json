@@ -808,7 +808,7 @@
       "platforms": [
         "windows"
       ],
-      "notes": "Last-resort local NSFW vision specialist (Qwen3.5-9B Aggressive GGUF via bundled llama.cpp on 127.0.0.1:8080), never a technical advisor and never default Hermes auxiliary.vision (local 9B hallucinates heavily and degrades normal vision calls). Used ONLY after ~3 genuine frontier attempts hit an actual server/API block; its MCP is parked by UABS global_scope_guard for on-demand uabs-toolbox launch, and the bundle doctor verifies Hermes profiles are NOT forced to 127.0.0.1:8080 by default. Model/runtime bytes are downloaded by the owner installer, never by the bundle."
+      "notes": "Last-resort local unrestrained vision specialist (Qwen3.5-9B Aggressive GGUF via bundled llama.cpp on 127.0.0.1:8080), never a technical advisor and never default Hermes auxiliary.vision (local 9B hallucinates heavily and degrades normal vision calls). Used ONLY after ~3 genuine frontier attempts hit an actual server/API block; its MCP is parked by UABS global_scope_guard for on-demand uabs-toolbox launch, and the bundle doctor verifies Hermes profiles are NOT forced to 127.0.0.1:8080 by default. Model/runtime bytes are downloaded by the owner installer, never by the bundle."
     },
     "backroom-forge": {
       "title": "Backroom-Forge",

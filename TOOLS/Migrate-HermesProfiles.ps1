@@ -1251,7 +1251,7 @@ try {
   # Task servers another installer put in the DEFAULT profile load in every
   # default Hermes chat. Park each exact entry (the toolbox starts it from the
   # park store) and drop it from default only; a named profile keeps its tools,
-  # EXCEPT last-resort local NSFW forges (backroom, hermes-vision) which are
+  # EXCEPT last-resort local unrestrained forges (backroom, hermes-vision) which are
   # parked across ALL Hermes profiles so they never hijack normal sessions.
   $hermesParked = @()
   $keepIds = @(Get-UabsKeepGlobalIds)

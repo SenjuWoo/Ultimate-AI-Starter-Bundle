@@ -2714,7 +2714,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "4cba788efd333d3f6be2e0953481d8b7518216af703f9f6ff92301393e6a7dc0", (
+    assert digest == "d399149dbebf8ec74b26401da00a93e6ee474fda04e6c34f0b0b38b4e4574f34", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )

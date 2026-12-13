@@ -46,7 +46,7 @@ Open `TOOLS\vision-canary\vision-canary.png` first and report what is in it. The
 expected answer is stored only as a hash, so reading the repository is not a
 substitute for looking.
 
-**PASS** - inspect rendered output before every visual completion claim. Judge UI, layout, text, and all ordinary/adult images with the strongest vision available (your own frontier vision). NEVER wire local `Hermes-Vision-Forge` (9B) as Hermes default `auxiliary.vision` — it hallucinates heavily and hurts all vision tool calls. Local `Hermes-Vision-Forge` is strictly a last-resort niche NSFW fallback ONLY after ~3 genuine frontier attempts hit an actual server/API refusal block (see `backroom-consult` and `adult-image-caption`).
+**PASS** - inspect rendered output before every visual completion claim. Judge UI, layout, text, and all ordinary/adult images with the strongest vision available (your own frontier vision). NEVER wire local `Hermes-Vision-Forge` (9B) as Hermes default `auxiliary.vision` — it hallucinates heavily and hurts all vision tool calls. Local `Hermes-Vision-Forge` is strictly a last-resort niche unrestrained fallback ONLY after ~3 genuine frontier attempts hit an actual server/API refusal block (see `backroom-consult` and `adult-image-caption`).
 
 **FAIL** - that is an answer, not an error. Then:
 
