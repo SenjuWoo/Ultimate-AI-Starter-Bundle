@@ -38,6 +38,29 @@ def run_hook(prompt, fmt="claude", env=None):
 
 
 class HookTests(unittest.TestCase):
+    def test_hermes_multimodal_keeps_only_request_text_and_complete_skill_names(self):
+        with tempfile.TemporaryDirectory() as td:
+            env = isolated_env()
+            env["HERMES_HOME"] = td
+            for name in ("systematic-debugging", "capability-profiles"):
+                skill = Path(td) / "skills" / name
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").touch()
+            payload = {"cwd": td, "user_message": [
+                {"type": "image", "text": "publish all, security release"},
+                {"type": "tool_result", "text": "bulk delete"},
+                {"type": "text", "text": "# Files mentioned by the user:\nsecurity.pdf\n# My request:\n"},
+                {"type": "text", "text": "fix the crash in a Skyrim mod then test it"}]}
+            out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", "hermes"],
+                                 input=json.dumps(payload), capture_output=True, text=True,
+                                 timeout=30, env=env, cwd=td, check=True)
+            line = json.loads(out.stdout)["context"]
+            self.assertIn("checks: debug, mod-skyrim", line)
+            self.assertIn("systematic-debugging, capability-profiles", line)
+            self.assertNotIn("lifecycle", line)
+            self.assertNotIn("PREVIEW", line)
+            self.assertLessEqual(len(line), 240)
+
     def test_a_trivial_change_stays_silent(self):
         out, code = run_hook("summarize this paragraph for me")
         self.assertEqual(code, 0)

@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.70.1 -->
-# Ultimate AI Starter Bundle v8.70.1
+<!-- Ultimate AI Starter Bundle v8.71.0 -->
+# Ultimate AI Starter Bundle v8.71.0
 
 <div align="center">
 
@@ -111,6 +111,9 @@ the bundle pins no version and never reimplements an owner's tools.
 - With a task table present, a small controller answers "what next" without a
   model call: `next`, `status`, `resume [--fix]`, `handoff`. Its absolute path is
   recorded in `MACHINE-MAP.md`, so it works from any project folder.
+  For a [small context window](docs/TASK-ROUTING.md#small-model-workflow), use
+  `handoff --json` for the next task and `python TOOLS/task_route.py --brief --provider hermes --stdin`
+  for matching skills and verification checks. Replace `hermes` with your app.
 - Personal preferences live in `~/.uabs/profile/PROFILE.md`; generated paths live
   in `MACHINE-MAP.md`. Neither is published.
 - Your model choices, instructions and configs are preserved; files are backed up

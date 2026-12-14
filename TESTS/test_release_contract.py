@@ -3753,6 +3753,7 @@ def main() -> int:
         test_current_documentation_links_and_upstream_coverage,
         test_deferred_hermes_profile_pins_warn_instead_of_failing,
         test_manifest_gate_fails_on_new_untracked_files,
+        test_staged_manifest_verifies_commit_bytes,
         test_ci_runs_every_pack_gate_section_once_per_push,
         test_claude_subagent_tiers_match_model_to_work,
         test_provider_helper_agents_use_documented_fields_only,
@@ -7332,6 +7333,57 @@ def test_manifest_gate_fails_on_new_untracked_files() -> None:
     assert '"--others", "--exclude-standard"' in verify, "verify_manifest no longer looks for untracked files"
     assert "if missing or mismatch or untracked or unrecorded:" in verify, "an untracked file no longer fails the gate"
     assert "UNRECORDED" in verify, "a tracked file missing from MANIFEST no longer fails the gate"
+
+
+def test_staged_manifest_verifies_commit_bytes() -> None:
+    """A matching worktree cannot hide a stale manifest in the Git index."""
+    with tempfile.TemporaryDirectory() as work:
+        repo = Path(work)
+        def git(*args):
+            subprocess.run(["git", *args], cwd=repo, capture_output=True, check=True, timeout=20)
+
+        def tool(script, *args, expected=0, contains=b""):
+            result = subprocess.run([sys.executable, str(repo / "TOOLS" / script), *args],
+                                    cwd=repo, capture_output=True, timeout=20)
+            out = result.stdout + result.stderr
+            assert result.returncode == expected and contains in out, repr(out)
+
+        git("init", "--quiet")
+        (repo / ".git" / "info" / "attributes").write_bytes(b"* -text\n")
+        (repo / ".git" / "info" / "exclude").write_text("/TOOLS/\n", encoding="utf-8")
+        (repo / "TOOLS").mkdir()
+        for script in ("generate_manifest.py", "verify_manifest.py"):
+            (repo / "TOOLS" / script).write_bytes((ROOT / "TOOLS" / script).read_bytes())
+
+        name = "note-\u96ea.txt"
+        (repo / name).write_bytes(b"initial\r\n")
+        (repo / "keep.txt").write_bytes(b"old")
+        for path in (".github/job.yml", "node_modules/local.txt",
+                     "_CANONICAL-SKILLS/impeccable/scripts/node_modules/a/cache/example.txt"):
+            file = repo / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(b"fixture")
+        git("add", "--all")
+        tool("generate_manifest.py")
+        git("add", "MANIFEST.json")
+        tool("verify_manifest.py", "--staged", contains=b"staged verified=3 ")
+
+        (repo / name).write_bytes(b"new\r\n")
+        git("add", "--", name)
+        tool("generate_manifest.py")
+        tool("verify_manifest.py")
+        tool("verify_manifest.py", "--staged", expected=1, contains=b"MISMATCH")
+
+        git("add", "MANIFEST.json")
+        (repo / name).write_bytes(b"unstaged")
+        (repo / "scratch.txt").write_bytes(b"untracked")
+        git("add", "--intent-to-add", "scratch.txt")
+        tool("verify_manifest.py", "--staged", contains=b"staged verified=3 ")
+
+        git("rm", "--cached", "--", "keep.txt")
+        git("add", "scratch.txt")
+        tool("verify_manifest.py", "--staged", expected=1, contains=b"MISSING  keep.txt")
+        tool("verify_manifest.py", "--staged", expected=1, contains=b"UNRECORDED  scratch.txt")
 
 
 def test_ci_runs_every_pack_gate_section_once_per_push() -> None:

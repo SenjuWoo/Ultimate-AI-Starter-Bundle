@@ -3,9 +3,14 @@
 Scenarios come from the Phase 2 addendum and from Addy's own comparison document.
 """
 
+import json
+import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "TOOLS"))
@@ -14,6 +19,92 @@ import task_route as tr  # noqa: E402
 
 
 class RoutingTests(unittest.TestCase):
+    def test_specialist_and_recipe_matrix(self):
+        cases = [
+            ("fix a crash in a Skyrim mod then verify the patch", ["debug", "mod-skyrim"]),
+            ("review a PDF and check spreadsheet formulas", ["document", "table"]),
+            ("create a PowerPoint from report.xlsx", ["table", "slides"]),
+            ("trim the video to match the audio track", ["media"]),
+            ("inspect the binary format", ["reverse-engineering"]),
+            ("mod a packaged Unity game", ["mod-unity"]),
+            ("build a Unity game with Blender assets", ["assets-3d", "game-unity"]),
+            ("fix an Unreal mod then test the build", ["debug", "mod-unreal"]),
+            ("Write a novel about a crash in a Unity game", []),
+            ("compare model token cost", ["research"]),
+            ("fix a crash in the release then publish", ["debug"]),
+        ]
+        for prompt, ids in cases:
+            with self.subTest(prompt=prompt):
+                result = tr.route(prompt)
+                self.assertEqual(result["recipes"], ids)
+                packet = tr.brief(result)
+                self.assertTrue(all(packet["checks"].values()))
+                if "debug" in ids:
+                    self.assertIn("systematic-debugging", packet["skills"])
+        self.assertIn("token-efficiency", tr.route("lower token cost")["specialists"])
+
+    def test_project_markers_only_disambiguate_game_work(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "project.godot").touch()
+            self.assertEqual(tr.route("debug this game", root=root)["recipes"], ["debug", "game-godot"])
+            self.assertEqual(tr.route("mod this game", root=root)["recipes"], ["modding"])
+            self.assertEqual(tr.route("edit a CSV", root=root)["recipes"], ["table"])
+            (root / "ProjectSettings").mkdir()
+            (root / "ProjectSettings/ProjectVersion.txt").touch()
+            self.assertEqual(tr.route("debug this game", root=root)["recipes"], ["debug"])
+
+    def test_no_skill_index_or_downloader_on_empty_route(self):
+        with mock.patch.object(tr, "available_skills", side_effect=AssertionError):
+            self.assertFalse(tr.route("summarize this paragraph", "hermes")["resolved"])
+
+    def test_hermes_named_profile_does_not_inherit_missing_base_skills(self):
+        with tempfile.TemporaryDirectory() as td:
+            profile = Path(td) / "hermes/profiles/code"
+            debug = Path(td) / "hermes/skills/systematic-debugging/SKILL.md"
+            debug.parent.mkdir(parents=True)
+            debug.touch()
+            with mock.patch.dict(os.environ, {"HERMES_HOME": str(profile), "LOCALAPPDATA": td}):
+                result = tr.route("fix a crash", "hermes")
+                self.assertIsNone(result["resolved"][0]["use"])
+                self.assertEqual(tr.brief(result, "hermes")["checks"], {"debug": None})
+                target = profile / "skills/systematic-debugging"
+                target.mkdir(parents=True)
+                (target / "SKILL.md").touch()
+                self.assertEqual(tr.route("fix a crash", "hermes")["resolved"][0]["use"], target.name)
+
+    def test_brief_uses_only_the_selected_provider_and_never_echoes_stdin(self):
+        import recommended_skills as rs
+        with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ, {"LOCALAPPDATA": td}) as env:
+            env.pop("HERMES_HOME", None)
+            env.pop("CLAUDE_CONFIG_DIR", None)
+            for provider, root in rs.provider_dirs(td).items():
+                with self.subTest(provider=provider):
+                    skill = root / "capability-profiles"
+                    (skill / "references").mkdir(parents=True)
+                    (skill / "SKILL.md").touch()
+                    (skill / "references/task-recipes.json").write_text(json.dumps({
+                        "schema": 1, "tasks": [{"id": "table", "checks": [provider]}]}), encoding="utf-8")
+                    result = subprocess.run(
+                        [sys.executable, str(ROOT / "TOOLS/task_route.py"), "--brief", "--stdin",
+                         "--provider", provider, "--home", td],
+                        input=b"\xef\xbb\xbf# Files mentioned by the user:\ncrash.pdf\n# My request:\nReview private-name.csv",
+                        capture_output=True, check=True, timeout=30)
+                    self.assertNotIn(b"private-name", result.stdout)
+                    packet = json.loads(result.stdout)
+                    self.assertEqual(packet["skills"], ["capability-profiles"])
+                    self.assertEqual(packet["checks"], {"table": provider})
+
+    def test_summary_marks_omissions_and_catalog_damage(self):
+        result = tr.route("debug a Skyrim mod with CSV PDF PPTX and MP4")
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(tr, "BUNDLE_SKILLS", Path(td)):
+            refs = Path(td) / "capability-profiles/references"
+            refs.mkdir(parents=True)
+            (refs / "task-recipes.json").write_text("{", encoding="ascii")
+            packet = tr.brief(result)
+            self.assertEqual(packet["checks"], {"debug": None, "document": None, "table": None})
+            self.assertEqual(packet["omitted"]["recipes"], ["slides", "media", "mod-skyrim"])
+
     def test_suggestions_cannot_override_user_intent(self):
         for text in ("Write a story about a security guard", "Design a magic system for my game"):
             result = tr.route(text)

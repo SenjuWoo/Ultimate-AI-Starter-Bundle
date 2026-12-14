@@ -3,12 +3,16 @@
 This repo sets `* -text` in .gitattributes so a checkout is byte-identical to
 the released pack. That guarantee is what MANIFEST.json records, so it is worth
 checking on every push rather than only at release time.
+
+Pass --staged to check the manifest and blobs that the next commit would record.
 """
 import hashlib
 import io
 import json
 import os
+import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -116,5 +120,116 @@ def _untracked():
     return sorted(p for p in raw.decode("utf-8").split("\0") if p)
 
 
+def _shipped_index_path(path):
+    from generate_manifest import SKIP_DIRS, SKIP_NAMES, SKIP_TOP_DIRS
+
+    parts = path.split("/")
+    if path == "MANIFEST.json" or parts[0] in SKIP_TOP_DIRS:
+        return False
+    if parts[-1] != "MANIFEST.json" and parts[-1] in SKIP_NAMES:
+        return False
+    if parts[:2] == ["BUNDLED-TOOLS", "offline"] and len(parts) > 3:
+        return False  # extracted offline bundles are cache
+    # The generator allows exactly this vendored dependency tree, including
+    # directories inside it whose names would otherwise be pruned.
+    vendored = ["_CANONICAL-SKILLS", "impeccable", "scripts", "node_modules"]
+    directories = parts[:-1]
+    return directories[:len(vendored)] == vendored or not (SKIP_DIRS & set(directories))
+
+
+def _index_blobs(git):
+    # Compare with an empty tree to list exactly the paths that will be committed.
+    # ls-files --stage also lists intent-to-add entries as empty blobs.
+    empty = subprocess.check_output(git + ["hash-object", "-t", "tree", "--stdin"],
+                                    input=b"", timeout=30).strip().decode("ascii")
+    raw = subprocess.check_output(git + ["diff", "--cached", "--raw", "--no-abbrev", "--no-renames",
+                                         "--ita-invisible-in-index", "-z", empty, "--"], timeout=30)
+    fields = iter(raw.rstrip(b"\0").split(b"\0")) if raw else iter(())
+    for metadata, name in zip(fields, fields, strict=True):
+        _, mode, _, oid, status = metadata.split()
+        path = name.decode("utf-8")
+        if status != b"A":
+            raise ValueError("unmerged index entry: " + path)
+        if mode != b"160000":  # a gitlink is a commit, not a packaged file
+            yield path, oid
+
+
+def _read_blob(stream, oid, sink):
+    """Stream one object from a persistent Git process, without buffering the full pack."""
+    header = stream.readline().split()
+    if len(header) != 3 or header[:2] != [oid, b"blob"]:
+        raise ValueError("cannot read index blob " + oid.decode("ascii"))
+    size = int(header[2])
+    remaining = size
+    while remaining:
+        chunk = stream.read(min(remaining, 1 << 20))
+        if not chunk:
+            raise ValueError("incomplete index blob " + oid.decode("ascii"))
+        sink(chunk)
+        remaining -= len(chunk)
+    if stream.read(1) != b"\n":
+        raise ValueError("invalid batch response for index blob " + oid.decode("ascii"))
+    return size
+
+
+def verify_staged(root):
+    git = ["git", "--no-replace-objects", "-C", root, "-c", "safe.directory=" + root]
+    try:
+        index = dict(_index_blobs(git))
+        manifest = index.pop("MANIFEST.json", None)
+        if manifest is None:
+            raise ValueError("MANIFEST.json is missing from the index")
+        expected = {path for path in index if _shipped_index_path(path)}
+        oids = dict.fromkeys([manifest, *(oid for path, oid in index.items() if path in expected)])
+        with tempfile.TemporaryFile() as requests:
+            # Submit all OIDs without a pipe round trip per object. Only the
+            # request list is spooled. Response payloads are still streamed.
+            requests.write(b"\n".join(oids) + b"\n")
+            requests.seek(0)
+            with subprocess.Popen(git + ["cat-file", "--batch", "--buffer"], stdin=requests,
+                                  stdout=subprocess.PIPE) as blobs:
+                manifest_bytes = io.BytesIO()
+                _read_blob(blobs.stdout, manifest, manifest_bytes.write)
+                data = json.loads(manifest_bytes.getvalue())
+                entries = data.get("files") if isinstance(data, dict) else data
+                if not isinstance(entries, list):
+                    raise ValueError("staged MANIFEST.json must contain a list of files")
+                digests = {manifest: (manifest_bytes.tell(), hashlib.sha256(manifest_bytes.getvalue()).hexdigest())}
+                for oid in list(oids)[1:]:
+                    digest = hashlib.sha256()
+                    size = _read_blob(blobs.stdout, oid, digest.update)
+                    digests[oid] = (size, digest.hexdigest())
+        if blobs.returncode:
+            raise ValueError("git cat-file failed while reading the index")
+        recorded = set()
+        missing, mismatch = [], []
+        for entry in entries:
+            if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+                raise ValueError("staged MANIFEST.json contains a malformed entry")
+            path = entry["path"]
+            if path in recorded:
+                raise ValueError("duplicate staged manifest entry: " + path)
+            recorded.add(path)
+            if path not in expected:
+                missing.append(path)
+            elif digests[index[path]] != (entry.get("size"), entry.get("sha256")):
+                mismatch.append(path)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"Unable to verify staged manifest: {exc}")
+        return 1
+
+    unrecorded = sorted(expected - recorded)
+    print("staged verified=%d missing=%d mismatch=%d unrecorded=%d total=%d"
+          % (len(entries) - len(missing) - len(mismatch), len(missing), len(mismatch),
+             len(unrecorded), len(entries)))
+    for label, paths in (("MISSING", missing), ("MISMATCH", mismatch), ("UNRECORDED", unrecorded)):
+        for path in paths[:20]:
+            print(f"  {label}  {path}")
+    return int(bool(missing or mismatch or unrecorded))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--staged"]:
+        sys.stdout.reconfigure(errors="backslashreplace")
+        sys.exit(verify_staged(ROOT))
     sys.exit(main())

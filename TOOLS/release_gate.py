@@ -400,20 +400,43 @@ def reuse_extra(root):
     identical tree: Forge 6.14.0 passed where 6.15.0 failed. The interpreter
     path and PowerShell's module path are folded in for the same reason.
     """
+    def frame(value):
+        data = os.fsencode(value)
+        h.update(len(data).to_bytes(8, "big"))
+        h.update(data)
+
+    def walk_error(exc):
+        raise exc
+
     h = hashlib.sha256()
-    h.update(sys.executable.encode("utf-8", "replace"))
-    h.update(os.environ.get("PSModulePath", "").encode("utf-8", "replace"))
-    for folder in ("BUNDLED-TOOLS/offline", "BUNDLED-TOOLS/cache"):
-        d = Path(root) / folder
-        if not d.is_dir():
-            continue
-        for p in sorted(d.rglob("*")):
-            if p.is_file():
-                st = p.stat()
-                h.update(("%s|%d|%d\n" % (p.relative_to(root).as_posix(), st.st_size, st.st_mtime_ns)).encode())
-    companions = Path(root) / "BUNDLED-TOOLS" / "offline" / "companions.json"
-    if companions.is_file():
-        h.update(hashlib.sha256(companions.read_bytes()).digest())
+    frame(sys.executable)
+    frame(os.environ.get("PSModulePath", ""))
+    root = Path(root)
+    try:
+        bundled = root / "BUNDLED-TOOLS"
+        if bundled.is_symlink() or bundled.is_junction():
+            return None
+        for folder in ("offline", "cache"):
+            directory = bundled / folder
+            try:
+                mode = directory.lstat().st_mode
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISDIR(mode) or directory.is_junction():
+                return None
+            for parent, dirs, files in directory.walk(on_error=walk_error):
+                dirs.sort()
+                if any((parent / name).is_junction() for name in dirs):
+                    return None
+                for name in sorted(files):
+                    path = parent / name
+                    if not stat.S_ISREG(path.lstat().st_mode):
+                        return None
+                    frame(path.relative_to(root).as_posix())
+                    with path.open("rb") as fh:
+                        h.update(hashlib.file_digest(fh, "sha256").digest())
+    except OSError:
+        return None
     return h.hexdigest()
 
 
@@ -423,12 +446,45 @@ def reuse_extra(root):
 class Row:
     index: int
     check: Check
-    status: str = "pending"     # pending | pass | fail | reused | skipped | not started
+    status: str = "pending"     # pending | pass | fail | reused | invalidated | skipped | not started
     exit: object = None
     seconds: float = 0.0
     log: object = None
     note: str = ""
     key: str = ""
+
+
+def reuse_inputs(root):
+    tree = verify_cache.tree_state(root)
+    return (tree, reuse_extra(root) if tree is not None else None)
+
+
+def cache_command(row):
+    cmd = row.check.cmd
+    return ["callable", cmd.__name__] if callable(cmd) else cmd
+
+
+def finish_reuse(rows, root, before):
+    """Refresh input fingerprints before recording or returning cached results."""
+    if reuse_inputs(root) != before:
+        note = "reuse inputs changed or became unreadable during the run; no PASS recorded"
+        for row in rows:
+            if row.status == "reused":
+                row.status, row.exit, row.note = "invalidated", 1, note + "; run the check again"
+        return 0, note
+    recorded, note = 0, ""
+    _, extra = before
+    for row in rows:
+        if row.status == "pass" and row.key:
+            try:
+                verify_cache.record(root, row.key, cache_command(row), row.seconds, "", extra, prune_after=False)
+                recorded += 1
+            except OSError as exc:
+                note = f"reuse cache could not be written: {exc}"
+                break
+    if recorded:
+        verify_cache.prune(root, verify_cache.DEFAULT_MAX_AGE_DAYS * 4)
+    return recorded, note
 
 
 def _slug(name):
@@ -716,44 +772,43 @@ def main(argv=None):
             if row.check.name in names:
                 row.status, row.note = "skipped", "no declared input changed"
 
-    tree = extra = None
+    fingerprints = None
+    reuse_note = ""
     if args.reuse:
-        tree = verify_cache.tree_state(ROOT)
-        extra = reuse_extra(ROOT)
-        for row in rows:
-            if row.status != "pending" or tree is None:
-                continue
-            command = ["callable", row.check.cmd.__name__] if callable(row.check.cmd) else row.check.cmd
-            row.key = verify_cache.make_key(tree, command, "", extra)
-            hit = verify_cache.lookup(ROOT, row.key, args.max_age_days)
-            if hit:
-                row.status, row.exit, row.note = "reused", 0, verify_cache.reused_line(hit)
+        tree, extra = reuse_inputs(ROOT)
+        if tree is None or extra is None:
+            reuse_note = "reuse unavailable: inputs could not be fingerprinted"
+        else:
+            fingerprints = (tree, extra)
+            for row in rows:
+                if row.status != "pending":
+                    continue
+                command = cache_command(row)
+                row.key = verify_cache.make_key(tree, command, "", extra)
+                hit = verify_cache.lookup(ROOT, row.key, args.max_age_days, command=command, extra=extra)
+                if hit:
+                    row.status, row.exit, row.note = "reused", 0, verify_cache.reused_line(hit)
 
     if not args.json:
         mode = ["CI contracts" if args.ci_contracts else "release gate"]
         if args.quick:
             mode.append("quick (%s)" % note)
         if args.reuse:
-            mode.append("reuse" + ("" if tree else " unavailable: not a Git work tree"))
+            mode.append(reuse_note or "reuse")
         print("%s: %d steps, jobs %d" % ("; ".join(mode), len(rows), jobs), flush=True)
 
     _prune_old_runs()
     printer = Printer(rows, quiet=args.json, full_failure_log=args.ci_contracts)
     run_dir = execute(rows, ROOT, jobs, printer, serial_last=args.quick)
-    seconds = time.monotonic() - started
 
     recorded = 0
-    if args.reuse and tree:
-        if verify_cache.tree_state(ROOT) == tree:
-            for row in rows:
-                if row.status == "pass" and row.key:
-                    command = ["callable", row.check.cmd.__name__] if callable(row.check.cmd) else row.check.cmd
-                    verify_cache.record(ROOT, row.key, command, row.seconds, "", extra)
-                    recorded += 1
-        elif not args.json:
-            print("the tree changed during the run; no PASS recorded", flush=True)
+    if fingerprints is not None:
+        recorded, reuse_note = finish_reuse(rows, ROOT, fingerprints)
+        if reuse_note and not args.json:
+            print(reuse_note, flush=True)
 
-    failures = [r for r in rows if r.status == "fail"]
+    seconds = time.monotonic() - started
+    failures = [r for r in rows if r.status in ("fail", "invalidated")]
     first = failures[0] if failures else None
     count = len(table) + len(args.extra)   # table rows: the same for every --jobs
     ran = [r for r in rows if r.status in ("pass", "fail")]
@@ -778,9 +833,10 @@ def main(argv=None):
         last = "RELEASE GATE: PASS (%d checks)" % count if first is None else "RELEASE GATE: " + verdict
 
     def failure(row):
-        cause = _tail(row.log, 1)
+        cause = _tail(row.log, 1) if row.log is not None else []
         return {"check": row.check.name, "command": display(row.check.cmd), "exit": row.exit,
-                "cause": cause[0] if cause else "(no output)", "log": str(row.log)}
+                "cause": cause[0] if cause else row.note or "(no output)",
+                "log": str(row.log) if row.log else None}
 
     if args.json:
         doc = {"result": "PASS" if first is None else "FAIL",
@@ -793,6 +849,8 @@ def main(argv=None):
                            "log": str(r.log) if r.log else None} for r in rows],
                "failures": [failure(r) for r in failures],
                "summary": last}
+        if reuse_note:
+            doc["reuse_note"] = reuse_note
         print(json.dumps(doc, indent=2))
         _release_gate_lock(lock_holder)
         return first.exit if first else 0

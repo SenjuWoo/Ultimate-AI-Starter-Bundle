@@ -30,8 +30,6 @@ import os
 import re
 import shutil
 import sys
-import tarfile
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -101,6 +99,10 @@ def receipt_path(pack, provider, home=None):
 
 def fetch_tree(pack, cache=None):
     """Download the pinned tarball and return the extracted root. Cached by SHA."""
+    # Provider lookup runs on prompt submission. Load download dependencies
+    # only in the installer, never just to locate a skill.
+    import tarfile
+    import urllib.request
     spec = PACKS[pack]
     cache = Path(cache or STATE / "cache" / ("%s-%s" % (pack, spec["pin"][:12])))
     if (cache / ".ok").is_file():

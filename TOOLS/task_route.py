@@ -9,22 +9,34 @@ expensive one, and the decision can be tested.
 
     python TOOLS/task_route.py "add OAuth login with tests before merge"
     python TOOLS/task_route.py --json "..."
+    python TOOLS/task_route.py --brief --provider hermes --stdin
 """
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 # Signals. Order matters only for reporting; rules below decide what wins.
-RE_BUG = re.compile(r"\b(fix|bug|crash|traceback|regression|fails?|broken|hotfix|error)\b", re.I)
+RE_BUG = re.compile(r"\b(fix|debug|bug|crash(?:es|ed|ing)?|traceback|regression|fails?|failing|broken|hotfix|error)\b", re.I)
 RE_FEATURE = re.compile(r"\b(add|build|implement|create|feature|support|new)\b", re.I)
 RE_RESEARCH = re.compile(r"\b(research|compare|evaluate|investigate|survey|which .* better)\b", re.I)
 RE_DOCS = re.compile(r"\b(readme|docs?|documentation|changelog|guide|release notes)\b", re.I)
 RE_RELEASE = re.compile(r"\b(release|publish|ship|tag|deploy|version bump)\b", re.I)
 RE_DESIGN = re.compile(r"\b(ui|frontend|design|layout|component|css|screenshot|mockup)\b", re.I)
-RE_GAME = re.compile(r"\b(mod|skyrim|roblox|unity|unreal|godot|rimworld|game)\b", re.I)
+RE_GAME = re.compile(r"\b(mods?|modding|skyrim|roblox|unity|unreal|godot|rimworld|minecraft|games?)\b", re.I)
+RE_MOD = re.compile(r"\b(mods?|modding|modpack|bepinex|skse|load order)\b", re.I)
+RE_BINARY = re.compile(r"\b(reverse[- ]engineer(?:ing)?|binary (?:format|analysis)|inspect (?:a |the )?binary)\b", re.I)
+RE_ASSET = re.compile(r"\b(blender|3d (?:mesh|asset|model)s?|glb|gltf|fbx)\b", re.I)
+ARTIFACTS = {
+    "document": re.compile(r"\b(pdf|docx|word document|odt)\b", re.I),
+    "table": re.compile(r"\b(xlsx?|csv|tsv|spreadsheet|workbook|excel|parquet)\b", re.I),
+    "slides": re.compile(r"\b(pptx?|slide deck|powerpoint|presentation slides)\b", re.I),
+    "media": re.compile(r"\b(mp4|mov|mkv|wav|flac|mp3|webm|video clip|audio track|"
+                        r"(?:trim|transcode|subtitle|edit|mix|export|render) (?:the |a |an )?(?:video|audio))\b", re.I),
+}
 RE_SECURITY = re.compile(r"\b(auth|oauth|login|password|payment|pii|gdpr|owasp|secrets?|privilege|security|vulnerab\w*)\b"
                          r"|\b(api[- ]?key|access[- ]token|bearer|credentials?|session token)\b", re.I)
 # "token" alone is ambiguous: LLM token budgets are a cost topic, not a security one.
@@ -91,9 +103,52 @@ def signals(text):
     }
 
 
-def route(text, provider=None, home=None):
+def _recipe_ids(text, s, root):
+    """Propose checks only. Never infer editor access from an installed game's name."""
+    if s["bug"]:
+        yield "debug"
+    if RE_BINARY.search(text):
+        yield "reverse-engineering"
+    for name, pattern in ARTIFACTS.items():
+        if pattern.search(text):
+            yield name
+    if RE_ASSET.search(text):
+        yield "assets-3d"
+    if s["game"] or RE_MOD.search(text):
+        engines = [e for e in ("unity", "unreal", "godot", "roblox") if re.search(r"\b" + e + r"\b", text, re.I)]
+        if RE_MOD.search(text) or re.search(r"\bskyrim\b", text, re.I):
+            if re.search(r"\bload order\b", text, re.I):
+                yield "load-order"
+            if re.search(r"\bskyrim\b", text, re.I):
+                yield "mod-skyrim"
+            elif len(engines) == 1 and engines[0] in ("unity", "unreal"):
+                yield "mod-" + engines[0]
+            else:
+                yield "modding"
+        elif len(engines) == 1 and re.search(r"\b(game|project|editor|studio|scene)s?\b", text, re.I):
+            yield "game-" + engines[0]
+        elif not engines and root:
+            # Only these two explicit project markers, never a recursive search.
+            matches = [name for name, marker in (("unity", "ProjectSettings/ProjectVersion.txt"),
+                                                  ("godot", "project.godot")) if (Path(root) / marker).is_file()]
+            if len(matches) == 1:
+                yield "game-" + matches[0]
+    if s["research"]:
+        yield "research"
+
+
+def request_text(text):
+    """Recognize a leading attachment envelope, never strip an ordinary quoted heading."""
+    if text.lstrip().startswith("# Files mentioned by the user:"):
+        marker = re.search(r"(?m)^# My request:[ \t]*\r?$", text)
+        if marker:
+            return text[marker.end():].lstrip()
+    return text
+
+
+def route(text, provider=None, home=None, root=None):
     """Advisory signals, never authority to ask, publish, delegate or cut scope."""
-    text = text or ""
+    text = request_text(text or "")
     s = signals(text)
     specialists = []
 
@@ -159,8 +214,16 @@ def route(text, provider=None, home=None):
             checkpoints = "phase gates"
         elif primary == "requirements-pass":
             checkpoints = "ask once, then phase gates"
-    if s["game"] and not creative:
+    recipes = [] if creative else list(_recipe_ids(text, s, root))
+    # Keep the primary workflow, but don't lose the actual work in a multi-phase prompt.
+    if "debug" in recipes and "systematic-debugging" not in specialists:
+        specialists.insert(0, "systematic-debugging")
+    if "reverse-engineering" in recipes:
+        specialists.append("reverse-engineering")
+    if not creative and (s["game"] or any(k not in ("debug", "research", "reverse-engineering") for k in recipes)):
         specialists.append("capability-routing")
+    if s["token_cost"] and not creative:
+        specialists.append("token-efficiency")
     if s["github"] and not creative and "repo-inbox" not in specialists:
         specialists.append("repo-inbox")
     if s["design"] and not creative and "impeccable" not in specialists:
@@ -170,7 +233,8 @@ def route(text, provider=None, home=None):
     # specialists, rather than chaining three methodologies.
     return {"advisory": True, "primary": primary, "specialists": specialists, "checkpoints": checkpoints,
             "reason": why, "signals": {k: v for k, v in s.items() if v},
-            "resolved": resolve(specialists, available_skills(provider, home)),
+            "recipes": recipes,
+            "resolved": resolve(specialists, available_skills(provider, home, specialists)) if specialists else [],
             "continuity": "TOOLS/task_state.py next|resume keeps progress across sessions"}
 
 
@@ -201,7 +265,22 @@ FALLBACKS = {
 BUNDLE_SKILLS = Path(__file__).resolve().parents[1] / "_CANONICAL-SKILLS"
 
 
-def available_skills(provider=None, home=None):
+def _skills_root(provider, home):
+    if not provider:
+        return BUNDLE_SKILLS
+    # Hermes exports the current named profile as HERMES_HOME. The optional
+    # pack installer intentionally targets the base profile instead.
+    if provider == "hermes" and os.environ.get("HERMES_HOME"):
+        return Path(os.environ["HERMES_HOME"]) / "skills"
+    import recommended_skills as rs
+    return rs.provider_dirs(home)[provider]
+
+
+def _candidates(want):
+    return [want, "addy-" + want, "pocock-" + want] + FALLBACKS.get(want, [])
+
+
+def available_skills(provider=None, home=None, wants=None):
     """What this provider can actually see: a dict of name -> origin.
 
     A skill sitting in the bundle's source tree is not installed anywhere. Only when no
@@ -209,31 +288,28 @@ def available_skills(provider=None, home=None):
     labelled `source` so nothing claims they are discoverable.
     """
     found = {}
-    if provider:
-        try:
-            import recommended_skills as rs
-            root = rs.provider_dirs(home)[provider]
-            if root.is_dir():
-                found.update({p.name: "provider" for p in root.iterdir() if (p / "SKILL.md").is_file()})
-            for pack in ("addy", "pocock"):
+    names = None if wants is None else {c for want in wants for c in _candidates(want)}
+    try:
+        root = _skills_root(provider, home)
+        paths = root.iterdir() if names is None else (root / name for name in names)
+        found = {p.name: "provider" if provider else "source" for p in paths if (p / "SKILL.md").is_file()}
+        for pack in ("addy", "pocock"):
+            if provider and any(name.startswith(pack + "-") for name in found):
+                import recommended_skills as rs
                 receipt = rs.receipt_path(pack, provider, home)
-                if receipt.exists():
-                    data = rs._load(receipt)
-                    for path in data.get("owned", []):
+                if receipt.is_file():
+                    for path in rs._load(receipt).get("owned", []):
                         item = Path(path)
-                        if item.is_dir() and (item / "SKILL.md").is_file() and item.parent == root:
+                        if item.parent == root and item.name in found:
                             found[item.name] = "optional"
-            if provider == "claude":
-                found.update(claude_plugin_skills(root.parent))
-        except Exception:
-            pass  # an unreadable receipt must not break routing
-        return found
-    if BUNDLE_SKILLS.is_dir():
-        found = {p.name: "source" for p in BUNDLE_SKILLS.iterdir() if (p / "SKILL.md").is_file()}
+        if provider == "claude" and (wants is None or any(w not in found for w in wants)):
+            found.update(claude_plugin_skills(root.parent, names))
+    except (OSError, ValueError, KeyError, ImportError, TypeError, AttributeError):
+        pass  # an unreadable receipt must not break routing
     return found
 
 
-def claude_plugin_skills(claude_root):
+def claude_plugin_skills(claude_root, names=None):
     """Skills Claude loads from its native plugins, under their `plugin:skill` names.
 
     Claude gets Superpowers and Ponytail as native plugins; the bundle removes the
@@ -258,13 +334,16 @@ def claude_plugin_skills(claude_root):
         if enabled.get(key) is False:
             continue
         name = key.split("@", 1)[0]
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name):
+            continue
         for entry in entries if isinstance(entries, list) else []:
             if not isinstance(entry, dict) or entry.get("scope", "user") != "user":
                 continue
             skills = Path(str(entry.get("installPath") or "")) / "skills"
             if entry.get("installPath") and skills.is_dir():
+                paths = skills.iterdir() if names is None else (skills / n for n in names)
                 found.update({"%s:%s" % (name, p.name): "plugin"
-                              for p in skills.iterdir() if (p / "SKILL.md").is_file()})
+                              for p in paths if (p / "SKILL.md").is_file()})
     return found
 
 
@@ -280,8 +359,7 @@ def resolve(specialists, available=None):
     pool = available if isinstance(available, dict) else {n: "source" for n in (available or ())}
     resolved = []
     for want in specialists:
-        candidates = ["addy-" + want, "pocock-" + want, want] + FALLBACKS.get(want, [])
-        for candidate in candidates:
+        for candidate in _candidates(want):
             key = _in_pool(candidate, pool)
             if key:
                 origin = pool[key]
@@ -300,19 +378,53 @@ def resolve(specialists, available=None):
     return resolved
 
 
+def brief(result, provider=None, home=None):
+    """One workflow and at most three checks from the provider's own recipe file."""
+    ids = result["recipes"]
+    catalog = {}
+    if ids:
+        try:
+            path = _skills_root(provider, home) / "capability-profiles" / "references" / "task-recipes.json"
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+            if data.get("schema") == 1:
+                for row in data["tasks"]:
+                    checks = row.get("checks")
+                    if isinstance(checks, list) and checks and isinstance(checks[0], str) and 0 < len(checks[0]) <= 240:
+                        catalog[row["id"]] = checks[0]
+        except (OSError, ImportError, ValueError, KeyError, AttributeError, TypeError):
+            catalog.clear()
+    skills = list(dict.fromkeys(item["use"] for item in result["resolved"] if item["use"]))
+    return {"schema": 1, "advisory": True, "primary": result["primary"],
+            "source": provider or "bundle", "skills": skills[:3],
+            "unresolved": [item["want"] for item in result["resolved"] if not item["use"]],
+            "checks": {key: catalog.get(key) for key in ids[:3]},
+            "omitted": {"skills": max(len(skills) - 3, 0), "recipes": ids[3:]}}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="One workflow for a task, chosen deterministically")
-    ap.add_argument("text", nargs="+", help="what the user asked for")
-    ap.add_argument("--json", action="store_true")
-    ap.add_argument("--provider")
+    ap.add_argument("text", nargs="*", help="what the user asked for")
+    ap.add_argument("--stdin", action="store_true", help="read the request from UTF-8 stdin instead of argv")
+    output = ap.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--brief", action="store_true", help="compact advisory JSON with verification checks")
+    ap.add_argument("--provider", type=str.lower, choices=("claude", "codex", "grok", "kimi", "hermes", "antigravity"))
+    ap.add_argument("--root", type=Path, help="optional project root for engine markers")
     ap.add_argument("--home")
     args = ap.parse_args(argv)
-    result = route(" ".join(args.text), args.provider, args.home)
-    if args.json:
+    if bool(args.text) == args.stdin:
+        ap.error("supply either text or --stdin")
+    text = sys.stdin.buffer.read().decode("utf-8-sig", "replace") if args.stdin else " ".join(args.text)
+    result = route(text, args.provider, args.home, args.root)
+    if args.brief:
+        print(json.dumps(brief(result, args.provider, args.home), separators=(",", ":")))
+    elif args.json:
         print(json.dumps(result, indent=1))
     else:
         print("primary: %s (%s)" % (result["primary"], result["reason"]))
         print("specialists: %s" % (", ".join(result["specialists"]) or "-"))
+        if result["recipes"]:
+            print("suggested checks: %s" % ", ".join(result["recipes"]))
         for item in result["resolved"]:
             if item["use"]:
                 print("  %-32s -> %s (%s)" % (item["want"], item["use"], item["via"]))

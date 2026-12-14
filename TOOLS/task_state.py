@@ -13,17 +13,19 @@ An empty value, `-`, or a command with no recorded pass means unverified.
     python TOOLS/task_state.py next      [--root DIR]
     python TOOLS/task_state.py status    [--root DIR]
     python TOOLS/task_state.py resume    [--root DIR] [--fix]
-    python TOOLS/task_state.py handoff   [--root DIR]
+    python TOOLS/task_state.py handoff   [--root DIR] [--json]
 
 Exit codes: 0 ok, 1 the project needs repair (cycle, invalid dependency,
 contradictory or unverified state), 2 no PLAN.md.
 """
 
 import argparse
+import json
 import os
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 STATUSES = {"pending", "active", "complete", "failed", "blocked", "superseded"}
@@ -64,7 +66,24 @@ def _replace(src, dst, attempts=6):
 
 
 def split_row(line):
-    return [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+    """Split a Markdown table row and decode its escaped cell delimiters."""
+    line = line.strip().removeprefix("|")
+    parts = re.split(r"(?<!\\)((?:\\\\)*)\|", line)
+    cells = [prefix + slashes for prefix, slashes in zip(parts[::2], parts[1::2])]
+    if parts[-1].strip() or not cells:
+        cells.append(parts[-1])
+    return [unwrap_code(re.sub(r"(?<!\\)((?:\\\\)*)\\\|", r"\1|", cell.strip()))
+            for cell in cells]
+
+
+def unwrap_code(value):
+    """Remove a Markdown code span around the entire cell or target."""
+    match = re.fullmatch(r"(`+)(?!`)(.*?)(?<!`)\1", value)
+    if match:
+        body = match.group(2)
+        if all(len(run) != len(match.group(1)) for run in re.findall(r"`+", body)):
+            return body.strip()
+    return value
 
 
 def parse_plan(path):
@@ -84,6 +103,8 @@ def parse_plan(path):
                 j = i + 2
                 while j < len(rows) and rows[j].strip().startswith("|"):
                     cells = split_row(rows[j])
+                    if len(cells) > len(header):
+                        errors.append("row %d has extra cells - escape pipes inside cells" % (j + 1))
                     get = lambda n: cells[col[n]] if n in col and col[n] < len(cells) else ""
                     tid, status = get("id"), (get("status") or "pending").lower()
                     deps = [d.strip() for d in re.split(r"[,;]", get("depends on"))
@@ -98,40 +119,36 @@ def parse_plan(path):
                 i = j
                 continue
         i += 1
-    ids = [t.tid for t in tasks]
-    for dup in sorted({x for x in ids if ids.count(x) > 1}):
+    ids = Counter(t.tid for t in tasks)
+    for dup in sorted(tid for tid, count in ids.items() if count > 1):
         errors.append("duplicate task ID %s" % dup)
-    known = set(ids)
     for t in tasks:
         for dep in t.deps:
-            if dep not in known:
+            if dep not in ids:
                 errors.append("%s depends on unknown task %s" % (t.tid, dep))
     return goal, tasks, errors
 
 
 def find_cycle(tasks):
-    graph = {t.tid: [d for d in t.deps if d in {x.tid for x in tasks}] for t in tasks}
-    state, stack = {}, []
-
-    def visit(node):
-        if state.get(node) == 1:
-            return stack[stack.index(node):] + [node]
-        if state.get(node) == 2:
-            return None
-        state[node] = 1
-        stack.append(node)
-        for nxt in graph.get(node, []):
-            hit = visit(nxt)
-            if hit:
-                return hit
-        stack.pop()
-        state[node] = 2
-        return None
-
+    graph = {t.tid: t.deps for t in tasks}
+    visited = set()
     for node in graph:
-        hit = visit(node)
-        if hit:
-            return hit
+        if node in visited:
+            continue
+        active, stack = {node}, [(node, iter(graph[node]))]
+        while stack:
+            current, dependencies = stack[-1]
+            dependency = next(dependencies, None)
+            if dependency is None:
+                active.remove(current)
+                visited.add(current)
+                stack.pop()
+            elif dependency in active:
+                cycle = [entry[0] for entry in stack]
+                return cycle[cycle.index(dependency):] + [dependency]
+            elif dependency in graph and dependency not in visited:
+                active.add(dependency)
+                stack.append((dependency, iter(graph[dependency])))
     return None
 
 
@@ -171,6 +188,8 @@ RECORD_FILES = {"plan.md", "state.md", "quality.md", "changelog.md", "workspace_
 
 def records_only_since(root, sha):
     """True when `sha` is an ancestor of HEAD and every file changed since is a record."""
+    if not re.fullmatch(r"[0-9a-f]{7,64}", sha, flags=re.I):
+        return False
     try:
         anc = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", sha, "HEAD"],
                              capture_output=True, text=True, timeout=10)
@@ -205,9 +224,9 @@ def verify_of(task):
     if low in ("cmd:", "file:"):
         return "none", ""
     if low.startswith("cmd:"):
-        return "cmd", raw[4:].strip()
+        return "cmd", unwrap_code(raw[4:].strip())
     if low.startswith("file:"):
-        return "file", raw[5:].strip()
+        return "file", unwrap_code(raw[5:].strip())
     if re.search(r"[\s|&;<>$`\"']", raw):
         return "ambiguous", raw
     return "file", raw
@@ -287,26 +306,30 @@ def superseded_deps(tasks):
             for d in t.deps if d in sup]
 
 
-def report(root, tasks, problems, state=None, sha=None):
-    """Shared verdict: the exit code every command must agree on."""
-    unverified = []
+def findings(root, tasks, problems, state=None, sha=None):
+    """Collect diagnostics and the task IDs whose evidence did not pass."""
+    diagnostics, unverified = [], set()
     for t in tasks:
         ok, note = evidence_state(t, root, sha or "")
         if not ok:
-            unverified.append((t.tid, note))
-    for tid, why in unverified:
-        print("problem: %s complete but unverified - %s" % (tid, why))
-    problems = problems + superseded_deps(tasks)
-    for problem in problems:
-        print("problem: %s" % problem)
+            unverified.add(t.tid)
+            diagnostics.append("problem: %s complete but unverified - %s" % (t.tid, note))
+    diagnostics.extend("problem: " + p for p in problems + superseded_deps(tasks))
     stale = bool(sha) and bool(state and state.get("SHA")) and not sha.startswith(state["SHA"][:7])
     if stale and records_only_since(root, state["SHA"]):
         # Committing the STATE.md that records HEAD moves HEAD past that SHA by
         # construction; later commits that touch only records do not make it stale.
         stale = False
     if stale:
-        print("problem: STATE.md SHA %s is behind %s" % (state["SHA"][:7], sha[:7]))
-    return 1 if (problems or unverified or stale) else 0
+        diagnostics.append("problem: STATE.md SHA %s is behind %s" % (state["SHA"][:7], sha[:7]))
+    return diagnostics, unverified
+
+
+def report(root, tasks, problems, state=None, sha=None):
+    diagnostics, _ = findings(root, tasks, problems, state, sha)
+    for diagnostic in diagnostics:
+        print(diagnostic)
+    return int(bool(diagnostics))
 
 
 def load(root):
@@ -475,13 +498,125 @@ def cmd_handoff(root):
     return report(root, tasks, problems, state, sha)
 
 
+def verified_dependencies(tasks, unverified):
+    """A completed task only satisfies a dependency when its prerequisites do too."""
+    available = {t.tid for t in tasks if t.status in SATISFIES} - unverified
+    dependents = {}
+    for task in tasks:
+        if task.tid in available:
+            for dependency in task.deps:
+                dependents.setdefault(dependency, []).append(task.tid)
+    unavailable = [t.tid for t in tasks if t.tid not in available]
+    while unavailable:
+        for dependent in dependents.get(unavailable.pop(), ()):
+            if dependent in available:
+                available.remove(dependent)
+                unavailable.append(dependent)
+    return available
+
+
+def compact_json(value):
+    return json.dumps(value, ensure_ascii=True, separators=(",", ":"))
+
+
+def handoff_data(root):
+    """Build one bounded record from the two progress files and Git HEAD."""
+    plan, state_path = root / "PLAN.md", root / "STATE.md"
+    truncated = []
+
+    # Payload caps total 3,328 bytes. The fixed fields, counts and CRLF fit
+    # within the remaining space in the 4,096-byte wire format.
+    def bounded(value, limit, field, *, whole=False):
+        # Charge the exact serialized size. One non-BMP code point costs 12 bytes.
+        if len(value) <= limit and len(compact_json(value)) <= limit:
+            return value
+        truncated.append(field)
+        if whole:
+            return None
+        low, high = 0, min(len(value), limit)
+        while low < high:
+            mid = (low + high + 1) // 2
+            if len(compact_json(value[:mid])) <= limit:
+                low = mid
+            else:
+                high = mid - 1
+        return value[:low]
+
+    sha = git_sha(root)
+    state, goal, tasks, ready, blocked = {}, "", [], [], []
+    if not plan.is_file():
+        code, verdict, diagnostics = 2, "missing_plan", ["no PLAN.md"]
+    else:
+        try:
+            goal, tasks, errors = parse_plan(plan)
+            state = parse_state(state_path)
+        except (OSError, UnicodeError) as exc:
+            code, verdict = 1, "repair"
+            diagnostics = ["cannot read PLAN.md or STATE.md (%s)" % type(exc).__name__]
+        else:
+            structural = plan_problems(tasks, errors)
+            diagnostics, unverified = findings(root, tasks, structural, state, sha)
+            dependencies = verified_dependencies(tasks, unverified) if not structural else set()
+            for task in tasks:
+                if task.status in ("pending", "active"):
+                    if not structural and all(d in dependencies for d in task.deps):
+                        ready.append(task)
+                    else:
+                        blocked.append(task)
+                elif task.status == "blocked":
+                    blocked.append(task)
+            ready.sort(key=lambda task: task.status != "active")
+            code, verdict = (1, "repair") if diagnostics else (0, "ok")
+
+    next_task = None
+    if ready:
+        task = ready[0]
+        task_id = bounded(task.tid, 128, "next.id", whole=True)
+        if task_id is not None:
+            kind, value = verify_of(task)
+            next_task = {"id": task_id, "text": bounded(task.text, 576, "next.text"),
+                         "status": task.status,
+                         "verify": {"kind": kind, "value": bounded(
+                             value, 832, "next.verify.value", whole=True) if value else None}}
+    blocked_ids = [bounded(task.tid, 96, "blocked", whole=True) for task in blocked[:4]]
+    diagnostic_sample = [bounded(msg, 176, "diagnostics") for msg in diagnostics[:4]]
+    if len(blocked) > len(blocked_ids):
+        truncated.append("blocked")
+    if len(diagnostics) > len(diagnostic_sample):
+        truncated.append("diagnostics")
+    return code, {
+        "schema": 1,
+        "head": sha or None,
+        "verdict": verdict,
+        "goal": bounded(state.get("GOAL") or goal, 384, "goal"),
+        "next": next_task,
+        "counts": {"tasks": len(tasks), "ready": len(ready), "blocked": len(blocked)},
+        "blocked": [tid for tid in blocked_ids if tid is not None],
+        "blockers": bounded(state.get("BLOCKERS", ""), 192, "blockers"),
+        "last_verified": bounded(state.get("LAST VERIFIED", ""), 128, "last_verified"),
+        "diagnostics": diagnostic_sample,
+        "diagnostics_omitted": len(diagnostics) - len(diagnostic_sample),
+        "source": {"plan": "PLAN.md" if plan.is_file() else None,
+                   "state": "STATE.md" if state_path.is_file() else None,
+                   "goal": "STATE.md" if state.get("GOAL") else "PLAN.md" if goal else None},
+        "truncated": sorted(set(truncated)),
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="read PLAN.md and STATE.md without a model")
     ap.add_argument("command", choices=["next", "status", "resume", "handoff"])
     ap.add_argument("--root", default=".", help="project root (default: current directory)")
     ap.add_argument("--fix", action="store_true", help="resume: write STATE.md fields when they differ")
+    ap.add_argument("--json", action="store_true", help="handoff: bounded JSON with typed verification")
     args = ap.parse_args(argv)
+    if args.json and args.command != "handoff":
+        ap.error("--json requires handoff")
     root = Path(args.root).resolve()
+    if args.json:
+        code, data = handoff_data(root)
+        print(compact_json(data))
+        return code
     if args.command == "resume":
         return cmd_resume(root, fix=args.fix)
     return {"next": cmd_next, "status": cmd_status, "handoff": cmd_handoff}[args.command](root)
