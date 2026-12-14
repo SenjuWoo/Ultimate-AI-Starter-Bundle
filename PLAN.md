@@ -38,6 +38,7 @@ goal: live work only - completed rows leave the table at their release's evidenc
 - Extend the current router, task controller and verification cache. Keep model selection and the core brief unchanged. Share the CLI across providers. No new always-on servers.
 - Assume local source delivery only. The previous R05 push failed CI on MEMORY.md at ccbae280. Carry its changes forward without claiming an install or release. Earlier completed work is in Git and CHANGELOG.
 - Risk of stale or hostile project data. Treat plan fields as data, keep diagnostics bounded and never execute suggested commands automatically. Exercise partial staging and false cache hits in isolated repositories.
+- Next-bump note (2026-12-14): Skyrim routing is intentionally lightweight and stays as-is (the `mod-skyrim` recipe names the `skyrim-forge` skill + CLI; the route headline shows `capability-routing`). Owner handoff dropped to the Skyrim-Forge inbox. If the forge renames its CLI, update `task-recipes.json` + `COMPANIONS.json` together in the bundle.
 
 
 ## Standing decisions from the 8.61.0 audit
