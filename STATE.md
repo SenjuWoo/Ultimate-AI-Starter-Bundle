@@ -7,14 +7,14 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.71.1 at `8f540999` (CI 49338756755, CodeQL 49338756859, Release 49340112575, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 57 checks, install and doctor PASS) |
+| Released | v8.71.2 at `1025df65` (CI 49357631754, CodeQL 49357631620, Release 49359639904, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 57 checks, install and doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v8.71.1 is released (tag 8f540999, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally with Hermes routing converged on all 10 profiles. Open PLAN rows: F01 (fresh-session observation), F04 (refusal battery needs Claude credits), F06 (clean-machine proof). Known flakes: web_capture self-test and a Windows temp file-lock in test_workspace_tools; both pass on rerun.
-SHA: 8f540999
-INBOX: No open issues, PRs or alerts. Main CI 49235741763 passed at 6476dd81. CI 49225236576 failed the MEMORY.md hash (fixed: regenerate the manifest after the memory index settles) and CI 49229991344 failed only the web_capture self-test flake, green on rerun. Release 49232061143 published v8.71.0.
+NEXT ACTION: v8.71.2 is released (tag 1025df65, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally; Hermes routing converged on all 10 profiles with unlimited turn caps (agent.max_turns null, delegation.max_iterations null) and compaction/curator on 1214. Open PLAN rows: F01 (fresh-session observation), F04 (refusal battery needs Claude credits), F06 (clean-machine proof). Known flakes: web_capture self-test and a Windows temp file-lock in test_workspace_tools; both pass on rerun.
+SHA: 1025df65
+INBOX: No open issues, PRs or alerts. CI 49357631754 passed at 1025df65. CI 49341123897 (the 8.71.1 evidence commit) failed only the web_capture self-test (EBUSY DevToolsActivePort flake). Earlier: CI 49225236576 failed the MEMORY.md hash (fixed: regenerate the manifest after the memory index settles), CI 49229991344 failed the web_capture flake (green on rerun).
 
 ## Local patch evidence
 
