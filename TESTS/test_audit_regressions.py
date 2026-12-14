@@ -21,6 +21,21 @@ def load_tool(name, path):
 
 
 @unittest.skipUnless(os.name == "nt", "Windows PowerShell runtime contract")
+@contextlib.contextmanager
+def fixture_environment(changes):
+    """Set only fixture-owned keys so child tools inherit the rest unchanged."""
+    before = {key: os.environ.get(key) for key in changes}
+    try:
+        os.environ.update(changes)
+        yield
+    finally:
+        for key, value in before.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
 class IndexLifecycle(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="uabs index é ")
@@ -318,7 +333,7 @@ class UsageAccounting(unittest.TestCase):
                     "usage": dict(msg, iterations=[dict(msg, type="message"), adv]), "content": []}}
             (logs / "s.jsonl").write_text((json.dumps(line) + "\n") * 3, encoding="utf-8")
             env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
-            with patch.object(usage, "HOME", home), patch.dict(os.environ, env, clear=True):
+            with patch.object(usage, "HOME", home), patch.object(os, "environ", env):
                 sessions = usage.claude()
             self.assertEqual(sessions[0]["cache"], 1000, "a repeated response line was counted again")
             self.assertEqual(sessions[0]["inp"], 910, "advisor input missing or doubled")
@@ -338,7 +353,7 @@ class UsageAccounting(unittest.TestCase):
                               "cache_read_input_tokens": 0, "output_tokens": 1}}}
             (logs / "s.jsonl").write_text(json.dumps(line) + "\n", encoding="utf-8")
             with patch.object(usage, "HOME", Path(tmp) / "nohome"), \
-                    patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(config)}):
+                    patch.object(os, "environ", dict(os.environ, CLAUDE_CONFIG_DIR=str(config))):
                 sessions = usage.claude()
                 self.assertEqual([s["inp"] for s in sessions], [7])
                 cca = load_tool("claude_context_audit_env", ROOT / "TOOLS/claude_context_audit.py")
@@ -853,7 +868,7 @@ class GraphRoots(unittest.TestCase):
         commit = lambda root: self.commits.get(os.path.normcase(os.path.normpath(root)))
         env = {"FAKE_CBM_STATE": str(self.state), "CBM_CACHE_DIR": str(self.store)}
         with patch.object(self.tool.registry, "roots", roots), patch.object(self.tool.registry, "load", load), \
-                patch.object(self.tool, "newest_commit", commit), patch.dict(os.environ, env), \
+                patch.object(self.tool, "newest_commit", commit), fixture_environment(env), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             code = self.tool.main(["--exe", str(self.fake), "--backup-dir", str(self.backups)] + list(args)
                                   if "--refresh" in args else ["--exe", str(self.fake)] + list(args))

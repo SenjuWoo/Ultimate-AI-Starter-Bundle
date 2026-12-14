@@ -7015,8 +7015,10 @@ def test_compression_retirement_preserves_custom_preferences() -> None:
         saved = []
         module.save_config = lambda value: saved.append(copy.deepcopy(value))
         prefs = {"compression_migration": {"retired_model": planned, "provider": "auto", "model": replacement}}
-        with patch.dict(sys.modules, {"hermes_cli.config": module}), patch.dict(
-                os.environ, {"UABS_HERMES_PREFS_JSON": json.dumps(prefs)}):
+        # On Windows, clearing and restoring os.environ loses inherited empty
+        # Git config values in the native environment used by later subprocesses.
+        with patch.dict(sys.modules, {"hermes_cli.config": module}), patch.object(
+                os, "environ", dict(os.environ, UABS_HERMES_PREFS_JSON=json.dumps(prefs))):
             exec(compile(writer, "Hermes production preferences writer", "exec"), {})
             assert saved[-1] == expected, (provider, model, effort)
             exec(compile(writer, "Hermes production preferences writer", "exec"), {})

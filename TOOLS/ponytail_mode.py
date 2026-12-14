@@ -333,7 +333,6 @@ def execute(actions, stamp=None):
                 except (OSError, UnicodeDecodeError) as exc:
                     results.append(dict(action, ok=False, message="%s unreadable (%s)" % (path.name, exc)))
                     continue
-                nl = "\r\n" if "\r\n" in text else "\n"
                 val = "true" if action["to"] else "false"
                 new_text, count = re.subn(
                     r'(?ms)(^\[plugins\."ponytail@ponytail"\][^\r\n]*\r?\n(?:(?!^\[).)*?^[ \t]*enabled[ \t]*=[ \t]*)(?:true|false)\b',

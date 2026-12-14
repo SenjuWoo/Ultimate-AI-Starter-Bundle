@@ -9,23 +9,11 @@ description: "Use when resuming interrupted, compacted, or multi-session work cl
 Do not resume from conversational memory alone. **Reconstruct** the work from repository state, **actual files**, artifacts, logs, and tests.
 
 ## Resume ledger
-Maintain a tiny **ledger** with:
-- goal and current acceptance criteria;
-- current branch/revision and dirty files;
-- completed changes with proof;
-- failing/remaining gates;
-- generated artifacts and exact paths;
-- external state already changed;
-- next smallest safe action.
-
-On resume, verify the ledger against disk/git before trusting it. If a claimed file or build no longer exists, treat it as lost work and rebuild rather than reporting it as present.
+Record branch, revision, dirty files, remaining gates, artifact paths and external changes in the **ledger**. Verify against disk and Git. Rebuild missing artifacts before reporting them present.
 
 ## Usage limits and switching models
 
-Users hit limits mid-task and continue in another app or model. Write the
-ledger to the project's `STATE.md` at every milestone, not only at the end, so
-the next model can resume from it. On "continue", "usage reset" or "X made
-changes":
+Update the project's `STATE.md` at each milestone. On resume or model change:
 
 1. Read `STATE.md`, then `git status`/`git diff` (or the versioned folder's
    CHANGELOG) to see what actually changed since the ledger.
@@ -37,7 +25,7 @@ changes":
 
 ## Handoff for what you build
 
-Every project you create or change keeps a `STATE.md` in its owner folder, written at each milestone, not only at the end. Facts, not narrative:
+Keep these facts in the owner's `STATE.md`:
 
 - Goal and acceptance criteria; what is done (with the proof: command, test, hash).
 - Next smallest safe action and its exact command; known blockers and dead ends.
