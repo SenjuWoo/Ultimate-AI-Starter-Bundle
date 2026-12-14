@@ -5066,8 +5066,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 543692,
-  "sha256": "654881fdff5eefeebc3fcbaf6e105909dfa915888a4821893a132d07869d85ae"
+  "size": 543730,
+  "sha256": "1a85fbc303afec518776050eec0449edb043e5ef6c240cd1de8a54fd4de8dd65"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5631,8 +5631,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 70350,
-  "sha256": "6a840a9248100a76b4c9ec8e497d109527037bac398bbb87ec33bafb48acbae4"
+  "size": 70804,
+  "sha256": "6452cf1b66f4bad41f574eaf58232af9b61dcaa038105108e5bcb56d3cf541f5"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -5791,8 +5791,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 445153,
-  "sha256": "370e946dcbf0ad473eea88cf1229a444b68a49889ea00ac420299d74fa295f46"
+  "size": 445333,
+  "sha256": "62f6cc43a1e2e6ac2af38edb0d61044158ca0382b914e006c4b8b27a1b342a57"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5841,8 +5841,8 @@
  },
  {
   "path": "TESTS/test_sync_skills.py",
-  "size": 10256,
-  "sha256": "782bf6705f43abc85ed29c11b68650ac0fc80186b006e371c2b9d18a9eef72ad"
+  "size": 10246,
+  "sha256": "4fa460a788d1e1358d311f89825f9fa0c743d0ec982424c626901f1cb5c406d8"
  },
  {
   "path": "TESTS/test_task_route.py",
@@ -5906,8 +5906,8 @@
  },
  {
   "path": "TOOLS/Build-MachineMap.ps1",
-  "size": 15404,
-  "sha256": "548634e0795d518bef6bc10b0fd254ad5226a6c7c685f8fb137183799eefd929"
+  "size": 15261,
+  "sha256": "3c448eeba13de9a9b029394d47ebb101d39e15576434c5452ff5778adaec56d9"
  },
  {
   "path": "TOOLS/Build-Release.ps1",
@@ -6406,8 +6406,8 @@
  },
  {
   "path": "TOOLS/ponytail_mode.py",
-  "size": 23769,
-  "sha256": "445c6853fa60bd724c1141001216c3dcc9e2f3afecfcd35636b006c5802cdcee"
+  "size": 23712,
+  "sha256": "6485947e0e853acc239696f6905e71c1270cf98e38879ef2dbfb99a4089231ff"
  },
  {
   "path": "TOOLS/presentation_check.py",
@@ -10956,8 +10956,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/state-resumption/SKILL.md",
-  "size": 3621,
-  "sha256": "a60d77083d5fd10df81976e5f3fa328dd0c54f00d68b13aaf56b81bec0f33ab5"
+  "size": 3084,
+  "sha256": "7ee864c68767e8720e498bc68c96e8e201486bed08ec0be48807d36665dfffd3"
  },
  {
   "path": "_CANONICAL-SKILLS/subagent-driven-development/SKILL.md",

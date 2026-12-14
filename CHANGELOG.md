@@ -4,7 +4,7 @@
 - The router preserves debugging on mixed requests, uses the active Hermes profile and skips skill discovery on quiet prompts. Four shared recipes cover documents, tables, slides and media. The installer puts the router beside the task controller for all six providers.
 - The pre-commit hook checks staged Git blobs against the staged manifest. A matching working copy can no longer hide a stale checksum in the commit.
 - Verification reuse checks the bytes of offline inputs and skips unsupported Git states. A forced refresh retires its old pass before running. Batch writes prune the cache once. Existing cache records expire on upgrade.
-- Includes the bash path changes listed under 8.70.1. The core brief and model defaults are unchanged.
+- Includes the bash path changes listed under 8.70.1. The core brief and model defaults are unchanged. The bundle ships 65 canonical skills.
 
 ## 8.70.1 (2026-12-14)
 
