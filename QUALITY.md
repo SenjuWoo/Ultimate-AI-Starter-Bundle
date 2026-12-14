@@ -5,9 +5,9 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.71.1
-Commit: a89b548ccb11ca518ae1c251c898307df64e9500
+Commit: 8f54099996fc91f5851b6de326ecb8c02810528f
 Date: 2026-12-14
-Assessor: Local Windows release verification
+Assessor: Local Windows release verification; routing addendum (Hermes, 2026-12-14): the pinned routing (1214 quality core, free utility) was applied to all 10 live profiles and re-read through `hermes config get` (mains, delegation routes, aux pins all as designed), then converged again by the installer step inside a full install.
 Verdict: usable-with-gaps
 Bar: Reproduce failures on the previous revision, exercise the affected paths in the packaged product and identify any remaining live integration gaps.
 
@@ -17,8 +17,8 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 | Handoff | 4 | run: 54 task-state cases cover invalid task references, wrapped goals, full SHA abbreviations, dependent work and the JSON size bound. |
 | Routing | 3 | run: 39 routing and 17 hook tests. Both extracted packages classified a quoted story PDF as a document without debugging. Natural-language matching can still miss unfamiliar wording. |
 | Browser cleanup | 4 | run: 10 successful self-tests on the changed helper, including concurrent runs. The final product commit passed 14 checks covering two real browser sessions and a forced child exit. |
-| Delivery | 4 | run: 57 checks in the local gate, 205 release contracts, both archive digests verified and five changed runtime files matched Git in both ZIPs. See STATE.md for commands and hashes. |
-| Live deployment | 3 | seen: the previous install log records v8.71.0 and doctor PASS. All four installed controller and routing scripts checked matched that tag. The new version passed the temporary-home smoke test. |
+| Delivery | 4 | run: 57-check release gate PASS on the final tree (one transient WinError 5 temp-lock flake in test_workspace_tools, green on rerun), contracts incl. the new routing fingerprint test, MANIFEST verified 2376/2376 pre- and post-gate. CI 49338756755, CodeQL 49338756859 and Release 49340112575 all success first attempt; v8.71.1 assets 9/9 sha256-verified against the downloaded SHA256SUMS, alerts 0/0/0. |
+| Live deployment | 4 | seen: install-20261214-122819.log records INSTALL COMPLETE (v8.71.1) and doctor PASS; the installer routing step converged all 10 Hermes profiles (main/advisor/vision/approval/mcp on deepseek-v4.1-flash-1214, execute/fallback/compression/hubs/curator on the free model), independently re-read via `hermes config get`. |
 
 ## Weakest points
 
