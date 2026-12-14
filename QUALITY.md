@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.71.2
-Commit: 558b0670b16f69b02621ae87721ddc3b3f73da65
+Commit: 1025df657104b9433c43fb9d9de21b4f9d25fece
 Date: 2026-12-14
 Assessor: Local Windows release verification; routing addendum (Hermes, 2026-12-14): compaction and the curator moved to the main model, and finite turn caps converged to unlimited (null) on all 10 live profiles, independently re-read through `hermes config get` (`agent.max_turns` null, `delegation.max_iterations` null).
 Verdict: usable-with-gaps
@@ -38,5 +38,6 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 
 ## Post-release checks
 
+- 8.71.2: release commit `1025df65` CI `49357631754`, CodeQL `49357631620`, Release `49359639904` green first attempt; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.71.2` is Latest.
 - 8.67.0: release commit `63f29573` CI `49026000212`, CodeQL `49026000335`, Release `49026592321` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`).
 - 8.66.4: owner full-run audit (install log, doctor report, PATH and plugin state) recorded in the 8.66.4 addendum above; wave-2 checks run on the evidence commit.
