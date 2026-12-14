@@ -19,6 +19,20 @@ import task_route as tr  # noqa: E402
 
 
 class RoutingTests(unittest.TestCase):
+    def test_creative_format_does_not_turn_plot_into_engineering(self):
+        for prompt, expected in [
+            ("Write a short story and deliver it as a print-ready PDF", ["document"]),
+            ("Write a chapter about a game crash, export as DOCX and PDF", ["document"]),
+            ("Write a poem about a password, then render it as an MP4", ["media"]),
+            ("Write a story about a lost PDF", []),
+            ("Write a story about a hacked spreadsheet. Deliver as PDF.", ["document"]),
+        ]:
+            with self.subTest(prompt=prompt):
+                result = tr.route(prompt)
+                self.assertEqual(result["primary"], "lightweight")
+                self.assertEqual(result["specialists"], ["capability-routing"] if expected else [])
+                self.assertEqual(list(tr.brief(result)["checks"]), expected)
+
     def test_specialist_and_recipe_matrix(self):
         cases = [
             ("fix a crash in a Skyrim mod then verify the patch", ["debug", "mod-skyrim"]),

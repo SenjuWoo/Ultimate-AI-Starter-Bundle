@@ -20,7 +20,6 @@ def load_tool(name, path):
     return module
 
 
-@unittest.skipUnless(os.name == "nt", "Windows PowerShell runtime contract")
 @contextlib.contextmanager
 def fixture_environment(changes):
     """Set only fixture-owned keys so child tools inherit the rest unchanged."""
@@ -36,6 +35,7 @@ def fixture_environment(changes):
                 os.environ[key] = value
 
 
+@unittest.skipUnless(os.name == "nt", "Windows PowerShell runtime contract")
 class IndexLifecycle(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="uabs index é ")

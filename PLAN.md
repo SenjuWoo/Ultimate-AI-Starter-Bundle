@@ -29,10 +29,14 @@ goal: live work only - completed rows leave the table at their release's evidenc
 | F01 | Fresh host session per tracking glitch: a version-bump commit without a changelog entry shows the release notice at that commit, and the app checklist does not close over open steps | pending | - | `cmd:python TOOLS/hooks/eol_guard.py --selftest` plus the session transcript | - |
 | F04 | Creative-depth half of the specialist-role wording and the output probe battery (owner; left untouched by the 8.61.0 audit and by 8.62.0; the lesson inbox was empty at the 8.66.0 audit) | pending | - | `cmd:python TOOLS/refusal_probe.py --help` | `wording assessed 2026-12-13: Claude set carries the creative paragraph in all 7 (omitClaudeMd); provider set (12 generated files after v8.70.0) technical-only by pinned design, scope via AGENTS.md trees; harness SELFTEST PASS + dry-run enumerates cells, full battery pending Claude credits` |
 | F06 | Clean-machine install and uninstall proof (no clean VM available here; automated temp-HOME smoke added in `TESTS/test_clean_install_smoke.py`) | pending | - | `cmd:powershell -File TOOLS/Test-Installed-State.ps1` on the fresh machine | - |
-| U1 | Check the commit index against the manifest even with partially staged changes | pending | - | `cmd:python TOOLS/hooks/precommit_check.py --selftest` | - |
-| U2 | Compact evidence-aware handoff and fast provider-specific routing for mixed tasks | active | - | `cmd:python TOOLS/release_gate.py` | - |
-| U3 | Invalidate unsafe verification reuse for changed external inputs and submodules | pending | - | `cmd:python TESTS/test_verify_cache.py` | - |
-| U4 | Build and check the local v8.71.0 candidate including the unreleased bash PATH fix | pending | U1,U2,U3 | `cmd:python TOOLS/release_gate.py` | - |
+| P1 | Fingerprint tracked working bytes even when Git reports no change | active | - | `cmd:python TESTS/test_verify_cache.py` | - |
+| P2 | Report handoff drift and retain explicit output formats for creative work | pending | - | `cmd:python TOOLS/release_gate.py` | - |
+| P3 | Wait for browser shutdown in both web capture samples and verify cleanup | pending | - | `cmd:node _CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs --selftest` | - |
+| P4 | Verify and package the local patch | pending | P1,P2,P3 | `cmd:python TOOLS/release_gate.py` | - |
+
+## Decisions for 8.71.1
+- U1 through U4 shipped at 9a63d365. Keep v8.71.0 immutable and preserve the lightweight Skyrim headline. Deliver the follow-up locally.
+- The extra reads for cache correctness cost time on large trees. Measure on the bundle. A shutdown timeout must report failure, and a test must never close an unrelated browser.
 
 ## Decisions for 8.71.0
 - Extend the current router, task controller and verification cache. Keep model selection and the core brief unchanged. Share the CLI across providers. No new always-on servers.

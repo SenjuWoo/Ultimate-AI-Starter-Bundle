@@ -86,13 +86,36 @@ def unwrap_code(value):
     return value
 
 
+STATE_FIELD = re.compile(r"^([A-Z][A-Z ]+):\s*(.*)$")
+GOAL_BOUNDARY = re.compile(
+    r"^(?:[#>|<]|```|~~~|\[[^]]+\]:|[-+*]\s|\d+[.)]\s|"
+    r"(?:[-*_]\s*){3,}$|[=-]+$|[A-Za-z][\w -]*:(?:\s|$))"
+)
+TABLE_RULE = re.compile(r"^[\s:|-]+$")
+
+
+def wrapped_goal(lines, start, first):
+    """Read adjacent prose lines, stopping at the next field or Markdown block."""
+    parts = [first] if first else []
+    for index in range(start + 1, len(lines)):
+        line = lines[index]
+        stripped = line.strip()
+        if (not stripped or line.startswith(("    ", "\t")) or
+                STATE_FIELD.match(stripped) or GOAL_BOUNDARY.match(stripped)):
+            break
+        following = lines[index + 1].strip() if index + 1 < len(lines) else ""
+        if re.fullmatch(r"[=-]+", following) or ("|" in stripped and TABLE_RULE.fullmatch(following)):
+            break
+        parts.append(stripped)
+    return " ".join(parts)
+
+
 def parse_plan(path):
     """Return (goal, tasks, errors). Any markdown table with ID+Status columns counts."""
-    text = path.read_text(encoding="utf-8-sig")
-    m = re.search(r"(?mi)^goal:\s*(.+)$", text)
-    goal = m.group(1).strip() if m else ""
+    rows = path.read_text(encoding="utf-8-sig").splitlines()
+    goal = next((wrapped_goal(rows, index, line.partition(":")[2].strip())
+                 for index, line in enumerate(rows) if line.lower().startswith("goal:")), "")
     errors, tasks = [], []
-    rows = text.splitlines()
     i = 0
     while i < len(rows):
         line = rows[i]
@@ -165,10 +188,12 @@ def plan_problems(tasks, errors):
 def parse_state(path):
     fields = {}
     if path.exists():
-        for line in path.read_text(encoding="utf-8-sig").splitlines():
-            m = re.match(r"^([A-Z][A-Z ]+):\s*(.*)$", line.strip())
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        for index, line in enumerate(lines):
+            m = STATE_FIELD.match(line.strip())
             if m:
-                fields[m.group(1).strip()] = m.group(2).strip()
+                key, value = m.group(1).strip(), m.group(2).strip()
+                fields[key] = wrapped_goal(lines, index, value) if key == "GOAL" else value
     return fields
 
 
@@ -306,6 +331,31 @@ def superseded_deps(tasks):
             for d in t.deps if d in sup]
 
 
+def current_task_problem(tasks, state, next_task):
+    current = state.get("CURRENT TASK")
+    if not current:
+        return None
+    if not any(t.tid == current for t in tasks):
+        return "STATE.md names a task that is not in PLAN.md: %s" % current
+    if next_task and current != next_task.tid:
+        return "STATE.md current task %s, plan says %s" % (current, next_task.tid)
+    return None
+
+
+def state_sha_problem(root, recorded, head):
+    if not recorded or not head:
+        return None
+    if not re.fullmatch(r"[0-9a-fA-F]{7,%d}" % len(head), recorded):
+        return "STATE.md SHA is not a valid commit hash or abbreviation"
+    revision = recorded.lower()
+    # The commit that records progress advances HEAD. Records-only commits
+    # preserve the source verified at the earlier SHA.
+    if head.startswith(revision) or records_only_since(root, revision):
+        return None
+    length = 12 if head.startswith(revision[:7]) else 7
+    return "STATE.md SHA %s is behind %s" % (recorded[:length], head[:length])
+
+
 def findings(root, tasks, problems, state=None, sha=None):
     """Collect diagnostics and the task IDs whose evidence did not pass."""
     diagnostics, unverified = [], set()
@@ -315,13 +365,9 @@ def findings(root, tasks, problems, state=None, sha=None):
             unverified.add(t.tid)
             diagnostics.append("problem: %s complete but unverified - %s" % (t.tid, note))
     diagnostics.extend("problem: " + p for p in problems + superseded_deps(tasks))
-    stale = bool(sha) and bool(state and state.get("SHA")) and not sha.startswith(state["SHA"][:7])
-    if stale and records_only_since(root, state["SHA"]):
-        # Committing the STATE.md that records HEAD moves HEAD past that SHA by
-        # construction; later commits that touch only records do not make it stale.
-        stale = False
-    if stale:
-        diagnostics.append("problem: STATE.md SHA %s is behind %s" % (state["SHA"][:7], sha[:7]))
+    sha_problem = state_sha_problem(root, (state or {}).get("SHA"), sha)
+    if sha_problem:
+        diagnostics.append("problem: " + sha_problem)
     return diagnostics, unverified
 
 
@@ -432,10 +478,9 @@ def cmd_resume(root, fix=False):
     ready, _blocked = actionable(tasks)
     next_task = ready[0] if ready else None
 
-    if state.get("CURRENT TASK") and state["CURRENT TASK"] not in {t.tid for t in tasks}:
-        problems.append("STATE.md names a task that is not in PLAN.md: %s" % state["CURRENT TASK"])
-    elif next_task and state.get("CURRENT TASK") and state["CURRENT TASK"] != next_task.tid:
-        problems.append("STATE.md current task %s, plan says %s" % (state["CURRENT TASK"], next_task.tid))
+    task_problem = current_task_problem(tasks, state, next_task)
+    if task_problem:
+        problems.append(task_problem)
 
     if fix and structural:
         print("plan is invalid; STATE.md left untouched until it is repaired")
@@ -449,7 +494,8 @@ def cmd_resume(root, fix=False):
             original = raw.decode("utf-8-sig")
             record_sha = sha
             recorded = state.get("SHA") or ""
-            if sha and recorded and not sha.startswith(recorded[:7]) and records_only_since(root, recorded):
+            if (sha and recorded and not sha.startswith(recorded.lower()) and
+                    state_sha_problem(root, recorded, sha) is None):
                 # Only records changed since the recorded SHA (typically the commit of
                 # this STATE.md): it is still current, so rewriting it would never converge.
                 record_sha = ""
@@ -555,7 +601,13 @@ def handoff_data(root):
             diagnostics = ["cannot read PLAN.md or STATE.md (%s)" % type(exc).__name__]
         else:
             structural = plan_problems(tasks, errors)
-            diagnostics, unverified = findings(root, tasks, structural, state, sha)
+            problems = list(structural)
+            if state.get("CURRENT TASK"):
+                scheduled, _ = actionable(tasks)
+                task_problem = current_task_problem(tasks, state, scheduled[0] if scheduled else None)
+                if task_problem:
+                    problems.append(task_problem)
+            diagnostics, unverified = findings(root, tasks, problems, state, sha)
             dependencies = verified_dependencies(tasks, unverified) if not structural else set()
             for task in tasks:
                 if task.status in ("pending", "active"):

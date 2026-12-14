@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.71.0 -->
-# Ultimate AI Starter Bundle v8.71.0
+<!-- Ultimate AI Starter Bundle v8.71.1 -->
+# Ultimate AI Starter Bundle v8.71.1
 
 <div align="center">
 

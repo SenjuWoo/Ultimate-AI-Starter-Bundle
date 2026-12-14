@@ -114,6 +114,39 @@ function removeFolder(folder) {
   return false;
 }
 
+function browserProcess(child, profile, graceSeconds = 5) {
+  let processError;
+  child.on('error', (error) => { processError = error; });
+  // The child emits close after an exit or spawn error. Register before any
+  // asynchronous startup work so the browser can also exit during setup.
+  const closed = new Promise((done) => {
+    child.once('close', (code, signal) => done({ code, signal }));
+  });
+  const wait = (seconds) => limit(closed, seconds, 'browser process exit').catch(() => null);
+
+  return {
+    error: () => processError,
+    async stop(requestClose, closeSocket) {
+      requestClose();
+      let exit = await wait(graceSeconds);
+      let forced = false;
+      closeSocket();
+      if (!exit && child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
+        // Target only the ChildProcess we started. Sending a kill signal is
+        // not evidence the process has stopped.
+        try { forced = child.kill('SIGKILL'); } catch (error) { processError = error; }
+      }
+      exit ??= await wait(5);
+      if (!exit) child.unref();
+      const exited = exit !== null && child.pid !== undefined;
+      const profileRemoved = exit !== null && removeFolder(profile);
+      const error = processError?.message ?? (!exit ? 'timed out waiting for browser process exit'
+        : !profileRemoved ? 'could not remove the private browser profile' : null);
+      return { exited, profileRemoved, forced, code: exit?.code ?? null, signal: exit?.signal ?? null, error };
+    },
+  };
+}
+
 /** Start a private headless browser and return a session bound to one new tab. */
 export async function openPage(opts) {
   if (typeof WebSocket !== 'function') fail('this tool needs Node 22 or newer (global WebSocket)');
@@ -125,18 +158,17 @@ export async function openPage(opts) {
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars',
     '--mute-audio', `--window-size=${opts.width},${opts.height}`, 'about:blank',
   ], { stdio: 'ignore', windowsHide: true });
+  const browser = browserProcess(child, profile);
   let ws = null;
-  const close = async () => {
-    try { if (ws && ws.readyState === 1) await limit(send('Browser.close'), 5, 'Browser.close'); } catch { /* killed below */ }
-    try { ws?.close(); } catch { /* already closed */ }
-    for (let i = 0; i < 20 && child.exitCode === null; i++) await sleep(100);
-    if (child.exitCode === null) {
-      if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-      else child.kill('SIGKILL');
-    }
-    const removed = removeFolder(profile);
-    return { exited: child.exitCode !== null || child.killed, profileRemoved: removed };
-  };
+  let closing;
+  const close = () => closing ??= browser.stop(
+    () => {
+      // Browser.close is a browser-level command. The socket can disappear
+      // before a reply, so use the process exit as the shutdown receipt.
+      if (ws?.readyState === WebSocket.OPEN) send('Browser.close', {}, null).catch(() => {});
+    },
+    () => { try { ws?.close(); } catch { /* already closed */ } },
+  );
 
   let nextId = 0;
   let sessionId;
@@ -159,7 +191,10 @@ export async function openPage(opts) {
     let port = 0;
     let browserId = '';
     for (let i = 0; i < 150 && !port; i++) {
-      if (child.exitCode !== null) fail(`the browser exited at start (code ${child.exitCode})`);
+      if (browser.error()) throw browser.error();
+      if (child.exitCode !== null || child.signalCode !== null) {
+        fail(`the browser exited at start (${child.signalCode || `code ${child.exitCode}`})`);
+      }
       if (existsSync(portFile)) {
         const lines = readFileSync(portFile, 'utf8').split(/\r?\n/);
         if (lines.length >= 2 && Number(lines[0]) > 0 && lines[1].trim()) {
@@ -263,11 +298,11 @@ export async function capture(opts) {
       result.width = bytes.readUInt32BE(16);
       result.height = bytes.readUInt32BE(20);
     }
-    result.ok = true;
   } finally {
     result.closed = await page.close();
     result.seconds = Math.round((Date.now() - started) / 100) / 10;
   }
+  result.ok = result.closed.exited && result.closed.profileRemoved;
   return result;
 }
 
@@ -303,7 +338,22 @@ async function selftest() {
     };
     const full = await capture({ target: html, out, width: 800, height: 600, scale: 1, waitMs: 100, timeout: 30, evals: [], fullPage: true });
     checks['full page is taller than the viewport'] = full.height >= 1500;
+    checks['full-page browser closed'] = full.closed.exited === true;
+    checks['full-page profile removed'] = full.closed.profileRemoved === true;
+    const forcedProfile = mkdtempSync(join(folder, 'forced-profile-'));
+    const fixture = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+      stdio: 'ignore', windowsHide: true,
+    });
+    const forced = await browserProcess(fixture, forcedProfile, 0).stop(() => {}, () => {});
+    checks['forced shutdown observed process exit'] = forced.forced && forced.exited && forced.signal === 'SIGKILL';
+    checks['forced shutdown removed profile'] = forced.profileRemoved === true;
     const failed = Object.entries(checks).filter(([, ok]) => !ok).map(([name]) => name);
+    for (const [sample, shot] of [['viewport', result], ['full-page', full]]) {
+      if (!shot.ok) failed.push(`${sample} shutdown ${JSON.stringify(shot.closed)}`);
+    }
+    if (!checks['forced shutdown observed process exit'] || !forced.profileRemoved) {
+      failed.push(`forced shutdown ${JSON.stringify(forced)}`);
+    }
     console.log(failed.length ? `WEB CAPTURE SELFTEST: FAIL (${failed.join('; ')})` : `WEB CAPTURE SELFTEST: PASS (${Object.keys(checks).length} checks)`);
     return failed.length ? 1 : 0;
   } finally {
@@ -322,7 +372,9 @@ async function main() {
     result.results.forEach((value, i) => console.log(`eval ${i + 1}: ${JSON.stringify(value)}`));
     if (result.out) console.log(`screenshot ${result.width}x${result.height}: ${result.out}`);
     for (const error of result.errors) console.log(`page error: ${error}`);
+    if (!result.ok) console.error(`browser shutdown: ${JSON.stringify(result.closed)}`);
   }
+  if (!result.ok) return 1;
   return opts.failOnError && result.errors.length ? 2 : 0;
 }
 

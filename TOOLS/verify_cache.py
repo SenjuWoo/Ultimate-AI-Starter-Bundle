@@ -6,8 +6,8 @@
     python TOOLS/verify_cache.py clear  [--root DIR] [--expired]
 
 `run` executes the command unless the same command already passed on the same
-tree. The key is the Git tree state (`git ls-files -s` plus the content hash of
-every modified, deleted and untracked non-ignored file), the command, the
+tree. The key covers the Git index, working bytes of every tracked file,
+untracked non-ignored files outside the cache, the command, the
 working directory, this Python's version and `--key`. A hit prints
 `reused PASS (<when>, saved <seconds> s)` and exits 0. A miss runs the command,
 passes its exit code through and records a PASS only when it exited 0 and the
@@ -80,53 +80,62 @@ def _in_store(rel: str) -> bool:
 
 def _file_digest(path: Path) -> str | None:
     try:
-        if not stat.S_ISREG(path.lstat().st_mode) or path.is_junction():
+        mode = path.lstat().st_mode
+        if not stat.S_ISREG(mode) or path.is_junction():
             return None
         with open(path, "rb") as fh:
-            return hashlib.file_digest(fh, "sha256").hexdigest()
+            return f"{stat.S_IMODE(mode):o}:" + hashlib.file_digest(fh, "sha256").hexdigest()
     except FileNotFoundError:
         return "deleted"
     except OSError:
         return None
 
 
-def tree_state(root) -> str | None:
-    """Digest of the work tree as Git sees it, or None if it is unsupported.
+def _digests(root, paths):
+    """Overlap reads on larger trees. Bound the queue and retain stable path order."""
+    if len(paths) < 128:
+        for rel in paths:
+            yield _file_digest(root / rel)
+        return
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for start in range(0, len(paths), 256):
+            yield from pool.map(_file_digest, (root / rel for rel in paths[start:start + 256]))
 
-    The index listing pins every tracked file's committed or staged blob. The
-    status listing adds every path whose working copy differs from it (modified,
-    deleted, untracked and not ignored), hashed by content. The verify store is
-    left out so recording a PASS cannot change the key it was recorded under.
+
+def tree_state(root) -> str | None:
+    """Digest the index and actual working bytes, or skip reuse if unsupported.
+
+    A writer can preserve size and mtime. Git status can then say "clean" even
+    though the command will see different bytes. Use Git for enumeration only.
     """
     index = _git(root, "ls-files", "-v", "-s", "-z")
     if index is None:
         return None
+    paths = set()
     for row in index.split(b"\0"):
         if not row:
             continue
-        metadata = row.partition(b"\t")[0].split()
+        header, _, name = row.partition(b"\t")
+        metadata = header.split()
         # Lowercase status denotes assume-unchanged and S denotes skip-worktree.
         # A gitlink pins a submodule commit but neither its actual checkout nor
         # its dirty content. Symlink targets can change outside the fingerprint.
         if (len(metadata) != 4 or metadata[0] != b"H" or metadata[3] != b"0"
                 or metadata[1] not in (b"100644", b"100755")):
             return None
-    status = _git(root, "-c", "core.quotepath=off", "status", "--porcelain=v1", "-z",
-                  "--untracked-files=all", "--no-renames", "--ignore-submodules=none")
-    if status is None:
+        paths.add(name.decode("utf-8", "surrogateescape"))
+    extra = _git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    if extra is None:
         return None
+    paths.update(rel for rel in extra.decode("utf-8", "surrogateescape").split("\0")
+                 if rel and not _in_store(rel))
     h = hashlib.sha256()
     h.update(b"index\0")
     h.update(index)
-    changed = set()
-    for item in status.decode("utf-8", "surrogateescape").split("\0"):
-        if len(item) > 3:
-            rel = item[3:]
-            if not _in_store(rel):
-                changed.add(rel)
-    h.update(b"\0changed\0")
-    for rel in sorted(changed):
-        digest = _file_digest(Path(root) / rel)
+    h.update(b"\0working-bytes\0")
+    ordered = sorted(paths)
+    for rel, digest in zip(ordered, _digests(Path(root), ordered), strict=True):
         if digest is None:
             return None
         h.update(rel.encode("utf-8", "surrogateescape") + b"\0")

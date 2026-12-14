@@ -103,15 +103,31 @@ def signals(text):
     }
 
 
+def _artifact_ids(text):
+    return [name for name, pattern in ARTIFACTS.items() if pattern.search(text)]
+
+
+def _creative_outputs(text):
+    """An explicit file delivery survives creative routing. Ignore plot references."""
+    # Keep the match local to a delivery phrase. "A poem about a lost PDF"
+    # is a writing task even when the story contains technical vocabulary.
+    cues = re.finditer(r"\b(?:deliver|export|save|attach|format|render|convert|output|"
+                       r"as|into|in|provide)\b", text, re.I)
+    outputs = []
+    for cue in cues:
+        clause = re.split(r"[;!?\n]|\b(?:about|where|whose|who)\b", text[cue.end():cue.end() + 96],
+                          maxsplit=1, flags=re.I)[0]
+        outputs.extend(_artifact_ids(clause))
+    return list(dict.fromkeys(outputs))
+
+
 def _recipe_ids(text, s, root):
     """Propose checks only. Never infer editor access from an installed game's name."""
     if s["bug"]:
         yield "debug"
     if RE_BINARY.search(text):
         yield "reverse-engineering"
-    for name, pattern in ARTIFACTS.items():
-        if pattern.search(text):
-            yield name
+    yield from _artifact_ids(text)
     if RE_ASSET.search(text):
         yield "assets-3d"
     if s["game"] or RE_MOD.search(text):
@@ -214,13 +230,13 @@ def route(text, provider=None, home=None, root=None):
             checkpoints = "phase gates"
         elif primary == "requirements-pass":
             checkpoints = "ask once, then phase gates"
-    recipes = [] if creative else list(_recipe_ids(text, s, root))
+    recipes = _creative_outputs(text) if creative else list(_recipe_ids(text, s, root))
     # Keep the primary workflow, but don't lose the actual work in a multi-phase prompt.
     if "debug" in recipes and "systematic-debugging" not in specialists:
         specialists.insert(0, "systematic-debugging")
     if "reverse-engineering" in recipes:
         specialists.append("reverse-engineering")
-    if not creative and (s["game"] or any(k not in ("debug", "research", "reverse-engineering") for k in recipes)):
+    if (s["game"] and not creative) or any(k not in ("debug", "research", "reverse-engineering") for k in recipes):
         specialists.append("capability-routing")
     if s["token_cost"] and not creative:
         specialists.append("token-efficiency")
