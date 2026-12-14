@@ -432,6 +432,7 @@ $script:UabsRetiredModels = @(
 # openrouter.ai/api/v1/models list; none is written from memory.
 $script:UabsModelAliases = [ordered]@{
   'flash'        = 'openrouter/deepseek/deepseek-v4-flash-0731'
+  'v4.1-flash-1214' = 'openrouter/deepseek/deepseek-v4.1-flash-1214'
   'v4.1-flash'   = 'openrouter/deepseek/deepseek-v4.1-flash'
   'muse'         = 'openrouter/meta/muse-spark-1.2-contributor'
   'v4-pro'       = 'openrouter/deepseek/deepseek-v4-pro-0813'
@@ -625,9 +626,12 @@ $script:UabsInheritedMoaReferences = @(
 )
 # Cheap advisors for the explicit block. Both are OpenRouter models already in
 # the pack's alias list, so a later `moa on` cannot reach a premium endpoint or
-# a provider the user never authenticated.
+# a provider the user never authenticated. (Owner pick 2026-12-14: the pair is
+# the cheap DeepSeek checkpoint plus the free Muse model; the aggregator runs
+# the profile's main model, now deepseek-v4.1-flash-1214.)
 $script:UabsMoaReferenceModels = @(
-  @{ provider = 'openrouter'; model = 'openrouter/auto'; enabled = $true; reasoning_effort = 'high' }
+  @{ provider = 'openrouter'; model = 'deepseek/deepseek-v4.1-flash-1017'; enabled = $true; reasoning_effort = 'high' }
+  @{ provider = 'openrouter'; model = 'meta/muse-ember-1.1:free'; enabled = $true; reasoning_effort = 'high' }
 )
 # The one shipped on-demand preset. The aggregator acts; references advise
 # once per user turn, so the worker's cached prefix survives and ordinary chat
@@ -693,24 +697,26 @@ function Get-MoaMigrationPlan([object]$Moa, [bool]$IsVendorDefault = $false, [st
 }
 
 # ---------------------------------------------------------------------------
-# Delegation routes (v8.30.5)
+# Delegation routes (v8.30.5; models updated 2026-12-14)
 #
-# The pack's default delegation backend is a two-route model map on one
-# model: `execute` at medium effort, `research` at high. Only an
+# The pack's default delegation backend is a two-route model map: `execute`
+# (bulk implementation) on the free Muse model at medium effort, `research`
+# (the advisor route) on the main DeepSeek model at high effort. Only an
 # untouched block (backend `default` and no model map) is migrated; a profile
 # the owner routed to `model_map`, `profile_routes` or a plugin keeps it.
+# Existing pack-routed profiles are converged by TOOLS/set_hermes_routing.py.
 # ---------------------------------------------------------------------------
 $script:UabsDelegationModelMap = [ordered]@{
   options = @(
     @{
       name = 'execute'
       description = 'Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.'
-      provider = 'openrouter'; model = 'openrouter/auto'; reasoning_effort = 'medium'
+      provider = 'openrouter'; model = 'meta/muse-ember-1.1:free'; reasoning_effort = 'medium'
     }
     @{
       name = 'research'
       description = 'Investigate complex bugs, research unfamiliar systems, compare technical approaches, and design architectures. Return evidence and actionable plans.'
-      provider = 'openrouter'; model = 'openrouter/auto'; reasoning_effort = 'high'
+      provider = 'openrouter'; model = 'deepseek/deepseek-v4.1-flash-1214'; reasoning_effort = 'high'
     }
   )
   default = 'execute'
@@ -773,9 +779,9 @@ function Ensure-UabsProfilePrefs([string]$Profile) {
   $delegationMigration = Get-DelegationMigrationPlan -Delegation $current.delegation
   if ($delegationMigration) {
     Add-UabsPlan -Kind 'SetPrefs' -Profile $Profile -Id 'delegation' -Key 'delegation' -Value $delegationMigration `
-      -Detail 'route subagents: execute and research on openrouter/auto; concurrency 2'
+      -Detail 'route subagents: execute on the free model, research (advisor) on the main model; concurrency 2'
     $wanted['delegation'] = $delegationMigration
-    Add-UabsLedger 'migrated' "$Profile delegation: execute=openrouter/auto, research=openrouter/auto, concurrency 2"
+    Add-UabsLedger 'migrated' "$Profile delegation: execute=meta/muse-ember-1.1:free, research=deepseek/deepseek-v4.1-flash-1214, concurrency 2"
   } else {
     Add-UabsLedger 'kept' "$Profile delegation routing is a user choice"
   }

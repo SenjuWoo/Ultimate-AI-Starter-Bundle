@@ -121,9 +121,9 @@ the bundle pins no version and never reimplements an owner's tools.
 
 ## Models
 
-The starter ships one routed default: **`openrouter/auto`** at high
-reasoning effort. One strong worker finishes more work per dollar than a cheap
-aggregator plus a planner; the MoA presets are defined but disabled. Routing sorts
+The starter ships **`deepseek/deepseek-v4.1-flash-1214`** at high
+reasoning effort for the main and advisor routes, with bulk and utility work
+on the free Muse model; the MoA presets are defined but disabled. Routing sorts
 by price with `require_parameters: true` and hardcodes no provider list.
 
 ```
@@ -132,7 +132,7 @@ python TOOLS/refresh-provider-routing.py --write <config>   # pin them (backup +
 ```
 
 Existing model choices are never replaced on upgrade, and there is **no fallback chain**: a silent downgrade is worse than a clear error. Shipped aliases are kept
-and documented but are not recommendations: `hermes model v4.1-flash`, `flash-1017`, `flash`,
+and documented but are not recommendations: `hermes model v4.1-flash-1214`, `v4.1-flash`, `flash-1017`, `flash`,
 `v4-pro`, `muse`, `gemini-flash`, `glm`, `grok`, `sol`, `opus`,
 `nemotron-ultra`, `nemotron-ultra-nofree`; `local` is whatever your own LM Studio
 serves, since the portable starter ships no machine-specific endpoint. Dated

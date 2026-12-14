@@ -33,6 +33,7 @@ goal: live work only - completed rows leave the table at their release's evidenc
 ## Decisions for 8.71.1
 - U1 through U4 shipped at 9a63d365. Keep v8.71.0 immutable and preserve the lightweight Skyrim headline. Deliver the follow-up locally.
 - Bounded parallel file reads protect cache correctness. Worker timing and browser shutdown evidence are in QUALITY.md. Completed P1 through P4 are recorded in STATE.md.
+- Hermes routing (owner pick 2026-12-14): main + advisor (research) + vision/approval/mcp on deepseek-v4.1-flash-1214; execute, delegation fallback and utility aux (compression/hubs/curator) on the free Muse model. Converged by TOOLS/set_hermes_routing.py (per-field pack fingerprint, backup + re-read proof); starter template, migrator defaults, docs/HERMES-MODELS.md and contracts updated together. Pinned model ids are revisited when the catalog rotates them.
 
 ## Decisions for 8.71.0
 - Extend the current router, task controller and verification cache. Keep model selection and the core brief unchanged. Share the CLI across providers. No new always-on servers.

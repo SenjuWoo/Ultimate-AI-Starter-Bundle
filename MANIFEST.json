@@ -191,8 +191,8 @@
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/COPY-TO-PROVIDER-HOME/config.yaml",
-  "size": 9885,
-  "sha256": "97c320487fe70de26166aff9ba99ff59cf1c99a49aa9a5fd429b9c83dcdb7f7a"
+  "size": 11063,
+  "sha256": "44ee8f99dbe1e8311c72b4d4483a8f56a9b678558022c4f721994b20c1e5bed5"
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/README.txt",
@@ -5066,8 +5066,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 544568,
-  "sha256": "db98a5322f068c8b6acd4fe0805c3939f214d667eca22397dcda3b617a9e199a"
+  "size": 545104,
+  "sha256": "386455558f28fca7e683b902db380bf8d8f42f14426268ffa5daf865cd0f13a8"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5086,8 +5086,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 245479,
-  "sha256": "75089ce3c60d7ccf5ddadc132c5ca0b03ea443c1fb61d8d18b11dabec1141775"
+  "size": 247398,
+  "sha256": "59811cc8874c1932c774a6115ab77d9bcee59fe9d2f2e6f0a9a6b04bc3f69d18"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5111,13 +5111,13 @@
  },
  {
   "path": "MEMORY.md",
-  "size": 63673,
-  "sha256": "c6366f962e232c6cff527e03009ebb262702e9705c98e4924fd50931d6735199"
+  "size": 63905,
+  "sha256": "f5598285111548e2866b7381a66e94cc4f84647f4a43c14c795f4b944232e854"
  },
  {
   "path": "PLAN.md",
-  "size": 13052,
-  "sha256": "7204ca526f203198108b9c3bd49e7427d0e108bd27bfe23d96541b52bbdfe005"
+  "size": 13516,
+  "sha256": "b2b9d0a7aae98bd701076bbaeed5dd014162f5de56ed29c8b7f933fe0491e387"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5206,8 +5206,8 @@
  },
  {
   "path": "README.md",
-  "size": 20143,
-  "sha256": "aed72bf365a2f2411c362af357351b649d8dc5bb034af4bfe5bef69e153c2f5a"
+  "size": 20155,
+  "sha256": "9425e2ad0a81dad08c2c13d61b173b82fd0b46371e8a4d2fde305dcbfe98d784"
  },
  {
   "path": "START-HERE.bat",
@@ -5326,8 +5326,8 @@
  },
  {
   "path": "TESTS/Test-HermesProfiles.ps1",
-  "size": 10323,
-  "sha256": "ea1eb9a819f24157cf6a82652ed1cc09104e5d2e4a318b445c0815d5a00ea73d"
+  "size": 10432,
+  "sha256": "b5e7c470a5b2205a9746cb2829b41760e1c2805c8fd41ba3344d9969edf9a477"
  },
  {
   "path": "TESTS/Test-HookPrerequisites.ps1",
@@ -5361,8 +5361,8 @@
  },
  {
   "path": "TESTS/Test-McpProfiles.ps1",
-  "size": 91006,
-  "sha256": "d8e3b5181667db43dacc33fb5a68b117644886367f97b3b24d529f640e81a64c"
+  "size": 91053,
+  "sha256": "02586393008f89df98ac3dc330a6c62d88fed52bec99af440169a6983a1cf497"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5791,8 +5791,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 445333,
-  "sha256": "62f6cc43a1e2e6ac2af38edb0d61044158ca0382b914e006c4b8b27a1b342a57"
+  "size": 449949,
+  "sha256": "a828d5b04d71db1f225ea86555f6e21a5e9beed79681c8a81ffb63d118dea91e"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6031,8 +6031,8 @@
  },
  {
   "path": "TOOLS/Migrate-HermesProfiles.ps1",
-  "size": 86243,
-  "sha256": "bb6d4d973f1ebe832fa9aaf3131dd6af1222f9f3ddc55aa23ccddb9bae5c8e6f"
+  "size": 86885,
+  "sha256": "1fb058a1982aac51240dad22889393ac63f359cc6793a32a52be323c379ef4ca"
  },
  {
   "path": "TOOLS/RECOMMENDED-INSTALLS.md",
@@ -6463,6 +6463,11 @@
   "path": "TOOLS/restore_crlf.py",
   "size": 1704,
   "sha256": "334d888bae3ce55a14a6b9d7bf57f90fad46867d52f31d2183129c22f0608948"
+ },
+ {
+  "path": "TOOLS/set_hermes_routing.py",
+  "size": 15730,
+  "sha256": "6276652f2ee6d667fc92f001849a094f8739d771d684711dad6bc2b92104599d"
  },
  {
   "path": "TOOLS/skill_scope.py",
@@ -11741,13 +11746,13 @@
  },
  {
   "path": "docs/GUIDE.md",
-  "size": 75972,
-  "sha256": "58ef5093b54c494809368a2a75caa5c9a20d20536c89b0450c191b014c5d2d5e"
+  "size": 76182,
+  "sha256": "018d963bbc0674887083a71beaa9abbf08ee6f8abe7ad78224265cc8a0a45344"
  },
  {
   "path": "docs/HERMES-MODELS.md",
-  "size": 7708,
-  "sha256": "76e97a8ff1282efc972caff0f10c10b447b161b74bb507002764041cff1346b8"
+  "size": 9371,
+  "sha256": "79fa7b6e3481397c7934daade78b16659863d1f160d5fb8de4744959d0729c3d"
  },
  {
   "path": "docs/OPERATOR-PROFILES.md",
