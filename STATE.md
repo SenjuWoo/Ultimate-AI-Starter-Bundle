@@ -7,15 +7,15 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.69.3 at `1e0fd3b5` (CI 49179546022, CodeQL 49179546017, Release 49180131500, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 57 checks on the final tree) |
+| Released | v8.70.0 at `4a911435` (CI 49200481262, CodeQL 49200481185, Release 49201552624, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 57 checks, full install PASS 13.1 min) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools,
 instructions and project knowledge, with small default context, preserving the
 operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v8.69.3 released (tag at 1e0fd3b5, assets 9/9 verified, alerts 0/0/0). Lesson inbox empty (tag-freshness defect folded in v8.69.3). Open PLAN rows: F01 (fresh-session observation), F04 (battery pending Claude credits), F06 (clean-machine proof deferred). Next release row only when one of those lands.
-SHA: 1e0fd3b5
+NEXT ACTION: v8.70.0 released (tag at 4a911435, assets 9/9 verified, alerts 0/0/0). Lesson inbox empty. Open PLAN rows: F01 (fresh-session observation), F04 (battery pending Claude credits), F06 (clean-machine proof deferred). Next release row only when one of those lands.
+SHA: 4a911435
 
 ## Map
 
