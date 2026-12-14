@@ -199,6 +199,18 @@ if ($umRecorded) {
     else { Write-UabsOk "Universal Modder active version $($umCatalog.version) matches CATALOG." }
   }
 }
+# Bash does not inherit the Windows user PATH. The installer writes a generated
+# snippet plus BASH_ENV so `bash -c` (the mode tool calls use) resolves the same
+# bare names cmd/PowerShell do. Without it an agent concludes the forge shims are
+# broken and falls back to `cmd //c`.
+$bashToolScript = Join-Path $PSScriptRoot 'Set-BashToolPath.ps1'
+if (Test-Path -LiteralPath $bashToolScript -PathType Leaf) {
+  try {
+    $bashToolResult = (& $bashToolScript -CheckOnly 2>&1 | Out-String).Trim()
+    if ($bashToolResult -match '(?m)^\s*BASH TOOL PATH: OK') { Write-UabsOk ('Bash resolves user PATH tools: ' + ($bashToolResult -replace '(?m)^\s*BASH TOOL PATH: OK\s*', '')) }
+    else { Warn ('Bash cannot resolve the user PATH: ' + $bashToolResult + ' Re-run START-HERE.bat.') }
+  } catch { Warn ('Bash tool path unverified: ' + $_.Exception.Message) }
+}
 if ($Providers -contains 'Grok') {
   $grokExe = Resolve-Exe 'Grok'
   if ($grokExe) {

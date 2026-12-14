@@ -3796,6 +3796,7 @@ def main() -> int:
         test_retired_skills_are_declared_and_cannot_delete_a_live_skill,
         test_state_md_opens_with_current_state_and_no_dead_status,
         test_state_header_cannot_drift_from_the_release,
+        test_bash_sees_the_same_tool_names_as_windows_shells,
         test_public_model_docs_match_the_effective_starter_default,
         test_retired_skill_deletion_requires_an_ownership_receipt,
         test_cleanup_is_dry_run_by_default_and_scoped_to_pack_files,
@@ -6781,6 +6782,44 @@ def test_installed_state_doctor_keeps_provider_probes_local() -> None:
         "a one-item array emitted by if collapses to a string in Windows PowerShell 5.1; "
         "splatting it passes the option one character at a time"
     )
+
+
+def test_bash_sees_the_same_tool_names_as_windows_shells() -> None:
+    """Git bash builds its own PATH, so a forge shim or toolbox that answers by
+    name in cmd/PowerShell used to fail in `bash -c` (the mode tool calls use).
+    An agent then reported the shims as broken and fell back to `cmd //c`. The
+    installer writes a generated snippet and points BASH_ENV at it; the doctor
+    checks it and the prompts must not teach the workaround."""
+    script = ROOT / "TOOLS" / "Set-BashToolPath.ps1"
+    assert script.is_file(), "the bash tool-path writer is missing"
+    text = read(script)
+    for needle in (
+        "# >>> uabs tool path >>>",
+        "# <<< uabs tool path <<<",
+        "SetEnvironmentVariable('BASH_ENV'",
+        "bash-tool-path.sh",
+    ):
+        assert needle in text, f"Set-BashToolPath.ps1 lost {needle!r}"
+    # Appending keeps bash coreutils ahead of a Windows folder with the same name.
+    assert 'PATH="${PATH}:$_uabs_dir"' in text, "entries must be appended, never prepended"
+    assert "PATH=\"$_uabs_dir:${PATH}\"" not in text, "prepending lets a Windows folder shadow a coreutil"
+    # RegexOptions must be passed explicitly: -match cannot cross the newline
+    # between the markers, so every run appended another copy of the block.
+    assert "RegexOptions]::Singleline" in text, "the marker block must be matched across newlines"
+
+    installer = read(ROOT / "INSTALL-AIO.ps1")
+    assert "TOOLS\\Set-BashToolPath.ps1" in installer, "the installer never writes the bash tool path"
+
+    doctor = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    assert "Set-BashToolPath.ps1" in doctor and "BASH TOOL PATH: OK" in doctor, (
+        "the doctor must verify bash resolves the user PATH"
+    )
+
+    # The wrong claim sent an agent to `cmd //c` for tools that work directly.
+    for path in sorted((ROOT / "PROMPTS").glob("*.txt")):
+        prompt = read(path)
+        assert "forge shims can mangle paths" not in prompt, f"{path.name} still teaches the wrong cause"
+        assert "Under git-bash use `cmd //c" not in prompt, f"{path.name} still teaches the workaround"
 
 
 def test_public_skyrim_workflow_requires_product_and_presentation_quality() -> None:

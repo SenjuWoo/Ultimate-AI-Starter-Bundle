@@ -19,4 +19,4 @@ Do not ask questions the files answer, reinstall current tools, or change my mod
 
 Team: run install and checks yourself (subagents cannot see the installer window).
 
-Tools: run bundle scripts by path; repair broken names/PATH with `TOOLS\app_paths.py --fix`. Under git-bash the forge shims can mangle paths: use `cmd //c <forge> ...`; in cmd/PowerShell bare name works.
+Tools: run bundle scripts by path; repair broken names/PATH with `TOOLS\app_paths.py --fix`. Bare names work in cmd, PowerShell and bash (the bundle points `BASH_ENV` at a generated PATH snippet, so bash sees the Windows user PATH); if a name still misses in bash, resolve it from the machine map or `python TOOLS\app_paths.py --json` and run it by that path - never guess, and do not conclude the shims are broken.

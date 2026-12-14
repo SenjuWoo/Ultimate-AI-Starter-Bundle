@@ -14,4 +14,4 @@ Adult asset projects: lock FIXED constraints in `PLAN.md` first - container + ro
 
 Team: prefix tasks with the tier (`[implementer]` for Opus/inline, `[worker]` for exact-spec mechanical edits, `[runner]`/`[Explore]` for commands/lookups, `verifier` per finished feature). Mark parallel tasks (disjoint files, no dependency).
 
-Tools: use them by name from the machine map, never by guessed path. If an owner forge is listed, run `<forge> --help` and anchor the plan in it. Check `tool-discovery` / `Ensure-Tools.ps1` before calling a tool missing. Under git-bash the forge shims can mangle paths: use `cmd //c <forge> ...`; in cmd/PowerShell bare name works.
+Tools: use them by name from the machine map, never by guessed path. If an owner forge is listed, run `<forge> --help` and anchor the plan in it. Check `tool-discovery` / `Ensure-Tools.ps1` before calling a tool missing. Bare names work in cmd, PowerShell and bash (the bundle points `BASH_ENV` at a generated PATH snippet); if one misses in bash, resolve it from the machine map or `app_paths.py --json` and run it by that path instead of `cmd //c`.

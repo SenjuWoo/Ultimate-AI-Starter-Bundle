@@ -2212,6 +2212,18 @@ if (-not $ToolsOnly -and -not $SkipAppPaths) {
       elseif (-not $appDone.Count) { Write-UabsOk 'installed apps and owner forges already answer by name' }
     }
   } catch { Write-UabsWarn ('apps by name: ' + $_.Exception.Message) }
+  # Bash builds its own PATH and does not inherit the Windows user PATH, so a
+  # forge shim or toolbox that answers by name in cmd/PowerShell failed in
+  # `bash -c`. Give bash the same folders and point BASH_ENV at the snippet.
+  try {
+    $bashToolScript = Join-Path $PackRoot 'TOOLS\Set-BashToolPath.ps1'
+    if (Test-Path -LiteralPath $bashToolScript -PathType Leaf) {
+      $prevEapBash = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+      try { $bashLines = @(& $bashToolScript 2>&1 | ForEach-Object { [string]$_ }) } finally { $ErrorActionPreference = $prevEapBash }
+      Add-UabsDetails -Title 'Bash tool path' -Lines $bashLines
+      foreach ($line in @($bashLines | Where-Object { $_ -match '^\s*(OK|!!)\s' })) { Write-UabsOk $line.Trim() }
+    }
+  } catch { Write-UabsWarn ('bash tool path: ' + $_.Exception.Message) }
   Sync-UabsProcessPathFromRegistry
 }
 
