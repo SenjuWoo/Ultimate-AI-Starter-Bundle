@@ -22,7 +22,10 @@ Antigravity).
 | runner / scout | cheapest | run exact commands or locate paths; verdict plus key lines | edit, install, paraphrase errors |
 
 - Claude Code: `~/.claude/agents/` (planner, implementer, worker, researcher, verifier, runner, Explore).
-- Codex, Grok, Antigravity: the bundle's helper agents (scout, runner, researcher, verifier) beside each app's built-ins; in Antigravity, pass `Model="flash_lite"` for `scout`/`runner` (read-only search via `run_command`) and `Model="flash"` for `browser`/bounded checks.
+- Codex (`~/.codex/agents/`): 5 tiered TOMLs (`worker`/`verifier` `gpt-6.2-sol` medium, `researcher` `gpt-6.1-terra` medium, `explorer` `gpt-6-luna` medium read-only, `runner` `gpt-6-luna` low; `model_verbosity = "low"`), overriding built-in `worker`/`explorer`. Reuse idle subagents via `send_input` within the 30-min cache window.
+- Antigravity (`~/.gemini/config/agents/`): `scout`, `runner`, `worker`, `verifier` beside built-ins; pass `Model="flash_lite"` for `scout`/`runner` (read-only search via `run_command`) and `Model="flash"` for `worker`/`verifier`/`browser`; reuse idle subagents via `send_message` (`conversationId`).
+- Grok (`~/.grok/agents/`): `runner`, `researcher`, `verifier` beside built-ins (`[subagents.models]` routes lighter models if configured).
+- Skip cold spawns for tiny 1-2 line in-context edits or single short commands.
 - Hermes: `delegate_task`. Children inherit the parent model unless `delegation.provider`/`delegation.model` pin one; name the tier in the goal; never spawn the same model for builds or recon. Children cannot ask the user, so the brief must settle everything.
 
 If you are the strong tier already, build inline and hand down only the

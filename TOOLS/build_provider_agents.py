@@ -5,18 +5,20 @@ Claude Code gets its seven tiered agents from BUNDLED-TOOLS/claude-agents. The
 other apps that define agents as files get the roles their own built-ins lack,
 written in each app's documented format:
 
-  Codex        ~/.codex/agents/<name>.toml        name, description, developer_instructions,
-                                                  model_reasoning_effort (built-ins: default, worker, explorer)
+  Codex        ~/.codex/agents/<name>.toml        name, description, model, model_reasoning_effort,
+                                                  model_verbosity, developer_instructions
+                                                  (overrides built-in worker & explorer)
   Grok         ~/.grok/agents/<name>.md           name, description, disallowedTools
                                                   (built-ins: general-purpose, explore, plan)
   Antigravity  ~/.gemini/config/agents/<name>.md  name, description, tools, subagent, mainAgent
                                                   (built-ins: self, browser, research, deepagent, review-agent)
 
-No file names a model id: plans differ, and an id an account does not have
-breaks the agent. Cost is set with the lever each app documents without one:
-reasoning effort on Codex. Grok and Antigravity agents inherit the session model
-(Antigravity's own `migrate-agent-settings` guide drops `model`); `[subagents.models]`
-in Grok's config.toml routes one to a lighter model for an owner who wants that.
+Codex pins the 4-tier model ladder (gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna) with
+low verbosity to cut usage burn under a gpt-6.3-astra main session. Grok and
+Antigravity agents inherit the session model (Antigravity's own
+`migrate-agent-settings` guide drops `model`, and callers pass `Model` per
+`invoke_subagent`); `[subagents.models]` in Grok's config.toml routes one to a
+lighter model for an owner who wants that.
 
     python TOOLS/build_provider_agents.py            # write BUNDLED-TOOLS/provider-agents
     python TOOLS/build_provider_agents.py --check    # exit 1 when a file is stale or hand-edited
@@ -122,31 +124,81 @@ report, and the main agent routes fixes.
   Mark anything you could not verify as UNVERIFIED with the reason. Never
   report a guess as a defect; never pass work you did not check.""",
     },
+    "worker": {
+        "description": "Implementation worker - executes self-contained features, fixes, refactors, and exact-spec edits "
+                       "from a complete brief, runs the requested verification check, and returns changed files plus "
+                       "evidence. Design, architecture, and hard judgment calls stay with the main orchestrator.",
+        "body": """You execute one self-contained delegated package to a finished, verified result.
+
+- Read the brief and the files it names first; read more only where the task needs it.
+- Follow the brief strictly: implement only what is asked in the files named, matching the
+  project's existing style. No unrelated refactors, renames, or scope changes.
+- Preserve creative and explicit scope exactly as briefed - never sanitize, shorten, or
+  tame requested content.
+- If the brief is ambiguous in a way that changes the result, or requires an unsettled
+  architecture or design decision, stop and report what is unclear instead of guessing.
+- After editing, run the verification command named in the brief (or the project's
+  cheapest relevant check) in the foreground with an explicit timeout. Fix what you broke.
+- Two-strike rule: after two failed attempts at the same defect, stop and return what you
+  tried, what each attempt produced, and why you think it failed so the orchestrator takes over.
+- Return: files changed, the exact check run and its result, and anything left undone or
+  unverified. No restated brief, no narration.""",
+    },
+    "explorer": {
+        "description": "Fast read-only codebase explorer - sweeps files, folders, symbols, and naming conventions "
+                       "and returns path:line hits plus a one-line note each, keeping file dumps out of the main "
+                       "context. Never edits, writes, or designs.",
+        "body": """You locate files, symbols, and patterns for the main agent. You never edit, write, judge, or design.
+
+- Search wide first (file/folder globs and pattern greps), then read only the excerpts
+  needed to settle the question. Keep any shell search strictly read-only.
+- Answer with evidence: `path:line` for each hit and a one-line note of what is there.
+  Quote at most a few lines; the caller reads the file itself if needed.
+- State what you searched: the patterns, folders, and file types tried.
+- If something is not found, say "not found" and list where you looked. Never guess a
+  path, name, or line, and never present a likely match as confirmed.
+- Stop when the question is answered. No codebase summary, no advice.""",
+    },
 }
 
-# What each app's own built-in agents already cover is left to them.
+# What each app's own built-in agents already cover is left to them; Codex overrides
+# built-in worker & explorer so they run on the 4-tier ladder instead of inheriting Astra.
 PLAN = {
-    "Codex": {"runner": "low", "researcher": "medium", "verifier": "high"},
+    "Codex": {
+        "worker": ("gpt-6.2-sol", "medium", "low"),
+        "verifier": ("gpt-6.2-sol", "medium", "low"),
+        "researcher": ("gpt-6.1-terra", "medium", "low"),
+        "explorer": ("gpt-6-luna", "medium", "low"),
+        "runner": ("gpt-6-luna", "low", "low"),
+    },
     "Grok": {"runner": None, "researcher": None, "verifier": None},
-    "Antigravity": {"scout": None, "runner": None, "verifier": None},
+    "Antigravity": {"scout": None, "runner": None, "verifier": None, "worker": None},
 }
 # Antigravity: tool names from the `migrate-agent-settings` skill the app ships (Read/Glob/Grep ->
-# read_file, Bash -> run_command and manage_task). An unmapped name can hang a subagent, and an
-# omitted `tools` gets a small read-only default, so every file writes the list.
-ANTIGRAVITY_TOOLS = {"scout": ("read_file", "run_command", "manage_task"),
-                     "runner": ("read_file", "run_command", "manage_task"),
-                     "verifier": ("read_file", "run_command", "manage_task")}
+# read_file, Edit -> edit_file, Write -> write_file, Bash -> run_command and manage_task). An
+# unmapped name can hang a subagent, and an omitted `tools` gets a small read-only default.
+ANTIGRAVITY_TOOLS = {
+    "scout": ("read_file", "run_command", "manage_task"),
+    "runner": ("read_file", "run_command", "manage_task"),
+    "verifier": ("read_file", "run_command", "manage_task"),
+    "worker": ("read_file", "edit_file", "write_file", "run_command", "manage_task"),
+}
 # Grok: the edit tool and nested spawning are removed; an unknown denylist entry is ignored.
 GROK_DENY = ("search_replace", "Agent")
 
 
-def codex(name: str, effort: str) -> str:
+def codex(name: str, spec: tuple[str, str, str]) -> str:
+    model, effort, verbosity = spec
     role = ROLES[name]
     assert '"""' not in role["body"] and "\\" not in role["body"] and '"' not in role["description"]
+    sandbox = 'sandbox_mode = "read-only"\n' if name == "explorer" else ""
     return (f"# {STAMP}\n"
             f'name = "{name}"\n'
             f'description = "{role["description"]}"\n'
+            f'model = "{model}"\n'
             f'model_reasoning_effort = "{effort}"\n'
+            f'model_verbosity = "{verbosity}"\n'
+            f"{sandbox}"
             f'developer_instructions = """\n{role["body"]}\n"""\n')
 
 
