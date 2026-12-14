@@ -1,6 +1,8 @@
-model = "gpt-5.6-sol"
-personality = "pragmatic"
+model = "gpt-6.3-astra"
+personality = "efficient"
 model_reasoning_effort = "high"
+model_verbosity = "low"
+service_tier = "default"
 
 [features]
 js_repl = false
@@ -17,3 +19,7 @@ followUpQueueMode = "queue"
 [memories]
 generate_memories = true
 use_memories = true
+
+[agents]
+max_depth = 1
+max_threads = 6

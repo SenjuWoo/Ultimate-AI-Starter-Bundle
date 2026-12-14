@@ -1171,6 +1171,16 @@ if (-not $ToolsOnly) {
         Copy-Item -LiteralPath $tierSrc.FullName -Destination $tierDst -Force
         Write-UabsOk ($tierProvider + ': helper agent ' + $tierSrc.BaseName + ' -> ' + $tierDst)
       }
+      if ($tierProvider -eq 'Codex') {
+        $codexTeamSrc = Join-Path $PackRoot 'BUNDLED-TOOLS\codex-team\AGENT-TEAM.md'
+        $codexInst = $catalog.providers.Codex.instructions
+        if (-not $codexInst) { $codexInst = 'AGENTS.md' }
+        $codexMd = Join-Path (Get-UabsProviderHome -Provider 'Codex' -Catalog $catalog) $codexInst
+        $codexTeamText = if ($SkipProviderAgents -or -not (Test-Path -LiteralPath $codexTeamSrc -PathType Leaf)) { '' } else { [IO.File]::ReadAllText($codexTeamSrc) }
+        if (Update-UabsCodexAgentTeam -Path $codexMd -Text $codexTeamText) {
+          Write-UabsOk ('Codex: agent-team routing block ' + $(if ($codexTeamText) { 'updated' } else { 'removed' }) + ' -> ' + $codexMd)
+        }
+      }
     } catch { Write-UabsWarn ($tierProvider + ' agents: ' + $_.Exception.Message) }
   }
 }

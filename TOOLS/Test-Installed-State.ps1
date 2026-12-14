@@ -1611,6 +1611,23 @@ foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
       $liveText = [IO.File]::ReadAllText($live)
       if ($liveText.Contains('uabs-managed: agent-tier') -and $liveText -cne [IO.File]::ReadAllText($src.FullName)) { $tierIssues += ($tierProvider + ' ' + $src.BaseName) }
     }
+    if ($tierProvider -eq 'Codex') {
+      $codexHome = Get-UabsProviderHome -Provider 'Codex' -Catalog $catalog
+      $codexMdPath = Join-Path $codexHome 'AGENTS.md'
+      $codexHasStamped = [bool](@(Get-ChildItem -LiteralPath $tierDir -Filter '*.toml' -File -ErrorAction SilentlyContinue |
+        Where-Object { [IO.File]::ReadAllText($_.FullName).Contains('uabs-managed: agent-tier') }).Count)
+      if ($codexHasStamped -and (Test-Path -LiteralPath $codexMdPath -PathType Leaf)) {
+        $codexMdText = [IO.File]::ReadAllText($codexMdPath)
+        $codexTeamBlocks = ([regex]::Matches($codexMdText, '<!-- codex-agent-team:start -->')).Count
+        if ($codexTeamBlocks -ne 1) { $tierIssues += ('Codex AGENTS.md has ' + $codexTeamBlocks + ' codex-agent-team blocks (expected 1)') }
+        $codexTeamSrc = Join-Path $PackRoot 'BUNDLED-TOOLS\codex-team\AGENT-TEAM.md'
+        $codexTeamLive = [regex]::Match($codexMdText, '(?s)<!-- codex-agent-team:start -->\r?\n(.*?)\r?\n<!-- codex-agent-team:end -->')
+        if ($codexTeamBlocks -eq 1 -and $codexTeamLive.Success -and (Test-Path -LiteralPath $codexTeamSrc -PathType Leaf)) {
+          $wantCodexTeam = ([IO.File]::ReadAllText($codexTeamSrc).Trim() -replace '\r\n', "`n")
+          if (($codexTeamLive.Groups[1].Value.Trim() -replace '\r\n', "`n") -cne $wantCodexTeam) { $tierIssues += 'Codex AGENTS.md codex-agent-team block is an older routing text' }
+        }
+      }
+    }
   } catch { }
 }
 if ($tierIssues.Count) { Warn ('Helper agents are an older bundle copy: ' + ($tierIssues -join ', ') + '. Run the installer again (any mode except -ToolsOnly) to refresh them.') }

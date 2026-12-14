@@ -1,3 +1,9 @@
+## 8.70.0 (2026-12-13)
+
+- **Codex 4-tier subagent ladder and starter config.** Updated `1-TAILORED-PROVIDER-TREES/Codex/COPY-TO-PROVIDER-HOME/config.toml` (`gpt-6.3-astra` at `high` reasoning with `model_verbosity = "low"`, `service_tier = "default"`, and `[agents] max_depth = 1`, `max_threads = 6`), generated 5 stamped Codex agent TOMLs in `BUNDLED-TOOLS/provider-agents/Codex/` (`worker` and `verifier` on `gpt-6.2-sol` medium, `researcher` on `gpt-6.1-terra` medium, `explorer` on `gpt-6-luna` medium read-only, `runner` on `gpt-6-luna` low; overriding built-in `worker` and `explorer`), and added a managed `codex-agent-team` routing block (`BUNDLED-TOOLS/codex-team/AGENT-TEAM.md`) wired by `INSTALL-AIO.ps1` and verified by `TOOLS/Test-Installed-State.ps1`.
+- **Antigravity `worker` agent & Claude/Antigravity cold-cache reuse.** Added `worker.md` (`tools: [read_file, edit_file, write_file, run_command, manage_task]`) to `BUNDLED-TOOLS/provider-agents/Antigravity/` (12 generated provider-agent files total) and updated `BUNDLED-TOOLS/claude-team/AGENT-TEAM.md`, `1-TAILORED-PROVIDER-TREES/Antigravity/COPY-TO-PROVIDER-HOME/AGENTS.md`, `_CANONICAL-SKILLS/agent-team/SKILL.md`, and `docs/USAGE-ECONOMY.md` to keep tiny in-context edits inline and reuse idle warm subagents (`send_input` / `send_message`) instead of paying cold-prefix rebuilds.
+- 65 canonical skills total shipped.
+
 ## 8.69.3 (2026-12-13)
 
 - **Release gate no longer passes a stale `STATE.md` row locally.** The state-header contract read only local git tags, so a never-fetched newest release made a stale `Released` row look allowed while CI (fresh tags) failed it — the exact 8.69.1 miss. The contract now refreshes tags best-effort before checking. No product behavior changes.

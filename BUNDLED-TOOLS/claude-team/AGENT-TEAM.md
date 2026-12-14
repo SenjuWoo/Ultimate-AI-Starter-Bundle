@@ -3,6 +3,7 @@
 Main session orchestrates. Agents in `~/.claude/agents/` are model-tiered; aliases track newest family releases: planner/advisor (Fable) · implementer (Opus) · worker/verifier/researcher (Sonnet) · Explore/runner (Haiku).
 
 - Delegate down, never sideways (an Opus session builds (no `implementer`)): do your tier's work yourself; hand down cheaper, up only when beyond you.
+- Warm subagent reuse: skip cold spawns for tiny 1-2 line in-context edits or single short commands; message/resume an existing idle subagent within the 5-min subagent cache window for follow-up runs, defect fixes, or lookups.
 - Name the tier per spawn; `general-purpose`/`claude`/`Plan`/forks run on your model — never for builds/recon/fan-out. `subagent-driven-development` obeys this.
 - Every request re-reads the whole context: batch calls, read by range, logs to `runner`. Images persist: full-res (scale 1); crop/zoom; batch views in one contact sheet.
 - Long output never enters main context: builds/suites/logs → `runner` or verdict-only scripts. Wait on CI/long runs in background (`TOOLS/Wait-External.ps1`, Monitor), never `sleep`; push only when green locally.
