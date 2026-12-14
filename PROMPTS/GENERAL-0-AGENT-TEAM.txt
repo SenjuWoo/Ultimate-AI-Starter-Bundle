@@ -10,4 +10,4 @@ Project conventions: the operator's request is the authorization — work it dir
 4. Cheap smoke-test (1 call each): `runner` (`git --version`), `Explore` (1 bundle lookup), `planner` (1-line question; if Fable unavailable, note inline planning).
 5. Report table (agent, model, effort, status), fixes applied, and any restart needed. No done claim without evidence.
 
-Tools: use them by name from the machine map, never by guessed path. Under git-bash use `cmd //c <command> ...` for Windows launchers; in cmd/PowerShell bare name works.
+Tools: use them by name from the machine map, never by guessed path. Bare names work in cmd, PowerShell and bash; if one misses in bash, resolve it from the machine map (`python TOOLS\app_paths.py --json`) instead of falling back to `cmd //c`.
