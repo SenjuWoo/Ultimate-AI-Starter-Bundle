@@ -7,6 +7,7 @@ runs. Each case drives the real CLI against a throwaway Git repository.
 """
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "TOOLS" / "verify_cache.py"
 GIT_ID = ["-c", "user.name=gate", "-c", "user.email=gate@example.invalid", "-c", "commit.gpgsign=false"]
+sys.path.insert(0, str(ROOT / "TOOLS"))
+
+import release_gate
 
 
 def git(repo, *args):
@@ -104,6 +108,16 @@ def case_failure_not_recorded(base, repo, r):
     assert out.returncode == 3 and r.count() == 2, "a failure must run again"
 
 
+def case_failed_refresh_invalidates_old_pass(base, repo, r):
+    cmd = [sys.executable, str(TOOL), "run"]
+    check = ["--", sys.executable, "-c", "import os; raise SystemExit(int(os.environ['RESULT']))"]
+    for options, code in [([], 0), (["--fresh"], 3), ([], 3)]:
+        out = subprocess.run(cmd + options + check, cwd=repo, env=dict(os.environ, RESULT=str(code)),
+                             capture_output=True, timeout=30)
+        assert out.returncode == code, (out.stdout, out.stderr)
+    assert not entries(repo)
+
+
 def case_max_age(base, repo, r):
     r.run()
     (entry,) = entries(repo)
@@ -177,9 +191,79 @@ def case_not_ignored_warns_once(base, repo, r):
     assert "not ignored by Git" not in third.stderr, "the warning repeats"
 
 
+def case_submodule_skips_reuse(base, repo, r):
+    source = Path(base) / "sub-source"
+    source.mkdir()
+    sub_repo = make_repo(source)
+    git(repo, "-c", "protocol.file.allow=always", "submodule", "add", str(sub_repo), "sub")
+    git(repo, "config", "submodule.sub.ignore", "all")
+    git(repo, "commit", "-qm", "add submodule")
+    for contents in (b"first change\n", b"second change\n"):
+        (repo / "sub" / "a.txt").write_bytes(contents)
+        out = r.run()
+        assert out.returncode == 0 and "without reuse" in out.stderr, out.stderr
+    assert r.count() == 2 and not entries(repo), "untracked submodule state must never reuse a PASS"
+
+
+def case_assume_unchanged_skips_reuse(base, repo, r):
+    r.run()
+    git(repo, "update-index", "--assume-unchanged", "a.txt")
+    (repo / "a.txt").write_bytes(b"ignored edit\n")
+    out = r.run()
+    assert out.returncode == 0 and r.count() == 2 and "without reuse" in out.stderr
+
+
+def case_malformed_entries_miss(base, repo, r):
+    r.run()
+    (entry,) = entries(repo)
+    data = json.loads(entry.read_text())
+    too_deep = "[" * 3000 + "]" * 3000
+    wrong_key = "0" * 64
+    fields = [
+        {"seconds": "broken"}, {"seconds": float("nan")}, {"seconds": 10 ** 400},
+        {"passed_at": time.time() + 600}, {"passed_at": 1e100}, {"key": wrong_key},
+        {"command": "claimed for a different command"}, {"cwd": "elsewhere"}, {"extra": "different"},
+        {"schema": float(data["schema"])},
+    ]
+    invalid = [too_deep, "!", json.dumps({"schema": data["schema"], "key": data["key"]})]
+    invalid += [json.dumps(data | updates) for updates in fields]
+    for text in invalid:
+        entry.write_text(text)
+        status = subprocess.run([sys.executable, str(TOOL), "status", "--root", str(repo)],
+                                check=False, capture_output=True, text=True, timeout=15)
+        assert status.returncode == 0, status.stderr
+        out = r.run()
+        assert out.returncode == 0 and "reused PASS" not in out.stdout, text
+    assert r.count() == len(invalid) + 1
+
+
+def case_gate_external_bytes_change(base, repo, r):
+    (repo / ".gitignore").write_bytes(b".uabs-cache/\n/BUNDLED-TOOLS/cache/\n")
+    dependency = repo / "BUNDLED-TOOLS" / "cache" / "archive.bin"
+    dependency.parent.mkdir(parents=True)
+    dependency.write_bytes(b"first")
+    stat = dependency.stat()
+    before = release_gate.reuse_inputs(repo)
+    assert all(before)
+    check = release_gate.Check("fixture", [sys.executable, "-c", "pass"])
+    row = release_gate.Row(0, check, status="pass", exit=0)
+    row.key = release_gate.verify_cache.make_key(before[0], check.cmd, "", before[1])
+    assert release_gate.finish_reuse([row], repo, before) == (1, "")
+    assert release_gate.verify_cache.lookup(repo, row.key, command=check.cmd, extra=before[1])
+    row.status = "reused"
+    dependency.write_bytes(b"other")
+    os.utime(dependency, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    after = release_gate.reuse_inputs(repo)
+    assert before[0] == after[0] and before[1] != after[1], "old metadata can hide changed bytes"
+    count, note = release_gate.finish_reuse([row], repo, before)
+    assert count == 0 and "changed" in note and row.status == "invalidated" and row.exit == 1
+
+
 CASES = [case_hit, case_miss_after_edit, case_miss_after_untracked, case_miss_after_stage_and_delete,
-         case_failure_not_recorded, case_max_age, case_fresh, case_key_and_command,
-         case_tree_changes_during_run, case_not_git, case_status_and_clear, case_not_ignored_warns_once]
+         case_failure_not_recorded, case_failed_refresh_invalidates_old_pass, case_max_age, case_fresh, case_key_and_command,
+         case_tree_changes_during_run, case_not_git, case_status_and_clear, case_not_ignored_warns_once,
+         case_submodule_skips_reuse, case_assume_unchanged_skips_reuse, case_malformed_entries_miss,
+         case_gate_external_bytes_change]
 
 
 def main():

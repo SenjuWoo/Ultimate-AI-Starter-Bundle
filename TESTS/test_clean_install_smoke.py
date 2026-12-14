@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -67,6 +69,27 @@ class CleanInstallSmokeTests(unittest.TestCase):
                 external_names=[],
                 source_cache_path=str(cache_file),
             )
+            # Run from a detached tools directory, using the actual installer copy list.
+            installer = (ROOT / "INSTALL-AIO.ps1").read_text(encoding="utf-8-sig")
+            copy_list = re.search(r"foreach \(\$taskTool in @\((.*?)\)\)", installer, re.S)
+            self.assertIsNotNone(copy_list)
+            installed = state_root / "tools"
+            installed.mkdir(exist_ok=True)
+            for name in re.findall(r"'([\w.-]+\.py)'", copy_list[1]):
+                shutil.copyfile(TOOLS / name, installed / name)
+            route = subprocess.run(
+                [sys.executable, str(installed / "task_route.py"), "--brief", "--provider", "codex", "--stdin"],
+                cwd=home, env=env, input=b"review a PDF and check a spreadsheet", capture_output=True,
+                check=True, timeout=30)
+            brief = json.loads(route.stdout)
+            self.assertEqual(brief["skills"], ["capability-profiles"])
+            self.assertEqual(set(brief["checks"]), {"table", "document"})
+            self.assertTrue(all(brief["checks"].values()))
+            handoff = subprocess.run([sys.executable, str(installed / "task_state.py"), "handoff", "--json"],
+                                     cwd=home, env=env, capture_output=True, timeout=30)
+            self.assertEqual(handoff.returncode, 2)
+            self.assertEqual(json.loads(handoff.stdout)["verdict"], "missing_plan")
+
             # Simulate an external domain skill (e.g. Skyrim sub-skill) in Codex skills root
             (codex_skills / "skyrim-nif").mkdir(exist_ok=True)
             (codex_skills / "skyrim-nif" / "SKILL.md").write_text("---\nname: skyrim-nif\ndescription: NIF helper\n---\n", encoding="utf-8")

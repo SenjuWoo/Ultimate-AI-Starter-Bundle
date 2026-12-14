@@ -4,7 +4,7 @@
 Fail-closed on a positive mismatch (prints the exact fix command);
 fail-open on exceptions (a broken checker must never brick a commit).
 Delegates to the gates' own entry points where they exist:
-TOOLS/check_line_endings.py --staged, TOOLS/verify_manifest.py and
+TOOLS/check_line_endings.py --staged, TOOLS/verify_manifest.py --staged and
 .github/scripts/check_versions.py. The wired-prefix assembly mirrors
 TESTS/test_release_contract.py:test_wired_preamble_prefix_is_stable
 (the pin itself is read from that test file — single source of truth);
@@ -92,11 +92,13 @@ def check_staged_endings():
 
 
 def check_manifest():
-    r = _run([sys.executable, os.path.join(ROOT, "TOOLS", "verify_manifest.py")], timeout=300)
+    r = _run([sys.executable, os.path.join(ROOT, "TOOLS", "verify_manifest.py"), "--staged"], timeout=300)
     if r.returncode != 0:
         tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-4:])
-        return False, f"manifest: {tail}\nfix: python TOOLS/generate_manifest.py"
-    return True, "manifest ok"
+        return False, (f"staged manifest: {tail}\n"
+                       "Fix: align staged files and their hashes, then stage MANIFEST.json. "
+                       "Run python TOOLS/generate_manifest.py once the working files match the intended commit.")
+    return True, "staged manifest ok"
 
 
 def check_versions():

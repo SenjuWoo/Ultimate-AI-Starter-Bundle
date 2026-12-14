@@ -36,8 +36,10 @@ HIGH_VALUE = {"security-and-hardening", "capability-routing", "capability-profil
 def _prompt(payload):
     text = payload.get("prompt") or payload.get("user_message") or ""
     if isinstance(text, list):  # Hermes sends multimodal parts
-        text = " ".join(str(p.get("text", "")) if isinstance(p, dict) else str(p) for p in text)
-    return str(text)
+        text = " ".join(p if isinstance(p, str) else p["text"] for p in text
+                        if isinstance(p, str) or (isinstance(p, dict) and
+                        p.get("type", "text") in ("text", "input_text") and isinstance(p.get("text"), str)))
+    return tr.request_text(text) if isinstance(text, str) else ""
 
 
 # A host also fires the prompt hook for its own traffic: a finished background
@@ -57,13 +59,23 @@ def line_for(prompt, provider=None):
     if not speaks:
         return ""
     parts = ["Workflow suggestion: %s" % result["primary"]]
-    usable = [x["use"] or x["want"] for x in result["resolved"] if x["use"]]
-    if usable:
-        parts.append("specialists: %s" % ", ".join(usable[:3]))
+    usable = list(dict.fromkeys(x["use"] for x in result["resolved"] if x["use"]))
     # A keyword classifier cannot know the project's state, permissions or
     # creative intent. Never inject invented approval checkpoints or mandates.
     suffix = ". Advisory only; follow the request and project evidence. Preserve creative scope."
-    return "; ".join(parts)[:240 - len(suffix)] + suffix
+    if result["recipes"]:
+        parts.append("checks: " + ", ".join(result["recipes"][:3]))
+    # Never truncate a skill identifier into the name of a different tool.
+    selected = []
+    for name in usable:
+        candidate = "specialists: " + ", ".join([*selected, name])
+        if len("; ".join([*parts, candidate]) + suffix) <= 240:
+            selected.append(name)
+        if len(selected) == 3:
+            break
+    if selected:
+        parts.append("specialists: " + ", ".join(selected))
+    return "; ".join(parts) + suffix
 
 
 # Preview hint. The contract's PREVIEW BEFORE LOCK-IN rule sits deep in a long

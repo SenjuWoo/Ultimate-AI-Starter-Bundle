@@ -23,6 +23,9 @@ try {
   Assert ($plan.skills -contains 'universal-modder') 'Game task lost Universal Modder'
   Assert ($plan.hermes_profiles -contains 'unity') 'Hermes has no narrow Unity route'
   Assert (-not (Test-Path (Join-Path $project '.codex'))) 'Read-only plan wrote project config'
+  $delivery = (& $router -Task document,table,slides,media -Path $project -Plan | Out-String) | ConvertFrom-Json
+  Assert (@($delivery.checks).Count -eq 4) 'Mixed artifact route lost acceptance checks'
+  Assert (@($delivery.profiles).Count -eq 0) 'Artifact checks must not register unrelated MCP servers'
   $combined = (& $router -Task game-unity,assets-3d,publication -Path $project -Plan | Out-String) | ConvertFrom-Json
   Assert ($combined.profiles -contains 'engine-blender') '3D work failed to compose Blender'
   Assert ($combined.skills -contains 'release-checklist') 'Publication lost release verification'

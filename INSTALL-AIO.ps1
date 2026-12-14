@@ -3495,7 +3495,7 @@ try {
   # the preamble names them, so they must answer from any project. The lesson
   # loop (lesson.py + its inbox/registry modules) installs beside them for the
   # same reason: a fresh-context agent drops lessons by the installed path.
-  foreach ($taskTool in @('task_state.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py')) {
+  foreach ($taskTool in @('task_state.py', 'task_route.py', 'recommended_skills.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
   }
   # companion_registry resolves its registry beside the installed tools folder.

@@ -14,8 +14,9 @@ passes its exit code through and records a PASS only when it exited 0 and the
 tree did not change while it ran. A failure is never recorded. `--fresh` always
 runs. Outside a Git work tree the command always runs and nothing is recorded.
 
-Any edit to a tracked or untracked file changes the key, so an edit can never be
-skipped. What the key cannot see:
+Reuse is unavailable when the Git index or a changed path cannot be safely
+fingerprinted (including submodules, symlinks and sparse indexes). What the key
+cannot see:
   - installed tool versions (another Python on PATH, PowerShell, git, a linter);
   - environment variables;
   - ignored files (fetched archives, caches, build output).
@@ -23,7 +24,8 @@ Put whatever matters into `--key` (for example `--key "node $(node -v)"`).
 
 The store is `.uabs-cache/verify/` under the project root, one JSON file per
 PASS. It must be ignored by Git; the first record in a project where it is not
-prints a one-time warning. Standard library only; any project can use it.
+prints a one-time warning. The local store is disposable and must be trusted
+like other local build caches. Standard library only; any project can use it.
 """
 from __future__ import annotations
 
@@ -31,18 +33,21 @@ import argparse
 import datetime as _dt
 import hashlib
 import json
+import math
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-SCHEMA = 1
+SCHEMA = 2
 STORE = (".uabs-cache", "verify")
 ENTRY = re.compile(r"^[0-9a-f]{64}\.json$")
 DEFAULT_MAX_AGE_DAYS = 7.0
+MAX_ENTRY_BYTES = 1 << 20
 
 
 def _git(root, *args):
@@ -73,34 +78,42 @@ def _in_store(rel: str) -> bool:
     return rel == STORE[0] or rel.startswith(STORE[0] + "/")
 
 
-def _file_digest(path: Path) -> str:
-    h = hashlib.sha256()
+def _file_digest(path: Path) -> str | None:
     try:
+        if not stat.S_ISREG(path.lstat().st_mode) or path.is_junction():
+            return None
         with open(path, "rb") as fh:
-            for chunk in iter(lambda: fh.read(1 << 20), b""):
-                h.update(chunk)
+            return hashlib.file_digest(fh, "sha256").hexdigest()
     except FileNotFoundError:
         return "deleted"
-    except IsADirectoryError:
-        return "directory"
-    except PermissionError:
-        # Unreadable now; make the key unique so it can never match a PASS.
-        return "unreadable-%s" % os.urandom(8).hex()
-    return h.hexdigest()
+    except OSError:
+        return None
 
 
 def tree_state(root) -> str | None:
-    """Digest of the whole work tree as Git sees it; None outside a work tree.
+    """Digest of the work tree as Git sees it, or None if it is unsupported.
 
     The index listing pins every tracked file's committed or staged blob. The
     status listing adds every path whose working copy differs from it (modified,
     deleted, untracked and not ignored), hashed by content. The verify store is
     left out so recording a PASS cannot change the key it was recorded under.
     """
-    index = _git(root, "ls-files", "-s", "-z")
+    index = _git(root, "ls-files", "-v", "-s", "-z")
+    if index is None:
+        return None
+    for row in index.split(b"\0"):
+        if not row:
+            continue
+        metadata = row.partition(b"\t")[0].split()
+        # Lowercase status denotes assume-unchanged and S denotes skip-worktree.
+        # A gitlink pins a submodule commit but neither its actual checkout nor
+        # its dirty content. Symlink targets can change outside the fingerprint.
+        if (len(metadata) != 4 or metadata[0] != b"H" or metadata[3] != b"0"
+                or metadata[1] not in (b"100644", b"100755")):
+            return None
     status = _git(root, "-c", "core.quotepath=off", "status", "--porcelain=v1", "-z",
-                  "--untracked-files=all", "--no-renames")
-    if index is None or status is None:
+                  "--untracked-files=all", "--no-renames", "--ignore-submodules=none")
+    if status is None:
         return None
     h = hashlib.sha256()
     h.update(b"index\0")
@@ -113,8 +126,11 @@ def tree_state(root) -> str | None:
                 changed.add(rel)
     h.update(b"\0changed\0")
     for rel in sorted(changed):
+        digest = _file_digest(Path(root) / rel)
+        if digest is None:
+            return None
         h.update(rel.encode("utf-8", "surrogateescape") + b"\0")
-        h.update(_file_digest(Path(root) / rel).encode("ascii") + b"\0")
+        h.update(digest.encode("ascii") + b"\0")
     return h.hexdigest()
 
 
@@ -126,26 +142,51 @@ def make_key(tree: str, command, cwd: str = "", extra: str = "") -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
+def _finite(value) -> bool:
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def _read(path: Path):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        with path.open("rb") as fh:
+            raw = fh.read(MAX_ENTRY_BYTES + 1)
+        if len(raw) > MAX_ENTRY_BYTES:
+            return None
+        data = json.loads(raw)
+    except (OSError, ValueError, RecursionError):
         return None
-    return data if isinstance(data, dict) and data.get("schema") == SCHEMA else None
+    if (not isinstance(data, dict) or type(data.get("schema")) is not int
+            or data["schema"] != SCHEMA or data.get("key") != path.stem):
+        return None
+    command = data.get("command")
+    if not (isinstance(command, str) and command or
+            isinstance(command, list) and command and all(isinstance(arg, str) for arg in command)):
+        return None
+    if not all(isinstance(data.get(key), str) for key in ("cwd", "extra", "python")):
+        return None
+    passed_at, seconds = data.get("passed_at"), data.get("seconds")
+    if not (_finite(passed_at) and 0 < passed_at <= time.time()
+            and _finite(seconds) and seconds >= 0):
+        return None
+    return data
 
 
 def _expired(entry, max_age_days: float, now: float) -> bool:
-    try:
-        return now - float(entry.get("passed_at", 0)) > max_age_days * 86400
-    except (TypeError, ValueError):
-        return True
+    age = now - entry["passed_at"]
+    return not _finite(max_age_days) or not 0 <= age <= max_age_days * 86400
 
 
-def lookup(root, key: str, max_age_days: float = DEFAULT_MAX_AGE_DAYS):
+def lookup(root, key: str, max_age_days: float = DEFAULT_MAX_AGE_DAYS, *,
+           command=None, cwd: str = "", extra: str = ""):
     """The recorded PASS for `key`, or None when absent or older than the limit."""
     path = store_dir(root) / (key + ".json")
     entry = _read(path)
-    if entry is None or entry.get("key") != key:
+    if entry is None or entry["python"] != sys.version.split()[0]:
+        return None
+    if command is not None and (entry["command"], entry["cwd"], entry["extra"]) != (command, cwd, extra):
         return None
     if _expired(entry, max_age_days, time.time()):
         try:
@@ -175,29 +216,38 @@ def warn_if_tracked(root, stream=None) -> None:
         pass
 
 
-def record(root, key: str, command, seconds: float, cwd: str = "", extra: str = "") -> Path:
-    """Write one PASS atomically; prune expired entries while here."""
+def record(root, key: str, command, seconds: float, cwd: str = "", extra: str = "", *, prune_after=True) -> Path:
+    """Write one PASS atomically. Batch callers can prune once after the last write."""
     store = store_dir(root)
     store.mkdir(parents=True, exist_ok=True)
     warn_if_tracked(root)
     entry = {"schema": SCHEMA, "key": key, "command": command, "cwd": cwd, "extra": extra,
              "python": sys.version.split()[0], "passed_at": time.time(), "seconds": round(seconds, 3)}
     fd, tmp = tempfile.mkstemp(prefix=".entry-", suffix=".tmp", dir=str(store))
-    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(entry, fh, sort_keys=True)
-        fh.write("\n")
     final = store / (key + ".json")
-    os.replace(tmp, final)
-    prune(root, DEFAULT_MAX_AGE_DAYS * 4)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(entry, fh, sort_keys=True)
+            fh.write("\n")
+        os.replace(tmp, final)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    if prune_after:
+        prune(root, DEFAULT_MAX_AGE_DAYS * 4)
     return final
 
 
 def entries(root):
     store = store_dir(root)
-    if not store.is_dir():
+    try:
+        paths = sorted(store.iterdir())
+    except OSError:
         return []
     out = []
-    for path in sorted(store.iterdir()):
+    for path in paths:
         if ENTRY.match(path.name):
             data = _read(path)
             out.append((path, data))
@@ -245,9 +295,17 @@ def cmd_run(args) -> int:
         return subprocess.run(command).returncode
     cwd = _rel_cwd(root)
     before = tree_state(root)
+    if before is None:
+        print("verify_cache: inputs could not be fingerprinted; running without reuse", file=sys.stderr)
     key = make_key(before, command, cwd, args.key) if before else None
+    if key and args.fresh:
+        # A failed or interrupted refresh must not leave the older PASS reusable.
+        try:
+            (store_dir(root) / (key + ".json")).unlink(missing_ok=True)
+        except OSError as exc:
+            print(f"verify_cache: could not invalidate prior PASS: {exc}", file=sys.stderr)
     if key and not args.fresh:
-        hit = lookup(root, key, args.max_age_days)
+        hit = lookup(root, key, args.max_age_days, command=command, cwd=cwd, extra=args.key)
         if hit:
             print(reused_line(hit))
             return 0
@@ -258,7 +316,10 @@ def cmd_run(args) -> int:
         # A PASS belongs to the tree it ran on. If the command or anything else
         # changed the tree meanwhile, nobody knows which tree passed: keep nothing.
         if tree_state(root) == before:
-            record(root, key, command, seconds, cwd, args.key)
+            try:
+                record(root, key, command, seconds, cwd, args.key)
+            except OSError as exc:
+                print(f"verify_cache: PASS could not be recorded: {exc}", file=sys.stderr)
         else:
             print("verify_cache: the tree changed while the command ran; PASS not recorded", file=sys.stderr)
     return code
@@ -277,7 +338,7 @@ def cmd_status(args) -> int:
             continue
         age_h = (now - float(data.get("passed_at", 0))) / 3600
         state = "expired" if _expired(data, args.max_age_days, now) else "valid"
-        cmd = " ".join(str(c) for c in data.get("command", []))
+        cmd = data["command"] if isinstance(data["command"], str) else " ".join(data["command"])
         print("%-7s %s  age %5.1f h  %6.1f s  %s" % (state, when(float(data.get("passed_at", 0))), age_h,
                                                      float(data.get("seconds", 0)), cmd[:120]))
     print("%d entr%s in %s" % (len(rows), "y" if len(rows) == 1 else "ies", store_dir(root)))
