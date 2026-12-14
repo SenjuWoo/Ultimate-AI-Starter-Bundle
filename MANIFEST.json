@@ -5066,8 +5066,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 544509,
-  "sha256": "2ded40a549208e488bba9e38162fa7938768a5086458b13d2db68fe326d00cfc"
+  "size": 544568,
+  "sha256": "db98a5322f068c8b6acd4fe0805c3939f214d667eca22397dcda3b617a9e199a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5117,7 +5117,7 @@
  {
   "path": "PLAN.md",
   "size": 13618,
-  "sha256": "6f3318b96282d644391df27b7af45df30e33e8945c6bc660a429a0edfc70f2f1"
+  "sha256": "e90e044b8eab63da6ba6d9b57551e6bf23c2f4119126de2529fb1c1a6030bced"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5221,8 +5221,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 8305,
-  "sha256": "9b8566ba475218ba7f860941da23321ab421f78d85749711dcd83c95bd8c336e"
+  "size": 8331,
+  "sha256": "e858a616afa55e2303536823e4f10ba1eda3d9016739c327e20a7bd521d402f5"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5846,13 +5846,13 @@
  },
  {
   "path": "TESTS/test_task_route.py",
-  "size": 18540,
-  "sha256": "455c61033e76298bc743b3ca97f1336606505e7aebc80779acb176cd6adfdee5"
+  "size": 18924,
+  "sha256": "dd4007f88764e40b6bf11f92a0ea4f265f45183c0319efbbc6bb324770fb90e0"
  },
  {
   "path": "TESTS/test_task_router_hook.py",
-  "size": 13516,
-  "sha256": "dd379cb72f6561bbc886df0b1498f3cb1111f3935932bc4e653ffccb2ea5e244"
+  "size": 13960,
+  "sha256": "a921cf35301f2736e7c846d4eaf646eb53c933bd21c4d4b5d501193756afdc19"
  },
  {
   "path": "TESTS/test_task_state.py",
@@ -6336,8 +6336,8 @@
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",
-  "size": 15981,
-  "sha256": "4bd0abd364e8cdf7db39f8ad9745969591ed44578c63acfce2303b40eb748086"
+  "size": 15819,
+  "sha256": "47f4a7ff54638fb1a1619835d0f930d45e83cd8184b6977d6a21bdaba60683c5"
  },
  {
   "path": "TOOLS/hooks/ultimate-bundle.json",
@@ -6481,8 +6481,8 @@
  },
  {
   "path": "TOOLS/task_route.py",
-  "size": 23203,
-  "sha256": "f4e31d3e5fb8fa04a1e2b0cf348ddb9bf9b8ca1e217c435eb5f427f99f5f5154"
+  "size": 23523,
+  "sha256": "bba0fcd86634fc3f92d3b880d7a8f6a505c307b9e02b6b688d7ffcd77243a442"
  },
  {
   "path": "TOOLS/task_state.py",

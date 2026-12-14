@@ -129,6 +129,13 @@ class HookTests(unittest.TestCase):
     def test_creative_request_with_software_words_stays_quiet(self):
         out, code = run_hook("Write a story about a security guard with a secret password")
         self.assertEqual((out, code), ("", 0))
+        for provider in ("hermes", "claude"):
+            out, code = run_hook("Write a story about a crash and save it as `story.pdf`.", fmt=provider)
+            self.assertEqual(code, 0)
+            self.assertIn("checks: document", out)
+            self.assertNotIn("debug", out)
+            self.assertEqual(run_hook("Write a story about a witness who finds a clue in a PDF.",
+                                      fmt=provider), ("", 0))
 
     def test_a_lock_in_step_gets_one_preview_line(self):
         # A short ask that names a slow or hard-to-undo step is reminded of the

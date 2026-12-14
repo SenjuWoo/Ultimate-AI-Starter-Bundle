@@ -103,7 +103,7 @@ def preview_hint(prompt):
         return ""
     if APPROVAL.match(prompt):
         return ""
-    if tr.RE_CREATIVE.search(prompt) and not (tr.RE_IMPLEMENTATION.search(prompt) or tr.RE_CONCRETE.search(prompt)):
+    if tr.creative_request(prompt):
         return ""
     found = LOCK_IN.search(prompt)
     if not found:
@@ -191,7 +191,7 @@ def inbox_hint(prompt, cwd=None, state_dir=None, now=None):
     if not prompt.strip() or MACHINE_MESSAGE.match(prompt):
         return ""
     # Not work: a creative deliverable (the router's own test). No hint for a story.
-    if tr.RE_CREATIVE.search(prompt) and not (tr.RE_IMPLEMENTATION.search(prompt) or tr.RE_CONCRETE.search(prompt)):
+    if tr.creative_request(prompt):
         return ""
     try:
         repo = github_origin(cwd or os.getcwd())

@@ -22,6 +22,11 @@ class RoutingTests(unittest.TestCase):
     def test_creative_format_does_not_turn_plot_into_engineering(self):
         for prompt, expected in [
             ("Write a short story and deliver it as a print-ready PDF", ["document"]),
+            ("Write a story about a car crash, then save it as `story.pdf`.", ["document"]),
+            ("Write a story, then make me a print-ready PDF.", ["document"]),
+            ("Write a story in PDF format.", ["document"]),
+            ("Write a story about a witness who finds a clue in a PDF.", []),
+            ("Write a story about a thief who steals `report.xlsx`.", []),
             ("Write a chapter about a game crash, export as DOCX and PDF", ["document"]),
             ("Write a poem about a password, then render it as an MP4", ["media"]),
             ("Write a story about a lost PDF", []),

@@ -107,12 +107,20 @@ def _artifact_ids(text):
     return [name for name, pattern in ARTIFACTS.items() if pattern.search(text)]
 
 
+def creative_request(text):
+    # Backticks signal detail, but a quoted title or output filename is not
+    # implementation evidence. Keep actual source paths and engineering terms.
+    return bool(RE_CREATIVE.search(text)) and not (
+        RE_IMPLEMENTATION.search(text) or RE_CONCRETE.search(text.replace("`", "")))
+
+
 def _creative_outputs(text):
     """An explicit file delivery survives creative routing. Ignore plot references."""
     # Keep the match local to a delivery phrase. "A poem about a lost PDF"
     # is a writing task even when the story contains technical vocabulary.
     cues = re.finditer(r"\b(?:deliver|export|save|attach|format|render|convert|output|"
-                       r"as|into|in|provide)\b", text, re.I)
+                       r"as|into|provide|make|create|give me|"
+                       r"in (?=(?:pdf|docx|pptx|mp4|xlsx|csv)\b))\b", text, re.I)
     outputs = []
     for cue in cues:
         clause = re.split(r"[;!?\n]|\b(?:about|where|whose|who)\b", text[cue.end():cue.end() + 96],
@@ -172,8 +180,7 @@ def route(text, provider=None, home=None, root=None):
     # X, it must do Y, here is the file" is a work order with the word "idea" in it.
     ambiguous = s["vague"] and s["detail"] <= 1
 
-    creative = bool(RE_CREATIVE.search(text)) and not (
-        RE_IMPLEMENTATION.search(text) or RE_CONCRETE.search(text))
+    creative = creative_request(text)
     if creative:
         primary, why = "lightweight", "creative deliverable; preserve the requested scope and voice"
         checkpoints = "none"

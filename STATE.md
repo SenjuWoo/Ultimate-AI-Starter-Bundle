@@ -11,9 +11,9 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: P1
-NEXT ACTION: Repair the review cases and browser shutdown, then run the full local v8.71.1 gate and build both archives.
-SHA: 6476dd81
+CURRENT TASK: P2
+NEXT ACTION: Gate and rebuild after the quoted-filename routing fix. The first local patch passed 57 checks including all pack shards at 9e7aae69.
+SHA: 9e7aae69
 INBOX: No open issues, PRs or alerts. Main CI 49235741763 passed at 6476dd81. CI 49225236576 failed the MEMORY.md hash (fixed: regenerate the manifest after the memory index settles) and CI 49229991344 failed only the web_capture self-test flake, green on rerun. Release 49232061143 published v8.71.0.
 
 ## Map

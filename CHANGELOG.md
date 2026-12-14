@@ -2,7 +2,7 @@
 
 - Verification reuse now reads the working bytes of every tracked file, including files Git reports as clean. Changing a file while preserving its size and modification time invalidates the old pass.
 - JSON handoffs and resume now report the same current-task conflicts, check the full recorded Git abbreviation and preserve wrapped goals.
-- Creative requests keep their writing workflow when they also specify a PDF, spreadsheet, slide deck or media file. The router adds the relevant output checks.
+- Creative requests keep their writing workflow when they also specify a PDF, spreadsheet, slide deck or media file. The router recognizes quoted output filenames and keeps plot references separate from delivery checks.
 - Web capture waits for its own browser to exit before removing the private profile. The self-test checks both captures and forced shutdown. The Windows-only test marker is back on the index lifecycle suite.
 - 65 canonical skills total shipped.
 
