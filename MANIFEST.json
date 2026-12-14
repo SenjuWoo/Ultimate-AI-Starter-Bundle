@@ -191,8 +191,8 @@
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/COPY-TO-PROVIDER-HOME/config.yaml",
-  "size": 11063,
-  "sha256": "44ee8f99dbe1e8311c72b4d4483a8f56a9b678558022c4f721994b20c1e5bed5"
+  "size": 11445,
+  "sha256": "245b196f83af2184c771b53180423a12a562e9af3bcf62d22d381a14561cc3ba"
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/README.txt",
@@ -287,7 +287,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 84045,
-  "sha256": "8ea3b9eac08bd6e77ca6f048207306cf31c286340320aaff315859ea3a2cb25c"
+  "sha256": "d8be16bac6ce2a3f23adc81fefbc4c696f3b619960bc55af87870c1fada00954"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -297,7 +297,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1549,
-  "sha256": "bec9a408b5ad51afe8a6c70a618a2fb71dfaeafd946959d21b68a21c78c6be52"
+  "sha256": "075cedb3f54efe4116e6099abc365e9865417a29fda4c89a37e00e6decbfa603"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -307,7 +307,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 53170,
-  "sha256": "d3ad855decca0a26f0b7ca093d33a0a3d592ee153464a0ff8692bbdfd7793681"
+  "sha256": "6d2e3e9c6394235008e3bf9d3c4b006c8981e7014dab7c1d6dee56c32719b527"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -5066,8 +5066,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 545104,
-  "sha256": "386455558f28fca7e683b902db380bf8d8f42f14426268ffa5daf865cd0f13a8"
+  "size": 546037,
+  "sha256": "d961275697fc20cf36be770ce67f654648580812a955a4a9bcae851f0c50afb0"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5116,8 +5116,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 13516,
-  "sha256": "b2b9d0a7aae98bd701076bbaeed5dd014162f5de56ed29c8b7f933fe0491e387"
+  "size": 13843,
+  "sha256": "c802134efc78b56ac012b02d5edf4f551536338a618bba3d68253e22fd703947"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5201,23 +5201,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 3802,
-  "sha256": "ff65bdc9a7c8285704630d25ff82a26c1275c78a6027fb54648926f55ef2533d"
+  "size": 3907,
+  "sha256": "e23b9c14b45e9ce0cb2029e835e6e8cae688775fa4b48643ccb82aa3733f2144"
  },
  {
   "path": "README.md",
-  "size": 20155,
-  "sha256": "9425e2ad0a81dad08c2c13d61b173b82fd0b46371e8a4d2fde305dcbfe98d784"
+  "size": 20148,
+  "sha256": "18e661f7c4f68ded8f92c17adade2d606d5aec491eec902adaa5e7d0ebe7ab41"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "4c206fa3a0ac4dac784e265344f936b75acffc5ee6e9aaf216a0e1538acd22f0"
+  "sha256": "1d55ed4dbf3c023a41fb734499e2622789ebc06f385f545844da29629f0c893d"
  },
  {
   "path": "START-HERE.txt",
   "size": 4017,
-  "sha256": "6f57f73400d2b3164db644800ca65b9e1ddce6e67cb94915ac8c6db6e3fa1557"
+  "sha256": "9e4d271e79afd0ebfc0715a3903d8aff0e37731a16699eb2b9d167ae0b167129"
  },
  {
   "path": "STATE.md",
@@ -5791,8 +5791,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 449949,
-  "sha256": "a828d5b04d71db1f225ea86555f6e21a5e9beed79681c8a81ffb63d118dea91e"
+  "size": 450545,
+  "sha256": "4dd296bfc6905c5880727b9bb202a1711dbba34e9740974052e8488ed015a428"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6466,8 +6466,8 @@
  },
  {
   "path": "TOOLS/set_hermes_routing.py",
-  "size": 15730,
-  "sha256": "6276652f2ee6d667fc92f001849a094f8739d771d684711dad6bc2b92104599d"
+  "size": 18411,
+  "sha256": "1ac3b8dcdd8d002e207cb47bd009e8e12a2cb7a8ac67ec6a45af220b8633824f"
  },
  {
   "path": "TOOLS/skill_scope.py",
@@ -6557,12 +6557,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2515,
-  "sha256": "19402fcf8d22bd15f066c2e4b699afa9f3cfd069c3d7b8796f53d062d28507e2"
+  "sha256": "3d8b27aab1d8e463609f71ac7814265235f6ba673a4bee2fd3af5a4b0af8fe2e"
  },
  {
   "path": "VERSION.txt",
   "size": 9,
-  "sha256": "b9ee38b37701b16d96df156ed1cd4bebf6d33512ae11f9cf39b94d3859d9c56f"
+  "sha256": "62d4aa01e3fc1027c6b40d574afb473eb0b4ea40cd3d20ab506376e64ae6582f"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -11746,13 +11746,13 @@
  },
  {
   "path": "docs/GUIDE.md",
-  "size": 76182,
-  "sha256": "018d963bbc0674887083a71beaa9abbf08ee6f8abe7ad78224265cc8a0a45344"
+  "size": 76417,
+  "sha256": "c9765793512895217871dd3926b2b477c965df2d4eaba4e9645829134d384596"
  },
  {
   "path": "docs/HERMES-MODELS.md",
-  "size": 9371,
-  "sha256": "79fa7b6e3481397c7934daade78b16659863d1f160d5fb8de4744959d0729c3d"
+  "size": 10395,
+  "sha256": "ae5ba171d5ab93c80f8d0e6bcd3b055f4baefbfd3b1198ac5c7980f7acc6b572"
  },
  {
   "path": "docs/OPERATOR-PROFILES.md",

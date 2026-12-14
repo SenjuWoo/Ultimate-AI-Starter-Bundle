@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.71.1
-Commit: 8f54099996fc91f5851b6de326ecb8c02810528f
+Version: 8.71.2
+Commit: 558b0670b16f69b02621ae87721ddc3b3f73da65
 Date: 2026-12-14
-Assessor: Local Windows release verification; routing addendum (Hermes, 2026-12-14): the pinned routing (1214 quality core, free utility) was applied to all 10 live profiles and re-read through `hermes config get` (mains, delegation routes, aux pins all as designed), then converged again by the installer step inside a full install.
+Assessor: Local Windows release verification; routing addendum (Hermes, 2026-12-14): compaction and the curator moved to the main model, and finite turn caps converged to unlimited (null) on all 10 live profiles, independently re-read through `hermes config get` (`agent.max_turns` null, `delegation.max_iterations` null).
 Verdict: usable-with-gaps
 Bar: Reproduce failures on the previous revision, exercise the affected paths in the packaged product and identify any remaining live integration gaps.
 
@@ -17,8 +17,8 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 | Handoff | 4 | run: 54 task-state cases cover invalid task references, wrapped goals, full SHA abbreviations, dependent work and the JSON size bound. |
 | Routing | 3 | run: 39 routing and 17 hook tests. Both extracted packages classified a quoted story PDF as a document without debugging. Natural-language matching can still miss unfamiliar wording. |
 | Browser cleanup | 4 | run: 10 successful self-tests on the changed helper, including concurrent runs. The final product commit passed 14 checks covering two real browser sessions and a forced child exit. |
-| Delivery | 4 | run: 57-check release gate PASS on the final tree (one transient WinError 5 temp-lock flake in test_workspace_tools, green on rerun), contracts incl. the new routing fingerprint test, MANIFEST verified 2376/2376 pre- and post-gate. CI 49338756755, CodeQL 49338756859 and Release 49340112575 all success first attempt; v8.71.1 assets 9/9 sha256-verified against the downloaded SHA256SUMS, alerts 0/0/0. |
-| Live deployment | 4 | seen: install-20261214-122819.log records INSTALL COMPLETE (v8.71.1) and doctor PASS; the installer routing step converged all 10 Hermes profiles (main/advisor/vision/approval/mcp on deepseek-v4.1-flash-1214, execute/fallback/compression/hubs/curator on the free model), independently re-read via `hermes config get`. |
+| Delivery | 4 | run: 57-check release gate PASS on the final tree (155.8 s, 4 jobs, no flakes), 206 release contracts (routing fingerprint test covers compression/curator moving to the main model and 150/50/1000 caps converging to unlimited while owner numbers 350/77 are kept), MANIFEST verified 2376/2376 pre- and post-gate; local install `install-20261214-135915.log` reached INSTALL COMPLETE (v8.71.2) with doctor PASS before the push. |
+| Live deployment | 4 | seen: `install-20261214-135915.log` records INSTALL COMPLETE (v8.71.2) and doctor PASS; the installer routing step converged all 10 Hermes profiles and the caps: `hermes config get` returns null for `agent.max_turns` and `delegation.max_iterations` on every profile; main/advisor/vision/approval/mcp/compression/curator are on deepseek-v4.1-flash-1214, execute/fallback/skills_hub on the free model. |
 
 ## Weakest points
 
@@ -28,7 +28,7 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 
 ## Not checked
 
-- Deployment to live provider homes and hosted CI for v8.71.1.
+- Hosted CI and the GitHub release for v8.71.2 (run on the pushed commit).
 - Fresh-machine installation and removal, fresh host session behavior and paid model probes. These remain tracked in PLAN.md.
 
 ## Next to raise the score

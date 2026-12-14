@@ -489,7 +489,7 @@ within an existing chat. Use `hermes model --refresh` when its cached catalog
 looks stale. [Official provider guide](https://hermes-agent.nousresearch.com/docs/integrations/providers).
 
 The portable starter uses `deepseek/deepseek-v4.1-flash-1214` through OpenRouter
-with `agent.reasoning_effort: high`; bulk execution and utility work run on
+with `agent.reasoning_effort: high`; bulk execution runs on
 the free Muse model. The starter config is the source of truth
 for that routing and a contract test fails if this page disagrees. This is a shipped
 default, not a claim that it is the newest or best model. Existing main-model
@@ -521,14 +521,18 @@ modalities as the main model. Custom chains remain user-owned; migration clears
 a superseded pack chain and leaves a user-written one untouched.
 
 One pinned default: `deepseek/deepseek-v4.1-flash-1214` runs ordinary turns
-and tool loops. Delegation splits by job: `research` (the advisor route)
+and tool loops. Turn caps are unlimited (`agent.max_turns: null`,
+`delegation.max_iterations: null` — Hermes' own default; a finite number
+amputates long work, and the installer converges Hermes setup's 150 and the
+old pack template's 50 to null). Delegation splits by job: `research` (the advisor route)
 runs the main model at high reasoning, while `execute` and the fallback
 route run the free Muse model, with concurrency 2. The
 `deepseek_particle` MoA preset is kept but shipped disabled — enabling it
 is a deliberate choice — with cheap references and the main model as
 aggregator.
-Vision, approvals and MCP discovery pin the main model; compression and
-the other utility tasks (skills hub, curator) pin the free model; title generation and background review are off, and
+Vision, approvals, MCP discovery, compression and curator pin the main
+model; skills hub (a leftover slot Hermes no longer calls) pins the free
+model; title generation and background review are off, and
 `prompt_caching.cache_ttl` is 1h with price-first provider routing. Nothing automatic reaches GPT, Claude, Gemini
 or Grok. Compression fires at a 320,000-token
 cap on the default window, prunes oversized tool results from 80,000 tokens,

@@ -45,18 +45,30 @@ automatic reaches a premium endpoint.
 
 - **Main model:** `deepseek/deepseek-v4.1-flash-1214`, reasoning effort
   `high`. Every ordinary turn is single-model.
+- **Turn caps: unlimited.** `agent.max_turns: null` and
+  `delegation.max_iterations: null` (Hermes' own default). A finite number
+  amputates long work mid-task; `hermes setup` writes 150, and older pack
+  templates shipped 50 — the installer's routing pass turns those (and the
+  temporary 1000) back to null; any other owner-chosen number is kept.
 - **Delegation:** `backend: model_map`. `research` (the advisor route) runs
   the main model at `high`; `execute` (bulk implementation) and the
   fallback route (`delegation.model`, used when a child misses the map)
   run `meta/muse-ember-1.1:free`. Default route: `execute`.
-- **Vision, approvals, MCP discovery:** pinned to the main model
-  (`deepseek/deepseek-v4.1-flash-1214`) — same cache family, native image
-  input for vision, and quality where a wrong call costs more than the
-  tokens (an approval decision, an MCP wiring choice).
-- **Other auxiliary tasks** (compression, skills hub, curator): pinned to
-  `meta/muse-ember-1.1:free` with provider pinned too, so summarising a
-  large context never bills the paid model and `provider: auto` cannot
-  drift. Automatic title generation and background review are **off**.
+- **Quality auxiliaries — vision, approvals, MCP discovery, compression,
+  curator — pin the main model** (`openrouter` +
+  `deepseek/deepseek-v4.1-flash-1214`): native image input for vision,
+  same cache family for the cheap shared-prefix calls, and quality where
+  a wrong call costs more than the tokens. Compaction builds its own
+  `[system, user]` summarizer request, so the conversation's hot cache
+  does **not** carry into it; but the summarizer input is capped at 160k
+  chars (~40k tokens) with at most 10k output tokens, roughly $0.01 per
+  compaction, and it is rare while its summary steers the rest of the
+  session — so it is worth the cent rather than handing the session
+  summary to the free model. The curator's LLM pass only runs on an
+  explicit `--consolidate` (weekly, off by default).
+- **skills_hub** is a leftover slot Hermes no longer calls with an aux
+  model; it is pinned to `meta/muse-ember-1.1:free` (no cost either way).
+  Automatic title generation and background review are **off**.
 - **MoA:** the `deepseek_particle` preset is kept but disabled
   (`moa.enabled: false`, `default_preset: ''`). References are the cheap
   pair (DeepSeek V4.1 Flash 1017 + free Muse); the aggregator runs the
@@ -85,9 +97,9 @@ No automatic route reaches GPT, Claude, Gemini, Grok, Crouton Alpha or any
 premium endpoint. Existing user model choices and manual aliases survive an
 upgrade; `TOOLS/set_hermes_routing.py` migrates only pack-shipped values
 (main `meta/muse-ember-1.1:free` / `openrouter/auto`, research
-`deepseek-v4.1-flash-1017` / `openrouter/auto`, unset aux pins, pack MoA
-aggregators) and leaves anything else, including local-model profiles,
-exactly as it is.
+`deepseek-v4.1-flash-1017` / `openrouter/auto`, unset aux pins, the free
+aux pins an earlier 2026-12-14 pack pass wrote, pack MoA aggregators) and
+leaves anything else, including local-model profiles, exactly as it is.
 
 If an aux, MoA or delegation model changes, update the starter config, this
 guide and `TESTS/test_release_contract.py` together. The sillytavern starter
@@ -121,8 +133,10 @@ Worked example with the shipped default,
 `deepseek/deepseek-v4.1-flash-1214` (OpenRouter catalog checked **2026-12-14**):
 $0.15/M input, $0.003/M cached input and $0.60/M output, so the prompt is
 **$0.048** uncached or **$0.00096** fully cached at 320,000 input tokens;
-output is billed separately. Compression itself runs on the free model, so
-this arithmetic prices the main model's turn, not the summary.
+output is billed separately. Compression runs on the same model but in its
+own bounded `[system, user]` summarizer request (≤160k chars ≈ 40k tokens
+in, ≤10k tokens out ≈ $0.01 per compaction), so this arithmetic prices the
+main model's turn, not the summary.
 `python TOOLS/refresh-provider-routing.py` prints the live per-provider
 cache-read prices rather than quoting a table that goes stale. These are catalog
 rates, not a bill: reasoning, retries and cache misses change the total.

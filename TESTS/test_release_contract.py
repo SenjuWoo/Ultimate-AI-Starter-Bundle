@@ -563,6 +563,7 @@ def test_hermes_cost_contract() -> None:
         # so keep Hermes' whole-request retry layer bounded.
         for token in (
             "max_turns: null",
+            "max_iterations: null",
             "reasoning_effort: high",
             "api_max_retries: 2",
             "tool_use_enforcement: true",
@@ -603,9 +604,10 @@ def test_hermes_cost_contract() -> None:
         assert re.search(r"(?m)^\s*transient_retries:\s*1\s*$", cfg), path
         assert re.search(r"(?m)^\s*cost_threshold_usd:\s*0\.01\s*$", cfg), path
         assert re.search(r"(?ms)^  background_review:\s*\n\s+enabled:\s*false\s*$", cfg), path
-        # Compression runs on the free model: summarising a large context on
-        # the paid main model would bill the whole window. Vision, approval
-        # and MCP discovery pin the main model instead (quality/cache).
+        # Compression runs on the main model: the summarizer prompt is its
+        # own [system, user] request (no hot-cache carry-over), but input is
+        # bounded (~40k tokens) and compaction is rare; the summary steers the
+        # rest of the session, so quality wins. skills_hub stays free (unused).
         aux_start = cfg.index("auxiliary:")
         aux_end = cfg.index("\ndisplay:", aux_start)
         aux = cfg[aux_start:aux_end]
@@ -613,7 +615,7 @@ def test_hermes_cost_contract() -> None:
         assert m, f"{path}: Hermes auxiliary.compression block missing"
         compression = m.group(0)
         assert "provider: openrouter" in compression, path
-        assert re.search(r"(?m)^    model: meta/muse-ember-1\.1:free\s*$", compression), path
+        assert re.search(r"(?m)^    model: deepseek/deepseek-v4\.1-flash-1214\s*$", compression), path
         assert "timeout: 600" in compression, path
 
         assert re.search(r"(?m)^\s*cache_ttl:\s*1h\s*$", cfg), path
@@ -1358,10 +1360,10 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
 
     Owner pick 2026-12-14 (supersedes the 8.66.3 openrouter/auto pick): the
     main model and the research (advisor) delegation route run
-    deepseek-v4.1-flash-1214; execute, the delegation fallback and every
-    utility auxiliary (compression, hubs, curator) run the free
-    meta/muse-ember-1.1:free, so bulk and summarisation work never bills the
-    paid model. Vision pins the main model (same cache family). One on-demand
+    deepseek-v4.1-flash-1214; execute and the delegation fallback run the
+    free meta/muse-ember-1.1:free. Quality auxiliaries (vision, approval,
+    mcp, compression, curator) pin the main model; only the leftover
+    skills_hub slot stays free. One on-demand
     MoA preset pairs cheap references with the main-model aggregator, and
     delegation exposes exactly two routes. Title generation and background
     review stay off. TOOLS/set_hermes_routing.py converges existing profiles
@@ -1382,11 +1384,11 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
     # model. Title generation stays unpinned and disabled.
     aux_pins = {
         "vision": "deepseek/deepseek-v4.1-flash-1214",
-        "compression": "meta/muse-ember-1.1:free",
+        "compression": "deepseek/deepseek-v4.1-flash-1214",
         "skills_hub": "meta/muse-ember-1.1:free",
         "approval": "deepseek/deepseek-v4.1-flash-1214",
         "mcp": "deepseek/deepseek-v4.1-flash-1214",
-        "curator": "meta/muse-ember-1.1:free",
+        "curator": "deepseek/deepseek-v4.1-flash-1214",
     }
     for task, model in aux_pins.items():
         m = re.search(r"(?ms)^  %s:\n(.*?)(?=^  [a-z_]+:|\Z)" % task, aux)
@@ -1476,7 +1478,8 @@ def test_hermes_routing_fingerprint_migration() -> None:
 
     pack = {
         "model": {"default": "meta/muse-ember-1.1:free", "provider": "openrouter"},
-        "delegation": {"backends": {"model_map": {"options": [
+        "agent": {"max_turns": 150},
+        "delegation": {"max_iterations": 50, "backends": {"model_map": {"options": [
             {"name": "execute", "model": "meta/muse-ember-1.1:free"},
             {"name": "research", "model": "deepseek/deepseek-v4.1-flash-1017"}]}}},
         "auxiliary": {"vision": {"provider": "auto", "model": ""},
@@ -1493,14 +1496,19 @@ def test_hermes_routing_fingerprint_migration() -> None:
     assert by_path["auxiliary.vision.model"] == "deepseek/deepseek-v4.1-flash-1214"
     assert by_path["auxiliary.approval.model"] == "deepseek/deepseek-v4.1-flash-1214"
     assert by_path["auxiliary.mcp.model"] == "deepseek/deepseek-v4.1-flash-1214"
-    assert by_path["auxiliary.compression.model"] == "meta/muse-ember-1.1:free"
+    assert by_path["auxiliary.compression.model"] == "deepseek/deepseek-v4.1-flash-1214"
     assert by_path["moa.aggregator.model"] == "deepseek/deepseek-v4.1-flash-1214"
+    # Hermes setup's 150 / the old pack template's 50 converge to unlimited;
+    # a finite cap amputates long work mid-task (Hermes default is null).
+    assert by_path["agent.max_turns"] is None
+    assert by_path["delegation.max_iterations"] is None
     research = [c for c in changes if c["path"].endswith(".1.model")]
     assert research and research[0]["to"] == "deepseek/deepseek-v4.1-flash-1214"
 
     owner = {
         "model": {"default": "anthropic/claude-opus-5.5", "provider": "openrouter"},
-        "delegation": {"model": "anthropic/claude-opus-5.5",
+        "agent": {"max_turns": 350},
+        "delegation": {"model": "anthropic/claude-opus-5.5", "max_iterations": 77,
                        "backends": {"model_map": {"options": [
                            {"name": "research", "model": "anthropic/claude-opus-5.5"}]}}},
         "auxiliary": {"vision": {"provider": "openrouter", "model": "openai/gpt-5.4-image-2"}},
@@ -1508,6 +1516,7 @@ def test_hermes_routing_fingerprint_migration() -> None:
     changes, skip = mod.plan_changes(owner)
     paths = {c["path"] for c in changes}
     assert "model.default" not in paths and "delegation.model" not in paths
+    assert "agent.max_turns" not in paths and "delegation.max_iterations" not in paths
     assert not any(p.startswith("auxiliary.vision") for p in paths)
     assert not any(p.endswith(".0.model") for p in paths)
 
