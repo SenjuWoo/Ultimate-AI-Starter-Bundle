@@ -79,6 +79,28 @@ def case_miss_after_edit(base, repo, r):
     assert r.count() == 2, "restoring the exact bytes is the same tree again"
 
 
+def case_clean_stat_same_size_rewrite(base, repo, r):
+    # Git can report clean when a writer restores the mtime on Windows.
+    # Reinstall the same stat entry deliberately so the test works on Unix too.
+    git(repo, "config", "core.trustctime", "false")
+    git(repo, "config", "core.checkStat", "minimal")
+    source = repo / "a.txt"
+    stamp = int(time.time()) - 30
+    os.utime(source, (stamp, stamp))
+    git(repo, "update-index", "--refresh")
+    cmd = [sys.executable, str(TOOL), "run", "--", sys.executable, "-c",
+           "from pathlib import Path; raise SystemExit(int(Path('a.txt').read_bytes() != b'one\\n'))"]
+    def run():
+        return subprocess.run(cmd, cwd=repo, capture_output=True, timeout=30)
+
+    assert run().returncode == 0
+    assert b"reused PASS" in run().stdout
+    source.write_bytes(b"two\n")
+    os.utime(source, (stamp, stamp))
+    changed = run()
+    assert changed.returncode == 1 and b"reused PASS" not in changed.stdout, changed.stdout
+
+
 def case_miss_after_untracked(base, repo, r):
     r.run()
     (repo / "new.txt").write_bytes(b"new\n")
@@ -259,7 +281,8 @@ def case_gate_external_bytes_change(base, repo, r):
     assert count == 0 and "changed" in note and row.status == "invalidated" and row.exit == 1
 
 
-CASES = [case_hit, case_miss_after_edit, case_miss_after_untracked, case_miss_after_stage_and_delete,
+CASES = [case_hit, case_miss_after_edit, case_clean_stat_same_size_rewrite,
+         case_miss_after_untracked, case_miss_after_stage_and_delete,
          case_failure_not_recorded, case_failed_refresh_invalidates_old_pass, case_max_age, case_fresh, case_key_and_command,
          case_tree_changes_during_run, case_not_git, case_status_and_clear, case_not_ignored_warns_once,
          case_submodule_skips_reuse, case_assume_unchanged_skips_reuse, case_malformed_entries_miss,

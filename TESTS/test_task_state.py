@@ -524,6 +524,63 @@ class JsonHandoffTests(unittest.TestCase):
             self.assertEqual(data["next"]["id"], "T1")
             self.assertIn("STATE.md SHA deadbee is behind", data["diagnostics"][0])
 
+    def test_resume_and_handoff_agree_when_current_task_drifted(self):
+        rows = "| T1 | next work | active | - | - | - |\n| T2 | later | pending | T1 | - | - |\n"
+        for current, expected in (
+                ("gone", "STATE.md names a task that is not in PLAN.md: gone"),
+                ("T2", "STATE.md current task T2, plan says T1")):
+            with self.subTest(current=current), tempfile.TemporaryDirectory() as d:
+                root = write(d, rows, state="CURRENT TASK: %s\n" % current)
+                code, out = run("resume", root)
+                self.assertEqual(code, 1, out)
+                data = self.handoff(root, 1)
+                self.assertEqual(data["verdict"], "repair")
+                self.assertEqual(data["next"]["id"], "T1")
+                self.assertIn(expected, out)
+                self.assertIn("problem: " + expected, data["diagnostics"])
+
+    def test_sha_uses_the_entire_recorded_abbreviation(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = write(d, "| T1 | work | active | - | - | - |\n")
+            head = git_repo(root)
+            state = root / "STATE.md"
+            wrong_digit = "1" if head[7] == "0" else "0"
+            for recorded, expected in (
+                    (head[:7] + wrong_digit, "is behind"),
+                    (head + "0", "not a valid commit hash"),
+                    (head[:7] + "x", "not a valid commit hash"),
+                    (head[:6], "not a valid commit hash")):
+                with self.subTest(recorded=recorded):
+                    state.write_text("CURRENT TASK: T1\nSHA: %s\n" % recorded, encoding="utf-8")
+                    code, out = run("resume", root)
+                    self.assertEqual(code, 1, out)
+                    self.assertIn(expected, out)
+                    self.assertTrue(any(expected in line for line in self.handoff(root, 1)["diagnostics"]))
+            code, out = run("resume", root, "--fix")
+            self.assertEqual(code, 1, out)
+            self.assertIn("SHA: " + head[:12], state.read_text(encoding="utf-8"))
+            self.assertEqual(self.handoff(root)["verdict"], "ok")
+
+    def test_wrapped_goal_stops_at_fields_and_markdown(self):
+        for boundary in ("NEXT ACTION: text", "Note: appendix", "\nnew paragraph",
+                         "## Heading", "- Item", "> Quote", "    code",
+                         "Feature | Note\n--- | ---\nA | B", "Heading\n======"):
+            with self.subTest(boundary=boundary), tempfile.TemporaryDirectory() as d:
+                state = "GOAL: ship the tools,\nwith verified archives\n%s\n" % boundary
+                root = write(d, "| T1 | work | active | - | - | - |\n", state=state)
+                self.assertEqual(self.handoff(root)["goal"], "ship the tools, with verified archives")
+
+    def test_wrapped_plan_goal_is_the_fallback(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = write(d, "| T1 | work | active | - | - | - |\n")
+            plan = root / "PLAN.md"
+            original = plan.read_text(encoding="utf-8")
+            plan.write_text(original.replace("Goal: ship the thing.", "Goal: ship the thing\nand verify it."),
+                            encoding="utf-8")
+            data = self.handoff(root)
+            self.assertEqual(data["goal"], "ship the thing and verify it.")
+            self.assertEqual(data["source"]["goal"], "PLAN.md")
+
     def test_plan_fields_are_data_and_commands_are_never_executed(self):
         with tempfile.TemporaryDirectory() as root:
             marker = Path(root) / "ran"

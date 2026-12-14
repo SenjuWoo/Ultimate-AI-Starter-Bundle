@@ -7,14 +7,14 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.71.0 at `9a63d365` (CI 49229991344 after one flake rerun, CodeQL 49229991270, Release 49232061143, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 57 checks, full install PASS 13.1 min) |
+| Released | v8.71.0 at `9a63d365` (CI 49229991344 after one flake rerun, CodeQL 49229991270, Release 49232061143, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 57 checks, install and doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: U2
-NEXT ACTION: v8.71.0 is released (tag 9a63d365, assets 9/9 sha256-verified, alerts 0/0/0). Open PLAN rows are F01 (fresh-session observation), F04 (refusal battery needs Claude credits) and F06 (clean-machine proof). The `web_capture.mjs` self-test is a known CI flake: it failed once here and passed on rerun, so harden it before it blocks another release.
-SHA: 9a63d365
-INBOX: No open issues, PRs or alerts. CI 49225236576 failed the MEMORY.md hash (fixed: regenerate the manifest after the memory index settles) and CI 49229991344 failed only the web_capture self-test flake, green on rerun. Release 49232061143 published v8.71.0.
+CURRENT TASK: P1
+NEXT ACTION: Repair the review cases and browser shutdown, then run the full local v8.71.1 gate and build both archives.
+SHA: 6476dd81
+INBOX: No open issues, PRs or alerts. Main CI 49235741763 passed at 6476dd81. CI 49225236576 failed the MEMORY.md hash (fixed: regenerate the manifest after the memory index settles) and CI 49229991344 failed only the web_capture self-test flake, green on rerun. Release 49232061143 published v8.71.0.
 
 ## Map
 

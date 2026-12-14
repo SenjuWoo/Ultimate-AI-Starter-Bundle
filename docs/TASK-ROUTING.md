@@ -52,6 +52,9 @@ python TOOLS/task_state.py handoff --json --root .
    `document` with `table`. Add `--root .` for a game request to check the
    Unity or Godot project marker. Conflicting markers leave the engine open.
    Mod requests take precedence over editor markers. No editor is started.
+   An explicit output such as "write a story and deliver it as a PDF" keeps
+   the creative workflow and adds the document check. A PDF in the plot
+   alone supplies no delivery requirement.
 3. **Read the smallest useful result.** Schema 1 returns a primary workflow,
    up to three unique skills and the first check for up to three recipes.
    `omitted` counts extra skills and names the remaining recipes. For the
@@ -89,12 +92,24 @@ models, installs tools, grants permissions or executes verification commands.
 - During iteration use `python TOOLS/verify_cache.py run --key <input-id> -- <command>`
   with a nonsecret identifier covering external inputs and tool versions.
   Use `--fresh` for changed conditions. Treat the local cache as trusted.
+  The key reads tracked working bytes even if Git reports a clean tree.
+  Same-size rewrites with restored timestamps can otherwise reuse an old pass.
+  For commands faster than reading the tree, run them directly.
   The gate's optional `--reuse` also hashes offline contents before and after
   checks. It skips reuse for submodules, symlinks and hidden index changes.
   For release evidence run the full gate without reuse.
 - Before committing, stage the intended files and regenerated manifest.
   `python TOOLS/verify_manifest.py --staged` compares the index with its own
   manifest, including partial stages. The normal verifier checks files on disk.
+
+### Browser cleanup
+
+When using `web_capture.mjs --json`, inspect `closed.exited` and
+`closed.profileRemoved` along with the screenshot. A sent signal cannot
+prove either. `closed.forced` distinguishes the fallback from graceful exit.
+The helper waits for its own child and reports cleanup failures. Run
+`node _CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs --selftest`
+to exercise both capture sizes and a forced exit in a disposable process.
 
 ### What to remove, avoid and test next
 
