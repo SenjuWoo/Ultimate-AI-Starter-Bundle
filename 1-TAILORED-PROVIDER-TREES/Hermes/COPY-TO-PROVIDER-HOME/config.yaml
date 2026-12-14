@@ -1,13 +1,14 @@
 # Portable Hermes starter config. Ships provider/model preferences only.
-# Default model: openrouter/auto (OpenRouter-routed; a dated snapshot ID
-# rots when it leaves the catalog, the routed default does not). Set
-# model.default to an explicit ID for cost/latency control.
+# Default model: deepseek/deepseek-v4.1-flash-1214 (verified in the live
+# OpenRouter catalog 2026-12-14; revisit when it rotates). Utility work
+# (compression, approvals, hubs) runs on the free Muse model; see
+# docs/HERMES-MODELS.md for the full routing and its cost rationale.
 # provider_routing.only keeps the cheapest cache-read providers; change it if a
 # provider is slow for you. OpenRouter's quantization filter (e.g. excluding
 # fp4) is not a Hermes routing key - set it on the OpenRouter side if needed.
 # MCP servers and hooks are wired per-machine by INSTALL-AIO.ps1.
 model:
-  default: openrouter/auto
+  default: deepseek/deepseek-v4.1-flash-1214
   provider: openrouter
   base_url: https://openrouter.ai/api/v1
   aliases:
@@ -15,6 +16,7 @@ model:
     # none is written from memory. Switch with `hermes model <alias>`.
     nemotron-ultra: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
     nemotron-ultra-nofree: openrouter/nvidia/nemotron-3-ultra-550b-a55b
+    v4.1-flash-1214: openrouter/deepseek/deepseek-v4.1-flash-1214
     v4.1-flash: openrouter/deepseek/deepseek-v4.1-flash
     flash-1017: openrouter/deepseek/deepseek-v4.1-flash-1017
     flash: openrouter/deepseek/deepseek-v4-flash-0731
@@ -119,34 +121,37 @@ openrouter:
   response_cache_ttl: 300
   min_coding_score: 0.65
 auxiliary:
-  # Cache-first: auxiliary tasks follow the main model so prompt caches hit.
+  # Quality roles (vision, approvals, MCP discovery) pin the main model and
+  # share its prompt cache; utility roles (compression, skills hub, curator)
+  # pin the free model so summarising a large context never bills the paid
+  # main model. See docs/HERMES-MODELS.md.
   transient_retries: 1
   vision:
-    provider: auto
-    model: ''
+    provider: openrouter
+    model: deepseek/deepseek-v4.1-flash-1214
   compression:
-    provider: auto
-    model: ''
+    provider: openrouter
+    model: meta/muse-ember-1.1:free
     timeout: 600
     extra_body:
       provider:
         require_parameters: true
   skills_hub:
-    provider: auto
-    model: ''
+    provider: openrouter
+    model: meta/muse-ember-1.1:free
   approval:
-    provider: auto
-    model: ''
+    provider: openrouter
+    model: deepseek/deepseek-v4.1-flash-1214
   mcp:
-    provider: auto
-    model: ''
+    provider: openrouter
+    model: deepseek/deepseek-v4.1-flash-1214
   title_generation:
     enabled: false
     provider: auto
     model: ''
   curator:
-    provider: auto
-    model: ''
+    provider: openrouter
+    model: meta/muse-ember-1.1:free
   background_review:
     enabled: false
 display:
@@ -180,7 +185,9 @@ memory:
   flush_min_turns: 6
 delegation:
   # On-demand Advanced Delegation routes. Ordinary turns stay single-model;
-  # subagents run only when the task genuinely warrants delegation.
+  # subagents run only when the task genuinely warrants delegation. Research
+  # (the advisor route) runs the main model; execute and the fallback route
+  # run the free model. See docs/HERMES-MODELS.md.
   backend: model_map
   backends:
     model_map:
@@ -188,34 +195,39 @@ delegation:
       - name: execute
         description: Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.
         provider: openrouter
-        model: openrouter/auto
+        model: meta/muse-ember-1.1:free
         reasoning_effort: medium
       - name: research
         description: Investigate complex bugs, research unfamiliar systems, compare technical approaches, and design architectures. Return evidence and actionable plans.
         provider: openrouter
-        model: openrouter/auto
+        model: deepseek/deepseek-v4.1-flash-1214
         reasoning_effort: high
       default: execute
-  provider: auto
-  model: ''
+  provider: openrouter
+  model: meta/muse-ember-1.1:free
   reasoning_effort: high
   max_iterations: 50
   max_concurrent_children: 2
   max_spawn_depth: 1
 moa:
   # On-demand MoA: reference models advise once per user turn; the aggregator
-  # acts. Ordinary chat stays single-model.
+  # acts. Ordinary chat stays single-model. References stay on the cheap pair;
+  # the aggregator runs the main model. See docs/HERMES-MODELS.md.
   presets:
     deepseek_particle:
       enabled: false
       reference_models:
       - provider: openrouter
-        model: openrouter/auto
+        model: deepseek/deepseek-v4.1-flash-1017
+        enabled: true
+        reasoning_effort: high
+      - provider: openrouter
+        model: meta/muse-ember-1.1:free
         enabled: true
         reasoning_effort: high
       aggregator:
         provider: openrouter
-        model: openrouter/auto
+        model: deepseek/deepseek-v4.1-flash-1214
         reasoning_effort: high
       degraded_reference_policy: loud
       fanout: user_turn
@@ -227,17 +239,21 @@ moa:
         enabled: false
       aggregator:
         provider: openrouter
-        model: openrouter/auto
+        model: deepseek/deepseek-v4.1-flash-1214
       degraded_reference_policy: loud
       fanout: user_turn
   reference_models:
   - provider: openrouter
-    model: openrouter/auto
+    model: deepseek/deepseek-v4.1-flash-1017
+    enabled: true
+    reasoning_effort: high
+  - provider: openrouter
+    model: meta/muse-ember-1.1:free
     enabled: true
     reasoning_effort: high
   aggregator:
     provider: openrouter
-    model: openrouter/auto
+    model: deepseek/deepseek-v4.1-flash-1214
     reasoning_effort: high
   degraded_reference_policy: loud
   fanout: user_turn

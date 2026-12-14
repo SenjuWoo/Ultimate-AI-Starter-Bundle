@@ -603,15 +603,17 @@ def test_hermes_cost_contract() -> None:
         assert re.search(r"(?m)^\s*transient_retries:\s*1\s*$", cfg), path
         assert re.search(r"(?m)^\s*cost_threshold_usd:\s*0\.01\s*$", cfg), path
         assert re.search(r"(?ms)^  background_review:\s*\n\s+enabled:\s*false\s*$", cfg), path
-        # Compression follows the main model so prompt caches hit.
+        # Compression runs on the free model: summarising a large context on
+        # the paid main model would bill the whole window. Vision, approval
+        # and MCP discovery pin the main model instead (quality/cache).
         aux_start = cfg.index("auxiliary:")
         aux_end = cfg.index("\ndisplay:", aux_start)
         aux = cfg[aux_start:aux_end]
         m = re.search(r"(?ms)^  compression:\n(.*?)(?=^  [a-z_]+:|\Z)", aux)
         assert m, f"{path}: Hermes auxiliary.compression block missing"
         compression = m.group(0)
-        assert "provider: auto" in compression, path
-        assert re.search(r"(?m)^    model: ''\s*$", compression), path
+        assert "provider: openrouter" in compression, path
+        assert re.search(r"(?m)^    model: meta/muse-ember-1\.1:free\s*$", compression), path
         assert "timeout: 600" in compression, path
 
         assert re.search(r"(?m)^\s*cache_ttl:\s*1h\s*$", cfg), path
@@ -1352,12 +1354,18 @@ def _yaml_list_of_models(text: str, key: str) -> list:
 
 
 def test_hermes_starter_uses_planner_worker_pair() -> None:
-    """Particle-1 works, DeepSeek V4.1 Flash plans, and nothing else is automatic.
+    """DeepSeek V4.1 Flash 1214 leads; the free Muse model does utility work.
 
-    Ordinary turns stay single-model on Particle. One on-demand MoA preset pairs
-    the DeepSeek advisor with the Particle aggregator, and delegation exposes
-    exactly two routes. Auxiliary work follows the main model so prompt caches
-    stay warm; title generation and background review stay off.
+    Owner pick 2026-12-14 (supersedes the 8.66.3 openrouter/auto pick): the
+    main model and the research (advisor) delegation route run
+    deepseek-v4.1-flash-1214; execute, the delegation fallback and every
+    utility auxiliary (compression, hubs, curator) run the free
+    meta/muse-ember-1.1:free, so bulk and summarisation work never bills the
+    paid model. Vision pins the main model (same cache family). One on-demand
+    MoA preset pairs cheap references with the main-model aggregator, and
+    delegation exposes exactly two routes. Title generation and background
+    review stay off. TOOLS/set_hermes_routing.py converges existing profiles
+    by pack-value fingerprint; docs/HERMES-MODELS.md carries the rationale.
     """
     text = HERMES_STARTER.read_text(encoding="utf-8")
     assert _yaml_list_of_models(text, "fallback_providers") == [], (
@@ -1369,14 +1377,28 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
     aux_start = text.index("auxiliary:")
     aux_end = text.index("\ndisplay:", aux_start)
     aux = text[aux_start:aux_end]
-    for task in ("vision", "compression", "skills_hub", "approval", "mcp",
-                 "title_generation", "curator"):
+    # Vision pins the main model (same cache family); utility work pins the
+    # free model so a large compression context never bills the paid main
+    # model. Title generation stays unpinned and disabled.
+    aux_pins = {
+        "vision": "deepseek/deepseek-v4.1-flash-1214",
+        "compression": "meta/muse-ember-1.1:free",
+        "skills_hub": "meta/muse-ember-1.1:free",
+        "approval": "deepseek/deepseek-v4.1-flash-1214",
+        "mcp": "deepseek/deepseek-v4.1-flash-1214",
+        "curator": "meta/muse-ember-1.1:free",
+    }
+    for task, model in aux_pins.items():
         m = re.search(r"(?ms)^  %s:\n(.*?)(?=^  [a-z_]+:|\Z)" % task, aux)
         assert m, "auxiliary.%s block missing" % task
         block = m.group(1)
-        assert "provider: auto" in block, "auxiliary.%s no longer follows the main model" % task
-        assert re.search(r"(?m)^    model: ''\s*$", block), (
-            "auxiliary.%s pins a model id and breaks the cache family" % task)
+        assert "provider: openrouter" in block, (
+            "auxiliary.%s does not pin its provider; auto resolves unpredictably" % task)
+        assert re.search(r"(?m)^    model: %s\s*$" % re.escape(model), block), (
+            "auxiliary.%s is not pinned to %s" % (task, model))
+    m = re.search(r"(?ms)^  title_generation:\n(.*?)(?=^  [a-z_]+:|\Z)", aux)
+    assert m and "provider: auto" in m.group(1) and re.search(r"(?m)^    model: ''\s*$", m.group(1)), (
+        "title generation must stay unpinned (it is disabled)")
     assert re.search(r"(?ms)^  background_review:\s*\n\s+enabled:\s*false\s*$", aux), (
         "background review is enabled and burns uncached tokens")
     assert re.search(r"(?ms)^  title_generation:\s*\n\s+enabled:\s*false\s*$", aux), (
@@ -1401,14 +1423,18 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
             routes[current]["model"] = line.split(":", 1)[1].strip()
         elif current and indent >= 8 and line.startswith("reasoning_effort: "):
             routes[current]["effort"] = line.split(":", 1)[1].strip()
-    assert routes.get("execute") == {"model": "openrouter/auto", "effort": "medium"}, (
-        "execute route is not the shipped auto default at medium reasoning (owner pick A, 8.66.3): %r" % routes.get("execute"))
-    assert routes.get("research") == {"model": "openrouter/auto", "effort": "high"}, (
-        "research route is not the shipped auto default at high reasoning: %r" % routes.get("research"))
+    assert routes.get("execute") == {"model": "meta/muse-ember-1.1:free", "effort": "medium"}, (
+        "execute route is not the free bulk worker at medium reasoning (owner pick 2026-12-14): %r" % routes.get("execute"))
+    assert routes.get("research") == {"model": "deepseek/deepseek-v4.1-flash-1214", "effort": "high"}, (
+        "research route is not the main-model advisor at high reasoning: %r" % routes.get("research"))
     assert "google/gemini" not in delegation and "crouton" not in delegation.lower(), (
         "a retired or temporary model is still routed automatically")
+    assert re.search(r"(?m)^  model: meta/muse-ember-1\.1:free$", delegation), (
+        "the delegation fallback route is not pinned to the free model")
+    assert re.search(r"(?m)^  provider: openrouter$", delegation), (
+        "the delegation fallback does not pin its provider")
 
-    assert re.search(r"(?m)^  default: openrouter/auto$", text), (
+    assert re.search(r"(?m)^  default: deepseek/deepseek-v4\.1-flash-1214$", text), (
         "the starter default moved; update this contract and docs/HERMES-MODELS.md together")
     assert "cache_ttl: 1h" in text
     assert "sort: price" in text and "require_parameters: true" in text
@@ -1431,13 +1457,63 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
     assert re.search(r"(?m)^      fanout: user_turn$", preset_text), (
         "MoA fanout is not user_turn")
     refs = re.findall(r"(?m)^        model: (\S+)$", preset_text.split("      aggregator:")[0])
-    assert refs and all(r == "openrouter/auto" for r in refs) and len(refs) == 1, (
-        "the preset must carry exactly one auto-routed reference: %r" % refs)
-    assert re.search(r"(?ms)^      aggregator:\n        provider: openrouter\n        model: openrouter/auto\n        reasoning_effort: high$", preset_text), (
-        "the aggregator is not the shipped default at high reasoning")
+    assert refs == ["deepseek/deepseek-v4.1-flash-1017", "meta/muse-ember-1.1:free"], (
+        "the preset must carry the cheap reference pair (DeepSeek 1017 + free Muse): %r" % refs)
+    assert re.search(r"(?ms)^      aggregator:\n        provider: openrouter\n        model: deepseek/deepseek-v4\.1-flash-1214\n        reasoning_effort: high$", preset_text), (
+        "the aggregator is not the main model at high reasoning")
     for banned in ("google/gemini", "openai/gpt", "anthropic/", "x-ai/grok", "crouton"):
         assert banned not in moa_text.lower(), (
             "the shipped MoA default references %r" % banned)
+
+
+def test_hermes_routing_fingerprint_migration() -> None:
+    """set_hermes_routing moves pack values only; owner choices survive."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "set_hermes_routing", ROOT / "TOOLS" / "set_hermes_routing.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    pack = {
+        "model": {"default": "meta/muse-ember-1.1:free", "provider": "openrouter"},
+        "delegation": {"backends": {"model_map": {"options": [
+            {"name": "execute", "model": "meta/muse-ember-1.1:free"},
+            {"name": "research", "model": "deepseek/deepseek-v4.1-flash-1017"}]}}},
+        "auxiliary": {"vision": {"provider": "auto", "model": ""},
+                      "compression": {"provider": "auto", "model": ""},
+                      "approval": {"provider": "auto", "model": ""},
+                      "mcp": {"provider": "openrouter", "model": "meta/muse-ember-1.1:free"}},
+        "moa": {"aggregator": {"model": "deepseek/deepseek-v4.1-flash-1017"}},
+    }
+    changes, skip = mod.plan_changes(pack)
+    by_path = {c["path"]: c["to"] for c in changes}
+    assert not skip
+    assert by_path["model.default"] == "deepseek/deepseek-v4.1-flash-1214"
+    assert by_path["delegation.model"] == "meta/muse-ember-1.1:free"
+    assert by_path["auxiliary.vision.model"] == "deepseek/deepseek-v4.1-flash-1214"
+    assert by_path["auxiliary.approval.model"] == "deepseek/deepseek-v4.1-flash-1214"
+    assert by_path["auxiliary.mcp.model"] == "deepseek/deepseek-v4.1-flash-1214"
+    assert by_path["auxiliary.compression.model"] == "meta/muse-ember-1.1:free"
+    assert by_path["moa.aggregator.model"] == "deepseek/deepseek-v4.1-flash-1214"
+    research = [c for c in changes if c["path"].endswith(".1.model")]
+    assert research and research[0]["to"] == "deepseek/deepseek-v4.1-flash-1214"
+
+    owner = {
+        "model": {"default": "anthropic/claude-opus-5.5", "provider": "openrouter"},
+        "delegation": {"model": "anthropic/claude-opus-5.5",
+                       "backends": {"model_map": {"options": [
+                           {"name": "research", "model": "anthropic/claude-opus-5.5"}]}}},
+        "auxiliary": {"vision": {"provider": "openrouter", "model": "openai/gpt-5.4-image-2"}},
+    }
+    changes, skip = mod.plan_changes(owner)
+    paths = {c["path"] for c in changes}
+    assert "model.default" not in paths and "delegation.model" not in paths
+    assert not any(p.startswith("auxiliary.vision") for p in paths)
+    assert not any(p.endswith(".0.model") for p in paths)
+
+    local = {"model": {"default": "local-model", "provider": "lmstudio"}}
+    changes, skip = mod.plan_changes(local)
+    assert changes == [] and "local" in skip
 
 
 def test_hermes_starter_carries_no_machine_state() -> None:
@@ -3597,7 +3673,7 @@ def test_compression_caps_reach_existing_profiles() -> None:
     for key in ("compression.threshold_tokens", "compression.proactive_prune_tokens"):
         assert key in installer, f"installer does not reclaim {key}"
     docs = read(ROOT / "docs" / "HERMES-MODELS.md")
-    assert "2026-11-06" in docs and "$0.048" in docs and "$0.00096" in docs, (
+    assert "2026-12-14" in docs and "$0.048" in docs and "$0.00096" in docs, (
         "compression cost illustration is not dated against the shipped model's catalog rates")
 
 
@@ -3811,6 +3887,7 @@ def main() -> int:
         test_doctor_counts_every_skill_root_and_never_interpolates,
         # v8.5.0 -- a cloned Hermes profile drifts and nothing re-converged it.
         test_hermes_starter_uses_planner_worker_pair,
+        test_hermes_routing_fingerprint_migration,
         test_hermes_starter_carries_no_machine_state,
         test_hermes_profile_prefs_converge_without_clobbering_user_choice,
         test_readme_model_guidance_matches_the_shipped_config,

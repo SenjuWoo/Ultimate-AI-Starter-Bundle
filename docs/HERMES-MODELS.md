@@ -1,6 +1,6 @@
 # Hermes model guidance
 
-Catalog check: **2026-10-19**. Consult the [public OpenRouter catalog](https://openrouter.ai/api/v1/models)
+Catalog check: **2026-12-14**. Consult the [public OpenRouter catalog](https://openrouter.ai/api/v1/models)
 for current IDs, pricing, modalities and supported parameters, and
 [Hermes provider documentation](https://hermes-agent.nousresearch.com/docs/integrations/providers)
 for API, subscription/OAuth and local-endpoint routes. Metadata is compatibility
@@ -11,13 +11,15 @@ evidence, not a quality benchmark or guaranteed availability.
 `hermes model` opens the provider/model picker. `hermes model --refresh` clears
 its cache and refetches catalogs; `/model` switches inside a chat. Compare task
 accuracy, latency, modalities and budget, not release date alone. The starter
-default is `openrouter/auto` with
+default is `deepseek/deepseek-v4.1-flash-1214` with
 `agent.reasoning_effort: high`; the starter config
 `1-TAILORED-PROVIDER-TREES/Hermes/COPY-TO-PROVIDER-HOME/config.yaml` is the source of truth for that
 routing, and `TESTS/test_release_contract.py` fails if this page disagrees. Verify the
 current context, price and modality listing on OpenRouter before quoting a
 number. Upgrades do not replace an existing main or auxiliary choice with a
-newer paid model.
+newer paid model: `TOOLS/set_hermes_routing.py` migrates only values the pack
+itself shipped (per field, backed up, re-read after writing), so an
+owner-chosen model survives every upgrade.
 
 Dated snapshot (2026-11-06) for deliberate comparison only; nothing here is a default:
 
@@ -32,21 +34,33 @@ tier at 272,000 tokens: $4 / $15. Cached input, reasoning output, search and
 provider routing can change the bill. These are dated catalog rates, not task
 quotes. None was benchmarked or promoted to a default by this update.
 
-## One shipped default, no planner/worker split
+## Pinned default: quality core, free utility work
 
-Catalog check: **2026-12-11** (`openrouter/auto` verified in the live
-catalog; dated snapshot IDs rot out of the catalog, the routed default does
-not). The starter runs one routed default end to end:
+Catalog check: **2026-12-14** (`deepseek/deepseek-v4.1-flash-1214` and
+`meta/muse-ember-1.1:free` verified in the live catalog; dated snapshot IDs
+rotate out, so re-verify before re-pinning). Owner pick 2026-12-14,
+superseding the earlier `openrouter/auto` default: one strong paid model
+does the thinking, the free model does bulk and utility work, and nothing
+automatic reaches a premium endpoint.
 
-- **Main model:** `openrouter/auto`, reasoning effort `high`.
-  Every ordinary turn is single-model.
-- **Auxiliary tasks:** `provider: auto` with an empty model, so they follow the
-  main model. Automatic title generation and background review are **off**.
-- **Delegation:** `backend: model_map`; `execute` and `research` both resolve to
-  the same model (efforts: execute `medium`, research `high`), so a subagent never silently bills a second provider.
+- **Main model:** `deepseek/deepseek-v4.1-flash-1214`, reasoning effort
+  `high`. Every ordinary turn is single-model.
+- **Delegation:** `backend: model_map`. `research` (the advisor route) runs
+  the main model at `high`; `execute` (bulk implementation) and the
+  fallback route (`delegation.model`, used when a child misses the map)
+  run `meta/muse-ember-1.1:free`. Default route: `execute`.
+- **Vision, approvals, MCP discovery:** pinned to the main model
+  (`deepseek/deepseek-v4.1-flash-1214`) — same cache family, native image
+  input for vision, and quality where a wrong call costs more than the
+  tokens (an approval decision, an MCP wiring choice).
+- **Other auxiliary tasks** (compression, skills hub, curator): pinned to
+  `meta/muse-ember-1.1:free` with provider pinned too, so summarising a
+  large context never bills the paid model and `provider: auto` cannot
+  drift. Automatic title generation and background review are **off**.
 - **MoA:** the `deepseek_particle` preset is kept but disabled
-  (`moa.enabled: false`, `default_preset: ''`). Its Particle-1 aggregator was the
-  unreliable part; enabling it is a deliberate user choice, never a default.
+  (`moa.enabled: false`, `default_preset: ''`). References are the cheap
+  pair (DeepSeek V4.1 Flash 1017 + free Muse); the aggregator runs the
+  main model. Enabling it is a deliberate user choice, never a default.
 - Dated comparisons of other models live in the 8.37.8 `CHANGELOG.md` entry
   and the release notes, not on this page;
   prices move weekly and a landing page should not carry them.
@@ -56,7 +70,12 @@ not). The starter runs one routed default end to end:
 
 Cache facts this design relies on: every model keeps its **own** prompt cache,
 so two calls do not share cached tokens just because they use the same model,
-and a different prefix starts a cold cache. Hermes MoA is built to preserve the
+and a different prefix starts a cold cache. Switching a profile to a new main
+model therefore re-bills its cached prefix once at full input price; with
+`prompt_caching.cache_ttl: 1h` it stays warm in normal use, so pin once and do
+not flip-flop. The 1214 checkpoint reads its cache at $0.003/M against $0.15/M
+fresh input (catalog checked 2026-12-14), so warm-cache turns cost a small
+fraction of cold ones. Hermes MoA is built to preserve the
 aggregator's prefix — the planner's advice is appended after the reusable
 context — but the reference call is still extra paid input and output. That is
 why MoA is a deliberate `/moa` choice for hard work rather than an always-on
@@ -64,10 +83,16 @@ mode.
 
 No automatic route reaches GPT, Claude, Gemini, Grok, Crouton Alpha or any
 premium endpoint. Existing user model choices and manual aliases survive an
-upgrade; the migration only fills an untouched block.
+upgrade; `TOOLS/set_hermes_routing.py` migrates only pack-shipped values
+(main `meta/muse-ember-1.1:free` / `openrouter/auto`, research
+`deepseek-v4.1-flash-1017` / `openrouter/auto`, unset aux pins, pack MoA
+aggregators) and leaves anything else, including local-model profiles,
+exactly as it is.
 
-If an aux, MoA or delegation model changes, update both starter configs, this
-guide and `TESTS/test_release_contract.py` together.
+If an aux, MoA or delegation model changes, update the starter config, this
+guide and `TESTS/test_release_contract.py` together. The sillytavern starter
+(`profiles/sillytavern/`) is a deliberate local-model exception and does not
+follow this routing.
 
 `auxiliary.vision.fallback_chain` is **not a recognized Hermes key**. Older
 configs carried it, and it did nothing; the pack no longer ships it. Use
@@ -92,13 +117,12 @@ turn and past the range where most models hold quality. 320k keeps the working
 set large enough for multi-file work while bounding per-turn input cost and cache
 invalidation frequency.
 
-Worked example with an explicit snapshot model set as the default,
-`deepseek/deepseek-v4.1-flash-1017` (OpenRouter catalog checked **2026-11-06**):
+Worked example with the shipped default,
+`deepseek/deepseek-v4.1-flash-1214` (OpenRouter catalog checked **2026-12-14**):
 $0.15/M input, $0.003/M cached input and $0.60/M output, so the prompt is
 **$0.048** uncached or **$0.00096** fully cached at 320,000 input tokens;
-output is billed separately. With the shipped `openrouter/auto` default the
-routed model's own rates apply instead — quote the live catalog page for the
-routed model rather than a shipped snapshot price.
+output is billed separately. Compression itself runs on the free model, so
+this arithmetic prices the main model's turn, not the summary.
 `python TOOLS/refresh-provider-routing.py` prints the live per-provider
 cache-read prices rather than quoting a table that goes stale. These are catalog
 rates, not a bill: reasoning, retries and cache misses change the total.
@@ -116,6 +140,7 @@ Existing mappings are retained. `sol` and `opus` are not moving "latest" pointer
 
 | Alias | Shipped model ID |
 | --- | --- |
+| `v4.1-flash-1214` | `deepseek/deepseek-v4.1-flash-1214` |
 | `flash-1017` | `deepseek/deepseek-v4.1-flash-1017` |
 | `v4.1-flash` | `deepseek/deepseek-v4.1-flash` |
 | `flash` | `deepseek/deepseek-v4-flash-0731` |

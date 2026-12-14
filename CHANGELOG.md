@@ -4,6 +4,7 @@
 - JSON handoffs and resume now report the same current-task conflicts, check the full recorded Git abbreviation and preserve wrapped goals.
 - Creative requests keep their writing workflow when they also specify a PDF, spreadsheet, slide deck or media file. The router recognizes quoted output filenames and keeps plot references separate from delivery checks.
 - Web capture waits for its own browser to exit before removing the private profile. The self-test checks both captures and forced shutdown. The Windows-only test marker is back on the index lifecycle suite.
+- **Hermes model routing is pinned and converged by the installer.** Main, advisor (research delegation), vision, approvals and MCP discovery run `deepseek/deepseek-v4.1-flash-1214`; bulk execution and utility work (compression, skills hub, curator) run the free `meta/muse-ember-1.1:free`. `TOOLS/set_hermes_routing.py` migrates only pack-shipped values on every profile (backed up, written through Hermes' own config API, re-read after writing); owner-chosen models are preserved. See [Hermes model guidance](docs/HERMES-MODELS.md).
 - 65 canonical skills total shipped.
 
 ## 8.71.0 (2026-12-14)

@@ -3683,6 +3683,29 @@ if (-not $ToolsOnly) {
     } catch {
       Write-UabsWarn ('Hermes native profiles: ' + $_.Exception.Message)
     }
+    # Model routing convergence (main/advisor/vision on the pinned DeepSeek
+    # model, utility work on the free model). Per-field fingerprint migration
+    # via TOOLS/set_hermes_routing.py: backs up, writes through Hermes' own
+    # config API, re-reads every profile, restores on failure. Safe while a
+    # gateway is live (files only; running sessions keep their routing until
+    # reset). See docs/HERMES-MODELS.md.
+    $routingPy = Join-Path $PackRoot 'TOOLS\set_hermes_routing.py'
+    if (-not $SkipHermesConfig -and (Test-Path -LiteralPath $routingPy -PathType Leaf)) {
+      try {
+        $routingPython = Get-UabsPythonExecutable
+        $routingHome = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
+        if ($routingPython -and $routingHome -and (Test-Path -LiteralPath $routingHome)) {
+          $prevEapRouting = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+          try { $routingLines = @(& $routingPython $routingPy '--home' $routingHome 2>&1 | ForEach-Object { [string]$_ }); $routingExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapRouting }
+          Add-UabsDetails -Title 'Hermes model routing' -Lines $routingLines
+          $routingOk = @($routingLines | Where-Object { $_ -match '^OK ' }).Count
+          $routingKept = @($routingLines | Where-Object { $_ -match '^KEPT ' }).Count
+          if ($routingExit -eq 0 -and $routingOk) { Write-UabsOk ('Hermes model routing converged on ' + $routingOk + ' profile(s)' + $(if ($routingKept) { ' (' + $routingKept + ' kept as owner choice)' } else { '' })) }
+          elseif ($routingExit -eq 0) { Write-UabsOk 'Hermes model routing already converged' }
+          else { Write-UabsWarn 'Hermes model routing: a profile failed and was restored from backup; see the details log' }
+        }
+      } catch { Write-UabsWarn ('Hermes model routing: ' + $_.Exception.Message) }
+    }
     # The migrator refuses while a live gateway is up; this supported fallback
     # still gives the default code profile its graph server on a one-click run.
     $ensureCbm = Join-Path $PackRoot 'TOOLS\Ensure-CodebaseMemoryHermes.ps1'

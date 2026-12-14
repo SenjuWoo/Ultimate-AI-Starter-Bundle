@@ -252,6 +252,7 @@ Source routing only. Progress belongs in STATE.md; machine paths/preferences bel
 | tool:release_provenance.py | Write the provenance files a release attaches beside its archives. | TOOLS/release_provenance.py | powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1 | tool-discovery |
 | tool:repo_inbox.py | What is waiting on a project's GitHub repository, read in one call. | TOOLS/repo_inbox.py | powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1 | repo-inbox |
 | tool:restore_crlf.py | Restore CRLF in files that lost it, compared with a git revision. | TOOLS/restore_crlf.py | powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1 | tool-discovery |
+| tool:set_hermes_routing.py | Converge Hermes model routing on every profile (pack fingerprint migration). | TOOLS/set_hermes_routing.py | powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1 | tool-discovery |
 | tool:skill_scope.py | Keep skill listings small without taking a skill away. | TOOLS/skill_scope.py | powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1 | tool-discovery |
 | tool:sync_proof.py | One verdict for "source = installed = remote". | TOOLS/sync_proof.py | powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1 | tool-discovery |
 | tool:sync_skills.py | Content-authoritative parallel provider skill sync and verification. | TOOLS/sync_skills.py | powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1 | tool-discovery |
