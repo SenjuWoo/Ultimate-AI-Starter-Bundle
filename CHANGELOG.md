@@ -1,3 +1,9 @@
+## 8.71.2 (2026-12-14)
+
+- No finite turn caps: the starter ships `agent.max_turns: null` and `delegation.max_iterations: null` (was 50); `TOOLS/set_hermes_routing.py` converges the Hermes-setup 150, the old-template 50 and the temporary 1000 caps to unlimited on existing profiles, leaving any other owner-chosen number alone. Hermes' own default is unlimited — a finite cap amputates long work mid-task.
+- Compaction and the curator move to the main model: the summarizer builds its own `[system, user]` request, so the conversation's hot prompt cache does not carry over, but its input is bounded at 160k chars (~40k tokens) with at most 10k output tokens — about $0.01 per rare compaction — and its summary steers the rest of the session. Bulk delegation (`execute` + fallback) stays on the free `meta/muse-ember-1.1:free`; `skills_hub` is a leftover slot Hermes no longer calls.
+- 65 canonical skills total shipped.
+
 ## 8.71.1 (2026-12-14)
 
 - Verification reuse now reads the working bytes of every tracked file, including files Git reports as clean. Changing a file while preserving its size and modification time invalidates the old pass.

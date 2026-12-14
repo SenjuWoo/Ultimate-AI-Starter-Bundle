@@ -121,17 +121,20 @@ openrouter:
   response_cache_ttl: 300
   min_coding_score: 0.65
 auxiliary:
-  # Quality roles (vision, approvals, MCP discovery) pin the main model and
-  # share its prompt cache; utility roles (compression, skills hub, curator)
-  # pin the free model so summarising a large context never bills the paid
-  # main model. See docs/HERMES-MODELS.md.
+  # Quality roles (vision, approvals, MCP discovery, compression, curator)
+  # pin the main model and share its cache family; the summarizer request is
+  # its own [system, user] shape so the hot conversation cache does not carry
+  # into it, but compaction is rare and bounded (~40k tokens in, <=10k out,
+  # about $0.01) and its summary steers the rest of the session.
+  # skills_hub is a leftover slot Hermes no longer calls; it stays free.
+  # See docs/HERMES-MODELS.md.
   transient_retries: 1
   vision:
     provider: openrouter
     model: deepseek/deepseek-v4.1-flash-1214
   compression:
     provider: openrouter
-    model: meta/muse-ember-1.1:free
+    model: deepseek/deepseek-v4.1-flash-1214
     timeout: 600
     extra_body:
       provider:
@@ -151,7 +154,7 @@ auxiliary:
     model: ''
   curator:
     provider: openrouter
-    model: meta/muse-ember-1.1:free
+    model: deepseek/deepseek-v4.1-flash-1214
   background_review:
     enabled: false
 display:
@@ -206,7 +209,9 @@ delegation:
   provider: openrouter
   model: meta/muse-ember-1.1:free
   reasoning_effort: high
-  max_iterations: 50
+  # Unlimited child iterations (Hermes default; null = unlimited). A finite
+  # cap amputates long delegated work mid-task, so never ship a number here.
+  max_iterations: null
   max_concurrent_children: 2
   max_spawn_depth: 1
 moa:

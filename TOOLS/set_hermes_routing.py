@@ -4,10 +4,18 @@ usage: python set_hermes_routing.py --home <hermes-root> [--check]
 
 Routing (owner pick, 2026-12-14; see docs/HERMES-MODELS.md):
   main model     deepseek/deepseek-v4.1-flash-1214   (quality core, native vision)
+  agent.max_turns + delegation.max_iterations = null (unlimited: Hermes setup
+      writes 150 and older pack templates wrote 50; both amputate long work)
   delegation research ("advisor")  deepseek/deepseek-v4.1-flash-1214 @ high
   delegation execute + fallback    meta/muse-ember-1.1:free (bulk work, $0)
   auxiliary vision/approval/mcp    deepseek/deepseek-v4.1-flash-1214 (quality)
-  auxiliary compression/skills_hub/curator  meta/muse-ember-1.1:free (utility)
+  auxiliary compression/curator    deepseek/deepseek-v4.1-flash-1214
+      Compaction builds its own [system, user] summarizer request, so the
+      conversation's hot prompt cache does NOT carry into it; but its input
+      is capped at 160k chars (~40k tokens) plus <=10k output, about $0.01
+      per compaction on 1214. Compaction is rare and its summary steers the
+      rest of the session, so quality wins over the free model here.
+  auxiliary skills_hub             meta/muse-ember-1.1:free (unused by Hermes; leftover slot)
   MoA aggregator (top + deepseek_particle preset)        deepseek-v4.1-flash-1214
 
 Only pack-shipped values migrate (per field): a profile carrying an
@@ -47,8 +55,14 @@ LING_RETIRED = {
     "inclusionai/ling-3.0-flash-vl:free",
     "openrouter/inclusionai/ling-3.0-flash-vl:free",
 }
-AUX_FREE_KEYS = ("compression", "skills_hub", "curator")
+AUX_FREE_KEYS = ("skills_hub",)
 LOCAL_PROVIDERS = {"lmstudio", "ollama", "local", "llamacpp", "llama.cpp"}
+# Finite turn caps that came from Hermes setup (150, hermes_cli/setup.py
+# _apply_default_agent_settings) or from the old pack template (50 for child
+# iterations) and the setup-era temporary numbers owners typed to get past
+# those cutoffs (1000). Any other number is an owner choice and stays.
+# Unlimited is YAML null (Hermes resolve_turn_limit: null/none = no limit).
+CAP_FINGERPRINT = {50, 150, 1000}
 
 
 def _norm(value):
@@ -62,6 +76,23 @@ def _norm(value):
 
 def _in(value, options):
     return _norm(value) in {_norm(o) for o in options}
+
+
+def _cap_number(value):
+    """Parse a turn-cap config value to int; None when unset/unlimited/invalid."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        n = int(value)
+    else:
+        s = str(value).strip().lower()
+        if s in ("", "none", "null", "unlimited", "infinite", "infinity", "inf", "-1", "0"):
+            return None
+        try:
+            n = int(float(s))
+        except ValueError:
+            return None
+    return n if n > 0 else None
 
 
 def plan_changes(raw):
@@ -98,6 +129,15 @@ def plan_changes(raw):
         add("delegation.model", FREE_MODEL)
         add("delegation.provider", PROVIDER)
 
+    # Turn caps: Hermes setup writes max_turns 150 and the old pack template
+    # wrote max_iterations 50; both amputate long work. Fingerprint-era finite
+    # caps converge to null (unlimited); any other number stays as the owner set it.
+    agent_raw = raw.get("agent")
+    if isinstance(agent_raw, dict) and _cap_number(agent_raw.get("max_turns")) in CAP_FINGERPRINT:
+        add("agent.max_turns", None)
+    if isinstance(delegation, dict) and _cap_number(delegation.get("max_iterations")) in CAP_FINGERPRINT:
+        add("delegation.max_iterations", None)
+
     backends = delegation.get("backends") if isinstance(delegation.get("backends"), dict) else {}
     mmap = backends.get("model_map") if isinstance(backends.get("model_map"), dict) else {}
     options = mmap.get("options") if isinstance(mmap.get("options"), list) else []
@@ -133,12 +173,18 @@ def plan_changes(raw):
             add("auxiliary.%s.provider" % key, PROVIDER)
 
     aux_pin("vision", MAIN_MODEL)
-    # Approval and MCP discovery are quality-sensitive judgments; both are
-    # infrequent and small, so the main model costs little there. Their
-    # fingerprint also accepts the free pin an earlier pack run wrote
-    # (2026-12-14 first pass), so those converge forward.
+    # Quality-sensitive aux roles ride the main model. Their fingerprint also
+    # accepts the free pin an earlier pack run wrote (2026-12-14 first pass),
+    # so a profile stuck on that pin converges forward; an owner's own choice
+    # (anything else) still stops the migration.
+    # - approval / mcp: infrequent, small, a wrong call costs more than tokens
+    # - compression: summarizer input is bounded (~40k tokens, ~$0.01); the
+    #   summary steers the rest of the session, so quality matters
+    # - curator: LLM only on an explicit consolidate pass (weekly, optional)
     aux_pin("approval", MAIN_MODEL, also_free=True)
     aux_pin("mcp", MAIN_MODEL, also_free=True)
+    aux_pin("compression", MAIN_MODEL, also_free=True)
+    aux_pin("curator", MAIN_MODEL, also_free=True)
     for key in AUX_FREE_KEYS:
         aux_pin(key, FREE_MODEL)
 
@@ -308,7 +354,11 @@ def _verify(exe, name, profile_dir, changes):
             if path == "model.default":
                 continue
             got = _get_path(saved, path)
-            if _norm(got) != _norm(exp):
+            if exp is None and path in ("agent.max_turns", "delegation.max_iterations"):
+                ok = _cap_number(got) is None
+            else:
+                ok = _norm(got) == _norm(exp)
+            if not ok:
                 bad.append("%s=%r!=%r" % (path, got, exp))
         if bad:
             return ["verify FAIL " + ", ".join(bad)]

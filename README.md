@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.71.1 -->
-# Ultimate AI Starter Bundle v8.71.1
+<!-- Ultimate AI Starter Bundle v8.71.2 -->
+# Ultimate AI Starter Bundle v8.71.2
 
 <div align="center">
 
@@ -122,8 +122,8 @@ the bundle pins no version and never reimplements an owner's tools.
 ## Models
 
 The starter ships **`deepseek/deepseek-v4.1-flash-1214`** at high
-reasoning effort for the main and advisor routes, with bulk and utility work
-on the free Muse model; the MoA presets are defined but disabled. Routing sorts
+reasoning effort for the main and advisor routes, with bulk execution on
+the free Muse model; the MoA presets are defined but disabled. Routing sorts
 by price with `require_parameters: true` and hardcodes no provider list.
 
 ```
