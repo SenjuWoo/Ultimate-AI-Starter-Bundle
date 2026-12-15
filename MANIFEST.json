@@ -6171,8 +6171,8 @@
  },
  {
   "path": "TOOLS/asset_hub.py",
-  "size": 10546,
-  "sha256": "35fc9a19af074dfc4e89830b3bc09cbd78c863f2b4881b7e8cc34314c5aeb8d9"
+  "size": 10799,
+  "sha256": "71244662975bd99bb0c4a12fc563984e47dbe9592311dd97270c3dfc08588785"
  },
  {
   "path": "TOOLS/audit-impeccable-engine.py",

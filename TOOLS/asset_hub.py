@@ -15,9 +15,12 @@ import stat
 import sys
 import tempfile
 from collections import defaultdict
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 
 LOCK = "ASSETS.lock.json"
+# Windows device names are reserved with or without an extension. Checked here
+# instead of PureWindowsPath.is_reserved(), which was removed in Python 3.15.
+_RESERVED = re.compile(r"^(?:con|prn|aux|nul|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3])(?:\..*)?$", re.IGNORECASE)
 
 
 def relative(name: str) -> str:
@@ -26,7 +29,7 @@ def relative(name: str) -> str:
         raise ValueError(f"unsafe relative path: {name!r}")
     for part in name.split("/"):
         if (not part or part.endswith((".", " ")) or part.casefold() == ".git"
-                or PureWindowsPath(part).is_reserved()):
+                or _RESERVED.match(part)):
             raise ValueError(f"unsafe path component in {name!r}")
     return name
 
