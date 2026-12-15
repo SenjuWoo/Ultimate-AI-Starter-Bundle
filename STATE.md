@@ -7,14 +7,14 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.73.0 at `0b84da39` (CI 49463142820, CodeQL 49463142988, Release 49464437297, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 59 checks, install and doctor PASS) |
+| Released | v8.74.0 candidate: weekly catalog pin audit release verification in progress (v8.73.0 remains the last published release; Release workflow owns the final tag) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v8.73.0 is released (tag 0b84da39, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally with doctor PASS; Hermes ran during install so native plugin refresh and profile migration were deferred and existing profiles preserved. Open GitHub issue #31 (weekly catalog pins behind upstream: superpowers, ponytail, codeburn, firecrawl-mcp, mcp-for-blender, unity-mcp) is the next release; open PLAN rows: F01, F04, F06.
+NEXT ACTION: v8.74.0 candidate handles issue #31: catalog pins adopted (codeburn 0.9.29, mcp-for-blender 2.6.4 with engine-blender profile pin), holds recorded (superpowers, firecrawl-mcp, unity-mcp, ponytail structured compatibility_hold), rea owner-held. Gate, install, push, CI, Release, close issue #31, evidence next. Open PLAN rows: F01, F04, F06.
 SHA: 0b84da39
-INBOX: Open issue #31 (Catalog pins behind upstream, weekly audit 2026-12-15T04:00Z; stale: superpowers 7.1.0, ponytail 5.4.0, codeburn 0.9.29, firecrawl-mcp 3.43.1, mcp-for-blender 2.6.4, unity-mcp 2.1.0; rea owner-held) queued for the next release. No open PRs; security flags 0/0/0 (flags=clean). v8.73.0: CI 49463142820, CodeQL 49463142988, Release 49464437297 green at 0b84da39.
+INBOX: Issue #31 (Catalog pins behind upstream) is addressed by v8.74.0 candidate and will be closed after the release: adopted codeburn 0.9.29 and mcp-for-blender 2.6.4; held superpowers 7.1.0 (publisher change), firecrawl-mcp 3.43.1 (tool diff), unity-mcp 2.1.0 (major jump), ponytail 5.4.0 (structured compatibility_hold, patched vendored tree), rea owner-held. No open PRs; security flags 0/0/0 at v8.73.0.
 
 ## Local patch evidence
 

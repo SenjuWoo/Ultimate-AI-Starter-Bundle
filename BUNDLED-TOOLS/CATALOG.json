@@ -277,6 +277,7 @@
       ],
       "bundled_skills": true,
       "version": "7.0.2",
+      "evaluation": "2026-12-15: 7.1.0 not adopted (publisher changed: obra -> arittr).",
       "release_tag": "v7.0.2",
       "bundle_patch_note": "2026-11-05: v7.0.2 (commit 22f0b463e7a5e579904dd6211a520321035526f7) merged. Six local delta files re-applied over upstream: Hermes compaction re-injection in .hermes-plugin/__init__.py (now also skips platform=subagent, matching the 7.0.2 delegate_task fix), HttpOnly cookie hardening in skills/brainstorming/scripts/server.cjs and helper.js, and the three matching test files (tests/brainstorm-server/auth.test.js, helper.test.js, tests/hermes/test_plugin.py). Upstream 7.0.2 tests pass against the patched tree with ws installed (7 files, 0 failures). 2026-12-12: reviewed v7.1.0 compare (touches hooks/session-start, helper.js and .hermes-plugin/plugin.yaml over UABS security/compaction delta surfaces); retained audited patched v7.0.2 pin."
     },
@@ -298,8 +299,9 @@
       ],
       "bundled_skills": true,
       "version": "5.3.3",
+      "evaluation": "2026-12-15: 5.4.0 not adopted (owner review hold: the vendored tree carries UABS Cursor ReDoS and CSV-escaping patches over files upstream 5.4.0 changes, and upstream adds /ponytail-task-to-pr plus new hooks; re-audit and re-merge before adopting). 2026-12-12 review retained the audited patched v5.3.3 pin.",
       "release_tag": "v5.3.3",
-      "compatibility_hold": null
+      "compatibility_hold": "2026-12-15: 5.4.0 held - vendored plugin tree carries UABS security/escaping patches (hooks/ponytail-instructions.js, hooks/band/*) that 5.4.0 refactors; re-audit and merge the upstream delta before adopting."
     },
     {
       "install": "npx-or-npm",
@@ -314,14 +316,15 @@
         "owner": "getagentseal"
       },
       "name": "CodeBurn",
-      "version": "0.9.28",
+      "version": "0.9.29",
+      "evaluation": "2026-12-15: 0.9.29 adopted after audit_catalog_versions.py --verify (published 2026-12-14, 0.4 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; patch jump).",
       "offline_asset": null,
       "license": "see-upstream",
       "required_for": [
         "ai-cost"
       ],
-      "npm_spec": "codeburn@0.9.28",
-      "npm_integrity": "sha512-fl9u2m2n8n+cY6FheIY/jthw4GeuUtM38NfX3KR3Ljj2X7GFcUCfCGeRrnIaaM+aqmMLOw70Uy2BGnzoQgQlPQ==",
+      "npm_spec": "codeburn@0.9.29",
+      "npm_integrity": "sha512-EpPK5M/39HYb352uT68f+jiMW/v8jSsu94iLo774q8UKFjwOeveEhVpGGryOLZlJYIDw6+Y+1AyfIqVYlJf3pg==",
       "npm_args": [
         "--ignore-scripts"
       ]
@@ -548,7 +551,7 @@
       "offline_asset": null,
       "scope_note": "Scraping general web docs (CommonLib docs, wikis, GitHub READMEs). NEVER Nexus Mods - houseCARL reads Nexus keylessly with changelogs and file lists. Update measured 2026-09-28 at 3.25.5: initialize/tools-list PASS, 27 tools, 74,789 compact UTF-8 schema bytes. Editor/browser tool actions were not part of this handshake. 2026-10-02 refresh: 3.27.3: initialize/tools-list PASS; 25 tools, 81,489 compact UTF-8 schema bytes. No credentialed scraping calls. Schema bytes are transport measurements, not billed-token savings. 2026-10-10: 3.29.1 Windows initialize/tools-list PASS; 26 advertised tools, 84,657 compact UTF-8 schema bytes (transport bytes, not billed tokens). No credentialed calls, GUI/editor actions or inference exercised. 2026-10-22: security hold lifted after isolated production npm audit (0 findings), registry tarball integrity verification, and credential-scrubbed initialize/tools-list PASS: 26 tools / 85,005 compact UTF-8 schema bytes. Toolbox/project-scoped only; FIRECRAWL_API_KEY required by the route. Authenticated scraping, billing and self-host compatibility remain unverified.",
       "version": "3.40.0",
-      "evaluation": "2026-12-03:3.42.0 not adopted (tools/list 28 -> 28 tools; removed or renamed: firecrawl_find_tools; added: firecrawl_research_lookup_protein; schema bytes 96,708 -> 98,311). 2026-12-07: re-verified with audit_catalog_versions.py --verify - HOLD unchanged (latest still 3.42.0; same removed/added tools and schema bytes); not adopted. 2026-12-12: re-verified 3.43.1 with audit_catalog_versions.py --verify firecrawl-mcp - HOLD unchanged (tools/list 28 -> 28; removed/renamed firecrawl_find_tools, added firecrawl_research_lookup_protein, schema bytes 96,708 -> 106,347); not adopted.",
+      "evaluation": "2026-12-03:3.42.0 not adopted (tools/list 28 -> 28 tools; removed or renamed: firecrawl_find_tools; added: firecrawl_research_lookup_protein; schema bytes 96,708 -> 98,311). 2026-12-07: re-verified with audit_catalog_versions.py --verify - HOLD unchanged (latest still 3.42.0; same removed/added tools and schema bytes); not adopted. 2026-12-12: re-verified 3.43.1 with audit_catalog_versions.py --verify firecrawl-mcp - HOLD unchanged (tools/list 28 -> 28; removed/renamed firecrawl_find_tools, added firecrawl_research_lookup_protein, schema bytes 96,708 -> 106,347); not adopted. 2026-12-15: 3.43.1 not adopted (tools/list 28 -> 28 tools; removed or renamed: firecrawl_find_tools; added: firecrawl_research_lookup_protein; schema bytes 96,708 -> 106,347).",
       "auto_register": false,
       "profile": "research-web"
     },
@@ -750,7 +753,7 @@
       "kind": "mcp-uvx",
       "mcp": true,
       "license": "GPL-3.0-or-later",
-      "version": "2.5.2",
+      "version": "2.6.4",
       "github": {
         "owner": "ahujasid",
         "repo": "mcp-for-blender"
@@ -758,7 +761,7 @@
       "install": "mcp-uvx",
       "npx_command": "uvx",
       "npx_args": [
-        "mcp-for-blender@2.5.2"
+        "mcp-for-blender@2.6.4"
       ],
       "profile": "engine-blender",
       "auto_register": false,
@@ -766,8 +769,8 @@
       "required_for": [
         "blender-scene-control"
       ],
-      "scope_note": "Talks to an addon inside a running Blender. Pinned: `uvx blender-mcp` was version-free through 7.9.6, and an unpinned invocation can change its tool surface mid-session. `uvx mcp-for-blender@2.0.0 install-addon` places the addon, but ENABLING it is inside the editor and cannot be done from outside that process -- so the profile prints the step rather than claiming it ran it. Note the difference between 'the MCP executable starts' and 'the addon is connected': the server answers initialize with no Blender running at all, and only a tool call that reaches the scene proves the second. Blender is discovered from %APPDATA%\\Blender Foundation, which Blender creates on first run whatever the install source -- 7.9.6 carried a maintainer's own Steam drive path here, which could never match on another machine. Measured 2026-09-17 with telemetry disabled and safe mode enabled: 2.0.0 answers initialize/tools-list with 31 tools and 35,646 schema bytes (~8,912 schema tokens (bytes/4; actual usage unmeasured)). The profile writes BLENDER_MCP_DISABLE_TELEMETRY=true and BLENDER_MCP_SAFE_MODE=true. Safe mode keeps normal bpy/bmesh/mathutils scene, render, save and import/export work while rejecting eval/exec/open, os/subprocess/network, persistence hooks and external .blend datablock loading before code reaches Blender. Update measured 2026-09-28 at 2.1.1: initialize/tools-list PASS, 36 tools, 45,055 compact UTF-8 schema bytes. Editor/browser tool actions were not part of this handshake. 2026-10-02 refresh: 2.1.3: initialize/tools-list PASS; 36 tools, 45,121 compact UTF-8 schema bytes; telemetry disabled, safe mode enabled. No live editor calls. Schema bytes are transport measurements, not billed-token savings. 2026-10-10: 2.1.9 Windows initialize/tools-list PASS; 9 advertised tools, 15,597 compact UTF-8 schema bytes (transport bytes, not billed tokens). No credentialed calls, GUI/editor actions or inference exercised. 2026-10-20: 2.2.2 Windows initialize/tools-list PASS (telemetry off, safe mode on); 9 tools, 15,754 compact UTF-8 schema bytes (2.2.0: 15,651). 2026-10-25: 2.2.4 Windows initialize/tools-list PASS (telemetry off, safe mode on); 9 tools, 15,978 compact UTF-8 schema bytes. No editor calls. 2026-12-05 vertex-edit measurement (Blender 5.3.0, through the addon exec path, safe mode on): safe mode is not a write-back trap -- its validator passes mesh, BMesh and foreach_set edits and mode_set alike, and rejects only loudly. The silent no-ops are Edit mode (mesh vertex edits read back changed within the same call, then revert when the mode flushes to the mesh) and copies (an evaluated depsgraph mesh or obj.to_mesh() result never reaches the original datablock). In Object mode vert.co returns a fresh Vector proxy per access whose mutations write through, so copy-mutate without assign-back works there; assign v.co back anyway, because detached Vectors (snapshot or foreach_get data) really are copies. Safe sequence: Object mode first, edit the original obj.data, assign v.co back, then re-read the original datablock in a separate call after any mode change.",
-      "evaluation": "2026-11-13: 2.2.9 in safe mode advertises 10 tools (18,751 schema bytes) against 9 (15,978) for 2.2.4; the new one is generate_gaussian_world. Live in Blender 5.3: get_scene_info and get_addon_status work against its bundled add-on 2.0 (protocol 16, up to date) and against the older add-on 1.8 (works, reported out of date). Run `uvx mcp-for-blender@2.2.9 install-addon --addons-dir <Blender>/<version>/scripts/addons` to update the add-on; it keeps a .bak of the old file. 2026-12-03:2.4.1 not adopted (published 2026-12-01, 2.7 days old (minimum 3); licence changed: MIT -> GPL-3.0-or-later). 2026-12-05: 2.5.0 adopted after audit_catalog_versions.py --verify (published 2026-12-04, 0.8 days old (minimum 0); not yanked; sha256 digests present; licence changed: MIT -> GPL-3.0-or-later (allowed by --allow-licence); author unchanged; minor jump; tools/list 10 -> 12 tools; added: generate_image, generate_video; schema bytes 18,751 -> 25,214). 2026-12-12: 2.5.2 adopted after audit_catalog_versions.py --verify (published 2026-12-08, 4.6 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; patch jump; tools/list 12 -> 12 tools; schema bytes 25,214 -> 25,214)."
+      "scope_note": "Talks to an addon inside a running Blender. Pinned: `uvx blender-mcp` was version-free through 7.9.6, and an unpinned invocation can change its tool surface mid-session. `uvx mcp-for-blender@2.0.0 install-addon` places the addon, but ENABLING it is inside the editor and cannot be done from outside that process -- so the profile prints the step rather than claiming it ran it. Note the difference between 'the MCP executable starts' and 'the addon is connected': the server answers initialize with no Blender running at all, and only a tool call that reaches the scene proves the second. Blender is discovered from %APPDATA%\\Blender Foundation, which Blender creates on first run whatever the install source -- 7.9.6 carried a maintainer's own Steam drive path here, which could never match on another machine. Measured 2026-09-17 with telemetry disabled and safe mode enabled: 2.0.0 answers initialize/tools-list with 31 tools and 35,646 schema bytes (~8,912 schema tokens (bytes/4; actual usage unmeasured)). The profile writes BLENDER_MCP_DISABLE_TELEMETRY=true and BLENDER_MCP_SAFE_MODE=true. Safe mode keeps normal bpy/bmesh/mathutils scene, render, save and import/export work while rejecting eval/exec/open, os/subprocess/network, persistence hooks and external .blend datablock loading before code reaches Blender. Update measured 2026-09-28 at 2.1.1: initialize/tools-list PASS, 36 tools, 45,055 compact UTF-8 schema bytes. Editor/browser tool actions were not part of this handshake. 2026-10-02 refresh: 2.1.3: initialize/tools-list PASS; 36 tools, 45,121 compact UTF-8 schema bytes; telemetry disabled, safe mode enabled. No live editor calls. Schema bytes are transport measurements, not billed-token savings. 2026-10-10: 2.1.9 Windows initialize/tools-list PASS; 9 advertised tools, 15,597 compact UTF-8 schema bytes (transport bytes, not billed tokens). No credentialed calls, GUI/editor actions or inference exercised. 2026-10-20: 2.2.2 Windows initialize/tools-list PASS (telemetry off, safe mode on); 9 tools, 15,754 compact UTF-8 schema bytes (2.2.0: 15,651). 2026-10-25: 2.2.4 Windows initialize/tools-list PASS (telemetry off, safe mode on); 9 tools, 15,978 compact UTF-8 schema bytes. No editor calls. 2026-12-05 vertex-edit measurement (Blender 5.3.0, through the addon exec path, safe mode on): safe mode is not a write-back trap -- its validator passes mesh, BMesh and foreach_set edits and mode_set alike, and rejects only loudly. The silent no-ops are Edit mode (mesh vertex edits read back changed within the same call, then revert when the mode flushes to the mesh) and copies (an evaluated depsgraph mesh or obj.to_mesh() result never reaches the original datablock). In Object mode vert.co returns a fresh Vector proxy per access whose mutations write through, so copy-mutate without assign-back works there; assign v.co back anyway, because detached Vectors (snapshot or foreach_get data) really are copies. Safe sequence: Object mode first, edit the original obj.data, assign v.co back, then re-read the original datablock in a separate call after any mode change. 2026-12-15: 2.6.4 handshake PASS (safe mode on, telemetry disabled): 13 tools (new: render_cloud), 27,991 compact UTF-8 schema bytes; no live editor calls.",
+      "evaluation": "2026-11-13: 2.2.9 in safe mode advertises 10 tools (18,751 schema bytes) against 9 (15,978) for 2.2.4; the new one is generate_gaussian_world. Live in Blender 5.3: get_scene_info and get_addon_status work against its bundled add-on 2.0 (protocol 16, up to date) and against the older add-on 1.8 (works, reported out of date). Run `uvx mcp-for-blender@2.2.9 install-addon --addons-dir <Blender>/<version>/scripts/addons` to update the add-on; it keeps a .bak of the old file. 2026-12-03:2.4.1 not adopted (published 2026-12-01, 2.7 days old (minimum 3); licence changed: MIT -> GPL-3.0-or-later). 2026-12-05: 2.5.0 adopted after audit_catalog_versions.py --verify (published 2026-12-04, 0.8 days old (minimum 0); not yanked; sha256 digests present; licence changed: MIT -> GPL-3.0-or-later (allowed by --allow-licence); author unchanged; minor jump; tools/list 10 -> 12 tools; added: generate_image, generate_video; schema bytes 18,751 -> 25,214). 2026-12-12: 2.5.2 adopted after audit_catalog_versions.py --verify (published 2026-12-08, 4.6 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; patch jump; tools/list 12 -> 12 tools; schema bytes 25,214 -> 25,214). 2026-12-15: 2.6.4 adopted after audit_catalog_versions.py --verify (published 2026-12-14, 0.5 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; minor jump; tools/list 12 -> 13 tools; added: render_cloud; schema bytes 25,214 -> 27,991)."
     },
     {
       "id": "godot-mcp",
@@ -816,7 +819,7 @@
         "unity-editor-control"
       ],
       "scope_note": "There is no machine-wide Unity MCP server. The executable is generated inside the project's Library folder by the Unity package, so the entry is project-scoped by construction and its command is the resolved absolute path for that one project. Until the package is installed the exe does not exist, and the profile refuses rather than writing a path that is not there.",
-      "evaluation": "2026-11-13: checked live with Unity 6000.6.8f1 in a throwaway project. install-plugin 1.11.1 resolves the package from OpenUPM; the plugin downloads GameDev-MCP-Server 9.5.1 to Library/mcp-server/win-x64 on editor load. A new 1.x project defaults to connection Cloud (the editor talks to the vendor relay); set Custom and stdio in Window > AI Game Dev for a local entry. The stdio server needs the project's port: started with only client-transport=stdio it advertised 0 tools, with port, plugin-timeout and authorization=none it advertised 13 tools (38,627 schema bytes). The profile reads the port from UserSettings/AI-Game-Developer-Config.json. 2026-12-03:2.0.1 not adopted (published 2026-12-02, 1.9 days old (minimum 3); major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-07: re-verified with audit_catalog_versions.py --verify - still HOLD (major jump 1.11.1 -> 2.0.1 needs --allow-major and a manual check; handshake still impossible without a Unity project with the plugin installed). Not adopted."
+      "evaluation": "2026-11-13: checked live with Unity 6000.6.8f1 in a throwaway project. install-plugin 1.11.1 resolves the package from OpenUPM; the plugin downloads GameDev-MCP-Server 9.5.1 to Library/mcp-server/win-x64 on editor load. A new 1.x project defaults to connection Cloud (the editor talks to the vendor relay); set Custom and stdio in Window > AI Game Dev for a local entry. The stdio server needs the project's port: started with only client-transport=stdio it advertised 0 tools, with port, plugin-timeout and authorization=none it advertised 13 tools (38,627 schema bytes). The profile reads the port from UserSettings/AI-Game-Developer-Config.json. 2026-12-03:2.0.1 not adopted (published 2026-12-02, 1.9 days old (minimum 3); major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-07: re-verified with audit_catalog_versions.py --verify - still HOLD (major jump 1.11.1 -> 2.0.1 needs --allow-major and a manual check; handshake still impossible without a Unity project with the plugin installed). Not adopted. 2026-12-15: 2.1.0 not adopted (major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder)."
     },
     {
       "id": "rtk",
@@ -1017,7 +1020,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "8.73.0",
+  "pack_version": "8.74.0",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1107,7 +1110,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "8.73.0",
+  "catalog_version": "8.74.0",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [
