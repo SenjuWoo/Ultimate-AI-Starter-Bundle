@@ -82,17 +82,28 @@ def _sha256_file(path: str) -> str:
     return h.hexdigest().upper()
 
 
-def compute_tree_digest(
+def _digest_rows(files: dict[str, str], *, ordinal: bool) -> str:
+    rows = [f"{rel}={digest}" for rel, digest in files.items()]
+    if ordinal:
+        rows.sort()
+    else:
+        rows.sort(key=functools.cmp_to_key(_cmp_culture_ignore_case))
+    return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest().upper()
+
+
+def _raise_walk_error(error: OSError) -> None:
+    raise error
+
+
+def _tree_files(
     root: str,
     *,
-    ordinal: bool = False,
     skip_caches: bool = False,
     reject_reparse: bool = False,
-) -> tuple[str, dict[str, str]]:
-    """Return (tree_digest_hex, {rel_posix: file_hex}) matching Get-UabsTreeDigest."""
+) -> dict[str, str]:
     root_abs = os.path.abspath(root)
     files: dict[str, str] = {}
-    for cur_dir, dirnames, filenames in os.walk(root_abs):
+    for cur_dir, dirnames, filenames in os.walk(root_abs, onerror=_raise_walk_error):
         if skip_caches:
             dirnames[:] = [d for d in dirnames if d.lower() != "__pycache__"]
         for d in dirnames:
@@ -108,13 +119,46 @@ def compute_tree_digest(
                 raise RuntimeError(f"provider skill source contains a reparse point: {f_path}")
             files[rel_posix] = _sha256_file(f_path)
 
-    rows = [f"{rel}={digest}" for rel, digest in files.items()]
-    if ordinal:
-        rows.sort()
-    else:
-        rows.sort(key=functools.cmp_to_key(_cmp_culture_ignore_case))
-    payload = "\n".join(rows).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest().upper(), files
+    return files
+
+
+def compute_tree_digest(
+    root: str,
+    *,
+    ordinal: bool = False,
+    skip_caches: bool = False,
+    reject_reparse: bool = False,
+) -> tuple[str, dict[str, str]]:
+    """Return (tree_digest_hex, {rel_posix: file_hex}) matching Get-UabsTreeDigest."""
+    files = _tree_files(root, skip_caches=skip_caches, reject_reparse=reject_reparse)
+    return _digest_rows(files, ordinal=ordinal), files
+
+
+def _read_ledger(path: str) -> dict[str, str]:
+    """Validate the complete ledger before using any row to retire a directory."""
+    with open(path, encoding="utf-8-sig") as fh:
+        doc = json.load(fh)
+    if not isinstance(doc, dict) or doc.get("schema") != 1 or not isinstance(doc.get("skills"), list):
+        raise ValueError("invalid managed-skill ledger")
+    digests: dict[str, str] = {}
+    names = set()
+    for row in doc["skills"]:
+        if not isinstance(row, dict):
+            raise ValueError("invalid managed-skill row")
+        name, digest = row.get("name"), row.get("digest")
+        if (
+            not isinstance(name, str)
+            or not name
+            or name != name.rstrip(" .")
+            or re.search(r'[<>:"/\\|?*\x00-\x1f]', name)
+            or name.casefold() in names
+            or not isinstance(digest, str)
+            or not _HEX64_RE.fullmatch(digest)
+        ):
+            raise ValueError("invalid managed-skill name or digest")
+        names.add(name.casefold())
+        digests[name] = digest.upper()
+    return digests
 
 
 def _load_preserved_skills(
@@ -204,7 +248,7 @@ def _copy_stage_and_swap(
     provider: str,
     src_files: dict[str, str],
     ledger_digests: dict[str, str],
-) -> list[str]:
+) -> tuple[list[str], str]:
     logs: list[str] = []
     nonce = uuid.uuid4().hex
     stage = os.path.join(work_root, f"stage-{skill_name}-{nonce}")
@@ -248,12 +292,11 @@ def _copy_stage_and_swap(
         shutil.move(stage, dest_skill)
 
         # Verify swapped files and absence of stray files
-        actual_rels: set[str] = set()
-        for cur_dir, _, filenames in os.walk(dest_skill):
+        actual_files: dict[str, str] = {}
+        for cur_dir, _, filenames in os.walk(dest_skill, onerror=_raise_walk_error):
             for fn in filenames:
                 f_path = os.path.join(cur_dir, fn)
                 rel_posix = os.path.relpath(f_path, dest_skill).replace("\\", "/")
-                actual_rels.add(rel_posix)
                 expected_hex = src_files.get(rel_posix)
                 if expected_hex is None:
                     raise RuntimeError(f"provider skill sync left unexpected file after swap: {skill_name}\\{rel_posix}")
@@ -262,8 +305,9 @@ def _copy_stage_and_swap(
                     raise RuntimeError(
                         f"provider skill sync hash mismatch after swap: {skill_name}\\{rel_posix} expected={expected_hex} actual={actual_hex}"
                     )
+                actual_files[rel_posix] = actual_hex
         for rel_posix in src_files:
-            if rel_posix not in actual_rels:
+            if rel_posix not in actual_files:
                 raise RuntimeError(f"provider skill sync missing file after swap: {skill_name}\\{rel_posix}")
 
         if moved_existing and os.path.exists(backup):
@@ -294,7 +338,7 @@ def _copy_stage_and_swap(
             shutil.rmtree(stage, ignore_errors=True)
         if not moved_existing and os.path.exists(backup):
             shutil.rmtree(backup, ignore_errors=True)
-    return logs
+    return logs, _digest_rows(actual_files, ordinal=False)
 
 
 def sync_provider_skills(
@@ -307,6 +351,7 @@ def sync_provider_skills(
     external_names: list[str],
     source_cache_path: str | None = None,
 ) -> list[str]:
+    """Sync verified bytes. The old source cache option is accepted for caller compatibility."""
     if not os.path.isdir(src_root):
         raise RuntimeError(f"provider skill source missing: {src_root}")
 
@@ -339,7 +384,7 @@ def sync_provider_skills(
     # Reject any top-level reparse point in source before exclusions bypass it? Match PS: PS skips Excluded first,
     # then rejects reparse point on included dirs.
     active_names = [name for name in candidate_dirs if name not in exclude_set]
-    active_set = set(active_names)
+    wanted = {name.casefold() for name in (*active_names, *external_set, *preserved_set, *linked_set)}
 
     ledger_path: str | None = None
     ledger_digests: dict[str, str] = {}
@@ -349,20 +394,9 @@ def sync_provider_skills(
         ledger_path = os.path.join(ledger_dir, f"{provider.lower()}.json")
         if os.path.isfile(ledger_path):
             try:
-                with open(ledger_path, "r", encoding="utf-8-sig") as fh:
-                    previous = json.load(fh)
-                for item in previous.get("skills") or []:
-                    name = str(item.get("name") or "")
-                    digest = str(item.get("digest") or "")
-                    if name:
-                        ledger_digests[name] = digest
-                    if (
-                        not name
-                        or name in external_set
-                        or name in preserved_set
-                        or name in linked_set
-                        or name in active_set
-                    ):
+                ledger_digests = _read_ledger(ledger_path)
+                for name, digest in ledger_digests.items():
+                    if name.casefold() in wanted:
                         continue
                     retired = os.path.join(to_dir, name)
                     if not os.path.isdir(retired) or _is_reparse_point(retired):
@@ -381,86 +415,51 @@ def sync_provider_skills(
     os.makedirs(work_root, exist_ok=True)
     _recover_legacy_leftovers(to_dir, work_root, logs)
 
-    # Load optional shared source cache across providers in one installer run
-    src_cache: dict[str, dict[str, object]] = {}
-    if source_cache_path and os.path.isfile(source_cache_path):
-        try:
-            with open(source_cache_path, "r", encoding="utf-8") as fh:
-                loaded = json.load(fh)
-            if isinstance(loaded, dict):
-                src_cache = loaded
-        except Exception:
-            src_cache = {}
+    workers = min(8, max(2, os.cpu_count() or 4))
 
-    src_info: dict[str, tuple[str, dict[str, str]]] = {}
-    missing_src: list[str] = []
-    for name in active_names:
+    def _scan(name: str) -> tuple[str, dict[str, str], str | None]:
         skill_src = os.path.join(src_root, name)
         if _is_reparse_point(skill_src):
             raise RuntimeError(f"provider skill source is a reparse point: {skill_src}")
-        cached = src_cache.get(skill_src)
-        if isinstance(cached, dict) and isinstance(cached.get("digest"), str) and isinstance(cached.get("files"), dict):
-            src_info[name] = (cached["digest"], cached["files"])
-        else:
-            missing_src.append(name)
-
-    workers = min(8, max(2, os.cpu_count() or 4))
-
-    def _scan_src(name: str) -> tuple[str, str, dict[str, str]]:
-        p = os.path.join(src_root, name)
-        d, files = compute_tree_digest(p, ordinal=True, skip_caches=True, reject_reparse=True)
-        return name, d, files
-
-    if missing_src:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for name, d, files in pool.map(_scan_src, missing_src):
-                src_info[name] = (d, files)
-                src_cache[os.path.join(src_root, name)] = {"digest": d, "files": files}
-        if source_cache_path:
-            _atomic_write_json(source_cache_path, src_cache)
-
-    def _check_dest(name: str) -> tuple[str, bool]:
+        # A restored timestamp and matching length cannot establish source content.
+        source = _tree_files(skill_src, skip_caches=True, reject_reparse=True)
         dest_skill = os.path.join(to_dir, name)
         if os.path.isdir(dest_skill) and not _is_reparse_point(dest_skill):
-            dest_ord_digest, _ = compute_tree_digest(dest_skill, ordinal=True, skip_caches=True)
-            if dest_ord_digest == src_info[name][0]:
-                return name, False
-        return name, True
+            installed = _tree_files(dest_skill, skip_caches=ledger_path is None, reject_reparse=True)
+            comparable = {rel: digest for rel, digest in installed.items() if not _is_interpreter_cache(rel)}
+            if comparable == source:
+                return name, source, _digest_rows(installed, ordinal=False)
+        return name, source, None
 
-    to_update: list[str] = []
-    if active_names:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for name, needs_sync in pool.map(_check_dest, active_names):
-                if needs_sync:
-                    to_update.append(name)
-
-    def _sync_one(name: str) -> list[str]:
-        return _copy_stage_and_swap(
+    def _sync_one(update: tuple[str, dict[str, str]]) -> tuple[str, list[str], str]:
+        name, source = update
+        per_logs, digest = _copy_stage_and_swap(
             name,
             os.path.join(src_root, name),
             os.path.join(to_dir, name),
             work_root,
             provider,
-            src_info[name][1],
+            source,
             ledger_digests,
         )
+        return name, per_logs, digest
 
-    if to_update:
+    digests: dict[str, str] = {}
+    to_update: list[tuple[str, dict[str, str]]] = []
+    if active_names:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            for per_logs in pool.map(_sync_one, to_update):
+            for name, source, current_digest in pool.map(_scan, active_names):
+                if current_digest is None:
+                    to_update.append((name, source))
+                else:
+                    digests[name] = current_digest
+            for name, per_logs, digest in pool.map(_sync_one, to_update):
                 logs.extend(per_logs)
+                digests[name] = digest
 
     if ledger_path is not None:
-        def _ledger_row(name: str) -> dict[str, str]:
-            dest_skill = os.path.join(to_dir, name)
-            d, _ = compute_tree_digest(dest_skill, ordinal=False, skip_caches=False)
-            return {"name": name, "digest": d}
-
-        if active_names:
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                records = list(pool.map(_ledger_row, sorted(active_names, key=functools.cmp_to_key(_cmp_culture_ignore_case))))
-        else:
-            records = []
+        names = sorted(active_names, key=functools.cmp_to_key(_cmp_culture_ignore_case))
+        records = [{"name": name, "digest": digests[name]} for name in names]
         _atomic_write_json(ledger_path, {"schema": 1, "provider": provider, "skills": records})
 
     return logs
@@ -497,11 +496,7 @@ def verify_doctor(
     ledger_path = os.path.join(state_root, "managed-skills", f"{provider.lower()}.json")
     if os.path.isfile(ledger_path):
         try:
-            with open(ledger_path, "r", encoding="utf-8-sig") as fh:
-                doc = json.load(fh)
-            for item in doc.get("skills") or []:
-                if item.get("name") and item.get("digest"):
-                    ledger_digests[str(item["name"])] = str(item["digest"])
+            ledger_digests = _read_ledger(ledger_path)
         except Exception:
             pass
 
@@ -518,14 +513,23 @@ def verify_doctor(
         src_md = os.path.join(source_dir, skill, "SKILL.md")
         dst_md = os.path.join(dest_dir, skill, "SKILL.md")
         if os.path.isfile(dst_md):
-            if _sha256_file(src_md) != _sha256_file(dst_md):
-                dst_skill_dir = os.path.join(dest_dir, skill)
+            src_skill_dir = os.path.dirname(src_md)
+            dst_skill_dir = os.path.dirname(dst_md)
+            try:
+                if skill in ledger_digests and not _is_reparse_point(dst_skill_dir):
+                    source = _tree_files(src_skill_dir, skip_caches=True, reject_reparse=True)
+                    installed = _tree_files(dst_skill_dir, skip_caches=True, reject_reparse=True)
+                    if source == installed:
+                        return "verified", None
+                elif _sha256_file(src_md) == _sha256_file(dst_md):
+                    return "verified", None
                 if skill.lower() in skyrim_ci and skill in ledger_digests:
                     d, _ = compute_tree_digest(dst_skill_dir, ordinal=False, skip_caches=False)
                     if d == ledger_digests[skill]:
                         return "verified", None
-                return "err", f"{provider} bundled skill is stale/modified: {skill}"
-            return "verified", None
+            except (OSError, RuntimeError) as exc:
+                return "err", f"{provider} could not verify bundled skill {skill}: {exc}"
+            return "err", f"{provider} bundled skill is stale/modified: {skill}"
         if skill.lower() in native_ci:
             return "native", None
         if skill.lower() in builtin_ci:
@@ -571,7 +575,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--external", action="append", default=[])
     sp.add_argument("--exclude-b64", default="")
     sp.add_argument("--external-b64", default="")
-    sp.add_argument("--source-cache", default="")
+    sp.add_argument("--source-cache", default="", help=argparse.SUPPRESS)
 
     vp = sub.add_parser("verify-doctor")
     vp.add_argument("--source", required=True)

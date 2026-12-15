@@ -11,9 +11,9 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK:
-NEXT ACTION: v8.71.2 is released (tag 1025df65, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally; Hermes routing converged on all 10 profiles with unlimited turn caps (agent.max_turns null, delegation.max_iterations null) and compaction/curator on 1214. Open PLAN rows: F01 (fresh-session observation), F04 (refusal battery needs Claude credits), F06 (clean-machine proof). Known flakes: web_capture self-test and a Windows temp file-lock in test_workspace_tools; both pass on rerun.
-SHA: 1025df65
+CURRENT TASK: H1
+NEXT ACTION: Verify shared asset references and independent staging, sync correctness, template consistency and browser input. Package the 8.72.0 candidate locally.
+SHA: b5cd89a9
 INBOX: No open issues, PRs or alerts. CI 49357631754 passed at 1025df65. CI 49341123897 (the 8.71.1 evidence commit) failed only the web_capture self-test (EBUSY DevToolsActivePort flake). Earlier: CI 49225236576 failed the MEMORY.md hash (fixed: regenerate the manifest after the memory index settles), CI 49229991344 failed the web_capture flake (green on rerun).
 
 ## Local patch evidence

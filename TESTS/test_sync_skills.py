@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "TOOLS"))
@@ -18,6 +20,95 @@ import sync_skills  # noqa: E402
 
 
 class SyncSkillsTests(unittest.TestCase):
+    def _roots(self, root: Path) -> tuple[Path, Path, dict]:
+        source = root / "source"
+        destination = root / "home" / "skills"
+        (source / "alpha").mkdir(parents=True)
+        (source / "alpha" / "SKILL.md").write_bytes(b"one\n")
+        return source, destination, dict(
+            src_root=str(source), to_dir=str(destination), provider="TestProv",
+            state_root=str(root / "state"), exclude_names=[], external_names=[],
+        )
+
+    def test_legacy_cache_cannot_hide_source_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source, destination, args = self._roots(root)
+            skill = source / "alpha"
+            removed = skill / "remove.txt"
+            removed.write_bytes(b"remove")
+            digest, files = sync_skills.compute_tree_digest(str(skill), ordinal=True)
+            cache = root / "source-cache.json"
+            cache.write_text(json.dumps({str(skill): {"digest": digest, "files": files}}), encoding="utf-8")
+            args["source_cache_path"] = str(cache)
+            sync_skills.sync_provider_skills(**args)
+
+            md = skill / "SKILL.md"
+            before = md.stat()
+            md.write_bytes(b"two\n")
+            os.utime(md, ns=(before.st_atime_ns, before.st_mtime_ns))
+            sync_skills.sync_provider_skills(**args)
+            installed = destination / "alpha"
+            self.assertEqual((installed / "SKILL.md").read_bytes(), b"two\n")
+
+            removed.unlink()
+            (skill / "new.txt").write_bytes(b"new")
+            cache.write_text("{", encoding="utf-8")
+            sync_skills.sync_provider_skills(**args)
+            self.assertFalse((installed / removed.name).exists())
+            self.assertEqual((installed / "new.txt").read_bytes(), b"new")
+
+    def test_unchanged_destination_is_hashed_once_and_keeps_cache_receipt(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source, destination, args = self._roots(root)
+            source_ref = source / "alpha" / "Reference.txt"
+            source_ref.write_bytes(b"reference")
+            sync_skills.sync_provider_skills(**args)
+            installed = destination / "alpha"
+            runtime_cache = installed / "__pycache__" / "runtime.pyc"
+            runtime_cache.parent.mkdir()
+            runtime_cache.write_bytes(b"generated")
+            with patch.object(sync_skills, "_sha256_file", wraps=sync_skills._sha256_file) as hashes:
+                sync_skills.sync_provider_skills(**args)
+            # The old no-op path used seven reads: two source, two ordinal
+            # destination, and three destination files again for the ledger.
+            self.assertCountEqual([Path(call.args[0]) for call in hashes.call_args_list], [
+                source / "alpha" / "SKILL.md", source_ref,
+                installed / "SKILL.md", installed / source_ref.name, runtime_cache,
+            ])
+            digest, _ = sync_skills.compute_tree_digest(str(installed))
+            ledger_path = root / "state" / "managed-skills" / "testprov.json"
+            self.assertEqual(sync_skills._read_ledger(str(ledger_path)), {"alpha": digest})
+            self.assertTrue(runtime_cache.is_file())
+
+            (installed / source_ref.name).write_bytes(b"local edit")
+            doc = sync_skills.verify_doctor(
+                source_dir=str(source), dest_dir=str(destination), provider="TestProv",
+                state_root=args["state_root"], pony_off=False, native_deduped=set(),
+                builtin_deduped=set(), skyrim_pack_skills=set(),
+            )
+            self.assertIn("stale/modified: alpha", doc["errors"][0])
+
+    def test_invalid_ledger_paths_never_retire_files_outside_provider(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _, destination, args = self._roots(root)
+            sync_skills.sync_provider_skills(**args)
+            sibling = destination.parent / "owner"
+            sibling.mkdir()
+            (sibling / "SKILL.md").write_bytes(b"owner")
+            digest, _ = sync_skills.compute_tree_digest(str(sibling))
+            ledger = root / "state" / "managed-skills" / "testprov.json"
+            for name in ("../owner", "..\\owner", str(sibling), "C:owner", "..", "owner."):
+                with self.subTest(name=name):
+                    ledger.write_text(json.dumps({
+                        "schema": 1, "skills": [{"name": name, "digest": digest}],
+                    }), encoding="utf-8")
+                    logs = sync_skills.sync_provider_skills(**args)
+                    self.assertTrue(any("no retired skills removed" in row for row in logs))
+                    self.assertEqual((sibling / "SKILL.md").read_bytes(), b"owner")
+
     def test_ordinal_and_ledger_digest_parity_with_powershell(self) -> None:
         if sys.platform != "win32":
             self.skipTest("Windows-only PowerShell parity check")

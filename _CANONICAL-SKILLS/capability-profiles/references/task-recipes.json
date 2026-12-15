@@ -354,10 +354,12 @@
       ],
       "hermes_profile": "blender",
       "checks": [
-        "Blender addon reaches scene, units/origin/materials/rig/export, target-engine import and visual preview"
+        "Blender addon reaches scene, units/origin/materials/rig/export, target-engine import and visual preview",
+        "Shared assets resolve from the pinned hub and any delivered copy is staged and byte-verified; the canonical source stays untouched"
       ],
       "notes": [
-        "For Skyrim additionally load skyrim-assets-pbr/skyrim-nif. No paid fal calls or ComfyUI downloads by default"
+        "For Skyrim additionally load skyrim-assets-pbr/skyrim-nif. No paid fal calls or ComfyUI downloads by default",
+        "Reuse shared originals through TOOLS/asset_hub.py (ASSETS.lock.json: relative source, SHA-256, bytes); verify before use and stage an independent copy only for editing or delivery instead of copying sources into each mod"
       ]
     },
     {

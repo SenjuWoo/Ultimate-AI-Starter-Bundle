@@ -33,8 +33,9 @@ the project is one source tree under Git with one rollback kept (older release
 zips, version folders and backups pruned by `TOOLS/prune_backups.py`), STATE.md
 lets the next model continue, and a better way found becomes a lesson. The
 start, plan and upgrade prompts also set the quality bar first: the best current
-examples of the same kind of project, judged critically, and aimed above. None grants tools or permissions, or by itself authorizes
-destructive actions, costs or public publication. A resume prompt cannot
+examples of the same kind of project, judged critically, and aimed above. The operator's request authorizes the work it describes; a prompt grants no
+tools or permissions of its own, and destructive actions, costs or public
+publication still need the operator's explicit request. A resume prompt cannot
 rebuild a missing conversation: in a chat with no history, give the project
 location, the goal and the handoff file.
 

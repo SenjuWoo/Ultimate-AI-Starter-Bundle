@@ -4050,6 +4050,7 @@ def main() -> int:
         test_reverse_kit_is_adopted_after_a_move,
         test_release_workflow_publishes_only_a_green_untagged_main_sha,
         test_free_game_probe_contract,
+        test_install_prompt_scope_backups_and_shared_asset_convention,
     ]
     failed = []
     skipped = []
@@ -7847,6 +7848,31 @@ def test_bundle_windows_keep_their_own_title() -> None:
     assert "installing, keep this window open')" in installer
     child = installer.index("function Invoke-UabsChildScript")
     assert "Restore-UabsConsoleTitle" in installer[child:child + 1200], "a child script can run a provider program"
+
+
+def test_install_prompt_scope_backups_and_shared_asset_convention() -> None:
+    """Install prompt keeps ownership scope/backups; asset work points at the hub."""
+    install = read(ROOT / "PROMPTS" / "GENERAL-6-INSTALL-OR-UPDATE.txt")
+    ownership = read(ROOT / "WORKSPACE_OWNERSHIP.md")
+    assert "Deployment requires the existing explicit scope and backups" in ownership
+    assert "WORKSPACE_OWNERSHIP.md" in install
+    assert "timestamped backups" in install
+    assert "if current, verify; if missing/older, install or update" in install
+    assert "leave unrelated provider entries" in install
+    readme = read(ROOT / "PROMPTS" / "README.md")
+    assert "operator's request authorizes the work" in readme
+    assert "a prompt grants no" in readme
+    assert "by itself authorizes" not in readme
+    profiles = read(CANON / "capability-profiles" / "SKILL.md")
+    assert "TOOLS/asset_hub.py" in profiles and "ASSETS.lock.json" in profiles
+    assert "read-only source folder" in profiles
+    recipes = json.loads(read(CANON / "capability-profiles/references/task-recipes.json"))["tasks"]
+    asset_recipe = next(r for r in recipes if r["id"] == "assets-3d")
+    assert any("asset_hub.py" in note for note in asset_recipe["notes"])
+    assert any("staged and byte-verified" in check for check in asset_recipe["checks"])
+    template = read(ROOT / "PROJECT-TEMPLATE" / "WORKSPACE_OWNERSHIP.md")
+    assert "ASSETS.lock.json" in template and "asset_hub.py" in template
+    assert "ASSETS.lock.json" in read(ROOT / "PROJECT-TEMPLATE" / "STATE.md")
 
 
 if __name__ == "__main__":

@@ -97,6 +97,22 @@ export function findBrowser(explicit) {
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+function readDevToolsPort(path, read = readFileSync) {
+  let contents;
+  try {
+    contents = read(path, 'utf8');
+  } catch (error) {
+    // Chromium creates and writes this file during startup. A Windows reader
+    // can race both its creation and the writer's temporary exclusive handle.
+    if (error.code === 'ENOENT' || error.code === 'EBUSY') return null;
+    throw error;
+  }
+  const [port, browserId] = contents.trim().split(/\r?\n/);
+  if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535 ||
+      !/^\/devtools\/browser\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(browserId)) return null;
+  return { port: Number(port), browserId };
+}
+
 function limit(promise, seconds, what) {
   let timer;
   const expired = new Promise((_, reject) => {
@@ -188,23 +204,17 @@ export async function openPage(opts) {
   try {
     // The profile is new, so this file can only describe the browser started above.
     const portFile = join(profile, 'DevToolsActivePort');
-    let port = 0;
-    let browserId = '';
-    for (let i = 0; i < 150 && !port; i++) {
+    let address = null;
+    for (let i = 0; i < 150 && !address; i++) {
       if (browser.error()) throw browser.error();
       if (child.exitCode !== null || child.signalCode !== null) {
         fail(`the browser exited at start (${child.signalCode || `code ${child.exitCode}`})`);
       }
-      if (existsSync(portFile)) {
-        const lines = readFileSync(portFile, 'utf8').split(/\r?\n/);
-        if (lines.length >= 2 && Number(lines[0]) > 0 && lines[1].trim()) {
-          port = Number(lines[0]);
-          browserId = lines[1].trim();
-        }
-      }
-      if (!port) await sleep(100);
+      address = readDevToolsPort(portFile);
+      if (!address) await sleep(100);
     }
-    if (!port) fail('the browser did not publish a DevTools port within 15 s');
+    if (!address) fail('the browser did not publish a complete DevTools port file within 15 s');
+    const { port, browserId } = address;
     const version = await limit(fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.json()), 10, 'DevTools endpoint');
     const endpoint = String(version.webSocketDebuggerUrl || '');
     if (!endpoint.endsWith(browserId)) {
@@ -261,6 +271,70 @@ export async function openPage(opts) {
   }
 }
 
+const mouseButtons = { left: 1, right: 2, middle: 4, back: 8, forward: 16 };
+const keyModifiers = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
+
+function mask(names, values, label) {
+  return names.reduce((bits, name) => {
+    if (!Object.hasOwn(values, name)) fail(`unknown ${label}: ${name}`);
+    return bits | values[name];
+  }, 0);
+}
+
+/**
+ * Build real input for a canvas in an openPage session:
+ *   const input = canvasInput(page, '#game', { width: 320, height: 200 });
+ *   await input.pointer('mousePressed', 40, 30, { button: 'left' });
+ *   await input.pointer('mouseMoved', 80, 45, { buttons: ['left'] });
+ *   await input.pointer('mouseReleased', 80, 45, { button: 'left' });
+ *   await input.key('rawKeyDown', { key: ' ', code: 'Space', modifiers: ['shift'] });
+ *   await input.key('keyUp', { key: ' ', code: 'Space', modifiers: ['shift'] });
+ * Send ShiftLeft down/up explicitly when the game tracks the modifier key itself.
+ * For key and pointer events, pass the modifiers held during that event.
+ * Logical dimensions default to the canvas attributes. Canvas CSS bounds are
+ * read for each event. Use a borderless, unrotated canvas in the main frame.
+ * Dispatch returns after CDP acknowledges the event. Verify the game's response
+ * separately and wait on game state for actions that finish on a later frame.
+ */
+export function canvasInput(page, selector, { width, height } = {}) {
+  return {
+    async pointer(type, x, y, { button = 'none', buttons = type === 'mousePressed' ? [button] : [],
+      modifiers = [], clickCount = 1 } = {}) {
+      if (!['mouseMoved', 'mousePressed', 'mouseReleased'].includes(type)) fail(`unsupported mouse event: ${type}`);
+      if ((button !== 'none' && !Object.hasOwn(mouseButtons, button)) || (type !== 'mouseMoved' && button === 'none')) {
+        fail(`unknown or missing mouse button: ${button}`);
+      }
+      const expression = `(() => {
+        const canvas = document.querySelector(${JSON.stringify(selector)});
+        if (!(canvas instanceof HTMLCanvasElement)) return null;
+        const rect = canvas.getBoundingClientRect();
+        return [rect.left, rect.top, rect.width, rect.height, canvas.width, canvas.height];
+      })()`;
+      const answer = await page.call('Runtime.evaluate', { expression, returnByValue: true });
+      if (answer.exceptionDetails || !answer.result.value) fail(`cannot read canvas geometry for ${selector}`);
+      const [left, top, cssWidth, cssHeight, canvasWidth, canvasHeight] = answer.result.value;
+      const logicalWidth = width ?? canvasWidth;
+      const logicalHeight = height ?? canvasHeight;
+      if (![x, y, logicalWidth, logicalHeight].every(Number.isFinite) ||
+          logicalWidth <= 0 || logicalHeight <= 0 || cssWidth <= 0 || cssHeight <= 0) {
+        fail('invalid logical coordinates or empty canvas bounds');
+      }
+      return page.call('Input.dispatchMouseEvent', {
+        type, x: left + x * cssWidth / logicalWidth, y: top + y * cssHeight / logicalHeight,
+        button, buttons: mask(buttons, mouseButtons, 'mouse button'),
+        modifiers: mask(modifiers, keyModifiers, 'modifier'),
+        ...(type === 'mouseMoved' ? {} : { clickCount }),
+      });
+    },
+    key(type, { key, code, modifiers = [], windowsVirtualKeyCode, text }) {
+      if (!['rawKeyDown', 'keyDown', 'keyUp'].includes(type)) fail(`unsupported key event: ${type}`);
+      return page.call('Input.dispatchKeyEvent', {
+        type, key, code, windowsVirtualKeyCode, text, modifiers: mask(modifiers, keyModifiers, 'modifier'),
+      });
+    },
+  };
+}
+
 export async function capture(opts) {
   const started = Date.now();
   const url = existsSync(opts.target) ? pathToFileURL(resolve(opts.target)).href : opts.target;
@@ -283,6 +357,7 @@ export async function capture(opts) {
       result.results.push(answer.result.value ?? null);
     }
     if (opts.evals.length) await sleep(opts.waitMs);
+    if (opts.exercise) result.exercise = await opts.exercise(page);
     result.title = (await page.call('Runtime.evaluate', { expression: 'document.title', returnByValue: true })).result.value;
     if (opts.out) {
       const shot = { format: 'png' };
@@ -313,18 +388,56 @@ async function selftest() {
   try {
     const html = join(folder, 'page.html');
     const out = join(folder, 'shot.png');
-    writeFileSync(html, '<!doctype html><title>capture check</title><body style="margin:0;background:#103050">'
-      + '<canvas id="c" width="320" height="200"></canvas><div style="height:1500px"></div><script>'
-      + 'const g=document.getElementById("c").getContext("2d");g.fillStyle="#f0c020";g.fillRect(10,10,300,180);'
-      + 'window.state={ticks:0};window.tick=(n)=>{state.ticks+=n;return state.ticks};console.error("expected test error");'
-      + '</script>');
+    writeFileSync(html, `<!doctype html><title>capture check</title><body style="margin:0;background:#103050">
+      <canvas id="c" width="320" height="200" style="width:160px;height:100px;margin:29px 0 0 37px"></canvas>
+      <div style="height:1500px"></div><script>
+      const canvas = document.getElementById("c");
+      const g = canvas.getContext("2d");
+      g.fillStyle = "#f0c020";
+      g.fillRect(10, 10, 300, 180);
+      window.state = { ticks: 0, pointer: [], keys: [] };
+      window.tick = (n) => { state.ticks += n; return state.ticks; };
+      canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+      for (const type of ["pointerdown", "pointermove", "pointerup", "click"]) {
+        canvas.addEventListener(type, (event) => {
+          if (event.isTrusted) state.pointer.push([event.type, event.clientX, event.clientY, event.button, event.buttons]);
+        });
+      }
+      for (const type of ["keydown", "keyup"]) {
+        document.addEventListener(type, (event) => {
+          if (event.isTrusted) state.keys.push([event.type, event.key, event.code, event.shiftKey]);
+        });
+      }
+      console.error("expected test error");
+      </script>`);
     const result = await capture({
       target: html, out, width: 800, height: 600, scale: 1, waitMs: 100, timeout: 30,
       // A frame callback may never fire in a headless tab after a long
       // synchronous script, so a frame wait is raced against a timer.
       evals: ['tick(5)', 'tick(7)', 'new Promise((r) => { requestAnimationFrame(() => r("frame")); setTimeout(() => r("timer"), 500); })'],
+      async exercise(page) {
+        const input = canvasInput(page, '#c');
+        await input.pointer('mousePressed', 40, 30, { button: 'left' });
+        await input.pointer('mouseReleased', 40, 30, { button: 'left' });
+        await input.pointer('mousePressed', 80, 40, { button: 'right' });
+        await input.pointer('mouseMoved', 120, 80, { buttons: ['right'] });
+        await input.pointer('mouseReleased', 120, 80, { button: 'right' });
+        await input.key('rawKeyDown', { key: 'Shift', code: 'ShiftLeft', modifiers: ['shift'], windowsVirtualKeyCode: 16 });
+        await input.key('rawKeyDown', { key: ' ', code: 'Space', modifiers: ['shift'], windowsVirtualKeyCode: 32 });
+        await input.key('keyUp', { key: ' ', code: 'Space', modifiers: ['shift'], windowsVirtualKeyCode: 32 });
+        await input.key('keyUp', { key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 });
+        return (await page.call('Runtime.evaluate', { expression: 'window.state', returnByValue: true })).result.value;
+      },
     });
     const png = readFileSync(out);
+    const pointer = result.exercise.pointer;
+    const matches = (item, expected) => JSON.stringify(item) === JSON.stringify(expected);
+    const drag = pointer.findIndex((event) => matches(event, ['pointerdown', 77, 49, 2, 2]));
+    const fakeReadError = (code) => () => { throw Object.assign(new Error(code), { code }); };
+    let unexpectedReadError = false;
+    try { readDevToolsPort('fixture', fakeReadError('EACCES')); } catch (error) {
+      unexpectedReadError = error.code === 'EACCES';
+    }
     const checks = {
       'screenshot is a PNG': png.subarray(1, 4).toString('latin1') === 'PNG',
       'viewport size': result.width === 800 && result.height === 600,
@@ -335,6 +448,18 @@ async function selftest() {
       'private port': result.port > 0 && result.port !== 9222,
       'browser closed': result.closed.exited === true,
       'profile removed': result.closed.profileRemoved === true,
+      'trusted click on scaled offset canvas': pointer.some((event) => matches(event, ['click', 57, 44, 0, 0])),
+      'right drag delivers held and released button bits': drag >= 0 &&
+        matches(pointer.slice(drag + 1, drag + 3), [['pointermove', 97, 69, -1, 2], ['pointerup', 97, 69, 2, 0]]),
+      'trusted key and modifier sequence': matches(result.exercise.keys, [
+        ['keydown', 'Shift', 'ShiftLeft', true], ['keydown', ' ', 'Space', true],
+        ['keyup', ' ', 'Space', true], ['keyup', 'Shift', 'ShiftLeft', false],
+      ]),
+      'transient port-file errors and partial content are retryable':
+        readDevToolsPort('fixture', fakeReadError('ENOENT')) === null &&
+        readDevToolsPort('fixture', fakeReadError('EBUSY')) === null &&
+        readDevToolsPort('fixture', () => '40822\n/devtools/browser/01234567') === null,
+      'other port-file errors remain visible': unexpectedReadError,
     };
     const full = await capture({ target: html, out, width: 800, height: 600, scale: 1, waitMs: 100, timeout: 30, evals: [], fullPage: true });
     checks['full page is taller than the viewport'] = full.height >= 1500;
@@ -351,6 +476,8 @@ async function selftest() {
     for (const [sample, shot] of [['viewport', result], ['full-page', full]]) {
       if (!shot.ok) failed.push(`${sample} shutdown ${JSON.stringify(shot.closed)}`);
     }
+    if (!checks['trusted click on scaled offset canvas'] || !checks['right drag delivers held and released button bits'] ||
+        !checks['trusted key and modifier sequence']) failed.push(`input events ${JSON.stringify(result.exercise)}`);
     if (!checks['forced shutdown observed process exit'] || !forced.profileRemoved) {
       failed.push(`forced shutdown ${JSON.stringify(forced)}`);
     }

@@ -133,6 +133,16 @@ class RoutingTests(unittest.TestCase):
         result = tr.route("Implement a dialogue endpoint in api.py with OAuth")
         self.assertIn("security-and-hardening", result["specialists"])
 
+    def test_asset_routes_point_to_the_shared_hub_without_forcing_it(self):
+        for prompt in ("build a Unity game with Blender assets", "mod a packaged Unity game",
+                       "fix a crash in a Skyrim mod"):
+            hint = tr.route(prompt)["asset_hub"]
+            self.assertIsNotNone(hint, prompt)
+            self.assertIn("TOOLS/asset_hub.py", hint)
+            self.assertIn("ASSETS.lock.json", hint)
+        for prompt in ("fix the typo in main.py", "trim the video to match the audio track"):
+            self.assertIsNone(tr.route(prompt)["asset_hub"], prompt)
+
     def test_small_bug_stays_lightweight(self):
         r = tr.route("fix the typo in main.py")
         self.assertEqual(r["primary"], "lightweight")

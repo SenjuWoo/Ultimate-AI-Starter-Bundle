@@ -238,6 +238,10 @@ def route(text, provider=None, home=None, root=None):
         elif primary == "requirements-pass":
             checkpoints = "ask once, then phase gates"
     recipes = _creative_outputs(text) if creative else list(_recipe_ids(text, s, root))
+    asset_hub = None
+    if any(k in ("assets-3d", "modding", "mod-skyrim", "mod-unity", "mod-unreal") for k in recipes):
+        asset_hub = ("Shared assets: pin originals from a read-only hub with TOOLS/asset_hub.py "
+                     "(ASSETS.lock.json), verify before use, stage an independent copy only for editing or delivery")
     # Keep the primary workflow, but don't lose the actual work in a multi-phase prompt.
     if "debug" in recipes and "systematic-debugging" not in specialists:
         specialists.insert(0, "systematic-debugging")
@@ -256,7 +260,7 @@ def route(text, provider=None, home=None, root=None):
     # specialists, rather than chaining three methodologies.
     return {"advisory": True, "primary": primary, "specialists": specialists, "checkpoints": checkpoints,
             "reason": why, "signals": {k: v for k, v in s.items() if v},
-            "recipes": recipes,
+            "recipes": recipes, "asset_hub": asset_hub,
             "resolved": resolve(specialists, available_skills(provider, home, specialists)) if specialists else [],
             "continuity": "TOOLS/task_state.py next|resume keeps progress across sessions"}
 
