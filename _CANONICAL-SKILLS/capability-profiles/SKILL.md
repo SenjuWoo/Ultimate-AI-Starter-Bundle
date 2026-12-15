@@ -59,6 +59,27 @@ rendered output, then package with credits/permissions and truthful previews.
 Publication preparation does not authorize public publishing. Record missing
 runtime/editor proof rather than claiming guaranteed one-shot success.
 
+## Shared assets: reference, don't copy
+
+Reuse one original across mods and projects with `TOOLS/asset_hub.py`. A hub
+is an existing read-only source folder (`--hub` or `UABS_ASSET_HUB`); each
+project records only relative names and SHA-256 digests in `ASSETS.lock.json`:
+
+```
+python TOOLS/asset_hub.py pin --root <project> --hub <assets> textures/stone.png
+python TOOLS/asset_hub.py verify --root <project> --hub <assets>
+python TOOLS/asset_hub.py resolve --root <project> --hub <assets> textures/stone.png
+python TOOLS/asset_hub.py stage --root <project> --hub <assets> textures/stone.png --to dist/textures/stone.png
+python TOOLS/asset_hub.py audit --json <project> <other-project>
+```
+
+`resolve` prints the verified original path for a tool that reads it in place.
+`stage` writes one independent, byte-verified copy only for editing or
+delivery, and never overwrites a local edit or the hub original. `audit`
+reports duplicate files only in the folders named. Re-pin with `--update`
+only after reviewing a changed source; never bulk-migrate or copy hub folders
+into projects. Keep the lockfile out of mod ZIPs.
+
 ## Task tools: the toolbox starts them
 
 **Melty is opt-in.** It applies only when the user asks to fuse two games or

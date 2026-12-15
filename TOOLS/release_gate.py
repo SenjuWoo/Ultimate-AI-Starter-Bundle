@@ -165,6 +165,8 @@ def checks(root=ROOT):
         T("Hermes memory", "test_hermes_memory.py"),
         T("skill listing scope", "test_skill_scope.py"),
         T("parallel skill sync", "test_sync_skills.py"),
+        T("prompt mirrors", "test_prompt_mirrors.py"),
+        T("shared asset hub", "test_asset_hub.py"),
         T("clean install smoke", "test_clean_install_smoke.py"),
         T("upstream drift report", "test_upstream_drift.py"),
         T("recommended skill packs", "test_recommended_skills.py"),

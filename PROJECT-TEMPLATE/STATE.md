@@ -26,6 +26,7 @@ Where things are. Fill it once, keep it current; it replaces re-reading the tree
 | Build output | | never edited by hand |
 | Logs | | |
 | User-owned config | | never overwritten |
+| Shared asset hub | `ASSETS.lock.json` | read-only originals; verify and stage copies only for delivery |
 | Shared toolchains and caches | | machine-wide; never copied into the project |
 
 ## Commands

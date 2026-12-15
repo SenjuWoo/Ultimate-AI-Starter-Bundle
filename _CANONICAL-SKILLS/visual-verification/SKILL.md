@@ -132,6 +132,10 @@ network panel for failed requests when something is missing rather than ugly; a
 grey box is usually a failed request, not a CSS bug, and guessing at CSS is how
 that one gets fixed five times without being fixed. See `systematic-debugging`.
 
+For canvas games, import `canvasInput` with `openPage` from `scripts/web_capture.mjs`.
+Send a real click or drag and key sequence through CDP, then assert the game's
+response. The helper maps logical positions to the canvas's scaled viewport bounds.
+
 ## Failed verification is the workflow working
 
 Finding a defect is the point. Do not suppress it, do not weaken a check to make
