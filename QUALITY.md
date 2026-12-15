@@ -5,9 +5,9 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.72.0
-Commit: 63b2f042ab9cc21d704b7de3f863b0a0f41815d4
+Commit: 6e284276587c46b48f039061275f23acec1fc1ea
 Date: 2026-12-14
-Assessor: Local Windows release verification (Hermes, 2026-12-14): shared asset hub, faster skill sync, prompt/template reconciliation and real canvas input; release gate PASS 59 checks, full local install v8.72.0 COMPLETE + doctor PASS (Hermes running, so native plugin refresh and profile migration were deferred and existing profiles preserved).
+Assessor: Local Windows release verification (Hermes, 2026-12-14): shared asset hub, faster skill sync, prompt/template reconciliation and real canvas input; release gate PASS 59 checks on the final records tree, CI 49453175774 / CodeQL 49453175584 / Release 49454253380 green, 9/9 release assets verified, alerts 0/0/0; final local install v8.72.0 COMPLETE + doctor PASS and sync proof PASS (Hermes running, so native plugin refresh and profile migration were deferred and existing profiles preserved).
 Verdict: usable-with-gaps
 Bar: Reproduce failures on the previous revision, exercise the affected paths in the packaged product and identify any remaining live integration gaps.
 
@@ -18,8 +18,8 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 | Routing | 3 | run: 40 routing and 17 hook tests. Asset and mod routes carry the shared-hub hint (`TOOLS/asset_hub.py`, `ASSETS.lock.json`) while non-asset routes leave it null; both extracted packages classified a quoted story PDF as a document without debugging. Natural-language matching can still miss unfamiliar wording. |
 | Browser cleanup | 4 | run: web capture self-test PASS (19 checks): trusted click on a scaled offset canvas, right-drag held/released button bits, trusted key/modifier sequence, transient `DevToolsActivePort` read errors and partial content retried while other errors stay visible, forced shutdown observed process exit and profile removal. |
 | Asset sharing | 4 | run: 10 asset-hub cases: two projects share one Unicode original through `ASSETS.lock.json`; a same-size rewrite needs explicit `--update`; nonportable paths refused; staging is an independent byte-verified copy that never overwrites a local edit; links/junctions and outputs inside the hub refused; audit counts only extra physical files; a delivery package carries the staged copy and leaves the hub original untouched. |
-| Delivery | 4 | run: 59-check release gate PASS on the final tree (126.1 s, 8 jobs, no flakes), 207 release contracts, MANIFEST verified 2380/2380 pre- and post-gate; local candidate archives Core 2,222 entries / Full-Offline 2,232 entries with digests recorded in STATE.md; local install `install-20261214-222831.log` reached INSTALL COMPLETE (v8.72.0) with Installed-state doctor PASS before the push. |
-| Live deployment | 4 | seen: `install-20261214-222831.log` records INSTALL COMPLETE (v8.72.0) and Installed-state doctor PASS; Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved (routing unchanged from 8.71.2). Two advisories only: same-tier/untiered subagent spawns in other projects and the existing deferred-migration notice. |
+| Delivery | 4 | run: 59-check release gate PASS on the final tree (149.1 s, 8 jobs, no flakes), 207 release contracts, MANIFEST verified 2380/2380 pre- and post-gate; local candidate archives Core 2,222 entries / Full-Offline 2,232 entries with digests recorded in STATE.md; CI 49453175774, CodeQL 49453175584 and Release 49454253380 all success on `6e284276`; 9/9 release assets verified against the downloaded SHA256SUMS.txt; alerts 0/0/0. |
+| Live deployment | 4 | seen: `install-20261214-232849.log` (final tree) records INSTALL COMPLETE (v8.72.0) and Installed-state doctor PASS; `python TOOLS/sync_proof.py --remote` PASS (source = installed = remote at `6e284276`); Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved (routing unchanged from 8.71.2). Two advisories only: same-tier/untiered subagent spawns in other projects and the existing deferred-migration notice. |
 
 ## Weakest points
 
@@ -29,7 +29,6 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 
 ## Not checked
 
-- Hosted CI and the GitHub release for v8.72.0 (run on the pushed commit).
 - Fresh-machine installation and removal, fresh host session behavior and paid model probes. These remain tracked in PLAN.md.
 
 ## Next to raise the score
@@ -39,6 +38,7 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 
 ## Post-release checks
 
+- 8.72.0: release commit `6e284276` CI `49453175774`, CodeQL `49453175584`, Release `49454253380` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.72.0` is Latest. First CI run on `5fb31e86` failed only the Python 3.15 asset-hub leg (`PurePath.is_reserved` removed in 3.15), fixed in `6e284276`.
 - 8.71.2: release commit `1025df65` CI `49357631754`, CodeQL `49357631620`, Release `49359639904` green first attempt; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.71.2` is Latest.
 - 8.67.0: release commit `63f29573` CI `49026000212`, CodeQL `49026000335`, Release `49026592321` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`).
 - 8.66.4: owner full-run audit (install log, doctor report, PATH and plugin state) recorded in the 8.66.4 addendum above; wave-2 checks run on the evidence commit.

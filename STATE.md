@@ -7,24 +7,27 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.71.2 at `1025df65` (CI 49357631754, CodeQL 49357631620, Release 49359639904, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 57 checks, install and doctor PASS) |
+| Released | v8.72.0 at `6e284276` (CI 49453175774, CodeQL 49453175584, Release 49454253380, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 59 checks, install and doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: H3
-NEXT ACTION: Local v8.72.0 candidate verified (gate PASS 59 checks, install COMPLETE + doctor PASS, archives digested). Push the release commit, converge CI on the exact SHA, wait for the Release workflow, then record the evidence commit.
-SHA: 63b2f042
-INBOX: No open issues, PRs or alerts. CI 49357631754 passed at 1025df65. CI 49341123897 (the 8.71.1 evidence commit) failed only the web_capture self-test (EBUSY DevToolsActivePort flake). Earlier: CI 49225236576 failed the MEMORY.md hash (fixed: regenerate the manifest after the memory index settles), CI 49229991344 failed the web_capture flake (green on rerun).
+CURRENT TASK:
+NEXT ACTION: v8.72.0 is released (tag 6e284276, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally; sync proof PASS (source = installed = remote). Hermes was running, so native plugin refresh and profile migration were deferred and existing profiles preserved. Open PLAN rows: F01 (fresh-session observation), F04 (refusal battery needs Claude credits), F06 (clean-machine proof).
+SHA: 6e284276
+INBOX: No open issues, PRs or alerts (flags=clean). CI 49453175774 passed at 6e284276; CodeQL 49453175584 passed; Release 49454253380 published v8.72.0. CI 49451216597 failed only the Python 3.15 asset-hub leg (PurePath.is_reserved removed in 3.15), fixed in 6e284276; the Release run for 5fb31e86 was a no-op.
 
 ## Local patch evidence
 
-The release workflow owns the final tag. Local v8.72.0 candidate archives were built from `63b2f042` plus the version-bump record.
+The release workflow owns the final tag. Local v8.72.0 archives were built from `6e284276`; the published release was built from the same commit.
 
 - H1 complete. `cmd:python TESTS/test_asset_hub.py @ 63b2f042 exit=0` (10 cases).
 - H2 complete. `cmd:python TESTS/test_sync_skills.py @ 63b2f042 exit=0` (6 cases).
-- H3 partial record. `cmd:node _CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs --selftest @ 63b2f042 exit=0` (19 checks). Release gate PASS 59 checks on the candidate tree (207 release contracts, four pack shards).
-- Candidate archives: Core 2,222 entries, SHA-256 `38b86c86fe988f890c9b29f461cfd394f666154c1b0f798e49053e14a14abe38`; Full-Offline 2,232 entries, SHA-256 `3d12877726fcfd1a2588f3360d4bb359e4ae9c2e77e6799f857122f3f9feac26`.
-- Local install `install-20261214-222831.log`: INSTALL COMPLETE (v8.72.0), Installed-state doctor PASS; Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved.
+- H3 complete. `cmd:node _CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs --selftest @ 63b2f042 exit=0` (19 checks). `cmd:python TOOLS/release_gate.py @ 6e284276 exit=0` (59 checks, four pack shards, 207 release contracts).
+- H4 complete. `cmd:python TOOLS/build_release.py --outdir dist --require-companions @ 6e284276 exit=0`.
+- Local candidate Core, 2,222 entries. SHA-256 `3cab31ae166012bac3dc416875e5957499ee8ebf8102acf0628bffa759767f7e`.
+- Local candidate Full-Offline, 2,232 entries. SHA-256 `eeb868261f4297fbaca89f9884c5e491f81fe21de2e9e3c26e6197ad0f586d39`.
+- Published release assets 9/9: SHA256SUMS.txt verified every listed file (Core `4fddf3b8...`, Full-Offline `77c55505...`); the release build fetched the latest companions, so its archive bytes differ from the local candidate.
+- Local installs `install-20261214-222831.log` (candidate tree) and `install-20261214-232849.log` (final tree) reached INSTALL COMPLETE (v8.72.0) with Installed-state doctor PASS; Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved. `python TOOLS/sync_proof.py --remote` PASS (source = installed = remote at 6e284276).
 
 ## Map
 
