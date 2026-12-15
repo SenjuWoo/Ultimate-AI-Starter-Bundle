@@ -583,7 +583,7 @@ def mode_stop(payload: dict, cwd: Path) -> int:
 def post_write_notice(payload: dict, cwd: Path) -> str:
     """The Stop gate's findings, said right after the shell write that caused them.
 
-    PostToolUse (eol_guard.py) calls this after a shell command that writes
+    PostToolUse (post_tool_hook.py) calls this after a shell command that writes
     files. The Stop gate still blocks once if the note is ignored.
     """
     root = run(["git", "rev-parse", "--show-toplevel"], cwd).strip()

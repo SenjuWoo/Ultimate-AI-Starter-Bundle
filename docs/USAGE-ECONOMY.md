@@ -234,6 +234,17 @@ not a bill. Plans and providers price these differently.
   a lookup scout where there is none), each in the app's documented format and
   from one set of role texts (`TOOLS/build_provider_agents.py`). A same-named
   agent of yours is kept; `-SkipProviderAgents` removes the bundle's copies.
+- **Codex defaults an existing config never got.** The starter `config.toml`
+  is copied only when none exists, so `TOOLS/codex_config_defaults.py` fills
+  two keys when they are absent: `agents.default_subagent_reasoning_effort =
+  "medium"` (an ad hoc subagent otherwise inherits the main chat's effort) and
+  a `compact_prompt` that keeps the request, constraints, decisions, changed
+  files, proving commands and open steps through a history compaction. It also
+  removes `personality = "efficient"`, which an older starter template wrote
+  and current Codex refuses to load. Each key is written only after every
+  Codex binary on the machine loads a config containing it; model, main effort
+  and memories are never changed; `--undo` removes exactly what was added and
+  keeps the tool off.
 - **Hermes memory.** A Hermes import of a bundle instruction file froze the
   machine map, pack blocks and an old preamble copy into every profile's
   memory (~15.7 KB per request on the maintainer machine). The installer

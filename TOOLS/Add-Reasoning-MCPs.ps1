@@ -172,9 +172,9 @@ $servers = @(
   }
 )
 
-$headroom = $null
-try { $headroom = (Get-Command headroom -ErrorAction SilentlyContinue).Source } catch { }
-if (-not $headroom) { $headroom = [Environment]::GetEnvironmentVariable('HEADROOM_CMD', 'User') }
+# One resolver for every writer (UABS-Common): with -Refresh, an entry that
+# names a different headroom.exe is normalized once to this path, then stays.
+$headroom = Get-UabsHeadroomCommand
 if ($headroom -and (Test-Path -LiteralPath $headroom -PathType Leaf)) {
   $servers += @{
     id      = 'headroom'

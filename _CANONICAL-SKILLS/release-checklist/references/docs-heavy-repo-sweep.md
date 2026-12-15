@@ -14,7 +14,7 @@
    - `CHANGELOG.md`: a `## X.Y.Z` section (gate scripts read it; in this bundle it is the release body). A per-version `VX.Y.Z-CHANGELOG.md` only in a repo that ships them
    - `VALIDATION.json` (version, base, notes) if present
    - `VERSION.txt`
-   - Installer banner strings (`.ps1` — preserve BOM/CRLF!)
+   - Installer banner strings (`.ps1` — preserve the BOM; line endings are git's where `.gitattributes` sets them)
    - Regenerate any manifest (`python TOOLS/generate_manifest.py <root>` for the bundle)
    - Propagate canonical-file changes to all tree copies before committing
 3. **Commit and push `main`.** Where a release workflow tags and publishes after green CI (this bundle), stop there: never push the tag or run `gh release create` yourself. In a repo without one, tag the green SHA and publish:

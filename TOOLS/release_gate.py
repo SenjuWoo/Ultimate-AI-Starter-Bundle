@@ -104,14 +104,6 @@ class Check:
     shell: bool = False
 
 
-def base_args(root):
-    """Compare against the last release tag: the commits a release would publish."""
-    out = subprocess.run(["git", "-C", str(root), "describe", "--tags", "--abbrev=0"],
-                         capture_output=True, text=True)
-    tag = out.stdout.strip()
-    return ["--base", tag] if out.returncode == 0 and tag else []
-
-
 def interpreter_with_yaml(candidates=None, current=None):
     """The interpreter the gate should run under: the current one when it can import
     PyYAML (the hook self-tests need it), else the first candidate that can. A shell
@@ -136,9 +128,9 @@ def checks(root=ROOT):
     """The table. Order is the --jobs 1 order and the order results print in.
 
     Serial (parallel=False) steps read tree-wide state that another step could
-    touch while it runs: the manifest check lists untracked files, the
-    working-tree and staged line-ending checks read the working copy and the
-    index. A parallel run starts them first, alone, on the tree as you left it.
+    touch while it runs: the manifest check lists untracked files and reads the
+    working copy and the index. A parallel run starts them first, alone, on the
+    tree as you left it.
     """
     py = sys.executable
     pw = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"]
@@ -155,6 +147,8 @@ def checks(root=ROOT):
         Check("context budget", [py, "TOOLS/context_budget.py", "--check"], ci=True),
         Check("context budget selftest", [py, "TOOLS/context_budget.py", "--selftest"], ci=True),
         Check("refusal probe selftest", [py, "TOOLS/refusal_probe.py", "--selftest"], ci=True),
+        Check("diagram check selftest",
+              [py, "_CANONICAL-SKILLS/diagram-design/scripts/diagram_check.py", "--selftest"], ci=True),
         Check("version declarations agree", [py, ".github/scripts/check_versions.py"]),
         T("release contracts", "test_release_contract.py", inputs=None, slow=True),
         T("task controller", "test_task_state.py", ("STATE.md", "PLAN.md")),
@@ -164,12 +158,16 @@ def checks(root=ROOT):
         T("apps and forges by name", "test_app_paths.py"),
         T("Hermes memory", "test_hermes_memory.py"),
         T("skill listing scope", "test_skill_scope.py"),
+        T("Hermes config no-op", "test_hermes_config_noop.py"),
+        T("Codex config defaults", "test_codex_config_defaults.py",
+          ("1-TAILORED-PROVIDER-TREES/Codex/COPY-TO-PROVIDER-HOME/config.toml",)),
         T("parallel skill sync", "test_sync_skills.py"),
         T("prompt mirrors", "test_prompt_mirrors.py"),
+        T("instruction files", "test_instruction_files.py"),
         T("shared asset hub", "test_asset_hub.py"),
         T("clean install smoke", "test_clean_install_smoke.py"),
         T("upstream drift report", "test_upstream_drift.py"),
-        T("recommended skill packs", "test_recommended_skills.py"),
+        T("retired skill pack cleanup", "test_retire_skill_packs.py"),
         T("skill routing", "test_skill_routing.py"),
         T("task routing", "test_task_route.py"),
         T("task router hook", "test_task_router_hook.py"),
@@ -177,10 +175,6 @@ def checks(root=ROOT):
         T("claude context audit", "test_claude_context_audit.py"),
         T("ponytail mode", "test_ponytail_mode.py"),
         T("ponytail integration", "test_ponytail_integration.py"),
-        T("line endings", "test_line_endings.py"),
-        Check("line-ending churn", [py, "TOOLS/check_line_endings.py"] + base_args(root), ci=True),
-        Check("working-tree line endings", [py, "TOOLS/check_line_endings.py"], parallel=False),
-        Check("staged line endings", [py, "TOOLS/check_line_endings.py", "--staged"], parallel=False),
         Check("hook selftests", [py, "TOOLS/hooks/precommit_check.py", "--selftest-all-hooks"], parallel=False),
         T("privacy boundary", "test_privacy_boundary.py", inputs=None),
         # CI's release contracts. The trunk flow pushes after this gate, so a

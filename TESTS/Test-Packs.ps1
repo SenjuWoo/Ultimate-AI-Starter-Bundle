@@ -91,7 +91,8 @@ try {
   $after = [IO.File]::ReadAllText($file)
   $generalText = ([IO.File]::ReadAllText($general)).Trim() -replace '\r?\n', "`r`n"
   Assert ($after.StartsWith($generalText)) 'Converted file does not start with the general template.'
-  Assert ($after -match '<!-- UABS-PACK:skyrim -->' -and $after -match 'skyrim-tool-router') 'Skyrim block missing after conversion.'
+  Assert ((Get-UabsInstructionText $file) -match '<!-- UABS-PACK:skyrim -->' -and $after -match 'skyrim-tool-router') 'Skyrim block missing after conversion.'
+  Assert (-not (Test-UabsInstructionHasMarkers $after)) 'Marker lines were left on disk (the instruction ledger records the block).'
   Assert ($after.Contains($user)) 'User text was lost.'
   Assert ($after -notmatch '(?m)^## Start every substantial Skyrim task') 'Legacy section survived.'
   Assert ($after -notmatch '(?<!\r)\n') 'CRLF file was rewritten with LF.'
@@ -99,7 +100,7 @@ try {
   Assert (-not (Update-UabsInstructionPacks -Path $file -PackRoot $PackRoot -Enabled @('skyrim') -GeneralTemplate $general)) 'Second run was not a no-op.'
   Assert (Update-UabsInstructionPacks -Path $file -PackRoot $PackRoot -Enabled @() -GeneralTemplate $general) 'Disabling the pack changed nothing.'
   $off = [IO.File]::ReadAllText($file)
-  Assert ($off -notmatch 'UABS-PACK' -and $off.StartsWith($generalText) -and $off.Contains($user)) 'Disabling removed more or less than the pack block.'
+  Assert ((Get-UabsInstructionText $file) -notmatch 'UABS-PACK' -and $off -notmatch 'skyrim-tool-router' -and $off.StartsWith($generalText) -and $off.Contains($user)) 'Disabling removed more or less than the pack block.'
 
   # Mixed endings: the preamble writer appends LF text to CRLF files. The pack
   # writer must not normalize text it does not own, or the two flip it forever.
@@ -122,7 +123,8 @@ try {
   # (legacy 35bda27ef562) was matched inside the head, so every install re-added
   # the head and stranded one more copy of its last bullets. A fresh head must
   # be left alone, and stranded copies must heal back to one head.
-  $claudeHead = Join-Path $PackRoot '1-TAILORED-PROVIDER-TREES\Claude\COPY-TO-PROVIDER-HOME\CLAUDE.md'
+  # The starter templates are retired; the last Claude head shipped is archived.
+  $claudeHead = Join-Path $PackRoot '1-TAILORED-PROVIDER-TREES\RETIRED-STARTER-HEADS\Claude-20261206-c9243251.txt'
   $fresh = Join-Path $fx 'home\CLAUDE-fresh.md'
   Copy-Item -LiteralPath $claudeHead -Destination $fresh
   $freshBytes = [IO.File]::ReadAllText($fresh)

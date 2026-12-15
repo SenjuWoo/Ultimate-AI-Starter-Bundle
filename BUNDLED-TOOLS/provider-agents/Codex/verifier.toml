@@ -23,9 +23,9 @@ report, and the main agent routes fixes.
 - Probe what tests miss: edge cases, error paths, wrong paths, ids or versions,
   path and quoting issues, stale references, missing docs, version or changelog
   updates the project's conventions require.
-- The tree is shared while you run: hooks (a line-ending guard) and the main
-  agent may touch files. Judge line endings by the committed side
-  (`git ls-files --eol` i/ column, `git diff --cached --stat`), never by
+- The tree is shared while you run: hooks and the main agent may touch
+  files. Where .gitattributes sets text/eol, git owns line endings and a
+  CRLF/LF-only difference is not a change; judge by `git diff`, never by
   `git -c core.autocrlf=false diff`. A change you did not expect gets its
   likely writer named before it is reported as a defect.
 - Return one of:

@@ -41,11 +41,13 @@ def companions(root:Path)->list[tuple[Path,Path]]:
 # Product ZIPs are not repository exports. Templates/references are intentional product inputs.
 # README-CORE.txt is not tracked: the Core archive writes it from CORE_NOTE.
 PRODUCT_ROOT_FILES={'START-HERE.bat','START-HERE.txt','INSTALL-AIO.ps1','INSTALL-REMOTE.ps1',
+    'UNINSTALL.bat','UNINSTALL.ps1',
     'INSTALL-REMOTE.bat','README.md','LICENSE','README-CORE.txt',
     'VERSION.txt','MANIFEST.json','.cbmignore','.ignore','GROK-MCP-TROUBLESHOOTING.md',
     'WINDOWS-PATH-MAP.md'}
 PRODUCT_DIRS={'_CANONICAL-SKILLS','1-TAILORED-PROVIDER-TREES','0-NATIVE-REASONING',
-    '2-PREAMBLES','PROJECT-TEMPLATE','BUNDLED-TOOLS','TOOLS','docs','PROMPTS','assets'}
+    '2-PREAMBLES','PROJECT-TEMPLATE','BUNDLED-TOOLS','TOOLS','docs','PROMPTS','assets',
+    'INSTRUCTION-FILES'}
 
 def product_path(rel:Path)->bool:
     if len(rel.parts)==1:
@@ -106,6 +108,19 @@ def files(root:Path, core:bool):
     if not core:
         yield from companions(root)
 
+def _checkout_modes(root:Path)->dict:
+    # Text is archived as git checks it out (.gitattributes: LF, .bat/.cmd CRLF),
+    # whatever line endings an editor left in this working tree, so every build
+    # of one commit is byte-identical. An extracted release has no git: as is.
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from generate_manifest import checkout_modes
+    return checkout_modes(str(root))
+
+def _source_bytes(p:Path,rel:Path,modes:dict)->bytes:
+    from generate_manifest import checkout_bytes
+    return checkout_bytes(p.read_bytes(),modes.get(rel.as_posix()))
+
 def _row(rel:Path,data:bytes)->dict[str,object]:
     return {'path':rel.as_posix(),'size':len(data),'sha256':hashlib.sha256(data).hexdigest()}
 
@@ -132,6 +147,7 @@ def _delivery_manifest_bytes(root:Path,core:bool)->bytes:
     # from the exact bytes that the Core archive will contain instead of
     # copying the Full tree manifest and creating false MISSING failures.
     overrides=_core_overrides(root) if core else {}
+    modes=_checkout_modes(root)
     rows=[]
     for p,rel in files(root,core):
         if rel.as_posix()=='MANIFEST.json':
@@ -141,7 +157,7 @@ def _delivery_manifest_bytes(root:Path,core:bool)->bytes:
         if core and rel.as_posix()=='README-CORE.txt':
             rows.append(_row(rel,CORE_NOTE))
             continue
-        rows.append(_row(rel,overrides.get(rel.as_posix(),None) or p.read_bytes()))
+        rows.append(_row(rel,overrides.get(rel.as_posix(),None) or _source_bytes(p,rel,modes)))
     if core and not any(row['path']=='README-CORE.txt' for row in rows):
         rows.append(_row(Path('README-CORE.txt'),CORE_NOTE))
     rows.sort(key=lambda r:str(r['path']))
@@ -168,6 +184,7 @@ def build(root:Path,out:Path,core:bool)->None:
     prefix=_prefix(root)
     delivery_manifest=_delivery_manifest_bytes(root,core)
     overrides=_core_overrides(root) if core else {}
+    modes=_checkout_modes(root)
     with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         wrote_note=False
         for p,rel in files(root,core):
@@ -179,7 +196,7 @@ def build(root:Path,out:Path,core:bool)->None:
             elif rel.as_posix() in overrides:
                 _write(z,prefix,rel,overrides[rel.as_posix()])
             else:
-                _write(z,prefix,rel,p.read_bytes())
+                _write(z,prefix,rel,_source_bytes(p,rel,modes))
         if core and not wrote_note:
             _write(z,prefix,Path('README-CORE.txt'),CORE_NOTE)
 

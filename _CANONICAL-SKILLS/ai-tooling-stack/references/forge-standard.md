@@ -167,8 +167,8 @@ implement this, and its doctor reports any PATH entry stranded in a redirect.
 `AGENTS.md` (short runbook: sources of truth, where the logic lives, the loop,
 boundaries), `STATE.md`, `PLAN.md`, `DECISIONS.md` for policy choices,
 `CHANGELOG.md`, `SECURITY.md`, `LICENSE`, third-party notices, and a workflow that
-runs the same gate a maintainer runs locally. Batch and PowerShell files are
-CRLF; other text is LF.
+runs the same gate a maintainer runs locally. Line endings belong to git:
+`.gitattributes` sets `* text=auto eol=lf` and `*.bat`/`*.cmd` `text eol=crlf`.
 
 ## Registering it with the bundle
 

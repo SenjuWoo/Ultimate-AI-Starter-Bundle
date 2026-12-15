@@ -68,9 +68,12 @@ foreach ($dir in $dirs) {
   if (-not $seen.ContainsKey($key)) { $seen[$key] = $true; $unique += $dir }
 }
 $desired = @{ Path=($unique -join ';'); UABS_PYTHON=$resolved; UV_PYTHON=$resolved; UV_PYTHON_DOWNLOADS='never'; PYTHONUTF8='1'; PYTHON_MANAGER_AUTOMATIC_INSTALL='false' }
+# Compare before write: a repeat install whose six values already match writes
+# no registry value, broadcasts nothing and leaves no backup behind.
+$changedKeys = @($desired.Keys | Where-Object { [string]$old[$_] -cne [string]$desired[$_] })
 # Backup is local state, never a portable provider template or repository file.
 $backup = $null
-if ($Scope -eq 'User') {
+if ($Scope -eq 'User' -and $changedKeys.Count) {
   $backupDir = Join-Path (Get-UabsStateRoot) 'backups\shared-python'
   New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
   $backup = Join-Path $backupDir ((Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.json')
@@ -96,7 +99,7 @@ function Remove-UabsPythonStub {
   }
 }
 try {
-  foreach ($key in $desired.Keys) { [Environment]::SetEnvironmentVariable($key, $desired[$key], $Scope) }
+  foreach ($key in $changedKeys) { [Environment]::SetEnvironmentVariable($key, $desired[$key], $Scope) }
   if ($Scope -eq 'User') {
     Refresh-ProcessPath
     # An installer launched from an agent venv still has that venv ahead of the
@@ -128,5 +131,6 @@ try {
   throw
 }
 if ($Scope -eq 'User' -and -not $SkipHermesBinding) { & (Join-Path $PSScriptRoot 'Set-HermesSharedPython.ps1') }
-Write-Host ('Configured shared Python ' + $info.version + '; uv runtime downloads disabled. Backup: ' + $backup)
+if ($changedKeys.Count) { Write-Host ('Configured shared Python ' + $info.version + '; uv runtime downloads disabled. Backup: ' + $backup) }
+else { Write-Host ('Shared Python ' + $info.version + ' already configured; nothing written.') }
 Write-Host 'Reopen agent apps to inherit the new environment. Tool dependency environments stay isolated.'

@@ -83,10 +83,16 @@ foreach ($prov in $Providers) {
   if (-not (Test-Path -LiteralPath $instFile -PathType Leaf)) {
     Bad $prov 'preamble installed' ("missing " + $instFile)
   } else {
-    $txt = [IO.File]::ReadAllText($instFile)
+    # Read only: the instruction ledger restores the block boundaries in memory.
+    $instRead = Read-UabsInstructionFile -Path $instFile
+    $txt = $instRead.Disk
     $norm = $txt -replace "`r`n", "`n"
     if ($norm -notmatch [regex]::Escape(($soulText -replace "`r`n", "`n"))) {
       Bad $prov 'preamble installed' 'soul block absent or not current'
+    } elseif (Test-UabsInstructionHasMarkers $txt) {
+      Bad $prov 'preamble installed' 'bundle marker lines on disk (the instruction ledger records the blocks; rerun the installer)'
+    } elseif ($instRead.Recorded -and $instRead.Text -notmatch '(?m)^<!-- UABS-PREAMBLE -->') {
+      Bad $prov 'preamble installed' 'the instruction ledger does not locate the preamble block'
     } elseif ($txt -match 'Hermes Agent|Nous Research|created by (Anthropic|OpenAI|xAI|Moonshot)') {
       Bad $prov 'preamble provider-neutral' 'names a specific vendor identity'
     } elseif ($txt.Contains([char]0xFFFD)) {
@@ -260,7 +266,16 @@ foreach ($prov in $Providers) {
   if (Test-Path -LiteralPath $skillsDir -PathType Container) {
     if ($keepCopies -contains $prov) {
       $absent = @()
-      foreach ($id in @('superpowers', 'ponytail')) {
+      # Ponytail off/auto parks its copies on purpose (INSTALL-AIO.ps1, same
+      # mode file); requiring them then reports a chosen state as a defect.
+      $required = @('superpowers')
+      $ponyModeFile = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\ponytail-mode\state.json'
+      $ponyMode = 'off'
+      if (Test-Path -LiteralPath $ponyModeFile -PathType Leaf) {
+        try { $ponyMode = [string](([IO.File]::ReadAllText($ponyModeFile) | ConvertFrom-Json).mode) } catch { $ponyMode = '' }
+      }
+      if ($ponyMode -notin @('off', 'auto')) { $required += 'ponytail' }
+      foreach ($id in $required) {
         foreach ($n in (Get-UabsPluginOwnedSkillNames -PluginRoot (Join-Path $pluginsRoot $id))) {
           if (-not (Test-Path -LiteralPath (Join-Path $skillsDir $n) -PathType Container)) { $absent += $n }
         }

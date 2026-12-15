@@ -60,7 +60,7 @@ dispatched in one message.
   unfinished stop counts one; a third attempt never goes to the tier that failed.
 - **Reports are claims.** Read the diff, rerun the verdict, recount totals in
   code. Before acting on an alarming FAIL, confirm its premise with one command
-  (for line endings: `git ls-files --eol`); a hook or your own shell call may be
+  (a CRLF/LF-only difference is no change where git owns endings); a hook or your own shell call may be
   the "outside writer" the helper saw.
 - **Stable tree during timed runs.** While an install, build, gate or verifier
   runs, do only independent work already asked for and never edit files it

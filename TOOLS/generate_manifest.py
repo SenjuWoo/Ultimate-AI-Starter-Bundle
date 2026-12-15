@@ -5,7 +5,6 @@ Excludes the manifest itself so the file cannot try to hash its own output.
     python generate_manifest.py <pack-root>
 """
 import hashlib
-from pathlib import Path
 import io
 import json
 import os
@@ -30,6 +29,47 @@ SKIP_DIRS.update({'.uabs-cache', 'LOCAL-ONLY', 'PRIVATE-TWEAKS'})
 SKIP_TOP_DIRS = {'.github'}
 
 
+def checkout_modes(root):
+    """Path -> 'lf' or 'crlf' for each tracked text file whose line endings git owns.
+
+    .gitattributes gives line endings to git: a clone on any OS checks text out
+    with LF and .bat/.cmd with CRLF. The manifest records those checkout bytes,
+    not whatever line endings an editor last wrote, so a clone, a CI runner and
+    the release archive all verify. A path git stores as it is (binary, -text)
+    is absent and hashed raw. Outside a git checkout (an extracted release) the
+    files are the checkout bytes already and the map is empty.
+    """
+    import subprocess
+    try:
+        raw = subprocess.run(
+            ['git', '-C', root, '-c', 'safe.directory=' + os.path.abspath(root),
+             'ls-files', '--eol', '-z'],
+            capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    modes = {}
+    for record in raw.split(b'\0'):
+        head, sep, name = record.partition(b'\t')
+        if not sep:
+            continue
+        fields = head.decode('ascii', 'replace').split()
+        if len(fields) < 3 or fields[0] not in ('i/lf', 'i/none'):
+            continue  # binary, or stored with CR bytes git does not convert
+        attr = ' '.join(fields[2:])
+        if '-text' in attr or not ('eol=' in attr or 'text' in attr):
+            continue
+        modes[name.decode('utf-8')] = 'crlf' if 'eol=crlf' in attr else 'lf'
+    return modes
+
+
+def checkout_bytes(data, mode):
+    """The bytes git checks out for content `data` under `mode` (None: as is)."""
+    if not mode:
+        return data
+    flat = data.replace(b'\r\n', b'\n')
+    return flat.replace(b'\n', b'\r\n') if mode == 'crlf' else flat
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     # Only describe git-tracked files. Walking the raw filesystem pins
@@ -50,6 +90,7 @@ def main():
          'ls-files', '-z'],
         capture_output=True, check=True).stdout
     tracked = set(p for p in raw.decode('utf-8').split('\0') if p)
+    modes = checkout_modes(root)
     rows = []
     total = 0
     for dp, dirs, fs in os.walk(root):
@@ -86,20 +127,16 @@ def main():
                 continue
             if rel not in tracked:
                 continue  # ponytail: untracked personal files are invisible to the pack
-            data = open(p, 'rb').read()
+            data = checkout_bytes(open(p, 'rb').read(), modes.get(rel))
             total += len(data)
             rows.append({'path': rel,
                          'size': len(data),
                          'sha256': hashlib.sha256(data).hexdigest()})
     rows.sort(key=lambda r: r['path'])
     out = os.path.join(root, 'MANIFEST.json')
-    # The repo stores MANIFEST.json with CRLF (all normalisation is off), and
-    # verify_manifest hashes the bytes on disk - so writing LF here made every
-    # regenerated manifest disagree with the tracked file.
-    _manifest_path = Path(root) / 'MANIFEST.json'
-    _manifest_eol = "\r\n" if _manifest_path.is_file() and b"\r\n" in _manifest_path.read_bytes() else "\n"
-    io.open(out, 'w', encoding='utf-8', newline='').write(
-        (json.dumps(rows, indent=1) + '\n').replace('\n', _manifest_eol))
+    # LF, as git checks it out (.gitattributes); newline='' keeps Windows text
+    # mode from writing CRLF.
+    io.open(out, 'w', encoding='utf-8', newline='').write(json.dumps(rows, indent=1) + '\n')
     print('%d files, %.1f MB -> %s' % (len(rows), total / 1048576, out))
 
 

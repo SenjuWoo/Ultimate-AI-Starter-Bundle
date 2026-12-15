@@ -16,8 +16,11 @@ import sys
 from pathlib import Path
 
 # Archived texts are kept on purpose so installs can recognise old pack text.
+# INSTRUCTION-FILES/ is written by TOOLS/build_instruction_files.py (its --check
+# guards drift); apps that get only the SOUL + AIO preamble share one text.
 GENERATED = (
     "BUNDLED-TOOLS/packs/skyrim/legacy/",
+    "INSTRUCTION-FILES/",
 )
 # Vendored plugin sources are upstream files the bundle does not own. The
 # impeccable skill's pinned parser-dependency closure is the same class.

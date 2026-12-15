@@ -17,6 +17,11 @@ provider home. They are not a dump of any one machine.
 - Live MCP command lines (AIO discovers houseCARL / Forge / Headroom)
 - Preamble / SOUL / AIO prose — that stays in `0-NATIVE-REASONING` and in
   `CLAUDE.md` / `AGENTS.md` / Hermes `SOUL.md`
+- Instruction files. The installer merges its blocks into an existing
+  `CLAUDE.md` / `AGENTS.md` and never copies one in; each app's complete file is
+  in `INSTRUCTION-FILES/` for installing by hand. The starter heads older
+  releases copied are kept in `RETIRED-STARTER-HEADS/` only so the installer
+  and the uninstaller can recognise an untouched copy.
 - A subscription model name (Claude Fable, a pinned Codex runtime hash, …)
 
 `INSTALL-AIO.ps1` installs these automatically. `-SkipStarterSettings` opts out.

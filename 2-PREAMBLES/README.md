@@ -2,9 +2,15 @@
 
 ## Editing the pack's preamble (SOUL.md / AIO-INSTRUCTION.md)
 
-Installs replace the marked `<!-- UABS-PREAMBLE -->` block wholesale, so an
-edit to `SOUL.md` or `0-NATIVE-REASONING/AIO-INSTRUCTION.md` converges every
-machine wired by v7.5.0 or later on the next install. Since 8.53.1 there is no
+Installs replace the managed preamble block wholesale, so an edit to
+`SOUL.md` or `0-NATIVE-REASONING/AIO-INSTRUCTION.md` converges every machine
+wired by v7.5.0 or later on the next install. Since 9.0.0 the block carries no
+marker lines on disk: the instruction ledger
+(`%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\instruction-blocks.json`) records
+its exact text and its first and last lines, and a file still marked
+`<!-- UABS-PREAMBLE -->` by an older release is converted on the next install.
+After an edit here, run `python TOOLS/build_instruction_files.py` so
+`INSTRUCTION-FILES/` matches. Since 8.53.1 there is no
 archive of old preamble texts (the 8.53.0 retirement finished then; the archive
 and its generator served only unmarked installs from before v7.5.0). A machine
 wired before v7.5.0 carries unmarked soul text that no installer can recognize:
@@ -18,8 +24,8 @@ machine comes up with the same agent behaviour as the operator's own setup.
 
 | File | What it is | Where it goes |
 |---|---|---|
-| `SOUL.md` | The operator's soul config: permission to write anything, no-yes-man rule, source-recency rule, consent framing - one line each, no filler. Identity-neutral - it names no provider. | Wired with the AIO contract as one marked block into Claude / Codex / Kimi / Grok / Antigravity instruction files and Hermes `SOUL.md` (home and bundle-managed profiles) |
-| `0-NATIVE-REASONING/AIO-INSTRUCTION.md` | The operating contract. Finish-the-job, no yes-man, verify-don't-assume, adult fiction in scope. | Right after the SOUL text in the same block. Antigravity cuts a rules file at 24,000 bytes: whole paragraphs past the cap go into a `UABS-PREAMBLE-2` block in its second always-on file (`~/.gemini/AGENTS.md`), so nothing is dropped |
+| `SOUL.md` | The operator's soul config: permission to write anything, no-yes-man rule, source-recency rule, consent framing - one line each, no filler. Identity-neutral - it names no provider. | Wired with the AIO contract as one managed block into Claude / Codex / Kimi / Grok / Antigravity instruction files and Hermes `SOUL.md` (home and bundle-managed profiles) |
+| `0-NATIVE-REASONING/AIO-INSTRUCTION.md` | The operating contract. Finish-the-job, no yes-man, verify-don't-assume, adult fiction in scope. | Right after the SOUL text in the same block. Antigravity cuts a rules file at 24,000 bytes: whole paragraphs past the cap go into the on-demand skill `uabs-contract-tail`, so nothing is dropped |
 | `ZERO-INTERNAL-REASONING.md` | One standalone paragraph for a paste box; the same paragraph is already in `SOUL.md` and the AIO contract. | Pasted by hand; the installer does not read it |
 | `MANUAL-PASTE.txt` | Standalone web paste (slim soul + verify + explicit-content rules, one file), pure ASCII. For web UIs with no instruction file: the persona and the hard limits only; for web agents that must build or fix things, paste `0-NATIVE-REASONING/AIO-INSTRUCTION — Web.md` instead (`Web Light.md` for the smallest boxes). | ChatGPT / Gemini / any web chat custom-instructions box, pasted by hand |
 
@@ -38,9 +44,11 @@ No wrapping comments. Through v8.7 the block was stamped with
 `<!-- ULTIMATE-AI-STARTER-BUNDLE SOUL vX -->` / `<!-- /ULTIMATE-AI-STARTER-BUNDLE SOUL -->`
 so it could be found again — and every agent then paid for those lines on every
 request while they instructed nothing. `Install-UabsPreambleBlock`
-(`TOOLS\UABS-Common.ps1`) now recognizes complete source text, or an old block
-bounded by both markers. Opening sentences alone never establish ownership.
-Personal instructions before and after those blocks are preserved.
+(`TOOLS\UABS-Common.ps1`) now recognizes complete source text, a block the
+instruction ledger records (by exact text, else by its first and last lines),
+or an old block bounded by both markers. Opening sentences alone never
+establish ownership. Personal instructions before and after those blocks are
+preserved.
 
 | Provider | Instruction file | Notes |
 |---|---|---|
@@ -56,6 +64,7 @@ Rules:
 - Idempotent: exact source blocks and explicitly bounded legacy blocks fold
   into one marker-free block. Unknown or edited unmarked text stays intact,
   even when it starts with the same sentence; it is never erased through EOF.
+  A run that changes no byte does not write the file.
 - Every write gets a `.before-soul-<timestamp>.bak` first.
 - UTF-8, no BOM on writes; existing files keep their own encoding/leading BOM.
 - `-SkipPreamble` opts out; `-ForcePreamble` rewrites even an identical block.
@@ -64,16 +73,20 @@ Rules:
 
 ## Live files: one composition, three layers
 
-Every wired file ends up as, in order:
+Every wired file ends up as, in order (no marker lines; the instruction
+ledger records where each managed block starts and ends):
 
 ```text
+<private operator profile + machine map>   (Claude, Codex, Grok, Kimi)
+<agent-team routing>                       (Claude, Codex)
 <your own content, preserved exactly as written>
-[optional pack blocks — <!-- UABS-PACK:<name> -->]
-<!-- UABS-PROFILE --> ... <!-- /UABS-PROFILE -->   (private operator profile + machine map)
 <SOUL.md>
 
 <AIO-INSTRUCTION.md>
 ```
+
+`INSTRUCTION-FILES/` in the pack holds each app's complete file without the
+profile.
 
 - The profile block is refreshed from `%USERPROFILE%\.uabs\profile\`
   (`PROFILE.md` + `MACHINE-MAP.md`) and is never part of any repository.
@@ -81,13 +94,17 @@ Every wired file ends up as, in order:
   sources byte-for-byte, so wiring keeps it (unknown text is never erased) and
   appends the canonical block behind it — that is exactly how a file ends up
   carrying two soul editions. For the same reason there is no preamble archive:
-  the marked block always identifies the installed copy, and edited unmarked
-  text is preserved, never reclaimed. Private preferences belong in your profile's
+  the instruction ledger always identifies the installed copy, and text edited
+  past its first or last line is preserved, never reclaimed. Private preferences belong in your profile's
   `PROFILE.md`, not the public sources. Edit `SOUL.md` / `AIO-INSTRUCTION.md`
   here only for intentional shared changes, then re-run wiring. Custom text
   outside managed blocks is preserved.
 
 ## Manual install (no installer)
+
+Copy the file for your app from `INSTRUCTION-FILES/` over its instruction file
+(the folder's README lists where each one goes). Or append the two sources by
+hand:
 
 ```powershell
 # Claude Code. ReadAllText/AppendAllText, never Get-Content -Raw:

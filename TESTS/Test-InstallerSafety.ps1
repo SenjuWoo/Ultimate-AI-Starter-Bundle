@@ -96,11 +96,17 @@ try {
     [IO.File]::WriteAllText((Join-Path $src 'alpha\SKILL.md'), "v2`n"); [IO.File]::WriteAllText((Join-Path $src 'beta\SKILL.md'), "v2`n")
     Sync-UabsProviderSkills -From $src -To $dst -Provider Safety *> $null
     $work = Join-Path $fixture 'apps\.uabs-skill-work'
-    $keptAlpha = @(Get-ChildItem -LiteralPath $work -Directory -Filter 'replaced-alpha-*' -ErrorAction SilentlyContinue)
-    $keptBeta = @(Get-ChildItem -LiteralPath $work -Directory -Filter 'replaced-beta-*' -ErrorAction SilentlyContinue)
+    $edits = Join-Path (Get-UabsStateRoot) 'backups\skill-edits\Safety'
+    $keptAlpha = Join-Path $edits 'alpha'
     Assert ([IO.File]::ReadAllText((Join-Path $dst 'alpha\SKILL.md')) -eq "v2`n") 'edited bundle skill is still updated'
-    Assert ($keptAlpha.Count -eq 1 -and [IO.File]::ReadAllText((Join-Path $keptAlpha[0].FullName 'SKILL.md')) -eq "user edit`n") 'the user-edited copy is kept'
-    Assert ($keptBeta.Count -eq 0) 'an unedited skill leaves no kept copy'
+    Assert ((Test-Path -LiteralPath (Join-Path $keptAlpha 'SKILL.md')) -and [IO.File]::ReadAllText((Join-Path $keptAlpha 'SKILL.md')) -eq "user edit`n") 'the user-edited copy is kept in the state folder'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $edits 'beta'))) 'an unedited skill leaves no kept copy'
+    Assert (-not @(Get-ChildItem -LiteralPath $work -Directory -Filter 'replaced-*' -ErrorAction SilentlyContinue).Count) 'no replaced-* folder stays in the provider home'
+    # A second edit replaces the kept copy: one per skill, never one per install.
+    [IO.File]::WriteAllText((Join-Path $dst 'alpha\SKILL.md'), "second edit`n")
+    [IO.File]::WriteAllText((Join-Path $src 'alpha\SKILL.md'), "v3`n")
+    Sync-UabsProviderSkills -From $src -To $dst -Provider Safety *> $null
+    Assert ([IO.File]::ReadAllText((Join-Path $keptAlpha 'SKILL.md')) -eq "second edit`n" -and @(Get-ChildItem -LiteralPath $edits -Directory).Count -eq 1) 'the kept copy is the newest edit only'
   } finally { $env:LOCALAPPDATA = $prevLocal }
 
   # --- T08: backup pruning spares the user's own .bak and the oldest backup ---

@@ -1,8 +1,10 @@
 """Verify every file recorded in MANIFEST.json still hashes to the same bytes.
 
-This repo sets `* -text` in .gitattributes so a checkout is byte-identical to
-the released pack. That guarantee is what MANIFEST.json records, so it is worth
-checking on every push rather than only at release time.
+MANIFEST.json records the bytes a checkout holds: .gitattributes gives line
+endings to git (text LF, .bat/.cmd CRLF) on every OS, so a clone, a CI runner
+and the release archive agree. A file an editor rewrote with other line endings
+is compared in its checkout form, as git compares it. Worth checking on every
+push rather than only at release time.
 
 Pass --staged to check the manifest and blobs that the next commit would record.
 """
@@ -15,14 +17,27 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from generate_manifest import checkout_bytes, checkout_modes  # noqa: E402
 
 
-def sha256(path):
+def sha256(path, mode=None):
     h = hashlib.sha256()
     with open(path, "rb") as fh:
+        if mode:
+            h.update(checkout_bytes(fh.read(), mode))
+            return h.hexdigest()
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _modes():
+    """Checkout line-ending mode per tracked path (generate_manifest.checkout_modes)."""
+    try:
+        return checkout_modes(ROOT)
+    except Exception:
+        return {}
 
 
 def main():
@@ -35,13 +50,14 @@ def main():
     entries = data["files"] if isinstance(data, dict) and "files" in data else data
 
     missing, mismatch, verified = [], [], 0
+    modes = _modes()
     for entry in entries:
         rel = entry["path"]
         full = os.path.join(ROOT, rel.replace("/", os.sep))
         if not os.path.isfile(full):
             missing.append(rel)
             continue
-        if sha256(full) != entry.get("sha256"):
+        if sha256(full, modes.get(rel)) != entry.get("sha256"):
             mismatch.append(rel)
         else:
             verified += 1
@@ -180,6 +196,12 @@ def verify_staged(root):
         if manifest is None:
             raise ValueError("MANIFEST.json is missing from the index")
         expected = {path for path in index if _shipped_index_path(path)}
+        # Index blobs hold LF text; the manifest records the checkout form
+        # (.bat/.cmd CRLF), so each blob passes through the same conversion.
+        modes = _modes()
+        crlf_paths = {path for path in expected if modes.get(path) == "crlf"}
+        crlf_oids = {index[path] for path in crlf_paths}
+        crlf_digests = {}
         oids = dict.fromkeys([manifest, *(oid for path, oid in index.items() if path in expected)])
         with tempfile.TemporaryFile() as requests:
             # Submit all OIDs without a pipe round trip per object. Only the
@@ -196,6 +218,14 @@ def verify_staged(root):
                     raise ValueError("staged MANIFEST.json must contain a list of files")
                 digests = {manifest: (manifest_bytes.tell(), hashlib.sha256(manifest_bytes.getvalue()).hexdigest())}
                 for oid in list(oids)[1:]:
+                    if oid in crlf_oids:
+                        blob = io.BytesIO()
+                        _read_blob(blobs.stdout, oid, blob.write)
+                        data = blob.getvalue()
+                        digests[oid] = (len(data), hashlib.sha256(data).hexdigest())
+                        data = checkout_bytes(data, "crlf")
+                        crlf_digests[oid] = (len(data), hashlib.sha256(data).hexdigest())
+                        continue
                     digest = hashlib.sha256()
                     size = _read_blob(blobs.stdout, oid, digest.update)
                     digests[oid] = (size, digest.hexdigest())
@@ -212,7 +242,7 @@ def verify_staged(root):
             recorded.add(path)
             if path not in expected:
                 missing.append(path)
-            elif digests[index[path]] != (entry.get("size"), entry.get("sha256")):
+            elif (crlf_digests if path in crlf_paths else digests)[index[path]] != (entry.get("size"), entry.get("sha256")):
                 mismatch.append(path)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"Unable to verify staged manifest: {exc}")

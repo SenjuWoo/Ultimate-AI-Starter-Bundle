@@ -1,5 +1,124 @@
 # Tool evaluations
 
+## 2026-12-15 — A "30 skills that work" list checked against the bundle (v9.0.0)
+
+Source: a public short video listing 30 agent skills by job. 17 were already
+shipped, routed or evaluated here (Superpowers, Ponytail, Headroom, Impeccable,
+gstack, mattpocock/skills, claude-mem, humanizer, Anthropic's skills, rea, ECC,
+taste-skill, Caveman, Agent-Reach, Understand-Anything, OpenMontage,
+agent-skills); their rows stand. The 13 new names:
+
+| Name | Repository | Verdict | Why |
+|---|---|---|---|
+| Karpathy skills | not fetched | not added | Four coding rules (think first, simplest change, surgical edits, goal-driven); `coding-discipline` already carries them. |
+| graphify | not fetched | not added | A code knowledge graph: the route the 8.56.15 and D9 decisions keep opt-in (LSP + grep/read stay default). |
+| GSD, BMAD | not fetched | not added | Whole spec-to-ship workflows. ADR-0007: no second methodology for a phase the bundle's PLAN/STATE flow and Superpowers already own. |
+| career-ops, ADHD, marketing skills | not fetched | out of scope | Not build, research or verification work. |
+| UI UX Pro Max | `nextlevelbuilder/ui-ux-pro-max-skill` (MIT) | not added | A style/palette/font lookup table; same job as Impeccable, which ships with a detector. |
+| archify | `tt-a1i/archify` (Apache-2.0) | not added | Architecture diagrams from JSON; the narrower of two diagram tools, and its update check phones a fixed manifest unless disabled. |
+| PPT master | `hugohe3/ppt-master` (MIT, attribution; optional AGPL PDF converter) | not added | PPTX from documents: ~23 MB plus a pip tree for a job outside this bundle's work; Claude already has a PPTX skill. |
+| last30days | `mvanhorn/last30days-skill` (MIT) | capability built in, tool not shipped | The gap was real (what a community said in a recent window, ranked by engagement). `research-verification/references/recent-community-signal.md` now covers it with keyless public search endpoints. The tool itself stays out: Python 3.12+, Node and yt-dlp, a Stop hook, and in `auto` mode it sends the topic to whichever model key is in the environment. |
+| hyperframes | `heygen-com/hyperframes` (Apache-2.0 per its page) | not added | HTML to MP4 (headless Chrome + FFmpeg). Up to 10 skill descriptions and Node 22.19+ for a job no shipped route asks for. |
+| diagram design | `cathrynlavery/diagram-design` (MIT) | gap filled with an original skill | Nothing here drew diagrams. The upstream tree (36 MB, an MCP server, web fonts) was too heavy to adapt, so `diagram-design` ships as original text with its own `diagram_check.py`; see the next section. |
+
+Facts are from each repository's own README page on 2026-12-15; for the rows
+marked "not fetched" or "not added", release dates and LICENSE files were not
+read and nothing is pinned or vendored.
+
+### Every opt-in, held and rejected component re-judged (v9.0.0)
+
+Rule used: a component is on by default when it closes a gap most tasks can
+hit and costs nothing while idle; it stays opt-in when it needs a key, a large
+download or a second system of record; it stays out when a shipped route
+already does the job.
+
+| Component | Was | Now | Why |
+|---|---|---|---|
+| Twelve Pocock and Addy engineering skills | opt-in download | default | An opt-in nobody runs covers no gap. As references of three router skills they add 2 index entries, not 12. |
+| Diagram skill | absent | default | No shipped route drew diagrams. |
+| Recent community signal | absent | default reference | Keyless, no install. |
+| Serena, Playwright, Chrome DevTools, Windows, Blender, Godot, Unity, Unreal, sequential-thinking MCP servers | on demand | unchanged | Already reachable in every chat through the always-on toolbox with no standing schema cost; registering them directly would add that cost to every request. |
+| Local code graph (`codebase-memory`) | opt-in | unchanged | LSP plus grep/read stay the default route (8.56.15, D9). |
+| Ponytail auto-activation | off | unchanged | Its recorded per-turn cost exceeds its benefit for routed work; the skill remains installed. |
+| claude-mem, Obsidian extras, keyed web search (Perplexity, Firecrawl), creative tool downloads | opt-in | unchanged | A second memory store, an app the user may not have, paid keys, or multi-gigabyte downloads. |
+| OMNI, super-mcp-router | not shipped | unchanged | The toolbox already does on-demand MCP loading. |
+| Caveman, ECC, taste-skill, Agent-Reach, Understand-Anything, GSD, BMAD, graphify | rejected | unchanged | Each duplicates a shipped route or adds a second methodology (ADR-0007). |
+
+Catalog schema sizes and the Ponytail cost are the recorded figures; they were
+not re-measured for this pass.
+
+## 2026-12-15 — Pocock and Addy skill packs built in as canonical references; diagram-design (v9.0.0)
+
+The twelve skills `TOOLS/recommended_skills.py` installed on request (`pocock-*`,
+`addy-*`) are adapted into canonical references, and the installer, its test and
+`docs/RECOMMENDED-SKILLS-PACKS.md` are removed.
+
+| Old opt-in skill | Canonical file |
+|---|---|
+| `pocock-domain-modeling` | `software-design/references/domain-modeling.md` |
+| `pocock-codebase-design` | `software-design/references/module-design.md` |
+| `pocock-to-spec` | `software-design/references/spec-writing.md` |
+| `pocock-triage` | `software-design/references/triage.md` |
+| `pocock-retro` | `software-design/references/retro.md` |
+| `pocock-writing-for-agents` | `software-design/references/writing-for-agents.md` |
+| `addy-api-and-interface-design` | `software-design/references/api-and-interface-design.md` |
+| `addy-deprecation-and-migration` | `software-design/references/deprecation-and-migration.md` |
+| `addy-security-and-hardening` (+ `security-checklist.md`) | `reliability-engineering/references/security-hardening.md` |
+| `addy-performance-optimization` (+ `performance-checklist.md`) | `reliability-engineering/references/performance-optimization.md` |
+| `addy-observability-and-instrumentation` (+ `observability-checklist.md`) | `reliability-engineering/references/observability-instrumentation.md` |
+| `addy-context-engineering` | `token-efficiency/references/context-engineering.md` |
+| shared `definition-of-done.md` | not carried: `verification-discipline` owns completion criteria |
+
+Pinned sources: `mattpocock/skills` at `f72828b1963140a33111a18bb3c4c64ebac305bc`,
+`addyosmani/agent-skills` at `301b02b12bff98e4688e6984af6556802322bbde` (both MIT;
+notices in `_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md`). `BUNDLED-TOOLS/COMPANIONS.json`
+keeps both repositories as drift-tracked provenance only.
+
+Why default instead of opt-in: an opt-in nobody runs covers no gap. Every one of the
+twelve was chosen because the bundle had no owner for that job, yet it only reached
+machines where someone ran a separate command. Built in, routers add two index
+entries (`software-design`, `diagram-design`) instead of twelve; the rest are rows
+in existing routers (`reliability-engineering`, `token-efficiency`,
+`research-verification`). `TOOLS/task_route.py` now routes design, spec, API,
+domain, deprecation, triage, retro and agent-writing prompts to `software-design`,
+security, performance and telemetry to `reliability-engineering`, context shaping to
+`token-efficiency`, diagrams to `diagram-design` and recent community signal to
+`research-verification`; its prefix candidates and pack fallbacks are gone.
+Machines that ran the old installer are cleaned by `TOOLS/retire_skill_packs.py`
+from the install's leftover step: receipt-listed paths only, an edited copy is kept,
+moved-aside originals are put back, then the receipts and tarball cache go.
+
+Dropped in adaptation (clause by clause in the staging notes):
+
+- Setup and invocation wrappers: `/setup-matt-pocock-skills`, tracker setup,
+  `/triage` examples; the label mapping is asked once instead.
+- The triage "AI-generated" disclaimer on every comment: conflicts with
+  `repo-inbox` ("No AI attribution").
+- Code samples (TypeScript, Node SDK, prom-client, React): the rules carry them and
+  the bundle is language-neutral.
+- Tool-specific commands that were not run here (`npx migrate-check`,
+  `npx bundlesize`, Lighthouse CI, web-vitals snippets) and the per-package-manager
+  version matrix: unverifiable version claims; the rule says to use the pinned
+  manager's native policy.
+- Unfetched links (Martin Fowler bounded context, OWASP LLM pages), the OWASP Top 10
+  tables (every prevention item is in the controls), box-drawing diagrams (non-ASCII),
+  rules-file names for tools the bundle does not provision, the MCP integrations
+  table (`capability-profiles` owns tool choice), long worked agent-brief examples.
+- Merged by cross-link instead of copied: secrets and staged-secret scanning
+  (`secret-hygiene.md`), local-data migration (`migration-rollback.md`),
+  performance evidence (`performance-evidence.md`), restartable sessions
+  (`state-resumption`).
+
+`diagram-design` is original text. `cathrynlavery/diagram-design` (MIT) was
+evaluated at commit `6496251` (`649625125295c9befca4151a6c06838d2f735fd4`): a 24.8 MB
+tarball extracting to 36 MB and 847 files, a 39 KB `SKILL.md` with about 80 type
+guides, an MCP server, Playwright exporters, Google Fonts links by default and a
+`gh` issue filer. Too heavy to adapt; the bundle skill is compact guidance plus a
+standard-library checker (`scripts/diagram_check.py --selftest`, run by the
+release gate). `research-verification/references/recent-community-signal.md` is
+also original and covers the gap `last30days` was held for, without its hook or
+model calls.
+
 ## 2026-12-15 — Weekly catalog pin audit (issue #31, v8.74.0)
 
 `python TOOLS/audit_catalog_versions.py --verify --apply` judged every stale pin on 2026-12-15 against release facts, jump class and an initialize + tools/list handshake.

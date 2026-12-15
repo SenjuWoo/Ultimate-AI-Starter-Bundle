@@ -39,9 +39,15 @@ def main() -> int:
     trees = [ROOT / '_CANONICAL-SKILLS']
     if not any(trees[0].glob('*/SKILL.md')):
         raise ValueError('Product must contain the canonical skill tree')
+    # Settings templates for the five apps that have them (Antigravity has
+    # none); the instruction file of every app ships whole in INSTRUCTION-FILES.
     homes = [p for p in (ROOT / '1-TAILORED-PROVIDER-TREES').glob('*/COPY-TO-PROVIDER-HOME') if p.is_dir()]
-    if len(homes) != 6:
-        raise ValueError('Product must contain the six provider home templates')
+    if len(homes) != 5:
+        raise ValueError('Product must contain the five provider settings templates')
+    instruction_files = {p.name for p in (ROOT / 'INSTRUCTION-FILES').glob('*.md')}
+    if not {'CLAUDE.md', 'Codex-AGENTS.md', 'Grok-AGENTS.md', 'Kimi-AGENTS.md', 'Antigravity-AGENTS.md',
+            'Hermes-SOUL.md', 'README.md'} <= instruction_files:
+        raise ValueError('Product must contain the six app instruction files in INSTRUCTION-FILES')
     for tree in trees:
         result = subprocess.run([sys.executable, str(ROOT/'TOOLS/audit_skills.py'), str(tree)], capture_output=True, text=True)
         if result.returncode:

@@ -131,16 +131,28 @@ def wire_claude(enable=True, settings=None, script=None) -> list:
     hooks = data.setdefault("hooks", {})
     if not isinstance(hooks, dict) or not isinstance(hooks.get("PreToolUse", []), list):
         raise ValueError("Claude hooks have an unsupported shape; left untouched")
+    wanted = {"type": "command", "command": "%s %s hook" % (_quote(sys.executable), _quote(script)), "timeout": 10}
+    # The owned group keeps its place. Removing and re-appending it moved it
+    # behind the gate dispatcher's group, which the gate installer then moved
+    # back: settings.json was rewritten, and backed up, twice on every install
+    # with nothing to change. A hook sharing a foreign group still moves out.
+    own_group = {"matcher": MATCHER, "hooks": [wanted]}
+    placed = False
     groups = []
     for group in hooks.get("PreToolUse", []):
         if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
             raise ValueError("Claude hook group has an unsupported shape; left untouched")
-        remaining = [h for h in group["hooks"] if not (isinstance(h, dict) and _owns(h.get("command", ""), script))]
+        owned = [isinstance(h, dict) and _owns(h.get("command", ""), script) for h in group["hooks"]]
+        if owned and all(owned) and set(group) <= {"matcher", "hooks"}:
+            if enable and not placed:
+                groups.append(group if group == own_group else own_group)
+                placed = True
+            continue
+        remaining = [h for h, mine in zip(group["hooks"], owned) if not mine]
         if remaining or not group["hooks"]:
             groups.append({**group, "hooks": remaining})
-    if enable:
-        command = "%s %s hook" % (_quote(sys.executable), _quote(script))
-        groups.append({"matcher": MATCHER, "hooks": [{"type": "command", "command": command, "timeout": 10}]})
+    if enable and not placed:
+        groups.append(own_group)
     if groups:
         hooks["PreToolUse"] = groups
     else:

@@ -109,10 +109,11 @@ def verify(root: Path) -> list[str]:
                 errors.append(f"{name}: missing local target {target}")
     errors.extend(relative_link_errors(root))
     try:
-        if (root / "MEMORY.md").read_text(encoding="utf-8") != generate(root):
-            errors.append("MEMORY.md stale; run TOOLS/Update-MemoryIndex.ps1")
+        generate(root)
     except (ValueError, OSError, KeyError, SyntaxError) as exc:
         errors.append(str(exc))
+    if (root / "MEMORY.md").exists():
+        errors.append("MEMORY.md is generated on demand and must not be committed; delete it (python TOOLS/update_memory_index.py --find <text>)")
     return errors
 
 

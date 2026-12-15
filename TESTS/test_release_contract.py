@@ -2020,13 +2020,16 @@ def test_v8_active_surface_uses_versionless_names() -> None:
         if path.suffix.lower() not in text_exts or path.name == "MANIFEST.json":
             continue
         rel = path.relative_to(ROOT).as_posix()
-        if rel == "CHANGELOG.md" or rel in (
+        if rel == "CHANGELOG.md" or rel.startswith("docs/archive/") or rel in (
             "TOOLS/UABS-Common.ps1", "TESTS/test_release_contract.py",
             # Reads this repository's OWN history to derive which skills were
             # retired, so it must name the canonical roots those skills lived
             # under. Naming a historical path in order to search it is not the
             # same as depending on it at install time.
             "TOOLS/generate_retired_skills.py",
+            # Names the state folder of the oldest releases only to report it
+            # as left in place; it never reads or writes there.
+            "UNINSTALL.ps1",
         ):
             continue
         body = path.read_text(encoding="utf-8", errors="replace")
@@ -2309,6 +2312,13 @@ def test_every_v5_helper_called_actually_exists() -> None:
     callers = list(sorted(ROOT.glob("*.ps1")))
     for folder in ("TOOLS", "TESTS"):
         callers.extend(sorted((ROOT / folder).glob("*.ps1")))
+    # A test that lifts one function out of a shipped script through the parser
+    # (FunctionDefinitionAst, then a script block) runs that script's helper:
+    # defined there, not in a shared module. A name no shipped script defines
+    # still fails.
+    shipped_defs: set = set()
+    for p in list(ROOT.glob("*.ps1")) + list((ROOT / "TOOLS").glob("*.ps1")):
+        shipped_defs |= set(re.findall(r"^\s*function\s+([A-Za-z][A-Za-z0-9-]*)", read(p), re.M))
     for p in callers:
         text = read(p)
         if not any(module in text for module in modules):
@@ -2325,6 +2335,8 @@ def test_every_v5_helper_called_actually_exists() -> None:
         # prose still counts as undefined.
         if "scriptblock]::Create" in text or "Invoke-Expression" in text:
             local |= set(re.findall(r"function\s+([A-Za-z][A-Za-z0-9-]*)\s*\\?\{", text))
+            if "FunctionDefinitionAst" in text:
+                local |= shipped_defs
         for name in sorted(set(call.findall(code))):
             if name not in defined and name not in local:
                 missing.append(f"{p.relative_to(ROOT).as_posix()} calls {name}")
@@ -2411,8 +2423,11 @@ def test_provider_skill_sync_is_content_authoritative() -> None:
     )
     for needle in ("managed-skills", "Get-UabsTreeDigest", "retired skill was modified; preserved"):
         assert needle in common, f"managed skill retirement contract missing {needle}"
-    assert "existing instructions preserved" in installer, (
-        "AIO can still overwrite an existing provider instruction file before merging its managed block"
+    # The starter instruction templates are retired: the installer never copies
+    # an instruction file into a provider home, it only merges its blocks, and
+    # removes an exact copy of a head an older release copied.
+    assert "instruction_src" not in installer and "Remove-UabsRetiredInstructionHeads -Path $t -PackRoot $PackRoot -Provider $prov" in installer, (
+        "AIO copies a starter instruction file into a provider home again, or no longer retires the old heads"
     )
     assert "function Get-UabsProviderSkillsDir" in common_code, (
         "provider skill paths are inferred from provider homes again"
@@ -2671,16 +2686,17 @@ def test_preamble_has_stable_ownership_boundaries() -> None:
     assert "$open = '<!-- ULTIMATE-AI-STARTER-BUNDLE SOUL" not in common, (
         "the preamble writer restored the obsolete long marker"
     )
-    for rel in (
-        "1-TAILORED-PROVIDER-TREES/Claude/COPY-TO-PROVIDER-HOME/CLAUDE.md",
-        "1-TAILORED-PROVIDER-TREES/Codex/COPY-TO-PROVIDER-HOME/AGENTS.md",
-        "1-TAILORED-PROVIDER-TREES/Kimi/COPY-TO-PROVIDER-HOME/AGENTS.md",
-        "1-TAILORED-PROVIDER-TREES/Antigravity/COPY-TO-PROVIDER-HOME/AGENTS.md",
-    ):
-        text = read(ROOT / rel)
-        assert not re.search(r"<!--[^>]*ULTIMATE-AI-STARTER-BUNDLE", text), (
-            "%s still ships a preamble marker comment" % rel
-        )
+    # The boundaries are working form only: the writers strip the marker lines
+    # and record the blocks in the instruction ledger.
+    for needle in ("function Write-UabsInstructionFile", "ConvertTo-UabsStrippedInstruction", "instruction-blocks.json"):
+        assert needle in common, "instruction files keep their marker lines again (missing %s)" % needle
+    for app in ("Claude", "Codex", "Kimi", "Antigravity"):
+        stub = ROOT / "1-TAILORED-PROVIDER-TREES" / app / "COPY-TO-PROVIDER-HOME" / ("CLAUDE.md" if app == "Claude" else "AGENTS.md")
+        assert not stub.exists(), "%s: the retired starter template is back" % stub.relative_to(ROOT)
+    shipped = sorted((ROOT / "INSTRUCTION-FILES").glob("*.md"))
+    assert len(shipped) == 7, "INSTRUCTION-FILES/ does not hold six app files and its README"
+    for path in shipped:
+        assert "<!--" not in read(path), "%s ships a marker comment" % path.relative_to(ROOT)
 
 
 def test_free_model_routing_stays_off() -> None:
@@ -2807,7 +2823,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "d399149dbebf8ec74b26401da00a93e6ee474fda04e6c34f0b0b38b4e4574f34", (
+    assert digest == "b27d5473d5d08b21c7dc74a5b7f546bfc3492f39ae74fb3363bf474eea574642", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -3766,20 +3782,24 @@ def test_pre_tool_gates_share_one_process() -> None:
     block = wiring.split("function New-HookBlock", 1)[1].split("\nif ($Uninstall)", 1)[0]
     assert "$dispatcher.Name" in block and "--pre'" in block and "$g.Matcher" not in block, (
         "PreToolUse is again registered once per gate")
-    assert "foreach ($gate in @($gates) + @($dispatcher) + @($eolGuard))" in wiring, (
-        "an upgrade can no longer recognise the old per-gate entries and the dispatcher as bundle-owned")
+    assert "foreach ($gate in @($gates) + @($dispatcher) + @($postHook) + @($retiredHooks))" in wiring, (
+        "an upgrade can no longer recognise the old per-gate entries, the dispatcher and retired hooks as bundle-owned")
     assert "'--stop-only'" in wiring and "--stop-only" in read(hooks / "hermes_wire.py"), (
         "Hermes keeps its per-gate pre_tool_call entries next to the dispatcher")
     template = json.loads(read(hooks / "ultimate-bundle.json"))
     commands = [h["command"] for g in template["hooks"]["PreToolUse"] for h in g["hooks"]]
     assert commands == ['<PYTHON> "<HOOKS>/pre_tool_hook.py" --pre'], commands
     post = [h["command"] for g in template["hooks"]["PostToolUse"] for h in g["hooks"]]
-    assert post == ['<PYTHON> "<HOOKS>/eol_guard.py" --post'], post
+    assert post == ['<PYTHON> "<HOOKS>/post_tool_hook.py" --post'], post
     assert "PostToolUse = $post" in block and "'PreToolUse','PostToolUse','Stop'" in wiring, (
-        "the line-ending guard is no longer wired or no longer recognised on upgrade/uninstall")
-    eol = subprocess.run([sys.executable, str(hooks / "eol_guard.py"), "--selftest"],
-                         cwd=str(ROOT), capture_output=True, text=True, timeout=120)
-    assert eol.returncode == 0 and eol.stdout.strip().endswith("PASS"), eol.stdout + eol.stderr
+        "the post-tool hook is no longer wired or no longer recognised on upgrade/uninstall")
+    # The line-ending guard is retired (.gitattributes gives endings to git): an
+    # install removes its provider entries and its installed copy.
+    assert not (hooks / "eol_guard.py").exists(), "the retired line-ending guard ships again"
+    assert "$retiredHooks = @(@{ Name = 'eol_guard.py' })" in wiring, "an upgrade no longer removes eol_guard.py"
+    post_run = subprocess.run([sys.executable, str(hooks / "post_tool_hook.py"), "--selftest"],
+                              cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+    assert post_run.returncode == 0 and post_run.stdout.strip().endswith("PASS"), post_run.stdout + post_run.stderr
     result = subprocess.run([sys.executable, str(hooks / "pre_tool_hook.py"), "--selftest"],
                             cwd=str(ROOT), capture_output=True, text=True, timeout=60)
     assert result.returncode == 0 and result.stdout.strip().endswith("PASS"), result.stdout + result.stderr
@@ -3983,6 +4003,7 @@ def main() -> int:
         test_aio_prompt_cache_ci_and_game_profile_contract,
         test_tool_gate_contract,
         # v8.6.0 -- local inference, free web search, and shell-output compression.
+        test_root_changelog_stays_small_and_points_at_its_archive,
         test_no_shipped_text_file_carries_a_stray_control_character,
         test_local_model_ops_carries_what_actually_blocks_a_local_run,
         test_rtk_catalog_entry_keeps_its_windows_caveat,
@@ -4052,6 +4073,7 @@ def main() -> int:
         test_free_game_probe_contract,
         test_install_prompt_scope_backups_and_shared_asset_convention,
         test_unreal_builtin_mcp_profile_and_assetforge_routes,
+        test_git_owns_line_endings,
     ]
     failed = []
     skipped = []
@@ -4847,6 +4869,36 @@ def test_codex_scope_and_schema_claims_match_native_support() -> None:
         assert "tokens on every turn" not in text and "tokens per turn while enabled" not in text, path
 
 
+def test_root_changelog_stays_small_and_points_at_its_archive() -> None:
+    """The root changelog is read and searched by every maintaining session.
+
+    At 551 KB (387 releases) it was the largest text file in the tree, and every
+    repository search returned retired names from years-old entries. The current
+    line of releases stays in the root file; older ones live under docs/archive,
+    which ripgrep skips (`.ignore`) and no product archive ships.
+    """
+    changelog = ROOT / "CHANGELOG.md"
+    size = changelog.stat().st_size
+    assert size <= 120_000, (
+        f"CHANGELOG.md is {size} bytes; move its oldest major into docs/archive/ and link it")
+    archives = sorted((ROOT / "docs" / "archive").glob("CHANGELOG-*.md"))
+    assert archives, "docs/archive holds no changelog archive"
+    text = read(changelog)
+    for archive in archives:
+        rel = archive.relative_to(ROOT).as_posix()
+        assert rel in text, f"CHANGELOG.md does not link {rel}"
+        assert not build_release_product_path(rel), f"{rel} would ship in the product archive"
+    ignore = read(ROOT / ".ignore")
+    assert "docs/archive/" in ignore.splitlines(), ".ignore no longer keeps searches out of docs/archive"
+
+
+def build_release_product_path(rel: str) -> bool:
+    spec = importlib.util.spec_from_file_location("uabs_build_release", ROOT / "TOOLS" / "build_release.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return bool(module.product_path(Path(rel)))
+
+
 def test_no_shipped_text_file_carries_a_stray_control_character() -> None:
     """A doubled backslash that collapsed one level too many.
 
@@ -4867,6 +4919,7 @@ def test_no_shipped_text_file_carries_a_stray_control_character() -> None:
         ROOT / "BUNDLED-TOOLS" / "CATALOG.json",
         ROOT / "README.md",
         ROOT / "CHANGELOG.md",
+        ROOT / "docs" / "archive",
     ]
     offenders = []
     for root in roots:
@@ -6628,18 +6681,27 @@ def test_github_auth_guidance_matches_the_official_oauth_binary() -> None:
 
 
 def test_fresh_codex_home_exists_before_instruction_copy() -> None:
-    """Codex skills live outside CODEX_HOME, so they cannot create it for us."""
+    """Codex skills live outside CODEX_HOME, so they cannot create it for us.
+
+    No instruction file is copied any more (the starter templates are retired);
+    the provider home is still created in the skills loop, and the instruction
+    writer creates a missing parent folder before its first write.
+    """
     src = ps_code(ROOT / "INSTALL-AIO.ps1")
     loop = re.search(
         r"\$providerHome\s*=\s*Get-UabsProviderHome.*?"
-        r"New-Item\s+-ItemType\s+Directory\s+-Force\s+-Path\s+\$providerHome.*?"
-        r"\$instructionTarget\s*=\s*Join-Path\s+\$providerHome",
+        r"New-Item\s+-ItemType\s+Directory\s+-Force\s+-Path\s+\$providerHome",
         src,
         re.S,
     )
     assert loop, (
-        "the provider home is not created before fresh-install instructions; "
+        "the provider home is not created in the skills loop; "
         "Codex fails because its skills are written to ~/.agents instead"
+    )
+    common = ps_code(ROOT / "TOOLS" / "UABS-Common.ps1")
+    writer = re.search(r"function Write-UabsInstructionFile \{.*?\n\}", common, re.S)
+    assert writer and "New-Item -ItemType Directory -Force -Path $dir" in writer.group(0), (
+        "the instruction writer no longer creates a missing provider home before writing"
     )
 
 
@@ -7325,9 +7387,10 @@ def test_antigravity_is_a_first_class_provider() -> None:
     assert r"plugins\config.json" not in aio
     assert "NotePropertyName plugins" not in aio
 
-    tpl = read(ROOT / "1-TAILORED-PROVIDER-TREES" / "Antigravity" / "COPY-TO-PROVIDER-HOME" / "AGENTS.md")
-    assert len(tpl.encode()) < 24000, "the provider template alone would be truncated by Antigravity"
-    assert r".gemini\config\skills" in tpl and "mcp_config.json" in tpl
+    # The complete file the installer wires (INSTRUCTION-FILES/, regenerated by
+    # TOOLS/build_instruction_files.py) must fit under the cap with no profile.
+    tpl = read(ROOT / "INSTRUCTION-FILES" / "Antigravity-AGENTS.md")
+    assert len(tpl.encode()) < 24000, "the wired Antigravity rules file alone would be truncated by Antigravity"
 
     # Rules are capped at 24 KB per file by Antigravity. Above the cap the writer keeps
     # SOUL plus whole AIO paragraphs in the main file and moves the rest into an
@@ -7336,8 +7399,8 @@ def test_antigravity_is_a_first_class_provider() -> None:
     # (`skills/uabs-operator-profile`), avoiding a second always-on rules file.
     soul = read(ROOT / "2-PREAMBLES" / "SOUL.md")
     preamble = soul + read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
-    assert len((tpl + soul).encode()) + 200 < 24000, "SOUL alone would overflow; only AIO paragraphs move"
-    assert len((tpl + preamble).encode()) < 2 * 24000 - 8000, "both rules files are nearly full"
+    assert len(soul.encode()) + 200 < 24000, "SOUL alone would overflow; only AIO paragraphs move"
+    assert len(preamble.encode()) < 2 * 24000 - 8000, "both rules files are nearly full"
     installer = read(ROOT / "INSTALL-AIO.ps1")
     assert "MaxBytes = [int]$pmeta.instructions_max_bytes" in installer and "OverflowPath" in installer
     assert "UABS-PREAMBLE-2" in read(ROOT / "TOOLS" / "UABS-Common.ps1")
@@ -7884,6 +7947,45 @@ def test_install_prompt_scope_backups_and_shared_asset_convention() -> None:
     template = read(ROOT / "PROJECT-TEMPLATE" / "WORKSPACE_OWNERSHIP.md")
     assert "ASSETS.lock.json" in template and "asset_hub.py" in template
     assert "ASSETS.lock.json" in read(ROOT / "PROJECT-TEMPLATE" / "STATE.md")
+
+
+def test_git_owns_line_endings() -> None:
+    """Git owns line endings: no tool, hook or person has to keep them.
+
+    .gitattributes stores every text file with LF and checks it out with LF on
+    every OS (eol=lf overrides core.autocrlf), .bat/.cmd with CRLF, and marks
+    every binary type the repository carries as binary. `git ls-files --eol`
+    then shows no file whose index or working-tree ending disagrees with its
+    attribute. An extracted release carries neither .gitattributes nor .git.
+    """
+    attributes = ROOT / ".gitattributes"
+    if not (ROOT / ".git").exists() or not attributes.is_file():
+        return
+    rules = [line.split() for line in read(attributes).splitlines() if line.strip() and not line.startswith("#")]
+    for rule in (["*", "text=auto", "eol=lf"], ["*.bat", "text", "eol=crlf"], ["*.cmd", "text", "eol=crlf"]):
+        assert rule in rules, ".gitattributes lost the rule: " + " ".join(rule)
+    binary = {r[0] for r in rules if len(r) == 2 and r[1] == "binary"}
+    raw = subprocess.run(["git", "-c", "core.quotepath=off", "ls-files", "--eol", "-z"], cwd=ROOT,
+                         capture_output=True, check=True).stdout.decode("utf-8")
+    disagree, unmarked = [], set()
+    for record in filter(None, raw.split("\0")):
+        head, _, path = record.partition("\t")
+        index, worktree, attr = head.split()[0], head.split()[1], " ".join(head.split()[2:])
+        if index == "i/-text" and "-text" not in attr:
+            unmarked.add("*" + Path(path).suffix.lower())
+        if index in ("i/crlf", "i/mixed") or worktree == "w/mixed":
+            disagree.append(f"{index} {worktree} {path}")
+        elif "-text" in attr:
+            if index != worktree.replace("w/", "i/"):
+                disagree.append(f"{index} {worktree} {path} (stored as is, yet converted)")
+        elif "eol=crlf" in attr and index != "i/-text" and worktree not in ("w/crlf", "w/none"):
+            disagree.append(f"{index} {worktree} {path} (attribute says CRLF)")
+        elif "eol=lf" in attr and index != "i/-text" and worktree not in ("w/lf", "w/none"):
+            disagree.append(f"{index} {worktree} {path} (attribute says LF)")
+    assert not disagree, ("line endings disagree with .gitattributes: " + "; ".join(disagree[:10])
+                          + ". Git sees no change; to match the checkout, `git add --renormalize <path>` "
+                          "and write the file once with its attribute's ending")
+    assert not (unmarked - binary), "binary types without a `binary` rule in .gitattributes: " + ", ".join(sorted(unmarked - binary))
 
 
 def test_unreal_builtin_mcp_profile_and_assetforge_routes() -> None:

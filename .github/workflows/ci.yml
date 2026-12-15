@@ -77,7 +77,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0   # the line-ending check compares against the last release tag
+          fetch-depth: 0   # contracts read tags and earlier commits
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -175,9 +175,9 @@ jobs:
         shell: bash
         run: python TOOLS/hooks/evidence_guard.py >> "$GITHUB_OUTPUT"
 
-      # Byte fidelity is the point of this repo: .gitattributes sets `* -text`
-      # so a clone is identical to the released pack. If checkout ever starts
-      # normalising line endings, every hash here changes and this job says so.
+      # .gitattributes gives line endings to git (text LF, .bat/.cmd CRLF,
+      # eol=lf overrides core.autocrlf), so this Windows checkout holds the same
+      # bytes as a Linux one and the release archive, and every hash verifies.
       - name: Verify every recorded hash
         shell: powershell
         run: python .github/scripts/verify_manifest.py
@@ -285,3 +285,135 @@ jobs:
           if (Test-Path -LiteralPath (Join-Path $root 'VERSION.txt')) { throw 'Files were installed from a tampered archive.' }
           Remove-Item -Recurse -Force $testDir -ErrorAction SilentlyContinue
           exit 0
+
+  # Clean-machine uninstall proof. A hosted runner has no AI apps, so two stub
+  # commands stand in for Claude and Codex. The real installer wires skills,
+  # instruction blocks, agents, hooks, the skill scope and the bash tool path
+  # into the runner's own homes, the installed-state doctor passes, and then
+  # UNINSTALL.ps1 -Apply -RemoveState must leave no bundle marker, hook path or
+  # ledger skill behind; a second -Apply must change nothing.
+  # TESTS/Test-Uninstall.ps1 adds the byte-level sandbox proof (user text kept
+  # exactly, edited skills and junctions kept, backups, report).
+  uninstall:
+    name: Install then uninstall on a clean machine (Windows PowerShell 5.1)
+    needs: manifest
+    if: needs.manifest.outputs.evidence_only != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Stand-in Claude and Codex commands
+        shell: powershell
+        run: |
+          $bin = Join-Path $env:RUNNER_TEMP 'uabs-fake-cli'
+          New-Item -ItemType Directory -Force -Path $bin | Out-Null
+          $ascii = New-Object System.Text.ASCIIEncoding
+          [IO.File]::WriteAllText((Join-Path $bin 'claude.cmd'), "@echo 2.1.0 (Claude Code)`r`n@exit /b 0`r`n", $ascii)
+          [IO.File]::WriteAllText((Join-Path $bin 'codex.cmd'), "@echo codex-cli 0.130.0`r`n@exit /b 0`r`n", $ascii)
+          [IO.File]::AppendAllText($env:GITHUB_PATH, $bin + "`n", (New-Object System.Text.UTF8Encoding($false)))
+
+      - name: Install skills, instructions, agents and hooks (no downloads)
+        shell: powershell
+        run: |
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL-AIO.ps1 -Providers Claude,Codex -Mode BundledOnly -SkipSelfUpdate -SkipProviderBootstrap -SkipRuntimes -SkipBuildTools -SkipMcpHandshake -SkipNativePlugins -SkipHouseCarlSetup -SkipAppPaths -ExcludePacks skyrim,reverse -SkillsOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Installed-state doctor
+        shell: powershell
+        run: |
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\TOOLS\Test-Installed-State.ps1 -Providers Claude,Codex -SkipForge
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Uninstall, then prove nothing of the bundle is left
+        shell: powershell
+        run: |
+          $state = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
+          $ledgers = Join-Path $env:RUNNER_TEMP 'uabs-ledgers'
+          Copy-Item -LiteralPath (Join-Path $state 'managed-skills') -Destination $ledgers -Recurse -Force
+          $skillRoots = @{ claude = (Join-Path $env:USERPROFILE '.claude\skills'); codex = (Join-Path $env:USERPROFILE '.agents\skills') }
+          $owned = @()
+          foreach ($file in @(Get-ChildItem -LiteralPath $ledgers -Filter *.json -File)) {
+            $root = $skillRoots[$file.BaseName.ToLowerInvariant()]
+            if (-not $root) { continue }
+            foreach ($skill in @(([IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json).skills)) { $owned += (Join-Path $root ([string]$skill.name)) }
+          }
+          $present = @($owned | Where-Object { Test-Path -LiteralPath $_ })
+          if ($present.Count -lt 5) { throw "Expected the install to place ledger skills; found $($present.Count)." }
+          Write-Host "install placed $($present.Count) ledger skill folders"
+
+          $report = Join-Path $env:RUNNER_TEMP 'uninstall-report.json'
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\UNINSTALL.ps1 -Apply -RemoveState -ReportPath $report
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $summary = ([IO.File]::ReadAllText($report) | ConvertFrom-Json).summary
+          if ($summary.failed -ne 0 -or $summary.done -lt 1) { throw "Uninstall report: $($summary | ConvertTo-Json -Compress)" }
+
+          $left = @($owned | Where-Object { Test-Path -LiteralPath $_ })
+          if ($left.Count) { throw ("Ledger skills still installed:`n" + ($left -join "`n")) }
+          $markers = 'UABS-PREAMBLE|UABS-PROFILE|UABS-PACK:|agent-team:start|codex-agent-team:start|uabs-managed:|uabs tool path|UABS-SKILL-SCOPE|Ultimate-AI-Starter-Bundle[\\/]+hooks'
+          $scan = @()
+          foreach ($dir in @('.claude', '.codex', '.agents')) {
+            $path = Join-Path $env:USERPROFILE $dir
+            if (Test-Path -LiteralPath $path) { $scan += @(Get-ChildItem -LiteralPath $path -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }) }
+          }
+          foreach ($file in @('.claude.json', '.bashrc', '.bash_profile', '.profile')) {
+            $path = Join-Path $env:USERPROFILE $file
+            if (Test-Path -LiteralPath $path -PathType Leaf) { $scan += $path }
+          }
+          $hits = @($scan | Where-Object { [IO.File]::ReadAllText($_) -match $markers })
+          if ($hits.Count) { throw ("Bundle markers left in the provider homes:`n" + ($hits -join "`n")) }
+          Write-Host "no bundle marker in $($scan.Count) provider-home files"
+          # Installed instruction files carry no marker lines (the instruction
+          # ledger records the blocks), so the scan above cannot see bundle text
+          # left in them: look for the contract's first line instead.
+          $soulLine = (([IO.File]::ReadAllText((Resolve-Path '.\2-PREAMBLES\SOUL.md'))).Trim() -split '\r?\n')[0]
+          $instructionFiles = @((Join-Path $env:USERPROFILE '.claude\CLAUDE.md'), (Join-Path $env:USERPROFILE '.codex\AGENTS.md'))
+          $kept = @($instructionFiles | Where-Object { (Test-Path -LiteralPath $_ -PathType Leaf) -and ([IO.File]::ReadAllText($_)).Contains($soulLine) })
+          if ($kept.Count) { throw ("Bundle instruction text left after uninstall:`n" + ($kept -join "`n")) }
+          $bashEnv = [Environment]::GetEnvironmentVariable('BASH_ENV', 'User')
+          if ($bashEnv -and $bashEnv -match 'Ultimate-AI-Starter-Bundle') { throw "BASH_ENV still points at the bundle: $bashEnv" }
+
+          $second = Join-Path $env:RUNNER_TEMP 'uninstall-report-2.json'
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\UNINSTALL.ps1 -Apply -RemoveState -ReportPath $second
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $again = ([IO.File]::ReadAllText($second) | ConvertFrom-Json).summary
+          if ($again.actions -ne 0) { throw "A second -Apply changed something: $($again | ConvertTo-Json -Compress)" }
+          Write-Host 'second -Apply: no changes'
+
+      - name: Uninstall sandbox gate
+        shell: powershell
+        run: |
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\TESTS\Test-Uninstall.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Collect install and uninstall logs
+        if: failure()
+        shell: powershell
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'uabs-uninstall-logs'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $state = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
+          if (Test-Path -LiteralPath (Join-Path $state 'logs')) { Copy-Item -LiteralPath (Join-Path $state 'logs') -Destination (Join-Path $out 'logs') -Recurse -Force }
+          Get-ChildItem -LiteralPath (Join-Path $state 'backups') -Directory -Filter 'uninstall-*' -ErrorAction SilentlyContinue | ForEach-Object {
+            $dest = Join-Path $out $_.Name
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+            Get-ChildItem -LiteralPath $_.FullName -File -Filter *.json | Copy-Item -Destination $dest -Force
+          }
+          Get-ChildItem -LiteralPath $env:RUNNER_TEMP -File -Filter 'uninstall-report*.json' -ErrorAction SilentlyContinue | Copy-Item -Destination $out -Force
+          if (Test-Path -LiteralPath (Join-Path $env:RUNNER_TEMP 'uabs-ledgers')) { Copy-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'uabs-ledgers') -Destination (Join-Path $out 'ledgers') -Recurse -Force }
+          exit 0
+
+      - name: Upload install and uninstall logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uninstall-logs
+          path: ${{ runner.temp }}/uabs-uninstall-logs
+          if-no-files-found: ignore
+          retention-days: 7

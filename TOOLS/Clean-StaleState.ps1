@@ -273,6 +273,10 @@ $backupFamilies = @(
   @{ Dir = (Join-Path $env:USERPROFILE '.claude');    Glob = 'settings.json.before-*.bak' }
   @{ Dir = (Join-Path $env:USERPROFILE '.grok\hooks'); Glob = 'ultimate-bundle.json.before-*.bak' }
   @{ Dir = $env:USERPROFILE;                          Glob = '.claude.json.bak-mcp-*' }
+  # Antigravity (.gemini\config, or ANTIGRAVITY_HOME): the shared MCP writer's
+  # backups and the hook installer's merge backups.
+  @{ Dir = (Get-UabsProviderHome -Provider Antigravity -Catalog (Get-UabsCatalog)); Glob = 'mcp_config.json.bak-mcp-*' }
+  @{ Dir = (Get-UabsProviderHome -Provider Antigravity -Catalog (Get-UabsCatalog)); Glob = 'hooks.json.before-retired-*.bak' }
   @{ Dir = (Join-Path $env:USERPROFILE '.claude');    Glob = 'CLAUDE.md.*bak*' }
   @{ Dir = (Join-Path $env:USERPROFILE '.kimi-code'); Glob = 'AGENTS.md.*bak*' }
   # Antigravity keeps its global rules in .gemini\config
@@ -322,6 +326,20 @@ foreach ($family in $backupFamilies) {
   if ($files.Count -le ($KeepBackups + 1)) { continue }
   foreach ($old in $files[$KeepBackups..($files.Count - 2)]) {
     Add-CleanTarget -Kind 'backup' -Path $old.FullName -Why "older than the $KeepBackups most recent $($family.Glob) (oldest kept)"
+  }
+}
+
+# Skill sync used to keep every replaced copy beside the skills, in
+# <provider home>\.uabs-skill-work\replaced-<skill>-<yyyyMMdd-HHmmss>-<hex6>, one
+# per install (hundreds per home). Sync now leaves nothing there; these are the
+# earlier ones. Only that exact bundle name is matched, never a link.
+$replacedName = '^replaced-.+-\d{8}-\d{6}-[0-9a-f]{6}$'
+$workRoots = @($providerSkillDirs.Values | ForEach-Object { Join-Path (Split-Path -Parent $_) '.uabs-skill-work' } | Sort-Object -Unique)
+foreach ($work in $workRoots) {
+  if (-not (Test-Path -LiteralPath $work -PathType Container)) { continue }
+  foreach ($left in @(Get-ChildItem -LiteralPath $work -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $replacedName })) {
+    if ($left.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+    Add-CleanTarget -Kind 'skill-work' -Path $left.FullName -Why 'replaced skill copy left by an earlier skill sync'
   }
 }
 
@@ -748,6 +766,32 @@ if ($script:RetiredRegistrationEdits.Count) {
 
 foreach ($note in $script:Reported) { Write-UabsWarn $note }
 
+# ------------------------------------------------ retired opt-in skill packs ---
+# 9.0.0 made the twelve pocock-*/addy-* opt-in skills canonical references and
+# deleted TOOLS\recommended_skills.py. Its receipts (recommended-skills\*.json)
+# list every path it wrote and every original it moved aside; retire_skill_packs.py
+# undoes each receipt the way the old `remove` did, keeping anything edited since.
+# It previews unless -Apply, and nothing starts when the old tool never ran.
+$packRetireFailed = 0
+$packState = Join-Path $uabsRoot 'recommended-skills'
+$packLeft = @($packState, (Join-Path $uabsRoot 'tools\recommended_skills.py'), (Join-Path $uabsRoot 'hooks\recommended_skills.py')) |
+  Where-Object { Test-Path -LiteralPath $_ }
+if (-not $SkipSkills -and @($packLeft).Count) {
+  try {
+    $packPython = Get-UabsPythonExecutable
+    if (-not $packPython) { throw 'no working Python found' }
+    $packArgs = @('-I', (Join-Path $PackRoot 'TOOLS\retire_skill_packs.py'), '--state-root', $uabsRoot)
+    if ($Apply) { $packArgs += '--apply' }
+    $packOut = @(& $packPython @packArgs)
+    $packCode = $LASTEXITCODE
+    foreach ($line in $packOut) { Write-Host ('  ' + [string]$line) }
+    if ($packCode -ne 0) { throw ('retire_skill_packs.py exited ' + $packCode) }
+  } catch {
+    $packRetireFailed = 1
+    Write-UabsWarn ('retired skill packs: ' + $_.Exception.Message + '; the receipts stay for the next run')
+  }
+}
+
 if (-not $Apply) {
   if ($script:Planned.Count -or $script:RetiredRegistrationEdits.Count) {
     Write-Host ''
@@ -757,7 +801,7 @@ if (-not $Apply) {
 }
 
 $removed = 0
-$failed = 0
+$failed = $packRetireFailed
 $freed = 0
 foreach ($item in $script:Planned) {
   try {

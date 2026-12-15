@@ -134,6 +134,115 @@ function Copy-UabsStarterIfMissing {
   Write-UabsOk ("{0} starter {1} installed: {2}" -f $Label, (Split-Path -Leaf $Dest), $Dest)
 }
 
+# Every Hermes home used to be read one process at a time: per home one batch
+# classifier plus two `hermes config get` CLI calls, ~11 s each under load
+# (measured 132 s for the default home and nine profiles, 2026-12-15). The
+# reads are independent, so they now run side by side in ONE pass before any
+# write. Each home's probe classifies the efficiency keys through the same
+# load_config + _get_nested path, and answers the two cap reads and the
+# provider inventory through Hermes' own get_config_value - the function
+# `hermes config get --json` runs - with its stdout, stderr and exit code kept.
+# A probe answer is used only while that home's config.yaml is byte-for-byte
+# the file it read (size + write time); otherwise, and when the batch cannot
+# run at all, the one-at-a-time reads below run exactly as before. Writes
+# (`hermes config set`) stay sequential, per home.
+$script:UabsHermesProbeCode = @'
+import contextlib, io, json, os
+from hermes_cli import config as hc
+
+def cli_get(key):
+    out, err = io.StringIO(), io.StringIO()
+    code = 0
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            hc.get_config_value(key, as_json=True)
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
+    return {"code": code, "out": out.getvalue(), "err": err.getvalue()}
+
+result = {}
+keys = json.loads(os.environ.get("UABS_HERMES_KEYS") or "[]")
+if keys:
+    cfg = hc.load_config()
+    result["missing"] = [k for k in keys if hc._get_nested(cfg, k) is hc._MISSING]
+result["gets"] = {k: cli_get(k) for k in json.loads(os.environ.get("UABS_HERMES_GETS") or "[]")}
+if os.environ.get("UABS_HERMES_SITE") == "1":
+    try:
+        from pathlib import Path
+        import ruamel.yaml
+        p = Path(ruamel.yaml.__file__).resolve()
+        result["site"] = str(next(x for x in p.parents if x.name.lower() == "site-packages"))
+    except Exception:
+        result["site"] = ""
+print("UABS-PROBE " + json.dumps(result, ensure_ascii=True))
+'@
+$script:UabsHermesCapKeys = @('compression.threshold_tokens', 'compression.proactive_prune_tokens')
+$script:UabsHermesPrefetch = @{}
+$script:UabsHermesInventory = $null
+
+function Get-UabsHermesConfigStamp {
+  param([string]$Path)
+  try {
+    $info = New-Object System.IO.FileInfo $Path
+    if ($info.Exists) { return ([string]$info.Length + '|' + $info.LastWriteTimeUtc.Ticks) }
+  } catch { }
+  return 'missing'
+}
+
+function Start-UabsHermesStarterPrefetch {
+  <# One concurrent read pass over every Hermes home this run merges into. #>
+  param([string[]]$Dests, [string[]]$EfficiencyKeys)
+  $script:UabsHermesPrefetch = @{}
+  $script:UabsHermesInventory = $null
+  $exe = Get-UabsHermesExecutable
+  if (-not $exe -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { return }
+  $jobs = @()
+  $stamps = @{}
+  # The default home's config.yaml as the inventory read saw it.
+  $script:UabsHermesInventoryStamp = Get-UabsHermesConfigStamp (@($Dests)[0])
+  # The provider inventory and the site-packages lookup ran with this process'
+  # own HERMES_HOME (no override), exactly as the one-at-a-time reads did.
+  $jobs += @{ Key = '::inventory'; Code = $script:UabsHermesProbeCode; Env = @{ UABS_HERMES_KEYS = '[]'; UABS_HERMES_GETS = '["providers","custom_providers"]'; UABS_HERMES_SITE = '1' } }
+  foreach ($dest in @($Dests | Where-Object { $_ })) {
+    if (-not (Test-Path -LiteralPath $dest -PathType Leaf)) { continue }
+    $stamps[$dest] = Get-UabsHermesConfigStamp $dest
+    $jobs += @{
+      Key = $dest; Code = $script:UabsHermesProbeCode
+      Env = @{
+        HERMES_HOME = (Split-Path -Parent $dest)
+        UABS_HERMES_KEYS = (ConvertTo-Json -InputObject @($EfficiencyKeys) -Compress)
+        UABS_HERMES_GETS = (ConvertTo-Json -InputObject @($script:UabsHermesCapKeys) -Compress)
+        UABS_HERMES_SITE = '0'
+      }
+    }
+  }
+  $results = @()
+  # One wave for the usual root + nine profiles: two waves of 8 cost a second
+  # ~4.5 s Hermes start. Bounded by this machine's logical processors and 12.
+  $throttle = [math]::Min(12, [math]::Max(2, [Environment]::ProcessorCount))
+  try { $results = @(Invoke-UabsHermesPythonBatch -Jobs $jobs -HermesExe $exe -Throttle $throttle -Label 'hermes starter reads') } catch { return }
+  foreach ($r in $results) {
+    if (-not $r -or $r.ExitCode -ne 0) { continue }
+    $line = @(([string]$r.Stdout) -split "`r?`n" | Where-Object { $_.StartsWith('UABS-PROBE ') }) | Select-Object -Last 1
+    if (-not $line) { continue }
+    $data = $null
+    try { $data = $line.Substring(11) | ConvertFrom-Json } catch { continue }
+    if ($r.Key -eq '::inventory') { $script:UabsHermesInventory = $data; continue }
+    if ($null -eq $data.missing -or -not $data.gets) { continue }
+    $script:UabsHermesPrefetch[[string]$r.Key] = @{ Stamp = $stamps[[string]$r.Key]; Data = $data }
+  }
+}
+
+function Get-UabsHermesPrefetchFor {
+  <# The prefetched read of $Dest, only while its config.yaml is unchanged since. #>
+  param([string]$Dest)
+  if (-not $script:UabsHermesPrefetch.ContainsKey($Dest)) { return $null }
+  $hit = $script:UabsHermesPrefetch[$Dest]
+  $script:UabsHermesPrefetch.Remove($Dest)
+  if ($hit.Stamp -cne (Get-UabsHermesConfigStamp $Dest)) { return $null }
+  return $hit.Data
+}
+
 function Merge-UabsHermesEfficiencyDefaults {
   param([string]$Dest, [string]$ProfileName = '')
   if (-not (Test-Path -LiteralPath $Dest -PathType Leaf)) { return }
@@ -151,38 +260,22 @@ function Merge-UabsHermesEfficiencyDefaults {
   $env:HERMES_HOME = Split-Path -Parent $Dest
   try {
 
-  # Fill only absent keys through Hermes' own config API. This repairs an
-  # upstream reset without replacing the user's model, credentials, plugins,
-  # MCP entries, or deliberate values.
-  # agent.verbose left this list in 8.15.0: current Hermes reports it as
-  # "not a recognized config key", so filling it did nothing.
-  $defaults = [ordered]@{
-    'compression.enabled'                     = 'true'
-    'compression.threshold_tokens'            = '320000'
-    'compression.target_ratio'                = '0.20'
-    'compression.protect_last_n'              = '20'
-    'compression.min_tail_user_messages'      = '3'
-    'compression.proactive_prune_tokens'      = '80000'
-    'compression.proactive_prune_min_reclaim_tokens' = '32768'
-    'compression.micro_compact'               = 'false'
-    'compression.abort_on_summary_failure'    = 'true'
-    'compression.idle_compact_after_seconds'  = '0'
-    'prompt_caching.cache_ttl'                 = '1h'
-    'mcp.auto_reload_on_config_change'         = 'false'
-    'openrouter.response_cache'                = 'false'
-    'openrouter.response_cache_ttl'            = '300'
-    'auxiliary.transient_retries'              = '1'
-    'skills.index_desc_limit'                  = '160'
-    'context_file_max_chars'                   = '40000'
-  }
+  $defaults = Get-UabsHermesEfficiencyDefaults
 
   # One Python process classifies every key through the same load_config +
   # _get_nested path `hermes config get` uses: fifteen CLI calls cost ~60 s of
   # every install (measured 2026-10-20). If that internal API ever moves, the
-  # per-key CLI loop below runs instead.
+  # per-key CLI loop below runs instead. The concurrent read pass above
+  # usually answered already; its answer is used while config.yaml is unchanged.
   $missing = $null
+  $capReads = $null
+  $prefetched = Get-UabsHermesPrefetchFor -Dest $Dest
+  if ($prefetched) {
+    $missing = @(@($prefetched.missing) | ForEach-Object { [string]$_ } | Where-Object { $_ })
+    $capReads = $prefetched.gets
+  }
   $python = $exe
-  if (Test-Path -LiteralPath $python -PathType Leaf) {
+  if ($null -eq $missing -and (Test-Path -LiteralPath $python -PathType Leaf)) {
     $env:UABS_HERMES_KEYS = ConvertTo-Json -InputObject @($defaults.Keys) -Compress
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
@@ -217,10 +310,17 @@ function Merge-UabsHermesEfficiencyDefaults {
   # user choice and stays.
   foreach ($key in @('compression.threshold_tokens', 'compression.proactive_prune_tokens')) {
     if ($missing -contains $key) { continue }
-    $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    try { $raw = (& $exe @profArgs config get $key --json 2>&1 | Out-String) ; $code = $LASTEXITCODE }
-    finally { $ErrorActionPreference = $prevEap }
+    $capRead = $null
+    if ($capReads -and $capReads.PSObject.Properties[$key]) { $capRead = $capReads.$key }
+    if ($capRead) {
+      # The same stdout + stderr and exit code `config get $key --json` gives.
+      $raw = [string]$capRead.out + [string]$capRead.err; $code = [int]$capRead.code
+    } else {
+      $prevEap = $ErrorActionPreference
+      $ErrorActionPreference = 'Continue'
+      try { $raw = (& $exe @profArgs config get $key --json 2>&1 | Out-String) ; $code = $LASTEXITCODE }
+      finally { $ErrorActionPreference = $prevEap }
+    }
     if ($code -ne 0) { continue }
     # A CLI warning on stderr rides along with the value; parse the last
     # JSON-looking line rather than the whole capture.
@@ -249,6 +349,33 @@ function Merge-UabsHermesEfficiencyDefaults {
   }
 }
 
+function Get-UabsHermesEfficiencyDefaults {
+  # Fill only absent keys through Hermes' own config API. This repairs an
+  # upstream reset without replacing the user's model, credentials, plugins,
+  # MCP entries, or deliberate values.
+  # agent.verbose left this list in 8.15.0: current Hermes reports it as
+  # "not a recognized config key", so filling it did nothing.
+  return [ordered]@{
+    'compression.enabled'                     = 'true'
+    'compression.threshold_tokens'            = '320000'
+    'compression.target_ratio'                = '0.20'
+    'compression.protect_last_n'              = '20'
+    'compression.min_tail_user_messages'      = '3'
+    'compression.proactive_prune_tokens'      = '80000'
+    'compression.proactive_prune_min_reclaim_tokens' = '32768'
+    'compression.micro_compact'               = 'false'
+    'compression.abort_on_summary_failure'    = 'true'
+    'compression.idle_compact_after_seconds'  = '0'
+    'prompt_caching.cache_ttl'                 = '1h'
+    'mcp.auto_reload_on_config_change'         = 'false'
+    'openrouter.response_cache'                = 'false'
+    'openrouter.response_cache_ttl'            = '300'
+    'auxiliary.transient_retries'              = '1'
+    'skills.index_desc_limit'                  = '160'
+    'context_file_max_chars'                   = '40000'
+  }
+}
+
 function Remove-UabsHermesLegacyOpenRouterExtra {
   param([string]$Dest)
   if (-not (Test-Path -LiteralPath $Dest -PathType Leaf)) { return }
@@ -261,6 +388,15 @@ function Remove-UabsHermesLegacyOpenRouterExtra {
   $legacyFound = $false
   if (Test-Path -LiteralPath $exe -PathType Leaf) {
     foreach ($key in @('providers', 'custom_providers')) {
+      $preRead = $null
+      if ($script:UabsHermesInventory -and $script:UabsHermesInventory.gets -and $script:UabsHermesInventory.gets.PSObject.Properties[$key]) { $preRead = $script:UabsHermesInventory.gets.$key }
+      if ($preRead -and (Get-UabsHermesConfigStamp $Dest) -ceq $script:UabsHermesInventoryStamp) {
+        # Answered by the concurrent read pass: get_config_value's own stdout,
+        # stderr and exit code, with config.yaml unchanged since.
+        $output = @(([string]$preRead.out + [string]$preRead.err) -split "`r?`n" | Where-Object { $_ -ne '' })
+        $code = [int]$preRead.code
+        $raw = [string]$preRead.out
+      } else {
       $prevEap = $ErrorActionPreference
       $ErrorActionPreference = 'Continue'
       try {
@@ -270,6 +406,7 @@ function Remove-UabsHermesLegacyOpenRouterExtra {
         $raw = ($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | Out-String)
       }
       finally { $ErrorActionPreference = $prevEap }
+      }
       if ($code -ne 0) {
         if (($output | Out-String) -notmatch 'Config key not set') {
           Write-UabsWarn ("Hermes {0} inventory could not be read; preserved as-is" -f $key)
@@ -365,7 +502,9 @@ function Install-UabsHermesOpenRouterCatalogShim {
   # Hermes does not ship PyYAML. ruamel.yaml lives in the dependency
   # environment whose site-packages actually loads on launch.
   $sitePackages = ''
-  if ($exe) {
+  # The concurrent read pass asked the same question of the same launcher.
+  if ($script:UabsHermesInventory -and $script:UabsHermesInventory.site) { $sitePackages = [string]$script:UabsHermesInventory.site }
+  if ($exe -and -not $sitePackages) {
     $sitePackages = (Invoke-UabsHermesPython -HermesExe $exe -PythonArgs @('-c','from pathlib import Path; import ruamel.yaml; p=Path(ruamel.yaml.__file__).resolve(); print(next(x for x in p.parents if x.name.lower()=="site-packages"))') | Out-String).Trim()
   }
   $src = Join-Path $PackRoot 'TOOLS\uabs_hermes_openrouter_catalog.py'
@@ -385,11 +524,19 @@ function Install-UabsHermesOpenRouterCatalogShim {
   $hadPth = Test-Path -LiteralPath $pthDest -PathType Leaf
   $oldModule = if ($hadModule) { [IO.File]::ReadAllBytes($moduleDest) } else { $null }
   $oldPth = if ($hadPth) { [IO.File]::ReadAllBytes($pthDest) } else { $null }
+  $newModule = [IO.File]::ReadAllBytes($src)
+  $newPth = $enc.GetBytes('import uabs_hermes_openrouter_catalog; uabs_hermes_openrouter_catalog.install()' + [Environment]::NewLine)
   try {
-    [IO.File]::WriteAllBytes($moduleTmp, [IO.File]::ReadAllBytes($src))
-    [IO.File]::WriteAllText($pthTmp, 'import uabs_hermes_openrouter_catalog; uabs_hermes_openrouter_catalog.install()' + [Environment]::NewLine, $enc)
-    Move-Item -LiteralPath $moduleTmp -Destination $moduleDest -Force
-    Move-Item -LiteralPath $pthTmp -Destination $pthDest -Force
+    # Compare before write: an installed shim with the same bytes is left alone
+    # (the verification below still runs every install).
+    if (-not $hadModule -or [Convert]::ToBase64String($oldModule) -cne [Convert]::ToBase64String($newModule)) {
+      [IO.File]::WriteAllBytes($moduleTmp, $newModule)
+      Move-Item -LiteralPath $moduleTmp -Destination $moduleDest -Force
+    }
+    if (-not $hadPth -or [Convert]::ToBase64String($oldPth) -cne [Convert]::ToBase64String($newPth)) {
+      [IO.File]::WriteAllBytes($pthTmp, $newPth)
+      Move-Item -LiteralPath $pthTmp -Destination $pthDest -Force
+    }
 
     $probe = (Invoke-UabsHermesPython -HermesExe $exe -PythonArgs @('-c',"import hermes_cli.models as m; print(bool(getattr(m.fetch_openrouter_models, '_uabs_live_catalog', False))); m.clear_provider_models_cache('openrouter')") 2>&1 | Out-String).Trim()
     if ($script:UabsHermesPythonError) { $probe = (($probe, $script:UabsHermesPythonError) -join "`n").Trim() }
@@ -433,6 +580,36 @@ function Ensure-UabsGrokMcpSearchDisabled {
   Write-UabsOk 'Grok disabled mcp-search (plugin server occupies a running MCP slot)'
 }
 
+function Invoke-UabsCodexConfigDefaults {
+  <#
+  codex_config_defaults.py on this Codex home: removes personality = "efficient"
+  (current Codex refuses to start on it) and fills the two validated defaults.
+  -WhatIf reports without --fix. One summary line; a non-zero exit warns and
+  never fails the install (the doctor names the repair command).
+  #>
+  param([string]$CodexHome)
+  $tool = Join-Path $PackRoot 'TOOLS\codex_config_defaults.py'
+  if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { return }
+  if (-not (Test-Path -LiteralPath (Join-Path $CodexHome 'config.toml') -PathType Leaf)) { return }
+  $py = Get-UabsPythonExecutable
+  if (-not $py) { Write-UabsWarn 'Codex defaults not checked: no shared Python. Run: python TOOLS\codex_config_defaults.py --fix'; return }
+  $toolArgs = @($tool, '--json', '--home', $CodexHome)
+  if (-not $WhatIfPreference) { $toolArgs = @($tool, '--fix') + @($toolArgs | Select-Object -Skip 1) }
+  $raw = @(Get-UabsNativeStdout -Exe $py -CmdArgs $toolArgs)
+  $code = $LASTEXITCODE
+  $result = $null
+  try { $result = ($raw -join "`n") | ConvertFrom-Json } catch { }
+  if ($code -ne 0 -or -not $result) {
+    $why = if ($result -and $result.error) { [string]$result.error } else { 'exit ' + $code }
+    Write-UabsWarn ('Codex defaults not applied (' + $why + '). Run: python TOOLS\codex_config_defaults.py --fix')
+    return
+  }
+  $repair = @($result.repair).Count; $fill = @($result.fill).Count
+  if ($result.note) { Write-UabsOk ('Codex defaults: ' + [string]$result.note); return }
+  $verb = if ($result.changed) { 'applied' } elseif ($repair -or $fill) { 'would apply' } else { 'already current' }
+  Write-UabsOk ('Codex defaults: {0} (repair {1}, fill {2}; validated with {3} Codex binaries)' -f $verb, $repair, $fill, [int]$result.validated_with)
+}
+
 Write-UabsStep 'Provider starter settings (portable; no live-machine dump)'
 
 foreach ($prov in $Providers) {
@@ -453,6 +630,7 @@ foreach ($prov in $Providers) {
       if (Test-Path -LiteralPath $src) {
         Copy-UabsStarterIfMissing -Src $src -Dest (Join-Path $provHome 'config.toml') -Label Codex
       }
+      Invoke-UabsCodexConfigDefaults -CodexHome $provHome
     }
     'Grok' {
       $src = Join-Path $srcRoot 'config.toml'
@@ -474,11 +652,14 @@ foreach ($prov in $Providers) {
       if (Test-Path -LiteralPath $src) {
         $dest = Join-Path $provHome 'config.yaml'
         Copy-UabsStarterIfMissing -Src $src -Dest $dest -Label Hermes
+        $soulFile = Join-Path $provHome 'SOUL.md'
+        $hermesProfiles = @(Get-UabsHermesManagedProfiles -HermesHome $provHome -SoulFile $soulFile -RequireSkills)
+        # Read every home once, side by side, before the first write.
+        Start-UabsHermesStarterPrefetch -Dests (@($dest) + @($hermesProfiles | ForEach-Object { Join-Path $_.FullName 'config.yaml' })) -EfficiencyKeys @((Get-UabsHermesEfficiencyDefaults).Keys)
         Remove-UabsHermesLegacyOpenRouterExtra -Dest $dest
         Install-UabsHermesOpenRouterCatalogShim -Dest $dest
         Merge-UabsHermesEfficiencyDefaults -Dest $dest
-        $soulFile = Join-Path $provHome 'SOUL.md'
-        foreach ($pf in @(Get-UabsHermesManagedProfiles -HermesHome $provHome -SoulFile $soulFile -RequireSkills)) {
+        foreach ($pf in $hermesProfiles) {
           $pdest = Join-Path $pf.FullName 'config.yaml'
           if (Test-Path -LiteralPath $pdest -PathType Leaf) {
             Merge-UabsHermesEfficiencyDefaults -Dest $pdest -ProfileName $pf.Name

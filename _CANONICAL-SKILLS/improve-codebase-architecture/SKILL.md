@@ -18,7 +18,7 @@ This command is _informed_ by the project's domain model and built on a shared d
 - **leverage**: what callers get from depth
 - **locality**: change, bugs, and knowledge concentrate in one place
 
-Use these terms exactly in every suggestion, and don't drift into "component," "service," "API," or "boundary." (The full vocabulary, principles and the design-it-twice pattern live in the opt-in `pocock-codebase-design` skill when that pack is installed.)
+Use these terms exactly in every suggestion, and don't drift into "component," "service," "API," or "boundary." (The full vocabulary, principles and the design-it-twice pattern live in `software-design` (`references/module-design.md`).)
 - The domain language in `GLOSSARY.md` gives names to good seams; ADRs in `docs/adr/` record decisions this command should not re-litigate.
 
 ## Process
@@ -50,13 +50,13 @@ The report scaffold, diagram patterns, and tone rules are in [HTML-REPORT.md](re
 
 ### 3. Grilling loop
 
-Once the user picks a candidate, load the `grilling` skill (and `pocock-domain-modeling` when that pack is installed; otherwise work from the glossary inline). Walk the decision tree with them: constraints, dependencies, the shape of the deepened module, what sits behind the seam, what tests survive.
+Once the user picks a candidate, load the `grilling` skill and `software-design` (`references/domain-modeling.md`). Walk the decision tree with them: constraints, dependencies, the shape of the deepened module, what sits behind the seam, what tests survive.
 
 Side effects happen inline as decisions crystallize:
 
 - **Naming a deepened module after a concept not in `GLOSSARY.md`?** Add the term to `GLOSSARY.md`. Create the file lazily if it doesn't exist.
 - **Sharpening a fuzzy term during the conversation?** Update `GLOSSARY.md` right there.
 - **User rejects the candidate with a load-bearing reason?** Offer an ADR, framed as: _"Want me to record this as an ADR so future architecture reviews don't re-suggest it?"_ Only offer when the reason would actually be needed by a future explorer to avoid re-suggesting the same thing; skip ephemeral reasons ("not worth it right now") and self-evident ones.
-- **Want to explore alternative interfaces for the deepened module?** Use the design-it-twice pattern from `pocock-codebase-design` when installed (parallel sub-agents, only when the cold-start cost is worth it); otherwise compare two interface sketches inline.
+- **Want to explore alternative interfaces for the deepened module?** Use the design-it-twice pattern in `software-design` (`references/module-design.md`): parallel sub-agents only when the cold-start cost is worth it, otherwise compare the interface sketches inline.
 
 Adapted from mattpocock/skills `improve-codebase-architecture` (MIT), tuned to this bundle's agent economics and skill names.

@@ -119,5 +119,6 @@ Create the smallest buildable artifact early. Compile and checkpoint after each 
 - A guessed fact, two readings of a request, conflicting sources, or a manual step you could automate:
   `reasoning-discipline`.
 - Long or costly work, cache and context pressure: `token-efficiency`.
+- Designing a module or API interface, writing a spec, deprecating a surface: `software-design`.
 - End-to-end "do it all" deliverable completion: `references/one-shot-completion.md`.
 - Temporary files, scratch folders, and workspace hygiene: `references/scratch-hygiene.md`.

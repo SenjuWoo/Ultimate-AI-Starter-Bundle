@@ -40,12 +40,12 @@ try {
     # The production merge runs unchanged. Disable only persistent PATH repair;
     # Python is a full executable path captured before the environment is isolated.
     Put (Join-Path $testPack 'TOOLS\UABS-Common.ps1') (". '$common'`nfunction Repair-UabsHookShellPath { param([switch]`$CheckOnly) }`nfunction Get-UabsPythonExecutable { return `$env:UABS_HOOK_TEST_PYTHON }`n")
-    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','eol_guard.py','attribution_guard.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
+    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','post_tool_hook.py','attribution_guard.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
         $destination = Join-Path $testPack ('TOOLS\hooks\' + $name)
         [void][IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
         [IO.File]::Copy((Join-Path $PackRoot ('TOOLS\hooks\' + $name)), $destination)
     }
-    foreach ($name in @('task_route.py','recommended_skills.py')) {
+    foreach ($name in @('task_route.py')) {
         [IO.File]::Copy((Join-Path $PackRoot ('TOOLS\' + $name)), (Join-Path $testPack ('TOOLS\' + $name)))
     }
     $env:USERPROFILE = Join-Path $fixture 'default user'
@@ -84,9 +84,12 @@ try {
         @{ matcher='Bash'; hooks=@(@{type='command';command=('"python.exe" "' + (Join-Path $root $name) + '" --pre');timeout=15}) }
     })
     $oldStop = @{ hooks=@(@{type='command';command=('"python.exe" "' + (Join-Path $root 'assumption_gate.py') + '" --stop');timeout=30}) }
+    # The retired line-ending guard an older installer wired, and its installed copy.
+    $oldPost = @{ matcher='Write'; hooks=@(@{type='command';command=('"python.exe" "' + (Join-Path $root 'eol_guard.py') + '" --post');timeout=15}) }
+    Put (Join-Path $root 'eol_guard.py') '# retired'
     $initial = [ordered]@{ personal='keep'; hooks=[ordered]@{ PreToolUse=@(
         @{ matcher='Bash'; future='keep'; hooks=@(@{type='command';command=$owned}, @{type='command';command=$personal;future='keep'}) }
-    ) + $oldPre; Stop=@($oldStop); SessionStart=@(@{hooks=@(@{type='command';command='personal-start.cmd'})}) } } | ConvertTo-Json -Depth 20
+    ) + $oldPre; PostToolUse=@($oldPost); Stop=@($oldStop); SessionStart=@(@{hooks=@(@{type='command';command='personal-start.cmd'})}) } } | ConvertTo-Json -Depth 20
     $claude = Join-Path $env:CLAUDE_CONFIG_DIR 'settings.json'
     Put $claude $initial
     $defaultClaude = Join-Path $env:USERPROFILE '.claude\settings.json'
@@ -104,7 +107,9 @@ try {
     $bundlePre = @(foreach ($group in @($doc.hooks.PreToolUse)) { foreach ($h in @($group.hooks)) { if ([string]$h.command -like ('*' + $root + '*')) { [string]$h.command } } })
     Assert ($bundlePre.Count -eq 2 -and @($bundlePre | Where-Object { $_ -like '*pre_tool_hook.py" --pre' }).Count -eq 1 -and @($bundlePre | Where-Object { $_ -like '*agent_route_hook.py*' }).Count -eq 1) ('Upgrade left per-gate PreToolUse entries beside the dispatcher: ' + ($bundlePre -join ' | '))
     Assert (@(@($doc.hooks.Stop) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*') }).Count -eq 2) 'Upgrade duplicated or lost the Stop gates.'
-    Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*eol_guard.py" --post') }).Count -eq 1) 'The line-ending guard is missing or duplicated after install/upgrade.'
+    Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*post_tool_hook.py" --post') }).Count -eq 1) 'The post-tool hook is missing or duplicated after install/upgrade.'
+    Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like '*eol_guard.py*' }).Count -eq 0) 'An upgrade kept the retired line-ending guard.'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $root 'eol_guard.py'))) 'An upgrade kept the retired line-ending guard script.'
     Assert ($doc.hooks.PreToolUse[0].future -eq 'keep' -and $doc.hooks.PreToolUse[0].hooks[0].future -eq 'keep' -and $doc.personal -eq 'keep') 'Custom sibling or group metadata was changed.'
     Assert ([IO.File]::ReadAllText($defaultClaude) -ceq '{"personal":"default profile"}') 'A custom-home install changed the default Claude profile.'
     Assert ($doc.hooks.UserPromptSubmit.Count -eq 2) 'The selected Claude profile lacks its prompt hooks.'
@@ -116,7 +121,7 @@ try {
     $doc = [IO.File]::ReadAllText($claude) | ConvertFrom-Json
     Assert (@(Read-Commands $doc).Count -eq 2 -and @(Read-Commands $doc) -contains $personal) 'Selected uninstall removed personal handlers or retained bundle handlers.'
     Assert (-not $doc.hooks.UserPromptSubmit) 'Selected uninstall retained bundle prompt hooks.'
-    Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like '*eol_guard.py*' }).Count -eq 0) 'Selected uninstall retained the line-ending guard.'
+    Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like '*post_tool_hook.py*' }).Count -eq 0) 'Selected uninstall retained the post-tool hook.'
     Put $claude '{ "personal": "untouched selected profile" }'
     Run-Gate Claude -Uninstall
     Assert ([IO.File]::ReadAllText($claude) -ceq '{ "personal": "untouched selected profile" }') 'Uninstall rewrote a selected file without any bundle hooks.'

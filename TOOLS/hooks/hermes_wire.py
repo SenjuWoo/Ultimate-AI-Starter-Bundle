@@ -129,6 +129,12 @@ def update_allowlist(cfg: Path, command: str, gate: Path, event: str,
             mtime_text = mtime.isoformat().replace("+00:00", "Z")
         except OSError:
             mtime_text = None
+        # One current approval for this exact command is already the result:
+        # re-stamping approved_at rewrote every allowlist on every install.
+        same = [entry for entry in data.get("approvals", [])
+                if isinstance(entry, dict) and entry.get("event") == event and entry.get("command") == command]
+        if mtime_text and len(same) == 1 and same[0].get("script_mtime_at_approval") == mtime_text:
+            return True
         approvals.append({
             "event": event,
             "command": command,
@@ -459,6 +465,33 @@ def _plain(value):
     return value
 
 
+def _indent_style(text: str) -> tuple:
+    """(mapping, sequence, offset) as the file already writes block lists.
+
+    The most common key-to-dash distance decides; a file without a block list
+    gets Hermes's own writer style (2, 4, 2). Same rule as ponytail_auto.py.
+    """
+    lines = [line for line in text.split("\n") if line.strip() and not line.lstrip().startswith("#")]
+    offsets, mappings = {}, {}
+    for index, line in enumerate(lines[:-1]):
+        stripped = line.lstrip(" ")
+        if stripped.startswith("- ") or not re.match(r"[^\s#][^#]*:\s*$", stripped):
+            continue
+        indent = len(line) - len(stripped)
+        following = lines[index + 1]
+        inner = len(following) - len(following.lstrip(" "))
+        if following.lstrip(" ").startswith("- ") or following.lstrip(" ") == "-":
+            if inner >= indent:
+                offsets[inner - indent] = offsets.get(inner - indent, 0) + 1
+        elif inner > indent:
+            mappings[inner - indent] = mappings.get(inner - indent, 0) + 1
+    mapping = max(mappings, key=mappings.get) if mappings else 2
+    if not offsets:
+        return mapping, 4, 2
+    offset = max(offsets, key=offsets.get)
+    return mapping, offset + 2, offset
+
+
 def _logical_yaml_text(raw: bytes) -> str:
     """Strip CR before a round-trip load.
 
@@ -608,39 +641,45 @@ def main() -> int:
             print(f"SKIP: hooks.{event} is not a list; refusing to touch it.")
             return 1
 
-    def strip(event: str) -> None:
-        entries = [e for e in (hooks.get(event) or [])
-                   if not (isinstance(e, dict) and owned_gate_command(e.get("command"), gate))]
+    def place(event: str, wanted) -> None:
+        """This gate's one entry for an event, edited where it already sits.
+
+        Stripping and re-appending moved the entry to the end on every call, so
+        two gates sharing an event swapped places and each wiring counted as a
+        change: every install rewrote every Hermes config for nothing.
+        """
+        entries = list(hooks.get(event) or [])
+        owned = [index for index, e in enumerate(entries)
+                 if isinstance(e, dict) and owned_gate_command(e.get("command"), gate)]
+        if wanted is None:
+            entries = [e for index, e in enumerate(entries) if index not in owned]
+        elif owned:
+            entries = [e for index, e in enumerate(entries) if index not in owned[1:]]
+            if _plain(entries[owned[0]]) != wanted:
+                entries[owned[0]] = wanted
+        else:
+            entries.append(wanted)
         if entries:
             hooks[event] = entries
         else:
             hooks.pop(event, None)
-
-    strip("pre_tool_call")
-    strip("pre_verify")
 
     py = python.replace("\\", "/")
     gt = gate.replace("\\", "/")
     pre_command = f'"{py}" "{gt}" --pre'
     stop_command = f'"{py}" "{gt}" --stop'
 
-    if not remove:
-        # Forward slashes: they are valid on Windows and survive both YAML
-        # quoting and Hermes's shlex.split, where backslashes do not.
-        entry = {"command": pre_command, "timeout": 20}
-        # A gate that inspects file writes must see every tool, and Hermes's
-        # tool names are not something to guess at: omitting the matcher is the
-        # documented way to match all of them, and the gate ignores any payload
-        # shape it does not recognise anyway.
-        if "--all-tools" not in sys.argv:
-            entry = {"matcher": "terminal", **entry}
-        if not stop_only:
-            hooks.setdefault("pre_tool_call", []).append(entry)
-        if not pre_only:
-            hooks.setdefault("pre_verify", []).append({
-                "command": stop_command,
-                "timeout": 40,
-            })
+    # Forward slashes: they are valid on Windows and survive both YAML
+    # quoting and Hermes's shlex.split, where backslashes do not.
+    entry = {"command": pre_command, "timeout": 20}
+    # A gate that inspects file writes must see every tool, and Hermes's
+    # tool names are not something to guess at: omitting the matcher is the
+    # documented way to match all of them, and the gate ignores any payload
+    # shape it does not recognise anyway.
+    if "--all-tools" not in sys.argv:
+        entry = {"matcher": "terminal", **entry}
+    place("pre_tool_call", None if (remove or stop_only) else entry)
+    place("pre_verify", None if (remove or pre_only) else {"command": stop_command, "timeout": 40})
 
     if hooks:
         data["hooks"] = hooks
@@ -657,6 +696,9 @@ def main() -> int:
                                                 default_flow_style=False), newline)
         else:
             from io import StringIO
+            # Keep the file's own list indentation when a real change is written.
+            mapping, sequence, offset = _indent_style(text)
+            editor.indent(mapping=mapping, sequence=sequence, offset=offset)
             buffer = StringIO()
             editor.dump(data, buffer)
             payload = _yaml_bytes(buffer.getvalue(), newline)
@@ -679,8 +721,9 @@ def main() -> int:
         finally:
             Path(temporary).unlink(missing_ok=True)
 
-    # Prove it round-trips before claiming success.
-    check = yaml.safe_load(cfg.read_text(encoding="utf-8")) if cfg.exists() else data
+    # Prove a write round-trips before claiming success. Nothing written means
+    # the file still holds the bytes parsed above, which already equal `data`.
+    check = yaml.safe_load(cfg.read_text(encoding="utf-8")) if (changed and cfg.exists()) else data
     ok = isinstance(check, dict) and _plain(check) == _plain(data)
     approve = "--approve" in sys.argv and not remove
     approval_ok = True

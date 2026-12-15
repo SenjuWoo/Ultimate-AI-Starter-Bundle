@@ -33,9 +33,20 @@ if (-not (Test-Path -LiteralPath $SerenaExe -PathType Leaf)) {
   throw "Serena was not found after installation at $SerenaExe"
 }
 
+# The code profile's config already declares serena under mcp_servers: that is
+# what `hermes -p code mcp list` would print, without a ~4 s Hermes start.
+$codeConfig = Join-Path (Get-UabsProviderHome -Provider 'Hermes' -Catalog (Get-UabsCatalog)) 'profiles\code\config.yaml'
+if (Test-Path -LiteralPath $codeConfig -PathType Leaf) {
+  $block = [regex]::Match([IO.File]::ReadAllText($codeConfig), '(?ms)^mcp_servers:[ \t]*\r?\n(.*?)(?=^\S|\z)')
+  if ($block.Success -and $block.Groups[1].Value -match '(?m)^[ \t]{1,}serena[ \t]*:') {
+    Write-Host 'Serena already registered in the Hermes code profile.'
+    exit 0
+  }
+}
+
 # Stdout only: a Hermes warning on stderr must not abort registration (PS 5.1
 # promotes redirected stderr to an ErrorRecord under $ErrorActionPreference=Stop).
-$listed = (Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('-p', 'code', 'mcp', 'list')) -join "`n"
+$listed =(Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('-p', 'code', 'mcp', 'list')) -join "`n"
 if ($listed -match '(?m)^\s*serena\s') {
   Write-Host 'Serena already registered in the Hermes code profile.'
   exit 0

@@ -90,10 +90,12 @@ startup_timeout_sec = 90
 tool_timeout_sec = 6000
 "@
 
+# A here-string carries this script's own line endings; the config gets CRLF.
+$block = $block.Trim() -replace '\r?\n', "`r`n"
 if ($content.Length -gt 0) {
-  $newContent = $content.TrimEnd() + "`r`n`r`n" + $block.Trim() + "`r`n"
+  $newContent = $content.TrimEnd() + "`r`n`r`n" + $block + "`r`n"
 } else {
-  $newContent = $block.Trim() + "`r`n"
+  $newContent = $block + "`r`n"
 }
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)

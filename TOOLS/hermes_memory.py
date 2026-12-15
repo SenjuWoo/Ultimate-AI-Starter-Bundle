@@ -9,17 +9,25 @@ on the day of the import, so months later every Hermes profile is still told
 about folders and interpreters that are gone.
 
 The same import freezes every other block the bundle writes into an
-instruction file: the profile (`<!-- UABS-PROFILE -->`), pack blocks
-(`<!-- UABS-PACK:name -->`), the preamble and the working-agreements block.
-Hermes files each line under the heading it sat below ("Skyrim pack > ...:
-text"), so text that followed a marked block in the same section carries the
-same heading root. All of it is refreshed live elsewhere (soul, instruction
-files, skills); the frozen copy repeats retired wording on every request.
+instruction file: the profile, pack blocks, the preamble, the agent-team and
+the working-agreements block. Hermes files each line under the heading it sat
+below ("Skyrim pack > ...: text"), so text that followed a block in the same
+section carries the same heading root. All of it is refreshed live elsewhere
+(soul, instruction files, skills); the frozen copy repeats retired wording on
+every request.
 
-This tool removes each closed marked block and every entry filed under a
-heading root one of those blocks used, leaving one entry that points at the
-live map. Entries without such a root - the agent's own memories - stay as
-they are, and a backup is written beside the file first.
+A block is recognised two ways. An import from a release that still wrote
+marker lines carries them (`<!-- UABS-PROFILE -->`, `<!-- UABS-PACK:name -->`,
+...), each closed by its own end marker. Installed files no longer carry
+marker lines; the instruction ledger in the bundle state folder
+(instruction-blocks.json) records each block's first and last line instead,
+so an entry holding a recorded first line opens a block that the entry
+holding its last line closes. The ledger is only read.
+
+This tool removes each closed block and every entry filed under a heading root
+one of those blocks used, leaving one entry that points at the live map.
+Entries without such a root - the agent's own memories - stay as they are, and
+a backup is written beside the file first.
 
     python TOOLS/hermes_memory.py            report
     python TOOLS/hermes_memory.py --json
@@ -82,15 +90,50 @@ def _root(entry):
     return match.group("path").split(" > ")[0].strip() if match else None
 
 
-def classify(text):
-    """(entries to keep, frozen entries). A block that never closes is left alone.
+def _plain(line):
+    """A Markdown line as Hermes files it: no heading or list mark, single spaces."""
+    line = re.sub(r"^\s*(?:#+|[-*+]|\d+[.)])\s+", "", line or "")
+    return re.sub(r"\s+", " ", line).strip()
 
-    Closed marked blocks are frozen, and so is every entry filed under a heading
-    root one of them used: Hermes files the text that followed a block in the
-    same section under the same heading, so it came from the same import.
-    """
-    entries = split_entries(text)
-    frozen, roots, index = set(), set(), 0
+
+def _holds(entry, line):
+    """True when an imported entry carries this instruction line, as its text or as a heading."""
+    want = _plain(line)
+    if not want:
+        return False
+    match = HEADING.match(entry.lstrip())
+    text = entry.lstrip()[match.end():] if match else entry
+    if _plain(text) == want:
+        return True
+    return bool(match) and want in [part.strip() for part in match.group("path").split(" > ")]
+
+
+def ledger_path():
+    """instruction-blocks.json in the bundle state folder (LOCALAPPDATA, as the installer uses)."""
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or ""
+    return os.path.join(base, "Ultimate-AI-Starter-Bundle", "instruction-blocks.json")
+
+
+def ledger_anchors(path=None):
+    """(first line, last line) of every block the instruction ledger records; read only."""
+    try:
+        with open(path or ledger_path(), encoding="utf-8-sig") as handle:
+            doc = json.load(handle)
+    except (OSError, ValueError):
+        return []
+    pairs = set()
+    files = doc.get("files") if isinstance(doc, dict) else None
+    for entry in (files or {}).values():
+        for block in (entry or {}).get("blocks") or []:
+            first, last = _plain(block.get("first")), _plain(block.get("last"))
+            if first and last:
+                pairs.add((block.get("first"), block.get("last")))
+    return sorted(pairs)
+
+
+def _spans(entries, anchors):
+    """(start, end) entry ranges of closed blocks: marker pairs, then ledger anchors."""
+    spans, index = [], 0
     while index < len(entries):
         opened = OPEN.search(entries[index])
         if not opened:
@@ -103,12 +146,40 @@ def classify(text):
         if end is None:
             index += 1
             continue
-        for j in range(index, end + 1):
+        spans.append((index, end))
+        index = end + 1
+    taken = {j for start, end in spans for j in range(start, end + 1)}
+    for first, last in anchors:
+        index = 0
+        while index < len(entries):
+            if index in taken or not _holds(entries[index], first):
+                index += 1
+                continue
+            end = next((j for j in range(index, len(entries)) if j not in taken and _holds(entries[j], last)), None)
+            if end is None:
+                break
+            spans.append((index, end))
+            taken |= set(range(index, end + 1))
+            index = end + 1
+    return spans
+
+
+def classify(text, anchors=()):
+    """(entries to keep, frozen entries). A block that never closes is left alone.
+
+    Closed blocks are frozen, and so is every entry filed under a heading root
+    one of them used: Hermes files the text that followed a block in the same
+    section under the same heading, so it came from the same import. `anchors`
+    are (first line, last line) pairs from the instruction ledger.
+    """
+    entries = split_entries(text)
+    frozen, roots = set(), set()
+    for start, end in _spans(entries, anchors):
+        for j in range(start, end + 1):
             frozen.add(j)
             root = _root(entries[j])
             if root:
                 roots.add(root)
-        index = end + 1
     if not frozen:
         return entries, []
     frozen |= {j for j, entry in enumerate(entries) if entry.strip() != POINTER and _root(entry) in roots}
@@ -125,10 +196,10 @@ def classify(text):
     return kept, dropped
 
 
-def inspect(path):
+def inspect(path, anchors=()):
     with open(path, encoding="utf-8", errors="replace") as handle:
         text = handle.read()
-    kept, dropped = classify(text)
+    kept, dropped = classify(text, anchors)
     return {"path": path, "bytes": len(text.encode("utf-8")), "entries": len(kept) + len(dropped) - (1 if dropped else 0),
             "imported": len(dropped), "kept": len([entry for entry in kept if entry.strip()]) - (1 if dropped else 0),
             "_kept": kept}
@@ -158,9 +229,11 @@ def main(argv=None):
     ap.add_argument("--home", help="Hermes home (default: HERMES_HOME, then the usual folders)")
     ap.add_argument("--fix", action="store_true", help="back up each affected file and replace the frozen block with a pointer to the live map")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--ledger", help="instruction ledger (default: instruction-blocks.json in the bundle state folder)")
     args = ap.parse_args(argv)
     home = args.home or hermes_home()
-    rows = [inspect(path) for path in memory_files(home)] if os.path.isdir(home) else []
+    anchors = ledger_anchors(args.ledger)
+    rows = [inspect(path, anchors) for path in memory_files(home)] if os.path.isdir(home) else []
     affected = [row for row in rows if row["imported"]]
     if args.fix:
         for row in affected:

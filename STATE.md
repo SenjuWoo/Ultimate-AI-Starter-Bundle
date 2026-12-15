@@ -18,34 +18,15 @@ INBOX: No open issues, PRs or security alerts (flags clean). Issue #31 closed wi
 
 ## Local patch evidence
 
-### v8.74.0 candidate
+### v9.0.0 candidate
 
-- Audit: `python TOOLS/audit_catalog_versions.py --verify --apply --json --timeout 90` rc 0; summary after edits `current=19, held=5, stale=0, declined=3, owner=1, error=0`; report run rc 0; CATALOG adopted codeburn 0.9.29 (integrity verified, patch) and mcp-for-blender 2.6.4 (13 tools, new render_cloud, 27,991 compact schema bytes); `engine-blender` profile pin and install-addon command moved to 2.6.4; structured `compatibility_hold` recorded for ponytail 5.3.3 (vendored tree carries UABS ReDoS/CSV-escaping patches over files 5.4.0 refactors and adds /ponytail-task-to-pr); declined/held evaluation lines for superpowers 7.1.0 (publisher changed obra->arittr), firecrawl-mcp 3.43.1 (removed/renamed firecrawl_find_tools, schema 96,708 -> 106,347), unity-mcp 2.1.0 (major jump, handshake needs Unity project); rea owner-held.
-- Tests: `check_line_endings` PASS; MEMORY INDEX PASS; DOCS GATE PASS (0 errors); check_versions all agree; 208 release contracts PASS; gate PASS 59 checks on the product tree (110.0 s, 8 jobs, no flakes).
-- Local archives: Core `d88cce8ecdd837640645364c006d01d9727477b63d58e77e444405d219e01cf7` (20,517,155 B), Full-Offline `42980ca4b50c8bc481a7443ff8be93d361a26ec511c26a8fd47d43a31bf80c9e` (123,016,025 B).
-- Product commit `29b720c2`; CI 49467070356 success, CodeQL 49467069469 success, Release 49468382767 success; GitHub release v8.74.0 published 2026-12-15T05:08:51Z at target `29b720c2`, 9/9 assets verified against downloaded SHA256SUMS.txt; flags clean (0/0/0).
-- Local install `install-20261215-004740.log`: INSTALL COMPLETE (v8.74.0), Installed-state doctor PASS; warnings: Hermes running so native plugin refresh and profile migration deferred (existing profiles preserved), same-tier/untiered subagent advisories unchanged.
-
-### v8.73.0 candidate
-
-- Unreal MCP facts verified 2026-12-14: Unreal Engine 5.9.0 recorded in Epic's LauncherInstalled.dat; Experimental plugins `ModelContextProtocol`, `Toolsets/AllToolsets` and `AIAssistant` present; loopback port 8000 closed (`curl` exit 7), so the editor-side handshake is NOT_TESTED until an editor is open. Epic documentation pages for Unreal MCP and the Unreal Assistant panel fetched and checked 2026-12-14.
-- `cmd:powershell -File TESTS/Test-McpProfiles.ps1` PASS (HTTP JSON/TOML writers, unreal plugin requirement, project-only `-Global` refusal, existing profile cases).
-- `cmd:powershell -File TESTS/Test-TaskRecipes.ps1` PASS (game-unreal -> engine-unreal + AssetForge route wording; assets-3d/game-* AssetForge checks).
-- `cmd:python TESTS/test_app_paths.py` 37 tests OK (GODOT_PATH set to the console exe, existing value kept); live `app_paths.py --fix` set user GODOT_PATH; `godot-mcp` handshake PASS 14 tools, 4,967 compact schema bytes.
-- `docs/TOOL-EVALUATIONS.md` 2026-12-14 row added; docs gate PASS; MEMORY index PASS.
-- Gate PASS 59 checks on the product tree; local build Core `dc71bfba34df68e8f6a309c2db05134fb4c8b72f4835e2882b11cf32008ba314` (20,516,090 B) and Full-Offline `404840824d91cbb902ac77cc32c1b19601c98737a7aaf5574a7583d8d1db9e2a` (123,014,963 B).
-- Product commit `0b84da39`; CI 49463142820 success, CodeQL 49463142988 success, Release 49464437297 success; GitHub release v8.73.0 published 2026-12-15T04:38:36Z at target `0b84da39`, 9/9 assets verified against downloaded SHA256SUMS.txt; flags clean (0/0/0).
-- Local install `install-20261215-001521.log`: INSTALL COMPLETE (v8.73.0), Installed-state doctor PASS; warnings: Hermes running so native plugin refresh and profile migration deferred (existing profiles preserved).
-- The release workflow owns the final tag. Local v8.72.0 archives were built from `6e284276`; the published release was built from the same commit.
-
-- H1 complete. `cmd:python TESTS/test_asset_hub.py @ 63b2f042 exit=0` (10 cases).
-- H2 complete. `cmd:python TESTS/test_sync_skills.py @ 63b2f042 exit=0` (6 cases).
-- H3 complete. `cmd:node _CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs --selftest @ 63b2f042 exit=0` (19 checks). `cmd:python TOOLS/release_gate.py @ 6e284276 exit=0` (59 checks, four pack shards, 207 release contracts).
-- H4 complete. `cmd:python TOOLS/build_release.py --outdir dist --require-companions @ 6e284276 exit=0`.
-- Local candidate Core, 2,222 entries. SHA-256 `3cab31ae166012bac3dc416875e5957499ee8ebf8102acf0628bffa759767f7e`.
-- Local candidate Full-Offline, 2,232 entries. SHA-256 `eeb868261f4297fbaca89f9884c5e491f81fe21de2e9e3c26e6197ad0f586d39`.
-- Published release assets 9/9: SHA256SUMS.txt verified every listed file (Core `4fddf3b8...`, Full-Offline `77c55505...`); the release build fetched the latest companions, so its archive bytes differ from the local candidate.
-- Local installs `install-20261214-222831.log` (candidate tree) and `install-20261214-232849.log` (final tree) reached INSTALL COMPLETE (v8.72.0) with Installed-state doctor PASS; Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved. `python TOOLS/sync_proof.py --remote` PASS (source = installed = remote at 6e284276).
+- Installer: no-op reinstall 511.5 s -> 134 s (converged-step memo, parallel Hermes reads and doctor probes, one Headroom resolver, compare-before-write). Final-tree install `exit 0`, INSTALL COMPLETE (v9.0.0), Installed-state doctor PASS; that run took 327 s because the contract text and hook set changed.
+- Instruction files: 14 installed files with zero marker lines, one copy of the contract each; ownership in `instruction-blocks.json`; second install byte-identical with no backups (builder run). `INSTRUCTION-FILES/` generated and checked against the installer's output.
+- Line endings: `* text=auto eol=lf`, bat/cmd CRLF; tree renormalized; guard hook, restore script and checker removed; the old guard is unhooked on install.
+- Skills: 67 canonical (new `software-design`, `diagram-design`; twelve engineering references and a recent-community reference folded into existing routers); opt-in pack installer retired with receipt-driven cleanup.
+- Uninstaller: `UNINSTALL.bat` / `UNINSTALL.ps1`, dry run by default; `Test-Uninstall.ps1` PASS; clean-runner CI job added.
+- Codex: `codex_config_defaults.py` wired (repair of the rejected `personality` key, two fill-if-absent defaults).
+- Gate on the final tree: 62 checks run, 61 pass; `prompt mirrors` fails locally on one operator-edited private line (the check is skipped where the private folder is absent, CI included). Release contracts 210 passed.
 
 ## Map
 
@@ -107,10 +88,9 @@ release tag.
   longer expected. Machine detail lives in the private profile HANDOFF only.
 - Attribution: three layers - host setting off (`claude_settings_defaults.py`, tracked `.claude/settings.json`), PreToolUse deny (`completeness_gate.py`), git hooks (`attribution_guard.py`: commit-msg strips, pre-push refuses; `--install <repo>` for other repositories). Published history before 2026-10-29 still carries old trailers (not rewritten).
 - Instruction-file limits (read from each tool 2026-12-10): Codex 32 KiB bytes, Hermes max(20,000, window x 0.24) chars, Claude warns past 40,000 chars, Grok none; details in `docs/TOOL-EVALUATIONS.md`.
-- Line endings: `TOOLS/hooks/eol_guard.py` (PostToolUse) restores a file's committed ending after whole-file writes in Claude Code and Grok; opt out per repo with `git config uabs.eolguard false`. Claude's Edit tool keeps endings on its own (probed 2026-12-09); Write emits LF.
+- Line endings: git owns them (`.gitattributes`: `* text=auto eol=lf`, bat/cmd CRLF). Write either ending; nothing to restore.
 - Gotchas: PowerShell 5.1 - hoist `-replace` out of method-call arguments; parse-check
-  .ps1 after scripted edits. The repo stores CRLF bytes as-is (pre-commit hook; Write
-  tools and `sed -i` produce LF - run `python TOOLS/restore_crlf.py`). Native exes need
+  .ps1 after scripted edits. Native exes need
   `C:/...` paths, never MSYS `/c/...`. `git fetch --tags` before a local gate run. Scripted edits through an agent's shell tool can lose one level of backslashes in heredocs (regex `\b` became a backspace byte in 8.57.0): build backslashes with `chr(92)` or use the editor tool, then re-read the line.
 - Helper agents for Codex, Grok and Antigravity are generated: edit the role texts in `TOOLS/build_provider_agents.py`, run it, commit the nine files (`--check` is in the contract suite). A user's own same-named agent file is never replaced; the installer refreshes only files carrying its stamp line.
 - Grok reads Claude's instruction file and agents unless `[compat.claude]` has `rules = false` and `agents = false`; `grok inspect --json` lists everything it finds whatever the cells say, so read each item's `compatibilityStatus`, not the counts.

@@ -82,6 +82,19 @@ class Claude(unittest.TestCase):
         backups = [n for n in os.listdir(box.claude) if n.startswith("settings.json.before-skill-scope-")]
         self.assertTrue(backups)
 
+    def test_a_second_fix_with_nothing_to_change_writes_nothing(self):
+        # A no-op install: settings.json and the receipt keep their bytes (the
+        # receipt used to be rewritten with a fresh "updated" stamp every run).
+        box = Box(self)
+        box.write_settings({"theme": "dark"})
+        run("--fix")
+        paths = [os.path.join(box.claude, "settings.json"), ss.receipt_path()]
+        before = [open(p, "rb").read() for p in paths]
+        stamps = [os.stat(p).st_mtime_ns for p in paths]
+        run("--fix")
+        self.assertEqual([open(p, "rb").read() for p in paths], before)
+        self.assertEqual([os.stat(p).st_mtime_ns for p in paths], stamps)
+
     def test_undo_removes_only_what_it_added_and_stays_off(self):
         box = Box(self)
         box.write_settings({"skillOverrides": {"code-review": "user-invocable-only"}})

@@ -132,6 +132,30 @@ agent's own memory entries alone.
 See [private preferences versus public defaults](OPERATOR-PROFILES.md)
 for evidence-based tuning without leaking machine paths or bloating context.
 
+### Instruction files and the instruction ledger
+
+The installer writes its sections (personal profile, agent-team routing, the
+SOUL + AIO contract) into each app's instruction file as plain text: no marker
+comments, so no app pays for them on every request. Where each section is lives
+in `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\instruction-blocks.json`, the
+instruction ledger: per file, each section's exact text (SHA-256) and its first
+and last lines. On every run the installer finds its sections by exact text
+first, then by those first and last lines (a section you edited in the middle
+is still found and replaced), updates them in place, keeps your text before,
+between and after them byte for byte, and writes the file only when a byte
+changes. A section edited past its first or last line cannot be found: the
+installer warns, leaves that text as yours, and writes a fresh section. Files
+from older releases that still carry `<!-- UABS-... -->` markers are converted
+on the next install; the doctor and the uninstaller read the ledger and never
+write it.
+
+`INSTRUCTION-FILES\` holds the complete file each app gets without a personal
+profile (`CLAUDE.md`, `Codex-AGENTS.md`, `Grok-AGENTS.md`, `Kimi-AGENTS.md`,
+`Antigravity-AGENTS.md`, `Hermes-SOUL.md`); its README says where each one
+goes. To install by hand, replace the whole file with it; to have it maintained,
+run `START-HERE.bat`. `python TOOLS\build_instruction_files.py` regenerates the
+folder; `--check` names a stale file.
+
 | Mode | Behavior |
 |------|----------|
 | `OnlineLatest` (default) | Resolve online payloads while respecting evaluated catalog pins and compatibility holds |
@@ -383,7 +407,7 @@ for diagnostics, validation scope and persistent GitHub setup.
 ### Google Antigravity (Gemini 4 Argon)
 
 Antigravity is a first-class provider: the same SOUL + AIO contract, the same
-65 general skills (plus Forge's pack when Skyrim is on) and the pack's always-on MCP servers, written where Antigravity
+67 general skills (plus Forge's pack when Skyrim is on) and the pack's always-on MCP servers, written where Antigravity
 actually reads them — verified against the app's own `agy-customizations` guide
 and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 
@@ -391,7 +415,7 @@ and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 |---|---|---|
 | Global rules | `~/.gemini/config/AGENTS.md` | 24,000-byte cap per file, 20,000-token shared budget, so the bundle keeps whole paragraphs under 24 KB and puts overflow plus operator profile into on-demand skills (`uabs-contract-tail`, `uabs-operator-profile`) instead of a second always-on `~/.gemini/AGENTS.md` |
 | Workspace rules | — | `AGENTS.md`, `GEMINI.md`, `.agents/AGENTS.md`, `.agents/rules/*.md` in your projects; the installer never writes there |
-| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 65 general skills (plus Forge's Skyrim pack when on), `uabs-operator-profile`, and `uabs-contract-tail`, one level deep, exactly the layout its scanner expects |
+| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 67 general skills (plus Forge's Skyrim pack when on), `uabs-operator-profile`, and `uabs-contract-tail`, one level deep, exactly the layout its scanner expects |
 | Plugins | — (Marketplace/UI managed) | Canonical skills install directly into `~/.gemini/config/skills/`. The installer never hand-edits `~/.gemini/config/config.json` or writes a synthetic root `plugin.json`; native Marketplace plugins you enable yourself still deduplicate against copied skills |
 | MCP servers | `~/.gemini/config/mcp_config.json` | `mcpServers`, stdio or Streamable HTTP; legacy SSE is unsupported — plus per-project `.agents/mcp_config.json`, untouched |
 
@@ -773,7 +797,7 @@ tools appear -- three surprises for one double-click, so it moved behind a flag:
 
 ## What gets installed
 
-**Current source:** one-click setup, 65 general skills plus Forge's auto-detected
+**Current source:** one-click setup, 67 general skills plus Forge's auto-detected
 Skyrim skill pack, a small MCP core and project-specific tools. See [published packages](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/releases/latest),
 [the changelog](../CHANGELOG.md) and [evaluated component pins](../BUNDLED-TOOLS/CATALOG.json).
 
@@ -793,7 +817,7 @@ personal source edits and settings remain protected. Each release attaches a
 
 Use [Skyrim Forge](https://github.com/SenjuWoo/SkyrimForge) for Skyrim-only tools and its specialist skill pack; use [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) for reverse-engineering tools and REA. All three release independently: the bundle installs each companion's latest release, so a companion release never needs a bundle release. See [who owns what](#ownership). Disabling bundle integration leaves independently owned specialist content intact.
 
-- **Provider skills** — 65 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
+- **Provider skills** — 67 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
 - **Native plugins** — Superpowers and Ponytail use each provider's official/native plugin lifecycle; Claude-only `claude-mem` installs Bun automatically when needed.
 - **MCP servers** — context7 and Headroom are the always-on core (the official GitHub server too, where `gh` is not signed in); servers a tool's own installer registers machine-wide are parked per project. Hermes isolates codebase-memory and Serena in `code`, the official Studio MCP in `roblox`, and houseCARL in `skyrim`; the remaining browser/editor/game profiles stay off outside matching projects, and credentialed servers stay off until their key exists.
 - **houseCARL** MCP + MO2 instance or Vortex shim setup (Skyrim pack)
@@ -850,7 +874,7 @@ Its MCP remains task scoped. `-ForgeRoot` selects the deployment directory;
 the default is `%LOCALAPPDATA%/Skyrim-Tools/Skyrim-Forge`.
 
 Forge alone writes its specialist skills and ownership ledgers. The bundle
-alone writes 65 general skills and its own ledgers. Legacy ownership proof is
+alone writes 67 general skills and its own ledgers. Legacy ownership proof is
 read without rewriting another product's state. The general `ai-tooling-stack`
 and Skyrim-specific `skyrim-tooling-stack` have distinct names; only digest-proven
 managed legacy copies migrate automatically. Edited copies are preserved.
@@ -944,7 +968,8 @@ mode that works.
 
 ```text
 _CANONICAL-SKILLS/                 the skills every AI installs
-1-TAILORED-PROVIDER-TREES/         per-AI home templates (settings, short instructions) and Hermes profiles
+1-TAILORED-PROVIDER-TREES/         per-AI settings templates, Hermes profiles, retired starter heads
+INSTRUCTION-FILES/                 each app's complete instruction file, for installing by hand
 BUNDLED-TOOLS/offline/             shipped tool zips/wheels
 BUNDLED-TOOLS/plugins/             Superpowers + Ponytail
 BUNDLED-TOOLS/CATALOG.json         component registry
@@ -1046,8 +1071,10 @@ projects. Preserve upstream attribution when redistributing.
 
 Manifest rule: any edit to a tracked file must regenerate `MANIFEST.json` in the
 same commit (`python TOOLS/generate_manifest.py`), or the repository gate fails.
-`.gitattributes` sets `* -text`, so git stores bytes exactly as built: pushed
-bytes are the bytes that were hashed. Do not normalise line endings on the way in.
+
+Line endings: `.gitattributes` gives them to git, which stores and checks out text with LF on every OS.
+An AI or editor may write either CRLF or LF; git reports no change, and the manifest hashes the checkout form.
+`.bat` and `.cmd` files are CRLF on disk.
 
 [ci-convergence](../_CANONICAL-SKILLS/release-checklist/references/ci-convergence/GUIDE.md) owns the lifecycle.
 The maintainer pushes to `main` after the local gate (`TESTS/Test-Pack.ps1`); CI
@@ -1063,9 +1090,9 @@ which becomes the release body (`--notes X.Y.Z`). A docs-only push publishes not
 and deletion for everyone, and `checks` makes pull-request merges (Dependabot,
 contributors) wait for the CI jobs while repository admins push directly.
 Dependabot pull requests merge themselves once green. `TOOLS/Clean-MergedBranches.ps1`
-reports before any `-Apply` deletion. Regenerate `MEMORY.md` through
-`TOOLS/Update-MemoryIndex.ps1` after changing source tool/catalog/skill routing;
-`python TOOLS/verify_docs.py` rejects drift.
+reports before any `-Apply` deletion. The maintainer index is printed on demand
+with `python TOOLS/update_memory_index.py` (or `--find <text>`); there is
+nothing to regenerate, and `python TOOLS/verify_docs.py` rejects a committed copy.
 
 The full pack CI targets Windows PowerShell 5.1 Desktop and Python 3.12–3.15.
 PowerShell 7 is checked locally for changed scripts. Tool-specific isolated
@@ -1084,13 +1111,19 @@ the specialists it needs, from named signals - no model call, no interview for a
 no second pipeline for a mixed one. Interrupted work resumes through
 `TOOLS/task_state.py next|status|resume|handoff` rather than reloading the whole history.
 
-### Optional skill packs
+### Built-in engineering guides
 
-`mattpocock/skills` and `addyosmani/agent-skills` are MIT and useful, but 64 skills
-installed everywhere would collide with the bundle's own owners. A curated subset is
-installed on request, namespaced, recorded in a receipt and removable - see
-[RECOMMENDED-SKILLS-PACKS.md](RECOMMENDED-SKILLS-PACKS.md) for the per-skill matrix
-and `python TOOLS/recommended_skills.py list`.
+Twelve skills from `mattpocock/skills` and `addyosmani/agent-skills` (MIT) are built in
+as adapted references, so routers carry two index entries instead of twelve:
+`software-design` (domain glossary and ADRs, module and API interfaces, specs,
+deprecation, triage, retros, writing for agents), `reliability-engineering` (security
+hardening, performance, observability) and `token-efficiency` (context engineering).
+`diagram-design` and `research-verification` (recent community signal) are original.
+Older installs of the retired opt-in installer are removed by the install's leftover
+cleanup (`TOOLS/Clean-StaleState.ps1`), which keeps anything edited since and puts
+back originals it had moved aside. Provenance and pins:
+[TOOL-EVALUATIONS.md](TOOL-EVALUATIONS.md) and
+[third-party notices](../_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md).
 
 ### Ponytail mode
 
@@ -1137,7 +1170,8 @@ python TOOLS/ponytail_mode.py init   --apply       # install time: off only if n
 - The installed-state doctor fails when the mode is `off` and any provider still has
   ponytail skills loaded.
 
-The always-on design - the marker-bounded managed block, the profile block
+The always-on design - the managed block (bounded by the instruction ledger
+since 9.0.0, by marker comments before), the profile block
 and its overflow rule, and Ponytail's off-by-default rollout - is documented in
 [ADR-0007](decisions/0007-advisory-discovery.md) and the Ponytail section above.
 The dated 2026-11-08 injection audit was retired in 8.53.1 (kept in git history).

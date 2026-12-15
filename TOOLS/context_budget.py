@@ -30,7 +30,7 @@ class SurfaceSpec:
     """Editable harness surface and measured hard/advisory caps for one provider."""
 
     name: str
-    template_rel: str
+    template_rel: str  # the complete wired file in INSTRUCTION-FILES/ (TOOLS/build_instruction_files.py)
     installed_rel: str
     unit: str  # "bytes" or "chars"
     hard_cap: int | None
@@ -42,7 +42,7 @@ class SurfaceSpec:
 SURFACES: tuple[SurfaceSpec, ...] = (
     SurfaceSpec(
         name="Claude",
-        template_rel="1-TAILORED-PROVIDER-TREES/Claude/COPY-TO-PROVIDER-HOME/CLAUDE.md",
+        template_rel="INSTRUCTION-FILES/CLAUDE.md",
         installed_rel="CLAUDE.md",
         unit="chars",
         hard_cap=40000,
@@ -52,7 +52,7 @@ SURFACES: tuple[SurfaceSpec, ...] = (
     ),
     SurfaceSpec(
         name="Codex",
-        template_rel="1-TAILORED-PROVIDER-TREES/Codex/COPY-TO-PROVIDER-HOME/AGENTS.md",
+        template_rel="INSTRUCTION-FILES/Codex-AGENTS.md",
         installed_rel="AGENTS.md",
         unit="bytes",
         hard_cap=32768,
@@ -62,7 +62,7 @@ SURFACES: tuple[SurfaceSpec, ...] = (
     ),
     SurfaceSpec(
         name="Antigravity",
-        template_rel="1-TAILORED-PROVIDER-TREES/Antigravity/COPY-TO-PROVIDER-HOME/AGENTS.md",
+        template_rel="INSTRUCTION-FILES/Antigravity-AGENTS.md",
         installed_rel="AGENTS.md",
         unit="bytes",
         hard_cap=24000,
@@ -72,7 +72,7 @@ SURFACES: tuple[SurfaceSpec, ...] = (
     ),
     SurfaceSpec(
         name="Hermes",
-        template_rel="1-TAILORED-PROVIDER-TREES/Hermes/COPY-TO-PROVIDER-HOME/config.yaml",
+        template_rel="INSTRUCTION-FILES/Hermes-SOUL.md",
         installed_rel="SOUL.md",
         unit="chars",
         hard_cap=40000,
@@ -82,7 +82,7 @@ SURFACES: tuple[SurfaceSpec, ...] = (
     ),
     SurfaceSpec(
         name="Grok",
-        template_rel="1-TAILORED-PROVIDER-TREES/Grok/COPY-TO-PROVIDER-HOME/config.toml",
+        template_rel="INSTRUCTION-FILES/Grok-AGENTS.md",
         installed_rel="GROK.md",
         unit="bytes",
         hard_cap=None,
@@ -92,7 +92,7 @@ SURFACES: tuple[SurfaceSpec, ...] = (
     ),
     SurfaceSpec(
         name="Kimi",
-        template_rel="1-TAILORED-PROVIDER-TREES/Kimi/COPY-TO-PROVIDER-HOME/AGENTS.md",
+        template_rel="INSTRUCTION-FILES/Kimi-AGENTS.md",
         installed_rel="AGENTS.md",
         unit="bytes",
         hard_cap=32768,
@@ -114,21 +114,15 @@ def _read_text(path: Path) -> str:
 
 
 def assemble_preamble(root: Path) -> str:
-    """Exact SOUL + AIO assembly matching Install-UabsPreambleBlock."""
-    soul = _read_text(root / "2-PREAMBLES" / "SOUL.md").strip()
-    aio = _read_text(root / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
+    """Exact SOUL + AIO assembly matching Install-UabsPreambleBlock.
 
-    def _norm(para: str) -> str:
-        return re.sub(r"[^a-z0-9]+", " ", para.lower()).strip()
-
-    seen = {_norm(p) for p in re.split(r"\n[ \t]*\n", soul) if p.strip()}
-    kept = []
-    for para in re.split(r"\n[ \t]*\n", aio):
-        if para.strip() and _norm(para) not in seen:
-            kept.append(para.strip())
-            seen.add(_norm(para))
-    block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
-    return "<!-- UABS-PREAMBLE -->\r\n" + block + "\r\n<!-- /UABS-PREAMBLE -->"
+    One implementation, shared with TOOLS/build_instruction_files.py. Installed
+    files carry no marker lines (the instruction ledger records the block), so
+    none are counted.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from build_instruction_files import preamble_body
+    return preamble_body(root)
 
 
 def _measure(text: str, unit: str) -> int:
@@ -191,12 +185,13 @@ def check_repo(root: Path, check_installed: bool = False, home: Path | None = No
     warnings: list[str] = []
 
     for spec in SURFACES:
+        # The complete file the installer wires (team section + SOUL + AIO), as
+        # INSTRUCTION-FILES/ holds it; the assembled preamble when it is absent.
         tpl_path = root / spec.template_rel
-        tpl_text = _read_text(tpl_path) if tpl_path.is_file() else ""
-        # Hermes config.yaml is not the rules text; template instruction overhead is 0.
-        if spec.template_rel.endswith((".yaml", ".toml")):
-            tpl_text = ""
-        assembled = (tpl_text.strip() + "\r\n\r\n" + preamble) if tpl_text.strip() else preamble
+        # Measured as installed: the installer writes CRLF, while the repository
+        # stores this file with LF (or an editor left either).
+        tpl_text = re.sub(r"\r?\n", "\r\n", tpl_path.read_bytes().decode("utf-8-sig")) if tpl_path.is_file() else ""
+        assembled = tpl_text if tpl_text.strip() else preamble
         size = _measure(assembled, spec.unit)
         budget = spec.pack_budget
         status = "OK"

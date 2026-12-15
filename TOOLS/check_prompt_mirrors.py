@@ -57,6 +57,9 @@ def main(argv=None) -> int:
     for line in (proc.stdout or "").splitlines():
         if line.startswith(("DRIFT ", "NOTE ")) or line.endswith("files differ from the bundle"):
             print("prompt mirrors: " + line)
+        elif line.startswith("STALE "):
+            # A private-only prompt still carries retired wording: name the file, not the wording.
+            print("prompt mirrors: " + line.split(":", 1)[0])
     if proc.returncode != 0:
         print("prompt mirrors: drift or rule mismatch (exit %d)" % proc.returncode)
         return 1

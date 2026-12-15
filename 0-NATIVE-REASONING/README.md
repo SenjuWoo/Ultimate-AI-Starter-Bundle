@@ -87,6 +87,11 @@ this folder.
 || ChatGPT web / Gemini web / Perplexity | custom-instructions box | Manual: paste `2-PREAMBLES/MANUAL-PASTE.txt` (standalone, pure ASCII). |
 || SillyTavern | `Tavern-presets/WooJuice V12.1.json` | Preset, not this pack. |
 
+Wired text carries no marker comments; the installer records its blocks in the
+instruction ledger (`%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\instruction-blocks.json`).
+Each app's complete file, without the personal profile, is in `INSTRUCTION-FILES/`
+for installing by hand (its README says where each goes).
+
 ## Honest notes
 
 - The AIO also fixes output provenance: no visible model credit, author line, co-author trailer or watermark unless the operator asks. Host-side invisible provenance still cannot be removed by a prompt.

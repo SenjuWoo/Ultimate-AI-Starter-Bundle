@@ -31,7 +31,6 @@ class MaintainerTests(unittest.TestCase):
         for name in verify_docs.DOCS:
             (root / name).write_text("`TOOLS/real.py`\n", encoding="utf-8")
         (root / "TOOLS/real.py").write_text('"""Real command."""\n', encoding="utf-8")
-        (root / "MEMORY.md").write_text(memory.generate(root), encoding="utf-8")
 
     def test_missing_documented_command_is_red_then_recovers(self):
         with tempfile.TemporaryDirectory() as td:
@@ -53,7 +52,6 @@ class MaintainerTests(unittest.TestCase):
                 (root / "README.md").write_text(command, encoding="utf-8")
                 self.assertTrue(verify_docs.verify(root), command)
             (root / "TOOLS/with space.ps1").write_text("# Help\n", encoding="utf-8")
-            (root / "MEMORY.md").write_text(memory.generate(root), encoding="utf-8")
             (root / "README.md").write_text('Run `powershell -File "TOOLS/with space.ps1" -Plan`.', encoding="utf-8")
             self.assertEqual(verify_docs.verify(root), [])
 
@@ -69,34 +67,51 @@ class MaintainerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 memory.generate(root)
 
-    def test_index_drift_is_red_and_spaces_in_documented_paths_work(self):
+    def test_committed_index_is_red_and_spaces_in_documented_paths_work(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             self.fixture(root)
             (root / "TOOLS/with space.ps1").write_text("# A real file\n", encoding="utf-8")
             (root / "README.md").write_text("`TOOLS/with space.ps1`", encoding="utf-8")
-            self.assertTrue(any("MEMORY.md stale" in e for e in verify_docs.verify(root)))
-            (root / "MEMORY.md").write_text(memory.generate(root), encoding="utf-8")
             self.assertEqual(verify_docs.verify(root), [])
+            (root / "MEMORY.md").write_text(memory.generate(root), encoding="utf-8")
+            self.assertTrue(any("must not be committed" in e for e in verify_docs.verify(root)))
 
-    def test_index_regeneration_keeps_the_tracked_line_ending(self):
-        # The repo stores bytes as-is; an LF rewrite of the CRLF index was a
-        # whole-file diff on every regeneration.
+    def test_index_cli_prints_filters_checks_and_never_writes(self):
+        import contextlib
+        import io
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             self.fixture(root)
-            index = root / "MEMORY.md"
-            index.write_bytes(memory.generate(root).replace("\n", "\r\n").encode("utf-8"))
-            (root / "TOOLS/newer.py").write_text('"""Newer command."""\n', encoding="utf-8")
-            argv = sys.argv
-            try:
-                sys.argv = ["update_memory_index.py", "--root", str(root)]
-                self.assertEqual(memory.main(), 0)
-            finally:
-                sys.argv = argv
-            data = index.read_bytes()
-            self.assertIn(b"newer.py", data)
-            self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), "the CRLF index came back with LF lines")
+
+            def run(*args: str):
+                out, err = io.StringIO(), io.StringIO()
+                argv = sys.argv
+                try:
+                    sys.argv = ["update_memory_index.py", "--root", str(root), *args]
+                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                        # emit() reconfigures sys.stdout when it can; StringIO has no reconfigure.
+                        code = memory.main()
+                finally:
+                    sys.argv = argv
+                return code, out.getvalue(), err.getvalue()
+
+            full = memory.generate(root)
+            code, out, _ = run()
+            self.assertEqual((code, out), (0, full))
+            header = "\n".join(full.split("\n")[:full.split("\n").index("|---|---|---|---|---|") + 1])
+            code, out, err = run("--find", "REAL.PY")
+            rows = [line for line in full.split("\n") if "real.py" in line.casefold() and line.startswith("| tool:")]
+            self.assertEqual(code, 0)
+            self.assertEqual(out, header + "\n" + "\n".join(rows) + "\n")
+            self.assertEqual(len(rows), 1)
+            self.assertNotIn("skill:one", out)
+            self.assertEqual(err, "")
+            code, out, err = run("--find", "no-such-row")
+            self.assertEqual((code, out, err), (0, header + "\n", "no rows match: no-such-row\n"))
+            code, out, _ = run("--check")
+            self.assertEqual((code, out), (0, "MEMORY INDEX: PASS\n"))
+            self.assertFalse((root / "MEMORY.md").exists())
 
     def test_real_git_cleanup_keeps_unmerged_and_checked_out_branches(self):
         shells = [shutil.which(x) for x in ("powershell.exe", "pwsh.exe")]

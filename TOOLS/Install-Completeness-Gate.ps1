@@ -139,18 +139,24 @@ $dispatcher = @{
   Name    = 'pre_tool_hook.py'
   Matcher = (@($gates | ForEach-Object { $_.Matcher -split '\|' } | Select-Object -Unique) -join '|')
 }
-# PostToolUse: restore a file's committed line endings after a whole-file write
-# (Write tool, heredoc, sed -i, Python text mode). Never blocks. Claude's Edit
-# already keeps endings, so plain Edit is left out to save a process start.
-$eolGuard = @{
-  Name    = 'eol_guard.py'
+# PostToolUse: say a Stop gate's finding at the call that caused it (a release
+# left inconsistent by a commit, a missing path in a shell-written file, a
+# MANIFEST-listed file written). Never blocks. Plain Edit is left out to save a
+# process start.
+$postHook = @{
+  Name    = 'post_tool_hook.py'
   Matcher = 'Write|MultiEdit|NotebookEdit|write_file|create_file|str_replace.*|Bash|Shell|Terminal|PowerShell|run_command|execute_command'
 }
+# Hooks an older release wired and this one no longer ships. Their provider
+# entries are recognised as the bundle's, so a merge removes them, and their
+# installed copies are deleted. eol_guard.py restored line endings after
+# writes; .gitattributes gives endings to git now.
+$retiredHooks = @(@{ Name = 'eol_guard.py' })
 # Git-level attribution guard (commit-msg / pre-push). Not wired into a provider:
 # git runs it, for commits no agent tool call made. Installed so any repository
 # can arm it: python <hooks>\attribution_guard.py --install <repo>
 $attributionGuard = @{ Name = 'attribution_guard.py' }
-foreach ($g in @($gates) + @($dispatcher) + @($eolGuard) + @($attributionGuard)) {
+foreach ($g in @($gates) + @($dispatcher) + @($postHook) + @($attributionGuard)) {
   if (-not (Test-Path -LiteralPath (Join-Path $hooksSrc $g.Name))) { throw "$($g.Name) not found under $hooksSrc" }
 }
 
@@ -201,9 +207,10 @@ function Test-BundleHookCommand([string]$Command) {
   $scriptPath = @('double','single','plain' | ForEach-Object { $match.Groups[$_].Value } | Where-Object { $_ }) | Select-Object -First 1
   try { $scriptPath = [IO.Path]::GetFullPath($scriptPath.Replace('/','\')) } catch { return $false }
   $hookRoots = @($installRoot) + @(Get-UabsLegacyHookRoots)
-  # Both forms are ours: the per-gate entries older versions wrote and the dispatcher.
+  # Both forms are ours: the per-gate entries older versions wrote and the
+  # dispatcher, and so is a retired hook's entry (removed, never re-added).
   foreach ($root in @($hookRoots | Where-Object { $_ })) {
-    foreach ($gate in @($gates) + @($dispatcher) + @($eolGuard)) {
+    foreach ($gate in @($gates) + @($dispatcher) + @($postHook) + @($retiredHooks)) {
       if ($scriptPath -ieq [IO.Path]::GetFullPath((Join-Path $root $gate.Name))) { return $true }
     }
   }
@@ -245,6 +252,11 @@ function Merge-ProviderHookDocument($Document, $NewBlock) {
   foreach ($evt in @('PreToolUse','PostToolUse','Stop')) {
     $remainingGroups = @()
     $removed = $false
+    # The bundle's groups go back where they were. Appending them moved them
+    # behind a group another writer had just appended (the agent route), and
+    # that writer moved its own back next time: settings.json was rewritten,
+    # with a backup, by both on every install while nothing had changed.
+    $insertAt = -1
     if ($Document.hooks.PSObject.Properties.Name -contains $evt) {
       foreach ($group in @($Document.hooks.$evt)) {
         if ($group.PSObject.Properties.Name -notcontains 'hooks') { $remainingGroups += $group; continue }
@@ -252,11 +264,20 @@ function Merge-ProviderHookDocument($Document, $NewBlock) {
         if ($remaining.Count -eq @($group.hooks).Count) { $remainingGroups += $group }
         else {
           $removed = $true
+          # The slot of the first wholly bundle-owned group; a shared group keeps
+          # its own place and its personal hooks.
           if ($remaining.Count) { $group.hooks = $remaining; $remainingGroups += $group }
+          elseif ($insertAt -lt 0) { $insertAt = $remainingGroups.Count }
         }
       }
     }
-    if ($NewBlock) { $remainingGroups += @($NewBlock[$evt]) }
+    if ($NewBlock) {
+      $newGroups = @($NewBlock[$evt])
+      if ($insertAt -ge 0 -and $insertAt -lt $remainingGroups.Count) {
+        $head = if ($insertAt -gt 0) { @($remainingGroups[0..($insertAt - 1)]) } else { @() }
+        $remainingGroups = @($head) + $newGroups + @($remainingGroups[$insertAt..($remainingGroups.Count - 1)])
+      } else { $remainingGroups += $newGroups }
+    }
     if (-not $NewBlock -and -not $removed) { continue }
     if ($Document.hooks.PSObject.Properties.Name -contains $evt) { $Document.hooks.$evt = @($remainingGroups) }
     elseif ($remainingGroups.Count) { $Document.hooks | Add-Member -NotePropertyName $evt -NotePropertyValue @($remainingGroups) }
@@ -308,8 +329,8 @@ function New-HookBlock {
     }
   }
   $post = @([ordered]@{
-    matcher = $eolGuard.Matcher
-    hooks   = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --post' -f $co,$Py,(Join-Path $Root $eolGuard.Name)); timeout=15 })
+    matcher = $postHook.Matcher
+    hooks   = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --post' -f $co,$Py,(Join-Path $Root $postHook.Name)); timeout=15 })
   })
   [ordered]@{ PreToolUse = $pre; PostToolUse = $post; Stop = $stop }
 }
@@ -340,7 +361,7 @@ if ($Uninstall) {
       try {
         $doc = $before | ConvertFrom-Json
         $changed = $false
-        foreach ($k in @('uabs-pre-tool', 'uabs-eol-guard')) {
+        foreach ($k in @('uabs-pre-tool', 'uabs-post-tool', 'uabs-eol-guard')) {
           if ($null -ne $doc.PSObject.Properties[$k]) {
             $doc.PSObject.Properties.Remove($k)
             $changed = $true
@@ -394,12 +415,21 @@ if ($Uninstall) {
 if (-not $CheckOnly) {
   New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
   # The dispatcher goes last: its self-test imports the four gates it runs.
-  $hookList = @($gates) + @($dispatcher) + @($eolGuard) + @($attributionGuard)
+  $hookList = @($gates) + @($dispatcher) + @($postHook) + @($attributionGuard)
   $destList = @()
   foreach ($g in $hookList) {
     $dest = Join-Path $installRoot $g.Name
     Copy-Item -LiteralPath (Join-Path $hooksSrc $g.Name) -Destination $dest -Force
     $destList += $dest
+  }
+  # A retired hook's installed copy goes; its provider entries go in the merges below.
+  foreach ($g in $retiredHooks) {
+    $old = Join-Path $installRoot $g.Name
+    if (Test-Path -LiteralPath $old -PathType Leaf) {
+      # A host can be running it this instant; the next install retries.
+      try { Remove-Item -LiteralPath $old -Force -ErrorAction Stop; Write-Host "retired hook removed: $old" }
+      catch { Write-Warning ("retired hook not removed yet (" + $_.Exception.Message + "): " + $old) }
+    }
   }
   # Run all hook --selftest checks in one Python process instead of 8 separate spawns.
   $batchPy = @'
@@ -408,7 +438,7 @@ paths = json.loads(base64.b64decode(sys.argv[1]).decode('utf-8'))
 def run_one(p):
     r = subprocess.run([sys.executable, p, '--selftest'], capture_output=True, text=True)
     return (os.path.basename(p), r.returncode, (r.stdout + r.stderr).strip())
-with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, max(1, len(paths)))) as ex:
     res = list(ex.map(run_one, paths))
 print(json.dumps(res))
 '@
@@ -438,6 +468,52 @@ print(json.dumps(res))
 Write-Host "interpreter: $python"
 Remove-DeadDrops
 
+# `hermes config path` starts the whole Hermes CLI (~4 s) and its answer does
+# not depend on anything this script writes, so it starts now, in the
+# background, with HERMES_HOME cleared exactly as the Hermes section below
+# clears it; that section collects the answer. Without a result (no start, a
+# failure, another launcher) the section asks again in the foreground.
+$script:HermesConfigPathRead = $null
+$script:HermesConfigLines = $null
+$script:HermesPromptWires = New-Object System.Collections.Generic.List[string]
+if (-not $CheckOnly -and ($Providers -contains 'Hermes')) {
+  $hxEarly = Get-HermesExe
+  if ($hxEarly) {
+    try {
+      $psi = New-Object System.Diagnostics.ProcessStartInfo
+      $psi.FileName = $hxEarly
+      $psi.Arguments = 'config path'
+      $psi.UseShellExecute = $false
+      $psi.CreateNoWindow = $true
+      $psi.RedirectStandardInput = $true
+      $psi.RedirectStandardOutput = $true
+      $psi.RedirectStandardError = $true
+      $psi.StandardOutputEncoding = New-Object System.Text.UTF8Encoding $false
+      $psi.StandardErrorEncoding = New-Object System.Text.UTF8Encoding $false
+      if ($psi.EnvironmentVariables.ContainsKey('HERMES_HOME')) { $psi.EnvironmentVariables.Remove('HERMES_HOME') }
+      $earlyProc = [System.Diagnostics.Process]::Start($psi)
+      try { $earlyProc.StandardInput.Close() } catch { }
+      $script:HermesConfigPathRead = @{ Exe = $hxEarly; Proc = $earlyProc; Out = $earlyProc.StandardOutput.ReadToEndAsync(); Err = $earlyProc.StandardError.ReadToEndAsync() }
+    } catch { $script:HermesConfigPathRead = $null }
+  }
+}
+
+function Get-UabsEarlyHermesConfigPath([string]$Exe) {
+  <# The background `hermes config path` stdout lines, or $null to ask again. #>
+  $read = $script:HermesConfigPathRead
+  $script:HermesConfigPathRead = $null
+  if (-not $read -or $read.Exe -ne $Exe) { return $null }
+  try {
+    if (-not $read.Proc.WaitForExit(120000)) { try { $read.Proc.Kill() } catch { }; return $null }
+    $read.Proc.WaitForExit()
+    if ($read.Proc.ExitCode -ne 0 -or -not $read.Out.Wait(5000)) { return $null }
+    $text = ([string]$read.Out.Result).Replace("`r`n", "`n")
+    if ($text.EndsWith("`n")) { $text = $text.Substring(0, $text.Length - 1) }
+    return ,([string[]]($text -split "`n"))
+  } catch { return $null }
+  finally { try { $read.Proc.Dispose() } catch { } }
+}
+
 # Ponytail Auto: the mode is decided from the prompt outside the model, so no extra
 # call is spent and the choice is reproducible. Only Hermes and Claude expose a
 # prompt-time injection point; the other providers keep the manual commands.
@@ -452,10 +528,11 @@ if (-not $CheckOnly -and (Test-Path -LiteralPath $autoSrc)) {
     # Only the selected providers may be changed. CheckOnly must not copy or wire.
     foreach ($provider in @($Providers | Where-Object { $_ -in @('Claude','Hermes') })) {
       if ($provider -eq 'Hermes') {
-        $hx = Get-HermesExe
-        if (-not $hx) { continue }
-        Invoke-UabsHermesPython -HermesExe $hx -PythonArgs @($autoDest, 'wire', 'hermes')
-      } else { & $python $autoDest wire claude }
+        # Wired below with the task router in one Hermes start.
+        if (Get-HermesExe) { $script:HermesPromptWires.Add($autoDest) }
+        continue
+      }
+      & $python $autoDest wire claude
       if ($LASTEXITCODE -ne 0) { throw "$provider Ponytail hook wiring failed." }
     }
   } else {
@@ -464,13 +541,13 @@ if (-not $CheckOnly -and (Test-Path -LiteralPath $autoSrc)) {
 }
 
 # Task router: the same prompt-time injection point, one line naming the workflow. It
-# copies its two local dependencies so it also runs from the installed folder, away from
+# copies its local dependency so it also runs from the installed folder, away from
 # the repository checkout.
 $routerSrc = Join-Path $hooksSrc 'task_router_hook.py'
 $routerDest = Join-Path $installRoot 'task_router_hook.py'
 if (-not $CheckOnly -and (Test-Path -LiteralPath $routerSrc)) {
   Copy-Item -LiteralPath $routerSrc -Destination $routerDest -Force
-  foreach ($dep in @('task_route.py', 'recommended_skills.py')) {
+  foreach ($dep in @('task_route.py')) {
     $depSrc = Join-Path (Split-Path -Parent $hooksSrc) $dep
     if (Test-Path -LiteralPath $depSrc) { Copy-Item -LiteralPath $depSrc -Destination (Join-Path $installRoot $dep) -Force }
   }
@@ -480,14 +557,52 @@ if (-not $CheckOnly -and (Test-Path -LiteralPath $routerSrc)) {
     Write-Host ("task router: " + $routerCheck.Trim())
     foreach ($provider in @($Providers | Where-Object { $_ -in @('Claude','Hermes') })) {
       if ($provider -eq 'Hermes') {
-        $hx = Get-HermesExe
-        if (-not $hx) { continue }
-        Invoke-UabsHermesPython -HermesExe $hx -PythonArgs @($routerDest, 'wire', 'hermes')
-      } else { & $python $routerDest wire claude }
+        if (Get-HermesExe) { $script:HermesPromptWires.Add($routerDest) }
+        continue
+      }
+      & $python $routerDest wire claude
       if ($LASTEXITCODE -ne 0) { throw "$provider task router hook wiring failed." }
     }
   } else {
     throw "Task router hook self-check failed: $routerCheck"
+  }
+}
+
+# Both prompt hooks go into Hermes in one start of its interpreter (~2.5 s each),
+# and the config path read once in the background above is handed to them, so
+# neither asks `hermes config path` again (~4 s per ask). The path is passed only
+# when HERMES_HOME is unset here, which is how that background read ran.
+if ($script:HermesPromptWires.Count) {
+  $hx = Get-HermesExe
+  $script:HermesConfigLines = Get-UabsEarlyHermesConfigPath -Exe $hx
+  $primaryConfig = ''
+  if ($null -ne $script:HermesConfigLines) { $primaryConfig = ([string]@($script:HermesConfigLines)[0]).Trim() }
+  $savedPromptConfig = $env:UABS_HERMES_CONFIG
+  $promptWireCode = 'import os, runpy, sys, traceback
+failed = []
+for path in sys.argv[1:]:
+    sys.argv = [path, ''wire'', ''hermes'']
+    sys.path.insert(0, os.path.dirname(os.path.abspath(path)))
+    try:
+        runpy.run_path(path, run_name=''__main__'')
+    except SystemExit as exc:
+        if exc.code not in (0, None):
+            failed.append(path)
+    except Exception:
+        traceback.print_exc()
+        failed.append(path)
+for path in failed:
+    print(''Hermes prompt hook wiring failed: '' + path)
+sys.exit(1 if failed else 0)
+'
+  try {
+    if (-not $env:HERMES_HOME -and $primaryConfig -and (Test-Path -LiteralPath $primaryConfig -PathType Leaf)) { $env:UABS_HERMES_CONFIG = $primaryConfig }
+    else { Remove-Item Env:\UABS_HERMES_CONFIG -ErrorAction SilentlyContinue }
+    Invoke-UabsHermesPython -HermesExe $hx -PythonArgs (@('-c', $promptWireCode) + @($script:HermesPromptWires.ToArray()))
+    if ($LASTEXITCODE -ne 0) { throw 'Hermes prompt hook wiring failed (the line above names the hook).' }
+  } finally {
+    if ($null -eq $savedPromptConfig) { Remove-Item Env:\UABS_HERMES_CONFIG -ErrorAction SilentlyContinue }
+    else { $env:UABS_HERMES_CONFIG = $savedPromptConfig }
   }
 }
 
@@ -516,10 +631,13 @@ foreach ($p in $Providers) {
       if (-not (Test-Path -LiteralPath (Split-Path -Parent $target))) { Write-Host 'Claude  not installed'; break }
       if ($CheckOnly) { Write-Host "Claude  would merge $target"; break }
       $json = if (Test-Path -LiteralPath $target) { [IO.File]::ReadAllText($target) | ConvertFrom-Json } else { [pscustomobject]@{} }
+      # Compared as parsed JSON: Claude Code rewrites settings.json in its own
+      # layout (plugin updates), and a byte compare rewrote it back every run.
+      $settingsBefore = $json | ConvertTo-Json -Depth 32
       Merge-ProviderHookDocument -Document $json -NewBlock $block
       $settingsText = $json | ConvertTo-Json -Depth 32
       # A repeat install with nothing to change writes nothing and leaves no backup.
-      if ((Test-Path -LiteralPath $target -PathType Leaf) -and [IO.File]::ReadAllText($target) -ceq $settingsText) {
+      if ((Test-Path -LiteralPath $target -PathType Leaf) -and $settingsBefore -ceq $settingsText) {
         Write-Host "Claude  settings.json already carries the $($gates.Count) bundle controls"; break
       }
       if (Test-Path -LiteralPath $target -PathType Leaf) { Backup-ProviderHookFile $target }
@@ -539,9 +657,10 @@ foreach ($p in $Providers) {
       $grokBlock = New-HookBlock -Py $python -Root $installRoot -CallOperator
       $hookFile = Join-Path $dir 'ultimate-bundle.json'
       $json = if (Test-Path -LiteralPath $hookFile -PathType Leaf) { [IO.File]::ReadAllText($hookFile) | ConvertFrom-Json } else { [pscustomobject]@{} }
+      $hookBefore = $json | ConvertTo-Json -Depth 32
       Merge-ProviderHookDocument -Document $json -NewBlock $grokBlock
       $hookText = $json | ConvertTo-Json -Depth 32
-      if ((Test-Path -LiteralPath $hookFile -PathType Leaf) -and [IO.File]::ReadAllText($hookFile) -ceq $hookText) {
+      if ((Test-Path -LiteralPath $hookFile -PathType Leaf) -and $hookBefore -ceq $hookText) {
         Write-Host 'Grok    ~/.grok/hooks/ultimate-bundle.json already current'; break
       }
       if (Test-Path -LiteralPath $hookFile -PathType Leaf) { Backup-ProviderHookFile $hookFile }
@@ -584,7 +703,10 @@ foreach ($p in $Providers) {
       $homes = New-Object System.Collections.Generic.List[string]
       try {
         Remove-Item Env:\HERMES_HOME -ErrorAction SilentlyContinue
-        $primary = @(Get-UabsNativeStdout -Exe $hx -CmdArgs @('config','path') | Select-Object -First 1)
+        # Already collected for the prompt hooks when they were wired above.
+        $earlyLines = if ($null -ne $script:HermesConfigLines) { $script:HermesConfigLines } else { Get-UabsEarlyHermesConfigPath -Exe $hx }
+        if ($null -ne $earlyLines){ $primary = @($earlyLines | Select-Object -First 1) }
+        else { $primary = @(Get-UabsNativeStdout -Exe $hx -CmdArgs @('config','path') | Select-Object -First 1) }
         $primary = [string]$primary
         if ($primary) { $primary = $primary.Trim() }
         if ($primary) {
@@ -665,6 +787,7 @@ foreach ($p in $Providers) {
         try { [IO.File]::ReadAllText($agHooks) | ConvertFrom-Json } catch { [pscustomobject]@{} }
       } else { [pscustomobject]@{} }
       if ($null -eq $doc -or ($doc -is [string])) { $doc = [pscustomobject]@{} }
+      $agBefore = $doc | ConvertTo-Json -Depth 32
       $preEntry = [ordered]@{
         PreToolUse = @([ordered]@{
           matcher = 'run_command|write_file|edit_file'
@@ -683,20 +806,22 @@ foreach ($p in $Providers) {
           matcher = 'write_file|edit_file'
           hooks   = @([ordered]@{
             type    = 'command'
-            command = ('"' + $python + '" "' + (Join-Path $installRoot $eolGuard.Name) + '" --post')
+            command = ('"' + $python + '" "' + (Join-Path $installRoot $postHook.Name) + '" --post')
             timeout = 10
           })
         })
       }
       $doc | Add-Member -NotePropertyName 'uabs-pre-tool' -NotePropertyValue $preEntry -Force
-      $doc | Add-Member -NotePropertyName 'uabs-eol-guard' -NotePropertyValue $postEntry -Force
+      $doc | Add-Member -NotePropertyName 'uabs-post-tool' -NotePropertyValue $postEntry -Force
+      # The retired line-ending hook's key (eol_guard.py) goes.
+      if ($null -ne $doc.PSObject.Properties['uabs-eol-guard']) { $doc.PSObject.Properties.Remove('uabs-eol-guard') }
       $hookText = $doc | ConvertTo-Json -Depth 32
-      if ((Test-Path -LiteralPath $agHooks -PathType Leaf) -and [IO.File]::ReadAllText($agHooks) -ceq $hookText) {
+      if ((Test-Path -LiteralPath $agHooks -PathType Leaf) -and $agBefore -ceq $hookText) {
         Write-Host 'Antigravity ~/.gemini/config/hooks.json already current'; break
       }
       if (Test-Path -LiteralPath $agHooks -PathType Leaf) { Backup-ProviderHookFile $agHooks }
       Set-Utf8NoBom -Path $agHooks -Text $hookText
-      Write-Host 'Antigravity wired ~/.gemini/config/hooks.json (uabs-pre-tool, uabs-eol-guard)'
+      Write-Host 'Antigravity wired ~/.gemini/config/hooks.json (uabs-pre-tool, uabs-post-tool)'
     }
   }
 }

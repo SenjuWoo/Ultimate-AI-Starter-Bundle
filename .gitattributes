@@ -1,10 +1,35 @@
-# Byte fidelity is the point of this release.
+# Git owns line endings here, not whoever last wrote the file.
 #
-# v6 exists because encoding damage shipped silently: a UTF-8 BOM made 7 skills
-# undiscoverable, and stripping a BOM from a .ps1 broke PowerShell 5.1's parse.
-# Git's autocrlf would rewrite line endings on checkout, so a clone would not be
-# byte-identical to the released pack and MANIFEST.json hashes would not verify.
-#
-# Disable all normalisation. Every file is stored and checked out exactly as
-# built.
-* -text
+# Every text file is stored with LF and checked out with LF on every OS:
+# `eol=lf` overrides core.autocrlf, so a Windows clone, a Linux CI runner and
+# the release archive hold the same bytes and MANIFEST.json verifies on all of
+# them. A tool that rewrites a file with CRLF changes nothing git reports.
+# PowerShell 5.1 runs LF scripts; cmd.exe misreads labels in LF batch files, so
+# .bat and .cmd are CRLF on disk. Encoding (BOM or not) is untouched by this.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary: never converted, never diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.7z binary
+*.whl binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.exe binary
+*.dll binary
+*.pyd binary
+*.nif binary
+*.dds binary
+
+# A preset whose lone carriage returns are content: stored as it is.
+0-NATIVE-REASONING/Tavern-presets/WooJuice-general.txt -text

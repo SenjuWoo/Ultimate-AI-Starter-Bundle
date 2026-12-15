@@ -1,0 +1,31 @@
+# Plan decisions, releases 8.71.0 to 8.74.0
+
+Moved out of `PLAN.md` at 9.0.0: these releases shipped, so the live plan no longer carries them. The changelog and the release tags hold what changed; this file keeps why.
+
+## Decisions for 8.74.0
+- Weekly audit issue #31: the tool's PASS is adopted only where no vendored bundle-patched tree is involved. `codeburn` 0.9.29 and `mcp-for-blender` 2.6.4 adopted; `blender-mcp` profile pin/install-addon moved to 2.6.4 with measured scope note (13 tools, added render_cloud, 27,991 schema bytes). Holds keep their pins: superpowers 7.0.2 (publisher changed obra->arittr plus UABS deltas), firecrawl-mcp 3.40.0 (removed/renamed tool, schema growth), unity-mcp 1.11.1 (major jump, handshake requires Unity project), ponytail 5.3.3 (structured `compatibility_hold`: vendored tree carries UABS ReDoS/CSV-escaping patches over hooks 5.4.0 refactors and adds /ponytail-task-to-pr; re-audit and merge upstream delta before adopting), rea owner-held. No vendored tree edited without re-audit.
+
+## Decisions for 8.73.0
+- Unreal Engine 5.9's built-in Unreal MCP (Experimental plugins ModelContextProtocol + Toolsets/AllToolsets) is the engine-unreal route: loopback HTTP endpoint `http://127.0.0.1:8000/mcp`, streamable HTTP/SSE only, no auth, started by the editor. Profile is project-scoped, detected by `*.uproject`, refuses `-Global`, and requires both plugin descriptors under the engine root (`UABS_UNREAL_ROOT` sole override or Epic LauncherInstalled.dat). Editor handshake is NOT_TESTED until an editor is open; the profile prints the editor step and never claims activation proof.
+- The shared writer gains a url server form for JSON hosts (`type: http`, `url`), Codex/Grok TOML (`url = ...`) and Hermes (`url`, enabled, connect_timeout) with no command/args. A server may declare `project_only` to block `-Global`; the toolbox catalog mirrors the Unreal plugin check and treats `project_only`/`unreal_mcp` as project-bound. No community bridge is vendored; `evaluated_not_shipped` marks runreal/unreal-mcp superseded.
+- AssetForge 0.22.0 is routed from recipes as a detected companion alongside Blender/engine bridges: `probe`, `run`, `engines --json`/`--print-config --json`, `engine-check <file.glb> --engine godot|unreal`, `export --target ...`; engine-check is import proof only and rendering stays NOT_TESTED until inspected. The bundle does not depend on AssetForge for Unreal MCP wiring.
+- `TOOLS/app_paths.py` sets GODOT_PATH for the godot app to the detected console executable when unset/dangling (same mechanism as BLENDER_EXE); engine-godot's requires_note documents it. Verified godot-mcp handshake PASS after setting.
+- Keep one home per fact: PROFILE table in PROFILES.json, recipes in task-recipes.json, evaluation row in docs/TOOL-EVALUATIONS.md; skill/docs restate commands only.
+
+## Decisions for 8.72.0
+- Existing source folders are read-only hubs. `TOOLS/asset_hub.py` pins relative names and SHA-256/byte records in `ASSETS.lock.json`, verifies each source before use, stages an independent byte-verified copy only for editing or delivery, audits duplicate bytes only in the folders named, and refuses links, escapes and overwrites. No bulk file migration.
+- Prompt and project templates agree: the install prompt carries the ownership deployment scope and timestamped-backup rule, the prompt README's authorization wording matches the templates, the project template records the shared-asset convention, and `TOOLS/check_prompt_mirrors.py` reports private-mirror drift by file name only (never copying private text).
+- Skill sync re-reads source bytes on every run (same-size edits with restored mtime are detected), hashes unchanged destinations once, and validates the managed-skill ledger before retiring anything so malformed names can never remove files outside the provider skills folder.
+- Canvas input (`canvasInput` in `web_capture.mjs`) sends trusted pointer and key events through CDP with logical-to-CSS scaling; the self-test asserts the page's own event records and tolerates transient `DevToolsActivePort` read races (the EBUSY flake).
+- Respect local template differences and provider choices. Exercise changes in isolated homes. Publication remains separate.
+
+## Decisions for 8.71.1
+- U1 through U4 shipped at 9a63d365. Keep v8.71.0 immutable and preserve the lightweight Skyrim headline. Deliver the follow-up locally.
+- Bounded parallel file reads protect cache correctness. Worker timing and browser shutdown evidence are in QUALITY.md. Completed P1 through P4 are recorded in STATE.md.
+- Hermes routing (owner pick 2026-12-14): main + advisor (research) + vision/approval/mcp/compression/curator on deepseek-v4.1-flash-1214; execute + delegation fallback on the free Muse model. Turn caps unlimited (agent.max_turns null, delegation.max_iterations null; routing pass converges Hermes setup's 150 / old template's 50 / temporary 1000 to null, other numbers kept). Compaction runs on main: the summarizer is its own bounded [system, user] request (no hot-cache carry-over, ~$0.01 per rare compaction) and its summary steers the rest of the session. Converged by TOOLS/set_hermes_routing.py (per-field pack fingerprint, backup + re-read proof); starter template, docs/HERMES-MODELS.md and contracts updated together. Pinned model ids are revisited when the catalog rotates them.
+
+## Decisions for 8.71.0
+- Extend the current router, task controller and verification cache. Keep model selection and the core brief unchanged. Share the CLI across providers. No new always-on servers.
+- Assume local source delivery only. The previous R05 push failed CI on MEMORY.md at ccbae280. Carry its changes forward without claiming an install or release. Earlier completed work is in Git and CHANGELOG.
+- Risk of stale or hostile project data. Treat plan fields as data, keep diagnostics bounded and never execute suggested commands automatically. Exercise partial staging and false cache hits in isolated repositories.
+- Next-bump note (2026-12-14): Skyrim routing is intentionally lightweight and stays as-is (the `mod-skyrim` recipe names the `skyrim-forge` skill + CLI; the route headline shows `capability-routing`). Owner handoff dropped to the Skyrim-Forge inbox. If the forge renames its CLI, update `task-recipes.json` + `COMPANIONS.json` together in the bundle.

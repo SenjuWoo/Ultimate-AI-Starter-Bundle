@@ -42,7 +42,13 @@ function Step($m){ Write-Host "==> $m" -ForegroundColor Cyan }
 
 $GrokEnvNames = @('GROK_MODELS_BASE_URL', 'GROK_MODEL_GROK_BUILD_BASE_URL')
 
+$script:PackCommon = Join-Path $PSScriptRoot 'UABS-Common.ps1'
+if (Test-Path -LiteralPath $script:PackCommon) { . $script:PackCommon }
+
 function Find-HeadroomExe {
+  # The pack's one resolver, so Grok gets the same headroom.exe as every other
+  # provider; the list below is only for a copy of this script on its own.
+  if (Get-Command Get-UabsHeadroomCommand -CommandType Function -ErrorAction SilentlyContinue) { return (Get-UabsHeadroomCommand) }
   if ($env:HEADROOM_CMD -and (Test-Path -LiteralPath $env:HEADROOM_CMD)) { return $env:HEADROOM_CMD }
   $cands = @(
     (Join-Path $env:USERPROFILE '.local\bin\headroom.exe'),
@@ -289,9 +295,7 @@ function Register-HeadroomMcp([string]$Hr) {
       return
     }
   }
-  $packCommon = Join-Path $PSScriptRoot 'UABS-Common.ps1'
-  if (Test-Path -LiteralPath $packCommon) {
-    . $packCommon
+  if (Get-Command Update-UabsGrokMcpBlock -CommandType Function -ErrorAction SilentlyContinue) {
     Update-UabsGrokMcpBlock -Name 'headroom' -Command $Hr -ArgList @('mcp','serve') -Startup 60 -Tool 600 -SkipIfPresent
   } else {
     Warn 'UABS-Common.ps1 not beside this script; add [mcp_servers.headroom] to ~/.grok/config.toml manually'

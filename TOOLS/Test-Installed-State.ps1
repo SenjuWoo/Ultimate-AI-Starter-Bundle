@@ -61,6 +61,52 @@ else{
   }catch{Err ('install-state unreadable: '+$_.Exception.Message)}
 }
 
+# The slowest independent read-only probes start now, side by side, and each
+# check below reads its own answer at the same place, in the same order, with
+# the same verdicts it always had: six Forge-owned skill checks (~3 s each, one
+# powershell.exe per provider), the apps-by-name report (~8 s) and the two
+# Claude session-log audits were ~35 s of a 33-69 s doctor run one after
+# another. A probe that cannot start or does not finish runs inline instead.
+$script:DoctorBg = @{}
+$bgForgeRoot = [Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT','User')
+if (-not $bgForgeRoot) { $bgForgeRoot = $env:SKYRIM_FORGE_ROOT }
+$bgForgeOwner = if ($bgForgeRoot) { Join-Path $bgForgeRoot 'Install-Skyrim-Pack.ps1' } else { $null }
+if (-not $SkipForge -and -not $SkipSkills -and $state -and (@($state.content_packs) -contains 'skyrim') -and $bgForgeOwner -and (Test-Path -LiteralPath $bgForgeOwner -PathType Leaf)) {
+  $bgPowerShell = (Get-Command powershell.exe -ErrorAction SilentlyContinue).Source
+  foreach ($bgProvider in $Providers) {
+    $script:DoctorBg['forge-check:' + $bgProvider] = @{ Key = $bgForgeOwner; Handle = (Start-UabsBackgroundProcess -Exe $bgPowerShell -ArgList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$bgForgeOwner,'-Provider',$bgProvider,'-Check')) }
+  }
+}
+# Codex's own skills index (`codex debug prompt-input`, 2-7 s, read-only).
+if (-not $SkipSkills -and ($Providers -contains 'Codex')) {
+  $bgCodex = Resolve-Exe 'Codex'
+  if ($bgCodex) { $script:DoctorBg['codex-prompt-input'] = @{ Key = $bgCodex; Handle = (Start-UabsBackgroundProcess -Exe $bgCodex -ArgList @('debug', 'prompt-input')) } }
+}
+$bgAppScript = Join-Path $PSScriptRoot 'app_paths.py'
+$bgAppPython = $null
+try { $bgAppPython = Get-UabsPythonExecutable } catch { $bgAppPython = $null }
+if ($bgAppPython -and (Test-Path -LiteralPath $bgAppScript -PathType Leaf)) {
+  $script:DoctorBg['app-paths'] = @{ Key = ($bgAppPython + '|' + $bgAppScript); Handle = (Start-UabsBackgroundProcess -Exe $bgAppPython -ArgList @($bgAppScript, '--json', '--no-version') -Env @{ PYTHONIOENCODING = 'utf-8' }) }
+  # The two Claude session-log audits read the last week of logs (~1-3 s each);
+  # the MSIX redirect scan walks every packaged app's LocalCache (~1.5 s).
+  foreach ($bgAudit in @(
+      @{ Name = 'spawn-audit'; Script = (Join-Path $PSScriptRoot 'agent_spawn_audit.py'); Args = @('--json', '--days', '7', '--max', '40') },
+      @{ Name = 'ctx-audit'; Script = (Join-Path $PSScriptRoot 'claude_context_audit.py'); Args = @('--json', '--days', '7') },
+      @{ Name = 'msix-redirect'; Script = (Join-Path $PSScriptRoot 'msix_redirect.py'); Args = @('--json') })) {
+    if (Test-Path -LiteralPath $bgAudit.Script -PathType Leaf) {
+      $script:DoctorBg[$bgAudit.Name] = @{ Key = ($bgAppPython + '|' + $bgAudit.Script); Handle = (Start-UabsBackgroundProcess -Exe $bgAppPython -ArgList (@($bgAudit.Script) + $bgAudit.Args) -Env @{ PYTHONIOENCODING = 'utf-8' }) }
+    }
+  }
+}
+function Receive-UabsDoctorProbe([string]$Name, [string]$Key) {
+  <# The prefetched answer for $Name when it was started for the same $Key, else $null. #>
+  if (-not $script:DoctorBg.ContainsKey($Name)) { return $null }
+  $entry = $script:DoctorBg[$Name]
+  $script:DoctorBg.Remove($Name)
+  if ([string]$entry.Key -ne [string]$Key -or -not $entry.Handle) { return $null }
+  return (Receive-UabsBackgroundProcess -Handle $entry.Handle -TimeoutSeconds 300)
+}
+
 # UABS-03: an owner-managed Reverse THIS! component is not healthy just because
 # the catalog or install-state says so. Verify the pointer, owner state, shims and
 # the owner doctor; a stale/incompatible pairing is visible in the report.
@@ -435,7 +481,10 @@ if(-not $SkipSkills){
         $prompt=''
         try{
           $prevEap=$ErrorActionPreference; $ErrorActionPreference='Continue'
-          try{ $prompt=(& $codexExe 'debug' 'prompt-input' 2>&1 | Out-String) } finally { $ErrorActionPreference=$prevEap }
+          $bgPrompt = Receive-UabsDoctorProbe 'codex-prompt-input' $codexExe
+          if ($bgPrompt) { $prompt = ((@($bgPrompt.StdoutLines) + @($bgPrompt.StderrLines)) -join "`r`n") + "`r`n" }
+          else { try{ $prompt=(& $codexExe 'debug' 'prompt-input' 2>&1 | Out-String) } finally { $ErrorActionPreference=$prevEap } }
+          $ErrorActionPreference=$prevEap
         }catch{ $prompt='' }
         # The block is JSON-encoded inside the developer message, so its line
         # breaks are the two characters \n rather than real newlines.
@@ -557,8 +606,17 @@ if (-not $SkipForge -and -not $SkipSkills -and $state -and (@($state.content_pac
   $owner=if($ownerRoot){Join-Path $ownerRoot 'Install-Skyrim-Pack.ps1'}else{$null}
   if (-not $owner -or -not (Test-Path -LiteralPath $owner)) { Err 'Forge-owned skill checker missing.' }
   else { foreach ($provider in $Providers) {
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $owner -Provider $provider -Check | Out-Host
-    if ($LASTEXITCODE -ne 0) { Err "$provider Forge-owned skill check failed." }
+    $bgCheck = Receive-UabsDoctorProbe ('forge-check:' + $provider) $owner
+    if ($bgCheck) {
+      # The same lines the inline run printed: stdout through the host, stderr to stderr.
+      @($bgCheck.StdoutLines) | Out-Host
+      foreach ($bgErrLine in @($bgCheck.StderrLines)) { [Console]::Error.WriteLine($bgErrLine) }
+      $forgeCheckExit = $bgCheck.ExitCode
+    } else {
+      & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $owner -Provider $provider -Check | Out-Host
+      $forgeCheckExit = $LASTEXITCODE
+    }
+    if ($forgeCheckExit -ne 0) { Err "$provider Forge-owned skill check failed." }
   } }
 }
 if(-not $SkipForge){
@@ -1055,6 +1113,7 @@ $codexHookIssues = @()
 if ($Providers -contains 'Codex') {
   foreach ($issue in @(Repair-UabsCodexDuplicatePlugins -CodexHome (Get-UabsProviderHome -Provider Codex -Catalog $catalog) -CheckOnly)) { Err ('Codex plugins: ' + $issue) }
   foreach ($issue in @(Repair-UabsCodexRetiredFeatures -CodexHome (Get-UabsProviderHome -Provider Codex -Catalog $catalog) -CheckOnly)) { Warn ('Codex config: ' + $issue + ' Run TOOLS\Install-Completeness-Gate.ps1 -Providers Codex.') }
+  foreach ($issue in @(Get-UabsCodexConfigIssues -CodexHome (Get-UabsProviderHome -Provider Codex -Catalog $catalog))) { Err ('Codex config: ' + $issue + ' Run: python TOOLS\codex_config_defaults.py --fix') }
   try {
     $codexHooks = Join-Path (Get-UabsProviderHome -Provider Codex -Catalog $catalog) 'hooks.json'
     $codexHookIssues = @(Repair-UabsCodexLegacyHooks -Path $codexHooks -CheckOnly)
@@ -1074,8 +1133,18 @@ foreach ($p in @('Claude','Grok','Hermes')) {
 foreach ($f in $gateHookFiles) {
   if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { continue }
   $privateGate = @([IO.File]::ReadAllLines($f) | ForEach-Object { $_.Replace('\\','\') } |
-    Where-Object { $_ -match '(completeness_gate|assumption_gate|rtk_safe_hook|hermes_gateway_guard|pre_tool_hook)\.py' -and (Test-UabsPrivateRuntimePath $_) })
+    Where-Object { $_ -match '(completeness_gate|assumption_gate|rtk_safe_hook|hermes_gateway_guard|pre_tool_hook|post_tool_hook)\.py' -and (Test-UabsPrivateRuntimePath $_) })
   if ($privateGate.Count) { Err ('Bundle hooks in ' + $f + ' run on an AI app''s private Python. Run TOOLS\Install-Completeness-Gate.ps1, then restart the apps.') }
+}
+# The retired line-ending hook (eol_guard.py): .gitattributes gives endings to git,
+# and the gate installer removes its entries.
+$retiredHookFiles = @($gateHookFiles)
+if ($Providers -contains 'Antigravity') {
+  try { $retiredHookFiles += Join-Path (Get-UabsProviderHome -Provider Antigravity -Catalog $catalog) 'hooks.json' } catch { }
+}
+foreach ($f in $retiredHookFiles) {
+  if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { continue }
+  if ([IO.File]::ReadAllText($f) -match 'eol_guard\.py') { Warn ('Retired line-ending hook eol_guard.py is still wired in ' + $f + '. Run TOOLS\Install-Completeness-Gate.ps1, then restart the app.') }
 }
 
 # An app that cuts its instruction file at a byte cap drops the tail silently:
@@ -1092,7 +1161,8 @@ foreach ($p in @($Providers)) {
   if ($catalog.providers.$p.profile_skill) {
     $legacySecond = [IO.Path]::GetFullPath((Join-Path $h '..\AGENTS.md'))
     if (Test-Path -LiteralPath $legacySecond -PathType Leaf) {
-      $legacyBody = [IO.File]::ReadAllText($legacySecond)
+      # Marked form from the instruction ledger (read-only); markers of an older release count too.
+      $legacyBody = Get-UabsInstructionText $legacySecond
       if ($legacyBody -match '<!-- UABS-PROFILE -->|<!-- UABS-PREAMBLE-2 -->') {
         Err ("{0}: legacy second always-on rules file breaks the app with HTTP 429; re-run the installer to retire {1}" -f $p, $legacySecond)
       }
@@ -1104,6 +1174,36 @@ foreach ($p in @($Providers)) {
     }
   }
 }
+
+# ---- Instruction files: no marker lines; every recorded block found ---------
+# The model reads every line of these files on every request, so the bundle's
+# blocks are tracked in the instruction ledger instead of marker lines. Read
+# only: a leftover marker or a block the ledger can no longer find is reported.
+$instIssues = @()
+$instChecked = 0
+foreach ($instProv in @($Providers)) {
+  try { $instHome = Get-UabsProviderHome -Provider $instProv -Catalog $catalog } catch { continue }
+  $instFiles = @()
+  if ($instProv -eq 'Hermes') {
+    $instFiles += (Join-Path $instHome 'SOUL.md')
+    try { $instFiles += @(Get-UabsHermesManagedProfiles -HermesHome $instHome -SoulFile (Join-Path $PackRoot '2-PREAMBLES\SOUL.md') | ForEach-Object { Join-Path $_.FullName 'SOUL.md' }) } catch { }
+  } else {
+    $instLeaf = $catalog.providers.$instProv.instructions
+    if (-not $instLeaf) { $instLeaf = 'AGENTS.md' }
+    $instFiles += (Join-Path $instHome $instLeaf)
+  }
+  foreach ($instFile in $instFiles) {
+    if (-not (Test-Path -LiteralPath $instFile -PathType Leaf)) { continue }
+    $instChecked++
+    try {
+      $instRead = Read-UabsInstructionFile -Path $instFile
+      if ($instRead.Markers) { $instIssues += ($instFile + ': carries bundle marker lines') }
+      if (@($instRead.Missing).Count) { $instIssues += ($instFile + ': recorded block not found (' + (@($instRead.Missing) -join ', ') + ')') }
+    } catch { $instIssues += ($instFile + ': ' + $_.Exception.Message) }
+  }
+}
+if ($instIssues.Count) { Warn ('Instruction files: ' + ($instIssues -join '; ') + '. Re-run the installer to move markers into the instruction ledger and rewrite a block it can no longer find.') }
+elseif ($instChecked) { Write-UabsOk ("Instruction files: $instChecked without marker lines; every recorded block found") }
 
 # ---- Hermes plugin payloads and shell hooks --------------------------------
 # Two failures that are invisible from inside Hermes: a profile enabling a
@@ -1550,7 +1650,9 @@ $appNameScript = Join-Path $PSScriptRoot 'app_paths.py'
 $appNamePython = Get-UabsPythonExecutable
 if ($appNamePython -and (Test-Path -LiteralPath $appNameScript -PathType Leaf)) {
   $prevEapA = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  $appNameJson = @(& $appNamePython $appNameScript '--json' '--no-version' 2>$null) -join "`n"
+  $bgApps = Receive-UabsDoctorProbe 'app-paths' ($appNamePython + '|' + $appNameScript)
+  if ($bgApps) { $appNameJson = @($bgApps.StdoutLines) -join "`n" }
+  else { $appNameJson = @(& $appNamePython $appNameScript '--json' '--no-version' 2>$null) -join "`n" }
   $ErrorActionPreference = $prevEapA
   try { $appNameReport = $appNameJson | ConvertFrom-Json } catch { $appNameReport = $null }
   if ($appNameReport) {
@@ -1590,7 +1692,9 @@ if ($deadMachine.Count) {
 $msixScript = Join-Path $PSScriptRoot 'msix_redirect.py'
 if ($appNamePython -and (Test-Path -LiteralPath $msixScript -PathType Leaf)) {
   $prevEapX = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  $msixJson = @(& $appNamePython $msixScript '--json' 2>$null) -join "`n"
+  $bgMsix = Receive-UabsDoctorProbe 'msix-redirect' ($appNamePython + '|' + $msixScript)
+  if ($bgMsix) { $msixJson = @($bgMsix.StdoutLines) -join "`n" }
+  else { $msixJson = @(& $appNamePython $msixScript '--json' 2>$null) -join "`n" }
   $ErrorActionPreference = $prevEapX
   try { $msix = $msixJson | ConvertFrom-Json } catch { $msix = $null }
   if ($msix) {
@@ -1629,7 +1733,7 @@ foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
       $codexHasStamped = [bool](@(Get-ChildItem -LiteralPath $tierDir -Filter '*.toml' -File -ErrorAction SilentlyContinue |
         Where-Object { [IO.File]::ReadAllText($_.FullName).Contains('uabs-managed: agent-tier') }).Count)
       if ($codexHasStamped -and (Test-Path -LiteralPath $codexMdPath -PathType Leaf)) {
-        $codexMdText = [IO.File]::ReadAllText($codexMdPath)
+        $codexMdText = Get-UabsInstructionText $codexMdPath
         $codexTeamBlocks = ([regex]::Matches($codexMdText, '<!-- codex-agent-team:start -->')).Count
         if ($codexTeamBlocks -ne 1) { $tierIssues += ('Codex AGENTS.md has ' + $codexTeamBlocks + ' codex-agent-team blocks (expected 1)') }
         $codexTeamSrc = Join-Path $PackRoot 'BUNDLED-TOOLS\codex-team\AGENT-TEAM.md'
@@ -1654,7 +1758,7 @@ if ($claudeHome -and (Test-Path -LiteralPath $claudeHome)) {
   $teamInstalled = [bool](@(Get-ChildItem -LiteralPath (Join-Path $claudeHome 'agents') -Filter '*.md' -File -ErrorAction SilentlyContinue |
     Where-Object { [IO.File]::ReadAllText($_.FullName).Contains('uabs-managed: claude-agent-tier') }).Count)
   if (-not $teamInstalled -and $claudeMdPath -and (Test-Path -LiteralPath $claudeMdPath -PathType Leaf)) {
-    $teamInstalled = [IO.File]::ReadAllText($claudeMdPath).Contains('<!-- agent-team:start -->')
+    $teamInstalled = (Get-UabsInstructionText $claudeMdPath).Contains('<!-- agent-team:start -->')
   }
 }
 if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
@@ -1666,12 +1770,14 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
     }
   }
   if (Test-Path -LiteralPath $claudeMdPath -PathType Leaf) {
-    $teamBlocks = ([regex]::Matches([IO.File]::ReadAllText($claudeMdPath), '<!-- agent-team:start -->')).Count
+    # The bundle's blocks are found through the instruction ledger (read-only).
+    $claudeMdText = Get-UabsInstructionText $claudeMdPath
+    $teamBlocks = ([regex]::Matches($claudeMdText, '<!-- agent-team:start -->')).Count
     if ($teamBlocks -ne 1) { $agentIssues += ('CLAUDE.md has ' + $teamBlocks + ' agent-team blocks (expected 1)') }
     # An old routing text keeps old delegation habits (an Opus session handing
     # builds to the Opus implementer), so compare it with the bundle's source.
     $teamSrc = Join-Path $PackRoot 'BUNDLED-TOOLS\claude-team\AGENT-TEAM.md'
-    $teamLive = [regex]::Match([IO.File]::ReadAllText($claudeMdPath), '(?s)<!-- agent-team:start -->\r?\n(.*?)\r?\n<!-- agent-team:end -->')
+    $teamLive = [regex]::Match($claudeMdText, '(?s)<!-- agent-team:start -->\r?\n(.*?)\r?\n<!-- agent-team:end -->')
     if ($teamBlocks -eq 1 -and $teamLive.Success -and (Test-Path -LiteralPath $teamSrc -PathType Leaf)) {
       $wantTeam = ([IO.File]::ReadAllText($teamSrc).Trim() -replace '\r\n', "`n")
       if (($teamLive.Groups[1].Value.Trim() -replace '\r\n', "`n") -cne $wantTeam) { $agentIssues += 'CLAUDE.md agent-team block is an older routing text' }
@@ -1692,7 +1798,9 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
   $spawnAudit = Join-Path $PSScriptRoot 'agent_spawn_audit.py'
   if ($appNamePython -and (Test-Path -LiteralPath $spawnAudit -PathType Leaf)) {
     $prevEapS = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    $spawnJson = @(& $appNamePython $spawnAudit '--json' '--days' '7' '--max' '40' 2>$null) -join "`n"
+    $bgSpawn = Receive-UabsDoctorProbe 'spawn-audit' ($appNamePython + '|' + $spawnAudit)
+    if ($bgSpawn) { $spawnJson = @($bgSpawn.StdoutLines) -join "`n" }
+    else { $spawnJson = @(& $appNamePython $spawnAudit '--json' '--days' '7' '--max' '40' 2>$null) -join "`n" }
     $ErrorActionPreference = $prevEapS
     try { $spawn = $spawnJson | ConvertFrom-Json } catch { $spawn = $null }
     if ($spawn) {
@@ -1723,7 +1831,9 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
   $ctxAudit = Join-Path $PSScriptRoot 'claude_context_audit.py'
   if ($appNamePython -and (Test-Path -LiteralPath $ctxAudit -PathType Leaf)) {
     $prevEapC = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    $ctxJson = @(& $appNamePython $ctxAudit '--json' '--days' '7' 2>$null) -join "`n"
+    $bgCtx = Receive-UabsDoctorProbe 'ctx-audit' ($appNamePython + '|' + $ctxAudit)
+    if ($bgCtx) { $ctxJson = @($bgCtx.StdoutLines) -join "`n" }
+    else { $ctxJson = @(& $appNamePython $ctxAudit '--json' '--days' '7' 2>$null) -join "`n" }
     $ErrorActionPreference = $prevEapC
     try { $ctxReport = $ctxJson | ConvertFrom-Json } catch { $ctxReport = $null }
     if ($ctxReport) {
@@ -1927,6 +2037,11 @@ if (Test-Path -LiteralPath $blenderBase -PathType Container) {
     $blenderPin = ($catalog.components | Where-Object { $_.id -eq 'blender-mcp' } | Select-Object -First 1).version
     Warn ("Blender MCP addon not found under {0}: live Blender control (engine-blender profile) cannot connect to a scene. Run 'uvx mcp-for-blender@{1} install-addon --addons-dir <Blender user folder>\<version>\scripts\addons', then enable Interface: MCP for Blender in Blender." -f $blenderBase, $blenderPin)
   }
+}
+# A prefetched probe whose check was not reached (a skipped branch) is stopped,
+# never left running after the doctor.
+foreach ($bgLeft in @($script:DoctorBg.Values)) {
+  try { if ($bgLeft.Handle -and -not $bgLeft.Handle.Process.HasExited) { $bgLeft.Handle.Process.Kill() } } catch { }
 }
 $report=[ordered]@{version=$packBare;checked_utc=[DateTime]::UtcNow.ToString('o');errors=@($errors);warnings=@($warnings);reverse_this=$reverseHealth;rtk_runtime=$rtkRuntime;capability_states=@($capabilityStates);hermes_tool_budgets=@($hermesBudgets);hermes_plugin_issues=@($hermesPluginIssues);hermes_discouraged_plugin_issues=@($hermesDiscouragedPluginIssues);hermes_hook_issues=@($hermesHookIssues);codex_skill_index=$script:codexSkillIndex;ai_autostarts=@($autostartReport);hook_misdirection=@($hookMisdirection);shadowed_tools=@($shadowReport)}
 $report['result'] = if ($errors.Count) { 'FAIL' } else { 'PASS' }

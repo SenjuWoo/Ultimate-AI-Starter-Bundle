@@ -93,11 +93,10 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(tr.route("fix a crash", "hermes")["resolved"][0]["use"], target.name)
 
     def test_brief_uses_only_the_selected_provider_and_never_echoes_stdin(self):
-        import recommended_skills as rs
         with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ, {"LOCALAPPDATA": td}) as env:
             env.pop("HERMES_HOME", None)
             env.pop("CLAUDE_CONFIG_DIR", None)
-            for provider, root in rs.provider_dirs(td).items():
+            for provider, root in tr.provider_dirs(td).items():
                 with self.subTest(provider=provider):
                     skill = root / "capability-profiles"
                     (skill / "references").mkdir(parents=True)
@@ -131,7 +130,7 @@ class RoutingTests(unittest.TestCase):
             self.assertEqual(result["primary"], "lightweight")
             self.assertEqual(result["specialists"], [])
         result = tr.route("Implement a dialogue endpoint in api.py with OAuth")
-        self.assertIn("security-and-hardening", result["specialists"])
+        self.assertIn("reliability-engineering", result["specialists"])
 
     def test_asset_routes_point_to_the_shared_hub_without_forcing_it(self):
         for prompt in ("build a Unity game with Blender assets", "mod a packaged Unity game",
@@ -167,7 +166,7 @@ class RoutingTests(unittest.TestCase):
     def test_security_change_forces_a_lifecycle_not_a_light_patch(self):
         r = tr.route("add oauth login with password reset and tests before merge")
         self.assertEqual(r["primary"], "lifecycle")
-        self.assertIn("security-and-hardening", r["specialists"])
+        self.assertIn("reliability-engineering", r["specialists"])
         self.assertIn("release-checklist", " ".join(r["specialists"]) + " release-checklist")
 
     def test_repository_work_routes_to_the_repo_inbox(self):
@@ -224,25 +223,70 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(r["primary"], "superpowers-autonomous")
         self.assertEqual(r["checkpoints"], "none until blocked")
 
-    def test_missing_pack_falls_back_to_an_installed_specialist(self):
+    def test_security_routes_to_its_canonical_owner(self):
         r = tr.route("add oauth login with tests before merge")
-        security = [x for x in r["resolved"] if x["want"] == "security-and-hardening"]
+        security = [x for x in r["resolved"] if x["want"] == "reliability-engineering"]
         self.assertTrue(security)
-        self.assertEqual(security[0]["use"], "code-review-skill")
-        self.assertIn(security[0]["via"], {"fallback", "bundle"})
+        self.assertEqual(security[0]["use"], "reliability-engineering")
+        self.assertEqual(security[0]["via"], "bundle")
 
-    def test_installed_pack_wins_over_the_fallback(self):
-        pool = {"addy-security-and-hardening": "optional", "code-review-skill": "provider"}
-        resolved = tr.resolve(["security-and-hardening"], available=pool)
-        self.assertEqual(resolved[0]["use"], "addy-security-and-hardening")
-        self.assertEqual(resolved[0]["via"], "installed")
+    def test_retired_pack_copies_are_never_candidates(self):
+        # 9.0.0 folded the opt-in pocock-*/addy-* skills into canonical references;
+        # a leftover prefixed copy must not stand in for its canonical owner.
+        pool = {"addy-security-and-hardening": "provider", "pocock-to-spec": "provider",
+                "addy-context-engineering": "provider"}
+        for want in ("reliability-engineering", "software-design", "token-efficiency"):
+            self.assertEqual(tr.resolve([want], available=pool)[0]["via"], "unavailable", want)
+        retired = {"security-and-hardening", "performance-optimization", "observability-and-instrumentation",
+                   "api-and-interface-design", "context-engineering", "deprecation-and-migration",
+                   "domain-modeling", "codebase-design", "to-spec", "triage", "writing-for-agents"}
+        self.assertFalse(retired & set(tr.FALLBACKS), "a FALLBACKS entry survives for a retired pack name")
+        for want in ("reliability-engineering", "software-design", "diagram-design"):
+            self.assertFalse([c for c in tr._candidates(want) if c.startswith(("addy-", "pocock-"))])
+
+    def test_adapted_guides_route_to_their_canonical_owners(self):
+        cases = [
+            ("design the REST API for orders with pagination and idempotency keys", "software-design"),
+            ("harden the upload endpoint against SSRF and injection", "reliability-engineering"),
+            ("the checkout page is slow, profile it and speed it up", "reliability-engineering"),
+            ("instrument the billing service with OpenTelemetry tracing and alert rules", "reliability-engineering"),
+            ("write a spec for the export feature from this conversation", "software-design"),
+            ("deprecate the v1 orders endpoint with an expand and contract migration", "software-design"),
+            ("run a retrospective on this coding session", "software-design"),
+            ("set up the rules file so the agent stops inventing APIs", "token-efficiency"),
+            ("draw a sequence diagram of the export pipeline", "diagram-design"),
+            ("what are people saying about Bun 2 lately", "research-verification"),
+        ]
+        canonical = {p.name for p in (ROOT / "_CANONICAL-SKILLS").iterdir() if (p / "SKILL.md").is_file()}
+        for prompt, owner in cases:
+            with self.subTest(prompt=prompt):
+                r = tr.route(prompt)
+                self.assertIn(owner, r["specialists"])
+                self.assertIn(owner, canonical)
+                used = {x["use"] for x in r["resolved"]}
+                self.assertIn(owner, used)
+        api = tr.route("design the REST API for orders with pagination and idempotency keys")
+        self.assertNotIn("impeccable", api["specialists"], "an API design is not a UI change")
+        self.assertEqual(api["primary"], "lightweight")
+        self.assertEqual(tr.route("draw a sequence diagram of the export pipeline")["primary"], "lightweight")
+        recent = tr.route("what are people saying about Bun 2 lately")
+        self.assertEqual(recent["recipes"], ["research"])
+
+    def test_owner_cues_do_not_fire_on_ordinary_words(self):
+        for text, owner in (("make a retro platformer in Godot", "software-design"),
+                            ("redesign the settings page layout", "software-design"),
+                            ("add a sunset skybox to the Unity scene", "software-design"),
+                            ("summarize this paragraph", "diagram-design"),
+                            ("Write a story about a slow detective and a diagram of a heist", "diagram-design")):
+            self.assertNotIn(owner, tr.route(text)["specialists"], text)
+        self.assertIn("impeccable", tr.route("redesign the settings page layout")["specialists"])
 
     def test_ai_token_costs_are_not_a_security_signal(self):
         for text in ("reduce AI token usage across the prompts to cut cost",
                      "trim the context window tokens so requests are cheaper",
                      "lower tokens per request in the summariser"):
             r = tr.route(text)
-            self.assertNotIn("security-and-hardening", r["specialists"], text)
+            self.assertNotIn("reliability-engineering", r["specialists"], text)
             self.assertNotEqual(r["primary"], "lifecycle", text)
 
     def test_credential_tokens_are_a_security_signal(self):
@@ -250,7 +294,7 @@ class RoutingTests(unittest.TestCase):
                      "store the session token in an http-only cookie",
                      "the api key leaked into the build log"):
             r = tr.route(text)
-            self.assertIn("security-and-hardening", r["specialists"], text)
+            self.assertIn("reliability-engineering", r["specialists"], text)
 
     def test_promotion_to_lifecycle_sets_checkpoints(self):
         r = tr.route("add oauth login with tests before merge")
@@ -265,18 +309,18 @@ class RoutingTests(unittest.TestCase):
     def test_security_and_token_optimisation_are_independent(self):
         mixed = tr.route("Add OAuth login and reduce LLM token usage.")
         self.assertEqual(mixed["primary"], "lifecycle", "security must not be suppressed by a cost phrase")
-        self.assertIn("security-and-hardening", mixed["specialists"])
+        self.assertIn("reliability-engineering", mixed["specialists"])
         self.assertTrue(mixed["signals"]["token_cost"])
         self.assertTrue(mixed["signals"]["security"])
 
     def test_an_empty_provider_sees_no_specialists(self):
-        resolved = tr.resolve(["security-and-hardening"], available={})
+        resolved = tr.resolve(["reliability-engineering"], available={})
         self.assertEqual(resolved[0]["use"], None)
         self.assertEqual(resolved[0]["via"], "unavailable")
 
     def test_a_partial_install_resolves_what_is_present_only(self):
-        pool = {"addy-security-and-hardening": "optional"}
-        resolved = tr.resolve(["security-and-hardening", "context-engineering"], available=pool)
+        pool = {"reliability-engineering": "provider"}
+        resolved = tr.resolve(["reliability-engineering", "software-design"], available=pool)
         self.assertEqual(resolved[0]["via"], "installed")
         self.assertEqual(resolved[1]["use"], None, "nothing may be claimed that is not installed")
 
@@ -337,7 +381,8 @@ class RoutingTests(unittest.TestCase):
         pool = {p.name for p in (ROOT / "_CANONICAL-SKILLS").iterdir()
                 if (p / "SKILL.md").is_file()}
         for scenario in ("fix a bug", "add oauth login", "redesign the settings page",
-                         "add a stamina system to my Skyrim mod"):
+                         "add a stamina system to my Skyrim mod", "design the orders API schema",
+                         "draw a flowchart of the build", "what are people saying about Godot 5 lately"):
             for item in tr.route(scenario)["resolved"]:
                 if item["use"]:
                     self.assertIn(item["use"], pool, item)

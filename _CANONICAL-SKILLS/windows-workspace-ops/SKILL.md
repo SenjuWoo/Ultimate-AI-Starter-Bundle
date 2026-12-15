@@ -116,14 +116,9 @@ the local version folder is the source of truth for a release. Verified flow:
 - From Python on Windows `subprocess.run(['bash', ...])` resolves to the
   System32 `bash.exe` (WSL), not Git Bash. Port the helper to Python or
   resolve Git Bash from git's install folder.
-- Git Bash `sed -i` can rewrite a whole CRLF file as LF. After any shell edit,
-  check `git diff --stat`: a whole-file change means the line endings flipped.
-- Judge an ending flip by what gets committed, never by working-tree bytes:
-  the `i/` column of `git ls-files --eol`, or `git diff --cached --stat` after
-  staging. Never force `git -c core.autocrlf=false diff` in an
-  `autocrlf=true` checkout (the Git for Windows default): its working tree is
-  CRLF by design, so every line of every file reads as changed although no
-  committed byte differs.
+- Line endings: git owns them where `.gitattributes` sets text/eol (a CRLF/LF
+  flip from `sed -i`, a heredoc or Python text mode is then no change);
+  elsewhere keep the file's own; new `.bat`/`.cmd` = CRLF.
 - Windows PowerShell 5.1: never `2>&1` on a native command. It wraps each
   stderr line in a NativeCommandError and sets `$?` false even on exit 0.
 - `python -I` is for scripts that read untrusted downloads. It drops the

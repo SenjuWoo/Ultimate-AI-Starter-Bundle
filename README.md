@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v8.74.0 -->
-# Ultimate AI Starter Bundle v8.74.0
+<!-- Ultimate AI Starter Bundle v9.0.0 -->
+# Ultimate AI Starter Bundle v9.0.0
 
 <div align="center">
 
@@ -50,6 +50,11 @@ skips it.
 
 Claude Code · Codex · Grok · Kimi · Hermes · Google Antigravity. Each gets the
 same skills and instructions in its own format; apps you do not have are skipped.
+The instructions go in as plain text without marker comments; the installer
+keeps track of its sections in an instruction ledger in its state folder
+([details](docs/GUIDE.md#instruction-files-and-the-instruction-ledger)).
+
+Install by hand: copy the file for your app from `INSTRUCTION-FILES/` (see its README).
 
 | You want to | Do this |
 |---|---|
@@ -57,13 +62,15 @@ same skills and instructions in its own format; apps you do not have are skipped
 | Only some apps | `START-HERE.bat -Providers Claude,Codex` |
 | Check the install | Run `START-HERE.bat` again; the last step prints PASS or the exact problem. |
 | Verify by hand | `powershell -File TOOLS/Test-Installed-State.ps1` |
+| Redo every step | `START-HERE.bat -Full` (a repeat install skips steps whose inputs and results are unchanged; the final check always runs) |
 | Undo leftovers | `powershell -File TOOLS/Clean-StaleState.ps1 -Apply` (dry run without `-Apply`) |
+| Uninstall | `UNINSTALL.bat` lists what would be removed; `UNINSTALL.bat -Apply` removes only what the bundle added and keeps your files ([details](docs/UNINSTALL.md)) |
 
 ## What you get
 
 | | |
 |---|---|
-| **65 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
+| **67 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
 | **Base MCPs** | `context7`, `headroom`, `toolbox` everywhere; code-intel in the code profile |
 | **Compilers** | Go, Rust, GCC, .NET, CMake/Ninja, Xmake, MSVC and the Windows SDK |
 | **Verification** | pack gate, installed-state doctor, RTK routing, evidence rules |
@@ -224,7 +231,7 @@ Additional canonical payloads without separate tool-catalog entries:
 | `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Installed by its own CLI (`npx img2threejs install`); owned by AssetForge, not shipped in this bundle |
 | AssetForge | [SenjuWoo/AssetForge](https://github.com/SenjuWoo/AssetForge) | Owns 2D/3D asset production, validation and engine export (MIT). Detected by the companion registry; optional providers (Blender, glTF-Transform, comfy-forge) are discovered, never installed by the bundle |
 | Ponytail | off by default through its own `defaultMode`; `python TOOLS/ponytail_mode.py lite|full|ultra|auto|off --apply` | no minimalism imposed on creative work; plugin and `/ponytail` stay available |
-| `mattpocock/skills`, `addyosmani/agent-skills` | curated, namespaced subset installed on request: `python TOOLS/recommended_skills.py install pocock|addy --provider <name> --apply` | no 64 always-on descriptions; MIT, pinned, removable |
+| `mattpocock/skills`, `addyosmani/agent-skills` | [mattpocock/skills](https://github.com/mattpocock/skills), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Built in: twelve engineering guides adapted as references of `software-design`, `reliability-engineering` and `token-efficiency` (MIT, pinned; [notices](_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md)). Nothing to install; the install cleanup removes copies the old opt-in installer left |
 | `awesome-gamedev-agent-skills` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Optional engine pack (Apache-2.0, pinned `38c4a02`, 2026-12-07). Not vendored and never installed by the bundle: the detector reports it, routing picks the engine, and [the review](docs/RECOMMENDED-GAME-DEV-SKILLS.md) covers install, precedence and removal |
 | `skill-creator`, `build-mcp-server`, `build-mcpb`, `build-mcp-app` | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Selected cross-provider skills, not the entire marketplace |
 | Hermes native Unity bridge | [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp) | Existing Coplay editor backend, isolated in `unity`/`creative`; distinct from the IvanMurzak project route |

@@ -407,6 +407,10 @@ def hermes_disabled(runtime, profile_home, wanted=None):
 
 
 def gateway_running(exe):
+    # The installer already asked `hermes gateway status` this run (~5-20 s per
+    # call); "1" means it answered running. Anything else still asks here.
+    if os.environ.get("UABS_HERMES_GATEWAY_LIVE") == "1":
+        return True
     try:
         text = subprocess.run([exe, "gateway", "status"], capture_output=True, text=True, timeout=60).stdout
     except (OSError, subprocess.SubprocessError):
@@ -427,6 +431,15 @@ def hermes_plan(policy, receipt, root=None, read_disabled=None):
                        if not n.startswith(".") and os.path.isdir(os.path.join(profiles_dir, n)))
     except OSError:
         names = []
+    # Each read starts Hermes' runtime (~2-3 s, more under load) and reads one
+    # profile's config only, so the reads run side by side; results are still
+    # consumed in profile order and a failed read raises at its own profile,
+    # exactly as the one-at-a-time loop did. Writes stay sequential in main().
+    prefetched = {}
+    if read_disabled and len(names) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(8, len(names))) as pool:
+            prefetched = {name: pool.submit(read_disabled, os.path.join(profiles_dir, name)) for name in names}
     for profile in names:
         home = os.path.join(profiles_dir, profile)
         installed = installed_skills(os.path.join(home, "skills"))
@@ -439,7 +452,7 @@ def hermes_plan(policy, receipt, root=None, read_disabled=None):
         row = {"profile": profile, "home": home, "skills": len(installed), "desired": sorted(desired),
                "managed": sorted(managed)}
         if read_disabled:
-            current = read_disabled(home)
+            current = prefetched[profile].result() if profile in prefetched else read_disabled(home)
             row["current"] = sorted(current)
             row["add"] = sorted(desired - current)
             row["remove"] = sorted((managed - desired) & current)
@@ -468,6 +481,7 @@ def main(argv=None):
 
     policy = load_policy()
     receipt = read_receipt()
+    receipt_before = json.dumps({k: v for k, v in receipt.items() if k != "updated"}, sort_keys=True)
     opted_out = bool(receipt.get("opted_out")) and not args.force
     report = {"policy": POLICY, "opted_out": opted_out, "providers": []}
     refused = False
@@ -543,7 +557,10 @@ def main(argv=None):
         receipt["opted_out"] = True
     elif args.fix and args.force:
         receipt.pop("opted_out", None)
-    if args.fix or args.undo:
+    # Compare before write: a run that changed nothing leaves the receipt (and
+    # its "updated" stamp) as it was, so a no-op install writes nothing here.
+    receipt_after = json.dumps({k: v for k, v in receipt.items() if k != "updated"}, sort_keys=True)
+    if (args.fix or args.undo) and (receipt_after != receipt_before or not os.path.isfile(receipt_path())):
         receipt["updated"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
         write_json_atomic(receipt_path(), receipt)
 

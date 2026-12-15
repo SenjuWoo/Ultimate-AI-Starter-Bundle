@@ -650,7 +650,7 @@ def answer_pre(raw: bytes) -> dict | None:
 def post_commit_notice(payload: dict, cwd: Path, command: str = "") -> str:
     """The Stop gate's findings, said right after the commit that caused them.
 
-    PostToolUse (eol_guard.py) calls this once a shell command has committed.
+    PostToolUse (post_tool_hook.py) calls this once a shell command has committed.
     Waiting for the end of the turn meant the finding arrived after the agent
     had closed its checklist. The Stop gate still blocks once if it is ignored.
     """

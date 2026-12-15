@@ -22,7 +22,24 @@ if [ -n "${UABS_PYTHON:-}" ] && [ -z "${VIRTUAL_ENV:-}" ]; then
   unset _uabs_python
 fi
 '
-[IO.File]::WriteAllText($shellFile, $shellText, (New-Object Text.UTF8Encoding $false))
+# Compare before write: an unchanged init file keeps its bytes and its mtime.
+$shellCurrent = $null
+if (Test-Path -LiteralPath $shellFile -PathType Leaf) { $shellCurrent = [IO.File]::ReadAllText($shellFile) }
+if ($shellCurrent -cne $shellText) { [IO.File]::WriteAllText($shellFile, $shellText, (New-Object Text.UTF8Encoding $false)) }
+# Every Hermes config (root and profiles) already lists this init file as a block
+# list item: the Python below would change nothing, and starting Hermes's own
+# interpreter to learn that costs ~2.5 s per call (two calls per install).
+$hermesHome = if ($env:HERMES_HOME) { $env:HERMES_HOME } else { Join-Path $env:LOCALAPPDATA 'hermes' }
+$rootConfig = Join-Path $hermesHome 'config.yaml'
+if (Test-Path -LiteralPath $rootConfig -PathType Leaf) {
+  $configs = @($rootConfig) + @(Get-ChildItem -LiteralPath (Join-Path $hermesHome 'profiles') -Directory -ErrorAction SilentlyContinue |
+    ForEach-Object { Join-Path $_.FullName 'config.yaml' } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+  $listed = '(?m)^[ \t]*-[ \t]*([''"]?)' + [regex]::Escape($shellFile.Replace('\','/')) + '\1[ \t]*\r?$'
+  if (-not @($configs | Where-Object { [IO.File]::ReadAllText($_) -notmatch $listed }).Count) {
+    Write-Host ('Hermes shared Python shell init: ' + $configs.Count + ' profiles already current.')
+    return
+  }
+}
 $oldShell = $env:UABS_SHARED_SHELL; $oldBackup = $env:UABS_SHARED_BACKUP
 try {
   $env:UABS_SHARED_SHELL = $shellFile.Replace('\','/')

@@ -15,6 +15,11 @@ if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 function Assert($Condition, $Message) { if (-not $Condition) { throw $Message } }
 
 $fx = Join-Path ([IO.Path]::GetTempPath()) ('uabs-profile-' + [guid]::NewGuid().ToString('N'))
+# The writers record their blocks in the instruction ledger under LOCALAPPDATA
+# (marker lines never stay on disk); fixtures keep their own ledger.
+$savedLocalAppData = $env:LOCALAPPDATA
+$env:LOCALAPPDATA = Join-Path $fx 'local'
+function NoMarkers([string]$Path) { -not ([IO.File]::ReadAllText($Path) -match '(?m)^[ \t]*<!--') }
 try {
   $root = Join-Path $fx 'profile'
   New-Item -ItemType Directory -Force -Path $root | Out-Null
@@ -39,16 +44,20 @@ try {
   $orig = "# Head`r`n`r`n<!-- UABS-PACK:skyrim -->`r`n## Skyrim pack`r`n<!-- /UABS-PACK:skyrim -->`r`n`r`nUser rules`r`n"
   [IO.File]::WriteAllText($file, $orig, (New-Object System.Text.UTF8Encoding $false))
   Assert (Update-UabsInstructionProfile -Path $file -Text $text) 'Profile block was not added.'
-  $t1 = [IO.File]::ReadAllText($file)
+  Assert (NoMarkers $file) 'Marker lines were left on disk.'
+  $t1 = Get-UabsInstructionText $file
   $iPack = $t1.IndexOf('<!-- /UABS-PACK:skyrim -->'); $iProf = $t1.IndexOf('<!-- UABS-PROFILE -->'); $iUser = $t1.IndexOf('User rules')
-  Assert ($iPack -lt $iProf -and $iProf -lt $iUser) 'Profile block is not between the pack block and user text.'
-  Assert ($t1 -notmatch '(?<!\r)\n') 'CRLF file was rewritten with LF.'
+  Assert ($iPack -ge 0 -and $iPack -lt $iProf -and $iProf -lt $iUser) 'Profile block is not between the pack block and user text.'
+  Assert ([IO.File]::ReadAllText($file) -notmatch '(?<!\r)\n') 'CRLF file was rewritten with LF.'
   Assert (-not (Update-UabsInstructionProfile -Path $file -Text $text)) 'An unchanged profile rewrote the file.'
   Assert (Update-UabsInstructionProfile -Path $file -Text "## Me`n- verbose") 'A changed profile was not refreshed.'
-  $t2 = [IO.File]::ReadAllText($file)
-  Assert (([regex]::Matches($t2, '<!-- UABS-PROFILE -->')).Count -eq 1 -and $t2 -match 'verbose' -and $t2 -notmatch 'terse') 'Refresh stacked or kept the old block.'
+  $t2 = Get-UabsInstructionText $file
+  Assert ((NoMarkers $file) -and ([regex]::Matches($t2, '<!-- UABS-PROFILE -->')).Count -eq 1 -and $t2 -match 'verbose' -and $t2 -notmatch 'terse') 'Refresh stacked or kept the old block.'
   Assert (Update-UabsInstructionProfile -Path $file -Text '') 'An emptied profile was not removed.'
-  Assert ([IO.File]::ReadAllText($file) -ceq $orig) 'Removing the profile did not restore the original bytes.'
+  # The pack block's marker lines moved into the ledger with the first write:
+  # restored, the file is the original; on disk, the original without them.
+  Assert ((Get-UabsInstructionText $file) -ceq $orig) 'Removing the profile did not restore the original text.'
+  Assert ([IO.File]::ReadAllText($file) -ceq "# Head`r`n`r`n## Skyrim pack`r`n`r`nUser rules`r`n") 'Removing the profile left other bytes changed.'
   Assert (-not (Update-UabsInstructionProfile -Path $file -Text '')) 'Removing an absent profile rewrote the file.'
   Assert (-not (Update-UabsInstructionProfile -Path (Join-Path $fx 'home\none.md') -Text '')) 'A missing file was created for an empty profile.'
   Assert (@(Get-ChildItem -LiteralPath (Split-Path -Parent $file) -Filter '*.before-profile-*.bak').Count -ge 1) 'No backup was kept.'
@@ -66,17 +75,20 @@ try {
   [IO.File]::AppendAllText($lf, "`r`n<!-- UABS-PREAMBLE -->`r`nOwned`r`n<!-- /UABS-PREAMBLE -->`r`n")
   # One pass may normalize the final newline, but must preserve the profile's LF.
   [void](Update-UabsInstructionProfile -Path $lf -Text 'P')
-  Assert ([IO.File]::ReadAllText($lf).StartsWith("<!-- UABS-PROFILE -->`nP`n")) 'A later CRLF block changed the leading profile newline.'
+  Assert ((Get-UabsInstructionText $lf).StartsWith("<!-- UABS-PROFILE -->`nP`n") -and [IO.File]::ReadAllText($lf).StartsWith("P`n")) 'A later CRLF block changed the leading profile newline.'
   Assert (-not (Update-UabsInstructionProfile -Path $lf -Text 'P')) 'Mixed profile/preamble did not converge.'
 
   # Plain file without packs: the block goes first, then the user text.
   $plain = Join-Path $fx 'home\AGENTS.md'
   [IO.File]::WriteAllText($plain, "Mine`n")
   [void](Update-UabsInstructionProfile -Path $plain -Text 'P')
-  Assert ([IO.File]::ReadAllText($plain) -ceq "<!-- UABS-PROFILE -->`nP`n<!-- /UABS-PROFILE -->`n`nMine`n") 'Profile block in a plain file is malformed.'
+  Assert ((Get-UabsInstructionText $plain) -ceq "<!-- UABS-PROFILE -->`nP`n<!-- /UABS-PROFILE -->`n`nMine`n") 'Profile block in a plain file is malformed.'
+  Assert ([IO.File]::ReadAllText($plain) -ceq "P`n`nMine`n") 'Profile block left marker lines or extra bytes on disk.'
 
-  # Machine map: paths only, written once, unchanged on a rerun.
-  $map = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TOOLS\Build-MachineMap.ps1') -PackRoot $PackRoot -ProfileRoot $root -Print | Out-String
+  # Machine map: paths only, written once, unchanged on a rerun. It maps the
+  # real LOCALAPPDATA, so the fixture ledger folder is set aside meanwhile.
+  $env:LOCALAPPDATA = $savedLocalAppData
+  $map =& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TOOLS\Build-MachineMap.ps1') -PackRoot $PackRoot -ProfileRoot $root -Print | Out-String
   Assert ($LASTEXITCODE -eq 0 -and $map -match '(?m)^## Machine map') 'Machine map did not render.'
   Assert ($map -notmatch '(?i)(token|secret|password|api_key)=') 'Machine map exposed a secret-named variable.'
   Assert ($map.Length -lt 3150) ('Machine map is too long for every request: ' + $map.Length)
@@ -96,6 +108,7 @@ try {
   $first = [IO.File]::ReadAllText((Join-Path $root 'MACHINE-MAP.md'))
   $second = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TOOLS\Build-MachineMap.ps1') -PackRoot $PackRoot -ProfileRoot $root | Out-String
   Assert ($second -match 'unchanged' -and [IO.File]::ReadAllText((Join-Path $root 'MACHINE-MAP.md')) -ceq $first) 'Machine map rewrote itself without a change.'
+  $env:LOCALAPPDATA = Join-Path $fx 'local'
 
   # A legacy unmarked copy with the pack's orphan closing tag must not double
   # the always-loaded profile when a marked copy is added on upgrade.
@@ -105,9 +118,9 @@ try {
   $legacyOriginal = "<!-- UABS-PROFILE -->`n$($privateText.Trim())`n<!-- /UABS-PROFILE -->`n`n$plain`n<!-- /UABS-PROFILE -->`n`nMy distinct custom rule`n"
   [IO.File]::WriteAllText($legacyFile, $legacyOriginal)
   [void](Update-UabsInstructionProfile -Path $legacyFile -Text $privateText)
-  $cleaned = [IO.File]::ReadAllText($legacyFile)
+  $cleaned = Get-UabsInstructionText $legacyFile
   Assert (([regex]::Matches($cleaned, 'Preserve my model choice')).Count -eq 1) 'Identical legacy profile still doubles context.'
-  Assert (([regex]::Matches($cleaned, '<!-- /UABS-PROFILE -->')).Count -eq 1 -and $cleaned.Contains('My distinct custom rule')) 'Legacy repair removed custom text or kept a stray profile tag.'
+  Assert ((NoMarkers $legacyFile) -and ([regex]::Matches($cleaned, '<!-- /UABS-PROFILE -->')).Count -eq 1 -and $cleaned.Contains('My distinct custom rule')) 'Legacy repair removed custom text or kept a stray profile tag.'
   $legacyBackup = @(Get-ChildItem -LiteralPath (Split-Path -Parent $legacyFile) -Filter 'legacy-profile.md.before-profile-*.bak')
   Assert ($legacyBackup.Count -eq 1 -and [IO.File]::ReadAllText($legacyBackup[0].FullName) -ceq $legacyOriginal) 'Legacy profile original was not backed up exactly.'
   Assert (-not (Update-UabsInstructionProfile -Path $legacyFile -Text $privateText)) 'Legacy profile cleanup is not idempotent.'
@@ -136,7 +149,7 @@ try {
       $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PackRoot 'INSTALL-AIO.ps1'), [ref]$null, [ref]$parseErrors)
       $sections = @($ast.FindAll({ param($node)
         $node -is [Management.Automation.Language.IfStatementAst] -and
-        $node.Extent.Text -match '^if \(-not \$ToolsOnly\) \{\s+\$tailoredHome = Join-Path \$PackRoot'
+        $node.Extent.Text -match '^if \(-not \$ToolsOnly\) \{\s+\$soulMark = '
       }, $true))
       Assert ($sections.Count -eq 1 -and -not $parseErrors.Count) 'Installer profile section was not uniquely located.'
       & ([scriptblock]::Create($sections[0].Extent.Text)) | Out-Null
@@ -147,5 +160,6 @@ try {
 
   Write-Host 'USER PROFILE GATE: PASS'
 } finally {
+  $env:LOCALAPPDATA = $savedLocalAppData
   if (Test-UabsPathWithin -Path $fx -Root ([IO.Path]::GetTempPath())) { Remove-Item -LiteralPath $fx -Recurse -Force -ErrorAction SilentlyContinue }
 }
