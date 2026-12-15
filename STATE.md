@@ -7,14 +7,14 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.73.0 candidate: verification in progress (last published v8.72.0 at `6e284276`; Release workflow owns the next tag) |
+| Released | v8.73.0 at `0b84da39` (CI 49463142820, CodeQL 49463142988, Release 49464437297, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 59 checks, install and doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v8.73.0 candidate: Unreal Engine 5.9 built-in Unreal MCP project profile (`engine-unreal`, HTTP url server form, `unreal_mcp` requirement, `-Global` refused), AssetForge 0.22.0 recipe routes, GODOT_PATH auto-set (godot-mcp handshake PASS 14 tools). Gate, full local install, push, CI, Release and evidence record next. Open PLAN rows: F01, F04, F06.
-SHA: 6e284276
-INBOX: Last published evidence (v8.72.0): no open issues, PRs or alerts (flags=clean), CI 49453175774 / CodeQL 49453175584 / Release 49454253380 green at 6e284276. v8.73.0 CI and Release runs pending push.
+NEXT ACTION: v8.73.0 is released (tag 0b84da39, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally with doctor PASS; Hermes ran during install so native plugin refresh and profile migration were deferred and existing profiles preserved. Open GitHub issue #31 (weekly catalog pins behind upstream: superpowers, ponytail, codeburn, firecrawl-mcp, mcp-for-blender, unity-mcp) is the next release; open PLAN rows: F01, F04, F06.
+SHA: 0b84da39
+INBOX: Open issue #31 (Catalog pins behind upstream, weekly audit 2026-12-15T04:00Z; stale: superpowers 7.1.0, ponytail 5.4.0, codeburn 0.9.29, firecrawl-mcp 3.43.1, mcp-for-blender 2.6.4, unity-mcp 2.1.0; rea owner-held) queued for the next release. No open PRs; security flags 0/0/0 (flags=clean). v8.73.0: CI 49463142820, CodeQL 49463142988, Release 49464437297 green at 0b84da39.
 
 ## Local patch evidence
 
@@ -25,6 +25,9 @@ INBOX: Last published evidence (v8.72.0): no open issues, PRs or alerts (flags=c
 - `cmd:powershell -File TESTS/Test-TaskRecipes.ps1` PASS (game-unreal -> engine-unreal + AssetForge route wording; assets-3d/game-* AssetForge checks).
 - `cmd:python TESTS/test_app_paths.py` 37 tests OK (GODOT_PATH set to the console exe, existing value kept); live `app_paths.py --fix` set user GODOT_PATH; `godot-mcp` handshake PASS 14 tools, 4,967 compact schema bytes.
 - `docs/TOOL-EVALUATIONS.md` 2026-12-14 row added; docs gate PASS; MEMORY index PASS.
+- Gate PASS 59 checks on the product tree; local build Core `dc71bfba34df68e8f6a309c2db05134fb4c8b72f4835e2882b11cf32008ba314` (20,516,090 B) and Full-Offline `404840824d91cbb902ac77cc32c1b19601c98737a7aaf5574a7583d8d1db9e2a` (123,014,963 B).
+- Product commit `0b84da39`; CI 49463142820 success, CodeQL 49463142988 success, Release 49464437297 success; GitHub release v8.73.0 published 2026-12-15T04:38:36Z at target `0b84da39`, 9/9 assets verified against downloaded SHA256SUMS.txt; flags clean (0/0/0).
+- Local install `install-20261215-001521.log`: INSTALL COMPLETE (v8.73.0), Installed-state doctor PASS; warnings: Hermes running so native plugin refresh and profile migration deferred (existing profiles preserved).
 - The release workflow owns the final tag. Local v8.72.0 archives were built from `6e284276`; the published release was built from the same commit.
 
 - H1 complete. `cmd:python TESTS/test_asset_hub.py @ 63b2f042 exit=0` (10 cases).
