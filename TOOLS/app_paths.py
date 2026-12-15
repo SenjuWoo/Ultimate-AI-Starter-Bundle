@@ -61,7 +61,7 @@ APPS = (
      "globs": (r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine*\Godot*.exe",
                r"%LOCALAPPDATA%\Programs\Godot\Godot*.exe", r"%ProgramFiles%\Godot\Godot*.exe"),
      "steam": ("Godot Engine",), "portable": ("godot*/Godot*.exe", "*/godot*/Godot*.exe"),
-     "version": ("--version",)},
+     "env": "GODOT_PATH", "version": ("--version",)},
     {"id": "gimp", "command": "gimp-console", "exe": ("gimp-console-*.exe", "gimp-console.exe"),
      "uninstall": r"^gimp\b", "subdir": "bin",
      "globs": (r"%ProgramFiles%\GIMP *\bin\gimp-console-*.exe",

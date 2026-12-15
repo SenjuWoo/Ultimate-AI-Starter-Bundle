@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "catalog_version": "8.72.0",
-  "pack_version": "8.72.0",
-  "updated_utc": "2026-10-18",
+  "catalog_version": "8.73.0",
+  "pack_version": "8.73.0",
+  "updated_utc": "2026-12-14",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
   "always_on_note": "The always-on core is context7 and headroom (github too, where the gh CLI is not signed in; see global_scope_guard), in TOOLS/Add-Reasoning-MCPs.ps1, not here. They earn permanent slots for current documentation and context inspection/compression. sequential-thinking is the opt-in reasoning profile after measurement showed its permanent schema cost. Playwright is in the web profile; Firecrawl and Perplexity register only when their keys exist.",
@@ -223,6 +223,7 @@
     ]
   },
   "requires_forms": {
+    "unreal_mcp": "Unreal Engine 5.9's built-in Unreal MCP plugins must exist under the engine root (ModelContextProtocol and Toolsets/AllToolsets Experimental .uplugin files). UABS_UNREAL_ROOT is the sole root when set; otherwise Epic's LauncherInstalled.dat is read. The editor must be open for the endpoint to answer.",
     "command": "A command that must resolve on PATH, or an absolute path that must exist as a file.",
     "any_path": "At least one of these paths must exist. Entries may contain environment variables and a single '*' wildcard per segment.",
     "env": "This environment variable must be set and non-empty. Used for servers that cannot do anything without a key.",
@@ -230,6 +231,9 @@
     "auto_install": "Steps this pack may run unattended to satisfy the requirement, when 'requires_command' resolves. Package installs only -- never something that needs a GUI, a licence acceptance, or a credential. An auto_install makes a tool INSTALLED, never ENABLED: registration is still decided per project."
   },
   "server_forms": {
+    "url": "HTTP MCP endpoint for an editor-side server that runs inside an application instead of as a stdio command. A url server has no command or args: JSON hosts get {type: http, url}, TOML gets url = \"...\", Hermes gets url plus enabled/connect_timeout. Loopback endpoints still carry requires so registration waits for the host application.",
+    "transport": "Declared HTTP transport for a url server (streamable-http or sse). Written as metadata only; providers infer it from type/url.",
+    "project_only": "True when the server is meaningful only inside one project even though its endpoint is machine-local (a per-editor loopback URL). -Global refuses to register it machine-wide.",
     "env_static": "Literal non-secret environment values enforced for this server, such as a supported telemetry opt-out. Credentials belong in 'key' or 'env_passthrough' and are never stored here."
   },
   "profiles": [
@@ -886,7 +890,7 @@
             "command": "npx",
             "env": "GODOT_PATH"
           },
-          "requires_note": "The server shells out to the Godot editor binary and cannot find it by itself on Windows, where Godot has no fixed install location. Gated on GODOT_PATH rather than registered as a server that fails on first call: setx GODOT_PATH \"C:\\path\\to\\Godot.exe\".",
+          "requires_note": "The server shells out to the Godot editor binary and cannot find it by itself on Windows, where Godot has no fixed install location. Gated on GODOT_PATH rather than registered as a server that fails on first call. TOOLS/app_paths.py sets GODOT_PATH (user environment variable) to the detected Godot console executable whenever it is unset or dangling, and the installer runs it; override with setx GODOT_PATH \"C:\\path\\to\\Godot.exe\".",
           "alternative_evaluated": "hi-godot/godot-ai, compared 2026-08-21 on capability / context cost / setup friction / reliability. It is the fresher project (last push 2026-08-21 against Coding-Solo/godot-mcp 2026-04-16) but has fewer stars (1,822 against 5,299), is not published on npm under that name, and requires installing a Godot EDITOR PLUGIN which then starts the server itself and connects over WebSocket -- plus uv as a second runtime. That is the Unity-MCP shape: an editor-side step this pack cannot automate and must print. Coding-Solo runs headless through the Godot binary via a pinned npx package and one environment variable, which is the lower-friction fit for a bundle whose Godot support is incidental. Kept. Revisit if Coding-Solo goes a year without a push, or if a user needs live editor integration rather than run-and-read-the-scene-tree."
         }
       ],
@@ -933,6 +937,43 @@
         }
       ],
       "use_when": "Read or drive an open Unity project - GameObjects, components, assets, console, play mode."
+    },
+    {
+      "id": "engine-unreal",
+      "title": "Unreal Engine 5.9 editor control (built-in Unreal MCP)",
+      "keywords": [
+        "unreal",
+        "ue5",
+        "uproject",
+        "blueprint",
+        "niagara",
+        "metasound"
+      ],
+      "scope": "project",
+      "why": "Drive a running Unreal Engine 5.9 editor through the engine's built-in Unreal MCP (Experimental): actors, Blueprints, Widget Blueprints, materials, MetaSounds, PCG, Niagara, Sequencer, Slate inspection, profiling and automation tests. Nothing extra is installed: the ModelContextProtocol and Toolsets/AllToolsets plugins ship with Unreal Engine 5.9, and the server starts with the editor on loopback http://127.0.0.1:8000/mcp (streamable HTTP and SSE only; no stdio, no WebSocket, no authentication). It answers only while that editor is open. The Unreal Assistant panel (Window > Unreal Assistant) runs Claude Code, Codex, Cursor, OpenCode or a custom ACP agent inside the editor and connects it to the same server with no config file; one editor at a time.",
+      "detect": {
+        "files": [],
+        "globs": [
+          "*.uproject"
+        ]
+      },
+      "servers": [
+        {
+          "id": "unreal-mcp",
+          "url": "http://127.0.0.1:8000/mcp",
+          "transport": "streamable-http",
+          "project_only": true,
+          "note": "Unreal Engine 5.9 built-in Unreal MCP (Experimental), HTTP loopback",
+          "key": null,
+          "requires": {
+            "unreal_mcp": true
+          },
+          "requires_note": "Unreal Engine 5.9's ModelContextProtocol and Toolsets/AllToolsets plugins must exist under the engine root; an editor must be open for the endpoint to answer. Found through UABS_UNREAL_ROOT (sole root when set) or Epic's LauncherInstalled.dat. Server settings: Editor Preferences > Agentic Workflows > Model Context Protocol (Auto Start Server on by default, port 8000, path /mcp); console ModelContextProtocol.StartServer [port], StopServer, RefreshTools, GenerateClientConfig <ClaudeCode|Cursor|VSCode|Gemini|Codex|All>; flags -ModelContextProtocolStartServer, -ModelContextProtocolPort=N. Loopback only, no authentication. Tools in practice only: the docs list Tools and Resources, then state no engine toolset provides Resources and Prompts are unsupported.",
+          "editor_side": "Open the .uproject in Unreal Editor 5.9; the Unreal MCP server starts with the editor (or run ModelContextProtocol.StartServer in the console). No-config route: Window > Unreal Assistant (Claude Code, Codex, Cursor, OpenCode or custom ACP).",
+          "editor_side_note": "Editor-side state cannot be automated from outside and is not handshake proof: this pack verifies the plugin files exist and prints the editor step; initialize/tools/list stay NOT_TESTED until an editor is open."
+        }
+      ],
+      "use_when": "Control an open Unreal Engine 5.9 editor project through its built-in Unreal MCP or the Unreal Assistant panel."
     },
     {
       "id": "reasoning",
@@ -1060,7 +1101,8 @@
     {
       "id": "unreal-mcp",
       "source": "runreal/unreal-mcp",
-      "reason": "Last upstream commit 2025-06-06 and 113 stars at evaluation time. A bridge into a running editor is exactly the kind of component that breaks on an engine point release, and this pack pins exact versions precisely so it can tell when upstream has moved. Vendoring a bridge nobody is maintaining would ship that risk under a version number that implies otherwise."
+      "reason": "Last upstream commit 2025-06-06 and 113 stars at evaluation time. A bridge into a running editor is exactly the kind of component that breaks on an engine point release, and this pack pins exact versions precisely so it can tell when upstream has moved. Vendoring a bridge nobody is maintaining would ship that risk under a version number that implies otherwise.",
+      "superseded_by": "Unreal Engine 5.9 ships its own built-in Unreal MCP server (Experimental plugin ModelContextProtocol, http://127.0.0.1:8000/mcp) and the Unreal Assistant panel, so a community bridge is no longer needed; the engine-unreal profile wires the built-in server (evaluated 2026-12-14)."
     },
     {
       "id": "storybook-mcp",
@@ -1110,5 +1152,5 @@
     "project_args": "Appended when the entry is written project-scoped, where the project path is known.",
     "global_args": "Appended instead when the entry is written machine-wide with -Global. A server that needs to know its project must discover it from the session here, because one baked path would be wrong in every other session."
   },
-  "updated": "2026-10-25"
+  "updated": "2026-12-14"
 }

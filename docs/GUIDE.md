@@ -429,7 +429,11 @@ The shared `capability-profiles` recipes pair skills, CLIs and narrowly scoped
 MCPs for games/modding, UI, assets, code, research and publication. Agents inspect
 the actual project and perform supported setup; they do not connect every engine.
 Compose only the phases needed. Universal Modder is CLI/skills, not a free local
-MCP; Unreal uses discovered editor/CLI tooling, with no audited MCP shipped.
+MCP. Unreal Engine 5.9 uses its built-in experimental Unreal MCP through the
+project-scoped `engine-unreal` profile (or the editor's Unreal Assistant panel);
+the editor must be open for the loopback endpoint to answer. AssetForge covers
+asset probing, recipes, export and headless engine import checks (`engine-check`
+is import proof; rendered preview still has to be inspected).
 
 ```powershell
 .\TOOLS\Set-McpProfile.ps1 -ListTasks
@@ -438,7 +442,9 @@ MCP; Unreal uses discovered editor/CLI tooling, with no audited MCP shipped.
 
 `-Plan` is read-only. Activation preserves personal entries and existing tool
 policies. Hermes has narrow `blender`, `unity`, `godot` and `web` native profiles
-when prerequisites exist; `creative` remains available for joint engine work.
+when prerequisites exist; `creative` remains available for joint engine work;
+Unreal editor tools come from a provider's project config or the Unreal
+Assistant panel.
 An existing chat may require reload/restart; unavailable live tools have CLI
 fallbacks. Windows desktop remains opt-in. See [task routing](TASK-ROUTING.md)
 for execution, ownership and runtime boundaries. No one-shot quality guarantee.

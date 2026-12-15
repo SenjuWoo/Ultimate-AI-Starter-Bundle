@@ -159,6 +159,35 @@ class VersionedProgramName(unittest.TestCase):
         self.assertEqual(after["pending"], 0)
 
 
+class ShippedGodotPath(unittest.TestCase):
+    """The engine-godot profile is gated on GODOT_PATH; app_paths sets it like BLENDER_EXE."""
+
+    def shipped(self):
+        return tuple(app for app in app_paths.APPS if app["id"] == "godot")
+
+    def test_it_declares_godot_path_and_sets_it_to_the_console_build(self):
+        apps = self.shipped()
+        self.assertEqual(len(apps), 1, "the shipped table declares one Godot app")
+        self.assertEqual(apps[0].get("env"), "GODOT_PATH")
+        box = Box(self)
+        touch(os.path.join(box.tools, "godot-4", "Godot_v4.5-stable_win64.exe"))
+        console = touch(os.path.join(box.tools, "godot-4", "Godot_v4.5-stable_win64_console.exe"))
+        before = box.survey(apps)
+        self.assertTrue(any(a["kind"] == "env-set" and a["name"] == "GODOT_PATH" for a in before["actions"]))
+        box.fix(apps)
+        self.assertTrue(app_paths.same(box.store().env("GODOT_PATH"), console),
+                        "GODOT_PATH points at the console executable godot-mcp shells out to")
+
+    def test_an_existing_godot_path_is_kept(self):
+        apps = self.shipped()
+        box = Box(self)
+        touch(os.path.join(box.tools, "godot-4", "Godot_v4.5-stable_win64_console.exe"))
+        chosen = touch(os.path.join(box.root, "mine", "Godot.exe"))
+        box.write_store(box.store().user, {"GODOT_PATH": chosen})
+        report = box.survey(apps)
+        self.assertFalse([a for a in report["actions"] if a["kind"] == "env-set"])
+
+
 class ProgramInsideAnOwner(unittest.TestCase):
     """WolvenKit's CLI lives in the Reverse THIS kit; Cyberpunk Forge reads WOLVENKIT_CLI."""
 

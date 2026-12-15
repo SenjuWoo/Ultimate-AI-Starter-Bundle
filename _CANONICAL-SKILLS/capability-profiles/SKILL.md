@@ -46,12 +46,17 @@ chat. Use installed CLIs immediately. If a needed editor MCP is unavailable,
 state the precise host/addon/reload requirement once, continue every phase that
 can run, and retain a concise handoff. Do not spawn another agent or silently
 change models. Kimi has the same skills/CLI recipes but optional MCP wiring
-still requires explicit global opt-in; do not fake project scope.
+still requires explicit global opt-in; do not fake project scope. Hermes has no
+native `unreal` profile: `game-unreal` keeps `hermes -p code` for navigation and
+routes editor control through the Unreal Assistant panel or a provider's
+project config.
 
 New-game creation and modding a packaged game are different routes. An
-installed Unity game is not a Unity editor project. Unreal has no audited
-editor MCP in this pack: discover actual engine build/cook/package tools and
-use existing native/editor capabilities rather than inventing a bridge.
+installed Unity game is not a Unity editor project. Unreal Engine 5.9 ships its
+own experimental built-in Unreal MCP and the Unreal Assistant panel, wired by
+the project-scoped `engine-unreal` profile; also discover the actual engine
+build/cook/package tools, and do not claim an editor bridge when the editor or
+plugin is absent.
 
 For one-shot quality: infer low-risk defaults, build one playable/usable slice,
 reuse it, preview assets in their target engine, run real tests and inspect
@@ -72,6 +77,17 @@ python TOOLS/asset_hub.py resolve --root <project> --hub <assets> textures/stone
 python TOOLS/asset_hub.py stage --root <project> --hub <assets> textures/stone.png --to dist/textures/stone.png
 python TOOLS/asset_hub.py audit --json <project> <other-project>
 ```
+
+AssetForge (a detected companion, 0.22.0+) owns the headless asset-production
+route alongside Blender: `assetforge probe <path>` names recipes,
+`assetforge run <recipe>` builds meshes/textures/sprites/audio,
+`assetforge engines --json` and `assetforge engines --engine <id>
+--print-config --json` print engine MCP snippets (including Unreal 5.9's
+built-in `unreal-mcp`), `assetforge engine-check <file.glb> --engine godot|unreal`
+proves a headless import, and `assetforge export <asset> --target
+generic|godot|minecraft|roblox|unity|unreal` packages for the target engine.
+`engine-check` is import proof, not rendering proof: rendered preview stays
+NOT_TESTED until inspected. Keep `engine-blender` for live Blender editor work.
 
 `resolve` prints the verified original path for a tool that reads it in place.
 `stage` writes one independent, byte-verified copy only for editing or
@@ -191,8 +207,9 @@ its historical 4,590 schema bytes are not evidence of better answers.
 | `code-graph` | codebase-memory repository graph — OPT-IN ONLY, never auto-detected (8.56.15: graph-only exploration measured -9 points of answer quality; dynamic wiring invisible) | CODEBASE_MEMORY_MCP installed explicitly |
 | `web` | Chrome DevTools: console, network, performance traces, live DOM; shadcn registry | Google Chrome |
 | `engine-blender` | live Blender scene control | Blender + its addon running; alternatives forge-provisioned by AssetForge (Blender Lab MCP addon 1.0.3 — official docs search, shares socket 9876 with mcp-for-blender, no safe-mode guard — and DCC-MCP Blender 0.2.30 behind its 9765 gateway) |
-| `engine-godot` | run projects, read scene trees, capture runtime errors | `GODOT_PATH` |
+| `engine-godot` | run projects, read scene trees, capture runtime errors | `GODOT_PATH` (set automatically by `TOOLS/app_paths.py` from the detected console exe; override to change) |
 | `engine-unity` | live Unity editor control | the Unity package installed in that project |
+| `engine-unreal` | Unreal Engine 5.9 built-in Unreal MCP (Experimental): actors, Blueprints, widgets, materials, MetaSounds, PCG, Niagara, Sequencer, profiling, automation tests; Unreal Assistant panel runs Claude Code/Codex/Cursor/OpenCode/ACP in-editor | `*.uproject` marker + Unreal Engine 5.9's `ModelContextProtocol` and `Toolsets/AllToolsets` plugins under the engine root (`UABS_UNREAL_ROOT` or LauncherInstalled.dat); editor open for the loopback HTTP endpoint `http://127.0.0.1:8000/mcp` to answer. Project-scoped; `-Global` is refused. |
 
 `code-intel` was called `code-deep` before 7.9.6. The old id still resolves.
 

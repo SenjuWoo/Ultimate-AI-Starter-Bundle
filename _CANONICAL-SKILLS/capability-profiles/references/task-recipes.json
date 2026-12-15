@@ -99,7 +99,8 @@
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [
-        "For an image-to-scene phase use img2threejs (AssetForge-owned, installed by `npx img2threejs install`); desktop engine bridges are unrelated"
+        "For an image-to-scene phase use img2threejs (AssetForge-owned, installed by `npx img2threejs install`); desktop engine bridges are unrelated",
+        "AssetForge 0.22.0 for asset steps: `assetforge probe <path>` routes, `assetforge export <asset> --target generic` emits web-ready GLB that Three.js loads through GLTFLoader; serve/capture stay with the web profile and playwright-cli, and rendered output is inspected rather than assumed (NOT_TESTED until a real capture exists)"
       ]
     },
     {
@@ -122,16 +123,19 @@
       "hermes_profile": "unity",
       "checks": [
         "Exact Unity/package version, editor connection, compile, Play Mode smoke test, build and rendered capture",
+        "AssetForge `export <asset> --target unity` packages the asset; real Unity import/rendered output stays NOT_TESTED until proven in the editor, never assumed from export",
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [
-        "Unity editor control is not a Unity game mod loader; compose assets-3d only for actual mesh/animation work"
+        "Unity editor control is not a Unity game mod loader; compose assets-3d only for actual mesh/animation work",
+        "AssetForge 0.22.0 covers the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` produces them, `assetforge export <asset> --target unity` packages them, `assetforge engines --engine unity --print-config --json` prints per-agent snippets; engine-check is Godot/Unreal only, so Unity import proof comes from the Unity editor and stays NOT_TESTED until run"
       ]
     },
     {
       "id": "game-unreal",
       "when": "Create a game in an owned Unreal source/editor project",
       "profiles": [
+        "engine-unreal",
         "code-intel"
       ],
       "skills": [
@@ -147,10 +151,12 @@
       "hermes_profile": "code",
       "checks": [
         "Discover installed Unreal version/build tools, compile/cook/package, runtime inputs and rendered capture",
+        "Built-in Unreal MCP answers initialize/tools/list only while the Unreal Engine 5.9 editor is open (NOT_TESTED without an open editor); AssetForge `engine-check <file.glb> --engine unreal` proves import headlessly, rendering stays NOT_TESTED until a real rendered capture exists",
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [
-        "No audited Unreal editor MCP ships in this bundle. Use discovered engine CLI/editor capabilities; do not claim a bridge or enable Unity instead"
+        "Unreal Engine 5.9 ships the experimental built-in Unreal MCP (plugins ModelContextProtocol + Toolsets/AllToolsets; loopback http://127.0.0.1:8000/mcp, streamable HTTP/SSE only, no stdio, no auth; starts with the editor) and the Unreal Assistant panel (Window > Unreal Assistant: Claude Code, Codex, Cursor, OpenCode or custom ACP) - engine-unreal writes the project entry; Hermes stays on `hermes -p code` for navigation and reaches editor tools through the Assistant or a provider's project config",
+        "AssetForge 0.22.0 owns the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` builds assets, `assetforge engine-check <file.glb> --engine unreal` proves import headlessly, `assetforge engines --engine unreal --print-config --json` prints per-agent Unreal MCP snippets; do not claim a bridge or enable Unity instead when the editor or plugin is absent"
       ]
     },
     {
@@ -172,10 +178,13 @@
       ],
       "hermes_profile": "godot",
       "checks": [
-        "Discover GODOT_PATH, exact version, parse/run project, inspect errors, gameplay and rendered capture",
+        "Discover GODOT_PATH (TOOLS/app_paths.py sets it from the detected console exe), exact version, parse/run project, inspect errors, gameplay and rendered capture",
+        "AssetForge `engine-check <file.glb> --engine godot` proves headless Godot 4 import only; rendered preview stays NOT_TESTED until a real capture exists",
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
-      "notes": []
+      "notes": [
+        "AssetForge 0.22.0 covers the asset step: `assetforge probe <path>` routes, `assetforge run <recipe>` builds, `assetforge engine-check <file.glb> --engine godot` proves import, `assetforge engines --engine godot --print-config --json` prints per-agent snippets; engine-check is import proof, not render proof"
+      ]
     },
     {
       "id": "game-roblox",
@@ -355,10 +364,12 @@
       "hermes_profile": "blender",
       "checks": [
         "Blender addon reaches scene, units/origin/materials/rig/export, target-engine import and visual preview",
+        "AssetForge `engine-check` proves import into Godot or Unreal headless and is not rendering proof: rendered preview stays NOT_TESTED until inspected",
         "Shared assets resolve from the pinned hub and any delivered copy is staged and byte-verified; the canonical source stays untouched"
       ],
       "notes": [
         "For Skyrim additionally load skyrim-assets-pbr/skyrim-nif. No paid fal calls or ComfyUI downloads by default",
+        "AssetForge 0.22.0 is the asset-production route alongside engine-blender: `assetforge probe <path>` names recipes, `assetforge run <recipe>` builds meshes/textures/sprites/audio, `assetforge engines --json` and `--engine <id> --print-config --json` print engine MCP snippets, `assetforge engine-check <file.glb> --engine godot|unreal` and `assetforge export <asset> --target unity|unreal|godot` handle import/export; keep engine-blender for live Blender editor work",
         "Reuse shared originals through TOOLS/asset_hub.py (ASSETS.lock.json: relative source, SHA-256, bytes); verify before use and stage an independent copy only for editing or delivery instead of copying sources into each mod"
       ]
     },

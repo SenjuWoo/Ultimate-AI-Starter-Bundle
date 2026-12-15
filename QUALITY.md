@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.72.0
-Commit: 6e284276587c46b48f039061275f23acec1fc1ea
+Version: 8.73.0
+Commit: pending push (product commit; evidence recorded after Release)
 Date: 2026-12-14
-Assessor: Local Windows release verification (Hermes, 2026-12-14): shared asset hub, faster skill sync, prompt/template reconciliation and real canvas input; release gate PASS 59 checks on the final records tree, CI 49453175774 / CodeQL 49453175584 / Release 49454253380 green, 9/9 release assets verified, alerts 0/0/0; final local install v8.72.0 COMPLETE + doctor PASS and sync proof PASS (Hermes running, so native plugin refresh and profile migration were deferred and existing profiles preserved).
+Assessor: Local Windows release verification (Hermes, 2026-12-14): Unreal Engine 5.9 built-in Unreal MCP project profile and HTTP server form, AssetForge 0.22.0 asset routes, automatic GODOT_PATH; gate/install/CI/Release evidence recorded in STATE.md and the post-release section.
 Verdict: usable-with-gaps
 Bar: Reproduce failures on the previous revision, exercise the affected paths in the packaged product and identify any remaining live integration gaps.
 
@@ -17,6 +17,9 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 | Handoff | 4 | run: 54 task-state cases cover invalid task references, wrapped goals, full SHA abbreviations, dependent work and the JSON size bound. |
 | Routing | 3 | run: 40 routing and 17 hook tests. Asset and mod routes carry the shared-hub hint (`TOOLS/asset_hub.py`, `ASSETS.lock.json`) while non-asset routes leave it null; both extracted packages classified a quoted story PDF as a document without debugging. Natural-language matching can still miss unfamiliar wording. |
 | Browser cleanup | 4 | run: web capture self-test PASS (19 checks): trusted click on a scaled offset canvas, right-drag held/released button bits, trusted key/modifier sequence, transient `DevToolsActivePort` read errors and partial content retried while other errors stay visible, forced shutdown observed process exit and profile removal. |
+| Editor MCP (Unreal) | 4 | run: `Test-McpProfiles.ps1` PASS covering HTTP JSON/TOML writers (no command/args), `unreal_mcp` plugin requirement with fixture engine roots, project-scoped enable for Claude/Codex/Grok and `-Global` refusal; plugin presence verified against the local Unreal Engine 5.9 install and Epic docs fetched 2026-12-14. Editor-side initialize/tools/list NOT_TESTED (no editor open; port 8000 closed). |
+| Asset routes | 4 | run: `Test-TaskRecipes.ps1` PASS; `assets-3d` and `game-unity`/`game-godot`/`game-unreal`/`game-web` carry AssetForge probe/run/engines/engine-check/export wording with import-proof vs render-NOT_TESTED checks; AssetForge 0.22.0 commands verified locally (`engines --json`, `--engine unreal --print-config --json`, `engine-check --help`, `export --help`). |
+| Godot prerequisite | 4 | run: `test_app_paths.py` 37 tests OK including GODOT_PATH set to the console executable and an existing value preserved; live `app_paths.py --fix` wrote user GODOT_PATH and `godot-mcp` handshake PASS (14 tools, 4,967 compact schema bytes). |
 | Asset sharing | 4 | run: 10 asset-hub cases: two projects share one Unicode original through `ASSETS.lock.json`; a same-size rewrite needs explicit `--update`; nonportable paths refused; staging is an independent byte-verified copy that never overwrites a local edit; links/junctions and outputs inside the hub refused; audit counts only extra physical files; a delivery package carries the staged copy and leaves the hub original untouched. |
 | Delivery | 4 | run: 59-check release gate PASS on the final tree (149.1 s, 8 jobs, no flakes), 207 release contracts, MANIFEST verified 2380/2380 pre- and post-gate; local candidate archives Core 2,222 entries / Full-Offline 2,232 entries with digests recorded in STATE.md; CI 49453175774, CodeQL 49453175584 and Release 49454253380 all success on `6e284276`; 9/9 release assets verified against the downloaded SHA256SUMS.txt; alerts 0/0/0. |
 | Live deployment | 4 | seen: `install-20261214-232849.log` (final tree) records INSTALL COMPLETE (v8.72.0) and Installed-state doctor PASS; `python TOOLS/sync_proof.py --remote` PASS (source = installed = remote at `6e284276`); Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved (routing unchanged from 8.71.2). Two advisories only: same-tier/untiered subagent spawns in other projects and the existing deferred-migration notice. |

@@ -21,6 +21,10 @@
     id                 name the provider will show
     command            executable; may contain %VARS% and {project}
     args               argument array
+    url                HTTP endpoint for an editor-side server (no command/args):
+                       JSON hosts get {type: http, url}, TOML gets url = ...,
+                       Hermes gets url with enabled/connect_timeout
+    project_only       true when -Global must refuse this server
     args_by_provider   optional per-provider override of args
     note               one-line comment written above TOML entries
     key                optional env var name; copied into env when set
@@ -460,6 +464,9 @@ function Test-UabsServerIsProjectBound {
      project_args are deliberately not consulted: those are only appended when
      the entry IS project-scoped. #>
   param($Server)
+  # A loopback editor endpoint can only be meaningful in the project whose
+  # editor owns it, whatever its URL looks like.
+  if ($Server.Contains('project_only') -and $Server['project_only']) { return $true }
   $parts = @([string]$Server['command']) + @($Server['args'])
   if ($Server.Contains('args_by_provider') -and $Server['args_by_provider']) {
     foreach ($k in $Server['args_by_provider'].Keys) { $parts += @($Server['args_by_provider'][$k]) }
@@ -581,6 +588,40 @@ function Test-UabsAnyPath {
   return $false
 }
 
+function Test-UabsUnrealMcpPluginRoot {
+  <# Unreal Engine 5.9 ships the Unreal MCP server as two Experimental editor
+     plugins: ModelContextProtocol (the server) and Toolsets\AllToolsets (the
+     toolsets). There is no standalone executable to look for -- an engine root
+     either carries both plugin descriptors or it cannot serve Unreal MCP. #>
+  param([string]$Root)
+  if ([string]::IsNullOrEmpty($Root)) { return $false }
+  $experimental = Join-UabsPath (Join-UabsPath (Join-UabsPath $Root 'Engine') 'Plugins') 'Experimental'
+  $mcp = Join-UabsPath $experimental 'ModelContextProtocol\ModelContextProtocol.uplugin'
+  $tools = Join-UabsPath $experimental 'Toolsets\AllToolsets\AllToolsets.uplugin'
+  return ((Test-UabsPath -LiteralPath $mcp -PathType Leaf) -and (Test-UabsPath -LiteralPath $tools -PathType Leaf))
+}
+
+function Get-UabsUnrealMcpRoots {
+  <# Candidate engine roots. UABS_UNREAL_ROOT is the sole root when set (tests
+     and custom installs); otherwise Epic's LauncherInstalled.dat lists every
+     launcher-installed engine location. #>
+  if ($env:UABS_UNREAL_ROOT) { return @($env:UABS_UNREAL_ROOT) }
+  $roots = @()
+  if ($env:ProgramData) {
+    $dat = Join-UabsPath $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
+    if (Test-UabsPath -LiteralPath $dat -PathType Leaf) {
+      try {
+        $doc = [IO.File]::ReadAllText($dat) | ConvertFrom-Json
+        foreach ($inst in @($doc.InstallationList)) {
+          $loc = [string]$inst.InstallLocation
+          if ($loc -and (@($roots) -notcontains $loc)) { $roots += $loc }
+        }
+      } catch { }
+    }
+  }
+  return @($roots)
+}
+
 function Test-UabsServerRequirement {
   <# Returns @{ Ok = bool; Reason = string }. Reason is what gets printed when
      a profile is skipped, so it names the missing thing, not just 'skipped'. #>
@@ -623,6 +664,18 @@ function Test-UabsServerRequirement {
     }
     if ($unity.ConnectionMode -ine 'Custom' -or $unity.Transport -ine 'stdio') {
       return @{ Ok = $false; Reason = ("Unity-MCP is set to connection '{0}', transport '{1}'; a local entry needs Custom and stdio (in Unity: Window > AI Game Dev)" -f $unity.ConnectionMode, $unity.Transport) }
+    }
+  }
+  if ($req.Contains('unreal_mcp') -and $req['unreal_mcp']) {
+    # The server is built into Unreal Engine 5.9; nothing is installed here.
+    # Both plugin descriptors must exist under an engine root, otherwise the
+    # entry would point at a port no editor can open.
+    $found = $false
+    foreach ($root in @(Get-UabsUnrealMcpRoots)) {
+      if (Test-UabsUnrealMcpPluginRoot -Root $root) { $found = $true; break }
+    }
+    if (-not $found) {
+      return @{ Ok = $false; Reason = 'Unreal Engine 5.9 Unreal MCP plugins (ModelContextProtocol + Toolsets/AllToolsets) not found under the engine root; install Unreal Engine 5.9 or set UABS_UNREAL_ROOT' }
     }
   }
   return @{ Ok = $true; Reason = '' }
@@ -826,12 +879,23 @@ function Add-UabsMcpJson {
   $sectionMap = Get-UabsJsonSection -Container (Get-UabsJsonScopeContainer -Json $doc -ProjectKey $ProjectKey -Create) -Section $Section -Create
   $added = @()
   foreach ($s in $Servers) {
-    $entry = [ordered]@{
-      command = Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath
-      args    = Resolve-UabsServerArgs -Server $s -Provider $Provider -ProjectPath $ProjectPath -Scope $Scope
+    if ($s.Contains('url') -and $s['url']) {
+      # Editor-side HTTP server: the application owns the endpoint, so there is
+      # no command to start. Claude Code, Kimi and Antigravity all read
+      # {"type":"http","url":...} (streamable HTTP; Antigravity rejects legacy
+      # SSE entries).
+      $entry = [ordered]@{
+        type = 'http'
+        url  = Expand-UabsTemplate -Text ([string]$s['url']) -ProjectPath $ProjectPath
+      }
+    } else {
+      $entry = [ordered]@{
+        command = Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath
+        args    = Resolve-UabsServerArgs -Server $s -Provider $Provider -ProjectPath $ProjectPath -Scope $Scope
+      }
+      $envBlock = Resolve-UabsServerEnv -Server $s
+      if ($envBlock.Count) { $entry['env'] = $envBlock }
     }
-    $envBlock = Resolve-UabsServerEnv -Server $s
-    if ($envBlock.Count) { $entry['env'] = $envBlock }
     if ($sectionMap.ContainsKey($s['id'])) {
       if (-not $Refresh) { continue }
       # Rewriting a byte-identical entry is not a change. Reporting it as one is
@@ -888,13 +952,20 @@ function Add-UabsMcpToml {
     $header = "[$Section.$($s['id'])]"
     $declared = Test-UabsTomlTableDeclared -Text $text -Section $Section -Id $s['id']
     if ($declared -and -not $Refresh) { continue }
-    $cmd = Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath
-    $argv = Resolve-UabsServerArgs -Server $s -Provider $Provider -ProjectPath $ProjectPath -Scope $Scope
-    # TOML escapes a backslash as exactly two. Four parses back to a doubled
-    # separator and a command that does not exist.
-    $cmdToml = ConvertTo-UabsTomlString $cmd
-    $argList = ($argv | ForEach-Object { ConvertTo-UabsTomlString ([string]$_) }) -join ', '
-    $block = "`r`n# $($s['note'])`r`n$header`r`ncommand = $cmdToml`r`nargs = [$argList]`r`n"
+    $argv = @()
+    if ($s.Contains('url') -and $s['url']) {
+      # HTTP MCP endpoint (Codex and Grok TOML): no command, no args.
+      $urlToml = ConvertTo-UabsTomlString (Expand-UabsTemplate -Text ([string]$s['url']) -ProjectPath $ProjectPath)
+      $block = "`r`n# $($s['note'])`r`n$header`r`nurl = $urlToml`r`n"
+    } else {
+      $cmd = Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath
+      $argv = Resolve-UabsServerArgs -Server $s -Provider $Provider -ProjectPath $ProjectPath -Scope $Scope
+      # TOML escapes a backslash as exactly two. Four parses back to a doubled
+      # separator and a command that does not exist.
+      $cmdToml = ConvertTo-UabsTomlString $cmd
+      $argList = ($argv | ForEach-Object { ConvertTo-UabsTomlString ([string]$_) }) -join ', '
+      $block = "`r`n# $($s['note'])`r`n$header`r`ncommand = $cmdToml`r`nargs = [$argList]`r`n"
+    }
     if ($GrokTimeout) { $block += "startup_timeout_sec = 90`r`n" }
     # A server that passes long calls through (the toolbox) declares its own limit;
     # Codex and Grok read the same key.
@@ -1037,12 +1108,19 @@ import json, os
 from hermes_cli.config import load_config, save_config
 cfg = load_config()
 servers = cfg.setdefault("mcp_servers", {})
-entry = {
-    "command": os.environ["UABS_HERMES_MCP_COMMAND"],
-    "args": json.loads(os.environ["UABS_HERMES_MCP_ARGS_JSON"]),
-    "enabled": True,
-    "connect_timeout": 30,
-}
+if os.environ.get("UABS_HERMES_MCP_URL"):
+    entry = {
+        "url": os.environ["UABS_HERMES_MCP_URL"],
+        "enabled": True,
+        "connect_timeout": 30,
+    }
+else:
+    entry = {
+        "command": os.environ["UABS_HERMES_MCP_COMMAND"],
+        "args": json.loads(os.environ["UABS_HERMES_MCP_ARGS_JSON"]),
+        "enabled": True,
+        "connect_timeout": 30,
+    }
 env = json.loads(os.environ.get("UABS_HERMES_MCP_ENV_JSON") or "{}")
 if env:
     entry["env"] = env
@@ -1075,10 +1153,12 @@ function Add-UabsMcpHermes {
     $declared = $existing -match ('(?m)^[ \t]{2,}' + [regex]::Escape($s['id']) + '[ \t]*:')
     if ($declared -and -not $Refresh) { continue }
     if ($CheckOnly) { $added += $s['id']; continue }
+    $isUrl = ($s.Contains('url') -and $s['url'])
     Invoke-UabsHermesConfig -Script $script:UabsHermesAddScript -EnvVars @{
       UABS_HERMES_MCP_ID        = $s['id']
-      UABS_HERMES_MCP_COMMAND   = (Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath)
-      UABS_HERMES_MCP_ARGS_JSON = (ConvertTo-Json -InputObject (Resolve-UabsServerArgs -Server $s -Provider 'Hermes' -ProjectPath $ProjectPath -Scope $Scope) -Compress)
+      UABS_HERMES_MCP_URL       = $(if ($isUrl) { Expand-UabsTemplate -Text ([string]$s['url']) -ProjectPath $ProjectPath } else { '' })
+      UABS_HERMES_MCP_COMMAND   = $(if ($isUrl) { '' } else { Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath })
+      UABS_HERMES_MCP_ARGS_JSON = $(if ($isUrl) { '[]' } else { ConvertTo-Json -InputObject (Resolve-UabsServerArgs -Server $s -Provider 'Hermes' -ProjectPath $ProjectPath -Scope $Scope) -Compress })
       UABS_HERMES_MCP_ENV_JSON  = ((Resolve-UabsServerEnv -Server $s) | ConvertTo-Json -Compress)
       UABS_HERMES_MCP_TIMEOUT   = $(if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { [string][int]$s['tool_timeout_sec'] } else { '' })
     }

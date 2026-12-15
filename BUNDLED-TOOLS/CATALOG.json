@@ -112,7 +112,7 @@
         "on-demand-project-tools"
       ],
       "scope_note": "Bundle-owned, always-on MCP server with three tools (find, describe, call). Task servers stay out of every chat; the toolbox starts the one a task needs on first use, in the same chat, from the bundle's own catalog (toolbox-profiles.json, a copy of PROFILES.json) and the exact entries Set-McpProfile.ps1 -Park saved (parked-mcp.json). Nothing is written to any provider config at call time. Credentials in a parked entry start its server and are never printed. Gate: TESTS/test_toolbox.py (fixture child server; find/describe/call, env pass-through without secret output, project-bound sets, crash restart, TOML parked entries, duplicate suppression).",
-      "sha256": "ff9108f1176b78c0f6fa8a6c2f76051d4f938dcd74c86d8fe848d990201f7860"
+      "sha256": "8280aad909e95c4ec096364cdf434eca498008aeec921648faa669da3438481c"
     },
     {
       "github": {
@@ -1017,7 +1017,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "8.72.0",
+  "pack_version": "8.73.0",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1107,7 +1107,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "8.72.0",
+  "catalog_version": "8.73.0",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [
