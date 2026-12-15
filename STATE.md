@@ -11,22 +11,20 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: H1
-NEXT ACTION: Verify shared asset references and independent staging, sync correctness, template consistency and browser input. Package the 8.72.0 candidate locally.
-SHA: b5cd89a9
+CURRENT TASK: H3
+NEXT ACTION: Local v8.72.0 candidate verified (gate PASS 59 checks, install COMPLETE + doctor PASS, archives digested). Push the release commit, converge CI on the exact SHA, wait for the Release workflow, then record the evidence commit.
+SHA: 63b2f042
 INBOX: No open issues, PRs or alerts. CI 49357631754 passed at 1025df65. CI 49341123897 (the 8.71.1 evidence commit) failed only the web_capture self-test (EBUSY DevToolsActivePort flake). Earlier: CI 49225236576 failed the MEMORY.md hash (fixed: regenerate the manifest after the memory index settles), CI 49229991344 failed the web_capture flake (green on rerun).
 
 ## Local patch evidence
 
-The release workflow owns the final tag. Local archives are built from `a89b548c` and contain the same five patched runtime files as that commit. The follow-up record changes no product files.
+The release workflow owns the final tag. Local v8.72.0 candidate archives were built from `63b2f042` plus the version-bump record.
 
-- P1 complete. `cmd:python TESTS/test_verify_cache.py @ a89b548c exit=0` (18 cases, including a same-size write with restored mtime).
-- P2 complete. `cmd:python TOOLS/release_gate.py @ a89b548c exit=0` (54 controller, 39 routing and 17 hook tests).
-- P3 complete. `cmd:node _CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs --selftest @ a89b548c exit=0` (14 checks).
-- P4 complete. `cmd:python TOOLS/release_gate.py @ a89b548c exit=0` (57 checks, four pack shards, 205 release contracts). `cmd:python TOOLS/build_release.py --outdir dist --require-companions @ a89b548c exit=0`. Product file counts exclude the delivery manifest.
-- Core, 2,218 files. SHA-256 `5510f730cb3d1abd16409f625381507377a5b8267ac19497d2ddc8013cc297f4`.
-- Full-Offline, 2,228 files. SHA-256 `8bf008274ccfd640909bab6c27f7f9fc90d6ffd835b9b9b244f80bad414c34f2`.
-- The older local v8.71.0 ZIPs were pre-release builds. For an exact rollback to the published payload use the verified v8.71.0 release assets.
+- H1 complete. `cmd:python TESTS/test_asset_hub.py @ 63b2f042 exit=0` (10 cases).
+- H2 complete. `cmd:python TESTS/test_sync_skills.py @ 63b2f042 exit=0` (6 cases).
+- H3 partial record. `cmd:node _CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs --selftest @ 63b2f042 exit=0` (19 checks). Release gate PASS 59 checks on the candidate tree (207 release contracts, four pack shards).
+- Candidate archives: Core 2,222 entries, SHA-256 `38b86c86fe988f890c9b29f461cfd394f666154c1b0f798e49053e14a14abe38`; Full-Offline 2,232 entries, SHA-256 `3d12877726fcfd1a2588f3360d4bb359e4ae9c2e77e6799f857122f3f9feac26`.
+- Local install `install-20261214-222831.log`: INSTALL COMPLETE (v8.72.0), Installed-state doctor PASS; Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved.
 
 ## Map
 

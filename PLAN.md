@@ -29,15 +29,17 @@ goal: live work only - completed rows leave the table at their release's evidenc
 | F01 | Fresh host session per tracking glitch: a version-bump commit without a changelog entry shows the release notice at that commit, and the app checklist does not close over open steps. Keep the session transcript alongside the self-test result | pending | - | `cmd:python TOOLS/hooks/eol_guard.py --selftest` | - |
 | F04 | Creative-depth half of the specialist-role wording and the output probe battery (owner; left untouched by the 8.61.0 audit and by 8.62.0; the lesson inbox was empty at the 8.66.0 audit) | pending | - | `cmd:python TOOLS/refusal_probe.py --help` | `wording assessed 2026-12-13: Claude set carries the creative paragraph in all 7 (omitClaudeMd); provider set (12 generated files after v8.70.0) technical-only by pinned design, scope via AGENTS.md trees; harness SELFTEST PASS + dry-run enumerates cells, full battery pending Claude credits` |
 | F06 | Clean-machine install and uninstall proof (no clean VM available here; automated temp-HOME smoke added in `TESTS/test_clean_install_smoke.py`) | pending | - | `cmd:powershell -File TOOLS/Test-Installed-State.ps1` | - |
-| H1 | Add pinned shared sources, duplicate reporting and independent verified staging | active | - | `cmd:python TESTS/test_asset_hub.py` | - |
-| H2 | Reduce repeated sync reads and verify source drift on warm installs | pending | - | `cmd:python TESTS/test_sync_skills.py` | - |
-| H3 | Reconcile prompt and project templates, route asset work and verify input through the browser | pending | - | `cmd:python TOOLS/release_gate.py` | - |
+| H1 | Add pinned shared sources, duplicate reporting and independent verified staging | complete | - | `cmd:python TESTS/test_asset_hub.py` | `cmd:python TESTS/test_asset_hub.py @ 63b2f042 exit=0` |
+| H2 | Reduce repeated sync reads and verify source drift on warm installs | complete | - | `cmd:python TESTS/test_sync_skills.py` | `cmd:python TESTS/test_sync_skills.py @ 63b2f042 exit=0` |
+| H3 | Reconcile prompt and project templates, route asset work and verify input through the browser | active | - | `cmd:python TOOLS/release_gate.py` | - |
 | H4 | Deliver the local 8.72.0 candidate, verify both archive variants and record evidence | pending | H1,H2,H3 | `cmd:python TOOLS/release_gate.py` | - |
 
 ## Decisions for 8.72.0
-- Existing source folders are read-only hubs. Keep hashes and relative names in ASSETS.lock.json. Verify each source before use. Only make an independent copy for editing or delivery. No bulk file migration.
+- Existing source folders are read-only hubs. `TOOLS/asset_hub.py` pins relative names and SHA-256/byte records in `ASSETS.lock.json`, verifies each source before use, stages an independent byte-verified copy only for editing or delivery, audits duplicate bytes only in the folders named, and refuses links, escapes and overwrites. No bulk file migration.
+- Prompt and project templates agree: the install prompt carries the ownership deployment scope and timestamped-backup rule, the prompt README's authorization wording matches the templates, the project template records the shared-asset convention, and `TOOLS/check_prompt_mirrors.py` reports private-mirror drift by file name only (never copying private text).
+- Skill sync re-reads source bytes on every run (same-size edits with restored mtime are detected), hashes unchanged destinations once, and validates the managed-skill ledger before retiring anything so malformed names can never remove files outside the provider skills folder.
+- Canvas input (`canvasInput` in `web_capture.mjs`) sends trusted pointer and key events through CDP with logical-to-CSS scaling; the self-test asserts the page's own event records and tolerates transient `DevToolsActivePort` read races (the EBUSY flake).
 - Respect local template differences and provider choices. Exercise changes in isolated homes. Publication remains separate.
-- Mutable input, link traversal, partial writes and stale caches are risks. Test with changing content and hostile paths. Do not trade exact byte checks for timestamp shortcuts.
 
 ## Decisions for 8.71.1
 - U1 through U4 shipped at 9a63d365. Keep v8.71.0 immutable and preserve the lightweight Skyrim headline. Deliver the follow-up locally.
