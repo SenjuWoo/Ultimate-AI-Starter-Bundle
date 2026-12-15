@@ -427,7 +427,7 @@ class AtomicReplace(unittest.TestCase):
     """A scanner briefly holding a just-written file must not fail a state write."""
 
     WRITERS = (
-        "TOOLS/recommended_skills.py", "TOOLS/task_state.py", "TOOLS/hooks/hermes_wire.py",
+        "TOOLS/task_state.py", "TOOLS/hooks/hermes_wire.py",
         "TOOLS/hooks/hermes_gateway_guard.py", "TOOLS/refresh-provider-routing.py",
         "TOOLS/migrate_hermes_state_provider.py",
     )
@@ -1202,7 +1202,7 @@ class CommitNoticeTrigger(unittest.TestCase):
     """The at-cause release notice fires on a git commit, not on the word."""
 
     def test_only_gits_own_commit_subcommand_counts(self):
-        spec = importlib.util.spec_from_file_location("eol_guard_trigger", ROOT / "TOOLS" / "hooks" / "eol_guard.py")
+        spec = importlib.util.spec_from_file_location("post_tool_hook_trigger", ROOT / "TOOLS" / "hooks" / "post_tool_hook.py")
         guard = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(guard)
         cases = {
@@ -1232,68 +1232,6 @@ class CommitNoticeTrigger(unittest.TestCase):
         for command, expected in cases.items():
             with self.subTest(command=command):
                 self.assertEqual(bool(guard._GIT_COMMIT.search(command.lower().encode())), expected)
-
-
-class CheckoutLineEndings(unittest.TestCase):
-    """The restore follows what git checks out, not the stored blob.
-
-    A text file is stored with LF and converted on checkout, so the blob of a
-    CRLF working file reads LF under eol=crlf or core.autocrlf=true. Following
-    the blob turned such files (batch launchers among them) to LF.
-    """
-
-    def _case(self, attrs, autocrlf, core_eol=None):
-        spec = importlib.util.spec_from_file_location("eol_guard_checkout", ROOT / "TOOLS" / "hooks" / "eol_guard.py")
-        guard = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(guard)
-        repo = tempfile.mkdtemp(prefix="uabs-eol-checkout-")
-        try:
-            def git(*args):
-                subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
-            git("init", "-q")
-            for key, value in (("user.email", "t@t"), ("user.name", "t"), ("commit.gpgsign", "false"),
-                               ("core.autocrlf", autocrlf)):
-                git("config", key, value)
-            if core_eol:
-                git("config", "core.eol", core_eol)
-            if attrs is not None:
-                Path(repo, ".gitattributes").write_bytes(attrs)
-            target = Path(repo, "run.cmd")
-            target.write_bytes(b"@echo off\r\necho hi\r\n")
-            git("add", "-A")
-            git("commit", "-q", "-m", "init")
-            target.unlink()
-            git("checkout", "--", "run.cmd")
-            checked_out = guard.style(target.read_bytes())
-            guard.fix_file(str(target), repo)  # an edit that kept the checkout's endings
-            kept = guard.style(target.read_bytes())
-            # A whole-file write that flipped them is still restored.
-            target.write_bytes(guard.convert(target.read_bytes(), "lf" if checked_out == "crlf" else "crlf"))
-            guard.fix_file(str(target), repo)
-            return checked_out, kept, guard.style(target.read_bytes())
-        finally:
-            def _writable(func, path, _exc):
-                os.chmod(path, 0o700)
-                func(path)
-            shutil.rmtree(repo, onerror=_writable)
-
-    def test_working_tree_style_matches_git_checkout(self):
-        cases = {
-            "no attributes, autocrlf false": (None, "false", None),
-            "stored as is, autocrlf true": (b"* -text\n", "true", None),
-            "eol=crlf, autocrlf false": (b"*.cmd text eol=crlf\n", "false", None),
-            "eol=crlf, autocrlf true": (b"*.cmd text eol=crlf\n", "true", None),
-            "no attributes, autocrlf true": (None, "true", None),
-            "text=auto, autocrlf true": (b"* text=auto\n", "true", None),
-            "text, core.eol crlf": (b"*.cmd text\n", "false", "crlf"),
-            "text, autocrlf input": (b"*.cmd text\n", "input", None),
-            "eol=lf, autocrlf true": (b"*.cmd text eol=lf\n", "true", None),
-        }
-        for name, (attrs, autocrlf, core_eol) in cases.items():
-            with self.subTest(case=name):
-                checked_out, kept, restored = self._case(attrs, autocrlf, core_eol)
-                self.assertEqual(kept, checked_out, "an edit that kept git's endings was rewritten")
-                self.assertEqual(restored, checked_out, "a flipped file was not restored to git's endings")
 
 
 if __name__ == "__main__":

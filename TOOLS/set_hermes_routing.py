@@ -391,26 +391,54 @@ def main(argv=None):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     backup_dir = os.path.join(home, "backups", "routing-" + stamp)
     failures = 0
-    for name, profile_dir in _profiles(home):
+    profiles = _profiles(home)
+
+    def run_profile_worker(profile_dir, check):
+        env = dict(os.environ)
+        env["HERMES_HOME"] = profile_dir
+        env["PYTHONUTF8"] = "1"
+        cmd = runtime_prefix + [script, "--worker", "--profile-dir", profile_dir]
+        if check:
+            cmd.append("--check")
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=180, env=env)
+        if r.returncode != 0:
+            raise RuntimeError("worker exit %d: %s" % (r.returncode, (r.stderr or "")[-400:]))
+        lines = [ln for ln in (r.stdout or "").splitlines() if ln.strip().startswith("{")]
+        if not lines:
+            raise RuntimeError("worker returned no JSON")
+        return json.loads(lines[-1])
+
+    # Every worker starts Hermes' runtime (~2-3 s each, more under load) and a
+    # converged profile only needs the read-only plan. Plan all profiles side by
+    # side first; a profile whose plan has changes (or whose plan read failed)
+    # then runs its own writing worker below, one profile at a time, exactly as
+    # before. plan_changes() is a pure function of the profile's config.yaml,
+    # and nothing writes that file between the two reads.
+    planned = {}
+    if len(profiles) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(8, len(profiles))) as pool:
+            futures = {name: pool.submit(run_profile_worker, profile_dir, True) for name, profile_dir in profiles}
+        for name, future in futures.items():
+            # A failed plan read is left out: the profile's own pass below
+            # repeats the read and reports it.
+            try:
+                planned[name] = future.result()
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+                planned.pop(name, None)
+    for name, profile_dir in profiles:
         config_path = os.path.join(profile_dir, "config.yaml")
         label = name
         try:
-            if not args.check:
-                os.makedirs(backup_dir, exist_ok=True)
-                shutil.copy2(config_path, os.path.join(backup_dir, name + ".yaml"))
-            env = dict(os.environ)
-            env["HERMES_HOME"] = profile_dir
-            env["PYTHONUTF8"] = "1"
-            cmd = runtime_prefix + [script, "--worker", "--profile-dir", profile_dir]
-            if args.check:
-                cmd.append("--check")
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=180, env=env)
-            if r.returncode != 0:
-                raise RuntimeError("worker exit %d: %s" % (r.returncode, (r.stderr or "")[-400:]))
-            lines = [ln for ln in (r.stdout or "").splitlines() if ln.strip().startswith("{")]
-            if not lines:
-                raise RuntimeError("worker returned no JSON")
-            result = json.loads(lines[-1])
+            result = planned.get(name)
+            if result is None or (not args.check and result.get("changes")):
+                # Back up only a profile its writing worker may change: a
+                # converged install used to copy every profile's config into a
+                # new backups\routing-<stamp> folder on every run.
+                if not args.check:
+                    os.makedirs(backup_dir, exist_ok=True)
+                    shutil.copy2(config_path, os.path.join(backup_dir, name + ".yaml"))
+                result = run_profile_worker(profile_dir, args.check)
         except Exception as exc:
             failures += 1
             restored = ""

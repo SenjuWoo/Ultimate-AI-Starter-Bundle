@@ -351,6 +351,15 @@ function Get-UabsPythonExecutable {
   # An explicitly selected shared runtime wins over app PATH and legacy Forge
   # hints. Fail visibly if it was purged; never choose a different Python silently.
   if ($env:UABS_PYTHON) {
+    # One probe per selected runtime and module set per process: the installer
+    # asks dozens of times and each probe started a Python (measured ~0.3 s each).
+    # A cached answer is reused only while that interpreter file still exists.
+    $cacheKey = [string]$env:UABS_PYTHON + '|' + (@($RequiredModules) -join ',')
+    if (-not (Get-Variable UabsPythonProbeCache -Scope Script -ErrorAction SilentlyContinue)) { $script:UabsPythonProbeCache = @{} }
+    if ($script:UabsPythonProbeCache.ContainsKey($cacheKey) -and (Test-Path -LiteralPath $script:UabsPythonProbeCache[$cacheKey] -PathType Leaf)) {
+      $global:LASTEXITCODE = 0
+      return [string]$script:UabsPythonProbeCache[$cacheKey]
+    }
     try { $selected = @(Get-UabsNativeStdout -Exe $env:UABS_PYTHON -CmdArgs (@('-I','-c', 'import importlib,json,sys;[importlib.import_module(n) for n in sys.argv[1:]];print(json.dumps(sys.executable))') + @($RequiredModules))) }
     catch { throw 'Configured UABS_PYTHON is unavailable; repair the selected shared runtime.' }
     # ASCII JSON survives PS 5.1/OEM pipes even when the user path is Unicode.
@@ -361,6 +370,7 @@ function Get-UabsPythonExecutable {
     if ($LASTEXITCODE -ne 0 -or -not $selected.Count -or -not (Test-Path -LiteralPath $selected[-1] -PathType Leaf)) {
       throw 'Configured UABS_PYTHON is unavailable or lacks the required modules; repair the shared runtime instead of downloading another one.'
     }
+    $script:UabsPythonProbeCache[$cacheKey] = [string]$selected[-1]
     return [string]$selected[-1]
   }
   foreach ($name in @('python', 'python3')) {
@@ -419,6 +429,243 @@ function Get-UabsHermesExecutable {
   return $null
 }
 
+function Get-UabsHermesRuntime {
+  <# The interpreter command line Hermes' launcher uses for -Module, resolved once
+     per process. For runpy the bootstrap runs a script file through run_path, so
+     a script sees the same initialized environment `hermes` itself does. #>
+  param([string]$HermesExe, [string]$Module = 'runpy')
+  if (-not $HermesExe) { $HermesExe = Get-UabsHermesExecutable }
+  if (-not $HermesExe) { throw 'Hermes launcher is unavailable.' }
+  $key = $HermesExe + '|' + $Module
+  if (-not (Get-Variable UabsHermesRuntimeCache -Scope Script -ErrorAction SilentlyContinue)) { $script:UabsHermesRuntimeCache = @{} }
+  if (-not $script:UabsHermesRuntimeCache.ContainsKey($key)) {
+    $raw = @(Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('--print-runtime-command','--module',$Module))
+    $runtime = $null
+    if ($LASTEXITCODE -eq 0) { try { $runtime = ($raw -join '') | ConvertFrom-Json } catch { } }
+    if ($runtime -isnot [array] -or $runtime.Count -lt 2 -or -not (Test-Path -LiteralPath $runtime[0] -PathType Leaf)) {
+      $legacy = Join-Path (Split-Path -Parent $HermesExe) 'python.exe'
+      if (-not (Test-Path -LiteralPath $legacy -PathType Leaf)) { throw 'Hermes cannot resolve its active Python environment.' }
+      $runtime = @($legacy)
+      if ($Module -ne 'runpy') { $runtime += @('-m',$Module) }
+    }
+    if ($Module -eq 'runpy' -and $runtime.Count -gt 1) {
+      # The launcher exports a module bootstrap; use the same initialized
+      # environment for a script file through runpy's documented run_path API.
+      $call = "runpy.run_module('runpy', run_name='__main__', alter_sys=True)"
+      if ($runtime[-1] -notlike ('*' + $call + '*')) { throw 'Hermes script bootstrap format changed; adapter needs review.' }
+      $runtime[-1] = $runtime[-1].Replace($call, "runpy.run_path(sys.argv.pop(1), run_name='__main__')")
+    }
+    $script:UabsHermesRuntimeCache[$key] = @($runtime)
+  }
+  return ,([object[]]$script:UabsHermesRuntimeCache[$key])
+}
+
+function ConvertTo-UabsProcessArgument {
+  <# One argument quoted for a Windows command line (CommandLineToArgvW / MSVCRT rules). #>
+  param([AllowEmptyString()][AllowNull()][string]$Value)
+  if ($null -eq $Value) { $Value = '' }
+  if ($Value.Length -gt 0 -and $Value -notmatch '[\s"]') { return $Value }
+  $sb = New-Object System.Text.StringBuilder
+  [void]$sb.Append('"')
+  $slashes = 0
+  foreach ($ch in $Value.ToCharArray()) {
+    if ($ch -eq [char]92) { $slashes++; continue }
+    if ($ch -eq [char]34) {
+      [void]$sb.Append([char]92, (2 * $slashes) + 1)
+      [void]$sb.Append([char]34)
+    } else {
+      if ($slashes) { [void]$sb.Append([char]92, $slashes) }
+      [void]$sb.Append($ch)
+    }
+    $slashes = 0
+  }
+  if ($slashes) { [void]$sb.Append([char]92, 2 * $slashes) }
+  [void]$sb.Append('"')
+  return $sb.ToString()
+}
+
+function Invoke-UabsProcessBatch {
+  <#
+  Run independent native processes side by side, at most -Throttle at a time,
+  and return one result per job in job order: Key, ExitCode ($null when the
+  process could not start or timed out), Stdout, Stderr, Error, Seconds.
+  A job is @{ Key; Exe; Args; Env; WorkingDirectory }. Env values replace the
+  inherited variable; a $null value removes it. Stdout and stderr are decoded
+  as UTF-8 and never reach the host, so a read-only probe stays out of the
+  transcript exactly like Get-UabsNativeStdout. Only for READS: a writer whose
+  order matters stays sequential at its call site.
+  #>
+  param([object[]]$Jobs = @(), [int]$Throttle = 8, [int]$TimeoutSeconds = 600, [string]$Label = 'batch')
+  $Jobs = @($Jobs | Where-Object { $null -ne $_ })
+  $results = New-Object object[] $Jobs.Count
+  if (-not $Jobs.Count) { return }
+  if ($Throttle -lt 1) { $Throttle = 1 }
+  $utf8 = New-Object System.Text.UTF8Encoding $false
+  $running = New-Object System.Collections.Generic.List[object]
+  $next = 0
+  $batchClock = [Diagnostics.Stopwatch]::StartNew()
+  try {
+    while ($next -lt $Jobs.Count -or $running.Count) {
+      while ($next -lt $Jobs.Count -and $running.Count -lt $Throttle) {
+        $job = $Jobs[$next]; $index = $next; $next++
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        try {
+          $psi = New-Object System.Diagnostics.ProcessStartInfo
+          $psi.FileName = [string]$job.Exe
+          $psi.Arguments = (@($job.Args | Where-Object { $null -ne $_ }) | ForEach-Object { ConvertTo-UabsProcessArgument ([string]$_) }) -join ' '
+          $psi.UseShellExecute = $false
+          $psi.CreateNoWindow = $true
+          $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $psi.StandardOutputEncoding = $utf8
+          $psi.StandardErrorEncoding = $utf8
+          if ($job.WorkingDirectory) { $psi.WorkingDirectory = [string]$job.WorkingDirectory }
+          if ($job.Env) {
+            foreach ($name in @($job.Env.Keys)) {
+              $value = $job.Env[$name]
+              if ($null -eq $value) { if ($psi.EnvironmentVariables.ContainsKey($name)) { $psi.EnvironmentVariables.Remove($name) } }
+              else { $psi.EnvironmentVariables[$name] = [string]$value }
+            }
+          }
+          $proc = [System.Diagnostics.Process]::Start($psi)
+          try { $proc.StandardInput.Close() } catch { }
+          $running.Add([pscustomobject]@{
+              Index = $index; Job = $job; Process = $proc; Clock = $clock
+              Out = $proc.StandardOutput.ReadToEndAsync(); Err = $proc.StandardError.ReadToEndAsync()
+            })
+        } catch {
+          $results[$index] = [pscustomobject]@{ Key = $job.Key; ExitCode = $null; Stdout = ''; Stderr = ''; Error = $_.Exception.Message; Seconds = 0 }
+        }
+      }
+      if (-not $running.Count) { continue }
+      $finished = @($running.ToArray() | Where-Object { $_.Process.HasExited -or $_.Clock.Elapsed.TotalSeconds -ge $TimeoutSeconds })
+      if (-not $finished.Count) { Start-Sleep -Milliseconds 15; continue }
+      foreach ($entry in $finished) {
+        [void]$running.Remove($entry)
+        $err = $null; $code = $null
+        if (-not $entry.Process.HasExited) {
+          try { $entry.Process.Kill() } catch { }
+          $err = ('timed out after ' + $TimeoutSeconds + ' s')
+        } else {
+          $entry.Process.WaitForExit()
+          $code = $entry.Process.ExitCode
+        }
+        $out = ''; $errText = ''
+        try { if ($entry.Out.Wait(5000)) { $out = [string]$entry.Out.Result } } catch { }
+        try { if ($entry.Err.Wait(5000)) { $errText = [string]$entry.Err.Result } } catch { }
+        $results[$entry.Index] = [pscustomobject]@{
+          Key = $entry.Job.Key; ExitCode = $code; Stdout = $out; Stderr = $errText; Error = $err
+          Seconds = [math]::Round($entry.Clock.Elapsed.TotalSeconds, 1)
+        }
+        try { $entry.Process.Dispose() } catch { }
+      }
+    }
+  } finally {
+    foreach ($entry in $running.ToArray()) { try { if (-not $entry.Process.HasExited) { $entry.Process.Kill() } } catch { } }
+    Add-UabsCallTime -Exe ('parallel ' + $Label) -CmdArgs @(([string]$Jobs.Count + ' jobs')) -Clock $batchClock
+  }
+  return $results
+}
+
+function Start-UabsBackgroundProcess {
+  <#
+  Start one read-only native command now and collect it later with
+  Receive-UabsBackgroundProcess, so a slow independent probe overlaps other
+  work. Returns $null when it cannot start; the caller then runs the command
+  inline exactly as before. Output never reaches the host.
+  #>
+  param([string]$Exe, [string[]]$ArgList = @(), [hashtable]$Env, [string]$WorkingDirectory)
+  if (-not $Exe) { return $null }
+  try {
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $Exe
+    $psi.Arguments = (@($ArgList | Where-Object { $null -ne $_ }) | ForEach-Object { ConvertTo-UabsProcessArgument ([string]$_) }) -join ' '
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardInput = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = $utf8
+    $psi.StandardErrorEncoding = $utf8
+    if ($WorkingDirectory) { $psi.WorkingDirectory = $WorkingDirectory }
+    if ($Env) {
+      foreach ($name in @($Env.Keys)) {
+        $value = $Env[$name]
+        if ($null -eq $value) { if ($psi.EnvironmentVariables.ContainsKey($name)) { $psi.EnvironmentVariables.Remove($name) } }
+        else { $psi.EnvironmentVariables[$name] = [string]$value }
+      }
+    }
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    try { $proc.StandardInput.Close() } catch { }
+    return [pscustomobject]@{ Exe = $Exe; Process = $proc; Clock = [Diagnostics.Stopwatch]::StartNew(); Out = $proc.StandardOutput.ReadToEndAsync(); Err = $proc.StandardError.ReadToEndAsync() }
+  } catch { return $null }
+}
+
+function Receive-UabsBackgroundProcess {
+  <# Wait for a Start-UabsBackgroundProcess handle: ExitCode, Stdout, Stderr,
+     StdoutLines, StderrLines; $null when it did not finish in time (the
+     process is then stopped and the caller runs the command inline). #>
+  param($Handle, [int]$TimeoutSeconds = 300)
+  if (-not $Handle) { return $null }
+  try {
+    if (-not $Handle.Process.WaitForExit($TimeoutSeconds * 1000)) {
+      try { $Handle.Process.Kill() } catch { }
+      return $null
+    }
+    $Handle.Process.WaitForExit()
+    $out = ''; $err = ''
+    if ($Handle.Out.Wait(10000)) { $out = [string]$Handle.Out.Result }
+    if ($Handle.Err.Wait(10000)) { $err = [string]$Handle.Err.Result }
+    $split = {
+      param([string]$t)
+      $t = $t.Replace("`r`n", "`n")
+      if ($t.EndsWith("`n")) { $t = $t.Substring(0, $t.Length - 1) }
+      if ($t.Length -eq 0) { return ,([string[]]@()) }
+      return ,([string[]]($t -split "`n"))
+    }
+    return [pscustomobject]@{
+      ExitCode = $Handle.Process.ExitCode; Stdout = $out; Stderr = $err
+      StdoutLines = (& $split $out); StderrLines = (& $split $err)
+      Seconds = [math]::Round($Handle.Clock.Elapsed.TotalSeconds, 1)
+    }
+  } catch { return $null }
+  finally { try { $Handle.Process.Dispose() } catch { } }
+}
+
+function Invoke-UabsHermesPythonBatch {
+  <#
+  Several read-only Python snippets or scripts inside Hermes' own runtime, side
+  by side (Invoke-UabsHermesPython runs one at a time). A job is
+  @{ Key; Code | Script; Args; Env }; Env carries per-job HERMES_HOME and
+  friends. Returns Invoke-UabsProcessBatch results in job order. Throws only
+  when the Hermes runtime cannot be resolved, so a caller keeps its
+  one-at-a-time fallback for that case.
+  #>
+  param([object[]]$Jobs = @(), [string]$HermesExe, [int]$Throttle = 8, [string]$Label = 'hermes-python', [int]$TimeoutSeconds = 180)
+  $runtime = Get-UabsHermesRuntime -HermesExe $HermesExe -Module 'runpy'
+  $exe = [string]$runtime[0]
+  if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw ('Hermes cached Python runtime is unavailable: ' + $exe) }
+  $prefix = @()
+  if ($runtime.Count -gt 1) { $prefix = @($runtime[1..($runtime.Count - 1)]) }
+  $temps = New-Object System.Collections.Generic.List[string]
+  try {
+    $procJobs = foreach ($job in @($Jobs | Where-Object { $null -ne $_ })) {
+      $script = [string]$job.Script
+      if ($job.Code) {
+        $script = Join-Path ([IO.Path]::GetTempPath()) ('uabs-hermes-code-' + [guid]::NewGuid().ToString('N') + '.py')
+        [IO.File]::WriteAllText($script, [string]$job.Code, (New-Object System.Text.UTF8Encoding $false))
+        $temps.Add($script)
+      }
+      @{ Key = $job.Key; Exe = $exe; Args = (@('-X', 'utf8') + $prefix + @($script) + @($job.Args | Where-Object { $null -ne $_ })); Env = $job.Env; WorkingDirectory = $job.WorkingDirectory }
+    }
+    return (Invoke-UabsProcessBatch -Jobs @($procJobs) -Throttle $Throttle -Label $Label -TimeoutSeconds $TimeoutSeconds)
+  } finally {
+    foreach ($t in $temps) { Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue }
+  }
+}
+
 function Invoke-UabsHermesPython {
   # Let the installed launcher choose its own dependency environment. The user
   # Python remains the interpreter for shell work and bundle-owned hooks.
@@ -440,28 +687,7 @@ function Invoke-UabsHermesPython {
       $module = $PythonArgs[1]; $childArgs = @()
       if ($PythonArgs.Count -gt 2) { $childArgs = @($PythonArgs[2..($PythonArgs.Count-1)]) }
     }
-    $key = $HermesExe + '|' + $module
-    if (-not (Get-Variable UabsHermesRuntimeCache -Scope Script -ErrorAction SilentlyContinue)) { $script:UabsHermesRuntimeCache = @{} }
-    if (-not $script:UabsHermesRuntimeCache.ContainsKey($key)) {
-      $raw = @(Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('--print-runtime-command','--module',$module))
-      $runtime = $null
-      if ($LASTEXITCODE -eq 0) { try { $runtime = ($raw -join '') | ConvertFrom-Json } catch { } }
-      if ($runtime -isnot [array] -or $runtime.Count -lt 2 -or -not (Test-Path -LiteralPath $runtime[0] -PathType Leaf)) {
-        $legacy = Join-Path (Split-Path -Parent $HermesExe) 'python.exe'
-        if (-not (Test-Path -LiteralPath $legacy -PathType Leaf)) { throw 'Hermes cannot resolve its active Python environment.' }
-        $runtime = @($legacy)
-        if ($module -ne 'runpy') { $runtime += @('-m',$module) }
-      }
-      if ($module -eq 'runpy' -and $runtime.Count -gt 1) {
-        # The launcher exports a module bootstrap; use the same initialized
-        # environment for a script file through runpy's documented run_path API.
-        $call = "runpy.run_module('runpy', run_name='__main__', alter_sys=True)"
-        if ($runtime[-1] -notlike ('*' + $call + '*')) { throw 'Hermes script bootstrap format changed; adapter needs review.' }
-        $runtime[-1] = $runtime[-1].Replace($call, "runpy.run_path(sys.argv.pop(1), run_name='__main__')")
-      }
-      $script:UabsHermesRuntimeCache[$key] = @($runtime)
-    }
-    $runtime = $script:UabsHermesRuntimeCache[$key]
+    $runtime = Get-UabsHermesRuntime -HermesExe $HermesExe -Module $module
     $exe = $runtime[0]; $prefix = @()
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
       $global:LASTEXITCODE = 1
@@ -591,8 +817,52 @@ function Write-UabsInfo([string]$m) { Write-Host ("  ..  " + $m) -ForegroundColo
 function Write-UabsBad([string]$m)  { Write-Host ("  XX  " + $m) -ForegroundColor Red }
 
 function Set-UabsUserEnv([string]$Name, [string]$Value) {
-  [Environment]::SetEnvironmentVariable($Name, $Value, 'User')
+  # An unchanged value is not written again: each User-scope write is a
+  # registry write plus a settings broadcast to every window.
+  if ([string](Get-UabsUserEnvironmentValue $Name) -cne $Value) { [Environment]::SetEnvironmentVariable($Name, $Value, 'User') }
   Set-Item -Path ("Env:" + $Name) -Value $Value
+}
+
+function Get-UabsUserEnvironmentValue([string]$Name) {
+  <# The persisted User-scope value. One seam, so a sandboxed test can answer
+     for the registry without touching the real user environment. #>
+  return [Environment]::GetEnvironmentVariable($Name, 'User')
+}
+
+function Get-UabsHeadroomCommand {
+  <#
+  The one headroom.exe every writer registers. Five places used to answer this
+  differently (Get-Command first in some, HEADROOM_CMD first in others), and
+  Get-Command follows PATH order, which differs per launching shell (Git Bash
+  puts ~\bin first). Configs then flipped between two existing copies on
+  alternate installs, each flip leaving a backup. Order: the process
+  HEADROOM_CMD when it names an existing file, then the user HEADROOM_CMD,
+  then the first headroom on PATH, then the known install locations. Returns
+  one full path, or $null when none exists.
+  #>
+  param([string[]]$Candidates)
+  foreach ($value in @([Environment]::GetEnvironmentVariable('HEADROOM_CMD', 'Process'), (Get-UabsUserEnvironmentValue 'HEADROOM_CMD'))) {
+    if (-not $value) { continue }
+    $path = [Environment]::ExpandEnvironmentVariables(([string]$value).Trim().Trim('"'))
+    try { if ($path -and [IO.File]::Exists($path)) { return [IO.Path]::GetFullPath($path) } } catch { }
+  }
+  try {
+    $found = @(Get-Command headroom -CommandType Application -ErrorAction SilentlyContinue | Where-Object { $_.Source }) | Select-Object -First 1
+    if ($found -and [IO.File]::Exists($found.Source)) { return [IO.Path]::GetFullPath($found.Source) }
+  } catch { }
+  if (-not $PSBoundParameters.ContainsKey('Candidates')) {
+    $Candidates = @()
+    if ($env:USERPROFILE) {
+      $Candidates += @((Join-Path $env:USERPROFILE '.local\bin\headroom.exe'), (Join-Path $env:USERPROFILE 'bin\headroom.exe'))
+    }
+    if ($env:APPDATA) {
+      $Candidates += @(Get-ChildItem -Path (Join-Path $env:APPDATA 'Python\Python*\Scripts\headroom.exe') -File -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | ForEach-Object FullName)
+    }
+  }
+  foreach ($c in @($Candidates)) {
+    try { if ($c -and [IO.File]::Exists($c)) { return [IO.Path]::GetFullPath($c) } } catch { }
+  }
+  return $null
 }
 
 # Parameter is $Candidate, never $Home: PowerShell's $HOME is read-only, and a
@@ -1201,7 +1471,10 @@ function Update-UabsGrokMcpBlock {
     if ($block.Success) {
       $body = $block.Groups['body'].Value
       $m = [regex]::Match($body, '(?m)^[ \t]*command[ \t]*=[ \t]*["'']([^"'']+)["'']')
-      $existingCmd = if ($m.Success) { ($m.Groups[1].Value -replace '\\', '/').Trim() } else { '' }
+      # A TOML basic string escapes each backslash ("C:\\Users\\..."): collapse
+      # the pair first, as for args below, or a path written by the JSON/TOML
+      # MCP writer never matched and the block was rewritten every install.
+      $existingCmd = if ($m.Success) { ($m.Groups[1].Value -replace '\\\\', '/' -replace '\\', '/').Trim() } else { '' }
       # Every npx server shares one command, so comparing only the command
       # always matched and a drifted pin in the args survived every upgrade.
       $am = [regex]::Match($body, '(?ms)^[ \t]*args[ \t]*=[ \t]*\[(?<v>.*?)\]')
@@ -1437,6 +1710,426 @@ function Resolve-UabsPackSelection {
   return [pscustomobject]$result
 }
 
+# ---------- Instruction block ledger ----------
+# Installed instruction files carry no marker lines: the model would read them on
+# every request. Which text is the bundle's is recorded instead in
+# instruction-blocks.json in the state folder: per file, the ordered blocks the
+# bundle wrote, each with its marker pair, a SHA-256 of its body and its first
+# and last non-empty lines. The block writers keep working on the marked form:
+# Read-UabsInstructionFile restores it from the ledger, the writer does its
+# usual work, and Write-UabsInstructionFile records the blocks and strips the
+# marker lines again before anything reaches the disk. Read-only consumers use
+# Get-UabsInstructionText and never write.
+
+function Get-UabsInstructionMarkerKind([string]$Line) {
+  <# 'open', 'close' or '' for one line (no line terminator), with the marker
+     name and, for an opener, the name of the closer it needs. #>
+  $m = [regex]::Match($Line, '^[ \t]*<!-- (?<n>UABS-PROFILE|UABS-PREAMBLE|UABS-PREAMBLE-2|UABS-PACK:[a-z0-9-]+|agent-team:start|codex-agent-team:start|ULTIMATE-AI-STARTER-BUNDLE SOUL[^\r\n]*?) -->[ \t]*$')
+  if ($m.Success) {
+    $n = $m.Groups['n'].Value
+    $close = if ($n -like 'ULTIMATE-AI-STARTER-BUNDLE SOUL*') { '/ULTIMATE-AI-STARTER-BUNDLE SOUL' } elseif ($n -like '*:start') { $n.Substring(0, $n.Length - 6) + ':end' } else { '/' + $n }
+    return @('open', $n, $close)
+  }
+  $m = [regex]::Match($Line, '^[ \t]*<!-- (?<n>/UABS-PROFILE|/UABS-PREAMBLE|/UABS-PREAMBLE-2|/UABS-PACK:[a-z0-9-]+|agent-team:end|codex-agent-team:end|/ULTIMATE-AI-STARTER-BUNDLE SOUL) -->[ \t]*$')
+  if ($m.Success) { return @('close', $m.Groups['n'].Value, '') }
+  return @('', '', '')
+}
+
+function Get-UabsTextLines([string]$Text) {
+  <# Lines as @(start, length, terminator); a lone CR stays line content. #>
+  $lines = New-Object System.Collections.Generic.List[object]
+  $pos = 0
+  $n = $Text.Length
+  while ($pos -lt $n) {
+    $lf = $Text.IndexOf([char]10, $pos)
+    if ($lf -lt 0) { $lines.Add(@($pos, ($n - $pos), '')); break }
+    $end = $lf
+    $term = "`n"
+    if ($end -gt $pos -and $Text[$end - 1] -eq [char]13) { $end--; $term = "`r`n" }
+    $lines.Add(@($pos, ($end - $pos), $term))
+    $pos = $lf + 1
+  }
+  return ,$lines
+}
+
+function Get-UabsTextSha256([string]$Text) {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try { return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text)))).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() }
+}
+
+function Get-UabsInstructionPairs([string]$Text, $Lines) {
+  <# Marker roles per line: 'o' opener, 'c' closer, 'x' a stray marker line
+     (no partner, or nested inside another block), '' text. An opener pairs
+     with the first matching closer after it, as the block regexes always did. #>
+  $count = $Lines.Count
+  $kind = New-Object 'object[]' $count
+  for ($k = 0; $k -lt $count; $k++) {
+    $l = $Lines[$k]
+    $kind[$k] = if ($l[1] -gt 6 -and $Text.IndexOf('<!--', $l[0], $l[1], [StringComparison]::Ordinal) -ge 0) { Get-UabsInstructionMarkerKind $Text.Substring($l[0], $l[1]) } else { @('', '', '') }
+  }
+  $role = New-Object 'string[]' $count
+  $partner = New-Object 'int[]' $count
+  $i = 0
+  while ($i -lt $count) {
+    if ($kind[$i][0] -eq 'open') {
+      $found = -1
+      for ($j = $i + 1; $j -lt $count; $j++) { if ($kind[$j][0] -eq 'close' -and $kind[$j][1] -ceq $kind[$i][2]) { $found = $j; break } }
+      if ($found -ge 0) {
+        $role[$i] = 'o'; $role[$found] = 'c'; $partner[$i] = $found
+        for ($k = $i + 1; $k -lt $found; $k++) { if ($kind[$k][0]) { $role[$k] = 'x' } }
+        $i = $found + 1
+        continue
+      }
+      $role[$i] = 'x'
+    } elseif ($kind[$i][0] -eq 'close') { $role[$i] = 'x' }
+    $i++
+  }
+  return @{ Role = $role; Partner = $partner; Kind = $kind }
+}
+
+function Test-UabsInstructionHasMarkers([string]$Text) {
+  if (-not $Text -or $Text.IndexOf('<!--', [StringComparison]::Ordinal) -lt 0) { return $false }
+  $lines = Get-UabsTextLines $Text
+  foreach ($l in $lines) {
+    if ($l[1] -gt 6 -and $Text.IndexOf('<!--', $l[0], $l[1], [StringComparison]::Ordinal) -ge 0 -and (Get-UabsInstructionMarkerKind $Text.Substring($l[0], $l[1]))[0]) { return $true }
+  }
+  return $false
+}
+
+function ConvertTo-UabsStrippedInstruction {
+  <# Marked text -> text without a single bundle marker line, plus the blocks to
+     record. An opener goes with its own line ending; a closer goes with the line
+     ending before it, so restoring puts back exactly these bytes. A stray marker
+     line goes with one neighbouring blank line, so the file gains no blank lines.
+     A block with an empty body is dropped: nothing of it could be found again. #>
+  param([string]$Text)
+  $lines = Get-UabsTextLines $Text
+  $pairs = Get-UabsInstructionPairs $Text $lines
+  $sb = New-Object System.Text.StringBuilder ($Text.Length)
+  $blocks = New-Object System.Collections.Generic.List[object]
+  $cur = $null
+  $dropNextBlank = $false
+  for ($k = 0; $k -lt $lines.Count; $k++) {
+    $l = $lines[$k]
+    $content = $Text.Substring($l[0], $l[1])
+    $role = $pairs.Role[$k]
+    if ($role -eq 'o') {
+      $cur = @{ Name = $pairs.Kind[$k][1]; Open = $content; OpenNl = $l[2]; Start = $sb.Length; Close = $Text.Substring($lines[$pairs.Partner[$k]][0], $lines[$pairs.Partner[$k]][1]) }
+      $dropNextBlank = $false
+      continue
+    }
+    if ($role -eq 'c') {
+      $closeNl = ''
+      if ($sb.Length -gt $cur.Start) {
+        if ($sb.Length -ge $cur.Start + 2 -and $sb[$sb.Length - 1] -eq [char]10 -and $sb[$sb.Length - 2] -eq [char]13) { $closeNl = "`r`n" }
+        elseif ($sb[$sb.Length - 1] -eq [char]10) { $closeNl = "`n" }
+        $sb.Length -= $closeNl.Length
+      }
+      $body = $sb.ToString($cur.Start, $sb.Length - $cur.Start)
+      if ($body.Length) {
+        $bodyLines = @($body -split '\r?\n')
+        $nonEmpty = @(for ($b = 0; $b -lt $bodyLines.Count; $b++) { if ($bodyLines[$b].Trim()) { $b } })
+        if ($nonEmpty.Count) {
+          $blocks.Add([ordered]@{
+            name = $cur.Name; open = $cur.Open; close = $cur.Close; open_nl = $cur.OpenNl; close_nl = $closeNl
+            sha256 = (Get-UabsTextSha256 $body); chars = $body.Length; lines = $bodyLines.Count
+            first = $bodyLines[$nonEmpty[0]]; last = $bodyLines[$nonEmpty[$nonEmpty.Count - 1]]
+            lead = $nonEmpty[0]; trail = ($bodyLines.Count - 1 - $nonEmpty[$nonEmpty.Count - 1])
+          })
+          [void]$sb.Append($l[2])
+        } else {
+          # Only blank lines between the markers: drop them with the markers.
+          $sb.Length = $cur.Start
+        }
+      }
+      $cur = $null
+      continue
+    }
+    if ($role -eq 'x') {
+      # A stray line between two blank lines (or a blank line and the end)
+      # takes the blank line before it; at the very start, the one after it.
+      $floor = if ($cur) { $cur.Start } else { 0 }
+      $s = $sb.ToString()
+      $nextBlank = ($k + 1 -ge $lines.Count) -or -not ($Text.Substring($lines[$k + 1][0], $lines[$k + 1][1]).Trim())
+      $prevBlank = $sb.Length -gt $floor -and ($s.EndsWith("`n`n") -or $s.EndsWith("`n`r`n") -or ($s.Substring($floor) -eq "`n") -or ($s.Substring($floor) -eq "`r`n"))
+      if ($prevBlank -and $nextBlank) { $sb.Length -= $(if ($s.EndsWith("`r`n")) { 2 } else { 1 }) }
+      elseif ($sb.Length -eq $floor) { $dropNextBlank = $true }
+      continue
+    }
+    if ($dropNextBlank -and -not $content.Trim()) { $dropNextBlank = $false; continue }
+    $dropNextBlank = $false
+    [void]$sb.Append($content).Append($l[2])
+  }
+  return [pscustomobject]@{ Text = $sb.ToString(); Blocks = $blocks.ToArray() }
+}
+
+function Restore-UabsInstructionText {
+  <# Put the recorded marker lines back around each block. Each block is found by
+     its exact body (SHA-256 and length) after the previous one; failing that, in
+     a file without markers, by its first and last lines (the body was edited:
+     the line count closest to the recorded one wins). A block found neither way
+     is reported in Missing and its text, if any is left, stays as it is. In a
+     file that still carries markers (an older release wrote it) only exact
+     bodies outside the marked blocks are restored, so leftover copies converge. #>
+  param([string]$Text, [object[]]$Blocks)
+  $missing = New-Object System.Collections.Generic.List[string]
+  if (-not $Blocks -or -not $Blocks.Count) { return [pscustomobject]@{ Text = $Text; Missing = @(); Found = 0 } }
+  $lines = Get-UabsTextLines $Text
+  $contents = New-Object 'string[]' $lines.Count
+  for ($k = 0; $k -lt $lines.Count; $k++) { $contents[$k] = $Text.Substring($lines[$k][0], $lines[$k][1]) }
+  $hasMarkers = Test-UabsInstructionHasMarkers $Text
+  $taken = New-Object System.Collections.Generic.List[object]
+  if ($hasMarkers) {
+    $pairs = Get-UabsInstructionPairs $Text $lines
+    for ($k = 0; $k -lt $lines.Count; $k++) {
+      if ($pairs.Role[$k] -eq 'o') { $z = $pairs.Partner[$k]; $taken.Add(@($lines[$k][0], ($lines[$z][0] + $lines[$z][1]))) }
+    }
+  }
+  $located = New-Object System.Collections.Generic.List[object]
+  $cursor = 0
+  foreach ($b in @($Blocks)) {
+    $first = [string]$b.first; $last = [string]$b.last
+    $lead = [int]$b.lead; $chars = [int]$b.chars; $want = [string]$b.sha256
+    $hit = $null
+    for ($k = 0; $k -lt $lines.Count -and -not $hit; $k++) {
+      if ($contents[$k] -cne $first) { continue }
+      $a = $k - $lead
+      if ($a -lt 0) { continue }
+      $start = $lines[$a][0]
+      $end = $start + $chars
+      if ($start -lt $cursor -or $end -gt $Text.Length) { continue }
+      if ($end -lt $Text.Length -and $Text[$end] -ne [char]13 -and $Text[$end] -ne [char]10) { continue }
+      if (@($taken | Where-Object { $start -lt $_[1] -and $end -gt $_[0] }).Count) { continue }
+      if ((Get-UabsTextSha256 $Text.Substring($start, $chars)) -ceq $want) { $hit = @($start, $end) }
+    }
+    if (-not $hit -and -not $hasMarkers) {
+      for ($k = 0; $k -lt $lines.Count -and -not $hit; $k++) {
+        if ($contents[$k] -cne $first -or $lines[$k][0] -lt $cursor) { continue }
+        $best = -1; $bestGap = [int]::MaxValue
+        $span = [int]$b.lines - $lead - [int]$b.trail
+        for ($z = $k; $z -lt $lines.Count; $z++) {
+          if ($contents[$z] -cne $last) { continue }
+          $gap = [math]::Abs(($z - $k + 1) - $span)
+          if ($gap -lt $bestGap) { $best = $z; $bestGap = $gap }
+        }
+        if ($best -ge 0) { $hit = @($lines[$k][0], ($lines[$best][0] + $lines[$best][1])) }
+      }
+    }
+    if ($hit) { $located.Add(@($hit[0], $hit[1], $b)); $cursor = $hit[1] }
+    else { $missing.Add([string]$b.name) }
+  }
+  for ($i = $located.Count - 1; $i -ge 0; $i--) {
+    $h = $located[$i]
+    $Text = $Text.Insert($h[1], ([string]$h[2].close_nl + [string]$h[2].close)).Insert($h[0], ([string]$h[2].open + [string]$h[2].open_nl))
+  }
+  return [pscustomobject]@{ Text = $Text; Missing = $missing.ToArray(); Found = $located.Count }
+}
+
+function Get-UabsInstructionLedgerPath { return (Join-Path (Get-UabsStateRoot) 'instruction-blocks.json') }
+
+function Get-UabsInstructionLedgerKey([string]$Path) { return ([IO.Path]::GetFullPath($Path)).ToLowerInvariant() }
+
+function Read-UabsInstructionLedger([string]$LedgerPath) {
+  <# The ledger as an ordered map key -> entry, or $null when it does not exist.
+     An unreadable ledger reads as empty: blocks are then found by their markers
+     only, which is what every release before this one did. #>
+  if (-not $LedgerPath) { $LedgerPath = Get-UabsInstructionLedgerPath }
+  if (-not (Test-Path -LiteralPath $LedgerPath -PathType Leaf)) { return $null }
+  $map = [ordered]@{}
+  try {
+    $doc = [IO.File]::ReadAllText($LedgerPath) | ConvertFrom-Json
+    if ($doc -and $doc.files) { foreach ($p in $doc.files.PSObject.Properties) { $map[$p.Name] = $p.Value } }
+  } catch { }
+  return $map
+}
+
+function Save-UabsInstructionLedger($Map, [string]$LedgerPath) {
+  if (-not $LedgerPath) { $LedgerPath = Get-UabsInstructionLedgerPath }
+  # Entries for files that no longer exist cannot be restored; keep them out.
+  $files = [ordered]@{}
+  foreach ($k in @($Map.Keys | Sort-Object)) {
+    $e = $Map[$k]
+    if ($e -and (Test-Path -LiteralPath ([string]$e.path) -PathType Leaf)) { $files[$k] = $e }
+  }
+  if (-not $files.Count) {
+    if (Test-Path -LiteralPath $LedgerPath -PathType Leaf) { Remove-Item -LiteralPath $LedgerPath -Force }
+    return
+  }
+  $json = ([ordered]@{ schema = 1; files = $files } | ConvertTo-Json -Depth 8) + "`n"
+  [void][IO.Directory]::CreateDirectory((Split-Path -Parent $LedgerPath))
+  if ((Test-Path -LiteralPath $LedgerPath -PathType Leaf) -and [IO.File]::ReadAllText($LedgerPath) -ceq $json) { return }
+  $tmp = $LedgerPath + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+  try {
+    [IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding $false))
+    for ($attempt = 1; ; $attempt++) {
+      try {
+        if ([IO.File]::Exists($LedgerPath)) { [IO.File]::Replace($tmp, $LedgerPath, [NullString]::Value) } else { [IO.File]::Move($tmp, $LedgerPath) }
+        break
+      } catch {
+        if ($attempt -ge 8) { throw }
+        Start-Sleep -Milliseconds (25 * [math]::Pow(2, $attempt))
+      }
+    }
+  } finally { if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue } }
+}
+
+function Set-UabsInstructionLedgerEntry {
+  <# Record the blocks of one file; no blocks removes its entry. Writes only
+     when the entry changes. #>
+  param([string]$Path, [object[]]$Blocks, [string]$LedgerPath)
+  if (-not $LedgerPath) { $LedgerPath = Get-UabsInstructionLedgerPath }
+  $map = Read-UabsInstructionLedger $LedgerPath
+  if ($null -eq $map) {
+    if (-not $Blocks -or -not $Blocks.Count) { return }
+    $map = [ordered]@{}
+  }
+  $key = Get-UabsInstructionLedgerKey $Path
+  $old = $map[$key]
+  if (-not $Blocks -or -not $Blocks.Count) {
+    if ($null -eq $old) { return }
+    $map.Remove($key)
+  } else {
+    $entry = [ordered]@{ path = [IO.Path]::GetFullPath($Path); blocks = @($Blocks) }
+    if ($null -ne $old -and ((ConvertTo-Json $old -Depth 8 -Compress) -ceq (ConvertTo-Json ([pscustomobject]$entry) -Depth 8 -Compress))) { return }
+    $map[$key] = $entry
+  }
+  Save-UabsInstructionLedger $map $LedgerPath
+}
+
+function Remove-UabsInstructionLedgerEntry([string]$Path, [string]$LedgerPath) {
+  Set-UabsInstructionLedgerEntry -Path $Path -Blocks @() -LedgerPath $LedgerPath
+}
+
+function Read-UabsInstructionFile {
+  <# One instruction file in its marked working form, restored in memory from
+     the ledger. Never writes. Missing names the recorded blocks that could not
+     be found; -Warn reports them. #>
+  param([string]$Path, [string]$LedgerPath, [switch]$Warn)
+  $r = [ordered]@{ Path = $Path; Exists = $false; Bom = $false; Disk = ''; Text = ''; Missing = @(); Recorded = $false; LedgerFound = $false; Markers = $false }
+  $map = Read-UabsInstructionLedger $LedgerPath
+  $r.LedgerFound = ($null -ne $map)
+  if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return [pscustomobject]$r }
+  $r.Exists = $true
+  $bytes = [IO.File]::ReadAllBytes($Path)
+  $r.Bom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+  $r.Disk = [IO.File]::ReadAllText($Path)
+  $r.Text = $r.Disk
+  $r.Markers = Test-UabsInstructionHasMarkers $r.Disk
+  $entry = if ($map) { $map[(Get-UabsInstructionLedgerKey $Path)] } else { $null }
+  if ($entry -and $entry.blocks) {
+    $r.Recorded = $true
+    $restored = Restore-UabsInstructionText -Text $r.Disk -Blocks @($entry.blocks)
+    $r.Text = $restored.Text
+    # In a file that still carries markers, an unmatched record is simply stale.
+    if (-not $r.Markers) { $r.Missing = @($restored.Missing) }
+  }
+  if ($Warn -and $r.Missing.Count) {
+    Write-UabsWarn ('{0}: the bundle''s {1} block was not found (edited beyond its first and last lines, or deleted); that text is left as it is' -f $Path, (($r.Missing | Select-Object -Unique) -join ', '))
+  }
+  return [pscustomobject]$r
+}
+
+function Get-UabsInstructionText([string]$Path, [string]$LedgerPath) {
+  <# Read-only: the file's text with the bundle's blocks marked again. #>
+  return (Read-UabsInstructionFile -Path $Path -LedgerPath $LedgerPath).Text
+}
+
+function Write-UabsInstructionFile {
+  <# Record the blocks of a marked text and write it without its marker lines.
+     Writes (after a backup of the old bytes) only when the bytes on disk change;
+     the ledger entry is updated either way. Returns $true when the file was
+     written. A linked file is written through its link. #>
+  param([string]$Path, [string]$Text, [bool]$Bom = $false, [string]$BackupTag, [switch]$Force, [string]$LedgerPath)
+  $stripped = ConvertTo-UabsStrippedInstruction -Text $Text
+  $enc = New-Object System.Text.UTF8Encoding $Bom
+  $body = $enc.GetBytes($stripped.Text)
+  $pre = $enc.GetPreamble()
+  $bytes = New-Object byte[] ($pre.Length + $body.Length)
+  [Array]::Copy($pre, 0, $bytes, 0, $pre.Length)
+  [Array]::Copy($body, 0, $bytes, $pre.Length, $body.Length)
+  $exists = Test-Path -LiteralPath $Path -PathType Leaf
+  $changed = $true
+  if ($exists) {
+    $old = [IO.File]::ReadAllBytes($Path)
+    $changed = ($old.Length -ne $bytes.Length) -or ([Convert]::ToBase64String($old) -cne [Convert]::ToBase64String($bytes))
+  }
+  if ($changed -or $Force) {
+    if ($exists -and $BackupTag) { Copy-Item -LiteralPath $Path -Destination ($Path + '.before-' + $BackupTag + '-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
+    $dir = Split-Path -Parent $Path
+    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    $linked = $exists -and ([bool]((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint))
+    if ($linked) { [IO.File]::WriteAllBytes($Path, $bytes) }
+    else {
+      # Whole file or nothing: a crash mid-write cannot leave half a file.
+      $tmp = $Path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+      try {
+        [IO.File]::WriteAllBytes($tmp, $bytes)
+        for ($attempt = 1; ; $attempt++) {
+          try {
+            if ($exists) { [IO.File]::Replace($tmp, $Path, [NullString]::Value) } else { [IO.File]::Move($tmp, $Path) }
+            break
+          } catch { if ($attempt -ge 6) { throw }; Start-Sleep -Milliseconds (25 * [math]::Pow(2, $attempt)) }
+        }
+      } finally { if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue } }
+    }
+  }
+  Set-UabsInstructionLedgerEntry -Path $Path -Blocks $stripped.Blocks -LedgerPath $LedgerPath
+  return $changed
+}
+
+function Add-UabsAdoptedBlock {
+  <# A file whose ledger entry is gone (or that was filled by hand from
+     INSTRUCTION-FILES\) holds the bundle's text without marker lines and
+     without a record. An exact copy of the body a writer is about to write is
+     the bundle's own text: mark it where it stands, so the writer replaces it
+     instead of adding a second copy. Anything that differs stays user text. #>
+  param([string]$Text, [string]$Body, [string]$Open, [string]$Close)
+  if (-not $Body -or -not $Text) { return $Text }
+  $rx = '(?m)^' + ((@($Body.Trim() -split '\r?\n' | ForEach-Object { [regex]::Escape($_) })) -join '\r?\n') + '(?=\r?\n|\z)'
+  foreach ($m in [regex]::Matches($Text, $rx)) {
+    # Not inside a block that is already marked.
+    $before = $Text.Substring(0, $m.Index)
+    $opens = [regex]::Matches($before, '(?m)^[ \t]*<!-- (?:UABS-[A-Za-z0-9:-]+|agent-team:start|codex-agent-team:start) -->[ \t]*\r?$').Count
+    $closes = [regex]::Matches($before, '(?m)^[ \t]*<!-- (?:/UABS-[A-Za-z0-9:-]+|agent-team:end|codex-agent-team:end) -->[ \t]*\r?$').Count
+    if ($opens -ne $closes) { continue }
+    $nl = if ([regex]::Match($m.Value, '\r?\n').Value) { [regex]::Match($m.Value, '\r?\n').Value } elseif ([regex]::Match($Text, '\r?\n').Value) { [regex]::Match($Text, '\r?\n').Value } else { "`r`n" }
+    return ($before + $Open + $nl + $m.Value + $nl + $Close + $Text.Substring($m.Index + $m.Length))
+  }
+  return $Text
+}
+
+function Remove-UabsRetiredInstructionHeads {
+  <# Older releases copied a short starter head into a provider instruction file
+     that did not exist yet. The installer no longer ships one: every machine
+     gets the same wired text. An exact copy of one of those heads (any
+     release's, archived in 1-TAILORED-PROVIDER-TREES\RETIRED-STARTER-HEADS) is
+     the bundle's and is removed with the blank lines after it; anything that
+     differs is the user's and stays. Returns $true when the file was written. #>
+  param([string]$Path, [string]$PackRoot, [string]$Provider)
+  $dir = Join-Path $PackRoot '1-TAILORED-PROVIDER-TREES\RETIRED-STARTER-HEADS'
+  $heads = @(Get-ChildItem -LiteralPath $dir -Filter ($Provider + '-*.txt') -File -ErrorAction SilentlyContinue | Sort-Object Name)
+  if (-not $heads.Count -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+  $file = Read-UabsInstructionFile -Path $Path
+  $text = $file.Text
+  # Longest first: an older head can be the start of a newer one.
+  $texts = @($heads | ForEach-Object { ([IO.File]::ReadAllText($_.FullName)).Trim() } | Where-Object { $_ } | Sort-Object { $_.Length } -Descending)
+  foreach ($head in $texts) {
+    $rx = '(?m)^' + ((@($head -split '\r?\n' | ForEach-Object { [regex]::Escape($_) })) -join '\r?\n') + '[ \t]*(?:\r?\n|\z)(?:[ \t]*\r?\n)*'
+    $m = [regex]::Match($text, $rx)
+    if (-not $m.Success) { continue }
+    $before = $text.Substring(0, $m.Index)
+    $after = $text.Substring($m.Index + $m.Length)
+    # Nothing follows: the blank line that separated the head goes too.
+    if (-not $after -and $before) {
+      $end = [regex]::Match($before, '\r?\n\z')
+      $before = $before.TrimEnd("`r", "`n") + $(if ($end.Success) { $end.Value } else { '' })
+    }
+    $text = $before + $after
+  }
+  if ($text -ceq $file.Text) { return $false }
+  return (Write-UabsInstructionFile -Path $Path -Text $text -Bom $file.Bom -BackupTag 'retired-head')
+}
+
 function Update-UabsInstructionPacks {
   <# Keep pack text in a provider instruction file in step with the selection.
      Pack blocks are marked so they can be refreshed or removed. Older bundles
@@ -1451,14 +2144,16 @@ function Update-UabsInstructionPacks {
   )
   $catalog = Get-UabsPackCatalog -PackRoot $PackRoot
   if (-not $catalog) { return $false }
-  $exists = Test-Path -LiteralPath $Path -PathType Leaf
-  $pre = if ($exists) { [IO.File]::ReadAllText($Path) } else { '' }
-  $bom = $false
-  if ($exists) { $b = [IO.File]::ReadAllBytes($Path); $bom = ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) }
+  # The marked working form, restored from the instruction ledger.
+  $file = Read-UabsInstructionFile -Path $Path -Warn
+  $exists = $file.Exists
+  $pre = $file.Text
+  $bom = $file.Bom
   # Follow the leading line ending, as the profile writer does. Matching CRLF
   # anywhere converted an LF head once the preamble had appended CRLF text, so a
-  # fresh install changed bytes again on its second run.
-  $nl = if ([regex]::Match($pre, '\r?\n').Value -eq "`r`n") { "`r`n" } else { "`n" }
+  # fresh install changed bytes again on its second run. A new file is CRLF, as
+  # the preamble writer writes it.
+  $nl = if (-not $pre -or [regex]::Match($pre, '\r?\n').Value -eq "`r`n") { "`r`n" } else { "`n" }
   $text = [regex]::Replace($pre, '(?ms)^[ \t]*<!-- UABS-PACK:([a-z0-9-]+) -->[ \t]*\r?\n.*?^[ \t]*<!-- /UABS-PACK:\1 -->[ \t]*(?:\r?\n|$)', '').Trim("`r", "`n")
   # The current provider head is peeled off BEFORE legacy matching: an older
   # template can be a prefix of the current one, and matching it inside the
@@ -1524,10 +2219,7 @@ function Update-UabsInstructionPacks {
   # Nothing of ours was there and nothing is added: never rewrite user text
   # just to normalise its whitespace.
   if (-not $legacyHit -and -not $blocks.Count -and $pre -notmatch '<!-- UABS-PACK:') { return $false }
-  if ($exists) { Copy-Item -LiteralPath $Path -Destination ($Path + '.before-pack-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
-  else { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null }
-  [IO.File]::WriteAllText($Path, $new, (New-Object System.Text.UTF8Encoding $bom))
-  return $true
+  return (Write-UabsInstructionFile -Path $Path -Text $new -Bom $bom -BackupTag 'pack')
 }
 
 function Get-UabsHermesManagedProfiles {
@@ -1544,7 +2236,9 @@ function Get-UabsHermesManagedProfiles {
     $soul = Join-Path $pf.FullName 'SOUL.md'
     if ($RequireSkills -and -not (Test-Path -LiteralPath (Join-Path $pf.FullName 'skills') -PathType Container)) { continue }
     if (-not (Test-Path -LiteralPath $soul -PathType Leaf)) { continue }
-    $soulText = [IO.File]::ReadAllText($soul)
+    # The marker comes from the instruction ledger (Get-UabsInstructionText):
+    # installed files no longer carry marker lines.
+    $soulText = Get-UabsInstructionText $soul
     if (-not ($soulText.Contains($mark) -or $soulText.Contains('<!-- UABS-PREAMBLE -->'))) { continue }
     $pf
   }
@@ -1612,16 +2306,20 @@ function Update-UabsClaudeAgentTeam {
      alone. Returns $true when the file was written. #>
   param([string]$Path, [string]$Text)
   $exists = Test-Path -LiteralPath $Path -PathType Leaf
-  if (-not $exists) {
-    if (-not $Text) { return $false }
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
-  }
-  $pre = if ($exists) { [IO.File]::ReadAllText($Path) } else { '' }
-  $bom = $false
-  if ($exists) { $b = [IO.File]::ReadAllBytes($Path); $bom = ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) }
-  $nl = if ([regex]::Match($pre, '\r?\n').Value -eq "`r`n") { "`r`n" } else { "`n" }
+  if (-not $exists -and -not $Text) { return $false }
+  # The marked working form, restored from the instruction ledger.
+  $file = Read-UabsInstructionFile -Path $Path -Warn
+  $pre = $file.Text
+  $bom = $file.Bom
+  $nl = if (-not $pre -or [regex]::Match($pre, '\r?\n').Value -eq "`r`n") { "`r`n" } else { "`n" }
   $rx = '(?ms)^[ \t]*<!-- agent-team:start -->[ \t]*\r?\n.*?^[ \t]*<!-- agent-team:end -->[ \t]*'
   $found = [regex]::Matches($pre, $rx)
+  $adopted = $false
+  if (-not $found.Count -and $Text) {
+    # No record and no markers: an exact unmarked copy of this text is ours.
+    $marked = Add-UabsAdoptedBlock -Text $pre -Body $Text -Open '<!-- agent-team:start -->' -Close '<!-- agent-team:end -->'
+    if ($marked -cne $pre) { $pre = $marked; $adopted = $true; $found = [regex]::Matches($pre, $rx) }
+  }
   $block = if ($Text) { '<!-- agent-team:start -->' + $nl + ($Text.Trim() -replace '\r?\n', $nl) + $nl + '<!-- agent-team:end -->' } else { '' }
   $new = $pre
   if ($found.Count) {
@@ -1656,10 +2354,9 @@ function Update-UabsClaudeAgentTeam {
       $new = $(if ($pre.Trim()) { $pre.TrimEnd() + $nl + $nl } else { '' }) + $block + $nl
     }
   }
-  if ($new -ceq $pre) { return $false }
-  if ($exists) { Copy-Item -LiteralPath $Path -Destination ($Path + '.before-agent-team-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
-  [IO.File]::WriteAllText($Path, $new, (New-Object System.Text.UTF8Encoding $bom))
-  return $true
+  # An adopted copy is recorded even when its text is current (no bytes change).
+  if ($new -ceq $pre -and -not $adopted) { return $false }
+  return (Write-UabsInstructionFile -Path $Path -Text $new -Bom $bom -BackupTag 'agent-team')
 }
 
 function Update-UabsCodexAgentTeam {
@@ -1667,16 +2364,20 @@ function Update-UabsCodexAgentTeam {
      and <!-- codex-agent-team:end -->. Mirrors Update-UabsClaudeAgentTeam. #>
   param([string]$Path, [string]$Text)
   $exists = Test-Path -LiteralPath $Path -PathType Leaf
-  if (-not $exists) {
-    if (-not $Text) { return $false }
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
-  }
-  $pre = if ($exists) { [IO.File]::ReadAllText($Path) } else { '' }
-  $bom = $false
-  if ($exists) { $b = [IO.File]::ReadAllBytes($Path); $bom = ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) }
-  $nl = if ([regex]::Match($pre, '\r?\n').Value -eq "`r`n") { "`r`n" } else { "`n" }
+  if (-not $exists -and -not $Text) { return $false }
+  # The marked working form, restored from the instruction ledger.
+  $file = Read-UabsInstructionFile -Path $Path -Warn
+  $pre = $file.Text
+  $bom = $file.Bom
+  $nl = if (-not $pre -or [regex]::Match($pre, '\r?\n').Value -eq "`r`n") { "`r`n" } else { "`n" }
   $rx = '(?ms)^[ \t]*<!-- codex-agent-team:start -->[ \t]*\r?\n.*?^[ \t]*<!-- codex-agent-team:end -->[ \t]*'
   $found = [regex]::Matches($pre, $rx)
+  $adopted = $false
+  if (-not $found.Count -and $Text) {
+    # No record and no markers: an exact unmarked copy of this text is ours.
+    $marked = Add-UabsAdoptedBlock -Text $pre -Body $Text -Open '<!-- codex-agent-team:start -->' -Close '<!-- codex-agent-team:end -->'
+    if ($marked -cne $pre) { $pre = $marked; $adopted = $true; $found = [regex]::Matches($pre, $rx) }
+  }
   $block = if ($Text) { '<!-- codex-agent-team:start -->' + $nl + ($Text.Trim() -replace '\r?\n', $nl) + $nl + '<!-- codex-agent-team:end -->' } else { '' }
   $new = $pre
   if ($found.Count) {
@@ -1709,10 +2410,9 @@ function Update-UabsCodexAgentTeam {
       $new = $(if ($pre.Trim()) { $pre.TrimEnd() + $nl + $nl } else { '' }) + $block + $nl
     }
   }
-  if ($new -ceq $pre) { return $false }
-  if ($exists) { Copy-Item -LiteralPath $Path -Destination ($Path + '.before-codex-agent-team-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
-  [IO.File]::WriteAllText($Path, $new, (New-Object System.Text.UTF8Encoding $bom))
-  return $true
+  # An adopted copy is recorded even when its text is current (no bytes change).
+  if ($new -ceq $pre -and -not $adopted) { return $false }
+  return (Write-UabsInstructionFile -Path $Path -Text $new -Bom $bom -BackupTag 'codex-agent-team')
 }
 
 function Update-UabsInstructionProfile {
@@ -1721,13 +2421,21 @@ function Update-UabsInstructionProfile {
   param([string]$Path, [string]$Text)
   $exists = Test-Path -LiteralPath $Path -PathType Leaf
   if (-not $exists -and -not $Text) { return $false }
-  $pre = if ($exists) { [IO.File]::ReadAllText($Path) } else { '' }
+  # The marked working form, restored from the instruction ledger.
+  $file = Read-UabsInstructionFile -Path $Path -Warn
+  $pre = $file.Text
   if (-not $Text -and $pre -notmatch '<!-- UABS-PROFILE -->') { return $false }
-  $bom = $false
-  if ($exists) { $b = [IO.File]::ReadAllBytes($Path); $bom = ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) }
+  $adopted = $false
+  if ($Text -and $pre -notmatch '<!-- UABS-PROFILE -->') {
+    # No record and no markers: an exact unmarked copy of this text is ours.
+    $marked = Add-UabsAdoptedBlock -Text $pre -Body $Text -Open '<!-- UABS-PROFILE -->' -Close '<!-- /UABS-PROFILE -->'
+    if ($marked -cne $pre) { $pre = $marked; $adopted = $true }
+  }
+  $bom = $file.Bom
   # Follow the leading text, not a CRLF appearing later in a mixed file.
   # The preamble writer may append CRLF boundaries to an existing LF file.
-  $nl = if ([regex]::Match($pre, '\r?\n').Value -eq "`r`n") { "`r`n" } else { "`n" }
+  # A new file is CRLF, as the preamble writer writes it.
+  $nl = if (-not $pre -or [regex]::Match($pre, '\r?\n').Value -eq "`r`n") { "`r`n" } else { "`n" }
   $knownProfiles = @()
   if ($Text) { $knownProfiles += $Text.Trim() }
   foreach ($m in [regex]::Matches($pre, '(?ms)^<!--[ \t]*UABS-PROFILE[ \t]*-->\r?\n(?<text>.*?)^<!--[ \t]*/UABS-PROFILE[ \t]*-->')) {
@@ -1777,11 +2485,9 @@ function Update-UabsInstructionProfile {
     }
   }
   $new = $new.Trim("`r", "`n") + $nl
-  if ($new -ceq $pre) { return $false }
-  if ($exists) { Copy-Item -LiteralPath $Path -Destination ($Path + '.before-profile-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
-  else { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null }
-  [IO.File]::WriteAllText($Path, $new, (New-Object System.Text.UTF8Encoding $bom))
-  return $true
+  # An adopted copy is recorded even when its text is current (no bytes change).
+  if ($new -ceq $pre -and -not $adopted) { return $false }
+  return (Write-UabsInstructionFile -Path $Path -Text $new -Bom $bom -BackupTag 'profile')
 }
 
 function Test-UabsInterpreterCache([string]$Path) {
@@ -1839,13 +2545,90 @@ function Get-UabsPreservedSkillNames([string]$Provider, [string]$SkillsDir) {
   }
 }
 
+function Get-UabsProviderSkillSyncCommand {
+  <# The sync_skills.py command line for one provider skills folder, or $null
+     when the PowerShell fallback below must run (UABS_SKILL_SYNC_PS=1, no
+     helper script, or no Python). #>
+  param([string]$From, [string]$To, [string]$Provider = '', [string[]]$ExcludeNames = @(), [string[]]$ExternalNames = @(), [hashtable]$SourceCache = $null)
+  if ($env:UABS_SKILL_SYNC_PS -eq '1') { return $null }
+  $syncPy = Join-Path $PSScriptRoot 'sync_skills.py'
+  if (-not (Test-Path -LiteralPath $syncPy -PathType Leaf)) { return $null }
+  $syncPython = $null
+  if ($env:UABS_PYTHON) {
+    $syncPython = Get-UabsPythonExecutable
+  } elseif ($script:UabsSyncPythonExe -and (Test-Path -LiteralPath $script:UabsSyncPythonExe -PathType Leaf)) {
+    $syncPython = $script:UabsSyncPythonExe
+  } else {
+    try {
+      $syncPython = Get-UabsPythonExecutable
+      if ($syncPython) { $script:UabsSyncPythonExe = $syncPython }
+    } catch { $syncPython = $null }
+  }
+  if (-not $syncPython) { return $null }
+  $exB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($ExcludeNames) -Compress)))
+  $extB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($ExternalNames) -Compress)))
+  $syncArgs = @($syncPy, 'sync', '--from', $From, '--to', $To, '--provider', $Provider, '--state-root', (Get-UabsStateRoot), '--exclude-b64', $exB64, '--external-b64', $extB64)
+  if ($null -ne $SourceCache -and $SourceCache.ContainsKey('__file') -and $SourceCache['__file']) {
+    $syncArgs += @('--source-cache', [string]$SourceCache['__file'])
+  }
+  return @{ Exe = $syncPython; Args = $syncArgs }
+}
+
+function Complete-UabsProviderSkillSync {
+  <# Report one sync_skills.py run: OK/WARN lines as installer lines, and a
+     non-zero exit as a thrown error carrying its ERR lines. #>
+  param([string[]]$Lines = @(), [int]$ExitCode = 0)
+  $errLines = @()
+  foreach ($line in @($Lines)) {
+    if ($null -eq $line) { continue }
+    if ($line.StartsWith('OK:')) { Write-UabsOk $line.Substring(3) }
+    elseif ($line.StartsWith('WARN:')) { Write-UabsWarn $line.Substring(5) }
+    elseif ($line.StartsWith('ERR:')) { $errLines += $line.Substring(4) }
+    elseif ($line.Trim()) { $errLines += $line }
+  }
+  if ($ExitCode -ne 0) {
+    $msg = if ($errLines.Count) { ($errLines -join "`n") } else { "provider skill sync failed (exit $ExitCode)" }
+    throw $msg
+  }
+}
+
+function Start-UabsProviderSkillSyncBatch {
+  <# Run several independent sync_skills.py syncs side by side (each its own
+     destination folder, ledger and work folder) and return a hashtable
+     Key -> @{ Lines; ExitCode } for Sync-UabsProviderSkills -Prefetched.
+     A job without a command line (PowerShell fallback) or one that did not
+     finish is left out, so its caller syncs it inline as before.
+     Jobs: @{ Key; From; To; Provider; ExcludeNames; ExternalNames; SourceCache } #>
+  param([object[]]$Jobs, [int]$Throttle = 8, [string]$Label = 'skill sync')
+  $answers = @{}
+  $procJobs = @()
+  foreach ($job in @($Jobs)) {
+    $cmd = Get-UabsProviderSkillSyncCommand -From $job.From -To $job.To -Provider $job.Provider -ExcludeNames $job.ExcludeNames -ExternalNames $job.ExternalNames -SourceCache $job.SourceCache
+    if (-not $cmd) { continue }
+    $procJobs += @{ Key = [string]$job.Key; Exe = $cmd.Exe; Args = $cmd.Args; Env = @{ PYTHONIOENCODING = 'utf-8' } }
+  }
+  if (-not $procJobs.Count) { return $answers }
+  # Writers, but each to its own folder and ledger, so their order does not
+  # matter. A generous limit: a first install copies every skill.
+  foreach ($r in @(Invoke-UabsProcessBatch -Jobs $procJobs -Throttle $Throttle -TimeoutSeconds 3600 -Label $Label)) {
+    if ($null -eq $r -or $r.Error -or $null -eq $r.ExitCode) { continue }
+    $lines = New-Object System.Collections.Generic.List[string]
+    foreach ($text in @([string]$r.Stdout, [string]$r.Stderr)) {
+      foreach ($l in @($text.Replace("`r`n", "`n").Split("`n"))) { if ($l.Length) { $lines.Add($l) } }
+    }
+    $answers[[string]$r.Key] = @{ Lines = $lines.ToArray(); ExitCode = [int]$r.ExitCode }
+  }
+  return $answers
+}
+
 function Sync-UabsProviderSkills(
   [string]$From,
   [string]$To,
   [string]$Provider = '',
   [string[]]$ExcludeNames = @(),
   [string[]]$ExternalNames = @(),
-  [hashtable]$SourceCache = $null
+  [hashtable]$SourceCache = $null,
+  $Prefetched = $null
 ) {
   <#
     Bundle-owned provider skills are content-authoritative.
@@ -1860,46 +2643,28 @@ function Sync-UabsProviderSkills(
   if (-not (Test-Path -LiteralPath $From -PathType Container)) {
     throw ('provider skill source missing: ' + $From)
   }
-  if ($env:UABS_SKILL_SYNC_PS -ne '1') {
-    $syncPy = Join-Path $PSScriptRoot 'sync_skills.py'
-    if (Test-Path -LiteralPath $syncPy -PathType Leaf) {
-      $syncPython = $null
-      if ($env:UABS_PYTHON) {
-        $syncPython = Get-UabsPythonExecutable
-      } elseif ($script:UabsSyncPythonExe -and (Test-Path -LiteralPath $script:UabsSyncPythonExe -PathType Leaf)) {
-        $syncPython = $script:UabsSyncPythonExe
-      } else {
-        try {
-          $syncPython = Get-UabsPythonExecutable
-          if ($syncPython) { $script:UabsSyncPythonExe = $syncPython }
-        } catch { $syncPython = $null }
-      }
-      if ($syncPython) {
-        $exB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($ExcludeNames) -Compress)))
-        $extB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($ExternalNames) -Compress)))
-        $syncArgs = @($syncPy, 'sync', '--from', $From, '--to', $To, '--provider', $Provider, '--state-root', (Get-UabsStateRoot), '--exclude-b64', $exB64, '--external-b64', $extB64)
-        if ($null -ne $SourceCache -and $SourceCache.ContainsKey('__file') -and $SourceCache['__file']) {
-          $syncArgs += @('--source-cache', [string]$SourceCache['__file'])
-        }
-        $prevEapSync = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-        try {
-          $syncLines = @(& $syncPython @syncArgs 2>&1 | ForEach-Object { [string]$_ })
-          $syncExit = $LASTEXITCODE
-        } finally { $ErrorActionPreference = $prevEapSync }
-        $errLines = @()
-        foreach ($line in $syncLines) {
-          if ($line.StartsWith('OK:')) { Write-UabsOk $line.Substring(3) }
-          elseif ($line.StartsWith('WARN:')) { Write-UabsWarn $line.Substring(5) }
-          elseif ($line.StartsWith('ERR:')) { $errLines += $line.Substring(4) }
-          elseif ($line.Trim()) { $errLines += $line }
-        }
-        if ($syncExit -ne 0) {
-          $msg = if ($errLines.Count) { ($errLines -join "`n") } else { "provider skill sync failed (exit $syncExit)" }
-          throw $msg
-        }
-        return
-      }
+  if ($null -ne $Prefetched) {
+    # The same sync_skills.py run, started earlier beside its siblings
+    # (Start-UabsProviderSkillSyncBatch); its lines and exit code are handled
+    # exactly as an inline run's are.
+    Complete-UabsProviderSkillSync -Lines @($Prefetched.Lines) -ExitCode $Prefetched.ExitCode
+    return
+  }
+  $syncCommand = Get-UabsProviderSkillSyncCommand -From $From -To $To -Provider $Provider -ExcludeNames $ExcludeNames -ExternalNames $ExternalNames -SourceCache $SourceCache
+  if ($syncCommand) {
+    $syncPython = $syncCommand.Exe
+    $syncArgs = $syncCommand.Args
+    $prevEapSync = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $syncClock = [Diagnostics.Stopwatch]::StartNew()
+    try {
+      $syncLines = @(& $syncPython @syncArgs 2>&1 | ForEach-Object { [string]$_ })
+      $syncExit = $LASTEXITCODE
+    } finally {
+      $ErrorActionPreference = $prevEapSync
+      Add-UabsCallTime -Exe 'sync_skills.py' -CmdArgs @('sync', $Provider) -Clock $syncClock
     }
+    Complete-UabsProviderSkillSync -Lines $syncLines -ExitCode $syncExit
+    return
   }
   $preserved = @(Get-UabsPreservedSkillNames -Provider $Provider -SkillsDir $To)
   # A skill folder that is a junction or symlink belongs to whatever made the
@@ -2081,9 +2846,18 @@ function Sync-UabsProviderSkills(
 
       if ($movedExisting -and (Test-Path -LiteralPath $backup)) {
         if ($keepReplaced) {
-          $kept = Join-Path $workRoot ('replaced-' + $skillDir.Name + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $nonce.Substring(0, 6))
-          Move-Item -LiteralPath $backup -Destination $kept
-          Write-UabsWarn ($Provider + ': ' + $skillDir.Name + ' had local edits; the replaced copy is kept at ' + $kept)
+          # The replacement is verified: nothing of this swap stays in the provider
+          # home. The differing copy goes to the state folder, newest only per
+          # skill (sync_skills.py does the same); every install used to add another
+          # replaced-<skill>-<stamp> folder beside the skills.
+          $editsDir = Join-Path (Get-UabsStateRoot) ('backups\skill-edits\' + $Provider)
+          New-Item -ItemType Directory -Force -Path $editsDir | Out-Null
+          $kept = Join-Path $editsDir $skillDir.Name
+          $incoming = $kept + '.new-' + $nonce.Substring(0, 6)
+          Move-Item -LiteralPath $backup -Destination $incoming
+          if (Test-Path -LiteralPath $kept) { Remove-Item -LiteralPath $kept -Recurse -Force }
+          Move-Item -LiteralPath $incoming -Destination $kept
+          Write-UabsWarn ($Provider + ': ' + $skillDir.Name + ' had local edits; the replaced copy is kept at ' + $kept + ' (newest only; pin the skill in skill-overrides.json to keep editing it)')
         } else {
           Remove-Item -LiteralPath $backup -Recurse -Force
         }
@@ -2122,6 +2896,10 @@ function Sync-UabsProviderSkills(
     $tmp = $ledgerPath + '.tmp-' + [Guid]::NewGuid().ToString('N')
     [IO.File]::WriteAllText($tmp, (($doc | ConvertTo-Json -Depth 5) + "`n"), (New-Object Text.UTF8Encoding $false))
     Move-Item -LiteralPath $tmp -Destination $ledgerPath -Force
+  }
+  # A staging folder with nothing left in it is not kept in the provider home.
+  if (-not @(Get-ChildItem -LiteralPath $workRoot -Force -ErrorAction SilentlyContinue).Count) {
+    Remove-Item -LiteralPath $workRoot -Force -ErrorAction SilentlyContinue
   }
 }
 
@@ -2542,9 +3320,11 @@ function Install-UabsPreambleBlock {
   # (E2 80 94) comes back as three chars and gets written out as mojibake.
   # v7.5.6 swept the mojibake out of the pack files but left this read path,
   # so every install re-created it. ReadAllText honours the UTF-8 encoding.
-  $soul = ([IO.File]::ReadAllText($SoulFile)).Trim()
-  $aio  = ([IO.File]::ReadAllText($AioFile)).Trim()
+  # The wired block is CRLF whatever line endings the sources have on disk
+  # (git checks them out LF; an editor may write either).
   $nl = "`r`n"
+  $soul = ([IO.File]::ReadAllText($SoulFile)).Trim() -replace '\r?\n', $nl
+  $aio  = ([IO.File]::ReadAllText($AioFile)).Trim() -replace '\r?\n', $nl
   # Assembly dedupe (8.56.18): the AIO file repeats SOUL paragraphs at its head
   # so it works standalone; when both are concatenated here, drop AIO copies of
   # paragraphs SOUL already carries. $aio stays whole for the retire loops
@@ -2572,20 +3352,19 @@ function Install-UabsPreambleBlock {
   $block = '<!-- UABS-PREAMBLE -->' + $nl + $soul + $nl + $nl + $aioBlock + $nl + '<!-- /UABS-PREAMBLE -->' 
   $dir = Split-Path $Path -Parent
   if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
-  $pre = ''
-  $origBom = $false
-  if (Test-Path -LiteralPath $Path -PathType Leaf) {
-    $pre = [IO.File]::ReadAllText($Path)
-    $pb = [IO.File]::ReadAllBytes($Path)
-    $origBom = ($pb.Length -ge 3 -and $pb[0] -eq 0xEF -and $pb[1] -eq 0xBB -and $pb[2] -eq 0xBF)
-  }
+  # The marked working form, restored from the instruction ledger.
+  $file = Read-UabsInstructionFile -Path $Path -Warn
+  $pre = $file.Text
+  $origBom = $file.Bom
   # Historic markers give an explicit end boundary. Unmarked content is ours
   # only if its entire text matches a source block (LF/CRLF both accepted).
   # Unknown/edited old text stays intact; a generic first line is not ownership.
   $legacy = '(?ms)^[ \t]*<!-- ULTIMATE-AI-STARTER-BUNDLE SOUL[^\r\n]*-->[ \t]*\r?\n.*?^[ \t]*<!-- /ULTIMATE-AI-STARTER-BUNDLE SOUL -->[ \t]*(?:\r?\n|$)'
   $managed = '(?ms)^[ \t]*<!-- UABS-PREAMBLE -->[ \t]*\r?\n.*?^[ \t]*<!-- /UABS-PREAMBLE -->[ \t]*(?:\r?\n|$)'
   $remaining = [regex]::Replace([regex]::Replace($pre, $managed, ''), $legacy, '')
-  foreach ($owned in @($soul, $aio)) {
+  # The assembled block itself first: a file whose ledger entry is gone, or one
+  # filled by hand from INSTRUCTION-FILES\, holds it without marker lines.
+  foreach ($owned in @(($soul + $nl + $nl + $aioBlock), $soul, $aio)) {
     if (-not $owned) { throw 'preamble source must not be empty' }
     $lines = @($owned -split '\r?\n' | ForEach-Object { [regex]::Escape($_) })
     $exact = '(?m)^' + ($lines -join '\r?\n') + '(?=\r?$)(?:\r?\n)?'
@@ -2639,36 +3418,27 @@ function Install-UabsPreambleBlock {
   }
   if ($OverflowPath) {
     $managed2 = '(?ms)(?:\r?\n)?^[ \t]*<!-- UABS-PREAMBLE-2 -->[ \t]*\r?\n.*?^[ \t]*<!-- /UABS-PREAMBLE-2 -->[ \t]*(?:\r?\n|$)'
-    $opre = ''
-    $obom = $false
-    if (Test-Path -LiteralPath $OverflowPath -PathType Leaf) {
-      $opre = [IO.File]::ReadAllText($OverflowPath)
-      $ob = [IO.File]::ReadAllBytes($OverflowPath)
-      $obom = ($ob.Length -ge 3 -and $ob[0] -eq 0xEF -and $ob[1] -eq 0xBB -and $ob[2] -eq 0xBF)
-    }
+    $ofile = Read-UabsInstructionFile -Path $OverflowPath -Warn
+    $opre = $ofile.Text
+    $obom = $ofile.Bom
     $obody = ([regex]::Replace($opre, $managed2, '')).Trim("`r", "`n")
     $onew = if ($overflow) { if ($obody) { $obody + $nl + $nl + $overflow + $nl } else { $overflow + $nl } } elseif ($obody) { $obody + $nl } else { '' }
-    if ($onew -cne $opre -and ($overflow -or $opre)) {
-      if ($opre) { Copy-Item -LiteralPath $OverflowPath -Destination ($OverflowPath + '.before-soul-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
-      $odir = Split-Path $OverflowPath -Parent
-      if ($odir -and -not (Test-Path -LiteralPath $odir)) { New-Item -ItemType Directory -Force -Path $odir | Out-Null }
-      [IO.File]::WriteAllText($OverflowPath, $onew, (New-Object System.Text.UTF8Encoding $obom))
-      Write-UabsOk ('preamble overflow {0}: {1}' -f $(if ($overflow) { 'wired' } else { 'removed' }), $OverflowPath)
+    # An unchanged overflow file still passes through the ledger writer: one
+    # wired by an older release loses its marker lines here (no write if not).
+    if ($overflow -or $opre) {
+      if ((Write-UabsInstructionFile -Path $OverflowPath -Text $onew -Bom $obom -BackupTag 'soul') -and $onew -cne $opre) {
+        Write-UabsOk ('preamble overflow {0}: {1}' -f $(if ($overflow) { 'wired' } else { 'removed' }), $OverflowPath)
+      }
     }
   }
-    if (-not $Force -and $new -ceq $pre) {
-      Write-UabsOk ('preamble unchanged (already current): ' + $Path)
-      return
-    }
-    $ts = Get-Date -Format 'yyyyMMdd-HHmmssfff'
-    if (Test-Path -LiteralPath $Path -PathType Leaf) {
-      Copy-Item -LiteralPath $Path -Destination ($Path + '.before-soul-' + $ts + '.bak') -Force
-    }
-    # UTF-8. A file that already had a BOM keeps it (ReadAllText strips it, so
-    # write it back); a BOM-less file stays BOM-less. PS 5.1 -Encoding utf8 would
-    # add one and break strict readers.
-    [IO.File]::WriteAllText($Path, $new, (New-Object System.Text.UTF8Encoding $origBom))
-    Write-UabsOk ('preamble wired: ' + $Path)
+    # UTF-8. A file that already had a BOM keeps it; a BOM-less file stays
+    # BOM-less. PS 5.1 -Encoding utf8 would add one and break strict readers.
+    # Unchanged text still passes through the ledger writer: a file an older
+    # release wired loses its marker lines (the bytes change only then).
+    $wrote = Write-UabsInstructionFile -Path $Path -Text $new -Bom $origBom -BackupTag 'soul' -Force:$Force
+    if ($wrote -and $new -cne $pre) { Write-UabsOk ('preamble wired: ' + $Path) }
+    elseif ($wrote) { Write-UabsOk ('preamble unchanged; marker lines moved to the instruction ledger: ' + $Path) }
+    else { Write-UabsOk ('preamble unchanged (already current): ' + $Path) }
 }
 
 function Remove-UabsHermesForeignHarnessDirs {
@@ -3115,6 +3885,21 @@ function Repair-UabsCodexDuplicatePlugins {
     } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force } }
   }
   $issue
+}
+
+function Get-UabsCodexConfigIssues {
+  <# Read-only. Settings in the Codex config.toml that current Codex refuses to
+     start on, as one line each; TOOLS\codex_config_defaults.py --fix removes
+     them (same pattern as its BAD_PERSONALITY). #>
+  param([string]$CodexHome)
+  $cfg = Join-Path $CodexHome 'config.toml'
+  if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) { return @() }
+  $text = [IO.File]::ReadAllText($cfg)
+  $issues = @()
+  if ($text -match '(?m)^[ \t]*personality[ \t]*=[ \t]*"efficient"[ \t]*(?:#.*)?\r?$') {
+    $issues += ('personality = "efficient" in ' + $cfg + ' is rejected by current Codex.')
+  }
+  return $issues
 }
 
 function Repair-UabsCodexRetiredFeatures {
@@ -3838,4 +4623,179 @@ function Get-UabsInstalledProviders {
       }
     }
   }
+}
+
+# ---------- Converged-step memo ----------
+# A reinstall on an unchanged machine re-ran companion installers that answer
+# "already current" after a minute of hashing, update checks and doctors. The
+# memo remembers, per step, a SHA-256 over everything that step depends on: the
+# child script, this file, its arguments, its declared inputs (pins, archive
+# digests, versions) and a cheap live probe of the outputs it leaves behind.
+# A step is skipped only when that key is unchanged, the entry is younger than
+# seven days and the previous install reached the end with a passing doctor.
+# -Full (or UABS_FULL_INSTALL=1) ignores the memo; a failed or interrupted
+# install clears it, so the next run is a full one.
+$script:UabsCommonFile = $PSCommandPath
+
+function Get-UabsStepMemoPath { return (Join-Path (Get-UabsStateRoot) 'step-memo.json') }
+
+function Write-UabsStepMemoFile {
+  param([hashtable]$Data)
+  $path = Get-UabsStepMemoPath
+  [void][IO.Directory]::CreateDirectory((Split-Path -Parent $path))
+  $tmp = $path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+  $json = [ordered]@{ schema = 1; run = $Data.Run; steps = $Data.Steps } | ConvertTo-Json -Depth 6
+  try {
+    [IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding $false))
+    # A scanner holding the just-written file for a moment makes the swap fail
+    # although nothing is wrong; retry briefly, the last error still raises.
+    for ($attempt = 1; ; $attempt++) {
+      try {
+        if ([IO.File]::Exists($path)) { [IO.File]::Replace($tmp, $path, [NullString]::Value) } else { [IO.File]::Move($tmp, $path) }
+        break
+      } catch {
+        if ($attempt -ge 8) { throw }
+        Start-Sleep -Milliseconds (25 * [math]::Pow(2, $attempt))
+      }
+    }
+  } finally { if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue } }
+}
+
+function Clear-UabsStepMemo {
+  <# Forget every memoized step: the next install runs them all. #>
+  try { Remove-Item -LiteralPath (Get-UabsStepMemoPath) -Force -ErrorAction SilentlyContinue } catch { }
+  if (Get-Variable UabsStepMemo -Scope Script -ErrorAction SilentlyContinue) {
+    if ($script:UabsStepMemo) { $script:UabsStepMemo.Trusted = $false; $script:UabsStepMemo.Steps = @{} }
+  }
+}
+
+function Initialize-UabsStepMemo {
+  <#
+  Read the memo at the start of an install. It is trusted only when the
+  previous install finished and its doctor passed; anything else (interrupted,
+  failed, doctor FAIL, unreadable file) deletes it. -Full keeps recording keys
+  but never skips. The run is then marked 'running' until Complete-UabsStepMemo.
+  #>
+  param([switch]$Full)
+  $path = Get-UabsStepMemoPath
+  $steps = @{}
+  $trusted = $false
+  $previous = $null
+  if (Test-Path -LiteralPath $path -PathType Leaf) {
+    try { $previous = [IO.File]::ReadAllText($path) | ConvertFrom-Json } catch { $previous = $null }
+    if ($previous -and $previous.schema -eq 1 -and $previous.run -and [string]$previous.run.status -eq 'complete' -and [string]$previous.run.doctor -eq 'PASS') {
+      $trusted = $true
+      foreach ($p in @($previous.steps.PSObject.Properties)) {
+        if ($p.Value.key -and $p.Value.at) { $steps[$p.Name] = @{ key = [string]$p.Value.key; at = [string]$p.Value.at } }
+      }
+    } else {
+      Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    }
+  }
+  $script:UabsStepMemo = @{ Trusted = ($trusted -and -not $Full); Full = [bool]$Full; Steps = $steps; Skipped = New-Object System.Collections.Generic.List[object] }
+  Write-UabsStepMemoFile -Data @{ Run = [ordered]@{ status = 'running'; started = (Get-Date).ToString('o') }; Steps = $steps }
+  return $script:UabsStepMemo
+}
+
+function Get-UabsMemoProbe {
+  <#
+  Cheap description of a step's outputs: -Files by size and write time,
+  -Hashes by SHA-256 of content (small receipts), -Trees as a recursive file
+  listing, -Children as a one-level listing. Missing paths are part of the
+  answer. Never throws: an unreadable path probes as unreadable.
+  #>
+  param([string[]]$Files = @(), [string[]]$Hashes = @(), [string[]]$Trees = @(), [string[]]$Children = @(), [string[]]$Values = @())
+  $lines = New-Object System.Collections.Generic.List[string]
+  foreach ($v in @($Values)) { $lines.Add('V|' + [string]$v) }
+  foreach ($f in @($Files | Where-Object { $_ })) {
+    try {
+      $info = New-Object System.IO.FileInfo $f
+      if ($info.Exists) { $lines.Add('F|' + $f + '|' + $info.Length + '|' + $info.LastWriteTimeUtc.Ticks) } else { $lines.Add('F|' + $f + '|missing') }
+    } catch { $lines.Add('F|' + $f + '|unreadable') }
+  }
+  foreach ($f in @($Hashes | Where-Object { $_ })) {
+    try {
+      if ([IO.File]::Exists($f)) {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { $lines.Add('H|' + $f + '|' + [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($f))).Replace('-', '')) } finally { $sha.Dispose() }
+      } else { $lines.Add('H|' + $f + '|missing') }
+    } catch { $lines.Add('H|' + $f + '|unreadable') }
+  }
+  foreach ($d in @($Trees | Where-Object { $_ })) {
+    try {
+      if (-not [IO.Directory]::Exists($d)) { $lines.Add('T|' + $d + '|missing'); continue }
+      $rows = foreach ($file in (New-Object System.IO.DirectoryInfo $d).EnumerateFiles('*', [IO.SearchOption]::AllDirectories)) {
+        $file.FullName.Substring($d.Length) + '|' + $file.Length + '|' + $file.LastWriteTimeUtc.Ticks
+      }
+      $lines.Add('T|' + $d + '|' + ((@($rows) | Sort-Object) -join ';'))
+    } catch { $lines.Add('T|' + $d + '|unreadable') }
+  }
+  foreach ($d in @($Children | Where-Object { $_ })) {
+    try {
+      if (-not [IO.Directory]::Exists($d)) { $lines.Add('C|' + $d + '|missing'); continue }
+      $rows = foreach ($item in (New-Object System.IO.DirectoryInfo $d).EnumerateFileSystemInfos()) { $item.Name + '|' + $item.LastWriteTimeUtc.Ticks }
+      $lines.Add('C|' + $d + '|' + ((@($rows) | Sort-Object) -join ';'))
+    } catch { $lines.Add('C|' + $d + '|unreadable') }
+  }
+  return ($lines -join "`n")
+}
+
+function Get-UabsStepMemoKey {
+  <# SHA-256 over the step name, this file, -Files (bytes), -Strings and -Probe. #>
+  param([string]$Name, [string[]]$Files = @(), [string[]]$Strings = @(), [string]$Probe = '', [string]$CommonFile = $script:UabsCommonFile)
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $ms = New-Object System.IO.MemoryStream
+    $enc = New-Object System.Text.UTF8Encoding $false
+    $add = { param([string]$s) $b = $enc.GetBytes($s + [char]0); $ms.Write($b, 0, $b.Length) }
+    & $add ('step:' + $Name)
+    foreach ($f in @(@($CommonFile) + @($Files) | Where-Object { $_ })) {
+      & $add ('file:' + $f)
+      if ([IO.File]::Exists($f)) { $bytes = [IO.File]::ReadAllBytes($f); $ms.Write($bytes, 0, $bytes.Length) } else { & $add '<missing>' }
+    }
+    foreach ($s in @($Strings)) { & $add ('arg:' + [string]$s) }
+    & $add ('probe:' + $Probe)
+    return ([BitConverter]::ToString($sha.ComputeHash($ms.ToArray())).Replace('-', '').ToLowerInvariant())
+  } finally { $sha.Dispose() }
+}
+
+function Test-UabsStepMemo {
+  <# The stored entry when -Name may be skipped with -Key, else $null. #>
+  param([string]$Name, [string]$Key, [int]$MaxAgeDays = 7)
+  if (-not (Get-Variable UabsStepMemo -Scope Script -ErrorAction SilentlyContinue) -or -not $script:UabsStepMemo) { return $null }
+  if (-not $script:UabsStepMemo.Trusted -or -not $script:UabsStepMemo.Steps.ContainsKey($Name)) { return $null }
+  $entry = $script:UabsStepMemo.Steps[$Name]
+  if ([string]$entry.key -cne $Key) { return $null }
+  $at = [DateTimeOffset]::MinValue
+  if (-not [DateTimeOffset]::TryParse([string]$entry.at, [ref]$at)) { return $null }
+  $age = [DateTimeOffset]::Now - $at
+  if ($age.TotalSeconds -lt -300 -or $age.TotalDays -ge $MaxAgeDays) { return $null }
+  return $entry
+}
+
+function Set-UabsStepMemo {
+  <# Record a step that just ran successfully; -Key must come from a fresh probe. #>
+  param([string]$Name, [string]$Key)
+  if (-not (Get-Variable UabsStepMemo -Scope Script -ErrorAction SilentlyContinue) -or -not $script:UabsStepMemo) { return }
+  $script:UabsStepMemo.Steps[$Name] = @{ key = $Key; at = (Get-Date).ToString('o') }
+  try { Write-UabsStepMemoFile -Data @{ Run = [ordered]@{ status = 'running'; started = (Get-Date).ToString('o') }; Steps = $script:UabsStepMemo.Steps } } catch { }
+}
+
+function Remove-UabsStepMemoEntry {
+  <# A step that failed or ran degraded is not converged: forget it. #>
+  param([string]$Name)
+  if (-not (Get-Variable UabsStepMemo -Scope Script -ErrorAction SilentlyContinue) -or -not $script:UabsStepMemo) { return }
+  if ($script:UabsStepMemo.Steps.ContainsKey($Name)) {
+    $script:UabsStepMemo.Steps.Remove($Name)
+    try { Write-UabsStepMemoFile -Data @{ Run = [ordered]@{ status = 'running'; started = (Get-Date).ToString('o') }; Steps = $script:UabsStepMemo.Steps } } catch { }
+  }
+}
+
+function Complete-UabsStepMemo {
+  <# End of install: PASS keeps the memo for the next run; anything else clears it. #>
+  param([string]$Doctor)
+  if ($Doctor -cne 'PASS') { Clear-UabsStepMemo; return }
+  $steps = @{}
+  if ((Get-Variable UabsStepMemo -Scope Script -ErrorAction SilentlyContinue) -and $script:UabsStepMemo) { $steps = $script:UabsStepMemo.Steps }
+  Write-UabsStepMemoFile -Data @{ Run = [ordered]@{ status = 'complete'; doctor = 'PASS'; finished = (Get-Date).ToString('o') }; Steps = $steps }
 }

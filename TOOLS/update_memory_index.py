@@ -1,6 +1,7 @@
 """Generate the maintainer routing index from source metadata, never machine state.
 
-Run through Update-MemoryIndex.ps1; --check compares without writing.
+Generated on demand and never committed: a plain run prints the index,
+--find TEXT prints only the matching rows, --check proves it generates.
 """
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import ast
 import json
 from pathlib import Path
 import re
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -87,7 +89,7 @@ def generate(root: Path) -> str:
         add("profile:" + profile["id"], profile["title"], profile_path,
             "powershell -NoProfile -File TOOLS/Set-McpProfile.ps1 -List", "capability-profiles")
 
-    lines = ["# Maintainer memory index", "", "Generated; do not hand-edit. Regenerate: `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Update-MemoryIndex.ps1`.",
+    lines = ["# Maintainer memory index", "", "Generated on demand from the sources below; never committed. Filter: `python TOOLS/update_memory_index.py --find <text>`.",
              "Source routing only. Progress belongs in STATE.md; machine paths/preferences belong in MACHINE-MAP.md / PROFILE.md.", "",
              "| Question | Source | Command |", "|---|---|---|",
              "| Which gates exist / run the full gate? | TESTS/Test-Pack.ps1 | `powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1` |",
@@ -100,23 +102,33 @@ def generate(root: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
+def emit(text: str) -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")
+    sys.stdout.write(text)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--check", action="store_true", help="verify the index generates; print PASS or FAIL")
+    parser.add_argument("--find", metavar="TEXT", help="print only the rows containing TEXT (case-insensitive)")
     args = parser.parse_args()
     try:
         content = generate(args.root)
-        path = args.root / "MEMORY.md"
         if args.check:
-            if not path.exists() or path.read_text(encoding="utf-8") != content:
-                raise ValueError("MEMORY.md stale; run TOOLS/Update-MemoryIndex.ps1")
-        else:
-            # Keep the tracked ending (`* -text` stores bytes as-is): writing LF
-            # over the CRLF file turned every regeneration into a whole-file diff.
-            ending = "\r\n" if path.exists() and b"\r\n" in path.read_bytes() else "\n"
-            path.write_text(content, encoding="utf-8", newline=ending)
-        print("MEMORY INDEX: PASS")
+            print("MEMORY INDEX: PASS")
+            return 0
+        if args.find is not None:
+            needle = args.find.casefold()
+            lines = content.split("\n")
+            split = lines.index("| Name | What it does | Path | Verify command | Owning skill / project |") + 2
+            hits = [line for line in lines[split:] if line and needle in line.casefold()]
+            emit("\n".join(lines[:split] + hits) + "\n")
+            if not hits:
+                print(f"no rows match: {args.find}", file=sys.stderr)
+            return 0
+        emit(content)
         return 0
     except (ValueError, OSError, KeyError, SyntaxError) as exc:
         print(f"MEMORY INDEX: FAIL: {exc}")

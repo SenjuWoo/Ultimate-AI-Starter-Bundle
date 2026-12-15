@@ -1203,7 +1203,7 @@ if (-not (Test-UabsPath -LiteralPath $repairScript -PathType Leaf)) {
   Set-Utf8NoBom -Path (Join-Path $customHermes 'config.yaml') -Text '{}'
   $profileCfg = Join-Path $customHermes 'profiles\code\config.yaml'
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $profileCfg) | Out-Null
-  Set-Utf8NoBom -Path $profileCfg -Text ("mcp_servers:`r`n  node_repl:`r`n    command: " + $deadExe + "`r`n    env:`r`n      NODE_REPL_NODE_MODULE_DIRS: " + $deadBin + "`r`n      NODE_REPL_TRUSTED_CODE_PATHS: C:\Users\fixture\.codex;" + $deadBin + "`r`n")
+  Set-Utf8NoBom -Path $profileCfg -Text ("mcp_servers:`r`n  node_repl:`r`n    command: " + $deadExe + "`r`n    env:`r`n      NODE_REPL_NODE_MODULE_DIRS: " + $deadBin + "`r`n      NODE_REPL_TRUSTED_CODE_PATHS: C:\Users\fixture\.codex;" + $deadBin + "`r`n")  # assumption-gate: ok (fixture text inside a temp config, never opened)
   $oldLocal = $env:LOCALAPPDATA
   $oldUser = $env:USERPROFILE
   $oldHermes = $env:HERMES_HOME
@@ -1225,7 +1225,7 @@ if (-not (Test-UabsPath -LiteralPath $repairScript -PathType Leaf)) {
     Bad ("profile MCP repair failed (exit $repairCode): " + $repaired)
   }
   if ($repaired.Contains('NODE_REPL_NODE_MODULE_DIRS: ' + $liveBin) -and
-      $repaired.Contains('C:\Users\fixture\.codex;' + $liveBin) -and -not $repaired.Contains($deadBin)) {
+      $repaired.Contains('C:\Users\fixture\.codex;' + $liveBin) -and -not $repaired.Contains($deadBin)) {  # assumption-gate: ok (fixture text inside a temp config, never opened)
     Good 'custom-home profile module and trust directories follow the repaired command'
   } else { Bad 'profile directory references were left stale' }
 

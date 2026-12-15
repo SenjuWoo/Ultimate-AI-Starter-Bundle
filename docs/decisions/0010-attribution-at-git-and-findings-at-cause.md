@@ -29,7 +29,7 @@ Two controls depended on the agent's own tool call and the end of its turn.
 - The PreToolUse check also reads message files and sees every commit and PR command.
 - A tracked `.claude/settings.json` (this repository and the project template) keeps host
   attribution off where user-level settings and hooks do not load.
-- `eol_guard.py` (PostToolUse) reports a release-consistency finding right after the
+- `post_tool_hook.py` (PostToolUse; `eol_guard.py` until 9.0.0) reports a release-consistency finding right after the
   commit that caused it and a machine-path finding right after the shell write that
   caused it, once each. The Stop gates still block once if a finding is left unfixed.
 - Published history is not rewritten. Old trailers stay until the owner decides otherwise.
@@ -37,7 +37,7 @@ Two controls depended on the agent's own tool call and the end of its turn.
 ## Evidence
 `python TESTS/test_ai_attribution.py`, `python TOOLS/hooks/attribution_guard.py --selftest`
 (a real commit loses its trailer; a commit made with `--no-verify` is named by the push
-check) and `python TOOLS/hooks/eol_guard.py --selftest` (a version-bump commit is reported
+check) and `python TOOLS/hooks/post_tool_hook.py --selftest` (a version-bump commit is reported
 by its own tool call, once).
 
 ## Consequences

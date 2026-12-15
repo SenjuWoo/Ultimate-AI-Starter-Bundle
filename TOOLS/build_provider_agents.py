@@ -112,9 +112,9 @@ report, and the main agent routes fixes.
 - Probe what tests miss: edge cases, error paths, wrong paths, ids or versions,
   path and quoting issues, stale references, missing docs, version or changelog
   updates the project's conventions require.
-- The tree is shared while you run: hooks (a line-ending guard) and the main
-  agent may touch files. Judge line endings by the committed side
-  (`git ls-files --eol` i/ column, `git diff --cached --stat`), never by
+- The tree is shared while you run: hooks and the main agent may touch
+  files. Where .gitattributes sets text/eol, git owns line endings and a
+  CRLF/LF-only difference is not a change; judge by `git diff`, never by
   `git -c core.autocrlf=false diff`. A change you did not expect gets its
   likely writer named before it is reported as a defect.
 - Return one of:
@@ -235,7 +235,9 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     want = files()
     have = {p for p in OUT.rglob("*") if p.is_file()} if OUT.exists() else set()
-    stale = [p for p, text in want.items() if not p.is_file() or p.read_bytes() != text.encode("utf-8")]
+    # Line endings are git's (.gitattributes): a CRLF copy is the same file.
+    stale = [p for p, text in want.items()
+             if not p.is_file() or p.read_bytes().replace(b"\r\n", b"\n") != text.encode("utf-8")]
     extra = sorted(have - set(want))
     if a.check:
         for p in stale:

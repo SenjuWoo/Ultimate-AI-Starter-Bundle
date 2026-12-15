@@ -7,7 +7,6 @@ import argparse
 import base64
 import ctypes
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
 import functools
 import hashlib
 import json
@@ -240,6 +239,19 @@ def _recover_legacy_leftovers(to_dir: str, work_root: str, logs: list[str]) -> N
             logs.append(f"WARN:restored interrupted skill swap; recovery retained: {recovery}")
 
 
+def _keep_replaced_copy(backup: str, edits_root: str, provider: str, skill_name: str, nonce: str) -> str:
+    """Move a verified swap's prior copy to <state>/backups/skill-edits/<provider>/<skill>."""
+    folder = os.path.join(edits_root, provider)
+    os.makedirs(folder, exist_ok=True)
+    kept = os.path.join(folder, skill_name)
+    incoming = kept + ".new-" + nonce[:6]
+    shutil.move(backup, incoming)
+    if os.path.isdir(kept):
+        shutil.rmtree(kept)
+    os.replace(incoming, kept)
+    return kept
+
+
 def _copy_stage_and_swap(
     skill_name: str,
     src_skill: str,
@@ -248,6 +260,7 @@ def _copy_stage_and_swap(
     provider: str,
     src_files: dict[str, str],
     ledger_digests: dict[str, str],
+    edits_root: str | None = None,
 ) -> tuple[list[str], str]:
     logs: list[str] = []
     nonce = uuid.uuid4().hex
@@ -311,11 +324,14 @@ def _copy_stage_and_swap(
                 raise RuntimeError(f"provider skill sync missing file after swap: {skill_name}\\{rel_posix}")
 
         if moved_existing and os.path.exists(backup):
-            if keep_replaced:
-                stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-                kept = os.path.join(work_root, f"replaced-{skill_name}-{stamp}-{nonce[:6]}")
-                shutil.move(backup, kept)
-                logs.append(f"WARN:{provider}: {skill_name} had local edits; the replaced copy is kept at {kept}")
+            if keep_replaced and edits_root:
+                # The replacement is verified: nothing of this swap stays in the
+                # provider home. A copy that differed from the ledger leaves the
+                # home for the bundle's state folder, newest only per skill; every
+                # install used to add another replaced-<skill>-<stamp> folder.
+                kept = _keep_replaced_copy(backup, edits_root, provider, skill_name, nonce)
+                logs.append(f"WARN:{provider}: {skill_name} had local edits; the replaced copy is kept at {kept} "
+                            "(newest only; pin the skill in skill-overrides.json to keep editing it)")
             else:
                 shutil.rmtree(backup, ignore_errors=True)
             moved_existing = False
@@ -441,6 +457,7 @@ def sync_provider_skills(
             provider,
             source,
             ledger_digests,
+            os.path.join(state_root, "backups", "skill-edits"),
         )
         return name, per_logs, digest
 
@@ -462,6 +479,11 @@ def sync_provider_skills(
         records = [{"name": name, "digest": digests[name]} for name in names]
         _atomic_write_json(ledger_path, {"schema": 1, "provider": provider, "skills": records})
 
+    # A staging folder with nothing left in it is not kept in the provider home.
+    try:
+        os.rmdir(work_root)
+    except OSError:
+        pass
     return logs
 
 

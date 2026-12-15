@@ -198,6 +198,36 @@ function Invoke-UabsHermesConfigGet([string]$Profile, [string]$Key) {
   return @{ Code = 1; Output = @() }
 }
 
+function Start-UabsHermesReadPrefetch {
+  <# Fill the per-profile snapshot for the default home and every profile
+     folder in ONE concurrent pass (each read starts Hermes' runtime, ~2-3 s;
+     one at a time that was ~20 s of every install). Every read happens before
+     the first write either way, and writes still clear the snapshot. A read
+     that fails here is simply not cached: Invoke-UabsHermesConfigGet then
+     repeats it one at a time and reports its error exactly as before. #>
+  $paths = Get-UabsHermesPaths
+  if (-not $paths.Exe) { return }
+  $targets = @('default') + @(Get-ChildItem -LiteralPath (Join-Path $HermesHome 'profiles') -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -notlike '.*' } | ForEach-Object { $_.Name })
+  $keysJson = ConvertTo-Json -InputObject $script:UabsHermesReadKeys -Compress
+  $jobs = foreach ($name in $targets) {
+    $profileHome = if ($name -eq 'default') { $HermesHome } else { Join-Path (Join-Path $HermesHome 'profiles') $name }
+    @{ Key = $name; Code = $script:UabsHermesReadScript; Env = @{ HERMES_HOME = $profileHome; UABS_HERMES_READ_KEYS = $keysJson } }
+  }
+  $results = @()
+  try { $results = @(Invoke-UabsHermesPythonBatch -Jobs @($jobs) -HermesExe $paths.Exe -Label 'hermes profile reads') } catch { return }
+  foreach ($r in $results) {
+    if (-not $r -or $r.ExitCode -ne 0) { continue }
+    $json = @(([string]$r.Stdout) -split "`r?`n" | Where-Object { $_.Trim().StartsWith('{') }) | Select-Object -Last 1
+    if (-not $json) { continue }
+    try {
+      $values = @{}
+      foreach ($property in ($json | ConvertFrom-Json).PSObject.Properties) { $values[$property.Name] = [string]$property.Value }
+      $script:UabsHermesReadCache[[string]$r.Key] = $values
+    } catch { }
+  }
+}
+
 function Get-UabsMcpMap([string]$Profile) {
   $result = Invoke-UabsHermesConfigGet $Profile 'mcp_servers'
   if ($result.Code -ne 0) { return @{} }
@@ -1008,6 +1038,7 @@ try {
   $existingProfiles = @('default')
   $managedProfiles = @('default')
   $maps = @{}
+  Start-UabsHermesReadPrefetch
   $maps['default'] = Get-UabsMcpMap 'default'
 
   $codebaseMemory = [Environment]::GetEnvironmentVariable('CODEBASE_MEMORY_MCP', 'Process')
@@ -1109,12 +1140,18 @@ try {
     command = (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\github-mcp-server\github-mcp-server.exe')
     args = @('stdio', '--toolsets', 'context,repos,pull_requests,actions,issues'); enabled = $true; connect_timeout = 30
   } 'github'
-  $headroomCommand = [Environment]::GetEnvironmentVariable('HEADROOM_CMD', 'Process')
-  if (-not $headroomCommand) { $headroomCommand = [Environment]::GetEnvironmentVariable('HEADROOM_CMD', 'User') }
+  # The same headroom.exe every other writer registers (Get-UabsHeadroomCommand).
+  $headroomCommand = Get-UabsHeadroomCommand
   if (-not $headroomCommand) { $headroomCommand = 'headroom' }
   $headroom = Get-UabsCoreSpec $maps['default'] 'headroom' @('headroom-mcp') @{
     command = $headroomCommand; args = @('mcp', 'serve'); enabled = $true; connect_timeout = 30
   } 'headroom'
+  # A default entry naming a different but existing headroom.exe is moved to the
+  # resolved one once; a custom launcher (not a headroom.exe) stays the user's.
+  if ($headroomCommand -ne 'headroom' -and $headroom.command -and ([string]$headroom.command) -ine $headroomCommand -and
+      ([IO.Path]::GetFileName([string]$headroom.command) -ieq 'headroom.exe') -and (Test-Path -LiteralPath ([string]$headroom.command) -PathType Leaf)) {
+    $headroom.command = $headroomCommand
+  }
 
   $robloxStudio = @{
     command = 'cmd.exe'; args = @('/c', $robloxBat); enabled = $true; connect_timeout = 30
@@ -1498,7 +1535,9 @@ try {
   }
   $gwPrev = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  try { $gwText = (& $HermesExe gateway status 2>&1 | Out-String) } finally { $ErrorActionPreference = $gwPrev }
+  # The installer asked `hermes gateway status` earlier this run; "1" means it
+  # answered running, so the deferral below needs no second ~5-20 s call.
+  try { $gwText = if ($env:UABS_HERMES_GATEWAY_LIVE -eq '1') { 'running (seen by the installer this run)' } else { (& $HermesExe gateway status 2>&1 | Out-String) } } finally { $ErrorActionPreference = $gwPrev }
   if ($gwText -match '(?i)running' -and $gwText -notmatch '(?i)not running') {
     if ($DeferLiveGateway) {
       Write-UabsWarn 'Hermes gateway is running; profile migration deferred until the next restart. MCP fallbacks still run.'

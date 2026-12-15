@@ -48,9 +48,12 @@ function Get-UabsBashPathEntries {
       if (-not $trimmed) { continue }
       $expanded = [Environment]::ExpandEnvironmentVariables($trimmed).TrimEnd('\')
       # Only folders that exist now: a stale PATH entry is not a tool. Some
-      # entries are ACL-protected, which throws instead of answering false.
+      # entries are ACL-protected (the machine PATH names the SYSTEM profile's
+      # WindowsApps folder), and Test-Path throws "Access is denied" for those
+      # under -ErrorAction Stop; even caught, every install transcript logged a
+      # TerminatingError. Directory.Exists answers false instead of throwing.
       $exists = $false
-      try { $exists = Test-Path -LiteralPath $expanded -PathType Container } catch { $exists = $false }
+      try { $exists = [IO.Directory]::Exists($expanded) } catch { $exists = $false }
       if (-not $exists) { continue }
       $posix = ConvertTo-UabsPosixPath $trimmed
       if (-not $posix) { continue }
@@ -147,7 +150,8 @@ if ($CheckOnly) {
 New-Item -ItemType Directory -Force -Path $stateRoot | Out-Null
 $previous = ''
 if (Test-Path -LiteralPath $snippetFile -PathType Leaf) { $previous = [IO.File]::ReadAllText($snippetFile) }
-[IO.File]::WriteAllText($snippetFile, $snippet, (New-Object Text.UTF8Encoding $false))
+# Compare before write: an unchanged snippet keeps its bytes and its mtime.
+if ($previous -cne $snippet) { [IO.File]::WriteAllText($snippetFile, $snippet, (New-Object Text.UTF8Encoding $false)) }
 if (-not (Test-Path -LiteralPath $snippetFile -PathType Leaf)) { throw 'bash tool path snippet was not written.' }
 if ($previous -cne $snippet) {
   $backupRoot = Join-Path $stateRoot 'backups\bash-tool-path'

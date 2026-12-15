@@ -39,10 +39,10 @@ of full instruction text. Legacy exact copies are migrated with backups.
 
 ## Memory and recovery
 
-`STATE.md` records task progress. `MEMORY.md` is a deterministic source index,
-including hooks, companion owners and profiles. `verify_docs.py` checks it in
-the local gate and CI. Regenerate with `python TOOLS/update_memory_index.py`;
-restore an older file through Git history, then regenerate against that revision.
+`STATE.md` records task progress. The maintainer source index (hooks, companion
+owners, profiles, skills, tools) is generated on demand: `python
+TOOLS/update_memory_index.py` prints it and `--find <text>` filters it.
+`verify_docs.py` checks that it generates and that no copy is committed.
 Machine maps and graph snapshots stay outside the public artifact.
 
 For moved indexed projects, back up the existing graph store consistently,
@@ -75,3 +75,9 @@ same-basename personal scripts are outside the bundle's ownership.
 A provider exposes native intent routing, owner installation receipts
 change, or measured prompt behavior demonstrates a better default. Reproduce
 the affected workflow before replacing these contracts.
+
+## Amended 2026-12-15 (9.0.0)
+
+The committed `MEMORY.md` was removed: a generated copy of its own sources
+doubled every repository search hit and failed the docs gate whenever a tool
+file was added. The generator and its determinism tests stay.

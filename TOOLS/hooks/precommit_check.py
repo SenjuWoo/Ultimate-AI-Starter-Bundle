@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Fast pre-commit subset: staged endings, manifest, version agreement, wired pin.
+"""Fast pre-commit subset: manifest, version agreement, wired pin.
 
 Fail-closed on a positive mismatch (prints the exact fix command);
 fail-open on exceptions (a broken checker must never brick a commit).
 Delegates to the gates' own entry points where they exist:
-TOOLS/check_line_endings.py --staged, TOOLS/verify_manifest.py --staged and
-.github/scripts/check_versions.py. The wired-prefix assembly mirrors
+TOOLS/verify_manifest.py --staged and .github/scripts/check_versions.py.
+Line endings are not checked: .gitattributes hands them to git.
+The wired-prefix assembly mirrors
 TESTS/test_release_contract.py:test_wired_preamble_prefix_is_stable
 (the pin itself is read from that test file — single source of truth);
 the full contract suite stays release_gate's job, not pre-commit's.
@@ -29,14 +30,6 @@ def _run(cmd, cwd=ROOT, timeout=180, env=None):
 
 
 # --- pure helpers (selftest targets) ---------------------------------------
-
-def endings_ok(data: bytes) -> bool:
-    """Uniform-CRLF or uniform-LF content passes; mixed or bare-CR fails."""
-    crlf = data.count(b"\r\n")
-    bare_lf = data.count(b"\n") - crlf
-    bare_cr = data.count(b"\r") - crlf
-    return bare_cr == 0 and (crlf == 0 or bare_lf == 0)
-
 
 def manifest_ok(manifest: dict, read_bytes) -> bool:
     """Every recorded file hashes to the recorded bytes via read_bytes(rel)->bytes|None."""
@@ -83,14 +76,6 @@ def wired_pin() -> str | None:
 
 # --- live checks ------------------------------------------------------------
 
-def check_staged_endings():
-    r = _run([sys.executable, os.path.join(ROOT, "TOOLS", "check_line_endings.py"), "--staged"])
-    if r.returncode != 0:
-        return False, ("staged line endings: " + (r.stdout + r.stderr).strip()[:400]
-                       + "\nfix: python TOOLS/hooks/eol_guard.py --post <file>  (restores the committed EOL)")
-    return True, "staged line endings ok"
-
-
 def check_manifest():
     r = _run([sys.executable, os.path.join(ROOT, "TOOLS", "verify_manifest.py"), "--staged"], timeout=300)
     if r.returncode != 0:
@@ -131,7 +116,7 @@ def check_wired_pin():
     return True, "wired pin ok"
 
 
-CHECKS = [check_staged_endings, check_manifest, check_versions, check_wired_pin]
+CHECKS = [check_manifest, check_versions, check_wired_pin]
 
 
 def run_checks() -> int:
@@ -167,10 +152,6 @@ def selftest() -> int:
         nonlocal ok
         print(("PASS " if cond else "FAIL ") + label)
         ok = ok and cond
-    expect(endings_ok(b"a\r\nb\r\n"), "endings: uniform CRLF passes")
-    expect(endings_ok(b"a\nb\n"), "endings: uniform LF passes")
-    expect(not endings_ok(b"a\r\nb\n"), "endings: mixed fails")
-    expect(not endings_ok(b"a\rb\r"), "endings: bare CR fails")
     good = {"files": {"x.txt": {"sha256": hashlib.sha256(b"hi").hexdigest()}}}
     expect(manifest_ok(good, lambda rel: b"hi"), "manifest: matching hash passes")
     expect(not manifest_ok(good, lambda rel: b"bye"), "manifest: stale hash detected (stale-manifest sim)")
@@ -184,7 +165,7 @@ def selftest() -> int:
         with io.open(probe, "wb") as fh:
             fh.write(b"ok\r\n")
         with io.open(probe, "rb") as fh:
-            expect(endings_ok(fh.read()), f"short/process TEMP round-trip ({short})")
+            expect(fh.read() == b"ok\r\n", f"short/process TEMP round-trip ({short})")
         os.remove(probe)
     except OSError as exc:
         print(f"SKIP temp round-trip: {exc!r}")

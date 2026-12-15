@@ -1131,6 +1131,42 @@ servers[os.environ["UABS_HERMES_MCP_ID"]] = entry
 save_config(cfg)
 '@
 
+# Every server for one config in one Hermes start (each start costs ~2.5 s),
+# and compare before write: an entry whose parsed value already equals the
+# wanted one is not saved again, so a repeat install leaves config.yaml (and
+# its mtime) alone. Keys this writer does not own (a tools filter the user
+# added) are kept rather than dropped by the refresh.
+$script:UabsHermesAddManyScript = @'
+import json, os
+from hermes_cli.config import load_config, save_config
+OWNED = ("command", "args", "url", "env", "timeout", "enabled", "connect_timeout")
+def plain(value):
+    if isinstance(value, dict):
+        return {key: plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain(item) for item in value]
+    return value
+wanted = json.loads(os.environ["UABS_HERMES_MCP_ENTRIES_JSON"])
+check_only = os.environ.get("UABS_HERMES_MCP_CHECK_ONLY") == "1"
+cfg = load_config()
+servers = cfg.get("mcp_servers")
+if not isinstance(servers, dict):
+    servers = {}
+changed = []
+for sid, entry in wanted:
+    current = servers.get(sid)
+    desired = {k: v for k, v in current.items() if k not in OWNED} if isinstance(current, dict) else {}
+    desired.update(entry)
+    if isinstance(current, dict) and plain(current) == plain(desired):
+        continue
+    servers[sid] = desired
+    changed.append(sid)
+if changed and not check_only:
+    cfg["mcp_servers"] = servers
+    save_config(cfg)
+print("UABS_HERMES_MCP_CHANGED=" + json.dumps(changed))
+'@
+
 $script:UabsHermesRemoveScript = @'
 import json, os
 from hermes_cli.config import load_config, save_config
@@ -1146,25 +1182,39 @@ function Add-UabsMcpHermes {
   $paths = Get-UabsHermesPaths
   $existing = ''
   if (Test-UabsPath -LiteralPath $paths.Config -PathType Leaf) { $existing = [IO.File]::ReadAllText($paths.Config) }
-  $added = @()
+  $pairs = @()
   foreach ($s in $Servers) {
     # Match the config, never `mcp list`: that prints server NAMES and not the
     # commands behind them, so it can never reveal a stale or withdrawn entry.
     $declared = $existing -match ('(?m)^[ \t]{2,}' + [regex]::Escape($s['id']) + '[ \t]*:')
     if ($declared -and -not $Refresh) { continue }
-    if ($CheckOnly) { $added += $s['id']; continue }
-    $isUrl = ($s.Contains('url') -and $s['url'])
-    Invoke-UabsHermesConfig -Script $script:UabsHermesAddScript -EnvVars @{
-      UABS_HERMES_MCP_ID        = $s['id']
-      UABS_HERMES_MCP_URL       = $(if ($isUrl) { Expand-UabsTemplate -Text ([string]$s['url']) -ProjectPath $ProjectPath } else { '' })
-      UABS_HERMES_MCP_COMMAND   = $(if ($isUrl) { '' } else { Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath })
-      UABS_HERMES_MCP_ARGS_JSON = $(if ($isUrl) { '[]' } else { ConvertTo-Json -InputObject (Resolve-UabsServerArgs -Server $s -Provider 'Hermes' -ProjectPath $ProjectPath -Scope $Scope) -Compress })
-      UABS_HERMES_MCP_ENV_JSON  = ((Resolve-UabsServerEnv -Server $s) | ConvertTo-Json -Compress)
-      UABS_HERMES_MCP_TIMEOUT   = $(if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { [string][int]$s['tool_timeout_sec'] } else { '' })
+    $entry = [ordered]@{}
+    if ($s.Contains('url') -and $s['url']) {
+      $entry['url'] = Expand-UabsTemplate -Text ([string]$s['url']) -ProjectPath $ProjectPath
+    } else {
+      $entry['command'] = Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath
+      # Resolve-UabsServerArgs already returns ,@(...): no second @() around it.
+      $entry['args'] = Resolve-UabsServerArgs -Server $s -Provider 'Hermes' -ProjectPath $ProjectPath -Scope $Scope
+      if ($null -eq $entry['args']) { $entry['args'] = @() }
     }
-    $added += $s['id']
+    $entry['enabled'] = $true
+    $entry['connect_timeout'] = 30
+    $envBlock = Resolve-UabsServerEnv -Server $s
+    if ($envBlock -and $envBlock.Count) { $entry['env'] = $envBlock }
+    # Tool-call limit for a server that passes long calls through (the toolbox).
+    if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { $entry['timeout'] = [int]$s['tool_timeout_sec'] }
+    # ConvertTo-Json unrolls a one-element array; keep [id, entry] a pair.
+    $pairs += ,@([string]$s['id'], $entry)
   }
-  return $added
+  if (-not $pairs.Count) { return @() }
+  $lines = @(Invoke-UabsHermesConfig -Script $script:UabsHermesAddManyScript -EnvVars @{
+    UABS_HERMES_MCP_ENTRIES_JSON = (ConvertTo-Json -InputObject @($pairs) -Depth 12 -Compress)
+    UABS_HERMES_MCP_CHECK_ONLY   = $(if ($CheckOnly) { '1' } else { '' })
+  })
+  $marker = @($lines | Where-Object { ([string]$_).StartsWith('UABS_HERMES_MCP_CHANGED=') }) | Select-Object -Last 1
+  if (-not $marker) { throw 'Hermes MCP config update returned no result line.' }
+  $changed = ([string]$marker).Substring('UABS_HERMES_MCP_CHANGED='.Length) | ConvertFrom-Json
+  return @($changed | ForEach-Object { [string]$_ })
 }
 
 function Test-UabsHermesRetired {

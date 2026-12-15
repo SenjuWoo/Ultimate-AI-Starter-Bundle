@@ -5,6 +5,10 @@ if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 . (Join-Path $PackRoot 'TOOLS/UABS-Common.ps1')
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('uabs-preamble-preservation-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch | Out-Null
+# The writer records its blocks in the instruction ledger under LOCALAPPDATA;
+# this test keeps its own (Test-Pack runs it in-process).
+$savedLocalAppData = $env:LOCALAPPDATA
+$env:LOCALAPPDATA = Join-Path $scratch 'local'
 try {
     $soulFile = Join-Path $scratch 'source-soul.md'
     $aioFile = Join-Path $scratch 'source-aio.md'
@@ -69,7 +73,9 @@ try {
     Install-UabsPreambleBlock -Path $target -SoulFile $soulFile -AioFile $aioFile
     $after = [IO.File]::ReadAllText($target)
     if ($after.Contains($soul) -or -not $after.Contains($personalRule)) { throw 'Managed boundary failed to replace old text or preserve personal text' }
-    if ([regex]::Matches($after, '<!-- UABS-PREAMBLE -->').Count -ne 1) { throw 'Managed preamble boundary duplicated' }
+    # The boundary lives in the instruction ledger: none on disk, one restored.
+    if ([regex]::Matches($after, '<!--').Count -ne 0) { throw 'Marker lines left on disk' }
+    if ([regex]::Matches((Get-UabsInstructionText $target), '<!-- UABS-PREAMBLE -->').Count -ne 1) { throw 'Managed preamble boundary duplicated' }
     Write-Output 'PASS source revision replaces only its managed preamble'
     # A capped file (Antigravity, 24,000 bytes) keeps SOUL plus whole AIO paragraphs
     # under the cap; the rest lands in the second file. Every paragraph exactly once.
@@ -88,9 +94,11 @@ try {
     Install-UabsPreambleBlock -Path $capped -SoulFile $soulFile -AioFile $aioFile -MaxBytes 1500 -OverflowPath $second
     if ([IO.File]::ReadAllText($capped) -cne $a -or [IO.File]::ReadAllText($second) -cne $b) { throw 'Split is not idempotent' }
     Install-UabsPreambleBlock -Path $capped -SoulFile $soulFile -AioFile $aioFile -MaxBytes 100000 -OverflowPath $second
-    if ([IO.File]::ReadAllText($second).Contains('UABS-PREAMBLE-2') -or -not [IO.File]::ReadAllText($second).Contains('my profile')) { throw 'Overflow not removed under the cap' }
+    if ((Get-UabsInstructionText $second).Contains('UABS-PREAMBLE-2') -or [IO.File]::ReadAllText($second).Contains('PARA-') -or -not [IO.File]::ReadAllText($second).Contains('my profile')) { throw 'Overflow not removed under the cap' }
+    foreach ($f in @($capped, $second)) { if ([IO.File]::ReadAllText($f).Contains('<!--')) { throw "Marker lines left on disk: $f" } }
     Write-Output 'PASS capped file overflows whole paragraphs into the second file'
 } finally {
+    $env:LOCALAPPDATA = $savedLocalAppData
     # This exact GUID directory was created by this test under OS temp.
     Remove-Item -LiteralPath $scratch -Recurse -Force
 }

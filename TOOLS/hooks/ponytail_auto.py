@@ -371,7 +371,12 @@ def _hermes_config() -> Path | None:
     if override:
         candidate = Path(override)
         return candidate if candidate.parent.exists() else None
-    exe = os.environ.get("HERMES_EXE") or shutil.which("hermes")
+    # The installer asks `hermes config path` once (~4 s per ask) and passes the
+    # answer down; a value that is not an existing config.yaml is ignored.
+    given = os.environ.get("UABS_HERMES_CONFIG", "").strip()
+    if given and Path(given).name == "config.yaml" and Path(given).is_file():
+        return Path(given)
+    exe =os.environ.get("HERMES_EXE") or shutil.which("hermes")
     if not exe:
         candidate = Path(os.environ.get("LOCALAPPDATA", "")) / "hermes" / "hermes-agent" / ".hermes" / "bin" / "hermes.exe"
         exe = str(candidate) if candidate.exists() else None
@@ -433,26 +438,46 @@ def wire_hermes_script(script, enable: bool = True, config=None, event: str = "p
     document = yaml.load(original) or {}
     if not enable and (not document.get("hooks") or event not in document["hooks"]):
         return ["Hermes hook already absent"]
+    # Compare meaning, not bytes: this round-trip and Hermes's own writer indent
+    # lists differently, so a byte compare rewrote (and backed up) every Hermes
+    # config on every install while nothing had changed.
+    before = _plain(document)
     hooks = document.get("hooks")
     if hooks is None:
         hooks = {}
         document["hooks"] = hooks
-    current = hooks.get(event) or []
-    kept = [entry for entry in current if not _owns_command(entry.get("command", ""), script)]
+    current = hooks.get(event)
+    if current is None:
+        current = []
+    owned = [index for index, entry in enumerate(current)
+             if isinstance(entry, dict) and _owns_command(entry.get("command", ""), script)]
     actions = []
+    wanted = {"command": command, "timeout": 15}
+    # Edit the list in place: the owned entry keeps its position (and the list
+    # its comments), so wiring an unchanged hook changes nothing at all.
+    for index in reversed(owned[1:] if enable else owned):
+        del current[index]
     if enable:
-        kept.append({"command": command, "timeout": 15})
-    hooks[event] = kept
-    if not kept:
+        if owned:
+            if _plain(current[owned[0]]) != wanted:
+                current[owned[0]] = wanted
+        else:
+            current.append(wanted)
+    if len(current):
+        hooks[event] = current
+    elif event in hooks:
         del hooks[event]
 
-    from io import StringIO
-    buffer = StringIO()
-    yaml.dump(document, buffer)
-    updated = buffer.getvalue().replace("\r\n", "\n")
-    if updated == original:
+    if _plain(document) == before:
         actions.append("Hermes hook already current")
     else:
+        # A real change keeps the file's own list indentation.
+        mapping, sequence, offset = _yaml_indent_style(original)
+        yaml.indent(mapping=mapping, sequence=sequence, offset=offset)
+        from io import StringIO
+        buffer = StringIO()
+        yaml.dump(document, buffer)
+        updated = buffer.getvalue().replace("\r\n", "\n")
         _backup(cfg, marker)
         _write_bytes_atomic(cfg, (b"\xef\xbb\xbf" if bom else b"") + updated.replace("\n", newline).encode("utf-8"))
         actions.append(("wired" if enable else "removed") + " Hermes %s hook" % event)
@@ -460,6 +485,50 @@ def wire_hermes_script(script, enable: bool = True, config=None, event: str = "p
         _approve(cfg.parent, event, command, script)
         actions.append("approved the hook in shell-hooks-allowlist.json")
     return actions
+
+
+def _plain(value):
+    """A round-trip YAML node as plain dicts and lists, for comparing by value."""
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(item) for item in value]
+    return value
+
+
+def _yaml_indent_style(text: str) -> tuple[int, int, int]:
+    """(mapping, sequence, offset) as the file already writes them.
+
+    The most common key-to-dash distance decides the list style; a file without
+    a block list gets Hermes's own writer style (2, 4, 2).
+    """
+    lines = [line for line in text.split("\n") if line.strip() and not line.lstrip().startswith("#")]
+    offsets: dict[int, int] = {}
+    mappings: dict[int, int] = {}
+    for index, line in enumerate(lines[:-1]):
+        stripped = line.lstrip(" ")
+        if stripped.startswith("- ") or not re.match(r"[^\s#][^#]*:\s*$", stripped):
+            continue
+        indent = len(line) - len(stripped)
+        following = lines[index + 1]
+        inner = len(following) - len(following.lstrip(" "))
+        if following.lstrip(" ").startswith("- ") or following.lstrip(" ") == "-":
+            if inner >= indent:
+                offsets[inner - indent] = offsets.get(inner - indent, 0) + 1
+        elif inner > indent:
+            mappings[inner - indent] = mappings.get(inner - indent, 0) + 1
+    mapping = max(mappings, key=mappings.get) if mappings else 2
+    if not offsets:
+        return mapping, 4, 2
+    offset = max(offsets, key=offsets.get)
+    return mapping, offset + 2, offset
+
+
+def _same_second(recorded, stamp: str) -> bool:
+    """True when two UTC ISO stamps name the same second (with or without microseconds)."""
+    if not isinstance(recorded, str):
+        return False
+    return recorded == stamp or (recorded.endswith("Z") and recorded.split(".")[0].rstrip("Z") == stamp.rstrip("Z"))
 
 
 def _newline_of(data: bytes, default: str = "\n") -> str:
@@ -509,8 +578,11 @@ def _approve(folder: Path, event: str, command: str, script: Path) -> None:
     existing = path.read_bytes() if path.exists() else b""
     data = json.loads(existing.decode("utf-8-sig")) if existing else {"approvals": []}
     stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(script.stat().st_mtime))
+    # Hermes (and hermes_approvals.py --refresh) record the same mtime with
+    # microseconds; that is the same approval, not a stale one. Rewriting it here
+    # and refreshing it back there rewrote every allowlist on every install.
     if any(isinstance(a, dict) and a.get("event") == event and a.get("command") == command
-           and a.get("script_mtime_at_approval") == stamp for a in data.get("approvals", [])):
+           and _same_second(a.get("script_mtime_at_approval"), stamp) for a in data.get("approvals", [])):
         return
     approvals = [a for a in data.get("approvals", [])
                  if not (isinstance(a, dict) and a.get("event") == event and a.get("command") == command)]
@@ -548,17 +620,30 @@ def wire_claude_script(script, enable=True, settings=None) -> list[str]:
     if not isinstance(hooks, dict) or not isinstance(hooks.get("UserPromptSubmit", []), list):
         raise ValueError("Claude hooks have an unsupported shape; left untouched")
     script = Path(script).resolve()
+    wanted = {"type": "command", "command": "%s %s hook --format claude" % (_quote(sys.executable), _quote(script)),
+              "timeout": 15}
+    # The owned group keeps its place. Removing and re-appending it moved it behind
+    # the other prompt hook (Ponytail and the task router share this event), and
+    # that one moved back on its own turn: two rewrites and two backups of
+    # settings.json on every install with nothing to change. A hook sharing a
+    # foreign group still moves out into a group of its own.
+    own_group = {"hooks": [wanted]}
+    placed = False
     groups = []
     for group in hooks.get("UserPromptSubmit", []):
         if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
             raise ValueError("Claude hook group has an unsupported shape; left untouched")
-        remaining = [h for h in group["hooks"] if not (
-            isinstance(h, dict) and _owns_command(h.get("command", ""), script))]
+        owned = [isinstance(h, dict) and _owns_command(h.get("command", ""), script) for h in group["hooks"]]
+        if owned and all(owned) and set(group) == {"hooks"}:
+            if enable and not placed:
+                groups.append(group if group == own_group else own_group)
+                placed = True
+            continue
+        remaining = [h for h, mine in zip(group["hooks"], owned) if not mine]
         if remaining or not group["hooks"]:
             groups.append({**group, "hooks": remaining})
-    if enable:
-        command = "%s %s hook --format claude" % (_quote(sys.executable), _quote(script))
-        groups.append({"hooks": [{"type": "command", "command": command, "timeout": 15}]})
+    if enable and not placed:
+        groups.append(own_group)
     if groups:
         hooks["UserPromptSubmit"] = groups
     else:

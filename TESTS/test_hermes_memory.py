@@ -2,6 +2,7 @@
 
 Runs standalone (`python TESTS/test_hermes_memory.py`) and under pytest.
 """
+import json
 import os
 import sys
 import tempfile
@@ -81,6 +82,32 @@ class Classify(unittest.TestCase):
         self.assertEqual(dropped, [])
         self.assertEqual(SEP.join(kept), text)
 
+    # Installed instruction files carry no marker lines; the instruction ledger
+    # records each block's first and last line instead.
+    def test_an_unmarked_import_is_found_by_the_ledger_lines(self):
+        anchors = [("# Operator profile (private; this PC only)", "- Python: C:\\Old\\python.exe")]
+        prof = ["Operator profile (private; this PC only) > Machine map: This bundle: C:\\Old\\Bundle",
+                "Operator profile (private; this PC only) > Machine map: Python: C:\\Old\\python.exe"]
+        kept, dropped = hm.classify(SEP.join(prof + OWN), anchors)
+        self.assertEqual(dropped, prof)
+        self.assertEqual(kept, [hm.POINTER] + OWN)
+        self.assertEqual(hm.classify(SEP.join(prof + OWN))[1], [], "without the ledger these are the agent's own")
+
+    def test_an_unmarked_block_without_its_last_line_is_left_alone(self):
+        anchors = [("First output token is the work itself.", "Last contract line.")]
+        text = SEP.join(["Rules: First output token is the work itself."] + OWN)
+        kept, dropped = hm.classify(text, anchors)
+        self.assertEqual(dropped, [])
+        self.assertEqual(SEP.join(kept), text)
+
+    def test_ledger_lines_come_from_instruction_blocks_json(self):
+        with tempfile.TemporaryDirectory() as folder:
+            doc = {"schema": 1, "files": {"c:\\x\\claude.md": {"path": "C:\\x\\CLAUDE.md", "blocks": [
+                {"name": "UABS-PROFILE", "first": "# A", "last": "z"}, {"name": "UABS-PREAMBLE", "first": "", "last": "y"}]}}}
+            path = write(os.path.join(folder, "instruction-blocks.json"), json.dumps(doc))
+            self.assertEqual(hm.ledger_anchors(path), [("# A", "z")])
+            self.assertEqual(hm.ledger_anchors(os.path.join(folder, "missing.json")), [])
+
 
 class Fix(unittest.TestCase):
     def test_every_profile_is_fixed_with_a_backup_and_a_second_run_is_quiet(self):
@@ -90,8 +117,9 @@ class Fix(unittest.TestCase):
             mixed = write(os.path.join(home, "profiles", "code", "memories", "MEMORY.md"),
                           SEP.join(FROZEN + OWN) + "\n")
             user = write(os.path.join(home, "profiles", "code", "memories", "USER.md"), "Likes short answers.\n")
-            self.assertEqual(hm.main(["--home", home]), 1, "a report with findings is not a pass")
-            self.assertEqual(hm.main(["--home", home, "--fix"]), 0)
+            no_ledger = os.path.join(home, "no-ledger.json")
+            self.assertEqual(hm.main(["--home", home, "--ledger", no_ledger]), 1, "a report with findings is not a pass")
+            self.assertEqual(hm.main(["--home", home, "--ledger", no_ledger, "--fix"]), 0)
             self.assertEqual(read(default), hm.POINTER + "\n")
             self.assertEqual(read(mixed), SEP.join([hm.POINTER] + OWN) + "\n")
             self.assertEqual(read(user), "Likes short answers.\n")
@@ -99,7 +127,7 @@ class Fix(unittest.TestCase):
             backups = [name for name in os.listdir(os.path.dirname(default)) if ".before-import-cleanup-" in name]
             self.assertEqual(len(backups), 1)
             self.assertEqual(read(os.path.join(os.path.dirname(default), backups[0])), original)
-            self.assertEqual(hm.main(["--home", home]), 0)
+            self.assertEqual(hm.main(["--home", home, "--ledger", no_ledger]), 0)
 
     def test_hermes_trash_folder_is_never_read_or_fixed(self):
         with tempfile.TemporaryDirectory() as home:

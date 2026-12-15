@@ -41,7 +41,7 @@ own evidence commit.
 ## 0. Prove the public surface
 
 - Edited the pack's own preamble or provider instruction templates (`2-PREAMBLES/SOUL.md`,
-  `0-NATIVE-REASONING/AIO-INSTRUCTION.md`, `1-TAILORED-PROVIDER-TREES/*/COPY-TO-PROVIDER-HOME/*.md`)? Update the preamble hash in
+  `0-NATIVE-REASONING/AIO-INSTRUCTION.md`, `2-PREAMBLES/SOUL.md`)? Run `python TOOLS/build_instruction_files.py` to regenerate `INSTRUCTION-FILES/`. Update the preamble hash in
   `TESTS/test_release_contract.py` in the same change; installs replace the marked block.
 
 For new repositories, also apply `github-fleet-maintenance`'s repository completion contract: real CI, applicable security settings, CodeQL/scanning and Dependabot must be verified separately from files merely existing. Resolve publication authorization from the current request and earlier approvals; prepare the release fully before asking if approval is still missing.

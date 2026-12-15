@@ -29,7 +29,7 @@ Weaker agents fail this by defaulting to recall. Work down until the question is
 6. **Web search / Firecrawl** for discovery, when you do not yet know the terminology or where the answer lives.
 7. **Model memory** -- last, and labelled as such.
 
-Order varies by question: source and tests outrank stale prose docs. Whatever you use, record which one settled it.
+Whatever you use, record which one settled it. "What are people saying about X lately": `references/recent-community-signal.md`.
 
 If no research capability is available at all, say which assumption is unresolved instead of presenting recall as a check.
 

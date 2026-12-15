@@ -92,6 +92,66 @@ The canonical process family incorporates guides from
 Their native plugin payloads retain upstream licences; provider tailoring and
 bundle-specific routing are adaptations, not a claim of original authorship.
 
+## Engineering guides — `mattpocock/skills` and `addyosmani/agent-skills`, MIT
+
+Since 9.0.0 twelve skills that were an opt-in install are adapted into canonical
+references (tightened, cross-linked to bundle owners, bundle-specific clauses
+dropped as recorded in [`docs/TOOL-EVALUATIONS.md`](../docs/TOOL-EVALUATIONS.md)).
+Each adapted file ends with an "Adapted from ..." line.
+
+| bundle file | upstream | upstream path |
+|---|---|---|
+| `software-design/references/domain-modeling.md` | `mattpocock/skills` | `skills/engineering/domain-modeling/` |
+| `software-design/references/module-design.md` | `mattpocock/skills` | `skills/engineering/codebase-design/` |
+| `software-design/references/spec-writing.md` | `mattpocock/skills` | `skills/engineering/to-spec/` |
+| `software-design/references/triage.md` | `mattpocock/skills` | `skills/engineering/triage/` |
+| `software-design/references/retro.md` | `mattpocock/skills` | `skills/engineering/retro/` |
+| `software-design/references/writing-for-agents.md` | `mattpocock/skills` | `skills/productivity/writing-for-agents/` |
+| `software-design/references/api-and-interface-design.md` | `addyosmani/agent-skills` | `skills/api-and-interface-design/` |
+| `software-design/references/deprecation-and-migration.md` | `addyosmani/agent-skills` | `skills/deprecation-and-migration/` |
+| `reliability-engineering/references/security-hardening.md` | `addyosmani/agent-skills` | `skills/security-and-hardening/`, `references/security-checklist.md` |
+| `reliability-engineering/references/performance-optimization.md` | `addyosmani/agent-skills` | `skills/performance-optimization/`, `references/performance-checklist.md` |
+| `reliability-engineering/references/observability-instrumentation.md` | `addyosmani/agent-skills` | `skills/observability-and-instrumentation/`, `references/observability-checklist.md` |
+| `token-efficiency/references/context-engineering.md` | `addyosmani/agent-skills` | `skills/context-engineering/` |
+
+Pinned revisions: `mattpocock/skills` at `f72828b1963140a33111a18bb3c4c64ebac305bc`,
+`addyosmani/agent-skills` at `301b02b12bff98e4688e6984af6556802322bbde`.
+
+Earlier adaptations from `mattpocock/skills` (8.56.9) carry the same notice:
+`test-driven-development` (with `references/mocking.md`, `references/tests.md`),
+`systematic-debugging`, `research-verification`, `prototype` (with
+`references/LOGIC.md`, `references/UI.md`), `code-review-skill`, `grilling` and
+`improve-codebase-architecture` (with `references/HTML-REPORT.md`).
+
+`diagram-design` and `research-verification/references/recent-community-signal.md`
+are original text. `cathrynlavery/diagram-design` (MIT) was evaluated at commit
+`649625125295c9befca4151a6c06838d2f735fd4` and not adapted; none of its text,
+code or assets is included.
+
+Copyright (c) 2026 Matt Pocock (`mattpocock/skills`)
+
+Copyright (c) 2025 Addy Osmani (`addyosmani/agent-skills`)
+
+Both repositories use this permission notice:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
 ## What was deliberately NOT taken
 
 Reviewed from the same Apache-2.0 marketplace and rejected, so the decision is

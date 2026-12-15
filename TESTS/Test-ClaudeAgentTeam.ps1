@@ -1,6 +1,8 @@
 <# The Claude agent-team routing block (Update-UabsClaudeAgentTeam) must land
    once, after the profile and before the preamble, be replaced where it stands,
    drop a second copy, leave unchanged files byte-identical and come out cleanly.
+   No marker line stays on disk: the instruction ledger records the blocks, and
+   the checks read the restored working form (Get-UabsInstructionText).
    Scratch files only; no provider home is touched. #>
 [CmdletBinding()]
 param([string]$PackRoot)
@@ -8,9 +10,15 @@ $ErrorActionPreference = 'Stop'
 if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
 function Assert($Condition, $Message) { if (-not $Condition) { throw $Message } }
-function Blocks($Path) { ([regex]::Matches([IO.File]::ReadAllText($Path), '<!-- agent-team:start -->')).Count }
+function Blocks($Path) {
+  # Bundle markers only: personal-working-agreements belongs to the user.
+  if (Test-UabsInstructionHasMarkers ([IO.File]::ReadAllText($Path))) { throw "bundle marker lines left on disk: $Path" }
+  ([regex]::Matches((Get-UabsInstructionText $Path), '<!-- agent-team:start -->')).Count
+}
 $work = Join-Path ([IO.Path]::GetTempPath()) ('uabs-agent-team-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $work | Out-Null
+$savedLocalAppData = $env:LOCALAPPDATA
+$env:LOCALAPPDATA = Join-Path $work 'local'
 try {
   $team = [IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\claude-team\AGENT-TEAM.md'))
   $crlf = "`r`n"
@@ -32,29 +40,34 @@ try {
     Assert ((Blocks $p) -eq 1) "${name}: expected one block"
   }
   $p = Join-Path $work 'profile-and-preamble.md'
-  $text = [IO.File]::ReadAllText($p)
+  $text = Get-UabsInstructionText $p
   Assert ($text.IndexOf('<!-- /UABS-PROFILE -->') -lt $text.IndexOf('<!-- agent-team:start -->')) 'block landed before the profile'
   Assert ($text.IndexOf('<!-- agent-team:end -->') -lt $text.IndexOf('<!-- UABS-PREAMBLE -->')) 'block landed after the preamble'
-  Assert (-not $text.Contains("`r`n`n") -and -not ($text -replace "`r`n", '').Contains("`n")) 'CRLF file gained LF line endings'
+  $disk = [IO.File]::ReadAllText($p)
+  Assert (-not $disk.Contains("`r`n`n") -and -not ($disk -replace "`r`n", '').Contains("`n")) 'CRLF file gained LF line endings'
   $p = Join-Path $work 'agreements.md'
-  $text = [IO.File]::ReadAllText($p)
+  $text = Get-UabsInstructionText $p
   Assert ($text.IndexOf('personal-working-agreements:end') -lt $text.IndexOf('agent-team:start')) 'block not placed after the working agreements'
 
-  # Replaced in place, and a stale second copy is dropped.
+  # Replaced in place, and a stale second copy is dropped. The stale file is
+  # the shape an older release left: marker lines on disk.
   $p = Join-Path $work 'profile-and-preamble.md'
   $good = [IO.File]::ReadAllText($p)
-  $stale = $good.Replace('## Agent team', '## Old agent team') + $crlf + '<!-- agent-team:start -->' + $crlf + 'older copy' + $crlf + '<!-- agent-team:end -->' + $crlf
+  $stale = (Get-UabsInstructionText $p).Replace('## Agent team', '## Old agent team') + $crlf + '<!-- agent-team:start -->' + $crlf + 'older copy' + $crlf + '<!-- agent-team:end -->' + $crlf
   [IO.File]::WriteAllText($p, $stale)
   Assert (Update-UabsClaudeAgentTeam -Path $p -Text $team) 'stale block not refreshed'
   Assert ((Blocks $p) -eq 1) 'a duplicate block survived'
   Assert ([IO.File]::ReadAllText($p).TrimEnd() -ceq $good.TrimEnd()) 'refresh did not restore the managed layout'
 
-  # Removal (-SkipClaudeAgents) restores the original text.
+  # Removal (-SkipClaudeAgents) restores the original text; the preamble's
+  # marker lines stay in the ledger, not on disk.
   $p = Join-Path $work 'preamble-only.md'
   Assert (Update-UabsClaudeAgentTeam -Path $p -Text '') 'block not removed'
-  Assert ([IO.File]::ReadAllText($p) -ceq $cases['preamble-only']) 'removal did not restore the original bytes'
+  Assert ((Get-UabsInstructionText $p) -ceq $cases['preamble-only']) 'removal did not restore the original text'
+  Assert ([IO.File]::ReadAllText($p) -ceq ('A' + $crlf + $crlf + 'P' + $crlf)) 'removal left marker lines or other bytes on disk'
   Assert (-not (Update-UabsClaudeAgentTeam -Path $p -Text '')) 'removing an absent block rewrote the file'
   Write-Host 'CLAUDE AGENT TEAM: PASS'
 } finally {
+  $env:LOCALAPPDATA = $savedLocalAppData
   Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }

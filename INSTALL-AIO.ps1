@@ -212,7 +212,14 @@ param(
   # Blender, FFmpeg, ImageMagick and Godot are reported when missing, never
   # installed by default. -CreativeTools installs the missing ones from their
   # publishers' winget packages (TOOLS\free_game_tools.py --install core).
-  [switch]$CreativeTools
+  [switch]$CreativeTools,
+  # A reinstall skips a companion step (Reverse THIS!, the compiler suite,
+  # Skyrim Forge, houseCARL) whose script, arguments, inputs and installed
+  # outputs are unchanged since its last successful run, for up to seven days,
+  # and only after an install that ended with a passing doctor. -Full (or
+  # UABS_FULL_INSTALL=1) reruns every step; the record is step-memo.json in
+  # the bundle state folder.
+  [switch]$Full
 )
 
 # Match -Providers: powershell -File forwards comma-separated names as one string.
@@ -288,6 +295,8 @@ try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } 
 
 trap {
   $failure = $_
+  # A failed install leaves nothing it may vouch for: the next run is a full one.
+  try { if (Get-Command Clear-UabsStepMemo -ErrorAction SilentlyContinue) { Clear-UabsStepMemo } } catch { }
   Write-Host ''
   Write-Host '=====================================================' -ForegroundColor Red
   Write-Host ' INSTALL FAILED' -ForegroundColor Red
@@ -354,6 +363,7 @@ function Add-UabsDetails {
 # to the details log, so a slow install names its slow step instead of a guess.
 $script:UabsStepTimes = New-Object System.Collections.Generic.List[object]
 $script:UabsCallTimes = New-Object System.Collections.Generic.List[object]
+$script:UabsPartTimes = New-Object System.Collections.Generic.List[object]
 $script:UabsStepName = $null
 $script:UabsStepClock = [Diagnostics.Stopwatch]::StartNew()
 $script:UabsInstallClock = [Diagnostics.Stopwatch]::StartNew()
@@ -370,22 +380,257 @@ function Write-UabsStep([string]$m) {
   Restore-UabsConsoleTitle
   Write-Host ("==> " + $m) -ForegroundColor Cyan
 }
+function Enter-UabsTimedStep([string]$m) {
+  # A timing boundary without a console line: a section that prints its own
+  # header, or one inside a visible step, still gets its own row in the table.
+  Close-UabsStepTimer
+  $script:UabsStepName = $m
+  $script:UabsStepClock.Restart()
+}
 function Write-UabsStepTiming {
   Close-UabsStepTimer
   $total = [math]::Round($script:UabsInstallClock.Elapsed.TotalSeconds, 1)
   $ranked = @($script:UabsStepTimes | Sort-Object seconds -Descending)
   $lines = @('total ' + $total + ' s over ' + $ranked.Count + ' steps') + @($ranked | ForEach-Object { ('{0,8:N1} s  {1}' -f $_.seconds, $_.step) })
   # The external commands behind those steps, so a slow step names its cause.
-  $calls = @($script:UabsCallTimes | Where-Object { $_.seconds -ge 2 } | Sort-Object seconds -Descending | Select-Object -First 25)
+  $calls = @($script:UabsCallTimes | Where-Object { $_.seconds -ge 1 } | Sort-Object seconds -Descending | Select-Object -First 40)
   if ($calls.Count) {
     $callTotal = [math]::Round((@($script:UabsCallTimes | Measure-Object seconds -Sum).Sum), 1)
     $lines += @('', ('external commands: ' + $script:UabsCallTimes.Count + ' calls, ' + $callTotal + ' s; slowest:'))
     $lines += @($calls | ForEach-Object { ('{0,8:N1} s  {1}   [{2}]' -f $_.seconds, $_.command, $_.step) })
   }
+  # Each step's time not covered by a recorded command or part, so a slow step
+  # with no named cause shows up instead of hiding behind its total.
+  $parts = @($script:UabsPartTimes | Sort-Object seconds -Descending)
+  if ($parts.Count) {
+    $lines += @('', 'in-process parts (1 s or more):')
+    $lines += @($parts | ForEach-Object { ('{0,8:N1} s  {1}   [{2}]' -f $_.seconds, $_.part, $_.step) })
+  }
+  $gaps = @()
+  foreach ($s in $ranked) {
+    # A part's own time excludes the timed commands inside it (Start-UabsPartClock).
+    $byCalls = [double](@($script:UabsCallTimes | Where-Object { $_.step -eq $s.step } | Measure-Object seconds -Sum).Sum)
+    $byParts = [double](@($script:UabsPartTimes | Where-Object { $_.step -eq $s.step } | Measure-Object own -Sum).Sum)
+    $gap = [math]::Round($s.seconds - $byCalls - $byParts, 1)
+    if ($gap -ge 5) { $gaps += ('{0,8:N1} s  {1}' -f $gap, $s.step) }
+  }
+  if ($gaps.Count) { $lines += @('', 'not covered by a timed command or part (5 s or more):') + $gaps }
+  $memoSkips = @()
+  # .ToArray(): @() over a generic List throws "Argument types do not match" in Windows PowerShell 5.1.
+  if ($script:UabsStepMemo -and $script:UabsStepMemo.Skipped) { $memoSkips = $script:UabsStepMemo.Skipped.ToArray() }
+  if ($memoSkips.Count) {
+    $lines += @('', ('memoized steps skipped (unchanged; -Full reruns them): ' + $memoSkips.Count))
+    $lines += @($memoSkips | ForEach-Object { ('{0,8:N1} s  {1}   unchanged since {2}' -f $_.seconds, $_.name, $_.since) })
+  }
   Add-UabsDetails -Title 'Step timing (slowest first)' -Lines $lines
   if ($ranked.Count) {
     Write-UabsInfo ('Install took ' + [math]::Round($total / 60, 1) + ' min; slowest step: ' + $ranked[0].step + ' (' + $ranked[0].seconds + ' s). Full list in the tool output log.')
   }
+}
+
+function Start-UabsPartClock {
+  <# Start timing an in-process section: $c = Start-UabsPartClock; ...; Measure-UabsPart 'name' $c #>
+  return [pscustomobject]@{ Clock = [Diagnostics.Stopwatch]::StartNew(); Calls = $script:UabsCallTimes.Count }
+}
+
+function Measure-UabsPart {
+  <# Record an in-process section of the current step that took 1 s or more.
+     'own' is its time minus the timed external commands that ran inside it,
+     so the step's unexplained remainder counts nothing twice. #>
+  param([string]$Name, $Clock)
+  if ($null -eq $Clock) { return }
+  try {
+    $seconds = [math]::Round($Clock.Clock.Elapsed.TotalSeconds, 1)
+    if ($seconds -lt 1) { return }
+    $inner = 0.0
+    for ($i = [int]$Clock.Calls; $i -lt $script:UabsCallTimes.Count; $i++) { $inner += [double]$script:UabsCallTimes[$i].seconds }
+    $own = [math]::Round([math]::Max([double]0, [double]($seconds - $inner)), 1)
+    $script:UabsPartTimes.Add([pscustomobject]@{ seconds = $seconds; own = $own; part = $Name; step = [string]$script:UabsStepName })
+  } catch { }
+}
+
+# ---------- Memoized companion steps ----------
+# Each converged step names what it depends on; Get-UabsStepMemoKey (UABS-Common)
+# hashes that with the step's script, this bundle's common library and a live
+# probe of the step's outputs. The probes read sizes, write times and small
+# receipts only, so a skipped step costs well under a second.
+function Get-UabsCatalogEntryText([string]$Id) {
+  $entry = @($catalog.components | Where-Object { $_.id -eq $Id }) | Select-Object -First 1
+  if (-not $entry) { return '' }
+  return ($entry | ConvertTo-Json -Depth 8 -Compress)
+}
+
+function Get-UabsOfflineAssetProbe([string]$Id) {
+  # A Full-Offline archive the step could install from is an input too.
+  $entry = @($catalog.components | Where-Object { $_.id -eq $Id }) | Select-Object -First 1
+  $names = @()
+  foreach ($pattern in @($entry.offline_asset, $entry.asset_template)) {
+    if ($pattern) { $names += ([string]$pattern).Replace('{version}', '*') }
+  }
+  $files = @()
+  foreach ($n in $names) { $files += @(Get-ChildItem -Path (Join-Path $offline $n) -File -ErrorAction SilentlyContinue | ForEach-Object FullName) }
+  return (Get-UabsMemoProbe -Files @($files | Sort-Object -Unique) -Values @('offline-patterns:' + ($names -join ',')))
+}
+
+function Get-UabsUserEnvValues([string[]]$Names) {
+  return @($Names | ForEach-Object { $_ + '=' + [Environment]::GetEnvironmentVariable($_, 'User') })
+}
+
+function Get-UabsStepMemoProbeText {
+  <# The live-output probe of one memoized step. #>
+  param([string]$Name)
+  $stateRoot = Get-UabsStateRoot
+  switch ($Name) {
+    'build-tools' {
+      $receiptPath = Join-Path $stateRoot 'build-tools.json'
+      $tools = @(); $dirs = @()
+      try {
+        $receipt = [IO.File]::ReadAllText($receiptPath) | ConvertFrom-Json
+        foreach ($k in @('go','gcc','rust','cargo','cmake','xmake','ninja','dotnet')) { if ($receipt.$k) { $tools += [string]$receipt.$k } }
+        $vsRoot = [string]$receipt.visual_studio
+      } catch { $vsRoot = '' }
+      $userPath = @(([string][Environment]::GetEnvironmentVariable('PATH', 'User')) -split ';' | Where-Object { $_ })
+      foreach ($t in $tools) { $d = Split-Path -Parent $t; $dirs += ($d + '=' + [bool]($userPath -contains $d)) }
+      $children = @((Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Include'), (Join-Path $env:USERPROFILE '.rustup\toolchains'))
+      foreach ($t in $tools) { if ((Split-Path -Leaf $t) -ieq 'dotnet.exe') { $children += (Join-Path (Split-Path -Parent $t) 'sdk') } }
+      if ($vsRoot) { $children += (Join-Path $vsRoot 'VC\Tools\MSVC') }
+      return (Get-UabsMemoProbe -Hashes @($receiptPath) -Files $tools -Children $children -Values $dirs)
+    }
+    'reverse-this' {
+      $pointer = Join-Path $env:LOCALAPPDATA 'ReverseThis\kit.json'
+      $hashes = @($pointer); $files = @(); $children = @(); $values = @()
+      try {
+        $kit = [IO.File]::ReadAllText($pointer) | ConvertFrom-Json
+        $root = [string]$kit.kit_root
+        $hashes += @((Join-Path $root 'VERSION'), [string]$kit.installed_json)
+        $files += @((Join-Path $root 'Install-Modkit.ps1'), (Join-Path $root 'sandbox\last-run.json'))
+        $children += @([string]$kit.bin)
+        # The kit root one level deep, without .git: any later `git status` in
+        # the kit repo (toolbelt, discovery) renames .git\index.lock and moved
+        # the folder's mtime, so this memo never matched on the next run.
+        $values += ('root:' + $root + '|' + ((@(Get-ChildItem -LiteralPath $root -Force -ErrorAction Stop | Where-Object { $_.Name -ne '.git' } |
+          ForEach-Object { $_.Name + '|' + $_.LastWriteTimeUtc.Ticks }) | Sort-Object) -join ';'))
+        $state = [IO.File]::ReadAllText([string]$kit.installed_json) | ConvertFrom-Json
+        foreach ($row in @($state.tools.PSObject.Properties.Value)) {
+          $dir = if ([IO.Path]::IsPathRooted([string]$row.dir)) { [string]$row.dir } else { Join-Path $root ([string]$row.dir) }
+          $children += $dir
+          foreach ($n in @($row.files.PSObject.Properties.Name)) { $files += (Join-Path $dir $n) }
+        }
+      } catch { $hashes += 'reverse-owner-unreadable' }
+      return (Get-UabsMemoProbe -Hashes $hashes -Files $files -Children $children -Values $values)
+    }
+    'skyrim-forge' {
+      $root = [Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT', 'User')
+      $hashes = @(); $files = @(); $children = @((Join-Path $stateRoot 'forge-src'))
+      if ($root) {
+        $hashes += @((Join-Path $root 'VERSION.txt'), (Join-Path $root 'MANIFEST.json'), (Join-Path $root '.venv\pyvenv.cfg'))
+        $files += @((Join-Path $root '.venv\Scripts\python.exe'))
+        $children += @($root, (Join-Path $root '.venv\Lib\site-packages'))
+      }
+      # Forge's own skill ledgers, and the skill folders they name.
+      $ledgerDir = Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\managed-skills'
+      foreach ($ledger in @(Get-ChildItem -LiteralPath $ledgerDir -Filter '*.json' -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
+        $hashes += $ledger.FullName
+        try {
+          $doc = [IO.File]::ReadAllText($ledger.FullName) | ConvertFrom-Json
+          foreach ($s in @($doc.skills)) { if ($s.name -and $doc.skills_dir) { $children += (Join-Path ([string]$doc.skills_dir) ([string]$s.name)) } }
+        } catch { }
+      }
+      return (Get-UabsMemoProbe -Values @('SKYRIM_FORGE_ROOT=' + $root) -Hashes $hashes -Files $files -Children $children)
+    }
+    'housecarl' {
+      $envNames = @('HOUSECARL_ROOT','HOUSECARL_MCP','SKYRIM_MO2_INSTANCE','HouseCarl__Mo2InstanceDir','SKYRIM_SE_PATH')
+      $hcRoot = [Environment]::GetEnvironmentVariable('HOUSECARL_ROOT', 'User')
+      $hcMcp = [Environment]::GetEnvironmentVariable('HOUSECARL_MCP', 'User')
+      $files = @($hcMcp); $children = @(); $trees = @($hcRoot)
+      $setupState = Join-Path $env:LOCALAPPDATA 'houseCARL-data\uabs-setup-state.json'
+      try {
+        $st = [IO.File]::ReadAllText($setupState) | ConvertFrom-Json
+        foreach ($n in @('plugins.txt','loadorder.txt')) { if ($st.skyrim_appdata) { $files += (Join-Path ([string]$st.skyrim_appdata) $n) } }
+        if ($st.vortex_staging) { $children += [string]$st.vortex_staging }
+        if ($st.mo2_instance_or_shim) { $children += [string]$st.mo2_instance_or_shim; $trees += (Join-Path ([string]$st.mo2_instance_or_shim) 'profiles') }
+        $files += @([string]$st.mo2_instance_or_shim | Where-Object { $_ } | ForEach-Object { Join-Path $_ 'ModOrganizer.ini' })
+        $mode = 'mode=' + [string]$st.mode
+      } catch { $mode = 'setup-state-unreadable' }
+      return (Get-UabsMemoProbe -Values (@($mode) + (Get-UabsUserEnvValues $envNames)) -Files $files -Children $children -Trees $trees)
+    }
+    'hermes-routing' {
+      # set_hermes_routing.py plans from each profile's config.yaml alone and
+      # writes only those files: their bytes are both its inputs and its
+      # outputs. Hermes's own version decides how a write is saved.
+      $hh = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
+      $configs = Get-UabsHermesConfigFiles $hh
+      $agent = Join-Path $hh 'hermes-agent'
+      return (Get-UabsMemoProbe -Values @('profiles=' + (($configs | ForEach-Object { Split-Path -Leaf (Split-Path -Parent $_) }) -join ',')) `
+        -Hashes (@($configs) + @((Join-Path $agent 'pyproject.toml'), (Join-Path $agent 'hermes_cli\config.py'))) `
+        -Files @((Join-Path $hh 'bin\hermes.exe'), (Join-Path $agent '.hermes\bin\hermes.exe'), (Join-Path $agent 'venv\Scripts\hermes.exe')))
+    }
+    'skill-scope' {
+      # skill_scope.py --fix: the policy, the installed skill names per home,
+      # and the three files it may write (Claude settings.json, Codex
+      # config.toml, each named Hermes profile's config.yaml) plus its receipt.
+      $claudeHome = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
+      $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
+      $hh = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
+      $profileConfigs = @(Get-UabsHermesConfigFiles $hh | Select-Object -Skip 1)
+      $skillDirs = @((Join-Path $claudeHome 'skills'), (Join-Path $env:USERPROFILE '.agents\skills'), (Join-Path $codexHome 'skills')) +
+        @($profileConfigs | ForEach-Object { Join-Path (Split-Path -Parent $_) 'skills' })
+      $forgeRoot = [Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT')
+      $hashes = @((Join-Path $claudeHome 'settings.json'), (Join-Path $codexHome 'config.toml'), (Join-Path $stateRoot 'skill-scope.json'),
+        (Join-Path $PackRoot 'BUNDLED-TOOLS\SKILL-SCOPE.json'), (Join-Path $PackRoot 'BUNDLED-TOOLS\PACKS.json'),
+        (Join-Path $hh 'hermes-agent\pyproject.toml')) + $profileConfigs
+      if ($forgeRoot) { $hashes += (Join-Path $forgeRoot 'integrations\skyrim-pack\PACK.json') }
+      return (Get-UabsMemoProbe -Values @(('SKYRIM_FORGE_ROOT=' + $forgeRoot), ('HERMES_HOME=' + $env:HERMES_HOME)) -Hashes $hashes -Children $skillDirs)
+    }
+  }
+  return ''
+}
+
+function Get-UabsHermesConfigFiles([string]$HermesHome) {
+  <# The root config.yaml, then every named profile's (dot folders are not profiles). #>
+  if (-not $HermesHome) { return @() }
+  $files = @(Join-Path $HermesHome 'config.yaml')
+  $files += @(Get-ChildItem -LiteralPath (Join-Path $HermesHome 'profiles') -Directory -ErrorAction SilentlyContinue |
+    Where-Object { -not $_.Name.StartsWith('.') } | Sort-Object Name |
+    ForEach-Object { Join-Path $_.FullName 'config.yaml' } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+  return $files
+}
+
+function Get-UabsStepMemoState {
+  <# Key + skip decision for one memoized step. Never throws: a probe that
+     cannot be computed means "run the step". #>
+  param([string]$Name, [string[]]$Files = @(), [string[]]$Strings = @())
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $state = [pscustomobject]@{ Name = $Name; Files = $Files; Strings = $Strings; Key = $null; Entry = $null; Seconds = 0 }
+  try {
+    $probe = Get-UabsStepMemoProbeText -Name $Name
+    $state.Key = Get-UabsStepMemoKey -Name $Name -Files $Files -Strings $Strings -Probe $probe
+    $state.Entry = Test-UabsStepMemo -Name $Name -Key $state.Key
+    if ($env:UABS_MEMO_DEBUG -eq '1') { try { $dbg = Join-Path (Get-UabsStateRoot) 'memo-debug'; New-Item -ItemType Directory -Force -Path $dbg | Out-Null; [IO.File]::WriteAllText((Join-Path $dbg ($Name + '-before.txt')), ($state.Key + "`n" + ($Strings -join "`n") + "`n" + $probe)) } catch { } }
+  } catch { $state.Entry = $null }
+  $state.Seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1)
+  return $state
+}
+
+function Write-UabsStepMemoSkip {
+  <# One console line and one timing-table row for a skipped step. #>
+  param([object]$State, [string]$Label)
+  $since = ''
+  try { $since = ([DateTimeOffset]::Parse([string]$State.Entry.at)).LocalDateTime.ToString('yyyy-MM-dd') } catch { $since = [string]$State.Entry.at }
+  Write-UabsOk ("{0}: unchanged since {1} (skipped; -Full reruns it)" -f $Label, $since)
+  Add-UabsDetails -Title ($Label + ' (memoized)') -Lines @(('unchanged since ' + [string]$State.Entry.at + '; key ' + $State.Key), 'Run the installer with -Full (or UABS_FULL_INSTALL=1) to rerun it.')
+  if ($script:UabsStepMemo) { $script:UabsStepMemo.Skipped.Add([pscustomobject]@{ name = $Label; since = $since; seconds = $State.Seconds }) }
+}
+
+function Save-UabsStepMemoAfterRun {
+  <# After a successful run: store the key over a FRESH probe of the outputs. #>
+  param([object]$State)
+  try {
+    $probe = Get-UabsStepMemoProbeText -Name $State.Name
+    $key = Get-UabsStepMemoKey -Name $State.Name -Files $State.Files -Strings $State.Strings -Probe $probe
+    Set-UabsStepMemo -Name $State.Name -Key $key
+    if ($env:UABS_MEMO_DEBUG -eq '1') { try { $dbg = Join-Path (Get-UabsStateRoot) 'memo-debug'; New-Item -ItemType Directory -Force -Path $dbg | Out-Null; [IO.File]::WriteAllText((Join-Path $dbg ($State.Name + '-after.txt')), ($key + "`n" + ($State.Strings -join "`n") + "`n" + $probe)) } catch { } }
+  } catch { Remove-UabsStepMemoEntry -Name $State.Name }
 }
 
 function Show-UabsTail {
@@ -434,6 +679,14 @@ if (-not $haveInstallLock) {
   try { $haveInstallLock = $script:UabsInstallMutex.WaitOne([TimeSpan]::FromMinutes(30)) } catch [System.Threading.AbandonedMutexException] { $haveInstallLock = $true }
   if (-not $haveInstallLock) { throw 'Another bundle install has been running for 30 minutes. Close its window, then run START-HERE.bat again.' }
 }
+
+# ---------- Converged-step memo ----------
+# Read after the install lock, so two runs never race on it. A previous run
+# that did not finish with a passing doctor clears it (see UABS-Common.ps1).
+if ($env:UABS_FULL_INSTALL -eq '1') { $Full = [switch]$true }
+# Set only by this run's own Hermes gateway check (Native plugins), never inherited.
+Remove-Item -Path Env:UABS_HERMES_GATEWAY_LIVE -ErrorAction SilentlyContinue
+try { [void](Initialize-UabsStepMemo -Full:$Full) } catch { $script:UabsStepMemo = $null; Clear-UabsStepMemo }
 
 # ---------- Which providers this run touches ----------
 # powershell -File collapses -Providers Grok,Claude into ONE string, so split
@@ -700,11 +953,14 @@ Write-Host ""
 if (-not $SkipRuntimes -and -not $SkillsOnly) {
   Write-UabsStep "Runtime checks"
   if ($skyrimPackOn -or ($Components -contains 'housecarl')) {
+    $partClock = Start-UabsPartClock
     $needNet10 = -not (Test-UabsDotNetRuntime 'Microsoft\.NETCore\.App 10\.')
+    Measure-UabsPart '.NET 10 runtime probe' $partClock
     if ($needNet10 -and -not (Install-UabsWinget @('Microsoft.DotNet.Runtime.10'))) { throw '.NET 10 runtime installation failed.' } elseif (-not $needNet10) { Write-UabsOk '.NET 10 runtime' }
   }
   # Run the candidate, do not trust PATH: stock Windows 11 ships a python.exe alias
   # that only opens the Microsoft Store, and it counted as "Python present".
+  $partClock = Start-UabsPartClock
   try { $runtimePython = Get-UabsPythonExecutable }
   catch {
     if (-not $env:UABS_PYTHON) { throw }
@@ -721,8 +977,11 @@ if (-not $SkipRuntimes -and -not $SkillsOnly) {
     $manager = Get-Command pymanager -ErrorAction Stop
     if (-not (Invoke-UabsNative $manager.Source @('install','--yes','default'))) { throw 'Default stable Python installation failed.' }
   } else { Write-UabsOk 'Python present' }
+  Measure-UabsPart 'shared Python probe' $partClock
   # One user-owned base interpreter for all agents; uv keeps dependencies isolated.
+  $partClock = Start-UabsPartClock
   & (Join-Path $PSScriptRoot 'TOOLS\Set-SharedPython.ps1') -Apply -SkipHermesBinding:($Providers -notcontains 'Hermes')
+  Measure-UabsPart 'Set-SharedPython.ps1 -Apply (in-process)' $partClock
   if (-not (Get-Command node -EA SilentlyContinue)) {
     Write-UabsWarn 'Node not found (CodeBurn + reasoning MCPs) - attempting winget LTS'
     if (-not (Install-UabsWinget @('OpenJS.NodeJS.LTS'))) { throw 'Node LTS installation failed.' }
@@ -745,7 +1004,14 @@ if (-not $SkipRuntimes -and -not $SkillsOnly) {
 if (-not $SkipRuntimes -and -not $SkipBuildTools -and -not $SkillsOnly) {
   $buildArgs=if ($Mode -eq 'BundledOnly') { @('-Offline') } else { @() }
   if ($NoToolUpdates) { $buildArgs += '-NoUpdate' }
-  if ((Invoke-UabsChildScript -Title 'Common compiler suite' -File (Join-Path $PackRoot 'TOOLS\Install-BuildTools.ps1') -ArgList $buildArgs) -ne 0) { throw 'Common compiler suite failed; see logs\build-tools.log.' }
+  $buildScript = Join-Path $PackRoot 'TOOLS\Install-BuildTools.ps1'
+  $buildMemo = Get-UabsStepMemoState -Name 'build-tools' -Files @($buildScript) -Strings (@('args:' + ($buildArgs -join ' ')))
+  if ($buildMemo.Entry) {
+    Write-UabsStepMemoSkip -State $buildMemo -Label 'Common compiler suite'
+  } else {
+    if ((Invoke-UabsChildScript -Title 'Common compiler suite' -File $buildScript -ArgList $buildArgs) -ne 0) { Remove-UabsStepMemoEntry -Name 'build-tools'; throw 'Common compiler suite failed; see logs\build-tools.log.' }
+    Save-UabsStepMemoAfterRun -State $buildMemo
+  }
 
   Refresh-ProcessPath
 }
@@ -852,7 +1118,16 @@ if (-not $SkillsOnly -and $packSel.Enabled -contains 'reverse') {
   $reverseArgs=@('-PackRoot',$PackRoot)
   if ($Mode -eq 'BundledOnly') { $reverseArgs+='-Offline' } elseif ($Mode -eq 'BundledFirst') { $reverseArgs+='-PreferBundled' }
   if ($NoToolUpdates) { $reverseArgs+='-NoUpdate' }
-  $reverseExit = Invoke-UabsChildScript -Title 'Reverse THIS! companion' -File (Join-Path $PackRoot 'TOOLS\Install-ReverseThis.ps1') -ArgList $reverseArgs
+  $reverseScript = Join-Path $PackRoot 'TOOLS\Install-ReverseThis.ps1'
+  $reverseMemo = Get-UabsStepMemoState -Name 'reverse-this' -Files @($reverseScript) -Strings @(('args:' + ($reverseArgs -join ' ')), (Get-UabsCatalogEntryText 'reverse-this'), (Get-UabsOfflineAssetProbe 'reverse-this'))
+  if ($reverseMemo.Entry) {
+    Write-UabsStepMemoSkip -State $reverseMemo -Label 'Reverse THIS! companion'
+    $reverseExit = 0
+  } else {
+    $reverseExit = Invoke-UabsChildScript -Title 'Reverse THIS! companion' -File $reverseScript -ArgList $reverseArgs
+    # Only a clean run is converged; a degraded one (3) reruns next time.
+    if ($reverseExit -eq 0) { Save-UabsStepMemoAfterRun -State $reverseMemo } else { Remove-UabsStepMemoEntry -Name 'reverse-this' }
+  }
   # 3 = the owner doctor passed but some tool updates failed (kept their previous
   # version). That is a warning for one companion, not a reason to abort every other step.
   if ($reverseExit -ne 0 -and $reverseExit -ne 3) { throw 'Reverse THIS! companion update failed; its owner logs contain the cause.' }
@@ -873,8 +1148,14 @@ if (-not $SkillsOnly -and $skyrimPackOn) {
   if ($ToolsOnly) { $forgeArgs += '-SkipProviderSkills' } else { $forgeArgs += @('-Providers',($Providers -join ',')) }
   if ($ForgeRoot) { $forgeArgs += @('-ForgeRoot', $ForgeRoot) }
   Write-UabsStep 'Skyrim Forge'
-  $forgeCode = Invoke-UabsChildScript -Title 'Skyrim Forge install' -File $forgeInstaller -ArgList $forgeArgs
-  if ($forgeCode -ne 0) { throw "Skyrim Forge installation failed with exit code $forgeCode." }
+  $forgeMemo = Get-UabsStepMemoState -Name 'skyrim-forge' -Files @($forgeInstaller) -Strings @(('args:' + ($forgeArgs -join ' ')), (Get-UabsCatalogEntryText 'skyrim-forge'), (Get-UabsOfflineAssetProbe 'skyrim-forge'))
+  if ($forgeMemo.Entry) {
+    Write-UabsStepMemoSkip -State $forgeMemo -Label 'Skyrim Forge'
+  } else {
+    $forgeCode = Invoke-UabsChildScript -Title 'Skyrim Forge install' -File $forgeInstaller -ArgList $forgeArgs
+    if ($forgeCode -ne 0) { Remove-UabsStepMemoEntry -Name 'skyrim-forge'; throw "Skyrim Forge installation failed with exit code $forgeCode." }
+    Save-UabsStepMemoAfterRun -State $forgeMemo
+  }
   $registeredRoot = [Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT','User')
   if ($registeredRoot) { $env:SKYRIM_FORGE_ROOT = $registeredRoot }
   Write-UabsOk ("Skyrim Forge " + (Get-UabsForgeRuntimeVersion $registeredRoot) + " ready")
@@ -895,9 +1176,8 @@ if ($SkillsOnly -and $skyrimPackOn) {
 # ---------- Skills ----------
 if (-not $ToolsOnly) {
   Write-UabsStep "Installing provider skills"
-  $tailored = Join-Path $PackRoot '1-TAILORED-PROVIDER-TREES'
   # Every provider installs the same skills; the only per-provider files are
-  # the provider-home templates under 1-TAILORED-PROVIDER-TREES.
+  # the provider-home settings templates under 1-TAILORED-PROVIDER-TREES.
   $canonSkills = Join-Path $PackRoot '_CANONICAL-SKILLS'
   # Skills a native plugin provided at the end of the last run are not copied
   # in only for the plugin section below to delete them again: measured
@@ -989,11 +1269,23 @@ if (-not $ToolsOnly) {
       # this bundle manages; Skyrim pack skills belong only in `skyrim`.
       $allPackSkills = @(@($packSel.Catalog.packs.PSObject.Properties | ForEach-Object { @($_.Value.skills) }) + @($externalNames) | Select-Object -Unique)
       $hermesOverrides = @(Get-UabsPreservedSkillNames -Provider 'Hermes' -SkillsDir $destSkills)
-      foreach ($pf in @(Get-UabsHermesManagedProfiles -HermesHome $providerHome -SoulFile (Join-Path $PackRoot '2-PREAMBLES\SOUL.md') -RequireSkills)) {
+      $hermesSkillProfiles = @(Get-UabsHermesManagedProfiles -HermesHome $providerHome -SoulFile (Join-Path $PackRoot '2-PREAMBLES\SOUL.md') -RequireSkills)
+      # Each profile's sync writes only its own skills folder, ledger and work
+      # folder, so the syncs run side by side (~1-2 s each, nine of them); the
+      # results are then reported and followed up profile by profile, in order.
+      $profileSyncJobs = @(foreach ($pf in $hermesSkillProfiles) {
+          $notHereJob = if ($pf.Name -eq 'skyrim') { @($packSel.ExcludedSkills) } else { $allPackSkills }
+          @{ Key = $pf.Name; From = $srcSkills; To = (Join-Path $pf.FullName 'skills'); Provider = ('Hermes.' + $pf.Name); ExternalNames = $externalNames; ExcludeNames = (@($notHereJob) + $hermesOverrides + @($ponyParked)); SourceCache = $skillSourceCache }
+        })
+      $profileSyncs = @{}
+      if ($profileSyncJobs.Count -gt 1) {
+        try { $profileSyncs = Start-UabsProviderSkillSyncBatch -Jobs $profileSyncJobs -Label 'Hermes profile skill sync' } catch { $profileSyncs = @{} }
+      }
+      foreach ($pf in $hermesSkillProfiles) {
         $profileSkills = Join-Path $pf.FullName 'skills'
         $notHere = if ($pf.Name -eq 'skyrim') { @($packSel.ExcludedSkills) } else { $allPackSkills }
         try {
-          Sync-UabsProviderSkills -From $srcSkills -To $profileSkills -Provider ('Hermes.' + $pf.Name) -ExternalNames $externalNames -ExcludeNames (@($notHere) + $hermesOverrides + @($ponyParked)) -SourceCache $skillSourceCache
+          Sync-UabsProviderSkills -From $srcSkills -To $profileSkills -Provider ('Hermes.' + $pf.Name) -ExternalNames $externalNames -ExcludeNames (@($notHere) + $hermesOverrides + @($ponyParked)) -SourceCache $skillSourceCache -Prefetched $profileSyncs[$pf.Name]
           $aside = Move-UabsSkillsAside -SkillsDir $profileSkills -Names @($notHere | Where-Object { $externalNames -notcontains $_ }) -Label ('hermes-profile-' + $pf.Name + '-pack-skills')
           if ($aside.Moved.Count) { Write-UabsOk ("Hermes profile {0}: {1} pack skill(s) moved out of its index -> {2}" -f $pf.Name, $aside.Moved.Count, $aside.Backup) }
           $clashAsideP = Move-UabsSkillsAside -SkillsDir (Join-Path $profileSkills 'software-development') -Names @('systematic-debugging', 'test-driven-development', 'requesting-code-review') -Label ('hermes-profile-' + $pf.Name + '-builtin-clash')
@@ -1041,20 +1333,8 @@ if (-not $ToolsOnly) {
       }
       if ($movedLegacy) { Write-UabsOk "Codex: moved $movedLegacy legacy duplicate skill(s) to $legacyBackup" }
     }
-    # provider home instructions
-    $pmeta = $catalog.providers.$prov
-    if ($pmeta.instructions) {
-      $srcInst = Join-Path $tailored "$prov\COPY-TO-PROVIDER-HOME\$($pmeta.instruction_src)"
-      if (Test-Path $srcInst) {
-        $instructionTarget = Join-Path $providerHome $pmeta.instructions
-        if (Test-Path -LiteralPath $instructionTarget -PathType Leaf) {
-          Write-UabsOk ("{0} existing instructions preserved; managed SOUL/AIO block refreshes later" -f $prov)
-        } else {
-          Copy-Item -LiteralPath $srcInst -Destination $instructionTarget
-          Write-UabsOk ("{0} instructions -> {1}" -f $prov, $instructionTarget)
-        }
-      }
-    }
+    # No starter instruction file is copied any more: the preamble step writes
+    # the same wired text on every machine (INSTRUCTION-FILES\ holds a copy).
     Write-UabsOk "$prov skills installed"
     # Park the external hermes-vision skill in every provider skills dir, any variant.
     # Deterministic: an install always ends with the forge reachable only through
@@ -1093,7 +1373,11 @@ if (-not $ToolsOnly -and -not $SkipStarterSettings) {
         Providers = $Providers
       }
       if ($SkipHermesConfig) { $starterArgs.SkipHermes = $true }
-      & $starter @starterArgs
+      # The starter prints its own header; its time used to land on the skills step.
+      Enter-UabsTimedStep 'Provider starter settings'
+      $starterClock = Start-UabsPartClock
+      try { & $starter @starterArgs }
+      finally { Measure-UabsPart 'Install-Provider-Starter-Settings.ps1 (in-process)' $starterClock }
     } catch {
       Write-UabsWarn ('Starter settings: ' + $_.Exception.Message)
     }
@@ -1101,6 +1385,7 @@ if (-not $ToolsOnly -and -not $SkipStarterSettings) {
     Write-UabsWarn 'TOOLS\Install-Provider-Starter-Settings.ps1 missing from pack'
   }
 }
+if (-not $ToolsOnly) { Enter-UabsTimedStep 'Helper agents and agent-team blocks' }
 
 # ---------- Claude subagent tiers ----------
 # Cheapest model that keeps quality for each kind of delegated work: Explore on
@@ -1402,9 +1687,13 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         $gitCmd = Get-Command git -EA SilentlyContinue
         $hermesDesktop = Get-Process -Name 'Hermes' -ErrorAction SilentlyContinue
         $gatewayWasRunning = $false
+        # Never inherited: only this run's own answer below may set it.
+        Remove-Item -Path Env:UABS_HERMES_GATEWAY_LIVE -ErrorAction SilentlyContinue
         if (-not $hermesDesktop) {
           $gatewayStatus = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('gateway', 'status')
           $gatewayWasRunning = $gatewayStatus -match '(?i)running' -and $gatewayStatus -notmatch '(?i)not running'
+          # Children that would ask again (migrator, skill scope) only defer on it.
+          if ($gatewayWasRunning) { $env:UABS_HERMES_GATEWAY_LIVE = '1' }
         }
         $script:UabsHermesLive = [bool]($hermesDesktop -or $gatewayWasRunning)
         if ($script:UabsHermesLive) {
@@ -2166,6 +2455,7 @@ if (-not $ToolsOnly -and ($Providers -contains 'Codex')) {
 # block: TESTS\Test-UserProfile.ps1 executes the instruction section below for
 # real, and that test must never reach a step that edits PATH.
 if (-not $ToolsOnly) {
+  if (-not $CreativeTools) { Enter-UabsTimedStep 'Creative tools inventory' }
   try {
     $creativePython = Get-UabsPythonExecutable
     $creativeScript = Join-Path $PackRoot 'TOOLS\free_game_tools.py'
@@ -2192,6 +2482,7 @@ if (-not $ToolsOnly) {
 }
 
 if (-not $ToolsOnly -and -not $SkipAppPaths) {
+  Enter-UabsTimedStep 'Apps and forges by name, bash tool path'
   Ensure-UabsUserPathDirs -Dirs @(
     (Join-Path $env:USERPROFILE '.local\bin'),
     (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\bin')
@@ -2228,11 +2519,12 @@ if (-not $ToolsOnly -and -not $SkipAppPaths) {
 }
 
 # ---------- Pack instruction blocks ----------
-# Each enabled pack adds one short marked block to every provider instruction
-# file; a disabled pack's block is removed. An exact copy of an older bundle's
-# long unmarked Skyrim section is replaced by the provider's general template.
+# Pack guidance lives in skills now; this step removes pack blocks older
+# releases wrote, an exact copy of an older bundle's long Skyrim section, and an
+# exact copy of a retired starter head, then refreshes the personal profile
+# block. Blocks are tracked in the instruction ledger, not by marker lines.
+if (-not $ToolsOnly) { Enter-UabsTimedStep 'Pack instruction blocks and personal profile' }
 if (-not $ToolsOnly) {
-  $tailoredHome = Join-Path $PackRoot '1-TAILORED-PROVIDER-TREES'
   $soulMark = (([IO.File]::ReadAllText((Join-Path $PackRoot '2-PREAMBLES\SOUL.md'))).Trim() -split '\r?\n')[0]
   $profileText = ''
   $profileReady = $false
@@ -2255,7 +2547,6 @@ if (-not $ToolsOnly) {
   foreach ($prov in $Providers) {
     $provHome = Get-UabsProviderHome -Provider $prov -Catalog $catalog
     $targets = @()
-    $general = $null
     if ($prov -eq 'Hermes') {
       $targets += (Join-Path $provHome 'SOUL.md')
       # Bundle-managed profiles only (they carry the bundle soul); a profile
@@ -2267,8 +2558,6 @@ if (-not $ToolsOnly) {
       $instName = $catalog.providers.$prov.instructions
       if (-not $instName) { $instName = 'AGENTS.md' }
       $targets += (Join-Path $provHome $instName)
-      $srcName = $catalog.providers.$prov.instruction_src
-      if ($srcName) { $general = Join-Path $tailoredHome ($prov + '\COPY-TO-PROVIDER-HOME\' + $srcName) }
     }
     # A SOUL.md is the provider's persona and Hermes injects the whole file into
     # every request of every profile. The operator's private profile and machine
@@ -2328,11 +2617,13 @@ if (-not $ToolsOnly) {
       try {
         $legacyProfile = [IO.Path]::GetFullPath((Join-Path $provHome '..\AGENTS.md'))
         if (Test-Path -LiteralPath $legacyProfile -PathType Leaf) {
-          $legacyText = [IO.File]::ReadAllText($legacyProfile)
+          # Marked form from the instruction ledger: the file has no marker lines.
+          $legacyText = Get-UabsInstructionText $legacyProfile
           if ($legacyText -match '<!-- UABS-PROFILE -->') {
             if (Update-UabsInstructionProfile -Path $legacyProfile -Text '') { Write-UabsOk ("{0}: retired second rules file -> {1}" -f $prov, $legacyProfile) }
             if (([IO.File]::ReadAllText($legacyProfile)).Trim() -eq '') {
               Remove-Item -LiteralPath $legacyProfile -Force
+              Remove-UabsInstructionLedgerEntry $legacyProfile
               Write-UabsOk ("{0}: removed empty {1}" -f $prov, $legacyProfile)
             }
           }
@@ -2359,7 +2650,12 @@ if (-not $ToolsOnly) {
       # writer now only removes old pack blocks; the packs stay enabled.
       $packsHere = @()
       try {
-        if (Update-UabsInstructionPacks -Path $t -PackRoot $PackRoot -Enabled $packsHere -GeneralTemplate $general) {
+        # Older releases copied a starter head into a missing instruction file;
+        # an exact copy of one goes, so every machine carries the same text.
+        if (Remove-UabsRetiredInstructionHeads -Path $t -PackRoot $PackRoot -Provider $prov) {
+          Write-UabsOk ("{0}: retired starter head removed (the wired contract carries its rules) -> {1}" -f $prov, $t)
+        }
+        if (Update-UabsInstructionPacks -Path $t -PackRoot $PackRoot -Enabled $packsHere) {
           Write-UabsOk ("{0}: old pack block removed; pack guidance stays in its skills -> {1}" -f $prov, $t)
         }
         if (-not $profileFile -and -not $profileSkill -and -not $SkipProfile -and $profileReady -and (Update-UabsInstructionProfile -Path $t -Text $profileText)) {
@@ -2373,7 +2669,8 @@ if (-not $ToolsOnly) {
 # ---------- AI preamble: SOUL + AIO for every agent (v7.5.0) ----------
 # Wires the same preamble into every selected provider so a fresh machine
 # behaves like the operator's own setup. Idempotent: re-running replaces the
-# marked block instead of stacking copies; every write gets a .bak first.
+# bundle's block (found through the instruction ledger; the file carries no
+# marker lines) instead of stacking copies; every write gets a .bak first.
 if (-not $ToolsOnly -and -not $SkipPreamble) {
   Write-UabsStep "SOUL + AIO preamble wiring"
   # A bundle-marked CLAUDE.md at the USERPROFILE root is a stale assembly left by
@@ -2381,14 +2678,15 @@ if (-not $ToolsOnly -and -not $SkipPreamble) {
   # the Claude provider-home file wired below), but harnesses launched in the
   # home directory load it as project instructions, so it silently shadows the
   # current rules with outdated ones. Quarantine - never delete - any marked
-  # copy found there, so the stale assembly cannot rot in place again.
+  # copy found there (markers, or a ledger record), so the stale assembly cannot
+  # rot in place again.
   $homeClaude = Join-Path $env:USERPROFILE 'CLAUDE.md'
   $claudeHome = Get-UabsProviderHome -Provider 'Claude' -Catalog $catalog
   $homeClaudeIsTarget = $false
   try { $homeClaudeIsTarget = ([IO.Path]::GetFullPath($claudeHome) -eq [IO.Path]::GetFullPath($env:USERPROFILE)) } catch { $homeClaudeIsTarget = $false }
   if ((-not $homeClaudeIsTarget) -and (Test-Path -LiteralPath $homeClaude)) {
     $homeClaudeText = $null
-    try { $homeClaudeText = [IO.File]::ReadAllText($homeClaude) } catch { $homeClaudeText = $null }
+    try { $homeClaudeText = Get-UabsInstructionText $homeClaude } catch { $homeClaudeText = $null }
     if ($homeClaudeText -and ($homeClaudeText -match 'UABS-PREAMBLE')) {
       $quarantine = Join-Path $env:USERPROFILE '.uabs\profile\stale-home-copies'
       New-Item -ItemType Directory -Force -Path $quarantine | Out-Null
@@ -2538,7 +2836,17 @@ if (-not $SkillsOnly) {
       $ownerArgs=@(); $hcZip=if ($hcAsset) { Join-Path $offline $hcAsset } else { $null }
       if ($hcZip -and (Test-Path -LiteralPath $hcZip)) { $ownerArgs+=@('-SourceZip',$hcZip) }
       if ($SkipHouseCarlSetup -or $ToolsOnly) { $ownerArgs+='-SkipSetup' }
-      if ((Invoke-UabsChildScript -Title 'Forge-owned houseCARL' -File $owner -ArgList $ownerArgs) -ne 0) { throw 'Forge houseCARL installer failed.' }
+      # houseCARL's installer belongs to Forge, so the memo wraps the call here:
+      # the owner script, the Forge setup and skill scripts it runs, and the
+      # archive it would install are the inputs.
+      $hcInputs = @($owner, (Join-Path $forgeRoot 'integrations\skyrim-pack\skills\housecarl\scripts\Setup-HouseCarl.ps1'), (Join-Path $forgeRoot 'scripts\Provider-Skills.ps1'))
+      $hcMemo = Get-UabsStepMemoState -Name 'housecarl' -Files $hcInputs -Strings @(('args:' + ($ownerArgs -join ' ')), (Get-UabsCatalogEntryText 'housecarl'), (Get-UabsMemoProbe -Files @($hcZip)))
+      if ($hcMemo.Entry) {
+        Write-UabsStepMemoSkip -State $hcMemo -Label 'Forge-owned houseCARL'
+      } else {
+        if ((Invoke-UabsChildScript -Title 'Forge-owned houseCARL' -File $owner -ArgList $ownerArgs) -ne 0) { Remove-UabsStepMemoEntry -Name 'housecarl'; throw 'Forge houseCARL installer failed.' }
+        Save-UabsStepMemoAfterRun -State $hcMemo
+      }
       foreach ($name in @('HOUSECARL_MCP','HOUSECARL_ROOT','SKYRIM_MO2_INSTANCE')) {
         $value=[Environment]::GetEnvironmentVariable($name,'User'); if ($value) { Set-Item -Path ('Env:'+ $name) -Value $value }
       }
@@ -2675,6 +2983,9 @@ if (-not $SkillsOnly) {
                 }
                 if ($uvSkip) {
                   $ok = $true; $installMethod = 'uv-tool'; $hrInstalled = $activeHeadroom.Source
+                  # The same answer every writer registers (Get-UabsHeadroomCommand):
+                  # recording PATH's first hit here flipped HEADROOM_CMD per shell.
+                  if ($cliEnv -eq 'HEADROOM_CMD') { $hrResolved = Get-UabsHeadroomCommand; if ($hrResolved) { $hrInstalled = $hrResolved } }
                   Write-UabsOk "$($comp.name) $uvCurrent is already installed"
                 }
               }
@@ -3274,9 +3585,7 @@ if (-not $SkillsOnly -and ($Providers -contains 'Grok')) {
 # ---------- MCP wire (Grok) ----------
 if (-not $SkipGrokMcp -and -not $SkipMcpWire -and -not $SkillsOnly -and ($Providers -contains 'Grok')) {
   Write-UabsStep "Wiring Grok MCP servers"
-  $hr = $null
-  try { $hr = (Get-Command headroom -EA SilentlyContinue).Source } catch {}
-  if (-not $hr) { $hr = [Environment]::GetEnvironmentVariable('HEADROOM_CMD','User') }
+  $hr = Get-UabsHeadroomCommand
   if ($hr -and (Test-Path $hr)) {
     Update-UabsGrokMcpBlock -Name 'headroom' -Command $hr -ArgList @('mcp','serve') -Startup 60 -Tool 600 -SkipIfPresent
   } elseif ($hr) {
@@ -3495,7 +3804,7 @@ try {
   # the preamble names them, so they must answer from any project. The lesson
   # loop (lesson.py + its inbox/registry modules) installs beside them for the
   # same reason: a fresh-context agent drops lessons by the installed path.
-  foreach ($taskTool in @('task_state.py', 'task_route.py', 'recommended_skills.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py')) {
+  foreach ($taskTool in @('task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
   }
   # companion_registry resolves its registry beside the installed tools folder.
@@ -3619,7 +3928,8 @@ if (-not $ToolsOnly) {
       $memHome = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
       if ($memPython -and $memHome -and (Test-Path -LiteralPath $memHome)) {
         $prevEapMem = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-        try { $memLines = @(& $memPython (Join-Path $PackRoot 'TOOLS\hermes_memory.py') '--home' $memHome '--fix' 2>&1 | ForEach-Object { [string]$_ }) } finally { $ErrorActionPreference = $prevEapMem }
+        $memClock = [Diagnostics.Stopwatch]::StartNew()
+        try { $memLines = @(& $memPython (Join-Path $PackRoot 'TOOLS\hermes_memory.py') '--home' $memHome '--fix' 2>&1 | ForEach-Object { [string]$_ }) } finally { $ErrorActionPreference = $prevEapMem; Add-UabsCallTime -Exe 'hermes_memory.py' -CmdArgs @('--fix') -Clock $memClock }
         Add-UabsDetails -Title 'Hermes memory' -Lines $memLines
         $memFixed = @($memLines | Where-Object { $_ -match 'cleaned, backup' }).Count
         if ($memFixed) { Write-UabsOk ('Hermes: replaced frozen bundle instructions in ' + $memFixed + ' memory file(s) with a pointer to the live machine map (backups beside them)') }
@@ -3637,14 +3947,24 @@ if (-not $ToolsOnly) {
     try {
       $scopePython = Get-UabsPythonExecutable
       $scopeScript = Join-Path $PackRoot 'TOOLS\skill_scope.py'
+      $scopeMemo = $null
       if ($scopePython -and (Test-Path -LiteralPath $scopeScript -PathType Leaf)) {
         $scopeArgs = @($scopeScript, '--fix', '--provider', (($scopeProviders | ForEach-Object { $_.ToLowerInvariant() }) -join ','))
+        $scopeMemo = Get-UabsStepMemoState -Name 'skill-scope' -Files @($scopeScript) -Strings @('args:' + (($scopeArgs | Select-Object -Skip 1) -join ' '))
+      }
+      if ($scopeMemo -and $scopeMemo.Entry) {
+        Write-UabsStepMemoSkip -State $scopeMemo -Label 'Skill listing scope'
+      } elseif ($scopePython -and (Test-Path -LiteralPath $scopeScript -PathType Leaf)) {
         $prevEapScope = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-        try { $scopeLines = @(& $scopePython @scopeArgs 2>&1 | ForEach-Object { [string]$_ }); $scopeExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapScope }
+        $scopeClock = [Diagnostics.Stopwatch]::StartNew()
+        try { $scopeLines = @(& $scopePython @scopeArgs 2>&1 | ForEach-Object { [string]$_ }); $scopeExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapScope; Add-UabsCallTime -Exe 'skill_scope.py' -CmdArgs @('--fix') -Clock $scopeClock }
         Add-UabsDetails -Title 'Skill listing scope' -Lines $scopeLines
         foreach ($line in @($scopeLines | Where-Object { $_ -match '^(claude:|codex:|hermes: )' })) { Write-UabsOk $line.Trim() }
         # skill_scope refuses (exit 1) rather than rewrite a settings file it cannot parse.
         if ($scopeExit) { Write-UabsWarn ('skill listing scope left unchanged (exit ' + $scopeExit + '); see the details log') }
+        # A deferred Hermes change (gateway running) or a refusal is not converged.
+        if (-not $scopeExit -and -not @($scopeLines | Where-Object { $_ -match '(?i)deferred|refusing|not read \(' }).Count) { Save-UabsStepMemoAfterRun -State $scopeMemo }
+        else { Remove-UabsStepMemoEntry -Name 'skill-scope' }
       }
     } catch { Write-UabsWarn ('skill listing scope: ' + $_.Exception.Message) }
   }
@@ -3694,15 +4014,24 @@ if (-not $ToolsOnly) {
       try {
         $routingPython = Get-UabsPythonExecutable
         $routingHome = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
+        $routingMemo = $null
         if ($routingPython -and $routingHome -and (Test-Path -LiteralPath $routingHome)) {
+          $routingMemo = Get-UabsStepMemoState -Name 'hermes-routing' -Files @($routingPy) -Strings @('args:--home ' + $routingHome)
+        }
+        if ($routingMemo -and $routingMemo.Entry) {
+          Write-UabsStepMemoSkip -State $routingMemo -Label 'Hermes model routing'
+        } elseif ($routingPython -and $routingHome -and (Test-Path -LiteralPath $routingHome)) {
           $prevEapRouting = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-          try { $routingLines = @(& $routingPython $routingPy '--home' $routingHome 2>&1 | ForEach-Object { [string]$_ }); $routingExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapRouting }
+          $routingClock = [Diagnostics.Stopwatch]::StartNew()
+          try { $routingLines = @(& $routingPython $routingPy '--home' $routingHome 2>&1 | ForEach-Object { [string]$_ }); $routingExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapRouting; Add-UabsCallTime -Exe 'set_hermes_routing.py' -CmdArgs @('--home') -Clock $routingClock }
           Add-UabsDetails -Title 'Hermes model routing' -Lines $routingLines
           $routingOk = @($routingLines | Where-Object { $_ -match '^OK ' }).Count
           $routingKept = @($routingLines | Where-Object { $_ -match '^KEPT ' }).Count
           if ($routingExit -eq 0 -and $routingOk) { Write-UabsOk ('Hermes model routing converged on ' + $routingOk + ' profile(s)' + $(if ($routingKept) { ' (' + $routingKept + ' kept as owner choice)' } else { '' })) }
           elseif ($routingExit -eq 0) { Write-UabsOk 'Hermes model routing already converged' }
           else { Write-UabsWarn 'Hermes model routing: a profile failed and was restored from backup; see the details log' }
+          if ($routingExit -eq 0 -and -not @($routingLines | Where-Object { $_ -match '^FAIL ' }).Count) { Save-UabsStepMemoAfterRun -State $routingMemo }
+          else { Remove-UabsStepMemoEntry -Name 'hermes-routing' }
         }
       } catch { Write-UabsWarn ('Hermes model routing: ' + $_.Exception.Message) }
     }
@@ -3814,14 +4143,14 @@ if (-not $ToolsOnly) {
     # The registrar leaves the GitHub server out where gh is signed in; expecting it here
     # would fail the install on exactly the machines that chose the cheaper setup.
     if ((Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\github-mcp-server\github-mcp-server.exe') -PathType Leaf) -and -not (Test-UabsGithubMcpParked)) { $coreMcp += 'github' }
-    $hrCheck = [Environment]::GetEnvironmentVariable('HEADROOM_CMD','User')
-    if (-not $hrCheck) { try { $hrCheck = (Get-Command headroom -ErrorAction SilentlyContinue).Source } catch { } }
+    $hrCheck = Get-UabsHeadroomCommand
     if ($hrCheck -and (Test-Path -LiteralPath $hrCheck -PathType Leaf)) { $coreMcp += 'headroom' }
     # Same resolution as the registrar (Add-Reasoning-MCPs) and the Hermes migrator.
     $tbCheck = [Environment]::GetEnvironmentVariable('UABS_TOOLBOX_CMD','User')
     if (-not $tbCheck) { try { $tbCheck = (Get-Command uabs-toolbox -ErrorAction SilentlyContinue).Source } catch { } }
     if ($tbCheck -and (Test-Path -LiteralPath $tbCheck -PathType Leaf)) { $coreMcp += 'toolbox' }
     $hsCacheFile = Join-Path ([IO.Path]::GetTempPath()) ('uabs-mcp-hs-' + $PID + '-' + [Guid]::NewGuid().ToString('N') + '.json')
+    $hsPlans = New-Object System.Collections.Generic.List[object]
     try {
       foreach ($prov in $Providers) {
         if ($prov -eq 'Grok' -and $SkipGrokMcp) { continue }
@@ -3852,17 +4181,37 @@ if (-not $ToolsOnly) {
           }
           $provMcps += $serverName
         }
-        if ($provMcps.Count) {
-          $handshakeOk = $false
-          $mcpArgList = $provMcps -join ','
-          foreach ($attempt in 1..2) {
-            # A first failure is retried silently; only the final one shows its output.
-            $hsCode = Invoke-UabsChildScript -Title ("MCP handshake {0} ({1}) attempt {2}" -f $prov, $mcpArgList, $attempt) -File $probe -ArgList @('-Provider', $prov, '-Name', $mcpArgList, '-TimeoutSeconds', '90', '-RequireMatch', '-CacheFile', $hsCacheFile) -NoTail:($attempt -eq 1)
-            if ($hsCode -eq 0) { $handshakeOk = $true; break }
-          }
-          if (-not $handshakeOk) { throw "MCP handshake failed: $prov/$mcpArgList after 2 attempts" }
-          Write-UabsOk ('{0}: always-on tools answer ({1})' -f $prov, ($provMcps -join ', '))
+        if ($provMcps.Count) { $hsPlans.Add([pscustomobject]@{ Prov = $prov; List = ($provMcps -join ','); Names = $provMcps; Ok = $false }) }
+      }
+      # The first provider runs alone and fills the shared handshake cache; the
+      # others, mostly answered from that cache, then run side by side (each was
+      # ~1 s of powershell start in a row). A first-attempt failure is retried
+      # on its own, in order, and only that final attempt shows its output.
+      $psExe = (Get-Command powershell.exe -ErrorAction Stop).Source
+      $hsArgs = { param($plan) @('-Provider', $plan.Prov, '-Name', $plan.List, '-TimeoutSeconds', '90', '-RequireMatch', '-CacheFile', $hsCacheFile) }
+      if ($hsPlans.Count) {
+        $first = $hsPlans[0]
+        $first.Ok = ((Invoke-UabsChildScript -Title ("MCP handshake {0} ({1}) attempt 1" -f $first.Prov, $first.List) -File $probe -ArgList (& $hsArgs $first) -NoTail) -eq 0)
+      }
+      $parallel = @($hsPlans | Select-Object -Skip 1)
+      if ($parallel.Count) {
+        $hsJobs = @($parallel | ForEach-Object { @{ Key = $_.Prov; Exe = $psExe; Args = (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $probe) + (& $hsArgs $_)) } })
+        $hsResults = @(Invoke-UabsProcessBatch -Jobs $hsJobs -Throttle 6 -TimeoutSeconds 300 -Label 'MCP handshakes')
+        for ($i = 0; $i -lt $parallel.Count; $i++) {
+          $r = $hsResults[$i]
+          $text = @()
+          if ($r) { $text = @(([string]$r.Stdout + [string]$r.Stderr) -split "`r?`n" | Where-Object { $_ -ne '' }) }
+          Add-UabsDetails -Title ("MCP handshake {0} ({1}) attempt 1, side by side" -f $parallel[$i].Prov, $parallel[$i].List) -Lines $text
+          $parallel[$i].Ok = ($r -and $r.ExitCode -eq 0)
         }
+        Restore-UabsConsoleTitle
+      }
+      foreach ($plan in $hsPlans) {
+        if (-not $plan.Ok) {
+          $plan.Ok = ((Invoke-UabsChildScript -Title ("MCP handshake {0} ({1}) attempt 2" -f $plan.Prov, $plan.List) -File $probe -ArgList (& $hsArgs $plan)) -eq 0)
+        }
+        if (-not $plan.Ok) { throw "MCP handshake failed: $($plan.Prov)/$($plan.List) after 2 attempts" }
+        Write-UabsOk ('{0}: always-on tools answer ({1})' -f $plan.Prov, ($plan.Names -join ', '))
       }
     } finally {
       Remove-Item -LiteralPath $hsCacheFile -Force -ErrorAction SilentlyContinue
@@ -3950,9 +4299,11 @@ elseif ($SkillsOnly) { $doctorArgs += '-SkipForge' }
 # generic exit code and hid the actual failing doctor check.
 Write-UabsStep 'Final check of everything installed'
 $prevEap=$ErrorActionPreference; $ErrorActionPreference='Continue'
+$doctorClock = [Diagnostics.Stopwatch]::StartNew()
 $doctorOutput = @(& (Get-Command powershell.exe -ErrorAction Stop).Source @doctorArgs 2>&1)
-$ErrorActionPreference=$prevEap
 $doctorExitCode = $LASTEXITCODE
+$ErrorActionPreference=$prevEap
+Add-UabsCallTime -Exe 'Test-Installed-State.ps1' -CmdArgs @('(Installed-state doctor)') -Clock $doctorClock
 # Full report to the details log; the console gets only problems and the verdict.
 Add-UabsDetails -Title 'Installed-state doctor' -Lines @($doctorOutput | ForEach-Object { [string]$_ })
 foreach ($doctorLine in $doctorOutput) {
@@ -3961,6 +4312,8 @@ foreach ($doctorLine in $doctorOutput) {
   elseif ($text -match 'Installed-state doctor (PASS|FAIL)') { Write-Host $text -ForegroundColor $(if ($doctorExitCode -eq 0) { 'Green' } else { 'Red' }) }
 }
 if ($doctorExitCode -ne 0) {
+  # A doctor that is not PASS means nothing here counts as converged.
+  try { Complete-UabsStepMemo -Doctor 'FAIL' } catch { }
   $doctorTail = (@($doctorOutput | Select-Object -Last 12 | ForEach-Object { [string]$_ }) -join ' | ')
   throw "Final installed-state doctor failed with exit code $doctorExitCode. Doctor tail: $doctorTail"
 }
@@ -3989,6 +4342,9 @@ try { Write-UabsStepTiming } catch { }
 $state.status = 'complete'
 $state.completed_utc = [DateTime]::UtcNow.ToString('o')
 $state | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $stateDir 'install-state.json') -Encoding UTF8
+# The run reached the end with a passing doctor: the next install may skip
+# the steps this one recorded as converged.
+try { Complete-UabsStepMemo -Doctor 'PASS' } catch { Clear-UabsStepMemo }
 
 # One click, nothing to type: the closing text names no command. The toolbox
 # count comes from the installed toolbox itself, so it reflects this machine.

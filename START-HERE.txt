@@ -1,4 +1,4 @@
-Ultimate AI Starter Bundle V8.74.0 - START HERE
+Ultimate AI Starter Bundle V9.0.0 - START HERE
 ================================================
 
 WHAT THIS IS
@@ -46,6 +46,11 @@ Turn it off again .... START-HERE.bat -ExcludePacks skyrim
 Reverse engineering .. automatic when Reverse THIS! is already registered
 Force a layer on ..... START-HERE.bat -Packs skyrim,reverse
 Only some apps ....... START-HERE.bat -Providers Claude,Codex
+Redo every step ...... START-HERE.bat -Full
+                       (a repeat install skips steps that are already done;
+                       the final check always runs)
+Uninstall ............ UNINSTALL.bat shows what would go; UNINSTALL.bat -Apply
+                       removes only what the bundle added
 Skip optional extras . START-HERE.bat -CoreOnly
                        (also skips the local code graph; re-add it with
                         START-HERE.bat -Components codebase-memory)
@@ -77,6 +82,8 @@ this PC's game, mod and tool folders, to every AI app. Start from a template:
 
 Web chats with no instruction file (ChatGPT, Gemini): paste
 2-PREAMBLES\MANUAL-PASTE.txt into the custom-instructions box.
+
+Install by hand: copy the file for your app from INSTRUCTION-FILES\ (see its README).
 
 Nothing here yet? INSTALL-REMOTE.bat downloads the latest release, then
 installs it.

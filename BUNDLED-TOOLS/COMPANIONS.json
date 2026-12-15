@@ -881,27 +881,43 @@
       "repo": "https://github.com/mattpocock/skills",
       "pin": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
       "license": "MIT",
-      "skills": 6,
+      "adapted_from": "f72828b1963140a33111a18bb3c4c64ebac305bc",
+      "adapted_into": [
+        "_CANONICAL-SKILLS/software-design/references/domain-modeling.md",
+        "_CANONICAL-SKILLS/software-design/references/module-design.md",
+        "_CANONICAL-SKILLS/software-design/references/spec-writing.md",
+        "_CANONICAL-SKILLS/software-design/references/triage.md",
+        "_CANONICAL-SKILLS/software-design/references/retro.md",
+        "_CANONICAL-SKILLS/software-design/references/writing-for-agents.md"
+      ],
       "markers": [
         "skills/engineering/domain-modeling/SKILL.md",
         "LICENSE"
       ],
-      "docs": "docs/RECOMMENDED-SKILLS-PACKS.md",
-      "how": "python TOOLS/recommended_skills.py install pocock --provider <name> --apply"
+      "docs": "_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md",
+      "notes": "Provenance only since 9.0.0: the six skills once installed on request are canonical references (adapted text, MIT notice in docs). The pin is the last upstream revision reviewed for drift; nothing is installed from this repository."
     },
     "addyosmani-agent-skills": {
       "title": "addyosmani/agent-skills",
       "repo": "https://github.com/addyosmani/agent-skills",
       "pin": "57d90c8b288b6d87787e6451f24af6e095ef4488",
       "license": "MIT",
-      "skills": 6,
+      "adapted_from": "301b02b12bff98e4688e6984af6556802322bbde",
+      "adapted_into": [
+        "_CANONICAL-SKILLS/software-design/references/api-and-interface-design.md",
+        "_CANONICAL-SKILLS/software-design/references/deprecation-and-migration.md",
+        "_CANONICAL-SKILLS/reliability-engineering/references/security-hardening.md",
+        "_CANONICAL-SKILLS/reliability-engineering/references/performance-optimization.md",
+        "_CANONICAL-SKILLS/reliability-engineering/references/observability-instrumentation.md",
+        "_CANONICAL-SKILLS/token-efficiency/references/context-engineering.md"
+      ],
       "markers": [
         "skills/security-and-hardening/SKILL.md",
         "references/security-checklist.md",
         "LICENSE"
       ],
-      "docs": "docs/RECOMMENDED-SKILLS-PACKS.md",
-      "how": "python TOOLS/recommended_skills.py install addy --provider <name> --apply"
+      "docs": "_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md",
+      "notes": "Provenance only since 9.0.0: the six skills once installed on request are canonical references (adapted text, MIT notice in docs). The pin is the last upstream revision reviewed for drift; nothing is installed from this repository."
     }
   }
 }

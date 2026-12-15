@@ -175,6 +175,30 @@ else { Bad ('User profile gate failed:' + [Environment]::NewLine + $profileOut) 
 $agentTeamOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-ClaudeAgentTeam.ps1') -PackRoot $PackRoot 2>&1 | Out-String
 if ($LASTEXITCODE -eq 0 -and $agentTeamOut -match 'CLAUDE AGENT TEAM: PASS') { Good 'Claude agent-team block: once, in place, byte-stable, removable' }
 else { Bad ('Claude agent-team gate failed:' + [Environment]::NewLine + $agentTeamOut) }
+$uninstallOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-Uninstall.ps1') 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $uninstallOut -match 'UNINSTALL GATE: PASS') { Good 'Uninstaller: dry run writes nothing, apply removes only bundle-owned items, user files byte-identical, second run a no-op' }
+else { Bad ('Uninstall gate failed:' + [Environment]::NewLine + $uninstallOut) }
+$stepMemoOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-StepMemo.ps1') -PackRoot $PackRoot 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $stepMemoOut -match 'STEP MEMO GATE: PASS') { Good 'Step memo: skipped only on an unchanged key, a passing doctor and no -Full; tampering reruns the step' }
+else { Bad ('Step memo gate failed:' + [Environment]::NewLine + $stepMemoOut) }
+$fastPathOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-InstallerFastPath.ps1') -PackRoot $PackRoot 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $fastPathOut -match 'INSTALLER FAST PATH: PASS') { Good 'Installer fast path: concurrent reads return the same answers as the sequential path' }
+else { Bad ('Installer fast path gate failed:' + [Environment]::NewLine + $fastPathOut) }
+$instructionLedgerOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-InstructionLedger.ps1') -PackRoot $PackRoot 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $instructionLedgerOut -match 'INSTRUCTION LEDGER GATE: PASS') { Good 'Instruction files: no marker lines; the instruction ledger locates, updates and removes exactly the bundle blocks' }
+else { Bad ('Instruction ledger gate failed:' + [Environment]::NewLine + $instructionLedgerOut) }
+$headroomResolverOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-HeadroomResolver.ps1') -PackRoot $PackRoot 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $headroomResolverOut -match 'HEADROOM RESOLVER GATE: PASS') { Good 'Headroom command: one resolver for every app; an unchanged entry is not rewritten' }
+else { Bad ('Test-HeadroomResolver.ps1 failed:' + [Environment]::NewLine + $headroomResolverOut) }
+$installLeftoversOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-InstallLeftovers.ps1') -PackRoot $PackRoot 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $installLeftoversOut -match 'INSTALL LEFTOVERS GATE: PASS') { Good 'Install leftovers: replaced skill copies and config backups are pruned by rule' }
+else { Bad ('Test-InstallLeftovers.ps1 failed:' + [Environment]::NewLine + $installLeftoversOut) }
+$codexWiringOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-CodexDefaultsWiring.ps1') -PackRoot $PackRoot 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $codexWiringOut -match 'CODEX DEFAULTS WIRING GATE: PASS') { Good 'Codex defaults: wired into the install and the installed-state check' }
+else { Bad ('Test-CodexDefaultsWiring.ps1 failed:' + [Environment]::NewLine + $codexWiringOut) }
+$memoProbesOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-StepMemoProbes.ps1') -PackRoot $PackRoot 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $memoProbesOut -match 'STEP MEMO PROBES: PASS') { Good 'Step memo probes: a live change invalidates the memo; repository metadata does not' }
+else { Bad ('Test-StepMemoProbes.ps1 failed:' + [Environment]::NewLine + $memoProbesOut) }
 $npmDupOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-NpmDuplicate.ps1') -PackRoot $PackRoot 2>&1 | Out-String
 if ($LASTEXITCODE -eq 0 -and $npmDupOut -match 'NPM DUPLICATE GATE: PASS') { Good 'An older npm copy of a pinned package is removed from either known prefix, after a verified recovery copy' }
 else { Bad ('npm duplicate gate failed:' + [Environment]::NewLine + $npmDupOut) }
@@ -251,7 +275,7 @@ if ($deployRisk -eq 0) { Good 'every deployed artifact is pure ASCII' }
 
 # Mojibake anywhere is corruption, never intent. Two tools legitimately CONTAIN
 # these sequences because they detect them; everything else is a bug.
-$mojiAllow = @('audit_skills.py', 'build_canonical_skills.py', 'Test-Pack.ps1', 'test_release_contract.py')
+$mojiAllow = @('audit_skills.py', 'Test-Pack.ps1', 'test_release_contract.py')
 $mojiRisk = 0
 $shippedFiles | Where-Object { $_.Extension -in @('.md','.txt','.ps1','.psm1','.json','.yaml','.yml') } |
     Where-Object { $_.FullName -notlike '*BUNDLED-TOOLS*' -and $_.FullName -notlike '*\.git\*' -and
@@ -374,7 +398,8 @@ foreach ($f in @($soulF, $aioF)) {
 }
 # The block is injected into all five providers, so it must not claim to be any
 # one of them. v7.6.0 fixed a SOUL.md that told every agent it was Hermes.
-$soulTxt = if (Test-Path -LiteralPath $soulF) { [IO.File]::ReadAllText($soulF) } else { '' }
+# Read as the installer does: git checks the sources out LF, the wired block is CRLF.
+$soulTxt = if (Test-Path -LiteralPath $soulF) { [IO.File]::ReadAllText($soulF) -replace '\r?\n', "`r`n" } else { '' }
 if ($soulTxt -match 'Hermes Agent|Nous Research|You are Claude|created by (Anthropic|OpenAI|xAI|Moonshot)') {
     Bad 'SOUL.md names a specific provider identity; it is installed into all five'
 } else { Good 'SOUL.md is provider-neutral' }
@@ -385,15 +410,19 @@ if ($soulTxt) {
     } else { Bad 'Install-UabsPreambleBlock no longer uses ReadAllText (mojibake will return)' }
 
     $probeRoot = Join-Path ([IO.Path]::GetTempPath()) ('uabs-preamble-' + [guid]::NewGuid().ToString('N'))
+    # The writers record their blocks in the instruction ledger under
+    # LOCALAPPDATA: the probe keeps its own, never the machine's.
+    $probeSavedLocal = $env:LOCALAPPDATA
     try {
         New-Item -ItemType Directory -Path $probeRoot | Out-Null
+        $env:LOCALAPPDATA = Join-Path $probeRoot 'local'
         $probeSoul = Join-Path $probeRoot 'SOUL.md'
         [IO.File]::WriteAllText($probeSoul, $soulTxt, (New-Object Text.UTF8Encoding $false))
         . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
         Install-UabsPreambleBlock -Path $probeSoul -SoulFile $soulF -AioFile $aioF
         $wired = [IO.File]::ReadAllText($probeSoul)
         $soulCopies = ([regex]::Matches($wired, [regex]::Escape($soulTxt.Trim()))).Count
-        $aioTxt = [IO.File]::ReadAllText($aioF).Trim()
+        $aioTxt = [IO.File]::ReadAllText($aioF).Trim() -replace '\r?\n', "`r`n"
         # 8.56.18 assembly dedupe mirrors Install-UabsPreambleBlock: AIO paragraphs
         # that SOUL already carries are dropped from the wired block.
         # 8.58.0: the key ignores case and punctuation; a repeat is dropped once seen.
@@ -419,9 +448,13 @@ if ($soulTxt) {
         # v8.7.23: the block is plain text. Comment markers were find-and-replace
         # scaffolding that every provider paid for on every request; stacking
         # copies is what put the operating contract into Hermes' SOUL.md twice.
+        # The boundaries live in the instruction ledger: no marker line on disk,
+        # and the restored working form carries exactly one preamble pair.
         $markers = ([regex]::Matches($wired, [regex]::Escape('ULTIMATE-AI-STARTER-BUNDLE'))).Count
-        if ($markers -eq 0 -and $wired.Contains('<!-- UABS-PREAMBLE -->') -and $wired.Contains('<!-- /UABS-PREAMBLE -->')) { Good 'wired preamble has stable ownership boundaries without legacy version markers' }
-        else { Bad ("wired preamble still carries $markers marker string(s)") }
+        $markerLines = ([regex]::Matches($wired, '(?m)^[ \t]*<!--')).Count
+        $restoredWired = Get-UabsInstructionText $probeSoul
+        if ($markers -eq 0 -and $markerLines -eq 0 -and ([regex]::Matches($restoredWired, '(?m)^<!-- UABS-PREAMBLE -->\r?$')).Count -eq 1 -and ([regex]::Matches($restoredWired, '(?m)^<!-- /UABS-PREAMBLE -->\r?$')).Count -eq 1) { Good 'wired preamble has no marker lines; the instruction ledger restores one stable ownership boundary' }
+        else { Bad ("wired preamble: $markers legacy marker string(s), $markerLines marker line(s) on disk, restored pair found=" + $restoredWired.Contains('<!-- /UABS-PREAMBLE -->')) }
         Install-UabsPreambleBlock -Path $probeSoul -SoulFile $soulF -AioFile $aioF
         $again = [IO.File]::ReadAllText($probeSoul)
         $soulAgain = ([regex]::Matches($again, [regex]::Escape($soulTxt.Trim()))).Count
@@ -438,6 +471,7 @@ if ($soulTxt) {
         if ($soulFixed -eq 1 -and $aioFixed -eq 1) { Good 'an AIO-only tail is folded into one block, not duplicated' }
         else { Bad ("AIO-only tail produced soul=$soulFixed aio=$aioFixed") }
     } finally {
+        $env:LOCALAPPDATA = $probeSavedLocal
         if (Test-Path -LiteralPath $probeRoot) { Remove-Item -LiteralPath $probeRoot -Recurse -Force }
     }
 }

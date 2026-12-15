@@ -1,6 +1,6 @@
 ---
 name: reliability-engineering
-description: "Reliability for state, retries, migrations, processes, trust boundaries, secrets, shells, and debug logging."
+description: "Reliability for state, retries, migrations, processes, trust boundaries, secrets, shells, security hardening, performance tuning, debug logging, and product telemetry."
 ---
 
 # Reliability engineering
@@ -31,3 +31,6 @@ Code that writes state, retries, migrates, spawns processes or touches another t
 | Code, installers, archives, configs, subprocesses, or scripts handle filesystem paths across machines | `references/path-portability.md` |
 | Downloading, vendoring, executing, updating, or redistributing third-party binaries, scripts, packages, actions, plugins, models, or archives | `references/supply-chain-verification.md` |
 | Adding toggleable debug logs, correlation IDs, process traces, or game-mod logging | `references/observability-first/GUIDE.md` |
+| Building features that take user input, authenticate, store personal data, fetch URLs, call an LLM, or add dependencies; threat modeling and security review | `references/security-hardening.md` |
+| Something is measurably slow, a performance budget exists, or a regression is suspected: measure, fix one bottleneck, keep or revert | `references/performance-optimization.md` |
+| Instrumenting a feature or service that runs in production: structured logs, metrics, traces, alerts, runbooks | `references/observability-instrumentation.md` |

@@ -28,8 +28,8 @@ sys.path.insert(0, str(HERE.parent))
 
 import task_route as tr  # noqa: E402
 
-HIGH_VALUE = {"security-and-hardening", "capability-routing", "capability-profiles", "impeccable", "release-checklist",
-              "visual-verification", "observability-and-instrumentation", "reliability-engineering",
+HIGH_VALUE = {"capability-routing", "capability-profiles", "impeccable", "release-checklist",
+              "visual-verification", "reliability-engineering", "software-design", "diagram-design",
               "repo-inbox", "systematic-debugging", "ci-convergence", "reverse-engineering"}
 
 
@@ -251,6 +251,12 @@ def _claude_settings():
 
 
 def _hermes_config():
+    import os
+    # The installer asks `hermes config path` once (~4 s per ask) and passes the
+    # answer down; a value that is not an existing config.yaml is ignored.
+    given = os.environ.get("UABS_HERMES_CONFIG", "").strip()
+    if given and Path(given).name == "config.yaml" and Path(given).is_file():
+        return Path(given)
     try:
         out = subprocess.run(["hermes", "config", "path"], capture_output=True, text=True, timeout=20)
         candidate = Path(out.stdout.strip())
