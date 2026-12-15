@@ -4,41 +4,41 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.74.0
-Commit: 29b720c2bb05a69835f46aedc681ce46834c6e4a
+Version: 9.0.0
+Commit: 4596c481c87551ac7b740f107169cd1d91b54483
 Date: 2026-12-15
-Assessor: Local Windows release verification (Hermes, 2026-12-15): weekly catalog pin audit (issue #31): codeburn 0.9.29 and mcp-for-blender 2.6.4 adopted, superpowers/firecrawl-mcp/unity-mcp/ponytail held with recorded reasons, rea owner-held; gate/install/CI/Release evidence recorded in STATE.md and the post-release section.
+Assessor: Local Windows release verification (Fable orchestrating, Opus builders, Sonnet verifier pass, 2026-12-15): installer fast path, uninstaller, ledger-owned instruction files, generated INSTRUCTION-FILES, git-owned line endings, built-in engineering references, Codex defaults.
 Verdict: usable-with-gaps
-Bar: Reproduce failures on the previous revision, exercise the affected paths in the packaged product and identify any remaining live integration gaps.
+Bar: Measure the install before and after on the same machine, prove idempotence by file hashes, prove every new mechanism in an isolated home and on the real homes, and name what only a clean machine or a live session can show.
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Cache correctness | 4 | compare: v8.71.0 reused a pass after an equal-length rewrite with restored mtime. All 18 cache cases passed. Skill sync now re-reads source bytes on every run (a same-size edit with restored mtime is detected; a legacy source cache cannot hide it), hashes an unchanged destination once, and validates managed-skill ledger names before retiring anything (6 sync cases). |
-| Handoff | 4 | run: 54 task-state cases cover invalid task references, wrapped goals, full SHA abbreviations, dependent work and the JSON size bound. |
-| Routing | 3 | run: 40 routing and 17 hook tests. Asset and mod routes carry the shared-hub hint (`TOOLS/asset_hub.py`, `ASSETS.lock.json`) while non-asset routes leave it null; both extracted packages classified a quoted story PDF as a document without debugging. Natural-language matching can still miss unfamiliar wording. |
-| Browser cleanup | 4 | run: web capture self-test PASS (19 checks): trusted click on a scaled offset canvas, right-drag held/released button bits, trusted key/modifier sequence, transient `DevToolsActivePort` read errors and partial content retried while other errors stay visible, forced shutdown observed process exit and profile removal. |
-| Catalog pin audit | 4 | run: `audit_catalog_versions.py --verify --apply` on 2026-12-15 judged 6 stale pins: 2 ADOPT (codeburn 0.9.29 npm integrity verified; mcp-for-blender 2.6.4 handshake PASS 13 tools, 27,991 schema bytes), 4 HOLD with recorded reasons (superpowers publisher change; firecrawl-mcp tool removed/renamed and schema +9.6k; unity-mcp major jump with no possible handshake; ponytail structured `compatibility_hold` for patched vendored tree), rea owner-held; `profile_package_pins_follow_the_component_catalog` and `pin_mismatches` PASS. |
-| Editor MCP (Unreal) | 4 | run: `Test-McpProfiles.ps1` PASS covering HTTP JSON/TOML writers (no command/args), `unreal_mcp` plugin requirement with fixture engine roots, project-scoped enable for Claude/Codex/Grok and `-Global` refusal; plugin presence verified against the local Unreal Engine 5.9 install and Epic docs fetched 2026-12-14. Editor-side initialize/tools/list NOT_TESTED (no editor open; port 8000 closed). |
-| Asset routes | 4 | run: `Test-TaskRecipes.ps1` PASS; `assets-3d` and `game-unity`/`game-godot`/`game-unreal`/`game-web` carry AssetForge probe/run/engines/engine-check/export wording with import-proof vs render-NOT_TESTED checks; AssetForge 0.22.0 commands verified locally (`engines --json`, `--engine unreal --print-config --json`, `engine-check --help`, `export --help`). |
-| Godot prerequisite | 4 | run: `test_app_paths.py` 37 tests OK including GODOT_PATH set to the console executable and an existing value preserved; live `app_paths.py --fix` wrote user GODOT_PATH and `godot-mcp` handshake PASS (14 tools, 4,967 compact schema bytes). |
-| Asset sharing | 4 | run: 10 asset-hub cases: two projects share one Unicode original through `ASSETS.lock.json`; a same-size rewrite needs explicit `--update`; nonportable paths refused; staging is an independent byte-verified copy that never overwrites a local edit; links/junctions and outputs inside the hub refused; audit counts only extra physical files; a delivery package carries the staged copy and leaves the hub original untouched. |
-| Delivery | 4 | run: 59-check release gate PASS on the final tree (110.0 s, 8 jobs, no flakes), 208 release contracts PASS, MANIFEST verified; local candidate archives built (Core 20,517,155 B, Full-Offline 123,016,025 B with digests in STATE.md); product commit `29b720c2` CI 49467070356, CodeQL 49467069469 and Release 49468382767 all success; GitHub release v8.74.0 published 9/9 assets verified against the downloaded SHA256SUMS.txt; alerts 0/0/0; issue #31 closed. |
-| Live deployment | 4 | seen: `install-20261215-004740.log` (final tree) records INSTALL COMPLETE (v8.74.0) and Installed-state doctor PASS; warnings only: Hermes running so native plugin refresh and profile migration deferred (existing profiles preserved), unchanged same-tier/untiered subagent advisories. |
+| Install speed | 4 | compare: no-op reinstall 511.5 s (8.74.0 log) -> 134 s on the same machine with an app gateway live; 196.7 s on an earlier run with a game running. Converged-step memo, probe and fast-path gates PASS. |
+| Install idempotence | 4 | run: two back-to-back real installs left all 16 instruction files and the ledger byte-identical with zero new backups; config hash snapshots (81 files) unchanged except one file the running host app rewrites itself. |
+| Instruction files | 4 | seen: 14 installed files with zero marker lines and exactly one copy of the contract; `Test-InstructionLedger.ps1` 29 checks (anchor recovery, legacy migration, missing ledger, uninstall); installed Codex file ends with the exact `INSTRUCTION-FILES/Codex-AGENTS.md` bytes (independent verifier). |
+| Uninstall | 3 | run: `Test-Uninstall.ps1` 49 assertions in an isolated home; dry run on the real homes lists remove-blocks for all 14 files and changes nothing. Not run: `-Apply` on a real machine; the clean-runner CI job is new and unproven until its first run. |
+| Line endings | 4 | run: renormalized tree, `git ls-files --eol` with no `i/crlf`/`i/mixed`; a foreign CRLF rewrite of a `.py` and a `.md` produced an empty `git diff`; normalized content hash identical for every file across the change. |
+| Skills and routing | 3 | run: 67 skills, `audit_skills` PASS (1 warning, pre-existing), context budget PASS, 42 route and 17 hook tests, six demo prompts route to the new owners. Not measured: whether the new references improve generated work. Mermaid examples were not rendered. |
+| Codex defaults | 4 | run: 19 tool tests including a live-binary acceptance probe; wiring gate PASS; first real install applied "repair 0, fill 2", later runs no-op. |
+| Delivery | 4 | run: release gate on the final tree, 62 checks started, 61 pass; 210 release contracts PASS; manifest verified (2429 files). The one failing check compares an operator-private folder that the repository does not ship and CI does not have. |
+| Live deployment | 4 | seen: final-tree install exit 0, INSTALL COMPLETE (v9.0.0), Installed-state doctor PASS; old line-ending hook unhooked; installed files carry the released contract wording. |
 
 ## Weakest points
 
-- Asset verification hashes each pinned source in full before use; large hubs pay that cost per operation (`audit` hashes only same-size candidates). Content hashing also scales with total file size; prefer direct execution for cheaper commands.
-- The routing tests check decisions, tool visibility and output checks. They do not measure gains in generated work or token costs across models.
-- The earlier browser-close failure occurred in hosted CI. Local stress testing covers the shutdown path on this machine, and the port-file race that caused the EBUSY flake now has a retry test.
+- The uninstaller has only been applied in isolated homes; a real `-Apply` and the hosted clean-runner job are the missing proof.
+- Install time depends on what is running: a live app gateway alone costs about 16 s in status calls, and deferred profile changes rerun until it stops.
+- The local gate depends on an optional private folder beside the checkout; when that folder is edited by hand the `prompt mirrors` check fails locally while CI stays green.
+- Routing tests check decisions, not the quality or token cost of the work that follows.
 
 ## Not checked
 
-- Fresh-machine installation and removal, fresh host session behavior and paid model probes. These remain tracked in PLAN.md.
+- Fresh-machine install and uninstall (first hosted run of the new CI job), a fresh host session's behaviour with the marker-free files, paid model probes, rendering of the diagram skill's Mermaid and SVG examples.
+- An app that was not included in an install keeps its old markers until the next install that includes it.
 
 ## Next to raise the score
 
-- Replay fixed tasks across the selected models with full and compact handoffs. Score correctness before latency or token use. See docs/TASK-ROUTING.md for the protocol.
-- Keep the full prior assessment and historical evidence available through the v8.71.0 tag.
+- Read the first clean-runner CI run and fix what it shows; then a real `UNINSTALL.bat -Apply` followed by a reinstall.
+- Replay fixed tasks across the selected models to measure the new routes (docs/TASK-ROUTING.md).
 
 ## Post-release checks
 
