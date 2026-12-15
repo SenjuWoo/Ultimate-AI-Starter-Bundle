@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 9.0.0
-Commit: 4596c481c87551ac7b740f107169cd1d91b54483
+Commit: 0a7db7ac0715811c047b60ecb20d64ed4dde6e5a
 Date: 2026-12-15
 Assessor: Local Windows release verification (Fable orchestrating, Opus builders, Sonnet verifier pass, 2026-12-15): installer fast path, uninstaller, ledger-owned instruction files, generated INSTRUCTION-FILES, git-owned line endings, built-in engineering references, Codex defaults.
 Verdict: usable-with-gaps
