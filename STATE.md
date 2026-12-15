@@ -7,16 +7,24 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.74.0 candidate: weekly catalog pin audit release verification in progress (v8.73.0 remains the last published release; Release workflow owns the final tag) |
+| Released | v8.74.0 at `29b720c2` (CI 49467070356, CodeQL 49467069469, Release 49468382767, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 59 checks, install and doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v8.74.0 candidate handles issue #31: catalog pins adopted (codeburn 0.9.29, mcp-for-blender 2.6.4 with engine-blender profile pin), holds recorded (superpowers, firecrawl-mcp, unity-mcp, ponytail structured compatibility_hold), rea owner-held. Gate, install, push, CI, Release, close issue #31, evidence next. Open PLAN rows: F01, F04, F06.
-SHA: 0b84da39
-INBOX: Issue #31 (Catalog pins behind upstream) is addressed by v8.74.0 candidate and will be closed after the release: adopted codeburn 0.9.29 and mcp-for-blender 2.6.4; held superpowers 7.1.0 (publisher change), firecrawl-mcp 3.43.1 (tool diff), unity-mcp 2.1.0 (major jump), ponytail 5.4.0 (structured compatibility_hold, patched vendored tree), rea owner-held. No open PRs; security flags 0/0/0 at v8.73.0.
+NEXT ACTION: v8.74.0 is released (tag 29b720c2, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally with doctor PASS; issue #31 handled (adopted codeburn 0.9.29 and mcp-for-blender 2.6.4; holds recorded for superpowers, firecrawl-mcp, unity-mcp, ponytail; rea owner-held; audit report stale=0). Hermes ran during install so native plugin refresh and profile migration were deferred and existing profiles preserved. Open PLAN rows: F01, F04, F06.
+SHA: 29b720c2
+INBOX: No open issues, PRs or security alerts (flags clean). Issue #31 closed with the 2026-12-15 pin audit: adopted codeburn 0.9.29 and mcp-for-blender 2.6.4; held superpowers 7.1.0 (publisher change), firecrawl-mcp 3.43.1 (tool diff), unity-mcp 2.1.0 (major jump), ponytail 5.4.0 (structured compatibility_hold, patched vendored tree); rea owner-held; audit report stale=0, exit 0. v8.74.0: CI 49467070356, CodeQL 49467069469, Release 49468382767 green at 29b720c2.
 
 ## Local patch evidence
+
+### v8.74.0 candidate
+
+- Audit: `python TOOLS/audit_catalog_versions.py --verify --apply --json --timeout 90` rc 0; summary after edits `current=19, held=5, stale=0, declined=3, owner=1, error=0`; report run rc 0; CATALOG adopted codeburn 0.9.29 (integrity verified, patch) and mcp-for-blender 2.6.4 (13 tools, new render_cloud, 27,991 compact schema bytes); `engine-blender` profile pin and install-addon command moved to 2.6.4; structured `compatibility_hold` recorded for ponytail 5.3.3 (vendored tree carries UABS ReDoS/CSV-escaping patches over files 5.4.0 refactors and adds /ponytail-task-to-pr); declined/held evaluation lines for superpowers 7.1.0 (publisher changed obra->arittr), firecrawl-mcp 3.43.1 (removed/renamed firecrawl_find_tools, schema 96,708 -> 106,347), unity-mcp 2.1.0 (major jump, handshake needs Unity project); rea owner-held.
+- Tests: `check_line_endings` PASS; MEMORY INDEX PASS; DOCS GATE PASS (0 errors); check_versions all agree; 208 release contracts PASS; gate PASS 59 checks on the product tree (110.0 s, 8 jobs, no flakes).
+- Local archives: Core `d88cce8ecdd837640645364c006d01d9727477b63d58e77e444405d219e01cf7` (20,517,155 B), Full-Offline `42980ca4b50c8bc481a7443ff8be93d361a26ec511c26a8fd47d43a31bf80c9e` (123,016,025 B).
+- Product commit `29b720c2`; CI 49467070356 success, CodeQL 49467069469 success, Release 49468382767 success; GitHub release v8.74.0 published 2026-12-15T05:08:51Z at target `29b720c2`, 9/9 assets verified against downloaded SHA256SUMS.txt; flags clean (0/0/0).
+- Local install `install-20261215-004740.log`: INSTALL COMPLETE (v8.74.0), Installed-state doctor PASS; warnings: Hermes running so native plugin refresh and profile migration deferred (existing profiles preserved), same-tier/untiered subagent advisories unchanged.
 
 ### v8.73.0 candidate
 
