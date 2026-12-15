@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 8.73.0
-Commit: pending push (product commit; evidence recorded after Release)
+Commit: 0b84da39afe5929ea90ae866bd387eb061b895cd
 Date: 2026-12-14
 Assessor: Local Windows release verification (Hermes, 2026-12-14): Unreal Engine 5.9 built-in Unreal MCP project profile and HTTP server form, AssetForge 0.22.0 asset routes, automatic GODOT_PATH; gate/install/CI/Release evidence recorded in STATE.md and the post-release section.
 Verdict: usable-with-gaps
@@ -21,8 +21,8 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 | Asset routes | 4 | run: `Test-TaskRecipes.ps1` PASS; `assets-3d` and `game-unity`/`game-godot`/`game-unreal`/`game-web` carry AssetForge probe/run/engines/engine-check/export wording with import-proof vs render-NOT_TESTED checks; AssetForge 0.22.0 commands verified locally (`engines --json`, `--engine unreal --print-config --json`, `engine-check --help`, `export --help`). |
 | Godot prerequisite | 4 | run: `test_app_paths.py` 37 tests OK including GODOT_PATH set to the console executable and an existing value preserved; live `app_paths.py --fix` wrote user GODOT_PATH and `godot-mcp` handshake PASS (14 tools, 4,967 compact schema bytes). |
 | Asset sharing | 4 | run: 10 asset-hub cases: two projects share one Unicode original through `ASSETS.lock.json`; a same-size rewrite needs explicit `--update`; nonportable paths refused; staging is an independent byte-verified copy that never overwrites a local edit; links/junctions and outputs inside the hub refused; audit counts only extra physical files; a delivery package carries the staged copy and leaves the hub original untouched. |
-| Delivery | 4 | run: 59-check release gate PASS on the final tree (149.1 s, 8 jobs, no flakes), 207 release contracts, MANIFEST verified 2380/2380 pre- and post-gate; local candidate archives Core 2,222 entries / Full-Offline 2,232 entries with digests recorded in STATE.md; CI 49453175774, CodeQL 49453175584 and Release 49454253380 all success on `6e284276`; 9/9 release assets verified against the downloaded SHA256SUMS.txt; alerts 0/0/0. |
-| Live deployment | 4 | seen: `install-20261214-232849.log` (final tree) records INSTALL COMPLETE (v8.72.0) and Installed-state doctor PASS; `python TOOLS/sync_proof.py --remote` PASS (source = installed = remote at `6e284276`); Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved (routing unchanged from 8.71.2). Two advisories only: same-tier/untiered subagent spawns in other projects and the existing deferred-migration notice. |
+| Delivery | 4 | run: 59-check release gate PASS on the final tree (115.5 s, 8 jobs, no flakes), release contracts PASS, MANIFEST verified 2380/2380; local candidate archives built (Core 20,516,090 B, Full-Offline 123,014,963 B with digests in STATE.md); product commit `0b84da39` CI 49463142820, CodeQL 49463142988 and Release 49464437297 all success; GitHub release v8.73.0 published 9/9 assets verified against the downloaded SHA256SUMS.txt; alerts 0/0/0. |
+| Live deployment | 4 | seen: `install-20261215-001521.log` (final tree) records INSTALL COMPLETE (v8.73.0) and Installed-state doctor PASS; warnings only: Hermes running so native plugin refresh and profile migration deferred (existing profiles preserved). `TOOLS/app_paths.py --fix` set user GODOT_PATH to the detected Godot console exe and the godot-mcp handshake passed (14 tools). |
 
 ## Weakest points
 
@@ -41,6 +41,7 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 
 ## Post-release checks
 
+- 8.73.0: product commit `0b84da39` CI `49463142820`, CodeQL `49463142988`, Release `49464437297` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.73.0` is Latest. Open issue #31 (weekly catalog pin audit) queued for the next release.
 - 8.72.0: release commit `6e284276` CI `49453175774`, CodeQL `49453175584`, Release `49454253380` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.72.0` is Latest. First CI run on `5fb31e86` failed only the Python 3.15 asset-hub leg (`PurePath.is_reserved` removed in 3.15), fixed in `6e284276`.
 - 8.71.2: release commit `1025df65` CI `49357631754`, CodeQL `49357631620`, Release `49359639904` green first attempt; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.71.2` is Latest.
 - 8.67.0: release commit `63f29573` CI `49026000212`, CodeQL `49026000335`, Release `49026592321` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`).
