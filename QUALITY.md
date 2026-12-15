@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.73.0
-Commit: 0b84da39afe5929ea90ae866bd387eb061b895cd
-Date: 2026-12-14
-Assessor: Local Windows release verification (Hermes, 2026-12-14): Unreal Engine 5.9 built-in Unreal MCP project profile and HTTP server form, AssetForge 0.22.0 asset routes, automatic GODOT_PATH; gate/install/CI/Release evidence recorded in STATE.md and the post-release section.
+Version: 8.74.0
+Commit: pending push (product commit; evidence recorded after Release)
+Date: 2026-12-15
+Assessor: Local Windows release verification (Hermes, 2026-12-15): weekly catalog pin audit (issue #31): codeburn 0.9.29 and mcp-for-blender 2.6.4 adopted, superpowers/firecrawl-mcp/unity-mcp/ponytail held with recorded reasons, rea owner-held; gate/install/CI/Release evidence recorded in STATE.md and the post-release section.
 Verdict: usable-with-gaps
 Bar: Reproduce failures on the previous revision, exercise the affected paths in the packaged product and identify any remaining live integration gaps.
 
@@ -17,6 +17,7 @@ Bar: Reproduce failures on the previous revision, exercise the affected paths in
 | Handoff | 4 | run: 54 task-state cases cover invalid task references, wrapped goals, full SHA abbreviations, dependent work and the JSON size bound. |
 | Routing | 3 | run: 40 routing and 17 hook tests. Asset and mod routes carry the shared-hub hint (`TOOLS/asset_hub.py`, `ASSETS.lock.json`) while non-asset routes leave it null; both extracted packages classified a quoted story PDF as a document without debugging. Natural-language matching can still miss unfamiliar wording. |
 | Browser cleanup | 4 | run: web capture self-test PASS (19 checks): trusted click on a scaled offset canvas, right-drag held/released button bits, trusted key/modifier sequence, transient `DevToolsActivePort` read errors and partial content retried while other errors stay visible, forced shutdown observed process exit and profile removal. |
+| Catalog pin audit | 4 | run: `audit_catalog_versions.py --verify --apply` on 2026-12-15 judged 6 stale pins: 2 ADOPT (codeburn 0.9.29 npm integrity verified; mcp-for-blender 2.6.4 handshake PASS 13 tools, 27,991 schema bytes), 4 HOLD with recorded reasons (superpowers publisher change; firecrawl-mcp tool removed/renamed and schema +9.6k; unity-mcp major jump with no possible handshake; ponytail structured `compatibility_hold` for patched vendored tree), rea owner-held; `profile_package_pins_follow_the_component_catalog` and `pin_mismatches` PASS. |
 | Editor MCP (Unreal) | 4 | run: `Test-McpProfiles.ps1` PASS covering HTTP JSON/TOML writers (no command/args), `unreal_mcp` plugin requirement with fixture engine roots, project-scoped enable for Claude/Codex/Grok and `-Global` refusal; plugin presence verified against the local Unreal Engine 5.9 install and Epic docs fetched 2026-12-14. Editor-side initialize/tools/list NOT_TESTED (no editor open; port 8000 closed). |
 | Asset routes | 4 | run: `Test-TaskRecipes.ps1` PASS; `assets-3d` and `game-unity`/`game-godot`/`game-unreal`/`game-web` carry AssetForge probe/run/engines/engine-check/export wording with import-proof vs render-NOT_TESTED checks; AssetForge 0.22.0 commands verified locally (`engines --json`, `--engine unreal --print-config --json`, `engine-check --help`, `export --help`). |
 | Godot prerequisite | 4 | run: `test_app_paths.py` 37 tests OK including GODOT_PATH set to the console executable and an existing value preserved; live `app_paths.py --fix` wrote user GODOT_PATH and `godot-mcp` handshake PASS (14 tools, 4,967 compact schema bytes). |

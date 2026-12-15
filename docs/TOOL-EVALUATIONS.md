@@ -1,5 +1,19 @@
 # Tool evaluations
 
+## 2026-12-15 — Weekly catalog pin audit (issue #31, v8.74.0)
+
+`python TOOLS/audit_catalog_versions.py --verify --apply` judged every stale pin on 2026-12-15 against release facts, jump class and an initialize + tools/list handshake.
+
+| Component | Pinned -> latest | Verdict | Why |
+|---|---|---|---|
+| `ponytail` | 5.3.3 -> 5.4.0 | **HOLD** (structured `compatibility_hold`) | Upstream 5.4.0 refactors `hooks/band/*` and adds `/ponytail-task-to-pr` plus new hooks; the vendored tree carries UABS security/escaping patches (`hooks/ponytail-instructions.js` ReDoS regex, `hooks/band/register.tsx` regex escaping, `hooks/band/metrics.ts` CSV escaping). The 2026-12-12 review retained 5.3.3; re-audit and merge the upstream delta before adopting. |
+| `codeburn` | 0.9.28 -> 0.9.29 | **ADOPT** | npm integrity present and signed, maintainers unchanged, no install script, MIT, patch jump. |
+| `blender-mcp` (`mcp-for-blender`) | 2.5.2 -> 2.6.4 | **ADOPT** | sha256 digests present, licence/author unchanged, minor jump; handshake PASS 12 -> 13 tools (added `render_cloud`), 25,214 -> 27,991 compact schema bytes. The `engine-blender` profile pin and `install-addon` command moved to 2.6.4 with the catalog. |
+| `superpowers` | 7.0.2 -> 7.1.0 | **HOLD** | Publisher changed `obra` -> `arittr`; also touches files carrying UABS security/compaction deltas (2026-12-12 review). |
+| `firecrawl-mcp` | 3.40.0 -> 3.43.1 | **HOLD** | tools/list 28 -> 28, removed/renamed `firecrawl_find_tools`, added `firecrawl_research_lookup_protein`, schema bytes 96,708 -> 106,347. |
+| `unity-mcp` | 1.11.1 -> 2.1.0 | **HOLD** | Major jump needs a manual check; handshake impossible without a Unity project with the plugin installed. |
+| `rea` | 7.0.0 -> 7.1.0 | **OWNER (reverse-this)** | Reported only; refreshed by its owner. |
+
 ## 2026-12-14 — Unreal Engine 5.9 built-in Unreal MCP, engine-unreal profile, AssetForge engine routes (v8.73.0)
 
 Evaluated on this machine and against Epic's official documentation on `2026-12-14`; nothing was installed or vendored.
