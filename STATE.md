@@ -7,18 +7,25 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.72.0 at `6e284276` (CI 49453175774, CodeQL 49453175584, Release 49454253380, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 59 checks, install and doctor PASS) |
+| Released | v8.73.0 candidate: verification in progress (last published v8.72.0 at `6e284276`; Release workflow owns the next tag) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v8.72.0 is released (tag 6e284276, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally; sync proof PASS (source = installed = remote). Hermes was running, so native plugin refresh and profile migration were deferred and existing profiles preserved. Open PLAN rows: F01 (fresh-session observation), F04 (refusal battery needs Claude credits), F06 (clean-machine proof).
+NEXT ACTION: v8.73.0 candidate: Unreal Engine 5.9 built-in Unreal MCP project profile (`engine-unreal`, HTTP url server form, `unreal_mcp` requirement, `-Global` refused), AssetForge 0.22.0 recipe routes, GODOT_PATH auto-set (godot-mcp handshake PASS 14 tools). Gate, full local install, push, CI, Release and evidence record next. Open PLAN rows: F01, F04, F06.
 SHA: 6e284276
-INBOX: No open issues, PRs or alerts (flags=clean). CI 49453175774 passed at 6e284276; CodeQL 49453175584 passed; Release 49454253380 published v8.72.0. CI 49451216597 failed only the Python 3.15 asset-hub leg (PurePath.is_reserved removed in 3.15), fixed in 6e284276; the Release run for 5fb31e86 was a no-op.
+INBOX: Last published evidence (v8.72.0): no open issues, PRs or alerts (flags=clean), CI 49453175774 / CodeQL 49453175584 / Release 49454253380 green at 6e284276. v8.73.0 CI and Release runs pending push.
 
 ## Local patch evidence
 
-The release workflow owns the final tag. Local v8.72.0 archives were built from `6e284276`; the published release was built from the same commit.
+### v8.73.0 candidate
+
+- Unreal MCP facts verified 2026-12-14: Unreal Engine 5.9.0 recorded in Epic's LauncherInstalled.dat; Experimental plugins `ModelContextProtocol`, `Toolsets/AllToolsets` and `AIAssistant` present; loopback port 8000 closed (`curl` exit 7), so the editor-side handshake is NOT_TESTED until an editor is open. Epic documentation pages for Unreal MCP and the Unreal Assistant panel fetched and checked 2026-12-14.
+- `cmd:powershell -File TESTS/Test-McpProfiles.ps1` PASS (HTTP JSON/TOML writers, unreal plugin requirement, project-only `-Global` refusal, existing profile cases).
+- `cmd:powershell -File TESTS/Test-TaskRecipes.ps1` PASS (game-unreal -> engine-unreal + AssetForge route wording; assets-3d/game-* AssetForge checks).
+- `cmd:python TESTS/test_app_paths.py` 37 tests OK (GODOT_PATH set to the console exe, existing value kept); live `app_paths.py --fix` set user GODOT_PATH; `godot-mcp` handshake PASS 14 tools, 4,967 compact schema bytes.
+- `docs/TOOL-EVALUATIONS.md` 2026-12-14 row added; docs gate PASS; MEMORY index PASS.
+- The release workflow owns the final tag. Local v8.72.0 archives were built from `6e284276`; the published release was built from the same commit.
 
 - H1 complete. `cmd:python TESTS/test_asset_hub.py @ 63b2f042 exit=0` (10 cases).
 - H2 complete. `cmd:python TESTS/test_sync_skills.py @ 63b2f042 exit=0` (6 cases).

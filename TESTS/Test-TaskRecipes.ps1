@@ -31,8 +31,21 @@ try {
   Assert ($combined.skills -contains 'release-checklist') 'Publication lost release verification'
   Assert (@($combined.skills | Select-Object -Unique).Count -eq @($combined.skills).Count) 'Composed skills duplicate'
   $unreal = (& $router -Task game-unreal -Path $project -Plan | Out-String) | ConvertFrom-Json
+  Assert ($unreal.profiles -contains 'engine-unreal') 'Unreal task lost its built-in editor profile'
   Assert ($unreal.profiles -notcontains 'engine-unity' -and $unreal.profiles -notcontains 'engine-blender') 'Unreal enabled unrelated engines'
-  Assert ($unreal.notes -match 'Unreal') 'Unreal route hides its actual integration limit'
+  $unrealText = ($unreal.notes -join "`n")
+  Assert ($unrealText -match 'built-in Unreal MCP' -and $unrealText -match 'Unreal Assistant') 'Unreal route hides its built-in MCP or Assistant route'
+  Assert ($unrealText -match 'assetforge engine-check') 'Unreal route hides the AssetForge import proof'
+  Assert (($unreal.checks -join "`n") -match 'NOT_TESTED') 'Unreal route checks claim untested editor/MCP proof'
+  $assets = (& $router -Task assets-3d -Path $project -Plan | Out-String) | ConvertFrom-Json
+  $assetsNotes = ($assets.notes -join "`n")
+  Assert ($assetsNotes -match 'assetforge probe' -and $assetsNotes -match 'assetforge run') 'assets-3d lost the AssetForge production route'
+  $assetsChecks = ($assets.checks -join "`n")
+  Assert ($assetsChecks -match 'engine-check' -and $assetsChecks -match 'NOT_TESTED') 'assets-3d checks blur import proof with rendering proof'
+  foreach ($gameRoute in 'game-unity','game-godot','game-web') {
+    $routePlan = (& $router -Task $gameRoute -Path $project -Plan | Out-String) | ConvertFrom-Json
+    Assert (($routePlan.notes -join "`n") -match 'AssetForge') ("game route missing the AssetForge step: " + $gameRoute)
+  }
   $rejected = $false
   try { & $router -Task nonexistent -Path $project -Plan | Out-Null } catch { $rejected = $true }
   Assert $rejected 'Unknown task silently accepted'

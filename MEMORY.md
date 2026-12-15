@@ -69,6 +69,7 @@ Source routing only. Progress belongs in STATE.md; machine paths/preferences bel
 | profile:engine-blender | Blender scene control | BUNDLED-TOOLS/PROFILES.json | powershell -NoProfile -File TOOLS/Set-McpProfile.ps1 -List | capability-profiles |
 | profile:engine-godot | Godot project control | BUNDLED-TOOLS/PROFILES.json | powershell -NoProfile -File TOOLS/Set-McpProfile.ps1 -List | capability-profiles |
 | profile:engine-unity | Unity editor control | BUNDLED-TOOLS/PROFILES.json | powershell -NoProfile -File TOOLS/Set-McpProfile.ps1 -List | capability-profiles |
+| profile:engine-unreal | Unreal Engine 5.9 editor control (built-in Unreal MCP) | BUNDLED-TOOLS/PROFILES.json | powershell -NoProfile -File TOOLS/Set-McpProfile.ps1 -List | capability-profiles |
 | profile:game-minecraft | Minecraft mod + Blockbench models (Minecraft Forge ai-tools) | BUNDLED-TOOLS/PROFILES.json | powershell -NoProfile -File TOOLS/Set-McpProfile.ps1 -List | capability-profiles |
 | profile:game-roblox | Roblox project engineering (Roblox Forge) | BUNDLED-TOOLS/PROFILES.json | powershell -NoProfile -File TOOLS/Set-McpProfile.ps1 -List | capability-profiles |
 | profile:game-saints-row | Saints Row mod engineering (Saints Row Forge) | BUNDLED-TOOLS/PROFILES.json | powershell -NoProfile -File TOOLS/Set-McpProfile.ps1 -List | capability-profiles |

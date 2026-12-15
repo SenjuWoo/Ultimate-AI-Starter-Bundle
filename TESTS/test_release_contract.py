@@ -4051,6 +4051,7 @@ def main() -> int:
         test_release_workflow_publishes_only_a_green_untagged_main_sha,
         test_free_game_probe_contract,
         test_install_prompt_scope_backups_and_shared_asset_convention,
+        test_unreal_builtin_mcp_profile_and_assetforge_routes,
     ]
     failed = []
     skipped = []
@@ -4121,8 +4122,18 @@ def test_capability_profiles_are_not_registered_globally() -> None:
         )
         # An unpinned npx server can change its tool surface mid-session, and
         # npx will happily reuse a broken cache.
-        for arg in server["args"]:
+        for arg in server.get("args") or []:
             assert not arg.endswith("@latest"), f"{server['id']} pins @latest: {arg}"
+        if server.get("url"):
+            # Editor-side HTTP server: the application owns the endpoint, so it
+            # must carry no stdio command and must gate on its host application.
+            assert not server.get("command") and not server.get("args"), (
+                f"{server['id']} declares url together with a command")
+            assert server.get("transport") in ("streamable-http", "sse"), (
+                f"{server['id']} url server lacks a streamable HTTP/SSE transport")
+            assert server.get("requires"), (
+                f"{server['id']} HTTP server does not gate on its host application")
+            continue
         if server["command"] == "npx":
             pkg = next((a for a in server["args"] if not a.startswith("-")), None)
             assert pkg and re.search(r"@[0-9]", pkg), (
@@ -7873,6 +7884,35 @@ def test_install_prompt_scope_backups_and_shared_asset_convention() -> None:
     template = read(ROOT / "PROJECT-TEMPLATE" / "WORKSPACE_OWNERSHIP.md")
     assert "ASSETS.lock.json" in template and "asset_hub.py" in template
     assert "ASSETS.lock.json" in read(ROOT / "PROJECT-TEMPLATE" / "STATE.md")
+
+
+def test_unreal_builtin_mcp_profile_and_assetforge_routes() -> None:
+    """UE 5.9's built-in Unreal MCP is wired project-scoped; AssetForge rides the asset routes."""
+    profiles = json.loads(read(ROOT / "BUNDLED-TOOLS" / "PROFILES.json"))
+    unreal = next(p for p in profiles["profiles"] if p["id"] == "engine-unreal")
+    assert unreal["scope"] == "project"
+    server = next(s for s in unreal["servers"] if s["id"] == "unreal-mcp")
+    assert server["url"] == "http://127.0.0.1:8000/mcp" and server["transport"] == "streamable-http"
+    assert "command" not in server and "args" not in server
+    assert server["project_only"] is True and server["requires"]["unreal_mcp"] is True
+    assert "unreal_mcp" in profiles["requires_forms"] and "url" in profiles["server_forms"]
+    superseded = next(e for e in profiles["evaluated_not_shipped"] if e["id"] == "unreal-mcp")
+    assert "superseded_by" in superseded and "5.9" in superseded["superseded_by"]
+    recipes = json.loads(read(CANON / "capability-profiles/references/task-recipes.json"))["tasks"]
+    by_id = {r["id"]: r for r in recipes}
+    assert "engine-unreal" in by_id["game-unreal"]["profiles"]
+    assert not any(x in by_id["game-unreal"]["profiles"] for x in ("engine-unity", "engine-blender"))
+    wt = next(p for p in profiles["profiles"] if p["id"] == "engine-godot")
+    assert "app_paths.py" in wt["servers"][0]["requires_note"]
+    for rid in ("assets-3d", "game-unity", "game-godot", "game-unreal", "game-web"):
+        text = "\n".join(by_id[rid]["notes"] + by_id[rid]["checks"])
+        assert "assetforge" in text and "NOT_TESTED" in text, rid
+    routing_doc = read(ROOT / "docs" / "TASK-ROUTING.md")
+    for needle in ("engine-unreal", "Unreal Assistant", "engine-check"):
+        assert needle in routing_doc
+    evals = read(ROOT / "docs" / "TOOL-EVALUATIONS.md")
+    assert "2026-12-14" in evals and "NOT_TESTED" in evals and "0.22.0" in evals
+    assert '"env": "GODOT_PATH"' in read(ROOT / "TOOLS" / "app_paths.py")
 
 
 if __name__ == "__main__":

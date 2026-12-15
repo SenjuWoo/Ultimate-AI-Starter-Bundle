@@ -15,11 +15,11 @@ you to memorize MCP names. Models and personal settings stay yours.
 
 | Work | Tool/skill combination |
 | --- | --- |
-| New Unity/Godot game | That engine bridge + coding/testing + rendered verification; Universal Modder for applicable discovery/assets |
-| Unreal game | Discovered engine CLI/editor tools + code navigation/testing + visual proof; no audited Unreal MCP shipped |
+| New Unity/Godot game | That engine bridge + coding/testing + rendered verification; AssetForge for asset production/export (`engine-check` for Godot import proof); Universal Modder for applicable discovery/assets |
+| Unreal game | Unreal Engine 5.9's built-in Unreal MCP (`engine-unreal`, project-scoped; editor must be open) or the Unreal Assistant panel + code navigation/testing + AssetForge asset/export route + rendered proof (handshake NOT_TESTED without an editor) |
 | Packaged Unity/Unreal game mod | Universal Modder recon + game-modding + exact loader/framework skill; no unrelated editor registration |
 | Skyrim mod | Skyrim router + Forge/Spooky + Universal Modder where relevant; houseCARL only for actual installed-list evidence |
-| Meshes/rigs/animations | Blender + asset provenance + target-engine import/preview; Skyrim NIF/PBR skills for Skyrim assets |
+| Meshes/rigs/animations | Blender + AssetForge (`probe`/`run`/`engines`/`engine-check`/`export`; import proof only, rendering stays NOT_TESTED until inspected) + asset provenance + target-engine import/preview; Skyrim NIF/PBR skills for Skyrim assets |
 | Web interface/browser game | Native browser or scoped Playwright/DevTools + Impeccable or image-to-scene skill + visual/tests |
 | Repair/research/local models | Debugging/primary-source/runtime evidence first; compose symbol navigation only when useful |
 | Publication | Credits/perms + truthful media + durable public copy + repo/security/CI + exact-SHA archive verification |

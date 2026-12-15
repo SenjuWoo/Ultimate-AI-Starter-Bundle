@@ -191,6 +191,34 @@ def _command_reason(command: str, project: str | None) -> str | None:
     return None if shutil.which(resolved) else f"command not found: {resolved}"
 
 
+def _unreal_mcp_reason() -> str | None:
+    """Unreal Engine 5.9 ships the Unreal MCP server as two Experimental editor
+    plugins. Both descriptors must exist under an engine root (UABS_UNREAL_ROOT
+    is the sole root when set; otherwise Epic's LauncherInstalled.dat lists
+    launcher-installed engines). Whether an editor is open cannot be proven from
+    here; the loopback endpoint answers only while one is."""
+    override = get_env("UABS_UNREAL_ROOT")
+    roots = [override] if override else []
+    if not override:
+        program_data = get_env("ProgramData")
+        if program_data:
+            dat = os.path.join(program_data, "Epic", "UnrealEngineLauncher", "LauncherInstalled.dat")
+            try:
+                with open(dat, encoding="utf-8-sig") as handle:
+                    for item in json.load(handle).get("InstallationList", []):
+                        loc = item.get("InstallLocation")
+                        if loc and loc not in roots:
+                            roots.append(loc)
+            except (OSError, ValueError, AttributeError):
+                pass
+    for root in roots:
+        experimental = os.path.join(str(root), "Engine", "Plugins", "Experimental")
+        if (os.path.isfile(os.path.join(experimental, "ModelContextProtocol", "ModelContextProtocol.uplugin"))
+                and os.path.isfile(os.path.join(experimental, "Toolsets", "AllToolsets", "AllToolsets.uplugin"))):
+            return None
+    return "Unreal Engine 5.9 Unreal MCP plugins are not installed"
+
+
 @dataclass
 class Toolset:
     """One startable server and what the finder knows about it."""
@@ -213,7 +241,8 @@ class Toolset:
         server with global_args (Serena) runs without one."""
         s = self.server
         text = json.dumps([s.get("command"), s.get("args"), s.get("env"), s.get("url")])
-        return "{project}" in text or bool(self.requires.get("project_rel"))
+        return ("{project}" in text or bool(self.requires.get("project_rel"))
+                or bool(s.get("project_only")) or bool(self.requires.get("unreal_mcp")))
 
     def status(self, project: str | None) -> str | None:
         """None when the set can start now; otherwise the reason it cannot."""
@@ -238,6 +267,10 @@ class Toolset:
                 return "needs a project folder (pass project)"
             if not os.path.exists(os.path.join(project, str(req["project_rel"]))):
                 return f"this project has no {req['project_rel']}"
+        if req.get("unreal_mcp"):
+            reason = _unreal_mcp_reason()
+            if reason:
+                return reason
         return None
 
     def launch(self, project: str | None) -> dict:

@@ -78,8 +78,16 @@ if (-not (Test-Path -LiteralPath $profilesPath -PathType Leaf)) {
       if (-not $p.$field) { Bad ("profile {0} has no {1}" -f $p.id, $field) }
     }
     foreach ($s in $p.servers) {
-      foreach ($field in 'id', 'command', 'args', 'note') {
-        if ($null -eq $s.$field) { Bad ("{0}/{1} has no {2}" -f $p.id, $s.id, $field) }
+      if ($s.url) {
+        foreach ($field in 'id', 'url', 'transport', 'note') {
+          if (-not $s.$field) { Bad ("{0}/{1} has no {2}" -f $p.id, $s.id, $field) }
+        }
+        if ($s.url -notmatch '^https?://') { Bad ("{0}/{1} url is not http(s): {2}" -f $p.id, $s.id, $s.url) }
+        if ($null -ne $s.PSObject.Properties['command'] -and $s.PSObject.Properties['command'].Value) { Bad ("{0}/{1} declares both url and command" -f $p.id, $s.id) }
+      } else {
+        foreach ($field in 'id', 'command', 'args', 'note') {
+          if ($null -eq $s.$field) { Bad ("{0}/{1} has no {2}" -f $p.id, $s.id, $field) }
+        }
       }
       # An unpinned npx server can change its tool surface mid-session, and npx
       # will happily reuse a broken cache. This pack pins, everywhere.
@@ -123,6 +131,19 @@ $read = [IO.File]::ReadAllText($jsonPath) | ConvertFrom-Json
 if ($read.mcpServers.PSObject.Properties.Name -contains 'blender') { Bad 'removed server is still declared' } else { Good 'removed server is gone' }
 Is $read.mcpServers.keepme.command 'x' 'removal leaves siblings alone'
 
+# HTTP (url) servers: editor-side endpoints have no command to start.
+$httpServer = @{ id = 'unreal-mcp'; url = 'http://127.0.0.1:8000/mcp'; note = 'n'; key = $null }
+$addedHttp = @(Add-UabsMcpJson -Path $jsonPath -Section 'mcpServers' -Servers @($httpServer) -Provider 'Claude')
+Is $addedHttp.Count 1 'adds an HTTP server'
+$readHttp = [IO.File]::ReadAllText($jsonPath) | ConvertFrom-Json
+Is $readHttp.mcpServers.'unreal-mcp'.type 'http' 'HTTP entry declares type http'
+Is $readHttp.mcpServers.'unreal-mcp'.url 'http://127.0.0.1:8000/mcp' 'HTTP entry carries the url'
+if ($null -eq $readHttp.mcpServers.'unreal-mcp'.command) { Good 'HTTP entry has no command' } else { Bad 'HTTP entry invented a command' }
+$againHttp = @(Add-UabsMcpJson -Path $jsonPath -Section 'mcpServers' -Servers @($httpServer) -Provider 'Claude')
+Is $againHttp.Count 0 'a declared HTTP server is left alone'
+$droppedHttp = @(Remove-UabsMcpJson -Path $jsonPath -Section 'mcpServers' -Ids @('unreal-mcp'))
+Is $droppedHttp.Count 1 'removes an HTTP server by id'
+
 # ------------------------------------------------------------------- TOML ----
 Section 'TOML providers'
 
@@ -135,6 +156,17 @@ foreach ($policy in @('enabled_tools = ["read"]', 'disabled_tools = ["write"]', 
   [void](Add-UabsMcpToml -Path $policyPath -Section 'mcp_servers' -Servers @($replacement) -Provider 'Codex' -Refresh)
   Is (Get-FileHash -LiteralPath $policyPath -Algorithm SHA256).Hash $before ('Codex custom policy survives refresh: ' + $policy)
 }
+
+$httpTomlPath = Join-Path $sandbox 'http-config.toml'
+Set-Utf8NoBom -Path $httpTomlPath -Text ("[mcp_servers.keep]`r`ncommand = `"k`"`r`nargs = []`r`n")
+$addedTomlHttp = @(Add-UabsMcpToml -Path $httpTomlPath -Section 'mcp_servers' -Servers @($httpServer) -Provider 'Codex')
+Is $addedTomlHttp.Count 1 'adds an HTTP server in TOML'
+$httpTomlText = [IO.File]::ReadAllText($httpTomlPath)
+$httpBlock = [regex]::Match($httpTomlText, '(?ms)^\[mcp_servers\.unreal-mcp\].*?(?=^\[|\z)').Value
+if ($httpBlock -match '(?m)^url = "http://127\.0\.0\.1:8000/mcp"\r?$') { Good 'TOML HTTP entry carries url' } else { Bad ("TOML HTTP entry missing url: " + $httpBlock) }
+if ($httpBlock -notmatch '(?m)^(command|args) =') { Good 'TOML HTTP entry has no command or args' } else { Bad 'TOML HTTP entry wrote command or args' }
+$againTomlHttp = @(Add-UabsMcpToml -Path $httpTomlPath -Section 'mcp_servers' -Servers @($httpServer) -Provider 'Codex')
+Is $againTomlHttp.Count 0 'a declared TOML HTTP server is left alone'
 
 $tomlPath = Join-Path $sandbox 'config.toml'
 Set-Utf8NoBom -Path $tomlPath -Text @"
@@ -933,6 +965,48 @@ Set-Utf8NoBom -Path $ucfg -Text '{"host":"http://localhost:21130","timeoutMs":12
 Is (Test-UabsServerRequirement -Server $ureq -ProjectPath $uproj).Ok $true 'Custom + stdio is registrable'
 Is (Expand-UabsTemplate -Text 'port={unity_port}' -ProjectPath $uproj) 'port=21130' 'the port comes from the project settings'
 Is (Expand-UabsTemplate -Text 'plugin-timeout={unity_timeout_ms}' -ProjectPath $uproj) 'plugin-timeout=12000' 'the timeout comes from the project settings'
+
+# Unreal Engine 5.9 ships the Unreal MCP server as two Experimental editor
+# plugins. The profile is project-scoped, writes an HTTP entry, and refuses
+# -Global: the loopback endpoint belongs to the editor that opened one project.
+$unrealProfile = @($cat.profiles | Where-Object { $_.id -eq 'engine-unreal' })[0]
+if ($unrealProfile) { Good 'PROFILES.json declares engine-unreal' } else { Bad 'engine-unreal is missing from PROFILES.json' }
+Is $unrealProfile.scope 'project' 'engine-unreal is project-scoped'
+$unrealDef = ConvertTo-UabsTestHashtable $unrealProfile.servers[0]
+Is $unrealDef['url'] 'http://127.0.0.1:8000/mcp' 'engine-unreal points at the loopback Unreal MCP endpoint'
+if (-not $unrealDef.ContainsKey('command') -or -not $unrealDef['command']) { Good 'engine-unreal has no stdio command' } else { Bad 'engine-unreal declares a command' }
+Is ([bool]$unrealDef['requires']['unreal_mcp']) $true 'engine-unreal requires the UE 5.9 Unreal MCP plugins'
+Is (Test-UabsServerIsProjectBound -Server $unrealDef) $true 'the loopback Unreal endpoint is project-bound'
+$savedUnrealRoot = $env:UABS_UNREAL_ROOT
+try {
+  $fakeEngine = Join-Path $sandbox 'UE_5.9'
+  $env:UABS_UNREAL_ROOT = $fakeEngine
+  Is (Test-UabsServerRequirement -Server $unrealDef -ProjectPath $uproj).Ok $false 'without plugin files the Unreal entry is not registrable'
+  New-Item -ItemType Directory -Force -Path (Join-Path $fakeEngine 'Engine\Plugins\Experimental\ModelContextProtocol') | Out-Null
+  Set-Utf8NoBom -Path (Join-Path $fakeEngine 'Engine\Plugins\Experimental\ModelContextProtocol\ModelContextProtocol.uplugin') -Text '{}'
+  Is (Test-UabsServerRequirement -Server $unrealDef -ProjectPath $uproj).Ok $false 'ModelContextProtocol alone lacks the toolsets plugin'
+  New-Item -ItemType Directory -Force -Path (Join-Path $fakeEngine 'Engine\Plugins\Experimental\Toolsets\AllToolsets') | Out-Null
+  Set-Utf8NoBom -Path (Join-Path $fakeEngine 'Engine\Plugins\Experimental\Toolsets\AllToolsets\AllToolsets.uplugin') -Text '{}'
+  Is (Test-UabsServerRequirement -Server $unrealDef -ProjectPath $uproj).Ok $true 'UE 5.9 plugin descriptors make the Unreal entry registrable'
+
+  $ueBox = New-UabsTestBox
+  Set-Utf8NoBom -Path (Join-Path $ueBox.Proj 'TestGame.uproject') -Text '{"FileVersion":3}'
+  $out = Invoke-UabsProfile -Box $ueBox -Arguments @('-Enable', 'engine-unreal', '-Path', $ueBox.Proj) -ProviderList 'Claude,Grok,Codex,Kimi,Hermes'
+  $ueEntry = Test-UabsBoxProjectServer $ueBox $ueBox.Proj 'unreal-mcp'
+  if ($ueEntry -and $ueEntry.type -eq 'http' -and $ueEntry.url -eq 'http://127.0.0.1:8000/mcp') { Good 'engine-unreal writes a project-scoped HTTP entry for Claude' } else { Bad ("engine-unreal Claude entry missing: " + $out) }
+  if ($ueEntry -and -not $ueEntry.PSObject.Properties['command']) { Good 'the Claude Unreal entry has no command' } else { Bad 'the Claude Unreal entry carries a command' }
+  $ueCodex = Get-UabsBoxText (Join-Path $ueBox.Proj '.codex\config.toml')
+  if ($ueCodex -match '(?m)^\[mcp_servers\.unreal-mcp\]' -and $ueCodex -match '(?m)^url = "http://127\.0\.0\.1:8000/mcp"') { Good 'engine-unreal writes url in the Codex project config' } else { Bad ("Codex project config lacks unreal-mcp url: " + $ueCodex) }
+  $ueGrok = Get-UabsBoxText (Join-Path $ueBox.Proj '.grok\config.toml')
+  if ($ueGrok -match '(?m)^\[mcp_servers\.unreal-mcp\]' -and $ueGrok -match '(?m)^url = ') { Good 'engine-unreal writes url in the Grok project config' } else { Bad ("Grok project config lacks unreal-mcp: " + $ueGrok) }
+  if (-not ((Get-UabsBoxClaude $ueBox).mcpServers.PSObject.Properties.Name -contains 'unreal-mcp')) { Good 'engine-unreal is not registered machine-wide' } else { Bad 'engine-unreal leaked into the machine-wide Claude config' }
+  if ((Get-UabsBoxText (Join-Path $ueBox.Home '.codex\config.toml')) -notmatch 'unreal-mcp') { Good 'the machine Codex config stays clean' } else { Bad 'engine-unreal leaked into the machine Codex config' }
+  if ((Get-UabsBoxText (Join-Path $ueBox.Home '.kimi-code\mcp.json')) -notmatch 'unreal-mcp') { Good 'Kimi has no project scope and stays clean' } else { Bad 'engine-unreal leaked into the Kimi home config' }
+  $outGlobal = Invoke-UabsProfile -Box $ueBox -Arguments @('-Enable', 'engine-unreal', '-Global') -ProviderList 'Claude'
+  if ((Get-UabsBoxClaude $ueBox).mcpServers.PSObject.Properties.Name -notcontains 'unreal-mcp') { Good '-Global refuses the project-bound Unreal endpoint' } else { Bad ("-Global registered engine-unreal machine-wide: " + $outGlobal) }
+} finally {
+  if ($null -eq $savedUnrealRoot) { Remove-Item Env:UABS_UNREAL_ROOT -ErrorAction SilentlyContinue } else { $env:UABS_UNREAL_ROOT = $savedUnrealRoot }
+}
 
 # ---- migrating a 7.9.5 machine ----------------------------------------------
 # The upgrade has to MOVE those entries, not just rename them in a state file.
