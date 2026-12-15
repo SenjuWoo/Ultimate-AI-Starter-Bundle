@@ -1,3 +1,11 @@
+## 8.72.0 (2026-12-14)
+
+- **Shared asset hub (`TOOLS/asset_hub.py`).** One read-only source folder keeps the originals; each project pins relative names, SHA-256 digests and byte counts in `ASSETS.lock.json` (`pin`, `verify`, `resolve`, `stage`, `audit`). `stage` writes an independent, byte-verified copy only for editing or delivery, refuses to overwrite local edits, links or paths that escape the project, and `audit` reports duplicate bytes only in the folders named. Capability routing, the `assets-3d` recipe, the task router hint and the project template point asset and mod work at the hub instead of copying sources into every mod.
+- **Skill sync reads less and catches restored-timestamp edits.** Source digests are re-read from bytes on each run (a same-size edit with its mtime restored is detected), unchanged destinations are hashed once, and managed-skill ledger entries are validated before any retirement so malformed names can never remove files outside the provider skills folder.
+- **Prompt and template reconciliation.** The install prompt reads `WORKSPACE_OWNERSHIP.md` and carries its deployment scope and timestamped-backup rule; the prompt README's authorization wording matches the templates; a new `TOOLS/check_prompt_mirrors.py` check reports private-mirror drift by file name only without copying private text; the project template records the shared-asset convention.
+- **Real canvas input in the web capture helper.** `canvasInput(page, selector)` sends trusted pointer clicks/drags and key/modifier sequences through CDP with logical-to-CSS canvas scaling; the self-test asserts the page's own event records and tolerates transient `DevToolsActivePort` read races (the EBUSY flake).
+- 65 canonical skills total shipped.
+
 ## 8.71.2 (2026-12-14)
 
 - No finite turn caps: the starter ships `agent.max_turns: null` and `delegation.max_iterations: null` (was 50); `TOOLS/set_hermes_routing.py` converges the Hermes-setup 150, the old-template 50 and the temporary 1000 caps to unlimited on existing profiles, leaving any other owner-chosen number alone. Hermes' own default is unlimited — a finite cap amputates long work mid-task.

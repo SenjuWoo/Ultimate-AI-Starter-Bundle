@@ -4,31 +4,32 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 8.71.2
-Commit: 1025df657104b9433c43fb9d9de21b4f9d25fece
+Version: 8.72.0
+Commit: 63b2f042ab9cc21d704b7de3f863b0a0f41815d4
 Date: 2026-12-14
-Assessor: Local Windows release verification; routing addendum (Hermes, 2026-12-14): compaction and the curator moved to the main model, and finite turn caps converged to unlimited (null) on all 10 live profiles, independently re-read through `hermes config get` (`agent.max_turns` null, `delegation.max_iterations` null).
+Assessor: Local Windows release verification (Hermes, 2026-12-14): shared asset hub, faster skill sync, prompt/template reconciliation and real canvas input; release gate PASS 59 checks, full local install v8.72.0 COMPLETE + doctor PASS (Hermes running, so native plugin refresh and profile migration were deferred and existing profiles preserved).
 Verdict: usable-with-gaps
 Bar: Reproduce failures on the previous revision, exercise the affected paths in the packaged product and identify any remaining live integration gaps.
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Cache correctness | 4 | compare: v8.71.0 reused a pass after an equal-length rewrite with restored mtime. The new check returned exit 1 from the actual command. All 18 cache cases passed. |
+| Cache correctness | 4 | compare: v8.71.0 reused a pass after an equal-length rewrite with restored mtime. All 18 cache cases passed. Skill sync now re-reads source bytes on every run (a same-size edit with restored mtime is detected; a legacy source cache cannot hide it), hashes an unchanged destination once, and validates managed-skill ledger names before retiring anything (6 sync cases). |
 | Handoff | 4 | run: 54 task-state cases cover invalid task references, wrapped goals, full SHA abbreviations, dependent work and the JSON size bound. |
-| Routing | 3 | run: 39 routing and 17 hook tests. Both extracted packages classified a quoted story PDF as a document without debugging. Natural-language matching can still miss unfamiliar wording. |
-| Browser cleanup | 4 | run: 10 successful self-tests on the changed helper, including concurrent runs. The final product commit passed 14 checks covering two real browser sessions and a forced child exit. |
-| Delivery | 4 | run: 57-check release gate PASS on the final tree (155.8 s, 4 jobs, no flakes), 206 release contracts (routing fingerprint test covers compression/curator moving to the main model and 150/50/1000 caps converging to unlimited while owner numbers 350/77 are kept), MANIFEST verified 2376/2376 pre- and post-gate; local install `install-20261214-135915.log` reached INSTALL COMPLETE (v8.71.2) with doctor PASS before the push. |
-| Live deployment | 4 | seen: `install-20261214-135915.log` records INSTALL COMPLETE (v8.71.2) and doctor PASS; the installer routing step converged all 10 Hermes profiles and the caps: `hermes config get` returns null for `agent.max_turns` and `delegation.max_iterations` on every profile; main/advisor/vision/approval/mcp/compression/curator are on deepseek-v4.1-flash-1214, execute/fallback/skills_hub on the free model. |
+| Routing | 3 | run: 40 routing and 17 hook tests. Asset and mod routes carry the shared-hub hint (`TOOLS/asset_hub.py`, `ASSETS.lock.json`) while non-asset routes leave it null; both extracted packages classified a quoted story PDF as a document without debugging. Natural-language matching can still miss unfamiliar wording. |
+| Browser cleanup | 4 | run: web capture self-test PASS (19 checks): trusted click on a scaled offset canvas, right-drag held/released button bits, trusted key/modifier sequence, transient `DevToolsActivePort` read errors and partial content retried while other errors stay visible, forced shutdown observed process exit and profile removal. |
+| Asset sharing | 4 | run: 10 asset-hub cases: two projects share one Unicode original through `ASSETS.lock.json`; a same-size rewrite needs explicit `--update`; nonportable paths refused; staging is an independent byte-verified copy that never overwrites a local edit; links/junctions and outputs inside the hub refused; audit counts only extra physical files; a delivery package carries the staged copy and leaves the hub original untouched. |
+| Delivery | 4 | run: 59-check release gate PASS on the final tree (126.1 s, 8 jobs, no flakes), 207 release contracts, MANIFEST verified 2380/2380 pre- and post-gate; local candidate archives Core 2,222 entries / Full-Offline 2,232 entries with digests recorded in STATE.md; local install `install-20261214-222831.log` reached INSTALL COMPLETE (v8.72.0) with Installed-state doctor PASS before the push. |
+| Live deployment | 4 | seen: `install-20261214-222831.log` records INSTALL COMPLETE (v8.72.0) and Installed-state doctor PASS; Hermes was running so native plugin refresh and profile migration were deferred and existing profiles preserved (routing unchanged from 8.71.2). Two advisories only: same-tier/untiered subagent spawns in other projects and the existing deferred-migration notice. |
 
 ## Weakest points
 
-- Content hashing scales with total file size. Two local snapshots took 0.51 and 0.42 seconds on this checkout during development. Prefer direct execution for cheaper commands.
+- Asset verification hashes each pinned source in full before use; large hubs pay that cost per operation (`audit` hashes only same-size candidates). Content hashing also scales with total file size; prefer direct execution for cheaper commands.
 - The routing tests check decisions, tool visibility and output checks. They do not measure gains in generated work or token costs across models.
-- The earlier browser-close failure occurred in hosted CI. Local stress testing covers the shutdown path on this machine.
+- The earlier browser-close failure occurred in hosted CI. Local stress testing covers the shutdown path on this machine, and the port-file race that caused the EBUSY flake now has a retry test.
 
 ## Not checked
 
-- Hosted CI and the GitHub release for v8.71.2 (run on the pushed commit).
+- Hosted CI and the GitHub release for v8.72.0 (run on the pushed commit).
 - Fresh-machine installation and removal, fresh host session behavior and paid model probes. These remain tracked in PLAN.md.
 
 ## Next to raise the score
