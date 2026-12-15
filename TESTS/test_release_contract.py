@@ -1730,7 +1730,15 @@ def test_forge_tracks_its_latest_release_and_is_complete() -> None:
             target.write_bytes(archive.read(f'Skyrim-Forge-{version}/writer/published/{platform}/{executable}'))
         if os.name != 'nt': target.chmod(0o755)
         result = subprocess.run([str(target),'version'],capture_output=True,text=True,timeout=20)
-        assert result.returncode == 0 and result.stdout.strip() == f'SkyrimForge.Native {version} go'
+        # The helper is rebuilt only when its own source changes, so it may report an
+        # older Forge version than the release that carries it. What the bundle needs
+        # is that it runs and sits between the catalog floor and the release.
+        reported = re.fullmatch(r"SkyrimForge\.Native (\d+)\.(\d+)\.(\d+) go", result.stdout.strip())
+        assert result.returncode == 0 and reported, f"Forge native helper did not report a version: {result.stdout.strip()!r}"
+        helper_version = tuple(int(x) for x in reported.groups())
+        assert floor <= helper_version <= tuple(int(x) for x in version.split(".")), (
+            f"Forge native helper reports {helper_version}, outside floor {floor} .. release {version}"
+        )
     with zipfile.ZipFile(FORGE_ZIP) as z:
         helper = z.getinfo(f"Skyrim-Forge-{version}/writer/published/linux-x64/SkyrimForge.Native")
         assert (helper.external_attr >> 16) & 0o111, "Forge archive ships its Linux helper non-executable"

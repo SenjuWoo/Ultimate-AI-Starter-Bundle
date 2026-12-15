@@ -5931,8 +5931,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 453732,
-  "sha256": "3da72bae36f1cc35db0f5ed61c25b0d06191bc23cce8706fd81a913162218064"
+  "size": 454376,
+  "sha256": "c7d9ba5ae408b93d8ad40c836803ba5d4933619e763766adf6064ee57604b820"
  },
  {
   "path": "TESTS/test_release_provenance.py",
