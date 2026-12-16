@@ -7,14 +7,14 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v8.74.0 at `29b720c2` (CI 49467070356, CodeQL 49467069469, Release 49468382767, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate PASS 59 checks, install and doctor PASS) |
+| Released | v9.0.0 at `a7dc5246` (CI 49679103817, CodeQL 49679103978, Release 49680146297, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate 61 of 62 local checks, the remaining one compares an optional private folder; install and doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v8.74.0 is released (tag 29b720c2, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally with doctor PASS; issue #31 handled (adopted codeburn 0.9.29 and mcp-for-blender 2.6.4; holds recorded for superpowers, firecrawl-mcp, unity-mcp, ponytail; rea owner-held; audit report stale=0). Hermes ran during install so native plugin refresh and profile migration were deferred and existing profiles preserved. Open PLAN rows: F01, F04, F06.
-SHA: 29b720c2
-INBOX: No open issues, PRs or security alerts (flags clean). Issue #31 closed with the 2026-12-15 pin audit: adopted codeburn 0.9.29 and mcp-for-blender 2.6.4; held superpowers 7.1.0 (publisher change), firecrawl-mcp 3.43.1 (tool diff), unity-mcp 2.1.0 (major jump), ponytail 5.4.0 (structured compatibility_hold, patched vendored tree); rea owner-held; audit report stale=0, exit 0. v8.74.0: CI 49467070356, CodeQL 49467069469, Release 49468382767 green at 29b720c2.
+NEXT ACTION: v9.0.0 is released (tag a7dc5246, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally with doctor PASS. Open: F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to prune.
+SHA: a7dc5246
+INBOX: No open issues, PRs or security alerts (flags clean, 2026-12-15). Lessons dropped to Skyrim Forge: backup folders, Antigravity skill target, houseCARL state rewrite, native helper version in 6.19.1.
 
 ## Local patch evidence
 
@@ -26,6 +26,7 @@ INBOX: No open issues, PRs or security alerts (flags clean). Issue #31 closed wi
 - Skills: 67 canonical (new `software-design`, `diagram-design`; twelve engineering references and a recent-community reference folded into existing routers); opt-in pack installer retired with receipt-driven cleanup.
 - Uninstaller: `UNINSTALL.bat` / `UNINSTALL.ps1`, dry run by default; `Test-Uninstall.ps1` PASS; clean-runner CI job added.
 - Codex: `codex_config_defaults.py` wired (repair of the rejected `personality` key, two fill-if-absent defaults).
+- Released: product commit `a7dc5246`; CI 49679103817, CodeQL 49679103978, Release 49680146297, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; clean-runner install/uninstall job green on its first run.
 - Gate on the final tree: 62 checks run, 61 pass; `prompt mirrors` fails locally on one operator-edited private line (the check is skipped where the private folder is absent, CI included). Release contracts 210 passed.
 
 ## Map
