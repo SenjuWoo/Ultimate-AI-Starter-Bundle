@@ -144,6 +144,7 @@ try {
     $warned=$null
     Update-BuildPackage 'fixture-package' 3>&1 | ForEach-Object { $warned=[string]$_ }
     Assert ($warned -match 'needs administrator approval' -and ([IO.File]::ReadAllText($log) -match 'update-deferred=fixture-package reason=unattended-needs-elevation')) 'An unattended elevating update was not deferred and logged.'
+    Assert (@($script:DeferredUpdates) -contains 'fixture-package') 'A deferred update was not recorded for the receipt.'
     function Test-BuildPackageUpgradeAvailable { return $false }
     $warned=$null
     Update-BuildPackage 'fixture-package' 3>&1 | ForEach-Object { $warned=[string]$_ }
@@ -169,6 +170,25 @@ try {
     $env:CLAUDECODE=$null
     Assert (-not (Test-BuildUnattended)) 'A plain run was treated as unattended.'
   } finally { $env:UABS_UNATTENDED='0'; $env:CLAUDECODE=$savedClaude }
+  # The installer reruns the suite on an attended run when the receipt lists deferred updates.
+  $installAst=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PackRoot 'INSTALL-AIO.ps1'),[ref]$null,[ref]$null)
+  foreach ($name in @('Test-UabsUnattendedRun','Get-UabsDeferredBuildUpdates')) {
+    $def=$installAst.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$true)
+    Assert $def "INSTALL-AIO.ps1 lost $name."
+    Invoke-Expression $def.Extent.Text
+  }
+  $receiptFixture=Join-Path $work 'receipt.json'
+  @{result='PASS';deferred_updates=@('Microsoft.VisualStudio.Community')} | ConvertTo-Json | Set-Content -LiteralPath $receiptFixture
+  Assert ((@(Get-UabsDeferredBuildUpdates -ReceiptPath $receiptFixture)) -contains 'Microsoft.VisualStudio.Community') 'Deferred updates in the receipt were not read.'
+  @{result='PASS';deferred_updates=@()} | ConvertTo-Json | Set-Content -LiteralPath $receiptFixture
+  Assert (@(Get-UabsDeferredBuildUpdates -ReceiptPath $receiptFixture).Count -eq 0) 'An empty deferral list asked for a rerun.'
+  Assert (@(Get-UabsDeferredBuildUpdates -ReceiptPath (Join-Path $work 'absent.json')).Count -eq 0) 'A missing receipt asked for a rerun.'
+  $installSource=[IO.File]::ReadAllText((Join-Path $PackRoot 'INSTALL-AIO.ps1'))
+  Assert ($installSource -match '\$buildMemo\.Entry -and \$deferredBuildUpdates\.Count -and -not \$NoToolUpdates -and -not \(Test-UabsUnattendedRun\)') 'An attended install no longer retries deferred compiler updates.'
+  $saved=$env:UABS_UNATTENDED; $savedC=$env:CLAUDECODE
+  $env:UABS_UNATTENDED='0'; $env:CLAUDECODE='1'; Assert (-not (Test-UabsUnattendedRun)) 'Installer and suite disagree on UABS_UNATTENDED=0.'
+  $env:UABS_UNATTENDED=$null; Assert (Test-UabsUnattendedRun) 'Installer and suite disagree on CLAUDECODE=1.'
+  $env:UABS_UNATTENDED=$saved; $env:CLAUDECODE=$savedC
   $CheckOnly=$true
   function Invoke-BuildPackageUpgrade { throw 'CheckOnly must not update.' }
   Update-BuildPackage 'fixture-package'
