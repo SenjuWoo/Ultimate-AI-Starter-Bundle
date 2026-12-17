@@ -1,3 +1,9 @@
+## 9.1.2 (2026-12-17)
+
+- **A cancelled compiler-suite update no longer fails the install.** `TOOLS/Install-BuildTools.ps1`: when a managed package update (Visual Studio, Build Tools, ...) needs elevation and its UAC prompt is declined or times out (installer exit 1602 or 1223), the existing copy is kept, a warning names the skipped update and `build-tools.log` records `update-deferred`; the compile-and-run checks still verify the installed toolchain. Any other updater failure still fails the step. Found by the 9.1.1 install on an unattended PC (Visual Studio 18.13.2 update, exit 1602); `TESTS/Test-BuildTools.ps1` covers both cases.
+- 9.1.1 release evidence recorded (STATE, QUALITY).
+- 67 canonical skills total shipped.
+
 ## 9.1.1 (2026-12-17)
 
 - **Game-dev reference rows from a "10 free GitHub repos for AAA games" list.** `game-dev-starter/references/free-creative-tools.md` (loaded on demand) gains Effekseer (particle VFX, CLI export, engine plugins), Terrain3D and Voxel Tools (Godot), gltfpack (web GLB delivery: meshopt + KTX2, not for engine imports) and Jolt (built into Godot 4.4+). The Material Maker row's old `--target Godot` command matched no export and the 1.8 CLI crashes; it now routes to AssetForge 0.24.0 `texture-procedural`, and the Jolt row to `mesh-collision` / `physics-check`; `ai-tooling-stack` and the Godot task recipe name the same three recipes. Wicked Engine, Recast and ozz-animation were evaluated and left out; nothing enters the catalog or any always-loaded file. Verdicts with versions and licences: `docs/TOOL-EVALUATIONS.md`.
