@@ -90,6 +90,10 @@ param(
   [switch]$SkipRuntimes,
   [switch]$SkipBuildTools,
   [switch]$NoToolUpdates,
+  # Nobody at the PC (agent-run or scheduled install): updates whose installer needs administrator
+  # approval are deferred and logged instead of raising a UAC prompt. Claude Code child processes
+  # (CLAUDECODE=1) are unattended by default; UABS_UNATTENDED=0 forces an attended run.
+  [switch]$Unattended,
   [switch]$SkipHouseCarlSetup,
   [switch]$SkipMcpWire,
   [switch]$SkillsOnly,
@@ -245,6 +249,7 @@ if ($WithRtk) { $Components = @($Components) + @('rtk') | Select-Object -Unique 
 $Packs = @($Packs | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ } | Select-Object -Unique)
 $ExcludePacks = @($ExcludePacks | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ } | Select-Object -Unique)
 foreach ($both in @($Packs | Where-Object { $ExcludePacks -contains $_ })) { throw "Pack '$both' is in both -Packs and -ExcludePacks." }
+if ($Unattended) { $env:UABS_UNATTENDED = '1' }
 
 $ErrorActionPreference = 'Stop'
 # A Hermes (or other agent) session exports its venv on PYTHONPATH for

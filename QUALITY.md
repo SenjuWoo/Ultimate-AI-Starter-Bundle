@@ -4,7 +4,7 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 9.1.2
+Version: 9.1.3
 Commit: 29d0efde7e17ed2e1a14a3a92324d5e658700325
 Date: 2026-12-17
 Assessor: Local Windows release verification (Opus 5.5 orchestrating and building, Fable planner for the audit plan, Opus implementer for the lesson package, Sonnet research on prompting guidance), 2026-12-17: output-quality audit of the always-loaded text and hooks, three external tools measured, catalog pins, 13 lessons folded.
@@ -20,13 +20,14 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Catalog pins | 4 | run: `audit_catalog_versions.py --verify --apply`; mcp-for-blender 2.6.7 handshake, safe-mode exec and addon protocol 22 live in Blender 5.3; rtk 1.4.0 held because the safe hook's rewrite table is measured per version. |
 | Game-dev routes (9.1.1) | 4 | run: the routed AssetForge 0.24.0 recipes executed live on this PC before the bundle rows named them: `texture-procedural` (Material Maker 1.8, godot/godot-orm/unreal, every map check PASS, sheets looked at), `mesh-collision` and `physics-check` (Godot 4.7.2 with `JoltPhysicsServer3D` registered, all `PHYS-*` PASS); the old `--target Godot` command in the reference row was proven wrong (matches no export) and replaced. Release gate 9.1.1: 26 rows, only `prompt mirrors` fails (operator-private folder, CI skips it). |
 | Delivery | 4 | run: release gate on the final tree, 25 rows, 24 pass; the failing row compares an operator-private folder CI does not have. Manifest verified, staged-manifest hook PASS. |
-| Live deployment | 3 | seen: 9.1.0 install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 13.6 min. 9.1.1 install from the tree stopped at the compiler suite when a Visual Studio update's UAC prompt went unanswered (exit 1602); 9.1.2 turns that case into a warning (`Test-BuildTools.ps1` PASS) and its own install result is recorded in STATE.md. |
+| Live deployment | 3 | seen: 9.1.2 install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 11.8 min, but the overnight 9.1.1 and 9.1.2 installs each raised a Visual Studio UAC prompt on an unattended PC. 9.1.3: unattended runs without admin rights never start an elevating installer; a probe against real winget deferred the pending Visual Studio 18.13.2 update without launching it; `Test-BuildTools.ps1` PASS on PowerShell 5.1 and 7. The 9.1.3 install result is recorded in STATE.md. |
 
 ## Weakest points
 
 - The always-loaded contract is ~24.7 KB, above current guidance for an always-loaded instruction file; shortening it is owner wording work.
 - Output-quality claims rest on vendor guidance and byte/latency measurements; no replayed task set compares answers before and after.
 - The final hand-edit notice has not been seen in a real install yet.
+- Unattended detection covers `-Unattended`, `UABS_UNATTENDED` and Claude Code child processes; other agent hosts must pass `-Unattended`. Missing-tool first installs (`Install-UabsWinget`) are not gated and can still prompt on a bare machine.
 - The local gate depends on an optional private folder beside the checkout; when that folder is edited by hand the `prompt mirrors` check fails locally while CI stays green.
 
 ## Not checked

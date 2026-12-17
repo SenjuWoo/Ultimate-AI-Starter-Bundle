@@ -1,3 +1,9 @@
+## 9.1.3 (2026-12-17)
+
+- **Unattended installs no longer raise UAC prompts.** `TOOLS/Install-BuildTools.ps1`: in an unattended run without admin rights, a managed compiler-suite package whose installer needs elevation (Visual Studio, Build Tools, CMake, .NET SDK, Node: every non-portable winget installer) is not started; when an update is available a warning names it and `build-tools.log` records `update-deferred=<id> reason=unattended-needs-elevation`. Portable packages still update. A run is unattended with `INSTALL-AIO.ps1 -Unattended`, `UABS_UNATTENDED=1`, or inside a Claude Code child process (`CLAUDECODE=1`); `UABS_UNATTENDED=0` forces an attended run. Attended and elevated runs update as before. 9.1.2 only stopped a cancelled prompt from failing the install; the prompt itself still appeared on an unattended PC. Real check: an unattended probe against winget deferred the pending Visual Studio 18.13.2 update without launching its installer. `TESTS/Test-BuildTools.ps1` covers defer, up to date, portable, elevated, attended and detection.
+- 9.1.2 release evidence recorded (STATE, QUALITY).
+- 67 canonical skills total shipped.
+
 ## 9.1.2 (2026-12-17)
 
 - **A cancelled compiler-suite update no longer fails the install.** `TOOLS/Install-BuildTools.ps1`: when a managed package update (Visual Studio, Build Tools, ...) needs elevation and its UAC prompt is declined or times out (installer exit 1602 or 1223), the existing copy is kept, a warning names the skipped update and `build-tools.log` records `update-deferred`; the compile-and-run checks still verify the installed toolchain. Any other updater failure still fails the step. Found by the 9.1.1 install on an unattended PC (Visual Studio 18.13.2 update, exit 1602); `TESTS/Test-BuildTools.ps1` covers both cases.
