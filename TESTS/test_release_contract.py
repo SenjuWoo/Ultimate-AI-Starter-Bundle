@@ -5907,6 +5907,17 @@ def test_doctor_reports_pack_tools_shadowed_by_another_copy() -> None:
         "installed-state-doctor.json"
     )
 
+    # 2026-12-17: Git Bash (Claude Code's Bash tool and hooks) searches $HOME/bin and
+    # Git's own bin folders before the Windows PATH, so Get-Command alone missed an
+    # rtk 1.3.0 copy that disabled rtk_safe_hook.py. TESTS/Test-GitBashShadow.ps1
+    # runs the real functions against fixture folders.
+    assert "Get-UabsGitBashLeadingDirs" in doctor and "Find-UabsShadowedTools" in doctor, (
+        "the shadow check no longer looks at the folders Git Bash searches first"
+    )
+    assert "Test-GitBashShadow.ps1" in read(ROOT / "TESTS" / "Test-Pack.ps1"), (
+        "Test-Pack does not run the Git Bash shadow gate"
+    )
+
 def test_retired_marketplaces_are_unregistered_not_just_undeployed() -> None:
     """Marketplace registration is additive in every provider, and nothing ever
     removed one.

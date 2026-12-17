@@ -4,7 +4,7 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 9.2.0
+Version: 9.2.1
 Commit: 29d0efde7e17ed2e1a14a3a92324d5e658700325
 Date: 2026-12-17
 Assessor: Local Windows release verification (Opus 5.5 orchestrating and building, Fable planner for the audit plan, Opus implementer for the lesson package, Sonnet research on prompting guidance), 2026-12-17: output-quality audit of the always-loaded text and hooks, three external tools measured, catalog pins, 13 lessons folded.
@@ -19,11 +19,14 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Tool evaluations | 4 | run: rust-blender-mcp 0.5.7 and mcp-for-blender 2.6.7 on one Blender, same 5-call scene task: 269 vs 408 ms, startup 18 ms vs 1.5-3.7 s, schema 78,350 vs 29,865 bytes; verdict documented-not-shipped. SkillOpt and taste-skill read at source; not run. |
 | Catalog pins | 4 | run: `audit_catalog_versions.py --verify --apply`; mcp-for-blender 2.6.7 handshake, safe-mode exec and addon protocol 22 live in Blender 5.3; rtk 1.4.0 held because the safe hook's rewrite table is measured per version. |
 | Game-dev routes (9.1.1) | 4 | run: the routed AssetForge 0.24.0 recipes executed live on this PC before the bundle rows named them: `texture-procedural` (Material Maker 1.8, godot/godot-orm/unreal, every map check PASS, sheets looked at), `mesh-collision` and `physics-check` (Godot 4.7.2 with `JoltPhysicsServer3D` registered, all `PHYS-*` PASS); the old `--target Godot` command in the reference row was proven wrong (matches no export) and replaced. Release gate 9.1.1: 26 rows, only `prompt mirrors` fails (operator-private folder, CI skips it). |
+| Game-dev routes (9.2.0) | 4 | run: AssetForge 0.25.0 and 0.26.0 released, attested and installed on this PC before the rows named them; `terrain-generate` run live for unreal 2017, godot/Terrain3D 1024 (TERRAIN-T3D PASS, loads with 0 ERROR lines) and unity 1025; `task-recipes.json` parses and names 0.26.0. Not checked: an agent following the new rows on a fresh task. |
+| Shadowed tools (9.2.1) | 4 | run: `TESTS/Test-GitBashShadow.ps1` PASS on PowerShell 5.1 and 7 (six fixture cases: no copy, Git's mingw64 copy, home bin wins, equal length ignored, installed copy in a leading folder, missing state); the doctor's own functions against this PC's install-state flag the hand-copied rtk 1.3.0 placed in Git Bash's home bin and report 0 once it was moved aside; `rtk_safe_hook.py` then rewrites `git status` with 1.4.0. |
 | Delivery | 4 | run: release gate on the final tree, 25 rows, 24 pass; the failing row compares an operator-private folder CI does not have. Manifest verified, staged-manifest hook PASS. |
 | Live deployment | 3 | seen: 9.1.2 install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 11.8 min, but the overnight 9.1.1 and 9.1.2 installs each raised a Visual Studio UAC prompt on an unattended PC. 9.1.3: unattended runs without admin rights never start an elevating installer; a probe against real winget deferred the pending Visual Studio 18.13.2 update without launching it; `Test-BuildTools.ps1` PASS on PowerShell 5.1 and 7. 9.1.3 unattended install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 7.8 min, Visual Studio update deferred without a prompt; the attended install that followed applied Visual Studio 18.13.2 after the UAC prompt was approved (10.5 min, doctor PASS). 9.1.4: a deferred update makes the next attended install rerun the memoized compiler step (unit-tested and verifier PASS; the live retry path itself not yet exercised, since that attended run reran the step because the script changed). 9.1.4 install from the tree exit 0, doctor PASS, 6.3 min. |
 
 ## Weakest points
 
+- The shadow check covers the Windows PATH and Git for Windows' bash; WSL, standalone MSYS2 and Cygwin shells are not searched.
 - The always-loaded contract is ~24.7 KB, above current guidance for an always-loaded instruction file; shortening it is owner wording work.
 - Output-quality claims rest on vendor guidance and byte/latency measurements; no replayed task set compares answers before and after.
 - The final hand-edit notice has not been seen in a real install yet.

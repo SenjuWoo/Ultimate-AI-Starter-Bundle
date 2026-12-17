@@ -202,6 +202,9 @@ else { Bad ('Test-StepMemoProbes.ps1 failed:' + [Environment]::NewLine + $memoPr
 $npmDupOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-NpmDuplicate.ps1') -PackRoot $PackRoot 2>&1 | Out-String
 if ($LASTEXITCODE -eq 0 -and $npmDupOut -match 'NPM DUPLICATE GATE: PASS') { Good 'An older npm copy of a pinned package is removed from either known prefix, after a verified recovery copy' }
 else { Bad ('npm duplicate gate failed:' + [Environment]::NewLine + $npmDupOut) }
+$shadowOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-GitBashShadow.ps1') -PackRoot $PackRoot 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0 -and $shadowOut -match 'GIT BASH SHADOW GATE: PASS') { Good 'The doctor names a pack tool shadowed by another copy on the Windows PATH or in Git Bash''s leading folders' }
+else { Bad ('Git Bash shadow gate failed:' + [Environment]::NewLine + $shadowOut) }
 $probeOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TESTS\Test-VersionProbes.ps1') -PackRoot $PackRoot 2>&1 | Out-String
 if ($LASTEXITCODE -eq 0 -and $probeOut -match 'VERSION PROBES GATE: PASS') { Good 'External-install version probes: dotted compare, update stamp, bounded --version' }
 else { Bad ('Version probe gate failed:' + [Environment]::NewLine + $probeOut) }

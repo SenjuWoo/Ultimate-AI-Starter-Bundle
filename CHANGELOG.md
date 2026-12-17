@@ -1,3 +1,10 @@
+## 9.2.1 (2026-12-17)
+
+- **The doctor sees tools shadowed inside Git Bash.** Git for Windows' bash searches `%USERPROFILE%\bin` and Git's own `mingw64`/`ucrt64`/`usr` bin folders before the Windows PATH, and Claude Code's Bash tool and hooks run there. The doctor's shadowed-tool check only asked the Windows PATH, so a hand-copied rtk 1.3.0 in `%USERPROFILE%\bin` went unreported while 1.4.0 was "installed and verified", and `rtk_safe_hook.py` (which only rewrites for the measured version) passed every command through raw. `Test-Installed-State.ps1` now checks both and names which shell resolves the other copy (`shadowed_tools[].shell`); `TESTS/Test-GitBashShadow.ps1` runs the real functions against fixture folders (Test-Pack runs it). Still reported, never repaired: the pack does not reorder PATH or delete copies it did not install.
+- `START-HERE.bat` restored to CRLF on disk.
+- 9.2.0 release evidence recorded (STATE).
+- 67 canonical skills total shipped.
+
 ## 9.2.0 (2026-12-17)
 
 - **Game-dev routes for AssetForge 0.25.0 and 0.26.0.** `game-dev-starter/references/free-creative-tools.md` gains rows for terrain heightmaps (`assetforge run terrain-generate`: mountains, hills, plains or islands for Unreal, Unity, Godot/Terrain3D or any engine) and navigation meshes (Recast through Godot: `run navmesh-check`), and the web GLB row routes to `run glb-web` (gltfpack 1.3, KTX2/WebP, decode checked). `ai-tooling-stack` names the three recipes and `assetforge tool-setup gltfpack|terrain3d`; `capability-profiles` task recipes route `game-godot` (navmesh, Terrain3D), `game-unreal` / `game-unity` (terrain) and `game-web` (glb-web). Each recipe ran live on this PC before the rows named it.
