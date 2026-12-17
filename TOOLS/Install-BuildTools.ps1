@@ -8,6 +8,8 @@ $logDir = Join-Path $stateRoot 'logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir 'build-tools.log'
 $suiteVersion = '1.2.0'
+# Updates this run did not apply; the receipt records them so the next attended install reruns the suite.
+$script:DeferredUpdates = @()
 Add-Content -LiteralPath $log -Value ("$(Get-Date -Format o) build-suite=$suiteVersion check=$CheckOnly offline=$Offline no_update=$NoUpdate")
 
 function Find-BuildCommand([string]$Name, [string[]]$Candidates = @()) {
@@ -92,6 +94,7 @@ function Update-BuildPackage([string]$Package) {
     if (Test-BuildPackageUpgradeAvailable $Package) {
       Write-Warning "$Package has an update that needs administrator approval; this unattended run did not start it. The existing copy is kept and verified below; run the installer at the PC to apply it."
       Add-Content -LiteralPath $log -Value "update-deferred=$Package reason=unattended-needs-elevation"
+      $script:DeferredUpdates = @(@($script:DeferredUpdates | Where-Object { $_ }) + $Package)
     }
     return
   }
@@ -109,6 +112,7 @@ function Update-BuildPackage([string]$Package) {
   if ($result.output -match 'Installer failed with exit code:\s*(1602|1223)\b') {
     Write-Warning "$Package update not applied: its elevation prompt was cancelled or timed out (installer exit $($Matches[1])). The existing copy is kept and verified below; run the installer again at the PC to apply the update."
     Add-Content -LiteralPath $log -Value "update-deferred=$Package installer_exit=$($Matches[1])"
+    $script:DeferredUpdates = @(@($script:DeferredUpdates | Where-Object { $_ }) + $Package)
     return
   }
   throw "Managed package update failed: $Package ($hex). See $log"
@@ -352,7 +356,7 @@ try {
       if ((Run-Build (Join-Path $xmakeWork 'bin\xmake-proof.exe') @()) -ne 'uabs-build-ok') { throw 'Xmake C++23/MSVC smoke output mismatch.' }
     } finally { Pop-Location }
   } finally { Pop-Location }
-  $receipt = [ordered]@{ schema=1; version=$suiteVersion; result='PASS'; verified_at=(Get-Date -Format o); go=$go; go_update_managed=[bool]$goShared; gcc=$gcc; rust=$rust; cargo=$cargo; cmake=$cmake; xmake=$xmake; xmake_version=$xmakeVersion; ninja=$ninja; dotnet=$dotnet; visual_studio=$vs; compile_run=@('go','gcc','rust','dotnet10','cmake-ninja-msvc-windows-sdk','xmake-cpp23-msvc') }
+  $receipt = [ordered]@{ schema=1; version=$suiteVersion; result='PASS'; verified_at=(Get-Date -Format o); go=$go; go_update_managed=[bool]$goShared; gcc=$gcc; rust=$rust; cargo=$cargo; cmake=$cmake; xmake=$xmake; xmake_version=$xmakeVersion; ninja=$ninja; dotnet=$dotnet; visual_studio=$vs; deferred_updates=@($script:DeferredUpdates); compile_run=@('go','gcc','rust','dotnet10','cmake-ninja-msvc-windows-sdk','xmake-cpp23-msvc') }
   $receipt | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $stateRoot 'build-tools.json') -Encoding UTF8
   Write-Host "BUILD TOOLS: PASS (Go, GCC, Rust, .NET, CMake/Ninja, Xmake, MSVC and Windows SDK compiled and ran). Log: $log"
 } catch {

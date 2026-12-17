@@ -601,6 +601,19 @@ function Get-UabsHermesConfigFiles([string]$HermesHome) {
   return $files
 }
 
+function Test-UabsUnattendedRun {
+  <# Same rule as TOOLS\Install-BuildTools.ps1 Test-BuildUnattended. #>
+  if ($env:UABS_UNATTENDED -eq '0') { return $false }
+  return ($env:UABS_UNATTENDED -eq '1' -or $env:CLAUDECODE -eq '1')
+}
+
+function Get-UabsDeferredBuildUpdates {
+  <# Updates the last compiler-suite run deferred (no admin approval). An attended
+     install retries them instead of reusing that run's step memo. #>
+  param([string]$ReceiptPath)
+  try { return @(([IO.File]::ReadAllText($ReceiptPath) | ConvertFrom-Json).deferred_updates | Where-Object { $_ }) } catch { return @() }
+}
+
 function Get-UabsStepMemoState {
   <# Key + skip decision for one memoized step. Never throws: a probe that
      cannot be computed means "run the step". #>
@@ -1011,6 +1024,11 @@ if (-not $SkipRuntimes -and -not $SkipBuildTools -and -not $SkillsOnly) {
   if ($NoToolUpdates) { $buildArgs += '-NoUpdate' }
   $buildScript = Join-Path $PackRoot 'TOOLS\Install-BuildTools.ps1'
   $buildMemo = Get-UabsStepMemoState -Name 'build-tools' -Files @($buildScript) -Strings (@('args:' + ($buildArgs -join ' ')))
+  $deferredBuildUpdates = @(Get-UabsDeferredBuildUpdates -ReceiptPath (Join-Path (Get-UabsStateRoot) 'build-tools.json'))
+  if ($buildMemo.Entry -and $deferredBuildUpdates.Count -and -not $NoToolUpdates -and -not (Test-UabsUnattendedRun)) {
+    Write-UabsStep ('Common compiler suite: retrying deferred update(s) ' + ($deferredBuildUpdates -join ', '))
+    $buildMemo.Entry = $null
+  }
   if ($buildMemo.Entry) {
     Write-UabsStepMemoSkip -State $buildMemo -Label 'Common compiler suite'
   } else {

@@ -1,3 +1,9 @@
+## 9.1.4 (2026-12-17)
+
+- **A deferred compiler-suite update is retried on the next attended install.** The compiler-suite step is memoized; an unattended (or cancelled-prompt) run that deferred an update still finished the step, so the next install at the PC reused that result and never applied the update. `Install-BuildTools.ps1` now writes `deferred_updates` into `build-tools.json`, and `INSTALL-AIO.ps1` reruns the step instead of reusing its memo when that list is not empty and the run is attended (not `-NoToolUpdates`). `TESTS/Test-BuildTools.ps1` covers the receipt list and the installer's retry rule. Live: the attended install applied the Visual Studio 18.13.2 update after its UAC prompt was approved (receipt `deferred_updates` empty, compile-and-run proofs built, doctor PASS).
+- 9.1.3 release evidence recorded (STATE, QUALITY).
+- 67 canonical skills total shipped.
+
 ## 9.1.3 (2026-12-17)
 
 - **Unattended installs no longer raise UAC prompts.** `TOOLS/Install-BuildTools.ps1`: in an unattended run without admin rights, a managed compiler-suite package whose installer needs elevation (Visual Studio, Build Tools, CMake, .NET SDK, Node: every non-portable winget installer) is not started; when an update is available a warning names it and `build-tools.log` records `update-deferred=<id> reason=unattended-needs-elevation`. Portable packages still update. A run is unattended with `INSTALL-AIO.ps1 -Unattended`, `UABS_UNATTENDED=1`, or inside a Claude Code child process (`CLAUDECODE=1`); `UABS_UNATTENDED=0` forces an attended run. Attended and elevated runs update as before. 9.1.2 only stopped a cancelled prompt from failing the install; the prompt itself still appeared on an unattended PC. Real check: an unattended probe against winget deferred the pending Visual Studio 18.13.2 update without launching its installer. `TESTS/Test-BuildTools.ps1` covers defer, up to date, portable, elevated, attended and detection.
