@@ -1,3 +1,10 @@
+## 9.2.0 (2026-12-17)
+
+- **Game-dev routes for AssetForge 0.25.0 and 0.26.0.** `game-dev-starter/references/free-creative-tools.md` gains rows for terrain heightmaps (`assetforge run terrain-generate`: mountains, hills, plains or islands for Unreal, Unity, Godot/Terrain3D or any engine) and navigation meshes (Recast through Godot: `run navmesh-check`), and the web GLB row routes to `run glb-web` (gltfpack 1.3, KTX2/WebP, decode checked). `ai-tooling-stack` names the three recipes and `assetforge tool-setup gltfpack|terrain3d`; `capability-profiles` task recipes route `game-godot` (navmesh, Terrain3D), `game-unreal` / `game-unity` (terrain) and `game-web` (glb-web). Each recipe ran live on this PC before the rows named it.
+- **Catalog pins moved to current releases after a verify run:** context7 4.9.14, github-mcp-server 2.4.1 (offline zip refreshed), chrome-devtools-mcp 1.17.0, rtk 1.4.0 (offline zip refreshed; the narrow hook's expected version follows; same output bytes as 1.3.0 on the pinned corpus, 18/18 rewrite answers unchanged). firecrawl stays at its pin: 3.45.0 grows the tool schema from 96,708 to 107,639 bytes and drops `firecrawl_find_tools`.
+- `docs/TOOL-EVALUATIONS.md`: Terrain3D, Recast, gltfpack and FastNoiseLite rows record what AssetForge integrated; `docs/GUIDE.md` rtk table measured at 1.4.0.
+- 67 canonical skills total shipped.
+
 ## 9.1.4 (2026-12-17)
 
 - **A deferred compiler-suite update is retried on the next attended install.** The compiler-suite step is memoized; an unattended (or cancelled-prompt) run that deferred an update still finished the step, so the next install at the PC reused that result and never applied the update. `Install-BuildTools.ps1` now writes `deferred_updates` into `build-tools.json`, and `INSTALL-AIO.ps1` reruns the step instead of reusing its memo when that list is not empty and the run is attended (not `-NoToolUpdates`). `TESTS/Test-BuildTools.ps1` covers the receipt list and the installer's retry rule. Live: the attended install applied the Visual Studio 18.13.2 update after its UAC prompt was approved (receipt `deferred_updates` empty, compile-and-run proofs built, doctor PASS).

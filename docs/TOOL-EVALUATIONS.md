@@ -9,14 +9,13 @@ Verdict from the planner (Fable) on researched facts (GitHub API and project doc
 | Wicked Engine | `turanszkij/WickedEngine` | MIT | v0.72.156 | Evaluated, not listed: its own C++ engine, no headless CLI |
 | Effekseer | `effekseer/Effekseer` | MIT | 1.80.8 | Reference row (game-dev-starter); community MCP `laodeng000/effekseer-ai` not in the catalog: single maintainer, verified against 1.80.6, schema cost every request |
 | Jolt Physics | `jrouwe/JoltPhysics` | MIT | v5.7.0 | Reference row: built into Godot 4.4+; AssetForge 0.24.0 `physics-check` / `mesh-collision` run it headless as asset proof |
-| Terrain3D | `TokisanGames/Terrain3D` | MIT | v1.1.0 | Reference row |
+| Terrain3D | `TokisanGames/Terrain3D` | MIT | v1.1.0 | Integrated as a terrain target: AssetForge 0.26.0 `terrain-generate --set target=godot` (pinned 1.1.0 via `assetforge tool-setup terrain3d`, SHA-checked) imports heights and a control map into region files headless and reloads the scene in a second Godot run (TERRAIN-T3D); the game-dev-starter row routes there. The plugin itself stays the user's editor tool |
 | Voxel Tools | `Zylann/godot_voxel` | MIT | v1.7 | Reference row, folded with Terrain3D |
 | Material Maker | `RodZill4/material-maker` | MIT | 1.8 | Spiked and integrated: AssetForge 0.24.0 `texture-procedural` (pinned 1.8, SHA-checked setup, device-wait fix for the 1.8 CLI crash, upstream issue 1506); the bundle row routes there |
-| Recast Navigation | `recastnavigation/recastnavigation` | Zlib | v1.6.0 (2023) | Evaluated, not listed: engines embed it |
+| Recast Navigation | `recastnavigation/recastnavigation` | Zlib | v1.6.0 (2023) | Used through Godot: AssetForge 0.25.0 `navmesh-check` bakes a level GLB headless with Godot's built-in Recast and checks islands, coverage and spawn reachability; nothing linked |
 | ozz-animation | `guillaumeblanc/ozz-animation` | MIT | 0.17.0 | Evaluated, not listed: runtime format no target engine reads |
-| meshoptimizer / gltfpack | `zeux/meshoptimizer` | MIT | v1.3 | Reference row for web GLB delivery; AssetForge keeps glTF-Transform (gltfpack defaults conflict with `glb-optimize`) |
-| FastNoiseLite | `Auburn/FastNoiseLite` | MIT | v1.1.1 | Evaluated, not listed: a noise library already built into Godot as the `FastNoiseLite` resource (npm `fastnoise-lite` for web); nothing for an agent to drive |
-| FastNoiseLite | `Auburn/FastNoiseLite` | MIT | v1.1.1 | Already named (Godot built-in); npm `fastnoise-lite` for three.js |
+| meshoptimizer / gltfpack | `zeux/meshoptimizer` | MIT | v1.3 | Integrated as a separate web target: AssetForge 0.25.0 `glb-web` (pinned 1.3 via `assetforge tool-setup gltfpack`, SHA-checked; meshopt + KTX2/WebP, decode proven by glTF-Transform); `glb-optimize` unchanged for engines, since Godot 4.8 refuses meshopt glTF |
+| FastNoiseLite | `Auburn/FastNoiseLite` | MIT | v1.1.1 | Built into Godot as the `FastNoiseLite` resource (npm `fastnoise-lite` for three.js); AssetForge 0.26.0 `terrain-generate` samples it headless for heightmaps, nothing linked |
 
 ## 2026-12-17 — Output-quality audit and three tools (v9.1.0)
 
@@ -40,7 +39,7 @@ Sources: Anthropic prompting best practices, the Fable 5.2 and Sonnet 5.5 prompt
 | Ponytail prompt hook ran on every prompt with Ponytail off | ~200 ms Python start per prompt, decides nothing outside AUTO | Wired only in AUTO (`ponytail_auto.py wire claude --if-auto`; `ponytail_mode.py --apply` keeps it in step) |
 | Task-router line repeated on every turn of one job | Identical line on every turn of the audit session; guides ask for occasional reminders | Same line once per session; a changed suggestion still speaks |
 | A reinstall rewrote a hand-edited contract block silently | Ledger restore locates an edited block by its first and last lines | The installer now warns before rewriting it (`.bak` kept) |
-| Catalog pins | `audit_catalog_versions.py --verify --apply` | mcp-for-blender 2.6.7, context7 4.9.13, comfy-cli 1.32.0 applied; rtk 1.4.0 held (the safe hook pins the rtk version and its rewrite table is measured per version); firecrawl-mcp 3.43.1 held (schema +10%, one tool renamed); unity-mcp 2.1.0 held (major); superpowers 7.1.0 still held (publisher change); rea owned by Reverse THIS! |
+| Catalog pins | `audit_catalog_versions.py --verify --apply` | mcp-for-blender 2.6.7, context7 4.9.13, comfy-cli 1.32.0 applied; later the same day context7 4.9.14, github-mcp-server 2.4.1 (+1 tool), chrome-devtools-mcp 1.17.0 (licence Apache-2.0 -> BSD-3-Clause, allowed) and rtk 1.4.0 (rewrite table re-measured: corpus output and 18/18 rewrite answers identical to 1.3.0; safe hook moved to 1.4.0); firecrawl-mcp 3.45.0 held (schema 96,708 -> 107,639 bytes, `firecrawl_find_tools` removed); unity-mcp 2.1.0 held (major); superpowers 7.1.0 still held (publisher change); rea owned by Reverse THIS! |
 
 Measured and left as is: PreToolUse + PostToolUse hooks ~150 + ~140 ms per Bash/Edit call (they carry the safety and line-ending gates). Open: the always-loaded contract is ~24.7 KB; Claude Code's memory guide targets under 200 lines per file and warns that length lowers adherence. Shortening it is an owner-wording task, not a mechanical one.
 

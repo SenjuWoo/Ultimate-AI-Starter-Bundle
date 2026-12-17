@@ -665,11 +665,11 @@ OpenRouter fallback, vision and compression settings are not local-only.
 Installed by default with a **bundle-owned narrow hook**; RTK's broad upstream
 hook remains disabled. [RTK](https://github.com/rtk-ai/rtk) (Apache-2.0, single
 Rust binary) filters noisy dev commands. Measured here
-**at rtk 1.3.0** (Apache-2.0 OSS edition) against **pinned tag ranges**, so the corpus cannot drift:
+**at rtk 1.4.0** (Apache-2.0 OSS edition; 1.3.0 gave the same bytes) against **pinned tag ranges**, so the corpus cannot drift:
 
 | Command | Raw | Through rtk | Saved |
 |---|---|---|---|
-| `git log v8.6.1..v8.6.5` | 14,250 B | 1,662 B | **88%** |
+| `git log v8.6.1..v8.6.5` | 14,250 B | 1,664 B | **88%** |
 | `git diff v8.6.1..v8.6.5` | 430,285 B | 55,870 B | **87%** |
 | `git diff v8.6.4..v8.6.5` | 33,453 B | 26,820 B | **20%** |
 | `git log --stat -20 v8.6.5` | 102,301 B | 102,301 B | **0%** |
