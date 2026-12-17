@@ -181,6 +181,7 @@
       "checks": [
         "Discover GODOT_PATH (TOOLS/app_paths.py sets it from the detected console exe), exact version, parse/run project, inspect errors, gameplay and rendered capture",
         "AssetForge `engine-check <file.glb> --engine godot` proves headless Godot 4 import only; rendered preview stays NOT_TESTED until a real capture exists",
+        "Physics props: AssetForge `run mesh-collision` adds -convcolonly hulls and `run physics-check` drops the GLB under Jolt (PHYS-ENGINE/STABLE/TUNNEL/SETTLE); collision proof, not render proof",
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [

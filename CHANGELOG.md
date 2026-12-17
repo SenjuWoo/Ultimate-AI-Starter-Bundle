@@ -1,3 +1,9 @@
+## 9.1.1 (2026-12-17)
+
+- **Game-dev reference rows from a "10 free GitHub repos for AAA games" list.** `game-dev-starter/references/free-creative-tools.md` (loaded on demand) gains Effekseer (particle VFX, CLI export, engine plugins), Terrain3D and Voxel Tools (Godot), gltfpack (web GLB delivery: meshopt + KTX2, not for engine imports) and Jolt (built into Godot 4.4+). The Material Maker row's old `--target Godot` command matched no export and the 1.8 CLI crashes; it now routes to AssetForge 0.24.0 `texture-procedural`, and the Jolt row to `mesh-collision` / `physics-check`; `ai-tooling-stack` and the Godot task recipe name the same three recipes. Wicked Engine, Recast and ozz-animation were evaluated and left out; nothing enters the catalog or any always-loaded file. Verdicts with versions and licences: `docs/TOOL-EVALUATIONS.md`.
+- 9.1.0 release evidence recorded (STATE, QUALITY).
+- 67 canonical skills total shipped.
+
 ## 9.1.0 (2026-12-17)
 
 - **The contract no longer suppresses planning.** The opening rule said the first output token is the work and plans go only to PLAN.md; current model guidance is that planning in thinking or a one-line intent before multistep work improves results. It now reads: open with the work, no preamble or deliberation about whether to do it; think and plan as much as the task needs (in thinking, one line before multistep work, PLAN.md for long plans). The anti-refusal intent is kept.

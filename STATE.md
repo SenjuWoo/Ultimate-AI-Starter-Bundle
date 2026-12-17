@@ -7,27 +7,25 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.0.0 at `a7dc5246` (CI 49679103817, CodeQL 49679103978, Release 49680146297, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate 61 of 62 local checks, the remaining one compares an optional private folder; install and doctor PASS) |
+| Released | v9.1.0 at `fc5c15dd` (CI 49990561365, CodeQL 49990561378, Release 49991895324, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate 24 of 25 local rows, the remaining one compares an optional private folder; install and doctor PASS). v9.1.1 (reference rows) follows |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.0.0 is released (tag a7dc5246, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally with doctor PASS. Open: F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to prune.
-SHA: a7dc5246
-INBOX: No open issues, PRs or security alerts (flags clean, 2026-12-15). Lessons dropped to Skyrim Forge: backup folders, Antigravity skill target, houseCARL state rewrite, native helper version in 6.19.1.
+NEXT ACTION: v9.1.0 is released (tag fc5c15dd, assets 9/9 sha256-verified, alerts 0/0/0) and installed locally with doctor PASS; v9.1.1 adds game-dev reference rows. Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to prune; optional Material Maker headless spike is AssetForge T1.
+SHA: fc5c15dd
+INBOX: No open issues, PRs or security alerts (flags clean, 2026-12-17). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
 
 ## Local patch evidence
 
-### v9.0.0 candidate
+### v9.1.0
 
-- Installer: no-op reinstall 511.5 s -> 134 s (converged-step memo, parallel Hermes reads and doctor probes, one Headroom resolver, compare-before-write). Final-tree install `exit 0`, INSTALL COMPLETE (v9.0.0), Installed-state doctor PASS; that run took 327 s because the contract text and hook set changed.
-- Instruction files: 14 installed files with zero marker lines, one copy of the contract each; ownership in `instruction-blocks.json`; second install byte-identical with no backups (builder run). `INSTRUCTION-FILES/` generated and checked against the installer's output.
-- Line endings: `* text=auto eol=lf`, bat/cmd CRLF; tree renormalized; guard hook, restore script and checker removed; the old guard is unhooked on install.
-- Skills: 67 canonical (new `software-design`, `diagram-design`; twelve engineering references and a recent-community reference folded into existing routers); opt-in pack installer retired with receipt-driven cleanup.
-- Uninstaller: `UNINSTALL.bat` / `UNINSTALL.ps1`, dry run by default; `Test-Uninstall.ps1` PASS; clean-runner CI job added.
-- Codex: `codex_config_defaults.py` wired (repair of the rejected `personality` key, two fill-if-absent defaults).
-- Released: product commit `a7dc5246`; CI 49679103817, CodeQL 49679103978, Release 49680146297, assets 9/9 verified against SHA256SUMS, alerts 0/0/0; clean-runner install/uninstall job green on its first run.
-- Gate on the final tree: 62 checks run, 61 pass; `prompt mirrors` fails locally on one operator-edited private line (the check is skipped where the private folder is absent, CI included). Release contracts 210 passed.
+- Contract opener allows planning (thinking, one-line intent, PLAN.md) and still forbids deliberating whether to do the work; installed `~/.claude/CLAUDE.md` read back with the new opener (the operator's hand-edited likeness lines were restored to the shipped wording; `.bak` kept).
+- `using-superpowers` plain rewrite (3,383 -> ~1,857 bytes), session-start hook without `<EXTREMELY_IMPORTANT>`; Bundle output style body from `2-PREAMBLES/STYLE-BODY.md`.
+- Hooks: Ponytail's prompt hook wired for Claude only in AUTO (after install: UserPromptSubmit = task router + a Roblox hook the operator added); router line once per session.
+- Hand-edit notice moved into `Read-UabsInstructionFile -Warn` after the real install showed the contract step never saw the edit (an earlier step re-records the ledger); proven by `Test-InstructionLedger.ps1`, not yet seen in a real install.
+- Tool evaluations: rust-blender-mcp documented not shipped (faster, 2.6x schema bytes); SkillOpt documented; taste-skill optional; the "10 repos for AAA games" list became reference rows only (9.1.1).
+- Released: product commit `7371157b`, quality `fc5c15dd`; CI 49990561365, CodeQL 49990561378, Release 49991895324; 9/9 assets OK; alerts 0/0/0. Install 13.6 min, exit 0, INSTALL COMPLETE (v9.1.0), doctor PASS.
 
 ## Map
 
