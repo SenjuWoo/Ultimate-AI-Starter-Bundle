@@ -4,41 +4,38 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 9.0.0
-Commit: 0a7db7ac0715811c047b60ecb20d64ed4dde6e5a
-Date: 2026-12-15
-Assessor: Local Windows release verification (Fable orchestrating, Opus builders, Sonnet verifier pass, 2026-12-15): installer fast path, uninstaller, ledger-owned instruction files, generated INSTRUCTION-FILES, git-owned line endings, built-in engineering references, Codex defaults.
+Version: 9.1.0
+Commit: 7371157b07ccbc0f671c24e464d240121c0ad8d9
+Date: 2026-12-17
+Assessor: Local Windows release verification (Opus 5.5 orchestrating and building, Fable planner for the audit plan, Opus implementer for the lesson package, Sonnet research on prompting guidance), 2026-12-17: output-quality audit of the always-loaded text and hooks, three external tools measured, catalog pins, 13 lessons folded.
 Verdict: usable-with-gaps
-Bar: Measure the install before and after on the same machine, prove idempotence by file hashes, prove every new mechanism in an isolated home and on the real homes, and name what only a clean machine or a live session can show.
+Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Install speed | 4 | compare: no-op reinstall 511.5 s (8.74.0 log) -> 134 s on the same machine with an app gateway live; 196.7 s on an earlier run with a game running. Converged-step memo, probe and fast-path gates PASS. |
-| Install idempotence | 4 | run: two back-to-back real installs left all 16 instruction files and the ledger byte-identical with zero new backups; config hash snapshots (81 files) unchanged except one file the running host app rewrites itself. |
-| Instruction files | 4 | seen: 14 installed files with zero marker lines and exactly one copy of the contract; `Test-InstructionLedger.ps1` 29 checks (anchor recovery, legacy migration, missing ledger, uninstall); installed Codex file ends with the exact `INSTRUCTION-FILES/Codex-AGENTS.md` bytes (independent verifier). |
-| Uninstall | 3 | run: `Test-Uninstall.ps1` 49 assertions in an isolated home; dry run on the real homes lists remove-blocks for all 14 files and changes nothing. Not run: `-Apply` on a real machine; the clean-runner CI job is new and unproven until its first run. |
-| Line endings | 4 | run: renormalized tree, `git ls-files --eol` with no `i/crlf`/`i/mixed`; a foreign CRLF rewrite of a `.py` and a `.md` produced an empty `git diff`; normalized content hash identical for every file across the change. |
-| Skills and routing | 3 | run: 67 skills, `audit_skills` PASS (1 warning, pre-existing), context budget PASS, 42 route and 17 hook tests, six demo prompts route to the new owners. Not measured: whether the new references improve generated work. Mermaid examples were not rendered. |
-| Codex defaults | 4 | run: 19 tool tests including a live-binary acceptance probe; wiring gate PASS; first real install applied "repair 0, fill 2", later runs no-op. |
-| Delivery | 4 | run: release gate on the final tree, 62 checks started, 61 pass; 210 release contracts PASS; manifest verified (2429 files). The one failing check compares an operator-private folder that the repository does not ship and CI does not have. |
-| Live deployment | 4 | seen: final-tree install exit 0, INSTALL COMPLETE (v9.0.0), Installed-state doctor PASS; old line-ending hook unhooked; installed files carry the released contract wording. |
+| Contract wording | 4 | compare: opener rewritten after current Anthropic prompting guidance (planning in thinking or a one-line intent helps; forced-first-token steering is obsolete); installed `~/.claude/CLAUDE.md` read back: new opener present, old one gone. Not measured: a replayed task set before and after. |
+| Skill bootstrap | 4 | compare: `using-superpowers` 3,383 -> ~1,857 bytes per session, all-caps pressure removed; the session-start hook in this very session delivered the new text without `<EXTREMELY_IMPORTANT>`; release contracts assert the routing lines. |
+| Hook latency | 4 | run: per-prompt hooks measured (task router 225 ms, ponytail_auto 198 ms, pre/post tool 151/137 ms); after install Claude's UserPromptSubmit holds the task router and the Roblox hook only (Ponytail mode not AUTO); router dedup and `--if-auto` covered by new tests. |
+| Tool evaluations | 4 | run: rust-blender-mcp 0.5.7 and mcp-for-blender 2.6.7 on one Blender, same 5-call scene task: 269 vs 408 ms, startup 18 ms vs 1.5-3.7 s, schema 78,350 vs 29,865 bytes; verdict documented-not-shipped. SkillOpt and taste-skill read at source; not run. |
+| Catalog pins | 4 | run: `audit_catalog_versions.py --verify --apply`; mcp-for-blender 2.6.7 handshake, safe-mode exec and addon protocol 22 live in Blender 5.3; rtk 1.4.0 held because the safe hook's rewrite table is measured per version. |
+| Delivery | 4 | run: release gate on the final tree, 25 rows, 24 pass; the failing row compares an operator-private folder CI does not have. Manifest verified, staged-manifest hook PASS. |
+| Live deployment | 3 | seen: install from the tree exit 0, INSTALL COMPLETE (v9.1.0), installed-state doctor PASS, 13.6 min. The hand-edit notice was then moved into the shared reader (the first install showed the contract step never saw the edit); that fix is proven by `Test-InstructionLedger.ps1` (new check) and the gate, not by a second real install. |
 
 ## Weakest points
 
-- The uninstaller has only been applied in isolated homes; a real `-Apply` and the hosted clean-runner job are the missing proof.
-- Install time depends on what is running: a live app gateway alone costs about 16 s in status calls, and deferred profile changes rerun until it stops.
+- The always-loaded contract is ~24.7 KB, above current guidance for an always-loaded instruction file; shortening it is owner wording work.
+- Output-quality claims rest on vendor guidance and byte/latency measurements; no replayed task set compares answers before and after.
+- The final hand-edit notice has not been seen in a real install yet.
 - The local gate depends on an optional private folder beside the checkout; when that folder is edited by hand the `prompt mirrors` check fails locally while CI stays green.
-- Routing tests check decisions, not the quality or token cost of the work that follows.
 
 ## Not checked
 
-- Fresh-machine install and uninstall (first hosted run of the new CI job), a fresh host session's behaviour with the marker-free files, paid model probes, rendering of the diagram skill's Mermaid and SVG examples.
-- An app that was not included in an install keeps its old markers until the next install that includes it.
+- A fresh-machine install of 9.1.0 before CI's clean-runner job; paid model probes; taste-skill and SkillOpt run end to end.
 
 ## Next to raise the score
 
-- Read the first clean-runner CI run and fix what it shows; then a real `UNINSTALL.bat -Apply` followed by a reinstall.
-- Replay fixed tasks across the selected models to measure the new routes (docs/TASK-ROUTING.md).
+- Shorten the contract below the guidance and replay fixed tasks before and after (docs/TASK-ROUTING.md).
+- See the hand-edit notice on the next real install.
 
 ## Post-release checks
 
