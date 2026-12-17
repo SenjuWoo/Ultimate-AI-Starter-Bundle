@@ -7,16 +7,22 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.0 at `fdd6b3d3` (Release 50178407916, CodeQL 50177086599, CI 50177086554; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate 64 of 65 local rows, the remaining one compares an optional private folder; install from the tree exit 0, INSTALL COMPLETE (v9.2.0), rtk 1.4.0 installed and verified, doctor PASS, 9.9 min). |
+| Released | v9.2.1 at `7300f00a` (Release 50184540960, CodeQL 50182919908, CI 50182919983; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate 64 of 65 local rows, the remaining one compares an optional private folder; verifier PASS; install from the tree exit 0, INSTALL COMPLETE (v9.2.1), doctor PASS with 0 errors and 0 shadowed tools, 6.2 min). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.2.0 released and installed (doctor PASS). Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens.
-SHA: fdd6b3d3
+NEXT ACTION: v9.2.1 released and installed (doctor PASS). Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens.
+SHA: 7300f00a
 INBOX: No open issues, PRs or security alerts (2026-12-17: #32, a third-party MCP directory listing notice, closed as not planned; Dependabot codeql-action 4.39.6 bumps #33/#34 merged). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
 
 ## Local patch evidence
+
+### v9.2.1
+
+- The doctor's shadowed-tool check also searches Git Bash's leading folders (`%USERPROFILE%\bin`, Git's `mingw64|ucrt64|clang64\bin`, `usr\local\bin`, `usr\bin`) and names the shell (`shadowed_tools[].shell`). `TESTS/Test-GitBashShadow.ps1` PASS on PS 5.1 and 7; the real functions against this PC flag the moved-aside rtk 1.3.0 when placed in a fixture home bin, 0 findings on the live PC.
+- Verifier (Sonnet) PASS; noted: when one different copy wins in both the Windows PATH and Git Bash (home bin also on the Windows PATH) the doctor prints two accurate warnings.
+- Install from the tree: exit 0 in 373 s, INSTALL COMPLETE (v9.2.1), doctor PASS, errors 0, shadowed_tools 0.
 
 ### v9.2.0
 
