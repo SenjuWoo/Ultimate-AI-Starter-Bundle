@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.1.2 at `e6361e63` (Release 50010905892, CodeQL 50009705261, CI 50009705321; Release workflow tagged it; assets 9/9 verified against SHA256SUMS; alerts 0/0/0; gate 25 of 26 local rows, the remaining one compares an optional private folder; install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 11.8 min). v9.1.1 at `84a632ef` |
+| Released | v9.1.2 at `e6361e63` (Release 50010905892, CodeQL 50009705261, CI 50009705321; Release workflow tagged it; assets 9/9 verified against SHA256SUMS; alerts 0/0/0; gate 25 of 26 local rows, the remaining one compares an optional private folder; install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 11.8 min). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
