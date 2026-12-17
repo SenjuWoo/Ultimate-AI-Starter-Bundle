@@ -187,6 +187,41 @@ class ExitTests(unittest.TestCase):
         self.assertEqual(result["ci"]["state"], "red", "the newest run per workflow decides")
         self.assertEqual(len(result["ci"]["workflows"]), 1)
 
+    def test_a_stale_manual_dispatch_is_not_red(self):
+        """Risk-Of-Rain-2-Forge 2026-12-15: a tag-only workflow's old workflow_dispatch
+        failure on main kept the repo red while CI and CodeQL on HEAD were green."""
+        def r(wf, conclusion, created, event, status="completed"):
+            return {"workflowName": wf, "status": status, "conclusion": conclusion, "headSha": "d" * 40,
+                    "url": "u", "createdAt": created, "event": event}
+        stale = json.dumps([r("CI", "success", "2026-12-15T10:00:00Z", "push"),
+                            r("CodeQL", "success", "2026-12-15T10:00:01Z", "push"),
+                            r("release-published", "failure", "2026-12-01T09:00:00Z", "workflow_dispatch")])
+        code, result, _ = run(Fake(runs=stale), "--repo", REPO)
+        self.assertEqual(result["ci"]["state"], "green", result["ci"])
+        self.assertEqual((code, result["attention"]), (0, 0))
+        flagged = [w for w in result["ci"]["workflows"] if w.get("stale")]
+        self.assertEqual([w["workflow"] for w in flagged], ["release-published"])
+        self.assertTrue(any("stale manual dispatch" in n for n in result["notes"]), result["notes"])
+        self.assertIn("stale dispatch: release-published", ri.table(result))
+        # A dispatch newer than the newest push still counts.
+        fresh = json.dumps([r("release-published", "failure", "2026-12-16T09:00:00Z", "workflow_dispatch"),
+                            r("CI", "success", "2026-12-15T10:00:00Z", "push")])
+        code, result, _ = run(Fake(runs=fresh), "--repo", REPO)
+        self.assertEqual((code, result["ci"]["state"]), (1, "red"))
+        pending = json.dumps([r("Docs", None, "2026-12-01T09:00:00Z", "workflow_dispatch", status="queued"),
+                              r("CI", "success", "2026-12-15T10:00:00Z", "push")])
+        _, result, _ = run(Fake(runs=pending), "--repo", REPO)
+        self.assertEqual(result["ci"]["state"], "green", "a stale queued dispatch is not pending")
+        # A failed push run is red whatever else is stale.
+        red = json.dumps([r("CI", "failure", "2026-12-15T10:00:00Z", "push"),
+                          r("release-published", "failure", "2026-12-01T09:00:00Z", "workflow_dispatch")])
+        _, result, _ = run(Fake(runs=red), "--repo", REPO)
+        self.assertEqual(result["ci"]["state"], "red")
+        # No push run on the branch: nothing to compare against, the dispatch counts.
+        only = json.dumps([r("release-published", "failure", "2026-12-01T09:00:00Z", "workflow_dispatch")])
+        _, result, _ = run(Fake(runs=only), "--repo", REPO)
+        self.assertEqual(result["ci"]["state"], "red")
+
     def test_only_reads(self):
         fake = Fake(gql=graphql([ISSUE], [PR]))
         run(fake, "--repo", REPO)

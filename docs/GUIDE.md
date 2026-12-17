@@ -494,6 +494,17 @@ A filter you set by hand survives re-installs. `TOOLS\Test-Installed-State.ps1`
 reports the recorded schema estimate and refuses to price an unmeasured
 selection. Loaded, cached and billed tokens remain unmeasured by that check.
 
+Adding a server by hand: Hermes 1.0.4 `hermes mcp add` has no `--connect-timeout`
+(read `hermes mcp add --help` first), asks `Enable all N tools? [Y/n/select]`
+after its probe and exits 0 even when that prompt is cancelled. Answer it
+(`echo y | hermes -p <profile> mcp add ...`) and confirm with
+`hermes -p <profile> mcp list`. Skyrim Forge's server argv is the one in its
+`INSTALLATION.json`: `<forge>\.venv\Scripts\python.exe -P -m skyrim_forge mcp`.
+Risk-Of-Rain-2-Forge renamed its server from `ror2-forge` to `forge`; an entry
+keyed on the old name is stale. A launcher line
+`set PYTHONPATH=<root>;%PYTHONPATH%` puts the working folder on `sys.path` when
+PYTHONPATH was unset; write `if defined PYTHONPATH (set "PYTHONPATH=<root>;%PYTHONPATH%") else set "PYTHONPATH=<root>"`.
+
 ### Codex: tools follow the trusted project
 
 `TOOLS\Set-McpProfile.ps1 -Auto -Path <project> -Providers Codex` writes matching

@@ -1454,7 +1454,9 @@ try {
     if ($skyrimAvailable) {
       if (-not (Test-Path -LiteralPath $skyrimForgePython -PathType Leaf)) { throw 'Skyrim Forge compatibility requested but its Python is missing.' }
       Ensure-UabsServer 'skyrim' $maps['skyrim'] 'skyrim-forge' @{
-        command = $skyrimForgePython; args = @('-m', 'skyrim_forge', 'mcp'); enabled = $true; connect_timeout = 30
+        # The argv Skyrim Forge writes in its INSTALLATION.json: -P keeps the working
+        # folder off sys.path, so a stray skyrim_forge there cannot shadow the install.
+        command = $skyrimForgePython; args = @('-P', '-m', 'skyrim_forge', 'mcp'); enabled = $true; connect_timeout = 30
       } 'skyrim-forge'
       $forgeCompatSkyrim = $true
     }

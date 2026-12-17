@@ -214,6 +214,26 @@ class InboxTests(unittest.TestCase):
             code, out = run(d, "done", moved)
             self.assertEqual(code, 0, out)
 
+    def test_the_shim_flag_is_not_an_agent_name(self):
+        """Launcher shims set UABS_AGENT=1 as a flag; a lesson never records agent '1'
+        and still names its owner."""
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            env = dict(os.environ, UABS_AGENT="1")
+            out = subprocess.run([sys.executable, str(TOOL), "--root", d, "drop", d, "--kind", "better",
+                                  "--title", "flag is not a name", "--better", "x"],
+                                 capture_output=True, text=True, timeout=60, env=env)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            [lesson] = self.files(d)
+            text = lesson.read_text(encoding="utf-8")
+            self.assertIn("- Agent: unknown agent", text)
+            self.assertIn("- Owner: " + Path(d).resolve().name, text)
+            env["UABS_AGENT"] = "Claude Code Opus 5.5"
+            subprocess.run([sys.executable, str(TOOL), "--root", d, "drop", d, "--kind", "better",
+                            "--title", "a named agent is kept", "--better", "y"],
+                           capture_output=True, text=True, timeout=60, env=env)
+            self.assertTrue(any("- Agent: Claude Code Opus 5.5" in p.read_text(encoding="utf-8") for p in self.files(d)))
+
     def test_high_confidence_needs_evidence(self):
         with tempfile.TemporaryDirectory() as d:
             code, out = self.drop(d, "--confidence", "high")
@@ -262,7 +282,11 @@ class InboxTests(unittest.TestCase):
             code, out = run(d, "done", str(lesson))
             self.assertEqual(code, 0, out)
             self.assertIn("folded in", out)
-            self.assertFalse((Path(d) / "lesson-inbox").exists(), "an empty inbox folder is removed")
+            # The README stays: forge docs point at the folder (lesson 2026-12-15).
+            self.assertTrue((Path(d) / "lesson-inbox" / "README.md").is_file(), "done keeps the inbox README")
+            self.assertEqual(self.files(d), [])
+            code, out = run(d, "inbox", d)
+            self.assertEqual((code, out.strip()), (0, "no open lessons"), "an inbox with only its README is empty")
 
     def test_index_emits_cue_table_for_ledger_and_inbox(self):
         with tempfile.TemporaryDirectory() as d:

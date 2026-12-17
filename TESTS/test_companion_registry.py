@@ -619,12 +619,17 @@ def test_a_doctor_may_be_the_forge_own_launcher_and_runs_from_an_awkward_path():
             assert done.returncode == 3, done
             out = done.stdout.decode("utf-8", "replace").strip()
             assert out.startswith("ran:doctor:--json:"), out
-        # Shorthand: a module of that name still wins (GPU-, GTA- and Wallpaper-Forge rely on it).
+        # Shorthand: the forge's own launcher wins over a module of that name
+        # (lesson 2026-12-15: `python -m wpforge` from a src-layout root without a
+        # venv failed with ModuleNotFoundError; the launcher sets up its env).
         shorthand = {"launchers": ["demo.cmd"], "doctor": ["demo", "doctor"]}
         assert reg.normalize_entry("demo-forge", shorthand, root)["doctor"] == {"entrypoint": ["demo", "doctor"]}
         os.makedirs(os.path.join(root, "src", "demo"))
         open(os.path.join(root, "src", "demo", "__main__.py"), "w").close()
-        assert reg.normalize_entry("demo-forge", shorthand, root)["doctor"] == {
+        assert reg.normalize_entry("demo-forge", shorthand, root)["doctor"] == {"entrypoint": ["demo", "doctor"]}
+        # With no launcher of that name the module form is still used.
+        bare = {"doctor": ["demo", "doctor"]}
+        assert reg.normalize_entry("demo-forge", bare, root)["doctor"] == {
             "entrypoint": ["python", "-m", "demo", "doctor"]}
         ps1 = dict(entry, launch=[{"name": "demoforge", "launcher": "tools/demo.ps1"}])
         plan = reg.doctor_command(ps1, root)
@@ -675,6 +680,70 @@ def test_print_manifest_round_trips():
     doc = json.loads(out.getvalue())
     assert doc["schema"] == 1 and doc["id"] == "roblox-forge"
     assert doc["entry"]["repo"] == data["companions"]["roblox-forge"]["repo"]
+
+
+def test_test_and_release_folders_are_not_walked():
+    """Backroom-Forge\\tests_out\\rel025 (a release extract) was walked and its manifest
+    reported as skipped; test, test-output, release and staging folders hold copies."""
+    for junk in ("tests_out", "tests", "release", "staging"):
+        with tempfile.TemporaryDirectory() as root:
+            owner = _owner(root)
+            _owner(os.path.join(root, junk, "rel025"))  # a second copy of the owner, two levels down
+            found = reg._directory_index([root])[0]
+            assert not [p for p in found if junk in p.split(os.sep)], (junk, found)
+            row = reg.status([root], _data())["demo"]
+            assert row["state"] == "INSTALLED_UNVERIFIED" and row["path"] == owner, (junk, row)
+
+
+def test_a_src_layout_module_doctor_gets_its_import_path():
+    """`python -m pkg` from the root of a src-layout owner without a venv: src goes on PYTHONPATH."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _forge(tmp)
+        os.makedirs(os.path.join(root, "src", "demoforge"))
+        entry = _manifest()["entry"]
+        plan = reg.doctor_command(entry, root)
+        assert plan["argv"][1:] == ["-m", "demoforge", "doctor"], plan
+        assert plan["env"] == {"PYTHONPATH": os.path.join(root, "src")}, plan
+        # cwd src (rimworld-forge declares it) imports the package already: no env.
+        plan = reg.doctor_command(dict(entry, doctor={"entrypoint": ["python", "-m", "demoforge"], "cwd": "src"}), root)
+        assert "env" not in plan and plan["cwd"] == os.path.join(root, "src"), plan
+
+
+def test_verify_names_the_evidence_that_would_verify_an_owner():
+    with tempfile.TemporaryDirectory() as root:
+        _owner(root)
+        data = _data()
+        row = reg.status([root], data)["demo"]
+        assert row["evidence"] == "markers-only" and "no doctor declared" in row["verify_with"], row
+        data["companions"]["demo"]["doctor"] = {"entrypoint": ["python", "tools/doctor.py", "--json"]}
+        row = reg.status([root], data)["demo"]
+        assert row["verify_with"].startswith("exit 0 from: python tools/doctor.py --json"), row
+        assert "companion_doctor.py demo" in row["verify_with"], row
+
+
+def test_companion_doctor_runs_only_found_owners_and_reports_a_failure():
+    import subprocess
+    import companion_doctor
+    with tempfile.TemporaryDirectory() as root:
+        owner = _owner(root)
+        data = _data()
+        data["companions"]["demo"]["doctor"] = {"entrypoint": ["python", "-m", "demo", "doctor"]}
+        data["companions"]["ghost"] = dict(data["companions"]["demo"], repo="https://github.com/SenjuWoo/ghost",
+                                           title="Ghost", markers=["ghost.exe"])
+        calls = []
+
+        def fake(argv, **kw):
+            calls.append((argv, kw["cwd"], kw["env"].get("UABS_AGENT")))
+            return subprocess.CompletedProcess(argv, 3, b"", b"ModuleNotFoundError: No module named 'demo'")
+
+        rows = companion_doctor.check(data, [root], runner=fake)
+        assert rows["ghost"] == {"result": "skipped", "why": "not found on this machine"}, rows
+        assert rows["demo"]["result"] == "defect" and rows["demo"]["exit"] == 3, rows
+        assert "ModuleNotFoundError" in rows["demo"]["tail"], rows
+        assert len(calls) == 1 and calls[0][1] == owner and calls[0][2], calls
+        ok = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, b"{}", b"")
+        assert companion_doctor.check(data, [root], ["demo"], runner=ok)["demo"]["result"] == "pass"
+        assert companion_doctor.check(data, [root], ["nope"], runner=ok) == {"nope": {"result": "unknown-id"}}
 
 
 if __name__ == "__main__":

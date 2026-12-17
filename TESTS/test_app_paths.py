@@ -544,6 +544,102 @@ class DirectShims(unittest.TestCase):
         self.assertFalse(app_paths.shims_complete(self.shims, moved), "a shim for the old target is stale")
 
 
+class ShimWrites(unittest.TestCase):
+    """Lessons 2026-12-15: a forge's Install.ps1 ran --fix and every one of ~31
+    shims was rewritten ("launchers written" for all of them) although nothing
+    changed; shims had no exit after the hand-off; launchers could not tell an
+    agent start from a human one."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = os.path.realpath(temp.name)
+        self.shims = os.path.join(self.root, "bin")
+        self.a = touch(os.path.join(self.root, "a", "forge.cmd"), "@exit /b 0\r\n")
+        self.b = touch(os.path.join(self.root, "b", "forge.cmd"), "@exit /b 0\r\n")
+        self.launchers = {"a-forge": {"path": self.a, "owner": "a"}, "b-forge": {"path": self.b, "owner": "b"}}
+
+    def stamp(self, name):
+        return os.stat(os.path.join(self.shims, name)).st_mtime_ns
+
+    def test_a_batch_hand_off_ends_in_exit_and_marks_the_agent(self):
+        shim = app_paths.cmd_shim("a-forge", {"path": self.a})
+        hand_off, table = shim.split(":uabs_table")
+        self.assertTrue(hand_off.endswith('"%s" %%*\r\nexit /b %%ERRORLEVEL%%\r\n' % self.a), hand_off)
+        self.assertNotIn("call ", shim.lower())
+        for text in (shim, app_paths.CMD_SHIM.format(name="x")):
+            self.assertIn('if not defined UABS_AGENT set "UABS_AGENT=1"', text)
+        self.assertIn('${UABS_AGENT:=1}', app_paths.SH_SHIM.format(name="x"))
+        self.assertLess(shim.index("UABS_AGENT"), shim.index("goto uabs_table"), "set before either path runs")
+
+    def test_only_changed_shims_are_written_and_reported(self):
+        self.assertEqual(app_paths.write_launchers(self.shims, self.launchers), ["a-forge", "b-forge"])
+        before = {n: self.stamp(n) for n in ("a-forge.cmd", "b-forge.cmd", "a-forge", "uabs_launch.py", uabs_launch.TABLE)}
+        import time
+        time.sleep(0.05)
+        self.assertEqual(app_paths.write_launchers(self.shims, self.launchers), [], "nothing changed, nothing written")
+        self.assertEqual({n: self.stamp(n) for n in before}, before)
+        moved = dict(self.launchers, **{"b-forge": {"path": self.b + ".new.cmd", "owner": "b"}})
+        self.assertEqual(app_paths.write_launchers(self.shims, moved), ["b-forge"])
+        self.assertEqual(self.stamp("a-forge.cmd"), before["a-forge.cmd"], "an unchanged shim is not rewritten")
+        self.assertTrue(app_paths.shims_complete(self.shims, moved))
+        self.assertEqual(app_paths.write_launchers(self.shims, {"a-forge": self.launchers["a-forge"]}, remove=["b-forge"]),
+                         ["b-forge"])
+        self.assertFalse(os.path.exists(os.path.join(self.shims, "b-forge.cmd")))
+
+    def test_an_owner_run_touches_only_that_owner(self):
+        app_paths.write_launchers(self.shims, self.launchers)
+        before_b = self.stamp("b-forge.cmd")
+        # The survey would rewrite b (moved) and drop nothing; an `--owner a` run must not.
+        wanted = {"a-forge": {"path": self.a + ".v2.cmd", "owner": "a"},
+                  "b-forge": {"path": self.b + ".moved.cmd", "owner": "b"}}
+        report = {"launchers": wanted,
+                  "actions": [{"kind": "launchers", "remove": [], "launchers": wanted},
+                              {"kind": "path-add", "dir": self.shims},
+                              {"kind": "path-add", "dir": os.path.join(self.root, "blender")},
+                              {"kind": "env-set", "name": "BLENDER_EXE", "value": "x"}],
+                  "forges": [{"id": "a", "name": "a-forge"}, {"id": "b", "name": "b-forge"}], "pending": 4}
+        scoped = app_paths.scope_to_owner(report, "a", self.shims)
+        kinds = sorted(a["kind"] for a in scoped["actions"])
+        self.assertEqual(kinds, ["launchers", "path-add"], scoped["actions"])
+        self.assertTrue(app_paths.same([a for a in scoped["actions"] if a["kind"] == "path-add"][0]["dir"], self.shims))
+        table = scoped["actions"][kinds.index("launchers")]["launchers"]
+        self.assertEqual(table["b-forge"]["path"], self.b, "another owner's entry is kept as it is")
+        self.assertEqual(table["a-forge"]["path"], self.a + ".v2.cmd")
+        self.assertEqual([r["id"] for r in scoped["forges"]], ["a"])
+        changed = app_paths.write_launchers(self.shims, table)
+        self.assertEqual(changed, ["a-forge"])
+        self.assertEqual(self.stamp("b-forge.cmd"), before_b)
+
+    @unittest.skipUnless(os.name == "nt", "cmd shims are a Windows path")
+    def test_the_target_sees_uabs_agent_and_a_caller_label_is_kept(self):
+        touch(self.a, '@echo off\r\nif "%UABS_AGENT%"=="1" exit /b 31\r\nif defined UABS_AGENT exit /b 32\r\nexit /b 30\r\n')
+        app_paths.write_launchers(self.shims, self.launchers)
+        shim = '"%s"' % os.path.join(self.shims, "a-forge.cmd")
+        comspec = os.environ.get("COMSPEC") or "cmd.exe"
+        env = dict(os.environ, UABS_PYTHON=sys.executable)
+        env.pop("UABS_AGENT", None)
+        done = subprocess.run('"%s" /d /s /c "%s"' % (comspec, shim), env=env, capture_output=True, timeout=120)
+        self.assertEqual(done.returncode, 31, done)
+        env["UABS_AGENT"] = "Claude Code"
+        done = subprocess.run('"%s" /d /s /c "%s"' % (comspec, shim), env=env, capture_output=True, timeout=120)
+        self.assertEqual(done.returncode, 32, done)
+
+    def test_owner_cli_run_leaves_other_owners_and_apps_alone(self):
+        box = Box(self)
+        touch(os.path.join(box.tools, "blender-5", "blender.exe"))
+        common = ["--path-store", box.store_file, "--shim-dir", box.shims, "--isolated",
+                  "--search-root", box.tools, "--no-version", "--json"]
+        run = lambda *extra: subprocess.run([sys.executable, os.path.join(ROOT, "TOOLS", "app_paths.py")] + common + list(extra),
+                                            capture_output=True, text=True, timeout=120)
+        done = run("--fix", "--owner", "no-such-forge")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        with open(box.store_file, encoding="utf-8") as handle:
+            self.assertNotIn("blender-5", handle.read(), "an owner run changed an app's PATH entry")
+        self.assertEqual(json.loads(done.stdout)["applied"], [])
+        self.assertFalse(os.path.exists(box.shims), "no command folder for an owner with no commands")
+
+
 class AuditRegressions(unittest.TestCase):
     """T15: deterministic best pick, a real PATH read-back, alias rename that restores."""
 

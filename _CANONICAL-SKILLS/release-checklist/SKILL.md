@@ -214,6 +214,9 @@ After the GitHub release is proven, hand the user what they paste and upload:
 
 ## Learned
 
+- CI, tag-order, archive-content and agent-host traps from the 2026-12-15 fleet
+  pass (matrix renames a required check, QUALITY commit before the tag, packaged
+  host AppData redirect, ...): `references/release-and-host-facts.md`.
 - The installer defers live Hermes plugin/profile wiring while the Hermes
   gateway runs. A skills-only pass then leaves the active profile's skill copy
   stale; rerun with Hermes closed or sync that profile explicitly, and say which

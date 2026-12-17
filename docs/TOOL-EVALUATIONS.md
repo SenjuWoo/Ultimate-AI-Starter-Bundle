@@ -1,5 +1,31 @@
 # Tool evaluations
 
+## 2026-12-17 — Output-quality audit and three tools (v9.1.0)
+
+### Tools
+
+| Tool | Version | Verdict | Evidence |
+|---|---|---|---|
+| rust-blender-mcp (`EL4CTEO/rust-blender-mcp`, Apache-2.0) | v0.5.7 (2026-12-14; repository 14 days old) | **Documented, not shipped.** Not a replacement for mcp-for-blender. | Release zip and bridge checked against its SHA256SUMS. Run with `launch` (no extension installed) beside mcp-for-blender 2.6.7 in one Blender 5.3.1: both served the same scene at once (named pipe vs socket 9876), so they coexist. Same task on both (clear, build 100 cubes with 100 materials, scene read, view, undo, re-check): 5 tool calls each; 269 ms vs 408 ms end to end, plus 18 ms vs 1.5-3.7 s server start. `tools/list`: 21 tools / **78,350** compact schema bytes vs 13 tools / 29,865, i.e. about 12k more tokens on every request while registered. Its speed is real per call but invisible next to model turn time; its `exec` returns a scene diff and its undo is a first-class tool, both good, but the schema cost and the age (0.x, Windows not in its e2e CI) keep it out. Guarded exec blocks `addon_utils` and `preferences.addon_enable`, a sound default. Revisit at a 1.0 or a smaller tool surface. |
+| SkillOpt (`microsoft/skillopt`, MIT) | v0.2.0 (main well ahead of the tag) | **Documented as an optional maintenance method; not shipped.** | Optimizes a skill BODY against a scored benchmark with an optimizer LLM (Azure/OpenAI-compatible or the Claude Code CLI); no trigger or description optimization; frontmatter handling undocumented; paper gains are on verifiable-answer tasks; gate-free worst case -52.8 points. Bundle skills are judgment skills without scorers. Use only on a copy of one skill with a checkable output and 15-30 scored tasks, diff the staged proposal (frontmatter and description unchanged, body not larger) and adopt by hand. Triggering is skill-creator's description eval, not this. |
+| taste-skill (`Leonxlnx/taste-skill`, MIT) | v2.5.1 (2026-11-07) | **Optional per project, unchanged default (Impeccable).** | Now one company-website generator skill: 31 KB body, ~1 KB description, a Stop hook with a 600 s timeout (`gate.mjs`), Node 22+ and a Chromium browser, live font/photo fetches, randomized palettes and motion. Fit: greenfield marketing sites. Never active together with Impeccable's hook in one project. Install: `npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"`. |
+
+### What lowered output quality or speed, and what changed
+
+Sources: Anthropic prompting best practices, the Fable 5.2 and Sonnet 5.5 prompting guides, Claude Code memory and skills docs, OpenAI's GPT-5 prompting guide (all read 2026-12-17).
+
+| Finding | Evidence | Change |
+|---|---|---|
+| The contract opened with "First output token is the work ... interpret silently ... a plan goes to PLAN.md, never to the chat" | Guides: planning belongs in thinking or a one-line intent before multistep work; forced first tokens/prefills are obsolete against refusals; a hidden plan leaves the user nothing to steer | Opener keeps the first position and the anti-deliberation target, allows planning (SOUL, AIO, Compact; PLAN D16) |
+| Superpowers bootstrap: `EXTREMELY_IMPORTANT`, "even a 1% chance ... ABSOLUTELY MUST", "not negotiable", 12-row red-flag table, injected every session | Anthropic: aggressive emphasis and "if in doubt, use the tool" cause over-triggering on current models; absolutes are read as absolute | `using-superpowers` (canonical and vendored plugin) rewritten in plain words, 3,383 -> 1,857 bytes; the Claude SessionStart wrapper drops the tag. Hermes/OpenCode wrappers keep their tag (their duplicate-detection keys on it) but inject the same plain text |
+| Bundle output style copied a user "Efficiency" body: "Omit explanations, reasoning, plans, progress updates" | Guides: reports must say what was verified and what was not; a one-line plan before long work helps agentic runs | Bundle-owned `2-PREAMBLES/STYLE-BODY.md`: lead with the result, one-line intent, recap with verified/not verified, terse |
+| Ponytail prompt hook ran on every prompt with Ponytail off | ~200 ms Python start per prompt, decides nothing outside AUTO | Wired only in AUTO (`ponytail_auto.py wire claude --if-auto`; `ponytail_mode.py --apply` keeps it in step) |
+| Task-router line repeated on every turn of one job | Identical line on every turn of the audit session; guides ask for occasional reminders | Same line once per session; a changed suggestion still speaks |
+| A reinstall rewrote a hand-edited contract block silently | Ledger restore locates an edited block by its first and last lines | The installer now warns before rewriting it (`.bak` kept) |
+| Catalog pins | `audit_catalog_versions.py --verify --apply` | mcp-for-blender 2.6.7, context7 4.9.13, comfy-cli 1.32.0 applied; rtk 1.4.0 held (the safe hook pins the rtk version and its rewrite table is measured per version); firecrawl-mcp 3.43.1 held (schema +10%, one tool renamed); unity-mcp 2.1.0 held (major); superpowers 7.1.0 still held (publisher change); rea owned by Reverse THIS! |
+
+Measured and left as is: PreToolUse + PostToolUse hooks ~150 + ~140 ms per Bash/Edit call (they carry the safety and line-ending gates). Open: the always-loaded contract is ~24.7 KB; Claude Code's memory guide targets under 200 lines per file and warns that length lowers adherence. Shortening it is an owner-wording task, not a mechanical one.
+
 ## 2026-12-15 — A "30 skills that work" list checked against the bundle (v9.0.0)
 
 Source: a public short video listing 30 agent skills by job. 17 were already

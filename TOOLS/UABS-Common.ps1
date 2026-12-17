@@ -1873,7 +1873,8 @@ function Restore-UabsInstructionText {
      bodies outside the marked blocks are restored, so leftover copies converge. #>
   param([string]$Text, [object[]]$Blocks)
   $missing = New-Object System.Collections.Generic.List[string]
-  if (-not $Blocks -or -not $Blocks.Count) { return [pscustomobject]@{ Text = $Text; Missing = @(); Found = 0 } }
+  $edited = New-Object System.Collections.Generic.List[string]
+  if (-not $Blocks -or -not $Blocks.Count) { return [pscustomobject]@{ Text = $Text; Missing = @(); Edited = @(); Found = 0 } }
   $lines = Get-UabsTextLines $Text
   $contents = New-Object 'string[]' $lines.Count
   for ($k = 0; $k -lt $lines.Count; $k++) { $contents[$k] = $Text.Substring($lines[$k][0], $lines[$k][1]) }
@@ -1912,7 +1913,7 @@ function Restore-UabsInstructionText {
           $gap = [math]::Abs(($z - $k + 1) - $span)
           if ($gap -lt $bestGap) { $best = $z; $bestGap = $gap }
         }
-        if ($best -ge 0) { $hit = @($lines[$k][0], ($lines[$best][0] + $lines[$best][1])) }
+        if ($best -ge 0) { $hit = @($lines[$k][0], ($lines[$best][0] + $lines[$best][1])); $edited.Add([string]$b.name) }
       }
     }
     if ($hit) { $located.Add(@($hit[0], $hit[1], $b)); $cursor = $hit[1] }
@@ -1922,7 +1923,7 @@ function Restore-UabsInstructionText {
     $h = $located[$i]
     $Text = $Text.Insert($h[1], ([string]$h[2].close_nl + [string]$h[2].close)).Insert($h[0], ([string]$h[2].open + [string]$h[2].open_nl))
   }
-  return [pscustomobject]@{ Text = $Text; Missing = $missing.ToArray(); Found = $located.Count }
+  return [pscustomobject]@{ Text = $Text; Missing = $missing.ToArray(); Edited = $edited.ToArray(); Found = $located.Count }
 }
 
 function Get-UabsInstructionLedgerPath { return (Join-Path (Get-UabsStateRoot) 'instruction-blocks.json') }
@@ -2005,7 +2006,7 @@ function Read-UabsInstructionFile {
      the ledger. Never writes. Missing names the recorded blocks that could not
      be found; -Warn reports them. #>
   param([string]$Path, [string]$LedgerPath, [switch]$Warn)
-  $r = [ordered]@{ Path = $Path; Exists = $false; Bom = $false; Disk = ''; Text = ''; Missing = @(); Recorded = $false; LedgerFound = $false; Markers = $false }
+  $r = [ordered]@{ Path = $Path; Exists = $false; Bom = $false; Disk = ''; Text = ''; Missing = @(); Edited = @(); Recorded = $false; LedgerFound = $false; Markers = $false }
   $map = Read-UabsInstructionLedger $LedgerPath
   $r.LedgerFound = ($null -ne $map)
   if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return [pscustomobject]$r }
@@ -2020,11 +2021,17 @@ function Read-UabsInstructionFile {
     $r.Recorded = $true
     $restored = Restore-UabsInstructionText -Text $r.Disk -Blocks @($entry.blocks)
     $r.Text = $restored.Text
+    $r.Edited = @($restored.Edited)
     # In a file that still carries markers, an unmatched record is simply stale.
     if (-not $r.Markers) { $r.Missing = @($restored.Missing) }
   }
   if ($Warn -and $r.Missing.Count) {
     Write-UabsWarn ('{0}: the bundle''s {1} block was not found (edited beyond its first and last lines, or deleted); that text is left as it is' -f $Path, (($r.Missing | Select-Object -Unique) -join ', '))
+  }
+  # Said by the first step that reads the file: its write records the edited
+  # text, so a later step of the same install no longer sees the edit.
+  if ($Warn -and $r.Edited.Count) {
+    Write-UabsWarn ('{0}: the bundle''s {1} block was edited by hand since the last install; the bundle rewrites its own blocks from its sources (the previous file is kept as a .bak beside it). Put personal rules outside those blocks to keep them.' -f $Path, (($r.Edited | Select-Object -Unique) -join ', '))
   }
   return [pscustomobject]$r
 }
@@ -3287,13 +3294,13 @@ function Install-UabsBundleStyle {
     $nativePath = Join-Path $PackRoot '2-PREAMBLES\NATIVE-BLOCK.md'
     if (-not (Test-Path -LiteralPath $nativePath)) { throw "Native block missing: $nativePath" }
     $native = ([IO.File]::ReadAllText($nativePath)).Trim()
+    # The style body is the bundle's own (2-PREAMBLES\STYLE-BODY.md, 9.1.0). It
+    # used to be copied from a user Efficiency.md whose "omit explanations,
+    # reasoning, plans, progress updates" lines hid verification reports and
+    # planning, which current Anthropic prompting guidance says to keep.
     $body = ''
-    $effPath = Join-Path $stylesDir 'Efficiency.md'
-    if (Test-Path -LiteralPath $effPath) {
-        $raw = [IO.File]::ReadAllText($effPath)
-        $parts = $raw -split '(?m)^---\s*$', 3
-        if ($parts.Count -ge 3) { $body = $parts[2].Trim() } else { $body = $raw.Trim() }
-    }
+    $bodyPath = Join-Path $PackRoot '2-PREAMBLES\STYLE-BODY.md'
+    if (Test-Path -LiteralPath $bodyPath) { $body = ([IO.File]::ReadAllText($bodyPath)).Trim() }
     $content = "---`nname: `"Bundle`"`ndescription: `"Bundle efficiency style with project frame.`"`nkeep-coding-instructions: true`n---`n`n"
     if ($body) { $content += $body + "`n`n" }
     $content += "## Project frame`n`n" + $native + "`n"
@@ -3354,6 +3361,7 @@ function Install-UabsPreambleBlock {
   if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
   # The marked working form, restored from the instruction ledger.
   $file = Read-UabsInstructionFile -Path $Path -Warn
+  # A hand edit inside the bundle's block is announced by the -Warn read above.
   $pre = $file.Text
   $origBom = $file.Bom
   # Historic markers give an explicit end boundary. Unmarked content is ours

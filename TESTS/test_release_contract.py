@@ -2729,7 +2729,8 @@ def test_asset_forge_is_a_detected_owner() -> None:
     entry = registry["companions"]["asset-forge"]
     assert entry["repo"] == "https://github.com/SenjuWoo/AssetForge"
     assert entry["install"]["kind"] == "release_zip"
-    assert entry["doctor"]["entrypoint"][1:3] == ["-m", "assetforge"]
+    assert entry["doctor"]["entrypoint"] == ["assetforge", "doctor", "--json"]
+    assert entry["capabilities"]["mcp"] == "assetforge mcp"
     assert entry["markers"] == ["VERSION", "src/assetforge/__init__.py", "Install.ps1"]
     assert entry["capabilities"]["cli"] == "assetforge"
     assert "SenjuWoo/AssetForge" in read(ROOT / "README.md")
@@ -2831,7 +2832,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "b27d5473d5d08b21c7dc74a5b7f546bfc3492f39ae74fb3363bf474eea574642", (
+    assert digest == "cffd098b0945be4d5ab91dca0fa705d38a9e753df97f46dd7bf373b76aed5063", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )

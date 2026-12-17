@@ -1,57 +1,30 @@
 ---
 name: using-superpowers
-description: "Superpowers skill workflow: discover and invoke matching skills before planning or replying."
+description: "Use at the start of a session to know how skills work: load a skill when its description matches the task, process skills before domain skills, user instructions first."
 ---
 
 <SUBAGENT-STOP>
 If you were dispatched as a subagent to execute a specific task, ignore this skill.
 </SUBAGENT-STOP>
 
-<EXTREMELY-IMPORTANT>
-If you think there is even a 1% chance a skill might apply to what you are doing, you ABSOLUTELY MUST invoke the skill.
+## When to load a skill
 
-IF A SKILL APPLIES TO YOUR TASK, LOAD IT AND FOLLOW IT.
+Load a skill when its description matches the task, before you start that part of the work. Reading the matching skill beats guessing at a domain. If it turns out not to fit, say so in one line and continue without it. Skills do not need to be loaded for a quick question, a one-line edit or a lookup that no description matches.
 
-Check first: guessing at a domain is worse than reading the skill. If the skill turns out not to fit, say why and continue.
-</EXTREMELY-IMPORTANT>
+Requested skills (the user names one, or types `/name`) are always loaded.
 
-## The Rule
+## Order
 
-**Invoke relevant or requested skills BEFORE any response or action** — including clarifying questions, exploring the codebase, or checking files. If it turns out wrong for the situation, you don't have to use it.
+When several skills apply, process skills come first: they set the approach, then domain skills carry it out.
 
-**Before entering plan mode:** if you haven't already brainstormed, invoke the brainstorming skill first.
+- Building something new → brainstorming first, then the domain skills.
+- A bug or unexpected behaviour → systematic-debugging first, then the domain skills.
 
-Then announce "Using [skill] to [purpose]" and follow the skill exactly. If it has a checklist, create a todo per item.
+Follow a loaded skill's steps; if it has a checklist, track each item.
 
-## Skill Priority
+## Platform adaptation
 
-When multiple skills apply, process skills come first — they set the approach, then implementation skills (frontend-design, etc.) carry it out. Brainstorming and systematic-debugging are Superpowers' most common process skills, but the rule holds for any of them.
-
-- "Let's build X" → brainstorming first, then implementation skills.
-- "Fix this bug" → systematic-debugging first, then domain skills.
-
-## Red Flags
-
-These thoughts mean STOP—you're rationalizing:
-
-| Thought | Reality |
-|---------|---------|
-| "This is just a simple question" | Questions are tasks. Check for skills. |
-| "I need more context first" | Skill check comes BEFORE clarifying questions. |
-| "Let me explore the codebase first" | Skills tell you HOW to explore. Check first. |
-| "I can check git/files quickly" | Files lack conversation context. Check for skills. |
-| "Let me gather information first" | Skills tell you HOW to gather information. |
-| "This doesn't need a formal skill" | If a skill exists, use it. |
-| "I remember this skill" | Skills evolve. Read current version. |
-| "This doesn't count as a task" | Action = task. Check for skills. |
-| "The skill is overkill" | Simple things become complex. Use it. |
-| "I'll just do this one thing first" | Check BEFORE doing anything. |
-| "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
-| "I know what that means" | Knowing the concept ≠ using the skill. Invoke it. |
-
-## Platform Adaptation
-
-If your harness appears here, read its reference file for special instructions:
+If your harness appears here, read its reference file for tool-name mapping:
 
 - Claude Code: `references/claude-code-tools.md`
 - Codex: `references/codex-tools.md`
@@ -60,13 +33,14 @@ If your harness appears here, read its reference file for special instructions:
 - Hermes Agent: `references/hermes-tools.md`
 - Muse: `references/muse-tools.md`
 
-## User Instructions
+## Precedence
 
-User instructions (CLAUDE.md, AGENTS.md, GEMINI.md, etc, direct requests) take precedence over skills, which in turn override default behavior. Only skip skill workflows or instructions when your human partner has explicitly told you to.
+User instructions (CLAUDE.md, AGENTS.md, GEMINI.md, direct requests) take precedence over skills, and skills over default behaviour.
+
 ---
 
 ## Bundle note
 
 This skill is bundled so every provider can follow it as markdown.
 For native slash commands / hooks, install upstream: https://github.com/obra/superpowers
-If the plugin is not installed, still obey this SKILL.md text.
+If the plugin is not installed, still follow this SKILL.md text.

@@ -32,7 +32,7 @@
       "capabilities": {
         "cli": "rbforge",
         "mcp": "robloxforge",
-        "skills": "owned by RobloxForge: installs 25 (router roblox-game-development, roblox-studio-mcp and 23 topic skills); query `rbforge skills status`",
+        "skills": "owned by RobloxForge: one router skill per agent carrying 24 specialists on demand (`--full-set` lists all 25); query `rbforge skills status`",
         "gui": false
       },
       "requires": [],
@@ -69,6 +69,7 @@
       "doctor": {
         "entrypoint": [
           "python",
+          "-P",
           "-m",
           "skyrim_forge",
           "doctor"
@@ -213,8 +214,6 @@
       },
       "doctor": {
         "entrypoint": [
-          "python",
-          "-m",
           "cpforge",
           "doctor"
         ]
@@ -225,7 +224,7 @@
       ],
       "capabilities": {
         "cli": "cpforge",
-        "mcp": false,
+        "mcp": true,
         "skills": [
           "cyberpunk-forge"
         ],
@@ -238,7 +237,7 @@
       "platforms": [
         "windows"
       ],
-      "notes": "Makes, checks, fixes, packages and publishes Cyberpunk 2077 mods: redscript, Cyber Engine Tweaks Lua, TweakXL, ArchiveXL, RED4ext C++, Input Loader, Mod Settings, Audioware, REDmod and WolvenKit archives, plus new drivable cars and bikes (cpforge knowledge vehicles: copy a vanilla car of the same layout). Facts come from the installed game; it writes to the game folder only through cpforge deploy. It reads WOLVENKIT_CLI first, which the bundle's app_paths.py points at the live Reverse THIS kit; its own fallback folder can hold an older kit copy. Re-run Install.ps1 after updating the checkout so the installed skill matches. Install.ps1 creates .venv in the checkout, writes %LOCALAPPDATA%\\CyberpunkForge\\bin\\cpforge.cmd onto the user PATH and installs the cyberpunk-forge skill.",
+      "notes": "Makes, checks, fixes, packages and publishes Cyberpunk 2077 mods: redscript, Cyber Engine Tweaks Lua, TweakXL, ArchiveXL, RED4ext C++, Input Loader, Mod Settings, Audioware, REDmod and WolvenKit archives, plus new drivable cars and bikes (cpforge knowledge vehicles: copy a vanilla car of the same layout). Facts come from the installed game; it writes to the game folder only through cpforge deploy. It reads WOLVENKIT_CLI first, which the bundle's app_paths.py points at the live Reverse THIS kit; its own fallback folder can hold an older kit copy. Re-run Install.ps1 after updating the checkout so the installed skill matches. Install.ps1 creates .venv in the checkout, writes %LOCALAPPDATA%\\CyberpunkForge\\bin\\cpforge.cmd onto the user PATH and installs the cyberpunk-forge skill. MCP is opt-in: python forge_mcp.py (stdio), never started or registered automatically.",
       "launch": [
         {
           "name": "cpforge",
@@ -279,20 +278,31 @@
         "gui": false
       },
       "requires": [
-        "python 3.10+",
+        "python 3.11+",
         "Marvel Rivals (Steam) with the ASI loader and UTOC signature bypass",
-        "Blender 4.2+ and Unreal Engine 5.3.2 for the mesh route only"
+        "Blender 4.2+ and Unreal Engine 5.3.2 for the mesh route; Visual Studio 2022 MSVC v143 for lobby springs; ffmpeg for audio other than 16-bit WAV"
       ],
       "platforms": [
         "windows"
       ],
-      "notes": "Makes, checks, packages and deploys Marvel Rivals skin mods: texture recolors and retextures, material tints and glow, and mesh edits through Blender and Unreal Engine 5.3.2. Every command prints one JSON object. Facts come from the installed game build; it writes to the game folder only through mrforge deploy, into its own ZZZ-mrforge-<id> folder. Install.ps1 creates .venv in the checkout and puts mrforge on the user PATH; Install.ps1 -Skills copies the marvelrivals-forge skill. Start with mrforge doctor, then mrforge plan \"<task>\".",
+      "notes": "Makes, checks, packages and deploys Marvel Rivals skin mods: texture recolors and retextures, material tints and glow, body-shape and outfit mesh edits through Blender and Unreal Engine 5.3.2, jiggle/hair/cloth physics (in-match chains and lobby springs) and custom sounds without Wwise. Every command prints one JSON object. Facts come from the installed game build; it writes to the game folder only through mrforge deploy, into its own ZZZ-mrforge-<id> folder. Install.ps1 creates .venv in the checkout and puts mrforge on the user PATH; Install.ps1 -Skills copies the marvelrivals-forge skill. Start with mrforge doctor, then mrforge plan \"<task>\". An opt-in stdio MCP bridge (python forge_mcp.py) ships with the checkout; nothing registers or starts it (capabilities.mcp stays false).",
       "launch": [
         {
           "name": "mrforge",
           "launcher": "mrforge.cmd"
         }
-      ]
+      ],
+      "verify": {
+        "entrypoint": [
+          "python",
+          "tools/verify.py"
+        ],
+        "quick": [
+          "python",
+          "tools/verify.py",
+          "--quick"
+        ]
+      }
     },
     "minecraft-forge": {
       "title": "Minecraft Forge",
@@ -358,10 +368,11 @@
         "entrypoint": [
           "python",
           "-m",
-          "rwforge.cli",
-          "doctor"
+          "rwforge",
+          "doctor",
+          "--json"
         ],
-        "cwd": "."
+        "cwd": "src"
       },
       "markers": [
         "pyproject.toml",
@@ -369,19 +380,19 @@
       ],
       "capabilities": {
         "cli": "rwforge",
-        "mcp": "rimworld profile",
+        "mcp": "rimworld profile; Claude Code only with Install.ps1 -ClaudeMcp",
         "skills": [
           "rimworld-*"
         ],
         "gui": false
       },
       "requires": [
-        "RimWorld 1.6 for full readiness"
+        "RimWorld 1.6 or 1.7 for game-aware commands (offline commands work without it)"
       ],
       "platforms": [
         "windows"
       ],
-      "notes": "Uses a dedicated Hermes profile; its MCP must not be enabled globally.",
+      "notes": "Doctor ok is forge health; a missing game is a warning. Uses a dedicated Hermes profile; its MCP must not be enabled globally.",
       "launch": [
         {
           "name": "rwforge",
@@ -535,13 +546,14 @@
       "title": "comfy-forge (image stack)",
       "repo": "https://github.com/SenjuWoo/comfy-forge",
       "install": {
-        "kind": "source_only",
-        "asset": null,
+        "kind": "release_zip",
+        "asset": "comfy-forge-*.zip",
+        "checksums": "SHA256SUMS",
         "entrypoint": "TOOLS/image-stack.ps1"
       },
       "update": {
         "entrypoint": null,
-        "note": "source-only release; update from its own source tree"
+        "note": "git pull --ff-only in the checkout (or check out a release tag), then `comfy-forge install`; docs/UPDATING.md"
       },
       "doctor": {
         "entrypoint": [
@@ -551,7 +563,7 @@
           "Bypass",
           "-File",
           "TOOLS/image-stack.ps1",
-          "status"
+          "doctor"
         ]
       },
       "markers": [
@@ -560,18 +572,55 @@
       ],
       "capabilities": {
         "cli": "TOOLS/image-stack.ps1",
+        "list": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "TOOLS/image-stack.ps1",
+          "capabilities"
+        ],
+        "plan": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "TOOLS/image-stack.ps1",
+          "plan",
+          "<request>",
+          "-Json"
+        ],
+        "route": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "TOOLS/image-stack.ps1",
+          "route",
+          "-Prompt",
+          "<request>"
+        ],
         "mcp": false,
         "skills": [],
-        "gui": true
+        "gui": false
       },
       "requires": [
-        "ComfyUI or SwarmUI",
-        "several GB of model assets"
+        "Windows PowerShell 5.1 or PowerShell 7",
+        "python 3.11+",
+        "SwarmUI or ComfyUI",
+        "model weights (several GB, fetched by the tool on request)",
+        "Pillow optional (dataset and image-window tools)",
+        "Node.js optional (ComfyUI MCP)",
+        "AssetForge optional (game-ready meshes)",
+        "GPU-Forge optional (read-only view of the card)"
       ],
       "platforms": [
         "windows"
       ],
-      "notes": "Renamed from comfy-kit in v0.6.0. Anima image presets, checkpoint merges, LoRA captioning, image or text to 3D (comfy-3d: variants, check, build, generate; starts the backend headless when none answers; --game-ready hands the .glb to AssetForge) and ACE-Step 1.5 music (comfy-music); `comfy-forge capabilities` prints the exact command lines. Releases carry no application assets; use the tagged source checkout.",
+      "notes": "Owns generation through a local SwarmUI/ComfyUI: images, edits, 3D models from a picture or text, ACE-Step music, checkpoint merges, LoRA dataset preparation. `comfy-forge doctor` prints every lane with its command and a `health` verdict split by cause (brief by default, -Full for everything); `comfy-forge plan \"...\"` names the command for a job. MCP is opt-in and never registered automatically: `python forge_mcp.py` (stdio). Asset production and export belong to AssetForge.",
       "launch": [
         {
           "name": "comfy-forge",
@@ -589,7 +638,20 @@
           "name": "comfy-3d",
           "launcher": "TOOLS/model3d.ps1"
         }
-      ]
+      ],
+      "verify": {
+        "entrypoint": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "TOOLS/image-stack.ps1",
+          "verify",
+          "-Quick",
+          "-Json"
+        ]
+      }
     },
     "asset-forge": {
       "title": "AssetForge",
@@ -597,15 +659,15 @@
       "install": {
         "kind": "release_zip",
         "asset": "AssetForge-*.zip",
+        "checksums": "SHA256SUMS",
         "entrypoint": "Install.ps1"
       },
       "update": {
-        "entrypoint": "Update.ps1"
+        "entrypoint": "Update.ps1",
+        "note": "fast-forwards a Git checkout; a release-zip install downloads the latest release and checks its SHA-256"
       },
       "doctor": {
         "entrypoint": [
-          "python",
-          "-m",
           "assetforge",
           "doctor",
           "--json"
@@ -618,7 +680,18 @@
       ],
       "capabilities": {
         "cli": "assetforge",
-        "mcp": false,
+        "list": [
+          "assetforge",
+          "capabilities",
+          "--json"
+        ],
+        "route": [
+          "assetforge",
+          "probe",
+          "<path>",
+          "--json"
+        ],
+        "mcp": "assetforge mcp",
         "skills": [],
         "gui": false
       },
@@ -633,33 +706,71 @@
           "name": "assetforge",
           "launcher": "assetforge.cmd"
         }
+      ],
+      "uninstall": {
+        "entrypoint": [
+          "Install.ps1",
+          "-Uninstall"
+        ]
+      },
+      "verify": {
+        "entrypoint": [
+          "assetforge",
+          "verify",
+          "--quick",
+          "--json"
+        ]
+      },
+      "requires": [
+        "python 3.11+",
+        "Pillow optional",
+        "Node.js with glTF-Transform and the Khronos validator optional",
+        "Blender optional",
+        "Godot 4 optional",
+        "Unreal Engine 5.9 optional",
+        "Unity 6 optional",
+        "FFmpeg optional",
+        "GIMP 3 with gimp-mcp optional",
+        "comfy-forge optional"
       ]
     },
     "illusion-forge": {
       "title": "Illusion Forge",
       "repo": "https://github.com/SenjuWoo/illusion-forge",
       "install": {
-        "kind": "source_only",
-        "asset": null,
-        "entrypoint": "Install.ps1"
+        "kind": "owner_installer",
+        "entrypoint": "Install.ps1",
+        "note": "git clone, then Install.ps1: creates .venv with kkloader and Pillow, copies the skill, runs verify --quick and doctor"
       },
       "update": {
         "entrypoint": null,
-        "note": "update from its own source tree; the release also carries a wheel and the maker-bridge zip"
+        "note": "git pull --ff-only in the checkout, then Install.ps1"
       },
       "doctor": {
         "entrypoint": [
-          "python",
-          "forge.py",
-          "doctor"
+          "illusion-forge",
+          "doctor",
+          "--json"
         ]
       },
       "markers": [
-        "forge.py",
-        "src/illusionforge/__init__.py"
+        "forge.cmd",
+        "src/illusionforge/__init__.py",
+        "Install.ps1"
       ],
       "capabilities": {
-        "cli": "illusionforge",
+        "cli": "illusion-forge",
+        "list": [
+          "illusion-forge",
+          "capabilities",
+          "--json"
+        ],
+        "route": [
+          "illusion-forge",
+          "plan",
+          "<request>",
+          "--json"
+        ],
         "mcp": true,
         "skills": [
           "illusion-forge"
@@ -667,22 +778,28 @@
         "gui": false
       },
       "requires": [
-        "python 3.10+",
+        "python 3.11+",
         "a local Koikatsu or Honey Select 2 install for real cards",
-        ".NET SDK 10 and BepInEx for the maker plugin"
+        ".NET SDK 10 and BepInEx for the maker plugin (optional)"
       ],
       "platforms": [
-        "windows",
-        "linux",
-        "macos"
+        "windows"
       ],
-      "notes": "Edits Koikatsu and Honey Select 2 character cards from a prompt; the maker plugin is Windows-only and installs only with --approve. Install.ps1 creates .venv with kkloader; forge.cmd doctor runs the doctor in it (the bare python form needs those dependencies). MCP over stdio (illusionforge mcp, working directory = the forge); keep it scoped to that task, never global.",
+      "notes": "Edits Koikatsu and Honey Select 2 character cards from a prompt. Game folders are written only with --approve-gamedir or install-bridge --approve, typed by the operator. MCP: forge.cmd mcp with the working directory set to the forge (stdio, newline-delimited JSON); keep it scoped to that task, never global.",
       "launch": [
         {
           "name": "illusion-forge",
           "launcher": "forge.cmd"
         }
-      ]
+      ],
+      "verify": {
+        "entrypoint": [
+          "illusion-forge",
+          "verify",
+          "--quick",
+          "--json"
+        ]
+      }
     },
     "reskate-forge": {
       "title": "ReSkateForge",
@@ -771,7 +888,7 @@
         }
       ]
     },
-        "hermes-vision-forge": {
+    "hermes-vision-forge": {
       "title": "Hermes-Vision-Forge",
       "repo": "https://github.com/SenjuWoo/hermes-vision-forge",
       "install": {
@@ -787,9 +904,8 @@
         "entrypoint": [
           "python",
           "hermes_vision.py",
-          "status"
-        ],
-        "cwd": "."
+          "doctor"
+        ]
       },
       "markers": [
         "hermes_vision.py",
@@ -820,37 +936,52 @@
       },
       "update": {
         "entrypoint": null,
-        "note": "owner-supplied updater: python backroom.py install (resumes/verifies downloads)"
+        "note": "git pull --ff-only in the checkout (or extract a newer release ZIP over it), then INSTALL.bat / python backroom.py install \u2014 downloads resume and the pinned SHA-256 is re-checked only when the files changed"
       },
       "doctor": {
         "entrypoint": [
           "python",
           "backroom.py",
-          "status"
+          "doctor",
+          "--json"
         ],
         "cwd": "."
       },
       "markers": [
         "backroom.py",
-        "INSTALL.bat"
+        "backroom-forge.cmd"
       ],
       "capabilities": {
         "cli": "backroom.py",
         "mcp": true,
-        "skills": [
-          "backroom-consult"
-        ],
+        "skills": [],
         "gui": false
       },
       "requires": [
-        "NVIDIA GPU 8 GB+ VRAM (shared with Hermes-Vision-Forge; one server resident at a time)",
+        "Windows 10/11 x64",
         "Python 3.10+",
-        "Hermes-Vision-Forge for backroom_describe_image"
+        "NVIDIA GPU 12 GB+ VRAM (shared with Hermes-Vision-Forge; one brain resident at a time)",
+        "Hermes-Vision-Forge for backroom_describe_image / backroom_verify_caption"
       ],
       "platforms": [
         "windows"
       ],
-      "notes": "Last-resort local explicit-content specialist, never a technical advisor (abliterated Qwen3-14B text on 127.0.0.1:8081; vision via Hermes-Vision-Forge on 8080, GPU-swapped automatically), exposed via backroom MCP (backroom_consult/backroom_describe_image/backroom_verify_caption/backroom_status/backroom_stop) and the bundle-canonical backroom-consult skill. Strictly used ONLY after ~3 genuine frontier attempts hit an actual server/API block; its MCP is parked by UABS global_scope_guard for on-demand uabs-toolbox launch. Every consult runs under the bundled specialist preset by default (presets/backroom-specialist.json since 0.2.2; use_preset=false / BACKROOM_PRESET=off opts out), which the bundle doctor verifies from `backroom.py status`. Discovered by markers in tool roots; model/runtime bytes are downloaded by the owner installer, never by the bundle."
+      "notes": "Local specialist of last resort for adult and dark creative depth (not a technical advisor): Heretic Qwen3-14B/27B text brain on 127.0.0.1:8081 plus Hermes-Vision-Forge vision on 8080, GPU-swapped under a cross-process lock, exposed as the backroom MCP server (backroom_consult, backroom_describe_image, backroom_verify_caption, backroom_status, backroom_stop). Registered on demand by default: `install`/`configure` write one entry into the UABS toolbox park store (uabs-toolbox starts it when a chat asks) and leave machine-wide configs alone; `configure --global` opts into machine-wide registration. Server instructions and tool descriptions make it strictly last resort: the frontier model drafts first and consults only after about three genuine attempts hit a real server/API refusal, then checks what comes back. Every consult runs under the bundled presets/backroom-specialist.json preset by default (use_preset=false / BACKROOM_PRESET=off opts out). Release ZIPs carry no weights: the installer downloads and verifies them against pinned SHA-256. The forge ships no routing skill: the bundle owns the backroom-consult name (canonical, versioned, contract-tested), and this forge only removes copies earlier versions of itself wrote.",
+      "verify": {
+        "entrypoint": [
+          "python",
+          "backroom.py",
+          "doctor",
+          "--json"
+        ],
+        "cwd": "."
+      },
+      "launch": [
+        {
+          "name": "backroom-forge",
+          "launcher": "backroom-forge.cmd"
+        }
+      ]
     }
   },
   "recommended": {

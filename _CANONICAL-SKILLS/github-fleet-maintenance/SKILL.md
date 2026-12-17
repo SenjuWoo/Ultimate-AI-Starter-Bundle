@@ -21,6 +21,17 @@ Use the fleet loop only when multiple repositories are in scope. Reuse authentic
 4. **Verify per repo** — every new workflow must produce a terminal-green run on the default branch before declaring done. Pending is not success. CodeQL and security alerts can open after CI goes green. Re-query them and fix the cause of any alert this pass opened before declaring the repo done.
 5. **Report honestly** — per-repo table: green / intentionally-CI-less (say why) / known limitation (e.g. `continue-on-error` job with root cause).
 
+## Cross-repo content sweeps
+
+A change to many owners' docs or code (an agent contract, a version, a shared
+template) is not one stamp applied everywhere. The 2026-12-11 sweep doubled
+backticks, claimed facts that were false in ten forges, named MCP tools that did
+not exist, renamed a data key by string-replacing a version, wrote CRLF into
+`eol=lf` files, published archives over the owners' own builders and pushed a
+tag before CI. Write one brief per repository and let that owner's session build,
+gate and release it; any shared text is backed by a conformance test that asserts
+what it claims. The forge fleet standard lives in `FLEET.md` at the forge root.
+
 ## Editing repos WITHOUT cloning (preferred for small batches)
 
 Use the git data API as ONE atomic commit per repo (no clone, no pull race):

@@ -7,6 +7,23 @@ $ErrorActionPreference='Stop'
 if (-not $PackRoot) { $PackRoot=Split-Path -Parent $PSScriptRoot }
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
 
+# Windows PowerShell 5.1 children get the 5.1 module folders, never the caller's
+# PSModulePath: a pwsh 7 parent (and a user-scope PSModulePath that lists the
+# PowerShell 7 folders) makes 5.1 load the 7.x Microsoft.PowerShell.Utility, and
+# Get-FileHash is gone (Reverse THIS! verify reported every payload failed).
+function Get-WinPS51ModulePath {
+    $docs=[Environment]::GetFolderPath('MyDocuments')
+    $programFiles=$env:ProgramFiles; if (-not $programFiles) { $programFiles=Join-Path $env:SystemDrive 'Program Files' }
+    return (@((Join-Path $docs 'WindowsPowerShell\Modules'), (Join-Path $programFiles 'WindowsPowerShell\Modules'),
+        (Join-Path ([Environment]::GetFolderPath('System')) 'WindowsPowerShell\v1.0\Modules')) -join ';')
+}
+function Invoke-WindowsPowerShell51([scriptblock]$Command) {
+    # $Command is the literal powershell.exe call line, run with the 5.1 folders.
+    $savedModulePath=$env:PSModulePath
+    $env:PSModulePath=Get-WinPS51ModulePath
+    try { & $Command } finally { $env:PSModulePath=$savedModulePath }
+}
+
 function Get-ReverseCanonicalPath([string]$Path) {
     if ([string]::IsNullOrWhiteSpace($Path) -or -not [IO.Path]::IsPathRooted($Path)) { throw 'Reverse THIS! owner path is not absolute.' }
     return ([IO.Path]::GetFullPath($Path)).TrimEnd([char[]]@('\','/'))
@@ -192,13 +209,18 @@ try {
         if (([IO.File]::ReadAllText((Join-Path $source 'VERSION'))).Trim() -ne $release.version) { throw 'Reverse THIS! archive version disagrees with its release.' }
         $updater=Join-Path $source 'Update-ReverseThis.ps1'
         if (-not (Test-Path -LiteralPath $updater -PathType Leaf)) { throw 'Companion archive lacks its owner updater.' }
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $updater -Destination $target -Archive $zip -Sha256 $digest
+        Invoke-WindowsPowerShell51 { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $updater -Destination $target -Archive $zip -Sha256 $digest }
         if ($LASTEXITCODE -ne 0) { throw 'Reverse THIS! owner source update failed.' }
     }
     $installer=Join-Path $target 'Install-Modkit.ps1'
     if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Reverse THIS! owner installer is missing.' }
     $ownerArgs=@()
-    if ($NoUpdate) { $ownerArgs+='-NoUpdate' }
+    # The kit is already the owner's latest release: its tool-update pass (one live
+    # GitHub lookup per tool, 84 s for ~95 skips) is skipped; a new kit release
+    # brings tool updates with it, and the owner's Install-Modkit.ps1 runs them on demand.
+    $kitCurrent=$release -and $have -ne '0.0.0' -and ([version]$have -eq [version]$release.version)
+    if ($kitCurrent -and -not $NoUpdate) { Write-Host ('  OK  Reverse THIS! '+$have+' is the latest release; owner tool updates skipped') -ForegroundColor Green }
+    if ($NoUpdate -or $kitCurrent) { $ownerArgs+='-NoUpdate' }
     if ($Offline) { $ownerArgs+='-Offline' }
     $doctorArgs=@('-Doctor')
     # An explicit root is an isolated owner, so its installer must not follow another kit's pointer.
@@ -211,7 +233,7 @@ try {
         if ($selected.Count) { $ownerArgs+=@('-Only',($selected -join ',')); $doctorArgs+=@('-Only',($selected -join ',')) }
     }
     $ownerStarted=[DateTime]::UtcNow.AddSeconds(-2)
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer @ownerArgs
+    Invoke-WindowsPowerShell51 { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer @ownerArgs }
     $partialFailed=@()
     if ($LASTEXITCODE -ne 0) {
         # A partial owner run (some tool updates failed, e.g. an unanswered UAC
@@ -229,7 +251,7 @@ try {
         $partialFailed=@($lastRun.failed | ForEach-Object { [string]$_ })
         Write-UabsWarn ('Reverse THIS! updated {0} tool(s); {1} kept their previous version: {2}. Owner log: {3}' -f @($lastRun.ok).Count, $partialFailed.Count, ($partialFailed -join ', '), (Join-Path $target 'sandbox\log\modkit.log'))
     }
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer @doctorArgs
+    Invoke-WindowsPowerShell51 { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer @doctorArgs }
     if ($LASTEXITCODE -ne 0) { throw 'Reverse THIS! doctor failed.' }
     Write-UabsOk ('Reverse THIS! ready ('+([IO.File]::ReadAllText((Join-Path $target 'VERSION'))).Trim()+'): '+$target)
     # 3 = ready but degraded; the caller warns instead of aborting the whole install.

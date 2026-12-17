@@ -188,6 +188,12 @@ def normalize_entry(cid, entry, folder=None):
         head = str(doctor[0])
         if head in _INTERPRETERS:
             entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
+        elif head in _launch_names(entry):
+            # The forge's own command wins over a module of the same name: its
+            # launcher sets up the environment, while `python -m <pkg>` from the
+            # root of a src-layout forge without a venv fails with ModuleNotFoundError
+            # (Wallpaper-, Cyberpunk- and RimWorld-Forge audits, 2026-12-15).
+            entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
         elif folder and os.path.isfile(os.path.join(folder, "src", head, "__main__.py")):
             entry["doctor"] = {"entrypoint": ["python", "-m", head] + [str(p) for p in doctor[1:]]}
         elif head in {str(i.get("launcher")) for i in entry.get("launch") or [] if isinstance(i, dict)}:
@@ -195,9 +201,6 @@ def normalize_entry(cid, entry, folder=None):
             # name (miforge): rewrite the head to the name so doctor_command resolves it.
             name = next(i["name"] for i in entry["launch"] if str(i.get("launcher")) == head)
             entry["doctor"] = {"entrypoint": [name] + [str(p) for p in doctor[1:]]}
-        elif head in _launch_names(entry):
-            # The forge's own command with no module of that name: run its launcher.
-            entry["doctor"] = {"entrypoint": [str(p) for p in doctor]}
         else:
             entry["doctor"] = {"note": "run: " + " ".join(str(p) for p in doctor)}
     elif isinstance(doctor, dict):
@@ -413,8 +416,12 @@ def _marker_present(root, marker):
     return os.path.exists(os.path.join(root, marker))
 
 
+# Test output, release staging and test fixtures hold copies of an owner (a
+# Backroom-Forge\tests_out\rel025 extract was walked and reported as a skipped
+# manifest); an owner never lives in one of them.
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "build", "dist",
-             "artifacts", "cache", "caches", "local-only", "private-tweaks", "textures", "meshes"}
+             "artifacts", "cache", "caches", "local-only", "private-tweaks", "textures", "meshes",
+             "tests_out", "tests", "release", "staging"}
 
 
 _INDEX_CACHE = {}
@@ -581,7 +588,14 @@ def doctor_command(entry, owner_root):
                 argv[0] = own
                 break
     cwd = os.path.join(owner_root, doctor["cwd"]) if doctor.get("cwd") else owner_root
-    return {"argv": argv, "cwd": cwd}
+    plan = {"argv": argv, "cwd": cwd}
+    if argv[0] in ("python", "python3") and len(argv) > 2 and argv[1] == "-m":
+        # A src-layout package run from the root with the system interpreter: put
+        # src on the import path instead of failing with ModuleNotFoundError.
+        top = argv[2].split(".")[0]
+        if not os.path.isdir(os.path.join(cwd, top)) and os.path.isdir(os.path.join(cwd, "src", top)):
+            plan["env"] = {"PYTHONPATH": os.path.join(cwd, "src")}
+    return plan
 
 
 def discover(entry, search_roots, directories=None):
@@ -638,10 +652,15 @@ def status(search_roots, data=None, directories=None):
             path = next((p for p in directories if _folder_key(os.path.basename(p)) in wanted), None)
             state = "DISCOVERED" if path else "NOT_FOUND"
         sources = checkouts(entry, directories)
+        doctor = (entry.get("doctor") or {}).get("entrypoint")
         report[cid] = {"state": state, "path": path, "title": entry["title"],
                        "repo": entry["repo"], "kind": entry["install"]["kind"],
                        "doctor": (entry.get("doctor") or {}).get("entrypoint"),
                        "ready": False, "evidence": "markers-only", "source": source,
+                       # What would turn markers-only into verified evidence.
+                       "verify_with": ("exit 0 from: %s (TOOLS/companion_doctor.py %s)" % (" ".join(doctor), cid)
+                                       if isinstance(doctor, list) and doctor else
+                                       "no doctor declared: run the owner's own check by hand"),
                        "candidates": candidates,
                        # Where the owner's source is developed, when that is one known place.
                        "source_path": sources[0] if len(sources) == 1 else None,
@@ -735,6 +754,9 @@ def main(argv=None):
     for row in report.values():
         counts[row["state"]] = counts.get(row["state"], 0) + 1
     print("\n" + ", ".join("%s=%d" % (k, v) for k, v in sorted(counts.items())))
+    if counts.get("INSTALLED_UNVERIFIED"):
+        print("INSTALLED_UNVERIFIED = markers found, no doctor run; exit 0 from the owner doctor verifies it: "
+              "TOOLS/companion_doctor.py [ID] runs it, --print-doctor ID --json shows the command")
     return 0
 
 

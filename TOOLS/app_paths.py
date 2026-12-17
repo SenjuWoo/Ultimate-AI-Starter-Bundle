@@ -21,6 +21,7 @@ is backed up first and nothing is downloaded or installed.
     python TOOLS/app_paths.py --check         exit 1 when --fix would change something
     python TOOLS/app_paths.py --fix           apply
     python TOOLS/app_paths.py --fix --prune-dead    also drop user PATH folders that are gone
+    python TOOLS/app_paths.py --fix --owner <id>    only that owner's commands (a forge installer)
 """
 import argparse
 import fnmatch
@@ -738,9 +739,13 @@ CMD_TABLE = ("set \"UABS_PY=%UABS_PYTHON%\"\r\n"
              "if not defined UABS_PY set \"UABS_PY=python\"\r\n"
              "\"%UABS_PY%\" -I \"%~dp0uabs_launch.py\" {name} %*\r\n"
              "exit /b %ERRORLEVEL%\r\n")
+# Every shim marks the process as agent-started unless the caller already named
+# one, so a forge launcher can skip its human-only pause (`if defined UABS_AGENT`).
+CMD_AGENT = "if not defined UABS_AGENT set \"UABS_AGENT=1\"\r\n"
 CMD_SHIM = ("@echo off\r\n"
-            "setlocal EnableExtensions DisableDelayedExpansion\r\n" + CMD_TABLE)
+            "setlocal EnableExtensions DisableDelayedExpansion\r\n" + CMD_AGENT + CMD_TABLE)
 SH_SHIM = ("#!/bin/sh\n"
+           ": \"${{UABS_AGENT:=1}}\"; export UABS_AGENT\n"
            "d=\"$(dirname \"$0\")\"\n"
            "command -v cygpath >/dev/null 2>&1 && d=\"$(cygpath -m \"$d\")\"\n"
            "exec \"${{UABS_PYTHON:-python}}\" -I \"$d/uabs_launch.py\" {name} \"$@\"\n")
@@ -765,17 +770,19 @@ def cmd_shim(name, entry):
     path = entry.get("path") or ""
     kind = uabs_launch.kind_of(path, entry.get("kind"))
     head = ("@echo off\r\n"
-            "setlocal EnableExtensions DisableDelayedExpansion\r\n"
+            "setlocal EnableExtensions DisableDelayedExpansion\r\n" + CMD_AGENT +
             "if not exist \"{path}\" goto uabs_table\r\n").format(path=path)
     if not _batch_safe(path):
         return CMD_SHIM.format(name=name)
     if kind == "cmd":
         # No `call`: control passes to the target, so its arguments are not parsed
-        # a second time and its exit code is the shim's. No endlocal first: nothing
-        # was set, and it would bring back a caller's delayed expansion before this
-        # line runs, which eats a `!` in the path (the table form also starts the
-        # target with delayed expansion off).
-        body = "\"{path}\" %*\r\n".format(path=path)
+        # a second time (`call` expands a %NAME% and doubles a ^ the caller typed)
+        # and its exit code is the shim's. The `exit /b` after it is never reached
+        # in that hand-off; it is there so nothing can ever fall through into
+        # :uabs_table below. No endlocal first: it would bring back a caller's
+        # delayed expansion before this line runs, which eats a `!` in the path
+        # (the table form also starts the target with delayed expansion off).
+        body = "\"{path}\" %*\r\nexit /b %ERRORLEVEL%\r\n".format(path=path)
     elif kind == "exe":
         body = "\"{path}\" %*\r\nexit /b %ERRORLEVEL%\r\n".format(path=path)
     elif kind == "ps1":
@@ -803,26 +810,73 @@ def cmd_shim(name, entry):
     return head + body + ":uabs_table\r\n" + CMD_TABLE.format(name=name)
 
 
+def _write_if_changed(path, data):
+    """Write `data` (bytes) only when the file holds something else. True when written."""
+    try:
+        with open(path, "rb") as handle:
+            if handle.read() == data:
+                return False
+    except OSError:
+        pass
+    temp = path + ".tmp"
+    with open(temp, "wb") as handle:
+        handle.write(data)
+    os.replace(temp, path)
+    return True
+
+
 def write_launchers(shim_dir, launchers, remove=()):
+    """Write the table and shims; only files whose content changes are touched.
+
+    Returns the command names whose shims were written or removed, so a caller
+    reports what changed rather than every command it knows."""
     os.makedirs(shim_dir, exist_ok=True)
+    changed = []
     for name in remove:
         for item in (name + ".cmd", name):
             try:
                 os.remove(os.path.join(shim_dir, item))
+                if name not in changed:
+                    changed.append(name)
             except OSError:
                 pass
-    shutil.copyfile(os.path.join(HERE, "uabs_launch.py"), os.path.join(shim_dir, "uabs_launch.py"))
+    with open(os.path.join(HERE, "uabs_launch.py"), "rb") as handle:
+        _write_if_changed(os.path.join(shim_dir, "uabs_launch.py"), handle.read())
     table = {"schema": 1, "repair": "python \"%s\" --fix" % os.path.join(HERE, "app_paths.py"),
              "launchers": launchers}
-    temp = os.path.join(shim_dir, uabs_launch.TABLE + ".tmp")
-    with open(temp, "w", encoding="utf-8", newline="\n") as handle:
-        json.dump(table, handle, indent=1, sort_keys=True)
-    os.replace(temp, os.path.join(shim_dir, uabs_launch.TABLE))
+    _write_if_changed(os.path.join(shim_dir, uabs_launch.TABLE),
+                      (json.dumps(table, indent=1, sort_keys=True) + "\n").encode("utf-8"))
     for name, entry in launchers.items():
-        with open(os.path.join(shim_dir, name + ".cmd"), "w", encoding="ascii", newline="") as handle:
-            handle.write(cmd_shim(name, entry))
-        with open(os.path.join(shim_dir, name), "w", encoding="ascii", newline="") as handle:
-            handle.write(SH_SHIM.format(name=name))
+        wrote = _write_if_changed(os.path.join(shim_dir, name + ".cmd"), cmd_shim(name, entry).encode("ascii"))
+        wrote = _write_if_changed(os.path.join(shim_dir, name), SH_SHIM.format(name=name).encode("ascii")) or wrote
+        if wrote and name not in changed:
+            changed.append(name)
+    return sorted(changed)
+
+
+def scope_to_owner(report, owner, shim_dir):
+    """Narrow a report to one owner's commands (`--owner`, run by a forge installer).
+
+    Other owners' table entries and shims are kept exactly as they are, and no
+    app PATH, variable or wrapper change is made; only the command folder itself
+    may still be added to PATH, since the owner's command needs it."""
+    current = read_table(shim_dir)
+    wanted = report.get("launchers") or {}
+    mine = {name: entry for name, entry in wanted.items() if entry.get("owner") == owner}
+    others = {name: entry for name, entry in current.items() if entry.get("owner") != owner}
+    merged = dict(others, **mine)
+    remove = sorted(name for name, entry in current.items() if entry.get("owner") == owner and name not in mine)
+    actions = []
+    if merged != current or (mine and not shims_complete(shim_dir, mine)):
+        actions.append({"kind": "launchers", "launchers": merged, "remove": remove, "owner": owner})
+    for action in report["actions"]:
+        if action["kind"] == "path-add" and mine and same(action["dir"], shim_dir):
+            actions.append(action)
+    report["actions"] = actions
+    report["forges"] = [row for row in report["forges"] if row.get("id") == owner]
+    report["owner"] = owner
+    report["pending"] = len(actions)
+    return report
 
 
 def rename_wrapper(action, hermes=None):
@@ -879,8 +933,8 @@ def apply(report, store, shim_dir, backup_dir, prune_dead=False, hermes=None):
     updated = store.sep.join(kept + [d for d in add if os.path.normcase(os.path.normpath(d)) not in seen])
     for action in report["actions"]:
         if action["kind"] == "launchers":
-            write_launchers(shim_dir, action["launchers"], action.get("remove") or ())
-            done.append("launchers written: " + (", ".join(sorted(action["launchers"])) or "none"))
+            changed = write_launchers(shim_dir, action["launchers"], action.get("remove") or ())
+            done.append("launchers written: " + (", ".join(changed) or "none changed"))
         elif action["kind"] == "rename-wrapper":
             target = rename_wrapper(action, hermes)
             done.append("%s no longer shadows the real program; the Hermes profile '%s' starts with %s (or hermes -p %s)"
@@ -940,21 +994,27 @@ def main(argv=None):
     ap.add_argument("--shim-dir", help="command folder (default: the bundle state folder's bin)")
     ap.add_argument("--search-root", action="append", default=[], help="extra folder to search for portable apps and forges")
     ap.add_argument("--isolated", action="store_true", help="search only --search-root (tests)")
+    ap.add_argument("--owner", help="with --fix/--check: only this companion id's commands; nothing else changes")
     args = ap.parse_args(argv)
 
     store = open_store(args.path_store)
     shim_dir = args.shim_dir or os.path.join(state_root(), "bin")
     machine = Machine(isolated=args.isolated, search_roots=args.search_root)
     report = survey(store, machine, shim_dir, versions=not args.no_version)
-    if args.prune_dead:
+    if args.owner:
+        report = scope_to_owner(report, args.owner, shim_dir)
+    if args.prune_dead and not args.owner:
         report["pending"] += len(report["path"]["dead"]) + len(report["path"]["duplicates"])
     applied = []
     if args.fix and report["pending"]:
         hermes = None if args.path_store else shutil.which("hermes")
         backup_dir = os.path.join(os.path.dirname(shim_dir), "backups")
-        applied = apply(report, store, shim_dir, backup_dir, prune_dead=args.prune_dead, hermes=hermes)
+        applied = apply(report, store, shim_dir, backup_dir, prune_dead=args.prune_dead and not args.owner,
+                        hermes=hermes)
         store = open_store(args.path_store)
         report = survey(store, machine, shim_dir, versions=not args.no_version)
+        if args.owner:
+            report = scope_to_owner(report, args.owner, shim_dir)
     report["applied"] = applied
     if args.json:
         print(json.dumps(report, indent=1))

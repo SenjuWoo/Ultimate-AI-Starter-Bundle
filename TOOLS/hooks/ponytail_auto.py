@@ -673,6 +673,8 @@ def main(argv: list[str] | None = None) -> int:
     wire = sub.add_parser("wire", help="install the hook where the provider supports it")
     wire.add_argument("provider", choices=("hermes", "claude", "all"))
     wire.add_argument("--remove", action="store_true")
+    wire.add_argument("--if-auto", action="store_true",
+                      help="wire only when the selected mode is auto, otherwise remove (the hook decides nothing outside auto)")
 
     sub.add_parser("status", help="current configuration")
     sub.add_parser("self-check", help="run the built-in decision corpus")
@@ -694,8 +696,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "wire":
         targets = ("hermes", "claude") if args.provider == "all" else (args.provider,)
+        enable = not args.remove and (not args.if_auto or selected_mode() == "auto")
         for target in targets:
-            for line in (wire_hermes if target == "hermes" else wire_claude)(enable=not args.remove):
+            for line in (wire_hermes if target == "hermes" else wire_claude)(enable=enable):
                 print(f"{target}: {line}")
         return 0
     if args.command == "explain":

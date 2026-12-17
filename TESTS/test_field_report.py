@@ -102,6 +102,24 @@ def main():
         else:
             failures.append("a report was written for an owner that is not installed")
 
+    # Lesson 2026-12-15: `lesson.py inbox Hermes-Vision-Forge` failed with "unknown
+    # owner" while the files said 'Owner: Hermes-Vision-Forge'; owner ids match
+    # without regard to case, and a report with no command still carries the
+    # Owner/Kind/Target header lines lesson.py done reads.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = owner(tmp)
+        result = fr.record("Demo-Forge", title="no command given", data=DATA, search_roots=[tmp], today="2026-11-15")
+        text = Path(result["path"]).read_text(encoding="utf-8")
+        check(Path(result["path"]).parent == root.resolve() / "lesson-inbox", "a mixed-case owner id resolves")
+        check("- Owner: demo-forge" in text and "- Kind: defect" in text and "- Target: -" in text,
+              "a field report carries the Owner/Kind/Target lines lesson.py done needs")
+        rows = lesson_inbox.inbox("DEMO-FORGE", data=DATA, search_roots=[tmp])
+        check([r["title"] for r in rows] == ["no command given"] and rows[0]["owner"] == "demo-forge",
+              "inbox matches the owner without regard to case and labels it with the registry id")
+        lesson_inbox.done(result["path"], "test")
+        check((root / "lesson-inbox" / "README.md").is_file(), "done keeps the inbox README when the last lesson closes")
+        check(lesson_inbox.inbox("demo-forge", data=DATA, search_roots=[tmp]) == [], "an emptied inbox is zero lessons")
+
     # The bundle is an owner too, and the CLI prints one JSON object.
     with tempfile.TemporaryDirectory() as tmp:
         import contextlib
