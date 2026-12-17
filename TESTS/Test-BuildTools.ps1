@@ -123,6 +123,15 @@ try {
   $failed=$false
   try { Update-BuildPackage 'fixture-package' } catch { $failed=$_.Exception.Message -match 'Managed package update failed' }
   Assert $failed 'An updater failure was accepted as current.'
+  # A cancelled or timed-out elevation prompt (installer exit 1602/1223) keeps the existing copy.
+  function Invoke-BuildPackageUpgrade { return @{code=-1978335226;output="Starting package install...`nInstaller failed with exit code: 1602"} }
+  $deferred=$true
+  try { Update-BuildPackage 'fixture-package' 3>$null } catch { $deferred=$false }
+  Assert $deferred 'A cancelled elevation prompt failed the whole install.'
+  function Invoke-BuildPackageUpgrade { return @{code=-1978335226;output="Installer failed with exit code: 16020"} }
+  $failed=$false
+  try { Update-BuildPackage 'fixture-package' 3>$null } catch { $failed=$_.Exception.Message -match 'Managed package update failed' }
+  Assert $failed 'A different installer exit code was treated as a cancelled prompt.'
   $CheckOnly=$true
   function Invoke-BuildPackageUpgrade { throw 'CheckOnly must not update.' }
   Update-BuildPackage 'fixture-package'

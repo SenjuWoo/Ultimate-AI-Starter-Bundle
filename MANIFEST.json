@@ -347,7 +347,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 86146,
-  "sha256": "99c04e9b978af8fbae61c610a5975546d1c1eea5ebb956ff64f81c4edb513215"
+  "sha256": "dac22957fa30721fcdd4bb4d13bed41274f9dc82545cd7720ab467832f7d107e"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -357,7 +357,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1501,
-  "sha256": "5fc91fa8d49c07f78b9a38b3cc4e75e513db04a1602e7301f02573ff7e6b99b5"
+  "sha256": "e706728333eb5a041d2b2a1523095dd61a2c7c311c9ccea4431045662242e58d"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -367,7 +367,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 56531,
-  "sha256": "39a64d34fae302697e015acff9574e6da6488897d92d3823e1acef13dbbf1d62"
+  "sha256": "b64c96020905a6ff6d460107d56b05787f0322f15287fb61c0ed6871f088d5c5"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -5126,8 +5126,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 64158,
-  "sha256": "5307e039cb3017295e9cd9326f4f7033e996b398f30421f68a1bc68176d59463"
+  "size": 64888,
+  "sha256": "dfdb0c14c6e36087bacabf87e2fbaf7df3a61e5e595a09d65840af22b985fda2"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5291,28 +5291,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 6727,
-  "sha256": "c728507c87d59ea53c0301c8ffee2500a691dcfd167f63b1155ae5cce63e12b8"
+  "size": 6690,
+  "sha256": "7dc2451c383a1e714fe26e8a69a90e69b9ae0bc55c916c6981b2875f4c83929e"
  },
  {
   "path": "README.md",
   "size": 20746,
-  "sha256": "7d022ebe041f71ab40a6dc32c04d2ce3b69e3c1034ab1504168b3de5f2b1e76d"
+  "sha256": "5109e40708acab9faab8548557ee6660333c93844d7275214eaabd81c6b876ca"
  },
  {
   "path": "START-HERE.bat",
   "size": 1280,
-  "sha256": "499e7dad3187353b9ec35da05eda86f06a923ce68dd966d83bd2bb5c73167c80"
+  "sha256": "8d556227e989772c115c4810aa3e59aeac918818c4357fe2db4690c24064a54b"
  },
  {
   "path": "START-HERE.txt",
   "size": 4321,
-  "sha256": "e5a5bf4e7368e7fa0e9b97b1018fc205d51422d2700895807d51acdde06dd3bf"
+  "sha256": "4c4fc3d8e2890a1490df80976c7d0bbb376b27540a67a84b08db1c4fc4ed6d41"
  },
  {
   "path": "STATE.md",
-  "size": 9490,
-  "sha256": "6b0b25c942dd27bb0888a13698c9d5fb95ccdf64e6e477807c0d9629ac07c0df"
+  "size": 10667,
+  "sha256": "63c8aa1d697209c7f6eccba8ba5c9b1da232f16ea22b795947e48bf2353bba15"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -5326,8 +5326,8 @@
  },
  {
   "path": "TESTS/Test-BuildTools.ps1",
-  "size": 13708,
-  "sha256": "40633752da76608df4b0b99dd96bdd2d3085f2c7a49331eaec47b91a66967fbe"
+  "size": 14482,
+  "sha256": "3fdb908f24b8b40010d922ef624b1d764554f84fccca403329827d9de98b712f"
  },
  {
   "path": "TESTS/Test-BundleSelfUpdate.ps1",
@@ -6151,8 +6151,8 @@
  },
  {
   "path": "TOOLS/Install-BuildTools.ps1",
-  "size": 23377,
-  "sha256": "cffd18a3971745043c62a53a4526026376ba0978f6b9c82c2eb9db6ec2f36fda"
+  "size": 24102,
+  "sha256": "92dc5f87537116ac2475f34fdbad839a7dae029c1cfd2dd53e2658b547c633a5"
  },
  {
   "path": "TOOLS/Install-Completeness-Gate.ps1",
@@ -6747,12 +6747,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2456,
-  "sha256": "9169c26e4936025731a2fdfc80f49ba78afd1a5f65531b05b50eab80d7885b65"
+  "sha256": "5f753f7aee2887354b802883756b91d3d0903563560e986c86a5e4e1ab709e12"
  },
  {
   "path": "VERSION.txt",
   "size": 7,
-  "sha256": "e7ee8a6a857dc18400eeee48687bc484c55b309693fdd01a3f30b12e3fac5e59"
+  "sha256": "d4cc8745f9e56f54a5cf08c974adde528f1fcd1dd79a5726c0a699d7d9d7861d"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",

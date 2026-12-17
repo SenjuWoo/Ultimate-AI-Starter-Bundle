@@ -74,6 +74,14 @@ function Update-BuildPackage([string]$Package) {
     Write-Warning "$Package is not registered with winget; the existing copy is preserved and update status is unverified."
     return
   }
+  # An installer that needs elevation exits 1602 (user cancelled) or 1223 (cancelled) when its UAC
+  # prompt is declined or nobody is at the PC. The installed copy is untouched and the compile-and-run
+  # checks below still prove it, so a missed optional update is a warning, not a failed install.
+  if ($result.output -match 'Installer failed with exit code:\s*(1602|1223)\b') {
+    Write-Warning "$Package update not applied: its elevation prompt was cancelled or timed out (installer exit $($Matches[1])). The existing copy is kept and verified below; run the installer again at the PC to apply the update."
+    Add-Content -LiteralPath $log -Value "update-deferred=$Package installer_exit=$($Matches[1])"
+    return
+  }
   throw "Managed package update failed: $Package ($hex). See $log"
 }
 
