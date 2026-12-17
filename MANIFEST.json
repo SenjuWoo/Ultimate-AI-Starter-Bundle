@@ -5291,8 +5291,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 7106,
-  "sha256": "08af70a3f60e07dc2e1607fd561b4dc289e045f1b12779c032adaacd7be036bb"
+  "size": 7191,
+  "sha256": "c3dcd70538cdf7f668ba0966ca792850cbc4f26627e80196867b42d12491f913"
  },
  {
   "path": "README.md",
@@ -5311,8 +5311,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 10595,
-  "sha256": "90177385f2a216c8c600d72aff7ff477e0c3c372f66a0bc6030b5200fcd28df4"
+  "size": 11827,
+  "sha256": "63343c6c026c3b873637b6fba1a250d1a6104bec41e9b69edfeb06750c113289"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -10986,8 +10986,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/release-checklist/SKILL.md",
-  "size": 13034,
-  "sha256": "069802764b78fc41abd42fc09346c44b857c54dbc0ca9c44724e423df5a19780"
+  "size": 13217,
+  "sha256": "811701a5bc8e90681c9e7f2ac90af423bf19bba5637d27993df41836a4bdc8df"
  },
  {
   "path": "_CANONICAL-SKILLS/release-checklist/references/bundle-release-metadata.md",
@@ -12036,8 +12036,8 @@
  },
  {
   "path": "docs/GUIDE.md",
-  "size": 78684,
-  "sha256": "706af8d7b0a45e091f74884dc4b7c8d139308c767601091213d7b27a7197a78a"
+  "size": 78797,
+  "sha256": "1b2ec877212e5a79126215ba771d5e79fdc5a73771b8f5b1b4c45af4ede7e466"
  },
  {
   "path": "docs/HERMES-MODELS.md",

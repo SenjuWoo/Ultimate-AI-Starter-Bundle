@@ -7,16 +7,21 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.1.2 at `e6361e63` (Release 50010905892, CodeQL 50009705261, CI 50009705321; Release workflow tagged it; assets 9/9 verified against SHA256SUMS; alerts 0/0/0; gate 25 of 26 local rows, the remaining one compares an optional private folder; install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 11.8 min). |
+| Released | v9.1.3 at `37ffd9b8` (Release 50115555429, CodeQL 50113493088, CI 50113493168; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate 64 of 65 local rows, the remaining one compares an optional private folder; unattended install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 7.8 min, no UAC prompt). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.1.2 released and installed (doctor PASS); bundle rows route to AssetForge 0.24.0. Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete, the Visual Studio 18.13.2 update waits for a UAC prompt answered at the PC.
-SHA: e6361e63
-INBOX: No open issues, PRs or security alerts (flags clean, 2026-12-17). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
+NEXT ACTION: v9.1.3 released and installed unattended (doctor PASS, no UAC prompt). Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete, the Visual Studio 18.13.2 update applies on the next attended install (`UABS_UNATTENDED=0` or a plain run at the PC).
+SHA: 37ffd9b8
+INBOX: No open issues, PRs or security alerts (2026-12-17: #32, a third-party MCP directory listing notice, closed as not planned; Dependabot codeql-action 4.39.6 bumps #33/#34 merged). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
 
 ## Local patch evidence
+
+### v9.1.3
+
+- Overnight 9.1.1 and 9.1.2 installs, run by an agent while the operator was away, each raised a Visual Studio UAC prompt on screen. 9.1.3: unattended runs (`-Unattended`, `UABS_UNATTENDED=1`, or a Claude Code child with `CLAUDECODE=1`) without admin rights start no non-portable winget installer; an available update is logged `update-deferred=<id> reason=unattended-needs-elevation`. Real winget probe with the installer launch blocked: VS (exe) deferred with warning, CMake (wix) and .NET SDK (burn) up to date and silent. `Test-BuildTools.ps1` PASS on PowerShell 5.1 and 7.
+- 9.1.3 install from the tree with `-Unattended`: exit 0 in 7.8 min, INSTALL COMPLETE (v9.1.3), doctor PASS; `build-tools.log` shows `update-deferred=Microsoft.VisualStudio.Community reason=unattended-needs-elevation` and no `Starting package install` line. Product `37ffd9b8` (rebased onto Dependabot #33/#34); CI 50113493168 + CodeQL 50113493088 success; Release 50115555429 published v9.1.3 as Latest; 9/9 assets, 8/8 sums OK.
 
 ### v9.1.1 / v9.1.2
 
@@ -53,7 +58,7 @@ INBOX: No open issues, PRs or security alerts (flags clean, 2026-12-17). Lessons
 
 - Gate: `python TOOLS/release_gate.py` (about 3 min locally; `--quick`, `--reuse`, `--json`)
 - Build: `python TOOLS/build_release.py`
-- Install from this tree: `powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1` (log to a file; `cmd //c START-HERE.bat` from git-bash may never fire)
+- Install from this tree: `powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1 -Unattended` (no UAC prompt while the operator is away; log to a file; `cmd //c START-HERE.bat` from git-bash may never fire)
 - Doctor: `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Test-Installed-State.ps1`
 - Sync proof (source = installed = remote, one verdict): `python TOOLS/sync_proof.py --remote`
 - CI and alerts: `TOOLS/Wait-External.ps1`, `TOOLS/Get-GitHubFlags.ps1`

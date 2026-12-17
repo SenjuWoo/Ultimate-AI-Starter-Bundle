@@ -75,6 +75,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL-AIO.ps1
 .\INSTALL-AIO.ps1 -WithObsidianSkills  # + the Obsidian skills the pack does not vendor (unpinned upstream clone)
 .\INSTALL-AIO.ps1 -Packs skyrim   # force the Skyrim pack on (-ExcludePacks skyrim: off)
 .\INSTALL-AIO.ps1 -ProfileTemplate autonomous-builder   # seed your personal profile
+.\INSTALL-AIO.ps1 -Unattended     # nobody at the PC: updates needing admin approval are deferred, no UAC prompt
 ```
 
 ### Packs: content only some users need
