@@ -63,9 +63,38 @@ function Invoke-BuildPackageUpgrade([string]$Package) {
     return @{code=$LASTEXITCODE;output=($output | Out-String)}
   } finally { $ErrorActionPreference=$before }
 }
+# Nobody is there to answer a UAC prompt during an agent-run or scheduled install. UABS_UNATTENDED=1
+# (INSTALL-AIO -Unattended) or a Claude Code child process (CLAUDECODE=1) marks the run unattended;
+# UABS_UNATTENDED=0 forces an attended run. An unattended run without admin rights never starts an
+# installer that elevates: only portable packages update, the rest are logged as deferred.
+function Test-BuildUnattended {
+  if ($env:UABS_UNATTENDED -eq '0') { return $false }
+  return ($env:UABS_UNATTENDED -eq '1' -or $env:CLAUDECODE -eq '1')
+}
+function Test-BuildElevated {
+  return ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+function Get-BuildPackageInstallerType([string]$Package) {
+  $before=$ErrorActionPreference; $ErrorActionPreference='Continue'
+  try { $output=& winget show --id $Package --exact --source winget --disable-interactivity 2>&1 | Out-String } finally { $ErrorActionPreference=$before }
+  if ($output -match '(?m)^\s*Installer Type:\s*(\S+)') { return $Matches[1].ToLowerInvariant() }
+  return 'unknown'
+}
+function Test-BuildPackageUpgradeAvailable([string]$Package) {
+  $before=$ErrorActionPreference; $ErrorActionPreference='Continue'
+  try { $output=& winget list --id $Package --exact --upgrade-available --source winget --disable-interactivity 2>&1 | Out-String } finally { $ErrorActionPreference=$before }
+  return ($output -match ('(?m)\s' + [regex]::Escape($Package) + '\s'))
+}
 function Update-BuildPackage([string]$Package) {
   if ($CheckOnly -or $Offline -or $NoUpdate) { return }
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'winget is required to verify/update managed compiler packages.' }
+  if ((Test-BuildUnattended) -and -not (Test-BuildElevated) -and (Get-BuildPackageInstallerType $Package) -ne 'portable') {
+    if (Test-BuildPackageUpgradeAvailable $Package) {
+      Write-Warning "$Package has an update that needs administrator approval; this unattended run did not start it. The existing copy is kept and verified below; run the installer at the PC to apply it."
+      Add-Content -LiteralPath $log -Value "update-deferred=$Package reason=unattended-needs-elevation"
+    }
+    return
+  }
   $result=Invoke-BuildPackageUpgrade $Package
   Add-Content -LiteralPath $log -Value $result.output
   $hex='{0:X8}' -f [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$result.code),0)

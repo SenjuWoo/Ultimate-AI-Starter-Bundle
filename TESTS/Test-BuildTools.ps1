@@ -10,6 +10,7 @@ foreach ($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.F
 function Assert($Ok,$Message) { if (-not $Ok) { throw $Message } }
 $work=Join-Path ([IO.Path]::GetTempPath()) ('uabs-build-fixture-'+[guid]::NewGuid().ToString('N'))
 $savedPath=$env:PATH
+$savedUnattended=$env:UABS_UNATTENDED; $savedClaude=$env:CLAUDECODE
 $savedGo=@{}
 foreach ($name in @('GOENV','GOTOOLCHAIN','GOWORK','GOROOT','GOFLAGS','GOOS','GOARCH')) { $savedGo[$name]=[Environment]::GetEnvironmentVariable($name,'Process') }
 try {
@@ -116,6 +117,7 @@ try {
   Remove-Item Function:\Test-Path,Function:\Get-ChildItem
   # Vendor updates must distinguish no-op, failure and read-only execution.
   $CheckOnly=$false; $Offline=$false; $NoUpdate=$false
+  $env:UABS_UNATTENDED='0'
   function winget { throw 'Fixture must never launch a package manager.' }
   function Invoke-BuildPackageUpgrade { return @{code=-1978335189;output='No applicable upgrade'} }
   Update-BuildPackage 'fixture-package'
@@ -132,6 +134,41 @@ try {
   $failed=$false
   try { Update-BuildPackage 'fixture-package' 3>$null } catch { $failed=$_.Exception.Message -match 'Managed package update failed' }
   Assert $failed 'A different installer exit code was treated as a cancelled prompt.'
+  # An unattended run without admin rights never launches an installer that raises a UAC prompt.
+  try {
+    $env:UABS_UNATTENDED='1'
+    function Test-BuildElevated { return $false }
+    function Get-BuildPackageInstallerType { return 'wix' }
+    function Test-BuildPackageUpgradeAvailable { return $true }
+    function Invoke-BuildPackageUpgrade { throw 'An unattended run started an elevating installer.' }
+    $warned=$null
+    Update-BuildPackage 'fixture-package' 3>&1 | ForEach-Object { $warned=[string]$_ }
+    Assert ($warned -match 'needs administrator approval' -and ([IO.File]::ReadAllText($log) -match 'update-deferred=fixture-package reason=unattended-needs-elevation')) 'An unattended elevating update was not deferred and logged.'
+    function Test-BuildPackageUpgradeAvailable { return $false }
+    $warned=$null
+    Update-BuildPackage 'fixture-package' 3>&1 | ForEach-Object { $warned=[string]$_ }
+    Assert (-not $warned) 'An up-to-date package warned in an unattended run.'
+    # Portable packages need no elevation and still update unattended.
+    function Get-BuildPackageInstallerType { return 'portable' }
+    $script:upgraded=$false
+    function Invoke-BuildPackageUpgrade { $script:upgraded=$true; return @{code=0;output='ok'} }
+    Update-BuildPackage 'fixture-package'
+    Assert $script:upgraded 'A portable package update was skipped in an unattended run.'
+    # Elevated runs and attended runs keep the normal update path.
+    function Get-BuildPackageInstallerType { return 'wix' }
+    function Test-BuildElevated { return $true }
+    $script:upgraded=$false; Update-BuildPackage 'fixture-package'
+    Assert $script:upgraded 'An elevated unattended run skipped an update it can apply silently.'
+    function Test-BuildElevated { return $false }
+    $env:UABS_UNATTENDED='0'; $env:CLAUDECODE='1'
+    Assert (-not (Test-BuildUnattended)) 'UABS_UNATTENDED=0 did not force an attended run.'
+    $script:upgraded=$false; Update-BuildPackage 'fixture-package'
+    Assert $script:upgraded 'An attended run skipped the update.'
+    $env:UABS_UNATTENDED=$null; $env:CLAUDECODE='1'
+    Assert (Test-BuildUnattended) 'A Claude Code child process was not treated as unattended.'
+    $env:CLAUDECODE=$null
+    Assert (-not (Test-BuildUnattended)) 'A plain run was treated as unattended.'
+  } finally { $env:UABS_UNATTENDED='0'; $env:CLAUDECODE=$savedClaude }
   $CheckOnly=$true
   function Invoke-BuildPackageUpgrade { throw 'CheckOnly must not update.' }
   Update-BuildPackage 'fixture-package'
@@ -175,7 +212,7 @@ param([string]$Mode,[string[]]$Components,[switch]$ToolsOnly,[switch]$SkipBuildT
   }
   'BUILD TOOLS GATE: PASS'
 } finally {
-  $env:PATH=$savedPath
+  $env:PATH=$savedPath; $env:UABS_UNATTENDED=$savedUnattended; $env:CLAUDECODE=$savedClaude
   foreach ($name in $savedGo.Keys) { [Environment]::SetEnvironmentVariable($name,$savedGo[$name],'Process') }
   if ([IO.Path]::GetFullPath($work).StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()),[StringComparison]::OrdinalIgnoreCase)) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }
