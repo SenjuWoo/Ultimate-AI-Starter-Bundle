@@ -472,7 +472,26 @@ def main(argv=None, home=None):
         print("  FAILED %s: %s" % (item["kind"], item.get("message")))
     print("applied %d action(s), %d failure(s); new sessions pick this up"
           % (len(results), len(failures)))
+    if home is None:
+        _sync_claude_auto_hook()
     return 0 if not failures else 1
+
+
+def _sync_claude_auto_hook():
+    """Claude's per-prompt Ponytail hook exists only in AUTO.
+
+    In every other mode the hook decides nothing, yet Claude would still start a
+    Python process for it on every prompt (~200 ms measured 2026-12-17), so the
+    installed hook is wired when the choice is AUTO and unwired otherwise.
+    """
+    script = STATE.parent / "hooks" / "ponytail_auto.py"
+    if not script.is_file():
+        return
+    import subprocess
+    done = subprocess.run([sys.executable, str(script), "wire", "claude", "--if-auto"],
+                          capture_output=True, text=True)
+    for line in (done.stdout or "").splitlines():
+        print("  " + line)
 
 
 def _tree(args):

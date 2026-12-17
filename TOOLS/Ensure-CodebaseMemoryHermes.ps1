@@ -35,6 +35,10 @@ if ($listed -match '(?m)^\s*codebase-memory-mcp\s') {
   exit 0
 }
 
+# Hermes 1.0.4 dropped --connect-timeout from `mcp add` (an unknown option makes
+# it exit without saving): pass it only when this Hermes still lists it.
+$addHelp = (Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('mcp', 'add', '--help')) -join "`n"
+$timeoutArgs = if ($addHelp -match '--connect-timeout') { @('--connect-timeout', '90') } else { @() }
 # `hermes mcp add` asks "Enable all N tools?" even with --args. Feed one y;
 # Start-Process needs a real file for RedirectStandardInput on PS 5.1.
 $answer = Join-Path ([IO.Path]::GetTempPath()) ('uabs-cbm-answer-' + [guid]::NewGuid().ToString('N') + '.txt')
@@ -42,8 +46,8 @@ try {
   [IO.File]::WriteAllText($answer, "y`r`n", (New-Object Text.UTF8Encoding $false))
   $addArgs = @(
     '-p', 'code', 'mcp', 'add', 'codebase-memory-mcp',
-    '--command', $CodebaseMemoryExe,
-    '--connect-timeout', '90',
+    '--command', $CodebaseMemoryExe
+  ) + $timeoutArgs + @(
     '--args'
   )
   $p = Start-Process -FilePath $HermesExe -ArgumentList $addArgs -RedirectStandardInput $answer -NoNewWindow -Wait -PassThru

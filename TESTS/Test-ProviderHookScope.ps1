@@ -112,7 +112,9 @@ try {
     Assert (-not (Test-Path -LiteralPath (Join-Path $root 'eol_guard.py'))) 'An upgrade kept the retired line-ending guard script.'
     Assert ($doc.hooks.PreToolUse[0].future -eq 'keep' -and $doc.hooks.PreToolUse[0].hooks[0].future -eq 'keep' -and $doc.personal -eq 'keep') 'Custom sibling or group metadata was changed.'
     Assert ([IO.File]::ReadAllText($defaultClaude) -ceq '{"personal":"default profile"}') 'A custom-home install changed the default Claude profile.'
-    Assert ($doc.hooks.UserPromptSubmit.Count -eq 2) 'The selected Claude profile lacks its prompt hooks.'
+    # 9.1.0: the Ponytail prompt hook is wired only when Ponytail's mode is AUTO
+    # (here no mode is chosen, so OFF); the task router is the one prompt hook.
+    Assert ($doc.hooks.UserPromptSubmit.Count -eq 1) 'The selected Claude profile lacks its prompt hook (task router) or wired Ponytail outside AUTO.'
     foreach ($path in $untouched.Keys) { Assert ([IO.File]::ReadAllText($path) -ceq $untouched[$path]) ('An unselected provider file changed: ' + $path) }
     $beforeCheck = [IO.File]::ReadAllText($claude)
     Run-Gate Claude -CheckOnly

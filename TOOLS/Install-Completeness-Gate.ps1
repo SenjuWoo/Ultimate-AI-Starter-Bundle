@@ -532,7 +532,7 @@ if (-not $CheckOnly -and (Test-Path -LiteralPath $autoSrc)) {
         if (Get-HermesExe) { $script:HermesPromptWires.Add($autoDest) }
         continue
       }
-      & $python $autoDest wire claude
+      & $python $autoDest wire claude --if-auto
       if ($LASTEXITCODE -ne 0) { throw "$provider Ponytail hook wiring failed." }
     }
   } else {

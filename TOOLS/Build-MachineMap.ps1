@@ -166,7 +166,16 @@ if ($python -and (Test-Path -LiteralPath $appScript -PathType Leaf)) {
     }
     Add 'Apps on PATH (user PATH; curated shells: app_paths - never download a second copy)' $byName
     Add 'Apps not on PATH (run by path)' $byPath
-    $forgeNames = @($appReport.forges | Where-Object { $_.status -eq 'ok' -or $_.status -eq 'provided' } | ForEach-Object { $_.name })
+    # Names come from each owner's registry row or in-repo uabs-companion.json; no
+    # version is written (the owner's tag is the source). Action verbs such as
+    # start-vision load a model or start a server on any argument, so they are
+    # listed apart from the CLIs that `--help` is safe on.
+    $forgeRows = @($appReport.forges | Where-Object { $_.status -eq 'ok' -or $_.status -eq 'provided' })
+    $actionRx = '^(start|stop|run|launch|open|kill)-'
+    $forgeNames = @($forgeRows | Where-Object { $_.name -notmatch $actionRx } | ForEach-Object { $_.name })
+    $forgeActions = @($forgeRows | Where-Object { $_.name -match $actionRx } | ForEach-Object { $_.name })
+    # One short suffix, not a second line: this text rides on every request.
+    if ($forgeActions.Count) { $forgeNames += ('actions, no --help: ' + ($forgeActions -join ', ')) }
     if ($forgeNames.Count) { Add 'Owner forge commands on PATH (`<name> --help` first)' $forgeNames }
     Add 'Repair a name or PATH' @('python ' + (Short $appScript) + ' --fix')
   }

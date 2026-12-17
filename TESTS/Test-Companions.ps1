@@ -30,7 +30,7 @@ param([switch]$Doctor,[switch]$Offline,[switch]$NoUpdate,[string[]]$Only,[string
 $root=$PSScriptRoot
 $pointer=Join-Path $env:LOCALAPPDATA 'ReverseThis\kit.json'
 if ($InstallRoot) { $root=$InstallRoot } elseif (Test-Path -LiteralPath $pointer) { $root=([IO.File]::ReadAllText($pointer) | ConvertFrom-Json).kit_root }
-@{root=$root;doctor=[bool]$Doctor;offline=[bool]$Offline;no_update=[bool]$NoUpdate;only=@($Only)} | ConvertTo-Json -Compress | Add-Content -LiteralPath (Join-Path $root 'calls.jsonl')
+@{root=$root;doctor=[bool]$Doctor;offline=[bool]$Offline;no_update=[bool]$NoUpdate;only=@($Only);modules=$env:PSModulePath;hash=[bool](Get-Command Get-FileHash -ErrorAction SilentlyContinue)} | ConvertTo-Json -Compress | Add-Content -LiteralPath (Join-Path $root 'calls.jsonl')
 if ($env:UABS_REVERSE_FAIL) { exit 7 }
 if ($Doctor -and $env:UABS_REVERSE_DOCTOR_FAIL) { exit 8 }
 exit 0
@@ -71,6 +71,14 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'VERSION'),(Join-Path $PSScriptR
     Assert ($result.code -eq 0) ('Fresh verified owner delegation failed: '+$result.output)
     $calls=@(Get-Content -LiteralPath (Join-Path $target 'calls.jsonl') | ForEach-Object { $_ | ConvertFrom-Json })
     Assert ($calls.Count -eq 2 -and $calls[0].offline -and $calls[1].doctor) 'Offline/Doctor options did not reach the owner.'
+    Assert (-not $calls[0].no_update) 'A fresh kit install skipped its owner tool pass.'
+    # Lesson 2026-12-15: a pwsh 7 parent's PSModulePath made the 5.1 owner lose Get-FileHash.
+    Assert ($calls[0].hash -and [string]$calls[0].modules -notmatch '(?i)\\PowerShell\\(7|Modules)' -and [string]$calls[0].modules -match 'WindowsPowerShell') ('The 5.1 owner child inherited PowerShell 7 module folders: '+$calls[0].modules)
+    # The kit is already the resolved release: the owner tool-update pass is skipped (lesson 2026-12-15, 84 s).
+    $result=Run-Companion @('-KitRoot',$target,'-SourceZip',$zip,'-SourceSha256',$sha,'-Offline')
+    Assert ($result.code -eq 0 -and $result.output -match 'owner tool updates skipped') ('Same-version rerun failed: '+$result.output)
+    $calls=@(Get-Content -LiteralPath (Join-Path $target 'calls.jsonl') | ForEach-Object { $_ | ConvertFrom-Json })
+    Assert ($calls.Count -eq 4 -and $calls[2].no_update -and $calls[3].doctor) 'A same-version kit still ran the owner tool updates.'
     # A registered older-folder owner is reused. Newer source and existing selection survive.
     [IO.File]::WriteAllText((Join-Path $target 'VERSION'),'9.0.0')
     New-Item -ItemType Directory -Force -Path (Join-Path $target 'sandbox'),(Join-Path $target 'sandbox\tools\rea'),(Join-Path $env:LOCALAPPDATA 'ReverseThis') | Out-Null

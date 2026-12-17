@@ -71,10 +71,16 @@ $script:DoctorBg = @{}
 $bgForgeRoot = [Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT','User')
 if (-not $bgForgeRoot) { $bgForgeRoot = $env:SKYRIM_FORGE_ROOT }
 $bgForgeOwner = if ($bgForgeRoot) { Join-Path $bgForgeRoot 'Install-Skyrim-Pack.ps1' } else { $null }
+# Windows PowerShell 5.1 children get the 5.1 module folders, never this process's
+# PSModulePath: under a pwsh 7 parent (or a user-scope PSModulePath listing the 7.x
+# folders) 5.1 loads the 7.x Microsoft.PowerShell.Utility and loses Get-FileHash.
+$winPs51ModulePath = (@((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WindowsPowerShell\Modules'),
+    (Join-Path $(if ($env:ProgramFiles) { $env:ProgramFiles } else { Join-Path $env:SystemDrive 'Program Files' }) 'WindowsPowerShell\Modules'),
+    (Join-Path ([Environment]::GetFolderPath('System')) 'WindowsPowerShell\v1.0\Modules')) -join ';')
 if (-not $SkipForge -and -not $SkipSkills -and $state -and (@($state.content_packs) -contains 'skyrim') -and $bgForgeOwner -and (Test-Path -LiteralPath $bgForgeOwner -PathType Leaf)) {
   $bgPowerShell = (Get-Command powershell.exe -ErrorAction SilentlyContinue).Source
   foreach ($bgProvider in $Providers) {
-    $script:DoctorBg['forge-check:' + $bgProvider] = @{ Key = $bgForgeOwner; Handle = (Start-UabsBackgroundProcess -Exe $bgPowerShell -ArgList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$bgForgeOwner,'-Provider',$bgProvider,'-Check')) }
+    $script:DoctorBg['forge-check:' + $bgProvider] = @{ Key = $bgForgeOwner; Handle = (Start-UabsBackgroundProcess -Exe $bgPowerShell -ArgList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$bgForgeOwner,'-Provider',$bgProvider,'-Check') -Env @{ PSModulePath = $winPs51ModulePath }) }
   }
 }
 # Codex's own skills index (`codex debug prompt-input`, 2-7 s, read-only).
@@ -158,7 +164,9 @@ if ($reverseComponent -and $reverseState -and $reverseState.status -eq 'owner-ma
       } catch { $reverseCached = $false }
     }
     if (-not $reverseCached) {
-      $reverseDoctor=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $reverseRoot 'Install-Modkit.ps1') -Doctor -InstallRoot $reverseRoot 2>&1 | Out-String
+      $savedModulePath=$env:PSModulePath; $env:PSModulePath=$winPs51ModulePath
+      try { $reverseDoctor=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $reverseRoot 'Install-Modkit.ps1') -Doctor -InstallRoot $reverseRoot 2>&1 | Out-String }
+      finally { $env:PSModulePath=$savedModulePath }
       if ($LASTEXITCODE -ne 0) { throw ('owner doctor failed: ' + $reverseDoctor.Trim()) }
       if ($reverseKey) {
         try {
@@ -613,8 +621,10 @@ if (-not $SkipForge -and -not $SkipSkills -and $state -and (@($state.content_pac
       foreach ($bgErrLine in @($bgCheck.StderrLines)) { [Console]::Error.WriteLine($bgErrLine) }
       $forgeCheckExit = $bgCheck.ExitCode
     } else {
-      & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $owner -Provider $provider -Check | Out-Host
-      $forgeCheckExit = $LASTEXITCODE
+      $savedModulePath=$env:PSModulePath; $env:PSModulePath=$winPs51ModulePath
+      try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $owner -Provider $provider -Check | Out-Host
+        $forgeCheckExit = $LASTEXITCODE }
+      finally { $env:PSModulePath=$savedModulePath }
     }
     if ($forgeCheckExit -ne 0) { Err "$provider Forge-owned skill check failed." }
   } }

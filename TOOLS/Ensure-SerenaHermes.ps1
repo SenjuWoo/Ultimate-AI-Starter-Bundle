@@ -52,13 +52,19 @@ if ($listed -match '(?m)^\s*serena\s') {
   exit 0
 }
 
+# Hermes 1.0.4 dropped --connect-timeout from `mcp add` (an unknown option makes
+# it exit without saving): pass it only when this Hermes still lists it.
+$addHelp = (Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('mcp', 'add', '--help')) -join "`n"
+$timeoutArgs = if ($addHelp -match '--connect-timeout') { @('--connect-timeout', '90') } else { @() }
+# `hermes mcp add` asks "Enable all N tools?" after its probe and cancels on EOF
+# with exit 0: feed one y, then confirm with `mcp list` below.
 $answer = Join-Path ([IO.Path]::GetTempPath()) ('uabs-serena-answer-' + [guid]::NewGuid().ToString('N') + '.txt')
 try {
   [IO.File]::WriteAllText($answer, "y`r`n", (New-Object Text.UTF8Encoding $false))
   $addArgs = @(
     '-p', 'code', 'mcp', 'add', 'serena',
-    '--command', $SerenaExe,
-    '--connect-timeout', '90',
+    '--command', $SerenaExe
+  ) + $timeoutArgs + @(
     '--args', 'start-mcp-server', '--context', 'agent', '--enable-web-dashboard', 'false', '--project-from-cwd'
   )
   $p = Start-Process -FilePath $HermesExe -ArgumentList $addArgs -RedirectStandardInput $answer -NoNewWindow -Wait -PassThru

@@ -29,8 +29,11 @@ def isolated_env():
     return env
 
 
-def run_hook(prompt, fmt="claude", env=None):
-    payload = json.dumps({"prompt": prompt, "session_id": "t", "cwd": ISOLATED})
+def run_hook(prompt, fmt="claude", env=None, session=None):
+    # A fresh session id per call unless a test names one: the hook speaks a given
+    # line once per session (9.1.0), and most tests ask about a single prompt.
+    import uuid
+    payload = json.dumps({"prompt": prompt, "session_id": session or uuid.uuid4().hex, "cwd": ISOLATED})
     out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", fmt],
                          input=payload, capture_output=True, text=True, timeout=60,
                          env=env or isolated_env(), cwd=ISOLATED)
@@ -80,6 +83,17 @@ class HookTests(unittest.TestCase):
         out, code = run_hook("python inv.py crashes. Find the root cause, fix it, and prove the fix works.")
         self.assertEqual(code, 0)
         self.assertNotEqual(out, "")
+
+    def test_the_same_line_is_said_once_per_session(self):
+        os.makedirs(os.path.join(ISOLATED, "Ultimate-AI-Starter-Bundle"), exist_ok=True)
+        prompt = "python inv.py crashes. Find the root cause, fix it, and prove the fix works."
+        first, code = run_hook(prompt, session="same-session")
+        self.assertEqual(code, 0)
+        self.assertNotEqual(first, "")
+        again, _ = run_hook(prompt, session="same-session")
+        self.assertEqual(again, "", "an identical suggestion is not re-injected within one session")
+        other, _ = run_hook(prompt, session="another-session")
+        self.assertNotEqual(other, "")
 
     def test_bom_prefixed_payload_is_read(self):
         """T12: a UTF-8 BOM before the JSON must not silence the hook."""

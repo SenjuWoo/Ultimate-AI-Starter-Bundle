@@ -224,7 +224,52 @@ def inbox_hint(prompt, cwd=None, state_dir=None, now=None):
             "(skill repo-inbox)." % (tool, repo))
 
 
-def emit(raw, fmt="hermes"):
+# Once per session. The same advisory line re-injected on every turn of one job is
+# repeated context the model already has; current Anthropic guidance asks for
+# occasional reminders, not per-turn ones (measured 2026-12-17: one sync session
+# got the identical line on all of its turns). A line is said again only when the
+# suggestion changes. One stamp file per session id, so parallel sessions never
+# race; stamps older than a day are swept on write.
+SESSION_TTL = 24 * 60 * 60
+
+
+def _seen_in_session(session_id, line, state_dir=None, now=None):
+    """True when this exact line was already injected in this session (then stay quiet)."""
+    import hashlib
+    import time
+    if not session_id or not line:
+        return False
+    state = state_dir or _state_dir()
+    if not os.path.isdir(state):
+        return False
+    folder = os.path.join(state, "router-session-lines")
+    key = hashlib.sha256(str(session_id).encode("utf-8", "replace")).hexdigest()[:24]
+    digest = hashlib.sha256(line.encode("utf-8")).hexdigest()
+    stamp = os.path.join(folder, key)
+    try:
+        with open(stamp, encoding="ascii") as handle:
+            if handle.read().strip() == digest:
+                return True
+    except OSError:
+        pass
+    now = time.time() if now is None else now
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(stamp, "w", encoding="ascii") as handle:
+            handle.write(digest)
+        for name in os.listdir(folder):
+            path = os.path.join(folder, name)
+            try:
+                if now - os.stat(path).st_mtime > SESSION_TTL:
+                    os.remove(path)
+            except OSError:
+                pass
+    except OSError:
+        pass
+    return False
+
+
+def emit(raw, fmt="hermes", state_dir=None):
     try:
         payload = json.loads(raw or "{}")
     except ValueError:
@@ -233,6 +278,9 @@ def emit(raw, fmt="hermes"):
         return ""
     prompt = _prompt(payload)
     text = line_for(prompt, provider="claude" if fmt == "claude" else "hermes")
+    session = payload.get("session_id") or payload.get("sessionId") or payload.get("session")
+    if isinstance(session, str) and _seen_in_session(session, text, state_dir):
+        text = ""
     cwd = payload.get("cwd")
     hint = inbox_hint(prompt, cwd if isinstance(cwd, str) and cwd else None)
     text = "\n".join(part for part in (text, preview_hint(prompt), hint) if part)

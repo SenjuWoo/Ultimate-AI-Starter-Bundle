@@ -71,6 +71,23 @@ $Providers = @($Providers | ForEach-Object { $_ -split ',' } | ForEach-Object { 
 if ($SkipProviderSkills) { $Providers=@() }
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
 
+# Windows PowerShell 5.1 children get the 5.1 module folders, never the caller's
+# PSModulePath: a pwsh 7 parent (and a user-scope PSModulePath that lists the
+# PowerShell 7 folders) makes 5.1 load the 7.x Microsoft.PowerShell.Utility, and
+# Get-FileHash is gone (Reverse THIS! verify reported every payload failed).
+function Get-WinPS51ModulePath {
+    $docs=[Environment]::GetFolderPath('MyDocuments')
+    $programFiles=$env:ProgramFiles; if (-not $programFiles) { $programFiles=Join-Path $env:SystemDrive 'Program Files' }
+    return (@((Join-Path $docs 'WindowsPowerShell\Modules'), (Join-Path $programFiles 'WindowsPowerShell\Modules'),
+        (Join-Path ([Environment]::GetFolderPath('System')) 'WindowsPowerShell\v1.0\Modules')) -join ';')
+}
+function Invoke-WindowsPowerShell51([scriptblock]$Command) {
+    # $Command is the literal powershell.exe call line, run with the 5.1 folders.
+    $savedModulePath=$env:PSModulePath
+    $env:PSModulePath=Get-WinPS51ModulePath
+    try { & $Command } finally { $env:PSModulePath=$savedModulePath }
+}
+
 $catalogPath = Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json'
 $forgeEntry = @(([IO.File]::ReadAllText($catalogPath) | ConvertFrom-Json).components | Where-Object { $_.id -eq 'skyrim-forge' }) | Select-Object -First 1
 if (-not $forgeEntry) { throw "CATALOG.json has no skyrim-forge entry: $catalogPath" }
@@ -275,7 +292,7 @@ if ($refreshRequired) {
     # The owner preserves private trees and verifies its previous payload before replacing it.
     $ownerUpdater=Join-Path $source 'Update-Forge.ps1'
     if (-not (Test-Path -LiteralPath $ownerUpdater -PathType Leaf)) { throw 'Forge release lacks its preserving source updater.' }
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $ownerUpdater -Root $target -SourceDir $source -SkipSetup
+    Invoke-WindowsPowerShell51 { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $ownerUpdater -Root $target -SourceDir $source -SkipSetup }
     if ($LASTEXITCODE -ne 0) { throw 'Forge owner source update failed.' }
   } else {
   if ((Test-Path -LiteralPath $target) -and @(Get-ChildItem -LiteralPath $target -Force).Count) {
@@ -313,8 +330,8 @@ if ($refreshRequired) {
   Write-Host '  OK  Skyrim Forge shipped content already matches this bundle exactly' -ForegroundColor Green
 }
 
-if (-not $Offline -and -not $NoUpdate) {
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'Install-or-Update.ps1') -BootstrapPython
+function Invoke-ForgeOwnerSetup {
+  Invoke-WindowsPowerShell51 { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'Install-or-Update.ps1') -BootstrapPython }
   if ($LASTEXITCODE -ne 0) {
     # The shared-Python patch update (same feature line) cannot replace
     # pythoncore while AI apps/MCP servers hold its files. That must not
@@ -331,14 +348,25 @@ if (-not $Offline -and -not $NoUpdate) {
     } else { throw 'Forge setup failed.' }
   }
 }
+# The installed tree already is the resolved release (same VERSION, same shipped
+# files) and has its venv: the owner setup pass is skipped (it re-resolved and
+# re-hashed the same release, about 24 s). The doctor below still has to pass;
+# if it does not, the skipped setup runs after all and the doctor runs again.
+$script:ForgeSetupSkipped = $false
+if (-not $Offline -and -not $NoUpdate) {
+  if (-not $refreshRequired -and -not $script:KeptNewerForgeVersion -and (Test-Path -LiteralPath (Join-Path $target '.venv\Scripts\python.exe') -PathType Leaf)) {
+    Write-Host ("  OK  Skyrim Forge $forgeVersion is the resolved release; owner setup skipped") -ForegroundColor Green
+    $script:ForgeSetupSkipped = $true
+  } else { Invoke-ForgeOwnerSetup }
+}
 
 # Forge is the only writer of the optional Skyrim skills. The legacy switch
 # now means the bundle owns MCP activation, not the skill payload.
 foreach ($provider in $Providers) {
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'Install-Skyrim-Pack.ps1') -Provider $provider
+  Invoke-WindowsPowerShell51 { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'Install-Skyrim-Pack.ps1') -Provider $provider }
   if ($LASTEXITCODE -ne 0) { throw "Forge skill installation failed for $provider." }
   if (-not $BundleOwnsProviderSkills -and $provider -ne 'Antigravity') {
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'Register-MCP.ps1') -Provider $provider -Yes -ReportPath (Join-Path $target ("REGISTER-$provider.json"))
+    Invoke-WindowsPowerShell51 { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'Register-MCP.ps1') -Provider $provider -Yes -ReportPath (Join-Path $target ("REGISTER-$provider.json")) }
     if ($LASTEXITCODE -ne 0) { throw "Forge MCP registration failed for $provider." }
   }
 }
@@ -352,6 +380,18 @@ foreach ($provider in $Providers) {
 # Forge release that CI fetched.
 $python = Join-Path $target '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Forge venv Python is missing after installation.' }
+if ($script:ForgeSetupSkipped) {
+  $prevEap=$ErrorActionPreference; $ErrorActionPreference='Continue'
+  $probe = (& $python -m skyrim_forge doctor 2>&1 | Out-String)
+  $probeExit = $LASTEXITCODE
+  $ErrorActionPreference=$prevEap
+  $probeOk = $false
+  if ($probeExit -eq 0) { try { $probeDoc = $probe | ConvertFrom-Json; $probeOk = ($probeDoc.result -eq 'PASS' -and $probeDoc.read_only_ready) } catch { $probeOk = $false } }
+  if (-not $probeOk) {
+    Write-Host '  ..  Skyrim Forge doctor did not pass on the skipped path; running the owner setup' -ForegroundColor DarkCyan
+    Invoke-ForgeOwnerSetup
+  }
+}
 $expectedInstalledVersion = if ($script:KeptNewerForgeVersion) { $script:KeptNewerForgeVersion } else { $forgeVersion }
 $installedText = [IO.File]::ReadAllText((Join-Path $target 'VERSION.txt'))
 if ($installedText -notmatch ('(?m)^Skyrim Forge\s+' + [regex]::Escape($expectedInstalledVersion) + '\s*$')) {

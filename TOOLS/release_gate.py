@@ -201,6 +201,9 @@ def checks(root=ROOT):
         T("backup pruning", "test_prune_backups.py"),
         T("verify cache", "test_verify_cache.py"),
         T("repo inbox", "test_repo_inbox.py"),
+        T("offline companion payload", "test_offline_companions.py"),
+        T("Windows PowerShell 5.1 children", "test_winps51_children.py"),
+        T("machine map forge lines", "test_machine_map_forges.py"),
         T("quality record", "test_quality_record.py"),
         T("catalog pin refresh", "test_catalog_refresh.py"),
         # CI runs the pack gate one shard per Python and builds Core in its own steps.

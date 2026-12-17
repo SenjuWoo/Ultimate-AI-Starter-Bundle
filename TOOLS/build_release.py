@@ -260,6 +260,13 @@ def main()->int:
         have=sorted(str(r.get('id')) for r in json.loads(index.read_text(encoding='utf-8-sig')).get('companions',[])) if index.is_file() else []
         if not want or have!=want or len(companions(root))!=len(want)+1:
             raise SystemExit(f'Full-Offline needs every fetched companion {want} (have {have}): run TOOLS/Get-Companions.ps1 first')
+        # The offline folder is ignored by git, so a local copy can sit releases behind
+        # while this machine already holds a newer verified one (no download here).
+        import sys as _sys; _sys.path.insert(0,str(Path(__file__).resolve().parent))
+        import offline_companions
+        stale=[f"{r['id']} {r['offline']} < {r['cache']}" for r in offline_companions.plan(root) if r['take']]
+        if stale:
+            raise SystemExit('Full-Offline companions are older than verified copies on this machine ('+'; '.join(stale)+'): run TOOLS/offline_companions.py --apply or TOOLS/Get-Companions.ps1')
     outputs=[]
     variants=(('Core',True),) if a.core_only else ((('Full-Offline',False),) if a.full_only else (('Core',True),('Full-Offline',False)))
     for label,core in variants:

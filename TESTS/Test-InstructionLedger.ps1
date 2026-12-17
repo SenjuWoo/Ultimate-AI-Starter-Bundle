@@ -126,9 +126,11 @@ try {
   $teamLines = @((Norm $team2) -split "`r`n")
   $middle = $teamLines[[int]($teamLines.Count / 2)]
   [IO.File]::WriteAllText($md, $updated.Replace($middle, 'A LINE THE USER EDITED INSIDE THE BLOCK'), (New-Object Text.UTF8Encoding $false))
+  Check 'hand-edited block: reported as edited by name' (@((Read-UabsInstructionFile -Path $md).Edited) -contains 'agent-team:start')
   $script:warned.Clear()
   [void](Update-UabsClaudeAgentTeam -Path $md -Text $team2)
-  Check 'hand-edited block: located by its first and last lines and replaced with the bundle text' (([IO.File]::ReadAllText($md) -ceq $updated) -and $script:warned.Count -eq 0) ($script:warned -join ' | ')
+  Check 'hand-edited block: located by its first and last lines and replaced with the bundle text' ([IO.File]::ReadAllText($md) -ceq $updated) ($script:warned -join ' | ')
+  Check 'hand-edited block: one warning names the edited block before it is rewritten' (($script:warned.Count -eq 1) -and ($script:warned[0] -like '*agent-team:start block was edited by hand*')) ($script:warned -join ' | ')
 
   # ---- 5. block that cannot be found ---------------------------------------------
   [IO.File]::WriteAllText($md, $updated.Replace($teamFirst, '## My own agent notes'), (New-Object Text.UTF8Encoding $false))

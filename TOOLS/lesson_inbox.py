@@ -11,8 +11,9 @@ file: an incorporated lesson is a duplicate of the fix.
     done(path, into)                -> deletes a lesson once it is folded in (or rejected)
 
 Owners are 'bundle', a companion registry id (`companion_registry.py --verify`),
-or a project directory. The folder is kept out of the owner's commits through
-.git/info/exclude: it is a local inbox, never release content.
+or a project directory. The folder is ignored by git (.git/info/exclude): it is
+a local inbox, never release content. Its README.md stays when the last lesson
+closes, so docs that point at the folder keep pointing at something.
 """
 
 from __future__ import annotations
@@ -38,7 +39,8 @@ README = (
     "Owner: before working here, read each file, fold in what holds (with a test where\n"
     "the change needs one), then delete it with `lesson.py done <file> --into <where>`.\n"
     "Reject a wrong one the same way with `--into \"rejected: <reason>\"`. Local only:\n"
-    "kept out of commits by .git/info/exclude.\n"
+    "ignored by git (.git/info/exclude). This README stays when the last lesson\n"
+    "closes; an empty or absent inbox means zero open lessons.\n"
 )
 # A lesson records craft. Recommending less of what was asked for is not a
 # better way, so the recommendation (--better) is checked for the usual ways of
@@ -101,7 +103,8 @@ def resolve_root(owner: str, data=None, search_roots=None, bundle_root=None) -> 
     import field_report  # registry owners: the same resolution field reports use
     # resolve(): an 8.3 short path (RUNNER~1) and its long form must name one folder
     try:
-        root = field_report.owner_root(owner, data, search_roots, bundle_root)
+        # Owner ids match without regard to case ('Hermes-Vision-Forge'); the label is the registry id.
+        owner, root = field_report.resolve_owner(owner, data, search_roots, bundle_root)
     except Exception as exc:
         # field_report run as a script can raise its own copy's UnknownOwner
         # (see the sys.modules alias there); normalize by class name so every
@@ -259,7 +262,12 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
     label, root = resolve_root(owner, data, search_roots, bundle_root)
     now = now or datetime.datetime.now().astimezone()
     stamp = now.isoformat(timespec="seconds")
-    agent = _one_line(agent or os.environ.get("UABS_AGENT") or "unknown agent")
+    # Launcher shims set UABS_AGENT=1 as a flag (skip human-only pauses); only a
+    # real label names the agent.
+    env_agent = os.environ.get("UABS_AGENT") or ""
+    if env_agent.strip().lower() in ("1", "0", "true", "false", "yes", "no"):
+        env_agent = ""
+    agent = _one_line(agent or env_agent or "unknown agent")
     folder = root / DIR
     open_rows = [parse(p) for p in _lesson_files(root)]
     twin = None if force else _duplicate(open_rows, title, target)
@@ -309,11 +317,6 @@ def done(path: str, into: str) -> dict:
         raise LessonError("not a lesson file (no Owner/Kind lines); left in place: %s" % path)
     into = _one_line(into) or "folded in"
     p.unlink()
-    rest = [x for x in p.parent.iterdir() if x.name.lower() != "readme.md"]
-    if not rest:
-        try:
-            (p.parent / "README.md").unlink()
-            p.parent.rmdir()
-        except OSError:
-            pass
+    # The README stays: forge docs point at this folder, and an empty inbox is
+    # zero open lessons, not a missing one.
     return {"deleted": str(p), "title": row["title"], "into": _one_line(into)}

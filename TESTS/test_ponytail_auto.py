@@ -197,6 +197,29 @@ class WireTests(unittest.TestCase):
         allow = json.loads((Path(self._dir.name) / "shell-hooks-allowlist.json").read_text(encoding="utf-8"))
         self.assertTrue(any(a["event"] == "pre_llm_call" for a in allow["approvals"]))
 
+    def test_if_auto_wires_claude_only_in_auto(self):
+        # Outside AUTO the hook decides nothing; Claude would still pay a Python
+        # start per prompt, so `wire --if-auto` removes it (9.1.0).
+        claude = Path(self._dir.name) / "claude"
+        claude.mkdir()
+        self._mode_state = pa.MODE_STATE
+        pa.MODE_STATE = Path(self._dir.name) / "mode" / "state.json"
+        pa.MODE_STATE.parent.mkdir(parents=True)
+        old = os.environ.get("CLAUDE_CONFIG_DIR")
+        os.environ["CLAUDE_CONFIG_DIR"] = str(claude)
+        try:
+            pa.MODE_STATE.write_text('{"mode": "auto"}', encoding="utf-8")
+            self.assertEqual(pa.main(["wire", "claude", "--if-auto"]), 0)
+            self.assertIn("ponytail_auto.py", (claude / "settings.json").read_text(encoding="utf-8"))
+            pa.MODE_STATE.write_text('{"mode": "off"}', encoding="utf-8")
+            self.assertEqual(pa.main(["wire", "claude", "--if-auto"]), 0)
+            self.assertNotIn("ponytail_auto.py", (claude / "settings.json").read_text(encoding="utf-8"))
+        finally:
+            if old is None:
+                os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            else:
+                os.environ["CLAUDE_CONFIG_DIR"] = old
+
     def test_removal_leaves_the_other_hooks_untouched(self):
         pa.wire_hermes(enable=True)
         pa.wire_hermes(enable=False)

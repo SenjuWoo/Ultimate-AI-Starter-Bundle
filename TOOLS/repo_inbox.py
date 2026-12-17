@@ -221,7 +221,7 @@ def collect(repo, runner=default_runner, limit=30):
     ci = {"branch": branch, "state": "none", "workflows": []}
     if branch:
         code, out, err = _gh(runner, ["run", "list", "-R", repo, "--branch", branch, "--limit", "100",
-                                      "--json", "workflowName,status,conclusion,headSha,url,createdAt"])
+                                      "--json", "workflowName,status,conclusion,headSha,url,createdAt,event"])
         runs = None
         if code == 0:
             try:
@@ -233,27 +233,42 @@ def collect(repo, runner=default_runner, limit=30):
             notes.append("default-branch CI could not be read: " + clean(_text(err), 160))
         else:
             seen = set()
+            # A workflow that normally runs on tags only (release-published) keeps its
+            # last manual dispatch on the default branch forever. When that dispatch is
+            # older than the newest push run it says nothing about the branch now: it
+            # is reported as stale, never red or pending.
+            pushes = [str(r.get("createdAt") or "") for r in runs if r.get("event") == "push"]
+            newest_push = max(pushes) if pushes else ""
             for run in runs:  # newest first
                 wf = clean(run.get("workflowName"), 100)
                 if wf in seen:
                     continue
                 seen.add(wf)
-                ci["workflows"].append({
-                    "workflow": wf, "status": run.get("status"), "conclusion": run.get("conclusion") or None,
-                    "sha": (run.get("headSha") or "")[:12], "created": run.get("createdAt"), "url": run.get("url")})
-            if any(w["conclusion"] in RED for w in ci["workflows"]):
+                row = {"workflow": wf, "status": run.get("status"), "conclusion": run.get("conclusion") or None,
+                       "sha": (run.get("headSha") or "")[:12], "created": run.get("createdAt"), "url": run.get("url"),
+                       "event": clean(run.get("event"), 40) or None}
+                if row["event"] == "workflow_dispatch" and newest_push and str(row["created"] or "") < newest_push:
+                    row["stale"] = True
+                ci["workflows"].append(row)
+            live = [w for w in ci["workflows"] if not w.get("stale")]
+            stale = [w["workflow"] for w in ci["workflows"] if w.get("stale")]
+            if stale:
+                notes.append("stale manual dispatch (older than the newest push run), not counted: " + ", ".join(stale))
+            if any(w["conclusion"] in RED for w in live):
                 ci["state"] = "red"
-            elif any(w["status"] != "completed" for w in ci["workflows"]):
+            elif any(w["status"] != "completed" for w in live):
                 ci["state"] = "pending"
-            elif ci["workflows"]:
+            elif live:
                 ci["state"] = "green"
+            elif stale:
+                ci["state"] = "stale"
     else:
         notes.append("repository has no default branch yet")
 
     alerts = {key: alert_count(runner, repo, path) for key, path in ALERTS.items()}
     permission = repo_data.get("viewerPermission") or "UNKNOWN"
     can_act = permission in WRITE_LEVELS
-    red = [w for w in ci["workflows"] if w["conclusion"] in RED]
+    red = [w for w in ci["workflows"] if w["conclusion"] in RED and not w.get("stale")]
     attention = 0
     if can_act:
         attention = (totals["issues"] + totals["pull_requests"] + len(red)
@@ -291,8 +306,10 @@ def table(result):
         lines.append("alerts: " + "  ".join("%s=%s" % kv for kv in alerts.items()))
     ci = result.get("ci") or {}
     if ci:
-        red = [w["workflow"] for w in ci.get("workflows", []) if w.get("conclusion") in RED]
-        lines.append("ci (%s): %s%s" % (ci.get("branch"), ci.get("state"), (" - red: " + ", ".join(red)) if red else ""))
+        red = [w["workflow"] for w in ci.get("workflows", []) if w.get("conclusion") in RED and not w.get("stale")]
+        stale = [w["workflow"] for w in ci.get("workflows", []) if w.get("stale")]
+        lines.append("ci (%s): %s%s%s" % (ci.get("branch"), ci.get("state"), (" - red: " + ", ".join(red)) if red else "",
+                                          (" - stale dispatch: " + ", ".join(stale)) if stale else ""))
     for pr in result.get("pull_requests") or []:
         lines.append("PR #%-5s %-8s %-11s %s%s  (%s)" % (pr["number"], pr["checks"], pr["mergeable"],
                                                         "[draft] " if pr["draft"] else "", pr["title"][:70],

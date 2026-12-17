@@ -53,20 +53,36 @@ def _one_line(text):
     return " ".join(str(text).split())
 
 
+def owner_id(owner, data):
+    """The registry id for `owner`, matched without regard to case: the files
+    lesson.py writes say 'Owner: Hermes-Vision-Forge' for id hermes-vision-forge."""
+    if owner in data["companions"]:
+        return owner
+    wanted = str(owner or "").strip().lower()
+    for cid in data["companions"]:
+        if cid.lower() == wanted:
+            return cid
+    raise UnknownOwner("unknown owner %r; known: bundle, %s" % (owner, ", ".join(sorted(data["companions"]))))
+
+
 def owner_root(owner, data=None, search_roots=None, bundle_root=None):
     """Where this owner's source lives: its checkout when there is one, else its install."""
-    if owner == "bundle":
-        return bundle_root or os.path.dirname(HERE)
+    return resolve_owner(owner, data, search_roots, bundle_root)[1]
+
+
+def resolve_owner(owner, data=None, search_roots=None, bundle_root=None):
+    """(registry id, root) for an owner typed in any case."""
+    if str(owner).lower() == "bundle":
+        return "bundle", bundle_root or os.path.dirname(HERE)
     data = data or companion_registry.load()
-    if owner not in data["companions"]:
-        raise UnknownOwner("unknown owner %r; known: bundle, %s" % (owner, ", ".join(sorted(data["companions"]))))
+    owner = owner_id(owner, data)
     roots = companion_registry.roots() if search_roots is None else search_roots
     row = companion_registry.status(roots, data)[owner]
     root = row["source_path"] or row["path"]
     if not root:
         raise UnknownOwner("%s was not found on this machine (%s); report it at %s"
                            % (owner, row["state"], row["repo"]))
-    return root
+    return owner, root
 
 
 def record(owner, title, data=None, search_roots=None, today=None, bundle_root=None, **fields):
@@ -82,7 +98,9 @@ def record(owner, title, data=None, search_roots=None, today=None, bundle_root=N
              if key in ("version", "expected", "actual")]
     says = "; ".join("%s: %s" % (label, value) for label, value in facts if value)
     workaround = _one_line(fields.get("workaround") or "")
-    result = lesson_inbox.drop(owner, "defect", title, target=_one_line(fields.get("command") or ""),
+    # lesson.py done needs Owner and Kind; Target is always written so every
+    # inbox file has the same header lines, even when no command was given.
+    result = lesson_inbox.drop(owner, "defect", title, target=_one_line(fields.get("command") or "") or "-",
                                says=says, better=("Workaround: " + workaround) if workaround else "",
                                found_in=_one_line(fields.get("found_in") or ""), now=now,
                                data=data, search_roots=search_roots, bundle_root=bundle_root)
