@@ -26,7 +26,11 @@ accept; never accept on their behalf.
 | Image to 3D mesh (AI) | TRELLIS / TRELLIS.2 (`microsoft/TRELLIS`, `microsoft/TRELLIS.2`) | MIT / MIT | strongest free option checked; needs a large GPU |
 | Image to 3D mesh (AI, light) | TripoSR (`VAST-AI-Research/TripoSR`) | MIT / MIT | fast single-image base mesh; retopologise in Blender |
 | Image to 3D (AI) | Hunyuan3D-2 (`Tencent-Hunyuan/Hunyuan3D-2`) | custom / Tencent Hunyuan community license | read the license terms before commercial or regional use |
-| PBR materials, procedural textures | Material Maker (`RodZill4/material-maker`) | MIT | node graphs export albedo/normal/roughness maps |
+| PBR materials, procedural textures | Material Maker (`RodZill4/material-maker`) | MIT | node graphs export albedo/normal/roughness maps; use AssetForge `run texture-procedural --set example=bricks --set target=godot` (or `--input graph=my.ptex`; targets godot, godot-orm, unity, unreal, blender, gltf) after `assetforge material-maker-setup`, which pins 1.8 and adds the fix for 1.8's crashing `--export-material` (upstream issue 1506). Raw CLI export names are `"Godot/Godot 4 Standard"`-style, not `Godot`; a window shows for ~5 s (no headless mode); maps are 2048 px |
+| Particle VFX | Effekseer (`effekseer/Effekseer`) | MIT | editor + `-cui -in <f> -e <f>` export; plugins for Unreal, Unity, Godot 4 (`EffekseerForGodot4`). In Godot try `GPUParticles3D` first |
+| Terrain, voxels (Godot) | Terrain3D (`TokisanGames/Terrain3D`), Voxel Tools (`Zylann/godot_voxel`) | MIT | Terrain3D is a Godot 4 plugin; Voxel Tools needs its custom editor build, voxel games only |
+| Web GLB delivery | gltfpack (`zeux/meshoptimizer`, npm `gltfpack`) | MIT | `gltfpack -i in.glb -o out.glb -cc -tc` for three.js/Babylon (meshopt + KTX2); not for engine imports, which may not read `EXT_meshopt_compression` |
+| Physics | Jolt (`jrouwe/JoltPhysics`) | MIT | built into Godot 4.4+ (Project Settings > Physics); do not install the old `godot-jolt` extension. Asset proof: AssetForge `run mesh-collision` (convex hulls Godot imports as collision) and `run physics-check` (headless Jolt drop test: stable, no tunnelling, comes to rest) |
 | Pixel art, sprites, tiles | Pixelorama (`Orama-Interactive/Pixelorama`) | MIT | |
 | Images (AI), local UI and API | ComfyUI (`Comfy-Org/ComfyUI`), `comfy-cli` | GPL-3.0 | workflows as JSON; see `tool-discovery` -> `references/comfy-cli.md` |
 | Images (AI), commercial-friendly weights | FLUX.1-schnell, Qwen-Image, Z-Image-Turbo | Apache-2.0 weights (FLUX.1-schnell is gated) | |

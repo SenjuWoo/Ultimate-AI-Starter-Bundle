@@ -4,7 +4,7 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 9.1.0
+Version: 9.1.1
 Commit: 7371157b07ccbc0f671c24e464d240121c0ad8d9
 Date: 2026-12-17
 Assessor: Local Windows release verification (Opus 5.5 orchestrating and building, Fable planner for the audit plan, Opus implementer for the lesson package, Sonnet research on prompting guidance), 2026-12-17: output-quality audit of the always-loaded text and hooks, three external tools measured, catalog pins, 13 lessons folded.
@@ -18,6 +18,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Hook latency | 4 | run: per-prompt hooks measured (task router 225 ms, ponytail_auto 198 ms, pre/post tool 151/137 ms); after install Claude's UserPromptSubmit holds the task router and the Roblox hook only (Ponytail mode not AUTO); router dedup and `--if-auto` covered by new tests. |
 | Tool evaluations | 4 | run: rust-blender-mcp 0.5.7 and mcp-for-blender 2.6.7 on one Blender, same 5-call scene task: 269 vs 408 ms, startup 18 ms vs 1.5-3.7 s, schema 78,350 vs 29,865 bytes; verdict documented-not-shipped. SkillOpt and taste-skill read at source; not run. |
 | Catalog pins | 4 | run: `audit_catalog_versions.py --verify --apply`; mcp-for-blender 2.6.7 handshake, safe-mode exec and addon protocol 22 live in Blender 5.3; rtk 1.4.0 held because the safe hook's rewrite table is measured per version. |
+| Game-dev routes (9.1.1) | 4 | run: the routed AssetForge 0.24.0 recipes executed live on this PC before the bundle rows named them: `texture-procedural` (Material Maker 1.8, godot/godot-orm/unreal, every map check PASS, sheets looked at), `mesh-collision` and `physics-check` (Godot 4.7.2 with `JoltPhysicsServer3D` registered, all `PHYS-*` PASS); the old `--target Godot` command in the reference row was proven wrong (matches no export) and replaced. Release gate 9.1.1: 26 rows, only `prompt mirrors` fails (operator-private folder, CI skips it). |
 | Delivery | 4 | run: release gate on the final tree, 25 rows, 24 pass; the failing row compares an operator-private folder CI does not have. Manifest verified, staged-manifest hook PASS. |
 | Live deployment | 3 | seen: install from the tree exit 0, INSTALL COMPLETE (v9.1.0), installed-state doctor PASS, 13.6 min. The hand-edit notice was then moved into the shared reader (the first install showed the contract step never saw the edit); that fix is proven by `Test-InstructionLedger.ps1` (new check) and the gate, not by a second real install. |
 
@@ -39,6 +40,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.1.0: quality commit `fc5c15dd` CI `49990561365`, CodeQL `49990561378`, Release `49991895324` green first attempt; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v9.1.0` is Latest.
 - 9.0.0: product commit `a7dc5246` CI `49679103817`, CodeQL `49679103978`, Release `49680146297` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v9.0.0` is Latest. The first push (`3ecd0f6b`) failed the pack gate on a contract that required the Forge's native helper to report the release's own version; the Forge's 6.19.1 helper reports 6.18.0, the contract now checks a floor-to-release range, and the Forge has a defect lesson. The clean-runner install/uninstall job passed on both pushes.
 - 8.74.0: product commit `29b720c2` CI `49467070356`, CodeQL `49467069469`, Release `49468382767` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.74.0` is Latest; issue #31 closed with the pin-audit summary.
 - 8.73.0: product commit `0b84da39` CI `49463142820`, CodeQL `49463142988`, Release `49464437297` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.73.0` is Latest. Open issue #31 (weekly catalog pin audit) queued for the next release.

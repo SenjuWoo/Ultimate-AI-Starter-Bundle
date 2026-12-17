@@ -1,5 +1,22 @@
 # Tool evaluations
 
+## 2026-12-17 — "10 free GitHub repos for AAA games" (social reel)
+
+Verdict from the planner (Fable) on researched facts (GitHub API and project docs, 2026-12-17). These are engines, engine plugins and C++ libraries a programmer links, not tools an agent drives: three are already inside Godot, only three expose a CLI (gltfpack, Material Maker export, Effekseer export), and none supplies the art, design or QA that makes a game AAA. Nothing enters the catalog or any always-loaded file; useful ones are reference rows in `game-dev-starter/references/free-creative-tools.md` (loaded on demand).
+
+| Project | Repository | Licence | Version | Decision |
+|---|---|---|---|---|
+| Wicked Engine | `turanszkij/WickedEngine` | MIT | v0.72.156 | Evaluated, not listed: its own C++ engine, no headless CLI |
+| Effekseer | `effekseer/Effekseer` | MIT | 1.80.8 | Reference row (game-dev-starter); community MCP `laodeng000/effekseer-ai` not in the catalog: single maintainer, verified against 1.80.6, schema cost every request |
+| Jolt Physics | `jrouwe/JoltPhysics` | MIT | v5.7.0 | Reference row: built into Godot 4.4+; AssetForge 0.24.0 `physics-check` / `mesh-collision` run it headless as asset proof |
+| Terrain3D | `TokisanGames/Terrain3D` | MIT | v1.1.0 | Reference row |
+| Voxel Tools | `Zylann/godot_voxel` | MIT | v1.7 | Reference row, folded with Terrain3D |
+| Material Maker | `RodZill4/material-maker` | MIT | 1.8 | Spiked and integrated: AssetForge 0.24.0 `texture-procedural` (pinned 1.8, SHA-checked setup, device-wait fix for the 1.8 CLI crash, upstream issue 1506); the bundle row routes there |
+| Recast Navigation | `recastnavigation/recastnavigation` | Zlib | v1.6.0 (2023) | Evaluated, not listed: engines embed it |
+| ozz-animation | `guillaumeblanc/ozz-animation` | MIT | 0.17.0 | Evaluated, not listed: runtime format no target engine reads |
+| meshoptimizer / gltfpack | `zeux/meshoptimizer` | MIT | v1.3 | Reference row for web GLB delivery; AssetForge keeps glTF-Transform (gltfpack defaults conflict with `glb-optimize`) |
+| FastNoiseLite | `Auburn/FastNoiseLite` | MIT | v1.1.1 | Already named (Godot built-in); npm `fastnoise-lite` for three.js |
+
 ## 2026-12-17 — Output-quality audit and three tools (v9.1.0)
 
 ### Tools

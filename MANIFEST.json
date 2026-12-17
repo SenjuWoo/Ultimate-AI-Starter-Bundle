@@ -347,7 +347,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 86146,
-  "sha256": "c3ca74a7a5482fd99a0075dbf77176e64b9777a233c1ced3f16a2673d46cba92"
+  "sha256": "99c04e9b978af8fbae61c610a5975546d1c1eea5ebb956ff64f81c4edb513215"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -357,7 +357,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1501,
-  "sha256": "14f20418fc2d902121e208ed8106381d113735aa0e4b5dd4a4f95b07cda4aa7c"
+  "sha256": "5fc91fa8d49c07f78b9a38b3cc4e75e513db04a1602e7301f02573ff7e6b99b5"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -367,7 +367,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 56531,
-  "sha256": "3049c0d24a130aa93873082839c18dfa29546b635b2a09c2a54c69c0487e6702"
+  "sha256": "39a64d34fae302697e015acff9574e6da6488897d92d3823e1acef13dbbf1d62"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -5126,8 +5126,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 63224,
-  "sha256": "81774b27db8b91a035c013534979e839ff8adf7493ee95f3c1cd7d4c0dc42eea"
+  "size": 64158,
+  "sha256": "5307e039cb3017295e9cd9326f4f7033e996b398f30421f68a1bc68176d59463"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5206,8 +5206,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 16022,
-  "sha256": "fe00a0df76f0a5fb64e3ef0aa5eefb66528f5f2e09b306bee1ce82a0c4098628"
+  "size": 14312,
+  "sha256": "19321b111989c8b3fc438a052321b00e62d60f7855c39c6dcb0a2cf82f4945fc"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5291,28 +5291,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 5935,
-  "sha256": "7aa706e73d687297cc9b92ec1d6fb1560f283396fe2fa9276756058f642a47bd"
+  "size": 6727,
+  "sha256": "040eed8b67fc47378a8d9c495a066e28b68ca1d7bce628f199258b3cd1d3a385"
  },
  {
   "path": "README.md",
   "size": 20746,
-  "sha256": "0218685c0420a13a30ec3acedcddbac7fc82f9a8fff4009470a57d703cfe7429"
+  "sha256": "7d022ebe041f71ab40a6dc32c04d2ce3b69e3c1034ab1504168b3de5f2b1e76d"
  },
  {
   "path": "START-HERE.bat",
   "size": 1280,
-  "sha256": "092308de940b1bf3faa1bfc1385de3f5d61474462fb46bdfddaf2407a72eeb2d"
+  "sha256": "499e7dad3187353b9ec35da05eda86f06a923ce68dd966d83bd2bb5c73167c80"
  },
  {
   "path": "START-HERE.txt",
   "size": 4321,
-  "sha256": "7cdfc70b76af2e9c2e71c277f042adbaf7fe9cd6e789ab7d7f1af29d6c5c78ef"
+  "sha256": "e5a5bf4e7368e7fa0e9b97b1018fc205d51422d2700895807d51acdde06dd3bf"
  },
  {
   "path": "STATE.md",
-  "size": 9678,
-  "sha256": "3f24b80b5f5c1658a34672b3d8f9d7e67321a6f28be7f9022dd06c5b27895249"
+  "size": 9490,
+  "sha256": "6b0b25c942dd27bb0888a13698c9d5fb95ccdf64e6e477807c0d9629ac07c0df"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -6747,12 +6747,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2456,
-  "sha256": "bfa1d2add6392d25a4a1e942bd6c866a746b84164fcace3910100b7d5fc8275f"
+  "sha256": "9169c26e4936025731a2fdfc80f49ba78afd1a5f65531b05b50eab80d7885b65"
  },
  {
   "path": "VERSION.txt",
   "size": 7,
-  "sha256": "8236962fbb18ebe6b345118a831bd4026f2379cbf22931ac0bd480387fa8d66f"
+  "sha256": "e7ee8a6a857dc18400eeee48687bc484c55b309693fdd01a3f30b12e3fac5e59"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6786,8 +6786,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/SKILL.md",
-  "size": 10655,
-  "sha256": "aca7e9dfc46038b23960b1c4d829e3df17e4be8eb3550e36a88486f2c430528c"
+  "size": 10833,
+  "sha256": "3d7227e6a9ba65b23b29b225fdd8a55f218df01f3d0d52cace3294042902cd8b"
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/references/forge-standard.md",
@@ -6951,8 +6951,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/capability-profiles/references/task-recipes.json",
-  "size": 19847,
-  "sha256": "5c0b54b687633de32d2b7cb2c32a0c82cf7752bead1cf8d0440d421218fb46ac"
+  "size": 20048,
+  "sha256": "09e22530bf382d957319373aa668129cd8078c72fda57573aeda92e63df39b38"
  },
  {
   "path": "_CANONICAL-SKILLS/code-review-skill/.gitignore",
@@ -7386,8 +7386,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/game-dev-starter/references/free-creative-tools.md",
-  "size": 5609,
-  "sha256": "ae53a985b11a6c31bacad247b075c8856d1dd9721676c2ad7550f31b66291808"
+  "size": 6991,
+  "sha256": "43ea36aa100b98ed7d7f5cc362095fc65806b98630327eb8de5cf646ecf5e718"
  },
  {
   "path": "_CANONICAL-SKILLS/game-mashup-passthrough/SKILL.md",
@@ -12066,8 +12066,8 @@
  },
  {
   "path": "docs/TOOL-EVALUATIONS.md",
-  "size": 150649,
-  "sha256": "b33166745f9bed553b575ffdc7273ebb90bee047c617cd0cda789f6252898f9d"
+  "size": 152821,
+  "sha256": "e98d9b7f4347829581f6ff149037b475622327dcf9cd22dd43a7cd98cd546ce3"
  },
  {
   "path": "docs/TOOLING-MATRIX.md",
