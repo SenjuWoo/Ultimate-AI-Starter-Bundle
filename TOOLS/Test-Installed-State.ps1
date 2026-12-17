@@ -1526,63 +1526,107 @@ if ($hookMisdirection.Count) {
 # including codebase-memory's own discovery hook (which hardcodes that path),
 # got 0.9.0. The update had "succeeded" every time it ran.
 #
+# Measured 2026-12-17: rtk 1.4.0 installed and verified under .local\bin, while
+# Git Bash ran a hand-copied 1.3.0 from %USERPROFILE%\bin. Git for Windows'
+# /etc/profile.d/env.sh puts $HOME/bin first and /etc/profile puts Git's own
+# bin folders next, ahead of the Windows PATH, so Get-Command never saw it --
+# yet Claude Code's Bash tool and its hooks run there, and rtk_safe_hook.py's
+# version gate then passed every command through raw.
+#
 # Reported with both paths, never repaired: which copy should win is a PATH
 # decision, and this pack does not reorder anyone's PATH.
-$shadowed = @()
-try {
-  $stateFile = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\install-state.json'
-  if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
-    $st = [IO.File]::ReadAllText($stateFile) | ConvertFrom-Json
-    if ($st.components) {
-      foreach ($prop in $st.components.PSObject.Properties) {
-        $entry = $prop.Value
-        if (-not $entry) { continue }
-        $recorded = $null
-        foreach ($k in @('exe', 'path', 'headroom', 'binary')) {
-          $v = $null
-          try { $v = $entry.$k } catch { $v = $null }
-          if ($v -and ([string]$v).EndsWith('.exe')) { $recorded = [string]$v; break }
-        }
-        if (-not $recorded) { continue }
-        if (-not (Test-Path -LiteralPath $recorded -PathType Leaf)) { continue }
-        $leaf = [IO.Path]::GetFileNameWithoutExtension($recorded)
-        $onPath = Get-Command $leaf -ErrorAction SilentlyContinue
-        if (-not $onPath -or -not $onPath.Source) { continue }
-        $a = [IO.Path]::GetFullPath($recorded)
-        $b = [IO.Path]::GetFullPath([string]$onPath.Source)
-        if ([string]::Equals($a, $b, [StringComparison]::OrdinalIgnoreCase)) { continue }
-        # Two copies is normal -- some tools install their own launcher as well
-        # as the pack's. Two copies that DIFFER is the hazard, because then an
-        # update to one silently leaves every caller on the other. Compared by
-        # length: cheap, and these are single-file builds, so a version change
-        # always moves it. Hashing a 274 MB binary on every doctor run is not
-        # worth the certainty.
-        $sizeA = (Get-Item -LiteralPath $a).Length
-        $sizeB = (Get-Item -LiteralPath $b -EA SilentlyContinue).Length
-        if ($sizeB -and $sizeA -eq $sizeB) { continue }
-        $shadowed += [pscustomobject]@{
-          component = $prop.Name; installed = $a; wins = $b
-        }
+function Get-UabsGitBashLeadingDirs([string]$HomeDir = $env:USERPROFILE, [string]$GitRoot) {
+  # Folders Git Bash searches before the Windows PATH, in its order.
+  if (-not $GitRoot) {
+    $git = @(Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue) | Select-Object -First 1
+    if ($git -and $git.Source) {
+      $dir = Split-Path -Parent ([string]$git.Source)   # <root>\cmd, <root>\bin or <root>\mingw64\bin
+      for ($i = 0; $i -lt 3 -and $dir; $i++) {
+        if (Test-Path -LiteralPath (Join-Path $dir 'usr\bin\bash.exe') -PathType Leaf) { $GitRoot = $dir; break }
+        $dir = Split-Path -Parent $dir
       }
     }
   }
+  $dirs = @()
+  if ($HomeDir) { $dirs += (Join-Path $HomeDir 'bin') }
+  if ($GitRoot) {
+    foreach ($sub in @('mingw64\bin', 'ucrt64\bin', 'clang64\bin', 'usr\local\bin', 'usr\bin')) { $dirs += (Join-Path $GitRoot $sub) }
+  }
+  @($dirs | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
+}
+
+function Find-UabsShadowedTools([string]$StateFile, [string[]]$GitBashDirs) {
+  $found = @()
+  if (-not (Test-Path -LiteralPath $StateFile -PathType Leaf)) { return @() }
+  $st = [IO.File]::ReadAllText($StateFile) | ConvertFrom-Json
+  if (-not $st.components) { return @() }
+  foreach ($prop in $st.components.PSObject.Properties) {
+    $entry = $prop.Value
+    if (-not $entry) { continue }
+    $recorded = $null
+    foreach ($k in @('exe', 'path', 'headroom', 'binary')) {
+      $v = $null
+      try { $v = $entry.$k } catch { $v = $null }
+      if ($v -and ([string]$v).EndsWith('.exe')) { $recorded = [string]$v; break }
+    }
+    if (-not $recorded) { continue }
+    if (-not (Test-Path -LiteralPath $recorded -PathType Leaf)) { continue }
+    $leaf = [IO.Path]::GetFileNameWithoutExtension($recorded)
+    $a = [IO.Path]::GetFullPath($recorded)
+    $sizeA = (Get-Item -LiteralPath $a).Length
+    # Who resolves the name: the Windows PATH (PowerShell, cmd, most apps), and
+    # Git Bash, which searches its own leading folders first.
+    $winners = @()
+    $onPath = Get-Command $leaf -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($onPath -and $onPath.Source) { $winners += [pscustomobject]@{ shell = 'PATH'; path = [string]$onPath.Source } }
+    foreach ($dir in @($GitBashDirs)) {
+      if (-not $dir) { continue }
+      $hit = Join-Path $dir ($leaf + '.exe')
+      if (Test-Path -LiteralPath $hit -PathType Leaf) { $winners += [pscustomobject]@{ shell = 'Git Bash'; path = $hit }; break }
+    }
+    foreach ($w in $winners) {
+      $b = [IO.Path]::GetFullPath($w.path)
+      if ([string]::Equals($a, $b, [StringComparison]::OrdinalIgnoreCase)) { continue }
+      # Two copies is normal -- some tools install their own launcher as well
+      # as the pack's. Two copies that DIFFER is the hazard, because then an
+      # update to one silently leaves every caller on the other. Compared by
+      # length: cheap, and these are single-file builds, so a version change
+      # always moves it. Hashing a 274 MB binary on every doctor run is not
+      # worth the certainty.
+      $sizeB = (Get-Item -LiteralPath $b -EA SilentlyContinue).Length
+      if ($sizeB -and $sizeA -eq $sizeB) { continue }
+      $found += [pscustomobject]@{ component = $prop.Name; installed = $a; wins = $b; shell = $w.shell }
+    }
+  }
+  return $found
+}
+
+$shadowed = @()
+try {
+  $shadowed = @(Find-UabsShadowedTools -StateFile (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\install-state.json') -GitBashDirs @(Get-UabsGitBashLeadingDirs))
 } catch { }
 
 if ($shadowed.Count) {
   Write-Host ''
   Write-UabsStep 'Pack-installed tools shadowed by another copy on PATH'
   foreach ($s in $shadowed) {
-    $m = ('{0}: this pack installed {1}, but PATH resolves {2} first' -f $s.component, $s.installed, $s.wins)
+    if ($s.shell -eq 'Git Bash') {
+      $m = ('{0}: this pack installed {1}, but Git Bash (Claude Code''s Bash tool and hooks) resolves {2} first' -f $s.component, $s.installed, $s.wins)
+    } else {
+      $m = ('{0}: this pack installed {1}, but PATH resolves {2} first' -f $s.component, $s.installed, $s.wins)
+    }
     Write-UabsWarn $m
     [void]$warnings.Add($m)
   }
   Write-Host '     Whichever comes first on PATH is what every caller gets, including' -ForegroundColor DarkGray
   Write-Host '     hooks that hardcode a path. An update can succeed and change nothing.' -ForegroundColor DarkGray
-  Write-Host '     Compare them:  <path> --version   for each of the two above.' -ForegroundColor DarkGray
+  Write-Host '     Git Bash searches %USERPROFILE%\bin and Git''s own bin folders first.' -ForegroundColor DarkGray
+  Write-Host '     Compare them:  <path> --version   for each of the two above, then' -ForegroundColor DarkGray
+  Write-Host '     rename or remove the copy you do not want.' -ForegroundColor DarkGray
   Write-Host '     This pack does not reorder your PATH.' -ForegroundColor DarkGray
 }
 $shadowReport = @($shadowed | ForEach-Object {
-  [ordered]@{ component = $_.component; installed = $_.installed; wins = $_.wins }
+  [ordered]@{ component = $_.component; installed = $_.installed; wins = $_.wins; shell = $_.shell }
 })
 
 # ------------------------------------------------------------- autostarts ---
