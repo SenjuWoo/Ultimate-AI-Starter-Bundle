@@ -7,16 +7,22 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.1.3 at `37ffd9b8` (Release 50115555429, CodeQL 50113493088, CI 50113493168; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate 64 of 65 local rows, the remaining one compares an optional private folder; unattended install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 7.8 min, no UAC prompt). |
+| Released | v9.1.4 at `eac56d8a` (Release 50128239141, CodeQL 50125987090, CI 50125987037; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate 64 of 65 local rows, the remaining one compares an optional private folder; verifier PASS; install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 6.3 min). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.1.3 released and installed unattended (doctor PASS, no UAC prompt). Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete, the Visual Studio 18.13.2 update applies on the next attended install (`UABS_UNATTENDED=0` or a plain run at the PC).
-SHA: 37ffd9b8
+NEXT ACTION: v9.1.4 released and installed (doctor PASS); Visual Studio 18.13.2 applied at the PC. Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens.
+SHA: eac56d8a
 INBOX: No open issues, PRs or security alerts (2026-12-17: #32, a third-party MCP directory listing notice, closed as not planned; Dependabot codeql-action 4.39.6 bumps #33/#34 merged). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
 
 ## Local patch evidence
+
+### v9.1.4
+
+- The compiler-suite step is memoized: the overnight unattended run deferred the Visual Studio update yet still saved the step, so the next install at the PC would have skipped it. 9.1.4: `build-tools.json` lists `deferred_updates`; an attended INSTALL-AIO run reruns the step when the list is not empty. Verifier (Sonnet) PASS: PS 5.1 + 7 tests, BOM/LF, empty-array JSON, receipt read failures, unknown installer type fails safe.
+- Attended install (operator approved the UAC prompt): exit 0, 10.5 min, `Successfully installed` Visual Studio Community 18.13.2 (winget list shows 18.13.2), receipt `deferred_updates` empty, xmake/MSVC proof `uabs-build-ok`, doctor PASS. 9.1.4 install from the tree: exit 0, 6.3 min, compiler step memo-skipped (nothing deferred), INSTALL COMPLETE (v9.1.4), doctor PASS.
+- Product `eac56d8a`; CI 50125987037 + CodeQL 50125987090 success; Release 50128239141 published v9.1.4 as Latest; 9/9 assets, 8/8 sums OK.
 
 ### v9.1.3
 
