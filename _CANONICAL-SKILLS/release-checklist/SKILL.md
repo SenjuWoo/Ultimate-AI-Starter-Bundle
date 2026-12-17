@@ -102,8 +102,10 @@ A local PASS is necessary but NOT sufficient — see step 5.
 
 ## 4b. Install-test from this tree, before pushing
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1
+    powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1 -Unattended
 
+`-Unattended`: an agent-run install must never raise a UAC prompt; updates that need
+administrator approval are deferred and logged (`build-tools.log` `update-deferred`).
 Read the log tail: `INSTALL COMPLETE` and the final installed-state doctor
 PASS are required before step 5. This is the only step that exercises
 convergence on an already-installed machine. 8.56.15 shipped a stale Hermes
