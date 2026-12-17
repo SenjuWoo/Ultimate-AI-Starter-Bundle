@@ -7,16 +7,24 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.1.4 at `eac56d8a` (Release 50128239141, CodeQL 50125987090, CI 50125987037; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate 64 of 65 local rows, the remaining one compares an optional private folder; verifier PASS; install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 6.3 min). |
+| Released | v9.2.0 at `fdd6b3d3` (Release 50178407916, CodeQL 50177086599, CI 50177086554; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate 64 of 65 local rows, the remaining one compares an optional private folder; install from the tree exit 0, INSTALL COMPLETE (v9.2.0), rtk 1.4.0 installed and verified, doctor PASS, 9.9 min). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.1.4 released and installed (doctor PASS); Visual Studio 18.13.2 applied at the PC. Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens.
-SHA: eac56d8a
+NEXT ACTION: v9.2.0 released and installed (doctor PASS). Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens.
+SHA: fdd6b3d3
 INBOX: No open issues, PRs or security alerts (2026-12-17: #32, a third-party MCP directory listing notice, closed as not planned; Dependabot codeql-action 4.39.6 bumps #33/#34 merged). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
 
 ## Local patch evidence
+
+### v9.2.0
+
+- Routing for AssetForge 0.25.0/0.26.0: `free-creative-tools.md` rows for terrain heightmaps (any engine) and navigation meshes, the web GLB row routes to `run glb-web`; `ai-tooling-stack` names navmesh-check, glb-web, terrain-generate and `tool-setup gltfpack|terrain3d`; `task-recipes.json` game-godot/web/unreal/unity notes, AssetForge 0.26.0. AssetForge 0.26.0 itself: release 50176129503, zip sha256 = SHA256SUMS = local rebuild, attested, installed (doctor PASS).
+- Pins: context7 4.9.14, github-mcp-server 2.4.1 (new offline zip, 2.3.0 removed), chrome-devtools-mcp 1.17.0 (catalog and web profile), rtk 1.4.0 (hook `EXPECTED_RTK_VERSION`; corpus bytes equal to 1.3.0 except git log 1,662 -> 1,664; 18/18 rewrite answers unchanged); firecrawl held.
+- `test_release_contract.py` 210/210 after the pin fixes; release gate 64/65 (prompt mirrors: optional private folder).
+- Install from the tree: exit 0 in 596 s, INSTALL COMPLETE (v9.2.0), `rtk 1.4.0 installed and verified`, installed-state doctor PASS.
+- Found after install: Git Bash puts `$HOME/bin` first, and `C:\Users\<user>\bin\rtk.exe` (1.3.0, a hand copy from 2026-12-11, not written by the installer) shadowed `.local\bin\rtk.exe` 1.4.0 for Bash-tool hooks, so `rtk_safe_hook.py` would pass every command raw (version gate). Moved aside to `rtk-1.3.0-stale.exe.bak`; `shutil.which` now resolves 1.4.0 and the hook rewrites `git status`. The doctor does not yet check for a shadowing rtk.
 
 ### v9.1.4
 
