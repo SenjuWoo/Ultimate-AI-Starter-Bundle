@@ -1,6 +1,6 @@
 {
   "generated": "2026-10-28",
-  "pack_version": "9.1.4",
+  "pack_version": "9.2.0",
   "assets": [
     {
       "file": "codebase-memory-mcp-windows-amd64.zip",
@@ -8,9 +8,9 @@
       "sha256": "8b73424bf60e94f74ab8a87476d69f999c6285400ef9e3e42cf391e7ad5f5f1e"
     },
     {
-      "file": "github-mcp-server-2.3.0-windows-x86_64.zip",
-      "size": 9844592,
-      "sha256": "15b658171f82622975f9d72037c7ad1ce8a5124cd1d516925c19c908a5b646d8"
+      "file": "github-mcp-server-2.4.1-windows-x86_64.zip",
+      "size": 10046136,
+      "sha256": "afd67ae06e307298d63335ff9621d2294e50bcdd05acf96f2437686593c87c99"
     },
     {
       "file": "headroom_ai-0.46.0-cp310-abi3-win_amd64.whl",
@@ -24,8 +24,8 @@
     },
     {
       "file": "rtk-oss-x86_64-pc-windows-msvc.zip",
-      "size": 5935452,
-      "sha256": "dafffdafcaf7213a5ce125e5d1ffe17207ce93bbb7b69214199b0bef11dc1341"
+      "size": 6153146,
+      "sha256": "21b784caca5ade58b7db59ef91cd57d6ba453fe16f4416d47351526b0f65ae37"
     },
     {
       "file": "uabs_toolbox-1.0.6-py3-none-any.whl",
