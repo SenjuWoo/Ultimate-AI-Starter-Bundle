@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.1.1 at `84a632ef` (CI 50003370627, CodeQL 50003370613, Release workflow tagged it; assets 9/9 verified against SHA256SUMS, alerts 0/0/0; gate 25 of 26 local rows, the remaining one compares an optional private folder). Its local install stopped at a cancelled Visual Studio update prompt (exit 1602); v9.1.2 makes that a warning |
+| Released | v9.1.2 at `e6361e63` (Release 50010905892, CodeQL 50009705261, CI 50009705321; Release workflow tagged it; assets 9/9 verified against SHA256SUMS; alerts 0/0/0; gate 25 of 26 local rows, the remaining one compares an optional private folder; install from the tree exit 0, INSTALL COMPLETE, doctor PASS, 11.8 min). v9.1.1 at `84a632ef` |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.1.1 released (game-dev reference rows routed to AssetForge 0.24.0 `texture-procedural`, `mesh-collision`, `physics-check`); v9.1.2 candidate: a cancelled compiler-suite update prompt no longer fails the install. Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete.
-SHA: 84a632ef
+NEXT ACTION: v9.1.2 released and installed (doctor PASS); bundle rows route to AssetForge 0.24.0. Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete, the Visual Studio 18.13.2 update waits for a UAC prompt answered at the PC.
+SHA: e6361e63
 INBOX: No open issues, PRs or security alerts (flags clean, 2026-12-17). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
 
 ## Local patch evidence
