@@ -15,6 +15,7 @@ Verdict from the planner (Fable) on researched facts (GitHub API and project doc
 | Recast Navigation | `recastnavigation/recastnavigation` | Zlib | v1.6.0 (2023) | Evaluated, not listed: engines embed it |
 | ozz-animation | `guillaumeblanc/ozz-animation` | MIT | 0.17.0 | Evaluated, not listed: runtime format no target engine reads |
 | meshoptimizer / gltfpack | `zeux/meshoptimizer` | MIT | v1.3 | Reference row for web GLB delivery; AssetForge keeps glTF-Transform (gltfpack defaults conflict with `glb-optimize`) |
+| FastNoiseLite | `Auburn/FastNoiseLite` | MIT | v1.1.1 | Evaluated, not listed: a noise library already built into Godot as the `FastNoiseLite` resource (npm `fastnoise-lite` for web); nothing for an agent to drive |
 | FastNoiseLite | `Auburn/FastNoiseLite` | MIT | v1.1.1 | Already named (Godot built-in); npm `fastnoise-lite` for three.js |
 
 ## 2026-12-17 — Output-quality audit and three tools (v9.1.0)
