@@ -21,6 +21,19 @@ ARMOR_WORDS = ("front", "back", "detail", "side")
 ENV_WORDS = ("wide", "landscape", "detail", "vista")
 TOOL_WORDS = ("install", "menu", "mcm", "config", "settings", "screenshot")
 README_IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+HTML_IMG_RE = re.compile(r"<img\b[^>]*>", re.I)
+HTML_ATTR_RE = re.compile(r"""\b(src|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
+
+
+def readme_image_refs(text: str) -> list[tuple[str, str]]:
+    """(alt, target) for every README image: markdown ![alt](target) and HTML <img src alt>."""
+    refs = [(alt, target.strip().split(" ")[0]) for alt, target in README_IMAGE_RE.findall(text)]
+    for tag in HTML_IMG_RE.findall(text):
+        attrs = {m.group(1).lower(): next(g for g in m.groups()[1:] if g is not None)
+                 for m in HTML_ATTR_RE.finditer(tag)}
+        if attrs.get("src"):
+            refs.append((attrs.get("alt", ""), attrs["src"].strip()))
+    return refs
 
 
 def image_size(path: Path) -> tuple[int, int] | None:
@@ -87,8 +100,7 @@ def check(root: Path, kind: str, min_width: int) -> dict:
     readme = root / "README.md"
     readme_text = readme.read_text(encoding="utf-8", errors="replace") if readme.is_file() else ""
     refs = []
-    for alt, target in README_IMAGE_RE.findall(readme_text):
-        target = target.strip().split(" ")[0]
+    for alt, target in readme_image_refs(readme_text):
         if target.startswith(("http://", "https://", "data:")):
             refs.append({"alt": alt.strip(), "target": target, "local": False, "exists": True})
             continue

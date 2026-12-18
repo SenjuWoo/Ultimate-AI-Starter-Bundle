@@ -8,12 +8,19 @@ version and one commit, with evidence for every score, the weakest points named
 and the bar it was measured against. This tool writes the template and checks
 the record; it never invents scores.
 
-    python quality_record.py init  --root <project> [--force]
+    python quality_record.py init  --root <project> [--force] [--commit <sha>]
+    python quality_record.py stamp --root <project> [--commit <sha>]
     python quality_record.py check --root <project> [--json]
     python quality_record.py status --root <project>
 
 check exit codes: 0 current and valid, 1 invalid, 2 missing, 3 stale
 (the version changed or source files changed since the assessed commit).
+
+stamp re-points an existing record at HEAD (or --commit) and the declared
+version without touching scores, so a late commit needs no hand edit. The
+Commit field may carry a note after the sha ("<sha> (tag v1.2.0)"); only the
+leading sha is read. An evidence cell starts with run:, cmd:, seen:, compare:,
+file: or user:, optionally with a note in brackets first ("seen (0.5.0): ...").
 """
 from __future__ import annotations
 
@@ -38,8 +45,8 @@ CEILING = {1: "broken", 2: "prototype", 3: "usable-with-gaps", 4: "solid", 5: "e
 #   compare: measured side by side against the bar
 #   file:    read the source or a document
 #   user:    the owner's own test result or verdict
-EVIDENCE = re.compile(r"(?i)^\s*(run|cmd|seen|compare|file|user):\s*\S")
-OBSERVED = re.compile(r"(?i)^\s*(run|cmd|seen|compare|user):")
+EVIDENCE = re.compile(r"(?i)^\s*(run|cmd|seen|compare|file|user)(\s*\([^)]*\))?:\s*\S")
+OBSERVED = re.compile(r"(?i)^\s*(run|cmd|seen|compare|user)(\s*\([^)]*\))?:")
 FIELD = re.compile(r"(?m)^(Version|Commit|Date|Assessor|Verdict|Bar):[ \t]*([^\r\n]*)$")
 ROW = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|\s*$")
 DEFAULT_DIMENSIONS = (
@@ -52,7 +59,9 @@ DEFAULT_DIMENSIONS = (
 )
 # Files whose change does not alter what was assessed.
 RECORD_FILES = {"quality.md", "plan.md", "state.md", "changelog.md", "workspace_ownership.md",
-                "manifest.json", "readme.md", "workspace.md"}
+                "manifest.json", "readme.md", "workspace.md",
+                # generated release reports: rewritten by every evidence commit
+                "validation.json", "sbom.spdx.json", "build-receipt.json", "checksums-sha256.txt"}
 VERSION_SOURCES = (
     ("VERSION.txt", r"(?m)^[A-Za-z]?[A-Za-z .-]*?v?([0-9]+\.[0-9]+\.[0-9]+)\s*$"),
     ("VERSION", r"(?m)^\s*v?([0-9]+\.[0-9]+\.[0-9]+)\s*$"),
@@ -60,7 +69,18 @@ VERSION_SOURCES = (
     ("package.json", r'"version"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"'),
     ("pyproject.toml", r'(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"'),
     ("Cargo.toml", r'(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"'),
+    # Globs, tried after the fixed names: a Python package and a PowerShell pack.
+    ("src/*/__init__.py", r'(?m)^__version__\s*=\s*["\']([0-9]+\.[0-9]+\.[0-9]+)["\']'),
+    ("*/__init__.py", r'(?m)^__version__\s*=\s*["\']([0-9]+\.[0-9]+\.[0-9]+)["\']'),
+    ("lib/*.psm1", r'(?mi)^\s*\$(?:script:)?PackVersion\s*=\s*["\']([0-9]+\.[0-9]+\.[0-9]+)["\']'),
 )
+LEADING_SHA = re.compile(r"\s*([0-9a-fA-F]{7,40})\b")
+
+
+def leading_sha(value: str) -> str:
+    """The sha a Commit field starts with; notes after it ("(tag v1.2.0)") are ignored."""
+    m = LEADING_SHA.match(value or "")
+    return m.group(1) if m else ""
 
 
 def git(root: Path, *args: str) -> tuple[int, str]:
@@ -73,8 +93,10 @@ def git(root: Path, *args: str) -> tuple[int, str]:
 
 def declared_version(root: Path) -> str:
     for name, pattern in VERSION_SOURCES:
-        path = root / name
-        if path.is_file():
+        paths = sorted(root.glob(name)) if "*" in name else [root / name]
+        for path in paths:
+            if not path.is_file():
+                continue
             try:
                 m = re.search(pattern, path.read_text(encoding="utf-8-sig", errors="replace"))
             except OSError:
@@ -86,6 +108,7 @@ def declared_version(root: Path) -> str:
 
 def source_changes_since(root: Path, commit: str) -> list[str] | None:
     """Files other than records changed since `commit` (committed or not); None if unknown."""
+    commit = leading_sha(commit)
     if not commit:
         return None
     code, _ = git(root, "merge-base", "--is-ancestor", commit, "HEAD")
@@ -177,7 +200,7 @@ def check(root: Path) -> dict:
     changed = source_changes_since(root, f.get("Commit", ""))
     if changed:
         shown = ", ".join(changed[:5]) + (" (+%d more)" % (len(changed) - 5) if len(changed) > 5 else "")
-        stale.append("%d source file(s) changed since %s: %s" % (len(changed), f.get("Commit", "")[:12], shown))
+        stale.append("%d source file(s) changed since %s: %s" % (len(changed), leading_sha(f.get("Commit", ""))[:12], shown))
     elif changed is None and f.get("Commit") and not f["Commit"].startswith("<"):
         code, _ = git(root, "rev-parse", "--git-dir")
         if code == 0:
@@ -188,8 +211,13 @@ def check(root: Path) -> dict:
     return result
 
 
-def template(root: Path) -> str:
-    _, sha = git(root, "rev-parse", "--short=12", "HEAD")
+def resolve_commit(root: Path, commit: str = "") -> str:
+    _, sha = git(root, "rev-parse", "--short=12", (commit or "HEAD") + "^{commit}")
+    return sha
+
+
+def template(root: Path, commit: str = "") -> str:
+    sha = resolve_commit(root, commit)
     rows = "\n".join("| %s | <1-5> | <run:/cmd:/seen:/compare:/file:/user: what showed it> |" % d for d in DEFAULT_DIMENSIONS)
     return """# Quality assessment
 
@@ -225,13 +253,38 @@ than the lowest score allows.
            date=_dt.date.today().isoformat(), rows=rows)
 
 
-def cmd_init(root: Path, force: bool) -> int:
+def cmd_stamp(root: Path, commit: str) -> int:
+    """Point an existing record at a commit and the declared version; scores stay."""
+    path = root / NAME
+    if not path.is_file():
+        print("no %s in %s (run init first)" % (NAME, root))
+        return 2
+    sha = resolve_commit(root, commit)
+    if not sha:
+        print("cannot resolve commit %s in %s" % (commit or "HEAD", root))
+        return 1
+    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    text, n = re.subn(r"(?m)^Commit:[ \t]*[^\r\n]*$", "Commit: " + sha, text, count=1)
+    if not n:
+        print("%s has no Commit: line" % path)
+        return 1
+    version = declared_version(root)
+    if version:
+        text = re.sub(r"(?m)^Version:[ \t]*[^\r\n]*$", "Version: " + version, text, count=1)
+    tmp = path.with_suffix(".md.tmp")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+    print("stamped %s: commit %s%s" % (path, sha, ", version " + version if version else ""))
+    return 0
+
+
+def cmd_init(root: Path, force: bool, commit: str = "") -> int:
     path = root / NAME
     if path.exists() and not force:
         print("%s exists; edit it, or pass --force to start over" % path)
         return 1
     tmp = path.with_suffix(".md.tmp")
-    tmp.write_text(template(root), encoding="utf-8", newline="\n")
+    tmp.write_text(template(root, commit), encoding="utf-8", newline="\n")
     os.replace(tmp, path)
     print("wrote %s: fill in every <...> from evidence, then run check" % path)
     return 0
@@ -263,14 +316,17 @@ def status_line(root: Path) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="write and check a project's honest quality record")
-    ap.add_argument("command", choices=["init", "check", "status"])
+    ap.add_argument("command", choices=["init", "check", "status", "stamp"])
     ap.add_argument("--root", default=".", help="project root (default: current directory)")
     ap.add_argument("--force", action="store_true", help="init: overwrite an existing record")
+    ap.add_argument("--commit", default="", help="init/stamp: record this commit instead of HEAD")
     ap.add_argument("--json", action="store_true", help="check: machine-readable result")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
     if a.command == "init":
-        return cmd_init(root, a.force)
+        return cmd_init(root, a.force, a.commit)
+    if a.command == "stamp":
+        return cmd_stamp(root, a.commit)
     if a.command == "status":
         print(status_line(root))
         return 0

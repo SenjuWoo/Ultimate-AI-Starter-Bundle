@@ -138,6 +138,56 @@ def main():
                             capture_output=True, text=True)
         expect("task_state status shows the quality record beside the plan", "quality: stale" in ts.stdout, ts.stdout)
 
+        # Defects reported by seven forge builders (2026-12-15).
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "version")
+        head = git(repo, "rev-parse", "HEAD")
+        q.write_text(record(head + " (tag v1.1.0)", version="1.1.0"), encoding="utf-8")
+        code, out = cli(repo, "check")
+        expect("a note after the sha in Commit is ignored", code == 0, out)
+
+        rows = [("Works as asked", 4, "seen (1.1.0): every feature worked in the app"),
+                ("Output quality", 4, "seen: renders compared to the reference"),
+                ("Robustness", 4, "cmd: pytest 120 passed"),
+                ("Docs", 4, "user: owner installed it from the README")]
+        q.write_text(record(head, version="1.1.0", rows=rows), encoding="utf-8")
+        code, out = cli(repo, "check")
+        expect("a bracketed note before the evidence colon is accepted", code == 0, out)
+
+        (repo / "VALIDATION.json").write_text("{}\n", encoding="utf-8")
+        (repo / "CHECKSUMS-SHA256.txt").write_text("0  x\n", encoding="utf-8")
+        code, out = cli(repo, "check")
+        expect("generated release reports do not make it stale", code == 0, out)
+
+        (repo / "app.py").write_text("x = 3\n", encoding="utf-8")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "late fix")
+        code, out = cli(repo, "check")
+        expect("a late commit makes it stale before stamp", code == 3, out)
+        code, out = cli(repo, "stamp")
+        new_head = git(repo, "rev-parse", "--short=12", "HEAD")
+        expect("stamp re-points the record at HEAD and keeps the scores",
+               code == 0 and ("Commit: " + new_head) in q.read_text(encoding="utf-8")
+               and "seen (1.1.0)" in q.read_text(encoding="utf-8"), out)
+        code, out = cli(repo, "check")
+        expect("the stamped record is current", code == 0, out)
+        code, out = cli(repo, "init", "--force", "--commit", head)
+        expect("init --commit records the named commit",
+               code == 0 and ("Commit: " + head[:12]) in q.read_text(encoding="utf-8"), out)
+
+        pkg = Path(base) / "pkg"
+        (pkg / "src" / "thing").mkdir(parents=True)
+        (pkg / "src" / "thing" / "__init__.py").write_text('__version__ = "2.3.4"\n', encoding="utf-8")
+        code, out = cli(pkg, "init")
+        expect("the version is read from src/<pkg>/__init__.py",
+               "Version: 2.3.4" in (pkg / "QUALITY.md").read_text(encoding="utf-8"), out)
+        ps = Path(base) / "pspack"
+        (ps / "lib").mkdir(parents=True)
+        (ps / "lib" / "Pack.psm1").write_text("$script:PackVersion = '0.4.0'\n", encoding="utf-8")
+        code, out = cli(ps, "init")
+        expect("the version is read from lib/*.psm1 PackVersion",
+               "Version: 0.4.0" in (ps / "QUALITY.md").read_text(encoding="utf-8"), out)
+
     print("\n%d failed" % len(failures))
     return 1 if failures else 0
 

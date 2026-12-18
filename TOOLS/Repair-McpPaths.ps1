@@ -165,6 +165,29 @@ function Get-ToolDirectoryIndex {
 function Resolve-LivePath([string]$dead) {
   $norm = Get-NormalPath $dead
   $parts = $norm -split '\\'
+  # A version in the file name itself, in a folder that still exists: winget
+  # replaces Godot_v4.7.2-stable_win64_console.exe with Godot_v4.8-stable_win64_console.exe
+  # in place. The same name with only the version digits different is a
+  # resolution, not a guess; the highest version wins.
+  $leafDir = Split-Path -Parent $norm
+  $leaf = Split-Path -Leaf $norm
+  if ($leafDir -and (Test-Path -LiteralPath $leafDir -PathType Container)) {
+    $leafMatch = [regex]::Match($leaf, '(?<=^|[_\-v])\d+(?:\.\d+)+(?=[_\-.]|$)')
+    if ($leafMatch.Success) {
+      $leafPat = '^' + [regex]::Escape($leaf.Substring(0, $leafMatch.Index)) + '(?<ver>\d+(?:\.\d+)*)' + [regex]::Escape($leaf.Substring($leafMatch.Index + $leafMatch.Length)) + '$'
+      $leafCands = @()
+      foreach ($f in @(Get-ChildItem -LiteralPath $leafDir -File -ErrorAction SilentlyContinue)) {
+        $fm = [regex]::Match($f.Name, $leafPat, 'IgnoreCase')
+        if (-not $fm.Success) { continue }
+        $v = $null
+        $vs = $fm.Groups['ver'].Value
+        while (($vs -split '\.').Count -lt 2) { $vs = $vs + '.0' }
+        if (-not [version]::TryParse($vs, [ref]$v)) { continue }
+        $leafCands += [pscustomobject]@{ Version = $v; Full = $f.FullName }
+      }
+      if ($leafCands.Count) { return (($leafCands | Sort-Object Version -Descending)[0]).Full }
+    }
+  }
   for ($i = 0; $i -lt $parts.Count; $i++) {
     # Two version-stamped shapes: this pack's Name-1.2.3, and an MSIX package
     # folder Name_1.2.3_x64__publisher (Codex lives at

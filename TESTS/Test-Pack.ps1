@@ -635,6 +635,16 @@ else {
             if ($gotMsix -eq $msixLiveExe) { Good 'resolver follows an MSIX underscore-version folder' }
             else { Bad "MSIX resolver returned '$gotMsix', expected '$msixLiveExe'" }
 
+            # A version in the file name, replaced in place (winget's Godot:
+            # Godot_v4.7.2-..._console.exe becomes Godot_v4.8-..._console.exe).
+            $leafDirT = Join-Path $sandbox 'ZqEngine'
+            New-Item -ItemType Directory -Force -Path $leafDirT | Out-Null
+            foreach ($n in 'Zq_v4.8-stable_win64_console.exe', 'Zq_v4.8-stable_win64.exe', 'Zq_v4.6-stable_win64_console.exe') { Set-Content -LiteralPath (Join-Path $leafDirT $n) -Value 'x' }
+            $gotLeaf = Resolve-LivePath (Join-Path $leafDirT 'Zq_v4.7.2-stable_win64_console.exe')
+            $wantLeaf = (Get-Item -LiteralPath (Join-Path $leafDirT 'Zq_v4.8-stable_win64_console.exe')).FullName
+            if ($gotLeaf -eq $wantLeaf) { Good 'resolver follows a version in the file name to the highest same-named file' }
+            else { Bad "file-name version resolver returned '$gotLeaf', expected '$wantLeaf'" }
+
             # A tool that moved to a different tree: the old path is under one
             # root, the live copy under another. This is the RobloxForge bug --
             # sibling-only search said "no replacement found" while the server

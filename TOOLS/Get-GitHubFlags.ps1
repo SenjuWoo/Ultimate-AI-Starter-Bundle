@@ -141,6 +141,10 @@ function Write-AlertCount([string]$Name, $Result) {
         } catch { } # Do not echo malformed JSON: it may contain secret material.
     }
     Write-Host ($Name + '_open=unknown')
+    if ($Result.Status -in 401, 403, 404) {
+        # Unknown is not zero: say why, so the reader fixes access instead of reading a clean count.
+        Write-Host ($Name + '_reason=http ' + $Result.Status + ' (the gh token cannot read this API for the repository: check gh auth status and its scopes)')
+    }
     $script:unknown = $true
     return @()
 }
