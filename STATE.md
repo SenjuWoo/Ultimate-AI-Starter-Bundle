@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.4 at `e5d3caf1` (product `a8013f05`; CI 50218730345, CodeQL 50218730193, Release 50219905361; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS; install from the committed tree exit 0, INSTALL COMPLETE (v9.2.4), doctor PASS; sync proof PASS). Before it v9.2.3 at `35846731` (product `39237e17`; CI 50214688603, CodeQL 50214688591, Release 50216071163; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS; install from the tree exit 0, INSTALL COMPLETE (v9.2.3), doctor PASS; verifier found four upstream-watch defects, fixed in 9.2.4). |
+| Released | v9.2.4 at `e5d3caf1` (product `a8013f05`; CI 50218730345, CodeQL 50218730193, Release 50219905361; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS; install from the committed tree exit 0, INSTALL COMPLETE (v9.2.4), doctor PASS; sync proof PASS). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
