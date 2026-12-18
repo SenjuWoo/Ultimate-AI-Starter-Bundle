@@ -49,6 +49,13 @@ python TOOLS/lesson.py drop <owner-id|project path> --kind better|outdated|faste
 - A subagent reports its finding to the main session, which drops it.
 - Keep `KEEP_BASE` valid: if a check or comparison shows no measurable gain over the current setup, reject the edit rather than paying context for zero return.
 
+## Declared upstreams
+
+A project that depends on an external repository, package or tool declares it in
+`upstreams.json` at its root, so the upstream watch (`TOOLS/upstream_watch.py`) can see
+when it moves. Adopting an update means following the owner's documented procedure (the
+row's `adopt`), then bumping `tested` in the same commit.
+
 ## Workspace fact vs reusable procedure
 
 - **Workspace fact** ("in this repo, X maps to Y") belongs in `STATE.md`, not in a global skill or always-on rule.

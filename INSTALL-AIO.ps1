@@ -3827,13 +3827,30 @@ try {
   # the preamble names them, so they must answer from any project. The lesson
   # loop (lesson.py + its inbox/registry modules) installs beside them for the
   # same reason: a fresh-context agent drops lessons by the installed path.
-  foreach ($taskTool in @('task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py')) {
+  # upstream_watch.py runs from here too: the prompt hook reads its cache, and its
+  # scan reuses companion_registry, lesson.py and (through the pack root in
+  # install-state.json) the catalog auditor.
+  foreach ($taskTool in @('task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
   }
   # companion_registry resolves its registry beside the installed tools folder.
   New-Item -ItemType Directory -Force -Path (Join-Path $stateDir 'BUNDLED-TOOLS') | Out-Null
   Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\COMPANIONS.json') -Destination (Join-Path $stateDir 'BUNDLED-TOOLS\COMPANIONS.json') -Force
 } catch { Write-UabsWarn ('Task controller copy failed: ' + $_.Exception.Message) }
+# Upstream watch: one scan now, in the background with no window and not awaited,
+# so the first prompt after an install already has an answer. A failure here is
+# ignored; the prompt hook starts the next scan when the cache is a day old.
+# `scan --background` only starts the detached scan (no window, no inherited
+# handles, so a log pipe on this installer is never held open) and returns.
+$prevEapW = $ErrorActionPreference
+try {
+  $watchTool = Join-Path $stateDir 'tools\upstream_watch.py'
+  $watchPython = Get-UabsPythonExecutable
+  if ($watchPython -and (Test-Path -LiteralPath $watchTool -PathType Leaf)) {
+    $ErrorActionPreference = 'Continue'
+    & $watchPython $watchTool 'scan' '--background' 2>&1 | Out-Null
+  }
+} catch { } finally { $ErrorActionPreference = $prevEapW }
 
 # A partial run must update what it touched without forgetting everything else.
 # native_plugins is always provider-scoped; components are carried forward only

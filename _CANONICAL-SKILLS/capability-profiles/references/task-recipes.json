@@ -101,7 +101,7 @@
       ],
       "notes": [
         "For an image-to-scene phase use img2threejs (AssetForge-owned, installed by `npx img2threejs install`); desktop engine bridges are unrelated",
-        "AssetForge 0.26.0 for asset steps: `assetforge probe <path>` routes, `assetforge run glb-web --input <file.glb>` (after `assetforge tool-setup gltfpack`) packs meshopt + KTX2/WebP for three.js/Babylon with LOADER.md, `assetforge export <asset> --target generic` emits a plain GLB that Three.js loads through GLTFLoader; serve/capture stay with the web profile and playwright-cli, and rendered output is inspected rather than assumed (NOT_TESTED until a real capture exists)"
+        "AssetForge 0.26.1 for asset steps: `assetforge probe <path>` routes, `assetforge run glb-web --input <file.glb>` (after `assetforge tool-setup gltfpack`) packs meshopt + KTX2/WebP for three.js/Babylon with LOADER.md, `assetforge export <asset> --target generic` emits a plain GLB that Three.js loads through GLTFLoader; serve/capture stay with the web profile and playwright-cli, and rendered output is inspected rather than assumed (NOT_TESTED until a real capture exists)"
       ]
     },
     {
@@ -129,7 +129,7 @@
       ],
       "notes": [
         "Unity editor control is not a Unity game mod loader; compose assets-3d only for actual mesh/animation work",
-        "AssetForge 0.26.0 covers the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` produces them, `assetforge export <asset> --target unity` packages them, `assetforge run terrain-generate --set target=unity` writes a heightmap, splat and an editor importer script (engine import NOT_TESTED until done in the editor), `assetforge engines --engine unity --print-config --json` prints per-agent snippets; engine-check is Godot/Unreal only, so Unity import proof comes from the Unity editor and stays NOT_TESTED until run"
+        "AssetForge 0.26.1 covers the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` produces them, `assetforge export <asset> --target unity` packages them, `assetforge run terrain-generate --set target=unity` writes a heightmap, splat and an editor importer script (engine import NOT_TESTED until done in the editor), `assetforge engines --engine unity --print-config --json` prints per-agent snippets; engine-check is Godot/Unreal only, so Unity import proof comes from the Unity editor and stays NOT_TESTED until run"
       ]
     },
     {
@@ -157,7 +157,7 @@
       ],
       "notes": [
         "Unreal Engine 5.9 ships the experimental built-in Unreal MCP (plugins ModelContextProtocol + Toolsets/AllToolsets; loopback http://127.0.0.1:8000/mcp, streamable HTTP/SSE only, no stdio, no auth; starts with the editor) and the Unreal Assistant panel (Window > Unreal Assistant: Claude Code, Codex, Cursor, OpenCode or custom ACP) - engine-unreal writes the project entry; Hermes stays on `hermes -p code` for navigation and reaches editor tools through the Assistant or a provider's project config",
-        "AssetForge 0.26.0 owns the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` builds assets, `assetforge engine-check <file.glb> --engine unreal` proves import headlessly, `assetforge run terrain-generate --set target=unreal` writes a Landscape heightmap, weightmaps and scale (engine import NOT_TESTED until done in the editor), `assetforge engines --engine unreal --print-config --json` prints per-agent Unreal MCP snippets; do not claim a bridge or enable Unity instead when the editor or plugin is absent"
+        "AssetForge 0.26.1 owns the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` builds assets, `assetforge engine-check <file.glb> --engine unreal` proves import headlessly, `assetforge run terrain-generate --set target=unreal` writes a Landscape heightmap, weightmaps and scale (engine import NOT_TESTED until done in the editor), `assetforge engines --engine unreal --print-config --json` prints per-agent Unreal MCP snippets; do not claim a bridge or enable Unity instead when the editor or plugin is absent"
       ]
     },
     {
@@ -186,7 +186,7 @@
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [
-        "AssetForge 0.26.0 covers the asset step: `assetforge probe <path>` routes, `assetforge run <recipe>` builds, `assetforge engine-check <file.glb> --engine godot` proves import, `assetforge engines --engine godot --print-config --json` prints per-agent snippets; engine-check is import proof, not render proof"
+        "AssetForge 0.26.1 covers the asset step: `assetforge probe <path>` routes, `assetforge run <recipe>` builds, `assetforge engine-check <file.glb> --engine godot` proves import, `assetforge engines --engine godot --print-config --json` prints per-agent snippets; engine-check is import proof, not render proof"
       ]
     },
     {
@@ -372,7 +372,7 @@
       ],
       "notes": [
         "For Skyrim additionally load skyrim-assets-pbr/skyrim-nif. No paid fal calls or ComfyUI downloads by default",
-        "AssetForge 0.26.0 is the asset-production route alongside engine-blender: `assetforge probe <path>` names recipes, `assetforge run <recipe>` builds meshes/textures/sprites/audio, `assetforge engines --json` and `--engine <id> --print-config --json` print engine MCP snippets, `assetforge engine-check <file.glb> --engine godot|unreal` and `assetforge export <asset> --target unity|unreal|godot` handle import/export; keep engine-blender for live Blender editor work",
+        "AssetForge 0.26.1 is the asset-production route alongside engine-blender: `assetforge probe <path>` names recipes, `assetforge run <recipe>` builds meshes/textures/sprites/audio, `assetforge engines --json` and `--engine <id> --print-config --json` print engine MCP snippets, `assetforge engine-check <file.glb> --engine godot|unreal` and `assetforge export <asset> --target unity|unreal|godot` handle import/export; keep engine-blender for live Blender editor work",
         "Reuse shared originals through TOOLS/asset_hub.py (ASSETS.lock.json: relative source, SHA-256, bytes); verify before use and stage an independent copy only for editing or delivery instead of copying sources into each mod"
       ]
     },

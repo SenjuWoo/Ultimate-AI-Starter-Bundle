@@ -78,6 +78,63 @@ compatibility/security hold is a candidate requiring its own validation, not
 permission to bypass the hold. Local source fixes do not update published
 release archives until a new release passes its publication gates.
 
+### Upstream watch
+
+`TOOLS\upstream_watch.py` checks, beside the catalog audit, whether anything the
+bundle or a forge depends on has a newer upstream. It reads three sources: each
+forge's `upstreams.json`, the bundle catalog (through
+`audit_catalog_versions.py`), and each forge's own newest local tag against its
+latest GitHub release. Forges are found the way field reports find them
+(`TOOL-ROOTS.txt`, `UABS_TOOL_ROOTS`, the companion registry). The answer is
+cached in `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\state\upstream-watch.json`.
+The prompt hook shows one line per session when updates are pending. When the
+cache is more than a day old, the hook starts a background scan. That scan also
+drops one lesson per new update into each owner's `lesson-inbox/`.
+
+```
+python TOOLS\upstream_watch.py scan [--root <forge>] [--offline] [--no-catalog]   # check now, write the cache
+python TOOLS\upstream_watch.py report [--full]                                     # from the cache, no network
+python TOOLS\upstream_watch.py drop-lessons                                        # one lesson per (owner, id, version)
+python TOOLS\upstream_watch.py validate <forge root>                               # schema check, offline
+```
+
+A forge declares what it depends on in `upstreams.json` at its root:
+
+```json
+{"schema": 1, "owner": "asset-forge", "upstreams": [
+  {"id": "blender-skills", "kind": "git-clone", "source": "https://github.com/EL4CTEO/blender-skills",
+   "path": "blender-skills", "tested": "2.1.1", "adopt": "docs/UPSTREAM-EVALUATIONS.md"}
+]}
+```
+
+These are the kinds and what each compares:
+
+- `git-clone`: the local HEAD against `git ls-remote`. The clone is never fetched. `path` or `path_env` names the clone.
+- `github-release`: `tested` against the latest release. `v1.10` is newer than `1.9`.
+- `github-commit`: a sha against the default branch.
+- `pypi` and `npm`: `tested` against the registry's latest version.
+- `manual`: listed with its note, never checked.
+
+`tested` is required except for `git-clone` and `manual`. A range pin (the
+forge requires `>= tested`) sets `"range": true`, or its `note` says "range
+pin". It is current whenever the latest version is at or above `tested` (the
+reason says `in range`). It is pending only when the latest version is lower,
+or when the registry says the package is gone or yanked. To adopt an update,
+follow the owner's documented procedure (`adopt`), then bump `tested` in the
+same commit.
+
+A deliberate stay is `"hold": "<why, and what would lift it>"`: the row is
+`held`, not pending, and gets no lesson. Add `"hold_at": "<the upstream version
+the decision was made against>"` so the hold lapses when upstream moves again
+and the next release is looked at instead of hidden.
+
+A row is `unknown` when its check could not finish: no network, no `gh`, a
+timeout, a tag that is not a version, or a folder that is not a checkout of its
+own. An unknown row is never counted as current. An `undeclared` forge was found
+but has no `upstreams.json`, so nothing it depends on is watched. The
+installed-state doctor shows both counts and warns when forges are undeclared or
+the cache is more than seven days old.
+
 Required gate failures stop installation with a nonzero result. Repair a
 malformed personal configuration from its own backup; setup preserves it and
 reports the failure rather than overwriting it or claiming a complete install.

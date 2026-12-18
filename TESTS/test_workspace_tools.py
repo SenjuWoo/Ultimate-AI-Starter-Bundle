@@ -131,6 +131,12 @@ def test_presentation_check_requires_visual_proof(tmp: Path) -> None:
     r = run(str(TOOLS / "presentation_check.py"), str(html), "--kind", "tool", "--min-width", "16")
     assert r.returncode == 1 and "readme-alt" in r.stdout, r.stdout
 
+    sys.path.insert(0, str(TOOLS))
+    import presentation_check
+    refs = presentation_check.readme_image_refs(
+        '<img data-src="lazy.png" alt="lazy">\n<img src=a.png/>\n<img alt="x>y" src="b.png">\n<IMG SRC=c.png ALT=c>')
+    assert refs == [("", "a.png"), ("x>y", "b.png"), ("c", "c.png")], refs
+
 
 def test_reference_scan_cap_is_reported(tmp: Path) -> None:
     root = workspace_fixture(tmp)
