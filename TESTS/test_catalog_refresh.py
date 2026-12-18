@@ -295,6 +295,70 @@ def test_a_declined_release_or_an_owner_row_is_not_open_drift():
     assert 'p.get("declined") or p.get("owner")' in workflow, "the issue must not stay open over settled rows"
 
 
+def test_github_lookups_use_a_token_for_the_api_host_only():
+    import os
+    saved = {k: os.environ.pop(k, None) for k in ("GITHUB_TOKEN", "GH_TOKEN", "UABS_NO_GH_TOKEN")}
+    which, run = cat.shutil.which, cat.subprocess.run
+    try:
+        # The environment's token wins and no process is started.
+        cat._TOKEN_CACHE.clear()
+        os.environ["GH_TOKEN"] = "env-value-" + "a" * 20
+        cat.shutil.which = lambda _name: (_ for _ in ()).throw(AssertionError("gh must not be asked"))
+        assert cat._headers("https://api.github.com/repos/a/b")["Authorization"] == "Bearer env-value-" + "a" * 20
+        assert "Authorization" not in cat._headers("https://registry.npmjs.org/x")
+        assert "Authorization" not in cat._headers("https://github.com/a/b/releases/download/v1/x.zip")
+
+        # No environment token: the signed-in gh CLI is asked once per process.
+        del os.environ["GH_TOKEN"]
+        cat._TOKEN_CACHE.clear()
+        calls = []
+
+        class Done:
+            returncode, stdout = 0, "cli-value-" + "b" * 20 + "\n"
+
+        cat.shutil.which = lambda _name: "gh"
+        cat.subprocess.run = lambda *a, **k: (calls.append(a), Done())[1]
+        assert cat._headers("https://api.github.com/x")["Authorization"] == "Bearer cli-value-" + "b" * 20
+        assert cat._headers("https://api.github.com/y")["Authorization"] == "Bearer cli-value-" + "b" * 20
+        assert len(calls) == 1 and list(calls[0][0][1:]) == ["auth", "token", "--hostname", "github.com"]
+        assert "Authorization" not in cat._headers("https://pypi.org/pypi/x/json")
+
+        # A warning line before the token, or anything not token-shaped: anonymous.
+        for answer in ("warning: something\nghp_" + "c" * 30 + "\n", "not a token\n", "\n"):
+            cat._TOKEN_CACHE.clear()
+            Done.stdout = answer
+            assert "Authorization" not in cat._headers("https://api.github.com/x"), answer
+        os.environ["GH_TOKEN"] = "bad value with spaces"
+        cat._TOKEN_CACHE.clear()
+        cat.shutil.which = lambda _name: None
+        assert "Authorization" not in cat._headers("https://api.github.com/x")
+        del os.environ["GH_TOKEN"]
+
+        # A redirect to another host loses the header; the same host keeps it.
+        handler = cat._SameHostAuth()
+        req = cat.urllib.request.Request("https://api.github.com/a", headers={"Authorization": "Bearer t", "User-Agent": "u"})
+        away = handler.redirect_request(req, None, 302, "Found", {}, "https://objects.example.net/a")
+        same = handler.redirect_request(req, None, 302, "Found", {}, "https://api.github.com/b")
+        assert not [k for k in away.headers if k.lower() == "authorization"] and away.headers.get("User-agent") == "u"
+        assert [k for k in same.headers if k.lower() == "authorization"]
+
+        # No gh, a failing gh, or the opt-out: anonymous lookups, never an error.
+        for which_result, opt_out in ((None, None), ("gh", None), ("gh", "1")):
+            cat._TOKEN_CACHE.clear()
+            cat.shutil.which = lambda _name, r=which_result: r
+            cat.subprocess.run = lambda *a, **k: (_ for _ in ()).throw(OSError("no gh"))
+            if opt_out:
+                os.environ["UABS_NO_GH_TOKEN"] = opt_out
+            assert "Authorization" not in cat._headers("https://api.github.com/x")
+    finally:
+        cat.shutil.which, cat.subprocess.run = which, run
+        cat._TOKEN_CACHE.clear()
+        for key, value in saved.items():
+            os.environ.pop(key, None)
+            if value is not None:
+                os.environ[key] = value
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

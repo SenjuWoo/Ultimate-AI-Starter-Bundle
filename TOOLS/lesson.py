@@ -270,6 +270,41 @@ def _all_owners(root: Path) -> list[str]:
     return owners
 
 
+def cmd_init(a) -> int:
+    """Create lesson-inbox/ (README + local git exclude) for one owner or every owner found."""
+    import lesson_inbox
+    root = _root(a.root)
+    owners = [a.owner] if a.owner else _all_owners(root)
+    # An installed copy of this tool sits in the state folder, not in the pack:
+    # the bundle's inbox belongs in the checkout the install record names.
+    pack = root
+    if not (root / "BUNDLED-TOOLS" / "CATALOG.json").is_file():
+        pack = None
+        try:
+            import upstream_watch
+            found = upstream_watch.find_bundle_root()
+            pack = Path(found) if found else None
+        except Exception:  # noqa: BLE001 - no pack on this machine: skip the bundle's own inbox
+            pack = None
+    failed = 0
+    for owner in owners:
+        try:
+            if owner == "bundle" and pack is None:
+                raise LessonError("no bundle checkout on this machine")
+            label, where = lesson_inbox.resolve_root(owner, bundle_root=str(pack) if owner == "bundle" else None)
+            state = lesson_inbox.ensure(where)
+        except Exception as exc:  # noqa: BLE001 - an owner not on this machine is skipped, not fatal
+            if a.owner:
+                raise LessonError(str(exc))
+            failed += 1
+            continue
+        if state != "present" or not a.quiet:
+            print(f"{label:<22} {state:<8} {where / lesson_inbox.DIR}")
+    if failed and not a.quiet:
+        print(f"{failed} owner(s) not on this machine: skipped")
+    return 0
+
+
 def cmd_inbox(a) -> int:
     import json
     import lesson_inbox
@@ -388,6 +423,11 @@ def main() -> int:
     p.add_argument("--agent", default="", help="app and model, e.g. 'Claude Code Opus 5.5'")
     p.add_argument("--force", action="store_true", help="write a new file even if a matching lesson is open")
     p.set_defaults(fn=cmd_drop)
+
+    p = sub.add_parser("init", help="create lesson-inbox/ with its README (git-excluded) for one owner or every owner found")
+    p.add_argument("owner", nargs="?", help="registry id or project folder; omit for every owner found")
+    p.add_argument("--quiet", action="store_true", help="print only what was created")
+    p.set_defaults(fn=cmd_init)
 
     p = sub.add_parser("inbox", help="open lessons of one owner, or of every owner found")
     p.add_argument("owner", nargs="?"); p.add_argument("--json", action="store_true")

@@ -1,6 +1,7 @@
 ﻿# UABS-Common.ps1 - shared helpers for Ultimate AI Starter Bundle AIO installer
 $script:UabsPackRoot = $null
 $script:UabsHeaders = @{ 'User-Agent' = 'Ultimate-AI-Starter-Bundle-AIO' }
+$script:UabsGhCliToken = $null
 
 function Test-UabsAppDataVirtualized {
   # A shell started by a packaged desktop app (Claude, Codex) can report no package identity
@@ -919,9 +920,27 @@ function Get-UabsProviderSkillsDir([string]$Provider, $Catalog) {
 function Get-UabsGitHubApiHeaders {
   # GH_TOKEN/GITHUB_TOKEN only lifts api.github.com's anonymous rate limit (CI
   # runners share addresses). It is sent to that host alone, never to downloads.
+  # With neither set, the signed-in gh CLI's token is used (asked once per run),
+  # so several sessions on one PC do not exhaust the 60-an-hour anonymous limit.
   $headers = @{} + $script:UabsHeaders
   $token = if ($env:GH_TOKEN) { $env:GH_TOKEN } elseif ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } else { $null }
-  if ($token) { $headers['Authorization'] = 'Bearer ' + $token }
+  if (-not $token -and $env:UABS_NO_GH_TOKEN -ne '1') {
+    if ($null -eq $script:UabsGhCliToken) {
+      $script:UabsGhCliToken = ''
+      $gh = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($gh) {
+        try {
+          # github.com's token only, and only a single token-shaped line: a warning
+          # line or another host's answer means anonymous lookups.
+          $out = @(& $gh.Source auth token --hostname github.com 2>$null)
+          $answer = (($out | ForEach-Object { [string]$_ }) -join "`n").Trim()
+          if ($LASTEXITCODE -eq 0 -and $answer -match '^[A-Za-z0-9_.\-]{20,255}$') { $script:UabsGhCliToken = $answer }
+        } catch { $script:UabsGhCliToken = '' }
+      }
+    }
+    if ($script:UabsGhCliToken) { $token = $script:UabsGhCliToken }
+  }
+  if ($token -and ([string]$token).Trim() -match '^[A-Za-z0-9_.\-]{20,255}$') { $headers['Authorization'] = 'Bearer ' + ([string]$token).Trim() }
   return $headers
 }
 
@@ -999,7 +1018,7 @@ function Invoke-UabsBundleSelfUpdate {
   $local = ([IO.File]::ReadAllText((Join-Path $PackRoot 'VERSION.txt'))).Trim()
   Write-UabsStep ('Checking for a newer bundle release (local ' + $local + ')')
   try {
-    $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/SenjuWoo/Ultimate-AI-Starter-Bundle/releases/latest' -Headers $script:UabsHeaders -TimeoutSec 15
+    $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/SenjuWoo/Ultimate-AI-Starter-Bundle/releases/latest' -Headers (Get-UabsGitHubApiHeaders) -TimeoutSec 15
     $latest = [string]$release.tag_name
   } catch { Write-UabsWarn ('Bundle update check skipped (offline or GitHub unavailable): ' + $_.Exception.Message); return $null }
   $git = Get-UabsGitCheckoutState -Root $PackRoot
