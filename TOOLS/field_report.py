@@ -4,6 +4,8 @@ The session that hits the defect does not own that code, so it neither patches i
 nor drops it: it writes one lesson file (kind: defect) into the owner's
 lesson-inbox/ folder and carries on with a workaround. The owner's own session
 reproduces it, fixes it with a test and deletes the file (`lesson.py done`).
+Anything else learned about that owner's work that the next agent should not
+have to rediscover goes through `lesson.py drop` the same way.
 
     python TOOLS/field_report.py roblox-forge --title "doctor fails on a path with a space" \
         --version 0.16.3 --command "rbforge doctor" --expected "exit 0" --actual "traceback ..." \

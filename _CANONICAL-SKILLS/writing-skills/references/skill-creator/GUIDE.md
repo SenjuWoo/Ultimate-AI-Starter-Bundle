@@ -7,7 +7,7 @@ description: Create new skills, modify and improve existing skills, and measure 
 
 A skill for creating new skills and iteratively improving them.
 
-**Scope guard:** use this skill only when the user directs skill work (create or edit this skill) or you are this skill's maintainer session. Finding a bundled skill wrong, stale or weaker mid-task on another project is not a reason to edit it here: finish the task with a workaround and drop a lesson for its owner (`TOOLS/lesson.py drop bundle ...`, or the owner forge id for a forge skill), which the maintainer session verifies and folds in. Reading any skill is always allowed; editing one is owner-session work.
+**Scope guard:** use this skill only when the user directs skill work (create or edit this skill) or you are this skill's maintainer session. Learning something mid-task on another project that a bundled skill should carry is not a reason to edit it here: finish the task with a workaround and drop a lesson for its owner (`TOOLS/lesson.py drop bundle ...`, or the owner forge id for a forge skill), which the maintainer session verifies and folds in. Reading any skill is always allowed; editing one is owner-session work.
 
 At a high level, the process of creating a skill goes like this:
 

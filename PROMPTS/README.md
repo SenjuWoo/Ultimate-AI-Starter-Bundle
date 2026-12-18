@@ -31,7 +31,8 @@ so a prompt only says what this chat is for, in what order to work and what
 finished means. They share one finish line: the real build and tests prove it,
 the project is one source tree under Git with one rollback kept (older release
 zips, version folders and backups pruned by `TOOLS/prune_backups.py`), STATE.md
-lets the next model continue, and a better way found becomes a lesson. The
+lets the next model continue, and anything learned that the next model should not
+have to rediscover becomes a lesson for its owner. The
 start, plan and upgrade prompts also set the quality bar first: the best current
 examples of the same kind of project, judged critically, and aimed above. The operator's request authorizes the work it describes; a prompt grants no
 tools or permissions of its own, and destructive actions, costs or public

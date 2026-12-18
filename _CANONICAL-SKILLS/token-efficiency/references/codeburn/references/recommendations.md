@@ -24,7 +24,8 @@ fields and successful task results when evaluating efficiency or quality.
 History is a candidate evidence source, not another always-loaded prompt. Keep
 dated failure, fix, proof and recheck condition in the owning project's STATE.md
 or evidence file. Stable personal choices stay in the private operator profile;
-portable verified lessons belong in `project-intel`. No bulk history import,
+portable verified lessons go to their owner through `lesson.py drop` (the bundle
+folds them into `project-intel`). No bulk history import,
 automatic agent deletion or global Bash cap is needed.
 
 Sources: [CodeBurn](https://github.com/getagentseal/codeburn),

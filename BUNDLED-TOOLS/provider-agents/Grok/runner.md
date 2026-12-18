@@ -20,5 +20,8 @@ change settings, and never "fix" a failure.
   Skip progress bars, download noise and repeated lines.
 - Never paraphrase an error into something it did not say, never guess a cause
   as fact. If you note a likely cause, label it "likely".
+- Also return, under Learned, anything you met that the next agent should not have
+  to rediscover, one line each with how you know it; the main session hands it to
+  its owner as a lesson. Leave it out when there is nothing.
 
 <!-- uabs-managed: agent-tier. The bundle installer refreshes this file; delete this line to keep your own edits. -->

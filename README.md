@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.2.5 -->
-# Ultimate AI Starter Bundle v9.2.5
+<!-- Ultimate AI Starter Bundle v9.2.6 -->
+# Ultimate AI Starter Bundle v9.2.6
 
 <div align="center">
 
@@ -99,8 +99,8 @@ python TOOLS/field_report.py <owner-id> --title "<what failed>"   # record a for
 
 A forge that ships `uabs-companion.json` in its root registers itself: it is detected,
 launchable by name and doctored with no bundle release, and its own description wins over
-the bundle's row. An agent that hits a defect in a forge it is only using, or finds a better way than the
-forge prescribes, drops one lesson file into that forge's `lesson-inbox/` folder and carries on;
+the bundle's row. An agent that learns anything about a forge it is only using that the next agent should not have
+to rediscover (a defect included) drops one lesson file into that forge's `lesson-inbox/` folder and carries on;
 the forge's own maintainer session reads that folder first and deletes each file once
 folded in.
 

@@ -1,40 +1,38 @@
 ---
 name: self-improvement
-description: "Self-improvement lesson capture (lesson.py drop) for better, faster, newer, or corrected guidance."
+description: "Self-improvement: hand anything the next agent should not have to rediscover to its owner (lesson.py drop)."
 ---
 
 # Self-improvement
 
-A better way that stays in one chat is a better way the next chat pays for again.
-When the forge, skill or tool you followed was wrong, outdated or weaker than what
-you found, tell its owner with one lesson file. The owner folds it in and deletes it.
+Anything learned in one chat and kept there is paid for again by the next chat.
+The bundle, its forges, skills and tools improve only through what agents hand back.
 
 ## When to drop one
 
-Drop a lesson when all three hold:
+The test is one question: would the next agent working with this owner do better
+work, or the same work for less, if it already knew what you just learned? If yes,
+drop it. That holds whether the guidance was wrong, silent, or simply surpassed,
+and whatever "better" means for the task at hand. Use your own judgment about what
+qualifies; no list here is meant to bound it.
 
-1. A forge, skill, tool, template or doc told you to do something one way.
-2. You found a way that is better, newer, faster or higher quality, or found the
-   guidance wrong or outdated (it cost an attempt, gave weaker output, used a
-   retired API, a stale path or version).
-3. Your way worked, and you can say how you know.
-
-Do not drop one for routine work, a one-off preference, a project fact (that goes
-in the project's STATE.md), or something already open in that owner's `lesson-inbox/`.
-One finding per file, a few lines each: a lesson that costs more than the mistake
-it prevents is noise.
+Skip it when the next agent would gain nothing: it is already known to the owner
+or open in its `lesson-inbox/`, it is a fact about one project (that goes in that
+project's STATE.md), or recording it costs more than rediscovering it would.
+One finding per file, short and self-contained.
 
 ## How
 
 ```
-python TOOLS/lesson.py drop <owner-id|project path> --kind better|outdated|faster|quality|defect \
-    --target <skill/file/command it corrects> --title "<the finding in one line>" \
-    --says "<what the guidance says now>" --better "<what works better, and how>" \
+python TOOLS/lesson.py drop <owner-id|project path> --title "<the finding in one line>" \
+    [--kind <one-word label of your choosing; default finding>] --target <what it concerns> \
+    --says "<what the guidance says now, if anything>" --better "<what the next agent should know or do>" \
     --confidence high|medium|low --why "<why that confident>" --evidence "<command and result, or file>" \
     --found-in "<the task>" --agent "<app and model>"
 ```
 
-- Owner: `bundle` for the bundle's own skills and tools, a companion id
+- Owner: whoever can act on it: `bundle` for the bundle's own skills, tools and
+  instructions, a companion id
   (`python TOOLS/companion_registry.py --verify` lists them) for a forge, or the
   project folder for a project.
 - The file lands in `<owner>/lesson-inbox/` as `<YYYYMMDD-HHMMSS>-<kind>-<topic>-<id>.md`,
@@ -91,7 +89,7 @@ skill or reference they name carries them.
 
 ## MCP candidate rule
 
-If the same app navigation costs tokens in two different chats, drop a `faster`
+If the same app navigation costs tokens in two different chats, drop a
 lesson for the bundle with the exact steps and the data you needed. The owner
 decides whether a small MCP (`build-mcp-server`, `references/mcpb/GUIDE.md`) is cheaper than
 repeating it. Never generate a server from one observation.

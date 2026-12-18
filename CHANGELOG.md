@@ -1,3 +1,9 @@
+## 9.2.6 (2026-12-18)
+
+- **Self-improvement is a principle, not a list.** Agents were told to drop a lesson only when they found "a better, newer, faster or higher-quality way" than the guidance, or found it wrong, with one of five fixed kinds. A working route the guidance never mentioned, a reusable fact, or a cheaper way to the same result had no obvious place, and a closed list anchors a model on its items. The trigger is now one test everywhere it is stated (contract, `self-improvement` skill, agent-team rules, inbox README): would the next agent do better work, or the same work for less, if it already knew this? `--kind` is optional and free (one short label, default `finding`) and never limits what may be reported. The craft-only guard, confidence and evidence rules and duplicate merging are unchanged.
+- **Stale inbox READMEs refresh themselves.** `lesson.py init` (and the installer) rewrites a README that is an earlier generated copy; a hand-written one is left alone.
+- 67 canonical skills total shipped.
+
 ## 9.2.5 (2026-12-18)
 
 - **GitHub lookups use the signed-in GitHub CLI when no token is set.** The catalog audit, the upstream watch and the installer's release lookups asked `api.github.com` anonymously unless `GH_TOKEN` or `GITHUB_TOKEN` was exported, so several agent sessions on one PC exhausted the 60-an-hour limit and rows read `error` or `unknown` (403). With neither variable set they now ask `gh auth token` once per run; only github.com's token is asked for (`--hostname github.com`), only a single token-shaped line is accepted, it goes to `api.github.com` only (a redirect to another host drops the header) and it is never printed or stored. No `gh`, a signed-out `gh` or `UABS_NO_GH_TOKEN=1` keeps the anonymous lookup. The installer's bundle update check used the plain headers and now takes the same path.

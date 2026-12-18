@@ -186,8 +186,8 @@ copied into the bundle.
 
 ## Lesson inbox
 
-Agents using the forge from another project drop one lesson file per defect or
-better way into `lesson-inbox/` at the forge's root (the bundle's `TOOLS/lesson.py
+Agents using the forge from another project drop one lesson file per finding the next
+agent should not have to rediscover into `lesson-inbox/` at the forge's root (the bundle's `TOOLS/lesson.py
 drop` and `TOOLS/field_report.py` write it and keep it out of commits; never write
 there by hand). A maintainer session reads it before anything else
 (`lesson.py inbox <owner-id>`): reproduce, fix with a test where the change needs

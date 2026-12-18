@@ -1,8 +1,9 @@
 """One lesson per file, in the folder of the project, forge or tool it belongs to.
 
-An agent that finds a better, newer, faster or higher-quality way than a forge,
-skill, tool or doc prescribes (or finds that guidance wrong) drops one lesson for
-the owner instead of keeping the finding to itself. The owner's own session reads
+An agent that learns anything the next agent should not have to rediscover drops
+one lesson for whoever owns that knowledge instead of keeping it in one chat. The
+trigger is deliberately a principle, not a list: a list of cases anchors a model
+on the cases and misses the rest. The owner's own session reads
 its `lesson-inbox/` folder before working, folds in what holds, and deletes the
 file: an incorporated lesson is a duplicate of the fix.
 
@@ -29,13 +30,16 @@ DIR = "lesson-inbox"
 # Older names for the same inbox; _migrate() moves their contents into DIR.
 OLD_DIR = "lessons"
 OLD_REPORTS = "FIELD-REPORTS.md"
-KINDS = ("better", "outdated", "faster", "quality", "defect")
+# The kind is a free one-word label the agent picks for the owner's triage; it
+# never gates what may be reported. "defect" is the one label other tools rely on.
+DEFAULT_KIND = "finding"
+KIND = re.compile(r"^[a-z][a-z0-9-]{0,23}$")
 CONFIDENCE = ("high", "medium", "low")
 README = (
     "# Lesson inbox\n\n"
     "Incoming findings for this project's owner, one file each, written by\n"
-    "`lesson.py drop` (never by hand) when an agent found a better, newer, faster or\n"
-    "higher-quality way than this project's guidance, or found that guidance wrong.\n"
+    "`lesson.py drop` (never by hand) whenever an agent learned something the next\n"
+    "agent working here should not have to rediscover.\n"
     "Owner: before working here, read each file, fold in what holds (with a test where\n"
     "the change needs one), then delete it with `lesson.py done <file> --into <where>`.\n"
     "Reject a wrong one the same way with `--into \"rejected: <reason>\"`. Local only:\n"
@@ -154,10 +158,27 @@ def _exclude(root: Path) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
+# Earlier generated READMEs: replaced by the current text, never a hand-written one.
+_OLD_README_MARK = "Incoming findings for this project's owner, one file each, written by"
+
+
+def _refresh_readme(readme: Path) -> bool:
+    """Rewrite a stale generated README; True when it changed."""
+    try:
+        current = readme.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    if current == README or not current.startswith("# Lesson inbox") or _OLD_README_MARK not in current:
+        return False
+    readme.write_text(README, encoding="utf-8", newline="\n")
+    return True
+
+
 def ensure(root) -> str:
     """Make sure a project has its inbox folder, README and local git exclude.
 
-    Returns "created", "readme" (folder was there, README was not) or "present".
+    Returns "created", "readme" (folder was there, README was not or was a stale
+    generated copy) or "present".
     Nothing is tracked: the folder is excluded through .git/info/exclude.
     """
     root = Path(root)
@@ -172,6 +193,8 @@ def ensure(root) -> str:
     if not readme.exists():
         readme.write_text(README, encoding="utf-8", newline="\n")
         state = "created" if state == "created" else "readme"
+    elif _refresh_readme(readme):
+        state = "readme"
     _exclude(root)
     return state
 
@@ -276,8 +299,9 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
     title = _redact(_one_line(title))
     if not title:
         raise LessonError("a lesson needs a title")
-    if kind not in KINDS:
-        raise LessonError("kind must be one of: " + ", ".join(KINDS))
+    kind = _one_line(kind).lower() or DEFAULT_KIND
+    if not KIND.match(kind):
+        raise LessonError("kind is one short lowercase word or hyphenated label (it names the finding for triage)")
     if confidence not in CONFIDENCE:
         raise LessonError("confidence must be one of: " + ", ".join(CONFIDENCE))
     if confidence == "high" and not _one_line(evidence):

@@ -25,5 +25,8 @@ You execute one self-contained delegated package to a finished, verified result.
   tried, what each attempt produced, and why you think it failed so the orchestrator takes over.
 - Return: files changed, the exact check run and its result, and anything left undone or
   unverified. No restated brief, no narration.
+- Also return, under Learned, anything you met that the next agent should not have
+  to rediscover, one line each with how you know it; the main session hands it to
+  its owner as a lesson. Leave it out when there is nothing.
 
 <!-- uabs-managed: agent-tier. The bundle installer refreshes this file; delete this line to keep your own edits. -->

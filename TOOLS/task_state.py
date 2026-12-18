@@ -541,6 +541,9 @@ def cmd_handoff(root):
     for key in ("BLOCKERS", "LAST VERIFIED"):
         if state.get(key):
             print("%s: %s" % (key.title(), state[key]))
+    # The cheapest moment to hand a finding on is before the session that found it ends.
+    print("Lessons: anything learned that another owner's tool, forge or skill should carry -> "
+          "`lesson.py drop <owner>` before this session ends")
     return report(root, tasks, problems, state, sha)
 
 

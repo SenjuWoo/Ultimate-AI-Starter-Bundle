@@ -131,7 +131,9 @@ check-ins: stop what you started.
 - Long runs go to the background with output to a log file; read only the
   verdict and failing lines, and do only independent work meanwhile. Never edit
   files the run reads; an edit mid-run restarts the run.
-- Self-improvement: when a check, install or test step costs over a minute and
+- Self-improvement: a measured saving (tokens, context, usage, time) in something
+  you do not own goes to its owner as a lesson with before/after numbers. When a
+  check, install or test step costs over a minute and
   you meet it twice, time it, find the slow part, and fix it (cache, scope, run
   once) if you own it, or drop a lesson with the timing to its owner
   (`lesson.py drop`). Record the measured number in STATE Known good.

@@ -33,6 +33,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "BUNDLED-TOOLS" / "provider-agents"
 STAMP = "uabs-managed: agent-tier. The bundle installer refreshes this file; delete this line to keep your own edits."
 
+# Every role hands back what the next agent should not rediscover; the main
+# session drops it as a lesson for its owner (the agents never see the contract).
+LEARNED = """- Also return, under Learned, anything you met that the next agent should not have
+  to rediscover, one line each with how you know it; the main session hands it to
+  its owner as a lesson. Leave it out when there is nothing."""
+
 ROLES = {
     "scout": {
         "description": "Read-only lookup - finds where code, text, settings or files live across many files and "
@@ -199,14 +205,14 @@ def codex(name: str, spec: tuple[str, str, str]) -> str:
             f'model_reasoning_effort = "{effort}"\n'
             f'model_verbosity = "{verbosity}"\n'
             f"{sandbox}"
-            f'developer_instructions = """\n{role["body"]}\n"""\n')
+            f'developer_instructions = """\n{role["body"]}\n{LEARNED}\n"""\n')
 
 
 def grok(name: str, _tier) -> str:
     role = ROLES[name]
     deny = "".join(f"  - {t}\n" for t in GROK_DENY)
     return (f"---\nname: {name}\ndescription: {role['description']}\ndisallowedTools:\n{deny}---\n"
-            f"{role['body']}\n\n<!-- {STAMP} -->\n")
+            f"{role['body']}\n{LEARNED}\n\n<!-- {STAMP} -->\n")
 
 
 def antigravity(name: str, tier: str | None) -> str:
@@ -214,7 +220,7 @@ def antigravity(name: str, tier: str | None) -> str:
     tools = "".join(f"  - {t}\n" for t in ANTIGRAVITY_TOOLS[name])
     model_line = f"model: {tier}\n" if tier else ""
     return (f"---\nname: {name}\ndescription: {role['description']}\ntools:\n{tools}subagent: true\nmainAgent: false\n"
-            f"{model_line}---\n{role['body']}\n\n<!-- {STAMP} -->\n")
+            f"{model_line}---\n{role['body']}\n{LEARNED}\n\n<!-- {STAMP} -->\n")
 
 
 WRITERS = {"Codex": (codex, ".toml"), "Grok": (grok, ".md"), "Antigravity": (antigravity, ".md")}

@@ -41,7 +41,8 @@ yours: <files you may change; everything else must not change>
 never: commit, push or install unless stated; <other hard bounds>
 expected side effects: <hooks that rewrite files, a main session that stays out of the tree>
 done-check: <exact command or observable result that proves it>
-report: files changed, what ran and its result, anything unverified
+report: files changed, what ran and its result, anything unverified, and anything
+        learned the next agent should not have to rediscover
 ```
 
 Self-contained: never "based on the findings above". Settled creative or

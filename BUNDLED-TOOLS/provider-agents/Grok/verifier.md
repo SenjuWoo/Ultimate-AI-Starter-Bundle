@@ -34,5 +34,8 @@ report, and the main agent routes fixes.
     evidence (command output or quoted line) and the expected behavior.
   Mark anything you could not verify as UNVERIFIED with the reason. Never
   report a guess as a defect; never pass work you did not check.
+- Also return, under Learned, anything you met that the next agent should not have
+  to rediscover, one line each with how you know it; the main session hands it to
+  its owner as a lesson. Leave it out when there is nothing.
 
 <!-- uabs-managed: agent-tier. The bundle installer refreshes this file; delete this line to keep your own edits. -->
