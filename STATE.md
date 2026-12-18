@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.4 (see the evidence section below); before it v9.2.3 at `35846731` (product `39237e17`; CI 50214688603, CodeQL 50214688591, Release 50216071163; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS; install from the tree exit 0, INSTALL COMPLETE (v9.2.3), doctor PASS; verifier found four upstream-watch defects, fixed in 9.2.4). |
+| Released | v9.2.4 at `e5d3caf1` (product `a8013f05`; CI 50218730345, CodeQL 50218730193, Release 50219905361; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS; install from the committed tree exit 0, INSTALL COMPLETE (v9.2.4), doctor PASS; sync proof PASS). Before it v9.2.3 at `35846731` (product `39237e17`; CI 50214688603, CodeQL 50214688591, Release 50216071163; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS; install from the tree exit 0, INSTALL COMPLETE (v9.2.3), doctor PASS; verifier found four upstream-watch defects, fixed in 9.2.4). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: v9.2.4 released and installed. The upstream watch (`TOOLS/upstream_watch.py`) now names pending upstream updates in every session and drops one lesson per update into the owning forge; adopting them is the owning forge session's job. Open: D1 (doctor companion-skill drift + forge MCP smoke), D3 (installer and catalog audit GitHub lookups unauthenticated: 403 rate limits under load), C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens. Installer warnings that are the owner's settings, not defects: Hermes profiles pin `meta/muse-ember-1.1:free` and `meta/muse-spark-1.2-contributor`, which the live OpenRouter catalog does not list.
-SHA: 35846731
+SHA: e5d3caf1
 INBOX: Lesson inbox empty (2026-12-17: the `lesson.py drop <registry id>` owner-root defect folded into 9.2.3; a firecrawl update lesson closed: hold recorded against 3.45.0). No open issues, PRs or security alerts.
 
 ## Local patch evidence
