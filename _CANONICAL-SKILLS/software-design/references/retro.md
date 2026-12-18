@@ -42,8 +42,8 @@ of the session and not a review of the code.
   writing a new one.
 - Skills: for reference whose description must sit in the index, or for
   user-invoked commands; written per `writing-for-agents.md`.
-- A finding about a bundle skill, forge or tool that was wrong or weaker than
-  what worked: drop a lesson to its owner (`self-improvement`). A fact about this
+- Anything learned about a bundle skill, forge or tool that the next agent should
+  not have to rediscover: drop a lesson to its owner (`self-improvement`). A fact about this
   project: `STATE.md`.
 
 ## Done when

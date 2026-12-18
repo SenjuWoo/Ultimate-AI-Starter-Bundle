@@ -29,6 +29,8 @@ Keep these facts in the owner's `STATE.md`:
 
 - Goal and acceptance criteria; what is done (with the proof: command, test, hash).
 - Next smallest safe action and its exact command; known blockers and dead ends.
+- Anything learned about a tool, forge or skill this project does not own: dropped
+  to its owner (`lesson.py drop`) before the session ends, not left in STATE.
 - Last good version and where its copy lives; changelog location.
 - Where the debug log is and how to toggle it; build/run/test commands.
 - Files you touched this session and anything left half-done.

@@ -3,8 +3,8 @@
 The everyday loop is the per-owner inbox (TOOLS/lesson_inbox.py): one file per
 finding in the owner's `lesson-inbox/` folder, read and deleted by the owner's session.
 
-    python TOOLS/lesson.py drop <owner-id|project path> --kind better|outdated|faster|quality|defect \\
-        --target <skill/file/command> --title "..." --says "..." --better "..." \\
+    python TOOLS/lesson.py drop <owner-id|project path> --title "..." [--kind <label>] \\
+        --target <what it concerns> --says "..." --better "..." \\
         --confidence high|medium|low --why "..." --evidence "..." [--found-in "..."] [--agent "..."]
     python TOOLS/lesson.py inbox [<owner-id|project path>] [--json]   # no owner: every owner found
     python TOOLS/lesson.py done <owner>/lesson-inbox/<file>.md --into "<file or commit>"   # or "rejected: why"
@@ -411,11 +411,12 @@ def main() -> int:
 
     p = sub.add_parser("drop", help="one finding, one file, in the owner's lesson-inbox/ folder")
     p.add_argument("owner", help="'bundle', a companion registry id, or a project directory")
-    p.add_argument("--kind", required=True, choices=("better", "outdated", "faster", "quality", "defect"))
+    p.add_argument("--kind", default="finding",
+                   help="optional one-word label for the owner's triage; never limits what may be reported")
     p.add_argument("--title", required=True)
-    p.add_argument("--target", default="", help="the skill, file, command or doc the lesson corrects")
-    p.add_argument("--says", default="", help="what the guidance says or does now")
-    p.add_argument("--better", default="", help="what works better, and how")
+    p.add_argument("--target", default="", help="what the lesson concerns: a skill, file, command, doc, tool or the project itself")
+    p.add_argument("--says", default="", help="what the guidance says or does now, if it says anything")
+    p.add_argument("--better", default="", help="what the next agent should know or do, and how")
     p.add_argument("--confidence", default="medium", choices=("high", "medium", "low"))
     p.add_argument("--why", default="", help="why you are that confident")
     p.add_argument("--evidence", default="", help="command and result, or a file; required for high")

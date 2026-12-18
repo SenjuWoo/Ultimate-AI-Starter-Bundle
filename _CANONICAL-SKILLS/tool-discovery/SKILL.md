@@ -97,7 +97,8 @@ verified machine inventory; PATH and `Get-Command`/`where.exe`; package managers
 (`winget list`, pip, npm, cargo, dotnet); project-local environments; then vetted
 catalogs and upstream documentation.
 
-Record what you find once, in the machine inventory: path, version, provenance,
+A working tool or route that the routing guidance does not know about is a lesson
+for that guidance's owner (`lesson.py drop`). Record what you find once, in the machine inventory: path, version, provenance,
 installed/available/enabled/verified, operations, credentials/cost, and the last
 successful smoke test. Refresh it when the environment changes; do not rescan a
 drive for every question. Bounded discovery only — never recursive whole-drive

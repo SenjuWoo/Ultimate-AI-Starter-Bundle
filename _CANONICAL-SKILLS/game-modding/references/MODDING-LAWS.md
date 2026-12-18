@@ -166,7 +166,8 @@ At `game-mod-ship-gate.md`, before the release is called done:
    `%ENCYCLOPEDIA_ROOT%\games\<game>.md` (build hash, loader version, route
    tier, sink, evidence, unresolved risks).
 2. Add the error signature to `%ENCYCLOPEDIA_ROOT%\ERROR-REGISTRY.json` when the
-   file exists, or record it in the project and propose the upstream addition.
+   file exists, or record it in the project and drop it to the encyclopedia's owner as a lesson
+   (`lesson.py drop`).
 3. If the encyclopedia is not present, keep the same content in the project's
    `STATE.md` and say the sync is pending. Never invent a hash or a registry
    entry.

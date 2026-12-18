@@ -117,7 +117,7 @@ Add 'Task controller' @('python ' + (Short $taskPath) + ' next|status|resume|han
 # Workspace upkeep runs from the bundle checkout: one rollback kept, lessons to their owner.
 Add 'Workspace upkeep' @(
   ('python ' + (Short (Join-Path $PackRoot 'TOOLS\prune_backups.py')) + ' <project> [--apply] (keeps current + one rollback, zips old version folders)'),
-  ('python ' + (Short (Join-Path $PackRoot 'TOOLS\lesson.py')) + ' drop <owner|project> --kind better|outdated|faster|quality|defect ...')
+  ('python ' + (Short (Join-Path $PackRoot 'TOOLS\lesson.py')) + ' drop <owner|project> --title ... (anything the next agent should not have to rediscover)')
 )
 
 $gh = Get-Command gh -ErrorAction SilentlyContinue

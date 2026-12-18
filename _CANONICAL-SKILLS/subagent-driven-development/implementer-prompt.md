@@ -136,6 +136,8 @@ Subagent (general-purpose):
     - Files changed
     - Self-review findings (if any)
     - Any issues or concerns
+    - Learned: anything you met that the next agent should not have to rediscover
+      (the controller hands it to its owner as a lesson)
 
     Then report back with ONLY (under 15 lines — the detail lives in the
     report file):

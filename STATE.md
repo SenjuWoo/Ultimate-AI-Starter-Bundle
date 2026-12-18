@@ -18,6 +18,13 @@ INBOX: Lesson inbox empty (2026-12-17: the `lesson.py drop <registry id>` owner-
 
 ## Local patch evidence
 
+### v9.2.6
+
+- Self-improvement trigger generalized: one principle everywhere it is stated (would the next agent do better work, or the same work for less, if it already knew this?), `--kind` optional and free (default `finding`), no enumerated case lists. A sweep (4 agents, critic-verified) found 49 narrower sites; the bundle ones are fixed, including every agent return format (Claude agents and the generated Codex/Grok/Antigravity agents now return a `Learned` slot, since `omitClaudeMd` agents never see the contract), the handoff command, prompts, skills and the forge standard. `TESTS/test_lesson.py` 24 OK; instruction files and provider agents `--check` PASS.
+- Fleet: one learning-loop lesson dropped into each of 26 owners; FLEET.md carries the rule. Inbox READMEs refreshed on 29 owners (stale generated copies only).
+- Private prompt mirrors: five stale ones regenerated; the six hand-edited operator files keep their edits, only the two bundle-managed learning lines were replaced in place, so the mirror row still reads DRIFT for those six as before.
+- Gate on this PC runs with `--jobs 3`: the default 8 jobs froze the PC once on 2026-12-18.
+
 ### v9.2.5
 
 - Verifier (Sonnet) on the 9.2.5 diff: FAIL with three defects, all fixed before the commit and covered by tests (a multi-line `gh` answer reached a header and an error message; `gh auth token` was not pinned to github.com; the installed `lesson.py init` put the bundle's inbox in the state folder). A redirect to another host now drops the header.

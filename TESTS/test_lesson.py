@@ -304,6 +304,38 @@ class InboxTests(unittest.TestCase):
             self.assertIn("inbox cue beta", idx.read_text(encoding="utf-8"))
 
 
+class KindTests(unittest.TestCase):
+    """The kind is a free triage label: it never limits what may be reported."""
+
+    def test_kind_is_optional_free_and_checked_for_shape(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out = run(d, "drop", d, "--title", "a reusable fact with no prior guidance")
+            self.assertEqual(code, 0, out)
+            self.assertTrue(any("-finding-" in p.name for p in (Path(d) / "lesson-inbox").glob("*.md")))
+            code, out = run(d, "drop", d, "--kind", "Tokens", "--title", "cheaper route for the same output")
+            self.assertEqual(code, 0, out)
+            self.assertTrue(any("-tokens-" in p.name for p in (Path(d) / "lesson-inbox").glob("*.md")))
+            code, out = run(d, "drop", d, "--kind", "two words", "--title", "bad label")
+            self.assertEqual(code, 1, out)
+
+    def test_init_refreshes_a_stale_generated_readme_only(self):
+        sys.path.insert(0, str(TOOL.parent))
+        import lesson_inbox
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / "lesson-inbox"
+            folder.mkdir()
+            stale = ("# Lesson inbox\n\nIncoming findings for this project's owner, one file each, written by\n"
+                     "`lesson.py drop` (never by hand) when an agent found a better, newer, faster or\n"
+                     "higher-quality way than this project's guidance, or found that guidance wrong.\n")
+            (folder / "README.md").write_text(stale, encoding="utf-8")
+            self.assertEqual(lesson_inbox.ensure(d), "readme")
+            self.assertEqual((folder / "README.md").read_text(encoding="utf-8"), lesson_inbox.README)
+            self.assertEqual(lesson_inbox.ensure(d), "present")
+            (folder / "README.md").write_text("# Lesson inbox\n\nmy own notes\n", encoding="utf-8")
+            self.assertEqual(lesson_inbox.ensure(d), "present")
+            self.assertEqual((folder / "README.md").read_text(encoding="utf-8"), "# Lesson inbox\n\nmy own notes\n")
+
+
 class InitTests(unittest.TestCase):
     def test_init_creates_the_inbox_readme_and_keeps_it_out_of_git(self):
         with tempfile.TemporaryDirectory() as d:
