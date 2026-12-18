@@ -7,16 +7,24 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.1 at `7300f00a` (Release 50184540960, CodeQL 50182919908, CI 50182919983; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate 64 of 65 local rows, the remaining one compares an optional private folder; verifier PASS; install from the tree exit 0, INSTALL COMPLETE (v9.2.1), doctor PASS with 0 errors and 0 shadowed tools, 6.2 min). |
+| Released | v9.2.2 at `00b2472c` (product `d88f4f35`; CI 50204064962, CodeQL 50204064950, Release 50205466386; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS 65 of 65 local rows; verifier PASS; install from the committed tree exit 0, INSTALL COMPLETE (v9.2.2), doctor PASS; sync proof PASS). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: 9.2.2 built locally (quality_record and presentation_check fixes, Playwright pins); release evidence goes in the Released row once CI and the Release workflow finish. Open: D1 (doctor companion-skill drift + forge MCP smoke), C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens. `dist/` is empty (2026-12-17). The owner's private prompt mirror: 7 of 24 files (the per-app instruction mirrors) are behind the 9.1.0 opener, so the `prompt mirrors` gate row fails locally until the owner runs the mirror's own sync script.
-SHA: 7300f00a
+NEXT ACTION: v9.2.2 released and installed (doctor PASS, sync proof PASS). Open: D1 (doctor companion-skill drift + forge MCP smoke), D2 (three `<img>` parsing edge cases), C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens. Installer warnings that are the owner's settings, not defects: Hermes profiles pin `meta/muse-ember-1.1:free` and `meta/muse-spark-1.2-contributor`, which the live OpenRouter catalog does not list (55 MISSING lines).
+SHA: 00b2472c
 INBOX: Lesson inbox empty (2026-12-17: four closed - two folded into 9.2.2, one moved to PLAN D1, one rejected: the shared forge templates are not in this tree). No open issues, PRs or security alerts (2026-12-17: #32, a third-party MCP directory listing notice, closed as not planned; Dependabot codeql-action 4.39.6 bumps #33/#34 merged). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
 
 ## Local patch evidence
+
+### v9.2.2
+
+- `quality_record.py`: leading sha only, `stamp`, `init --commit`, version from `src/<pkg>/__init__.py` and `lib/*.psm1`, generated reports ignored, bracketed evidence note; `stamp` used for this release's own record. `presentation_check.py` reads HTML `<img>`. `Get-GitHubFlags.ps1` names the HTTP status behind an unknown count (a 401 is never returned by `Get-HttpStatus`, so only 403/404 print it).
+- `Repair-McpPaths.ps1` follows a version in the file name: the Godot 4.7.2 -> 4.8 update had left Hermes' godot profile on a dead path through two installs; live run `Repaired 1 of 1 dead path(s)`.
+- Pins: Playwright MCP 0.0.88, Playwright CLI 0.1.27; firecrawl held at 3.40.0.
+- Lesson inbox: four closed. Local repository: three dead worktrees pruned, two merged local branches and two stale remote Dependabot branches deleted, `.git` 944 -> 687 MB.
+- Verifier (Sonnet) PASS; noted three `<img>` parsing edge cases (PLAN D2).
 
 ### v9.2.1
 
