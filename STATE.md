@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.5 (see the evidence section below) |
+| Released | v9.2.5 at `654cbbcb` (product `50d65091`; CI 50235982040, CodeQL 50235982166, Release 50237291091; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; install from the tree exit 0, INSTALL COMPLETE (v9.2.5), doctor PASS; sync proof PASS; local gate 65 of 66 rows pass, the private prompt mirror row reads DRIFT, see below) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
@@ -20,6 +20,7 @@ INBOX: Lesson inbox empty (2026-12-17: the `lesson.py drop <registry id>` owner-
 
 ### v9.2.5
 
+- Verifier (Sonnet) on the 9.2.5 diff: FAIL with three defects, all fixed before the commit and covered by tests (a multi-line `gh` answer reached a header and an error message; `gh auth token` was not pinned to github.com; the installed `lesson.py init` put the bundle's inbox in the state folder). A redirect to another host now drops the header.
 - GitHub lookups (catalog audit, upstream watch, installer) take the signed-in `gh` token when `GH_TOKEN`/`GITHUB_TOKEN` are unset (closes PLAN D3). Proof: `audit_catalog_versions.py --json` with both variables unset: current 19, held 5, error 0; the anonymous `rate_limit` budget read 45 before and 45 after; Windows PowerShell 5.1 under strict mode: header present, `UABS_NO_GH_TOKEN=1` removes it; `TESTS/test_catalog_refresh.py` 0 failed.
 - `lesson.py init` creates `lesson-inbox/` + README (locally git-excluded) for one owner or all; the installer runs it. On this PC all 27 registered projects and the unregistered tool folders have it; `TESTS/test_lesson.py` 21 OK.
 - The private prompt mirror row of the local gate reads DRIFT: six `PRIVATE-*` instruction files beside the checkout were edited by hand on 2026-12-18 01:10 and no longer equal the generator's output. They were left as they are; the other 65 gate rows pass on this tree.
