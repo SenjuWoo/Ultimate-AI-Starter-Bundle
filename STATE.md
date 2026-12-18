@@ -7,16 +7,28 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.2 at `00b2472c` (product `d88f4f35`; CI 50204064962, CodeQL 50204064950, Release 50205466386; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS 65 of 65 local rows; verifier PASS; install from the committed tree exit 0, INSTALL COMPLETE (v9.2.2), doctor PASS; sync proof PASS). |
+| Released | v9.2.4 (see the evidence section below); before it v9.2.3 at `35846731` (product `39237e17`; CI 50214688603, CodeQL 50214688591, Release 50216071163; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; gate PASS; install from the tree exit 0, INSTALL COMPLETE (v9.2.3), doctor PASS; verifier found four upstream-watch defects, fixed in 9.2.4). |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.2.2 released and installed (doctor PASS, sync proof PASS). Open: D1 (doctor companion-skill drift + forge MCP smoke), D2 (three `<img>` parsing edge cases), C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens. Installer warnings that are the owner's settings, not defects: Hermes profiles pin `meta/muse-ember-1.1:free` and `meta/muse-spark-1.2-contributor`, which the live OpenRouter catalog does not list (55 MISSING lines).
-SHA: 00b2472c
-INBOX: Lesson inbox empty (2026-12-17: four closed - two folded into 9.2.2, one moved to PLAN D1, one rejected: the shared forge templates are not in this tree). No open issues, PRs or security alerts (2026-12-17: #32, a third-party MCP directory listing notice, closed as not planned; Dependabot codeql-action 4.39.6 bumps #33/#34 merged). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
+NEXT ACTION: v9.2.4 released and installed. The upstream watch (`TOOLS/upstream_watch.py`) now names pending upstream updates in every session and drops one lesson per update into the owning forge; adopting them is the owning forge session's job. Open: D1 (doctor companion-skill drift + forge MCP smoke), D3 (installer and catalog audit GitHub lookups unauthenticated: 403 rate limits under load), C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens. Installer warnings that are the owner's settings, not defects: Hermes profiles pin `meta/muse-ember-1.1:free` and `meta/muse-spark-1.2-contributor`, which the live OpenRouter catalog does not list.
+SHA: 35846731
+INBOX: Lesson inbox empty (2026-12-17: the `lesson.py drop <registry id>` owner-root defect folded into 9.2.3; a firecrawl update lesson closed: hold recorded against 3.45.0). No open issues, PRs or security alerts.
 
 ## Local patch evidence
+
+### v9.2.4
+
+- Upstream watch fixes from the 9.2.3 verifier: partial scans merge into the cache, damaged caches are sanitised on read, credentials masked in messages/cache/lessons, bounded report holds with many invalid manifests. `python TESTS/test_upstream_watch.py` 27 OK.
+
+### v9.2.3
+
+- `TOOLS/upstream_watch.py` (scan, report, hint, drop-lessons, validate), wired into the task hook (one line per session, +4 ms), the installer (background scan) and the doctor (`upstream_watch` row). First real scan: 24 forges declared (`upstreams.json` written and independently checked in each, 20 pushed green the same day), 60 pending updates found in 12.1 s.
+- `lesson.py drop <registry id>` writes to the source checkout; `presentation_check.py` three `<img>` edge cases (PLAN D2 closed); firecrawl hold recorded against 3.45.0 (`firecrawl_find_tools` still removed, schema 96,708 -> 107,639 bytes).
+- Blender skill packs: `EL4CTEO/blender-skills` 2.1.1 current through AssetForge 0.26.1; `arjun988/blender-skills` documented, not shipped.
+- Machine: the Skyrim tools folder moved drives; the private profile maps, `UABS_TOOL_ROOTS` and the Codex houseCARL path were repointed.
+- Verifier (Sonnet): AssetForge PASS apart from one stale doc line (fixed); bundle: four watch defects, fixed in 9.2.4.
 
 ### v9.2.2
 
