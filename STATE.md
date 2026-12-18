@@ -12,9 +12,9 @@
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.2.1 released and installed (doctor PASS). Open: C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`, old `dist/` archives awaiting the owner's yes to delete; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens.
+NEXT ACTION: 9.2.2 built locally (quality_record and presentation_check fixes, Playwright pins); release evidence goes in the Released row once CI and the Release workflow finish. Open: D1 (doctor companion-skill drift + forge MCP smoke), C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens. `dist/` is empty (2026-12-17). The owner's private prompt mirror: 7 of 24 files (the per-app instruction mirrors) are behind the 9.1.0 opener, so the `prompt mirrors` gate row fails locally until the owner runs the mirror's own sync script.
 SHA: 7300f00a
-INBOX: No open issues, PRs or security alerts (2026-12-17: #32, a third-party MCP directory listing notice, closed as not planned; Dependabot codeql-action 4.39.6 bumps #33/#34 merged). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
+INBOX: Lesson inbox empty (2026-12-17: four closed - two folded into 9.2.2, one moved to PLAN D1, one rejected: the shared forge templates are not in this tree). No open issues, PRs or security alerts (2026-12-17: #32, a third-party MCP directory listing notice, closed as not planned; Dependabot codeql-action 4.39.6 bumps #33/#34 merged). Lessons dropped to Skyrim Forge: houseCARL's eight skills reach Claude twice (top-level copies plus the plugin namespace).
 
 ## Local patch evidence
 

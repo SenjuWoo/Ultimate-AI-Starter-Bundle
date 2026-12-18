@@ -115,6 +115,22 @@ def test_presentation_check_requires_visual_proof(tmp: Path) -> None:
     assert r.returncode == 1
     assert "character-closeup" in r.stdout and "FAIL" in r.stdout
 
+    # HTML <img> galleries count like markdown images, and their alt text is checked.
+    html = tmp / "HtmlReadme"
+    for name in ("hero", "gallery-01", "gallery-02", "gallery-03"):
+        png(html / "docs" / "presentation" / (name + ".png"), 160, 90)
+    (html / "README.md").write_text(
+        '# Fixture\n\n<p align="center"><img src="docs/presentation/hero.png" alt="Hero" width="600"></p>\n'
+        "<table><tr><td><img alt='One' src='docs/presentation/gallery-01.png'></td>"
+        '<td><img src="docs/presentation/gallery-02.png" alt="Two"/></td></tr></table>\n',
+        encoding="utf-8")
+    r = run(str(TOOLS / "presentation_check.py"), str(html), "--kind", "tool", "--min-width", "16")
+    assert "readme-images | PASS" in r.stdout.replace("`", "") or "readme-images PASS" in r.stdout, r.stdout
+    (html / "README.md").write_text(
+        (html / "README.md").read_text(encoding="utf-8").replace(' alt="Two"', ""), encoding="utf-8")
+    r = run(str(TOOLS / "presentation_check.py"), str(html), "--kind", "tool", "--min-width", "16")
+    assert r.returncode == 1 and "readme-alt" in r.stdout, r.stdout
+
 
 def test_reference_scan_cap_is_reported(tmp: Path) -> None:
     root = workspace_fixture(tmp)
