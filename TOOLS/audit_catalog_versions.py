@@ -126,20 +126,68 @@ def pin_mismatches(catalog: dict) -> list[str]:
     return problems
 
 
+_TOKEN_CACHE: list = []
+_TOKEN_SHAPE = re.compile(r"[A-Za-z0-9_.\-]{20,255}")
+
+
+def github_token() -> str | None:
+    """A GitHub token for api.github.com: the environment's, else the signed-in gh CLI's.
+
+    Asked once per process. No token is a valid answer (anonymous lookups still
+    work, at 60 requests an hour); the value is never printed or written.
+    """
+    if _TOKEN_CACHE:
+        return _TOKEN_CACHE[0]
+    token = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "").strip() or None
+    if token and not _TOKEN_SHAPE.fullmatch(token):
+        token = None
+    if not token and os.environ.get("UABS_NO_GH_TOKEN") != "1":
+        gh = shutil.which("gh")
+        if gh:
+            try:
+                done = subprocess.run(
+                    [gh, "auth", "token", "--hostname", "github.com"], capture_output=True, text=True, timeout=10, check=False,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                # Exactly one line that looks like a token; anything else (a warning
+                # line, an empty answer) means anonymous lookups, never a header.
+                answer = done.stdout.strip()
+                if done.returncode == 0 and _TOKEN_SHAPE.fullmatch(answer):
+                    token = answer
+            except (OSError, subprocess.SubprocessError):
+                token = None
+    _TOKEN_CACHE.append(token)
+    return token
+
+
 def _headers(url: str) -> dict:
     headers = {"User-Agent": "Ultimate-AI-Starter-Bundle-catalog-audit"}
-    # Unauthenticated api.github.com allows 60 requests an hour, which a CI
-    # runner shares with everyone. The token goes to that host only and is
-    # never printed.
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token and urllib.parse.urlsplit(url).hostname == "api.github.com":
-        headers["Authorization"] = "Bearer " + token
+    # Unauthenticated api.github.com allows 60 requests an hour per address,
+    # which a CI runner or several agent sessions share. The token goes to that
+    # host only and is never printed.
+    if urllib.parse.urlsplit(url).hostname == "api.github.com":
+        token = github_token()
+        if token:
+            headers["Authorization"] = "Bearer " + token
     return headers
+
+
+class _SameHostAuth(urllib.request.HTTPRedirectHandler):
+    """A redirect to another host never carries the Authorization header."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlsplit(newurl).hostname != urllib.parse.urlsplit(req.full_url).hostname:
+            for store in (new.headers, new.unredirected_hdrs):
+                for key in [k for k in store if k.lower() == "authorization"]:
+                    del store[key]
+        return new
 
 
 def get_json(url: str, timeout: int) -> dict:
     request = urllib.request.Request(url, headers=_headers(url))
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    opener = urllib.request.build_opener(_SameHostAuth())
+    with opener.open(request, timeout=timeout) as response:
         return json.load(response)
 
 

@@ -3846,6 +3846,13 @@ $prevEapW = $ErrorActionPreference
 try {
   $watchTool = Join-Path $stateDir 'tools\upstream_watch.py'
   $watchPython = Get-UabsPythonExecutable
+  # Every project the registry knows gets its lesson-inbox/ folder and README
+  # (excluded from git locally), so a finding always has somewhere to land.
+  $lessonTool = Join-Path $stateDir 'tools\lesson.py'
+  if ($watchPython -and (Test-Path -LiteralPath $lessonTool -PathType Leaf)) {
+    $ErrorActionPreference = 'Continue'
+    & $watchPython $lessonTool 'init' '--quiet' 2>&1 | Out-Null
+  }
   if ($watchPython -and (Test-Path -LiteralPath $watchTool -PathType Leaf)) {
     $ErrorActionPreference = 'Continue'
     & $watchPython $watchTool 'scan' '--background' 2>&1 | Out-Null

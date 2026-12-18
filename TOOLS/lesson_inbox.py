@@ -154,6 +154,28 @@ def _exclude(root: Path) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def ensure(root) -> str:
+    """Make sure a project has its inbox folder, README and local git exclude.
+
+    Returns "created", "readme" (folder was there, README was not) or "present".
+    Nothing is tracked: the folder is excluded through .git/info/exclude.
+    """
+    root = Path(root)
+    if not root.is_dir():
+        raise LessonError("not a project folder: %s" % root)
+    folder = root / DIR
+    state = "present"
+    if not folder.is_dir():
+        folder.mkdir(parents=True, exist_ok=True)
+        state = "created"
+    readme = folder / "README.md"
+    if not readme.exists():
+        readme.write_text(README, encoding="utf-8", newline="\n")
+        state = "created" if state == "created" else "readme"
+    _exclude(root)
+    return state
+
+
 def parse(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
     row = {"path": str(path), "title": "", "seen_again": 0}

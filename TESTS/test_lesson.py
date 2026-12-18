@@ -304,5 +304,65 @@ class InboxTests(unittest.TestCase):
             self.assertIn("inbox cue beta", idx.read_text(encoding="utf-8"))
 
 
+class InitTests(unittest.TestCase):
+    def test_init_creates_the_inbox_readme_and_keeps_it_out_of_git(self):
+        with tempfile.TemporaryDirectory() as d:
+            project = Path(d) / "Some-Forge"
+            project.mkdir()
+            (project / "a.txt").write_text("x", encoding="utf-8")
+            git_repo(project)
+            code, out = run(d, "init", str(project))
+            self.assertEqual(code, 0, out)
+            self.assertIn("created", out)
+            readme = project / "lesson-inbox" / "README.md"
+            self.assertTrue(readme.is_file())
+            self.assertIn("lesson.py drop", readme.read_text(encoding="utf-8"))
+            status = subprocess.run(["git", "-C", str(project), "status", "--porcelain"],
+                                    capture_output=True, text=True).stdout
+            self.assertEqual(status, "", "the inbox must not show up as a change")
+            # A second run changes nothing and says so; --quiet then prints nothing.
+            readme.write_text("kept", encoding="utf-8")
+            code, out = run(d, "init", str(project))
+            self.assertIn("present", out)
+            self.assertEqual(readme.read_text(encoding="utf-8"), "kept")
+            code, out = run(d, "init", "--quiet", str(project))
+            self.assertEqual((code, out.strip()), (0, ""))
+
+    def test_an_installed_copy_never_puts_the_bundle_inbox_in_the_state_folder(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            state = Path(d) / "state"
+            (state / "tools").mkdir(parents=True)
+            for name in ("lesson.py", "lesson_inbox.py", "field_report.py", "companion_registry.py", "upstream_watch.py"):
+                shutil.copy2(TOOL.parent / name, state / "tools" / name)
+            out = subprocess.run([sys.executable, "-I", str(state / "tools" / "lesson.py"), "init", "bundle"],
+                                 capture_output=True, text=True, timeout=60, check=False)
+            self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
+            self.assertFalse((state / "lesson-inbox").exists(), "no pack recorded: nothing may be created")
+            # With the install record naming a pack, the inbox lands in that pack.
+            pack = Path(d) / "pack"
+            (pack / "BUNDLED-TOOLS").mkdir(parents=True)
+            (pack / "TOOLS").mkdir()
+            (pack / "BUNDLED-TOOLS" / "CATALOG.json").write_text("{}", encoding="utf-8")
+            (pack / "TOOLS" / "audit_catalog_versions.py").write_text("", encoding="utf-8")
+            import json
+            (state / "install-state.json").write_text(json.dumps({"pack_root": str(pack)}), encoding="utf-8")
+            out = subprocess.run([sys.executable, "-I", str(state / "tools" / "lesson.py"), "init", "bundle"],
+                                 capture_output=True, text=True, timeout=60, check=False)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertTrue((pack / "lesson-inbox" / "README.md").is_file())
+            self.assertFalse((state / "lesson-inbox").exists())
+
+    def test_init_works_without_git_and_refuses_a_missing_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            plain = Path(d) / "plain"
+            plain.mkdir()
+            code, out = run(d, "init", str(plain))
+            self.assertEqual(code, 0, out)
+            self.assertTrue((plain / "lesson-inbox" / "README.md").is_file())
+            code, out = run(d, "init", str(Path(d) / "absent"))
+            self.assertEqual(code, 1, out)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

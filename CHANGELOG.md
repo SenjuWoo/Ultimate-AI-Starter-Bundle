@@ -1,3 +1,10 @@
+## 9.2.5 (2026-12-18)
+
+- **GitHub lookups use the signed-in GitHub CLI when no token is set.** The catalog audit, the upstream watch and the installer's release lookups asked `api.github.com` anonymously unless `GH_TOKEN` or `GITHUB_TOKEN` was exported, so several agent sessions on one PC exhausted the 60-an-hour limit and rows read `error` or `unknown` (403). With neither variable set they now ask `gh auth token` once per run; only github.com's token is asked for (`--hostname github.com`), only a single token-shaped line is accepted, it goes to `api.github.com` only (a redirect to another host drops the header) and it is never printed or stored. No `gh`, a signed-out `gh` or `UABS_NO_GH_TOKEN=1` keeps the anonymous lookup. The installer's bundle update check used the plain headers and now takes the same path.
+- **Every project gets its lesson inbox up front.** `lesson-inbox/` and its README used to appear only when the first lesson was dropped, so most projects had no visible place for findings. `lesson.py init [owner|folder]` creates the folder and README and excludes it from Git locally (`.git/info/exclude`, nothing tracked); with no argument it covers every registered project on the PC, and the installer runs it on each install. An existing README is never overwritten.
+- 9.2.4 release evidence recorded (STATE).
+- 67 canonical skills total shipped.
+
 ## 9.2.4 (2026-12-17)
 
 - **Upstream watch hardening, from the 9.2.3 release review.** A partial scan (`--no-catalog`, or one forge with `--no-discover`) replaced the whole cache, so the other forges' and the catalog's pending updates dropped out of the hint until the next full scan; it now refreshes what it looked at, keeps the rest and keeps the full scan's age. A cache with damaged rows or a non-numeric timestamp made `report` and `hint` exit 1; the cache is sanitised on read. A credential typed into a package-name field (`user:secret@host`) was echoed in the validation message and stored in the cache; it is masked in messages, the cache and lesson text. Ten invalid manifests with long warnings pushed the bounded report past 8 KB; invalid entries and warnings are capped and counted.
