@@ -107,6 +107,20 @@ def _clean_source(source):
     return re.sub(r"(?i)(https?://)[^/\s@]+@", r"\1", str(source or ""))
 
 
+_CREDENTIAL_RE = re.compile(r"""[^\s/@'"]+:[^\s/@'"]+@""")
+
+
+def _mask(value):
+    """user:secret@ never reaches a message, the cache or a lesson, in a URL or out of one."""
+    if isinstance(value, str):
+        return _CREDENTIAL_RE.sub("***@", value)
+    if isinstance(value, list):
+        return [_mask(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _mask(v) for k, v in value.items()}
+    return value
+
+
 def _rel(path, root):
     try:
         rel = os.path.relpath(path, root)
@@ -336,7 +350,7 @@ def validate(doc):
                 problems.append(where + ": git-clone needs path or path_env")
             if isinstance(env, str) and env and not ENV_RE.match(env):
                 problems.append(where + ": path_env must be an environment variable name")
-    return problems
+    return _mask(problems)
 
 
 def load_manifest(root):
@@ -649,7 +663,23 @@ def read_cache(path=None):
             doc = json.load(fh)
     except (OSError, ValueError):
         return None
-    return doc if isinstance(doc, dict) and isinstance(doc.get("rows"), list) else None
+    if not isinstance(doc, dict) or not isinstance(doc.get("rows"), list):
+        return None
+    # A cache edited by hand or cut short by a crash must never break a report or a prompt.
+    doc["rows"] = [r for r in doc["rows"] if isinstance(r, dict)]
+    try:
+        doc["scanned_at"] = float(doc.get("scanned_at") or 0)
+    except (TypeError, ValueError):
+        doc["scanned_at"] = 0.0
+    for key in ("undeclared", "warnings"):
+        doc[key] = [str(x) for x in doc.get(key, [])] if isinstance(doc.get(key), list) else []
+    doc["invalid"] = [{"owner": str(x.get("owner")), "problems": [str(p) for p in x.get("problems", [])
+                                                                 if isinstance(x.get("problems"), list)]}
+                      for x in (doc.get("invalid") if isinstance(doc.get("invalid"), list) else [])
+                      if isinstance(x, dict)]
+    if not isinstance(doc.get("lessons_dropped"), dict):
+        doc["lessons_dropped"] = {}
+    return doc
 
 
 def write_cache(doc, path=None):
@@ -657,7 +687,7 @@ def write_cache(doc, path=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, indent=1)
+        json.dump(_mask(doc), fh, indent=1)
         fh.write("\n")
     os.replace(tmp, path)
 
@@ -719,8 +749,26 @@ def scan(roots=(), offline=False, timeout=8, catalog=True, discover=True, now=No
             rows.extend(result)
     if offline:
         rows = _carry_forward(rows, previous)
+    # A partial scan (one forge, or without the catalog) refreshes what it looked at and keeps the
+    # rest of the last full answer: it never makes unwatched updates disappear from the hint.
+    partial = bool(previous) and (not catalog or not discover)
+    if partial:
+        seen = {str(f["owner"]).lower() for f in forges} | {str(r.get("owner")).lower() for r in rows}
+        for old in previous.get("rows", []):
+            from_catalog = old.get("origin") == "catalog"
+            if (from_catalog and not catalog) or \
+                    (not from_catalog and not discover and str(old.get("owner")).lower() not in seen):
+                rows.append(old)
+        if not discover:
+            undeclared += [o for o in previous.get("undeclared", []) if o.lower() not in seen]
+            invalid += [x for x in previous.get("invalid", []) if x["owner"].lower() not in seen]
+        if not catalog:
+            catalog_note = "{} (kept from the scan at {})".format(
+                previous.get("catalog") or "not scanned", previous.get("scanned") or "?")
     rows.sort(key=_order)
-    doc = {"schema": 1, "scanned_at": started, "scanned": _iso(started), "offline": bool(offline),
+    full_at = float(previous.get("scanned_at") or 0) if partial else started
+    doc = {"schema": 1, "scanned_at": full_at, "scanned": _iso(full_at), "offline": bool(offline),
+           "partial_at": _iso(started) if partial else "",
            "duration_s": round(time.time() - started, 1) if now is None else 0.0,
            "catalog": catalog_note, "rows": rows, "undeclared": sorted(set(undeclared), key=str.lower),
            "invalid": invalid, "warnings": warnings,
@@ -771,8 +819,9 @@ def report_doc(doc, full=False, now=None, path=None):
         while out["rows"] and len(json.dumps(out)) > REPORT_BYTES:
             out["rows"].pop()
             out["omitted_rows"] += 1
-        while len(json.dumps(out)) > REPORT_BYTES and (out["undeclared"] or out["invalid"]):
-            (out["invalid"] or out["undeclared"]).pop()
+        while len(json.dumps(out)) > REPORT_BYTES and (out["undeclared"] or out["invalid"] or out["warnings"]):
+            (out["warnings"] or out["invalid"] or out["undeclared"]).pop()
+            out["omitted_notes"] = out.get("omitted_notes", 0) + 1
     return out
 
 
@@ -803,10 +852,18 @@ def report_text(doc, full=False, now=None, path=None):
         tail.append(f"CURRENT: {c['current']} row(s) (--full lists them)")
     if doc.get("undeclared"):
         tail.append("UNDECLARED (no {}, so nothing is watched): {}".format(MANIFEST, ", ".join(doc["undeclared"])))
-    for item in doc.get("invalid", []):
-        tail.append("INVALID {} in {}: {}".format(MANIFEST, item["owner"], "; ".join(item["problems"])))
-    for warning in doc.get("warnings", []):
-        tail.append("WARNING " + warning)
+    invalid, warnings = doc.get("invalid", []), doc.get("warnings", [])
+    for item in invalid if full else invalid[:5]:
+        problems = item["problems"] if full else item["problems"][:3]
+        more = len(item["problems"]) - len(problems)
+        text = "INVALID {} in {}: {}{}".format(MANIFEST, item["owner"], "; ".join(problems),
+                                               f" (+{more} more)" if more else "")
+        tail.append(text if full else _short(text, 400))
+    for warning in warnings if full else warnings[:5]:
+        tail.append("WARNING " + (warning if full else _short(warning, 300)))
+    hidden = (len(invalid) - min(len(invalid), 5)) + (len(warnings) - min(len(warnings), 5))
+    if hidden and not full:
+        tail.append(f"... {hidden} more invalid manifest(s) or warning(s); report --full shows all")
     lines = [redact(x) for x in head + body + tail]
     text = "\n".join(lines)
     # Counted as printed on Windows: every line ends in two bytes there.
@@ -938,7 +995,8 @@ def drop_lessons(path=None, runner=None):
         argv = [sys.executable, tool, "drop", root, "--kind", "outdated", "--target", row.get("target") or row["id"],
                 "--title", "Upstream {} moved: {} -> {}".format(row["id"], row.get("tested") or "?", row.get("latest")),
                 "--says", "{} declares {} at {}".format(row.get("target") or row["id"], row["id"], row.get("tested") or "?"),
-                "--better", "Adopt {} {} through {}, then bump tested in the same commit".format(row["id"], row.get("latest"), adopt),
+                "--better", redact(_mask("Adopt {} {} through {}, then bump tested in the same commit".format(
+                    row["id"], row.get("latest"), adopt))),
                 "--confidence", "high",
                 "--why", "the upstream watch compared the declared version with the upstream source",
                 "--evidence", redact("upstream_watch.py scan {}: {} {} {}, upstream {} ({})".format(doc.get("scanned"), row.get("kind"), row.get("source"),

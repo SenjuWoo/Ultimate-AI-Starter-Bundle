@@ -486,5 +486,51 @@ class WiringTests(WatchCase):
         self.assertIn("upstream-watch.json", doctor)
 
 
+
+class RobustnessTests(WatchCase):
+    def manifest(self, owner, *ups):
+        return {"schema": 1, "owner": owner, "upstreams": list(ups)}
+
+    def test_a_partial_scan_keeps_the_rest_of_the_last_answer(self):
+        manual = {"id": "game", "kind": "manual", "source": "the game", "tested": "1.0"}
+        one = self.forge("one", self.manifest("one", manual))
+        two = self.forge("two", self.manifest("two", dict(manual, id="engine")))
+        full = self.scan(one, two)
+        full["rows"].append(uw._row("bundle", None, "catalog", id="tool", kind="catalog", status="pending"))
+        uw.write_cache(full)
+        again = self.scan(two)
+        ids = {(r["owner"], r["id"]) for r in again["rows"]}
+        self.assertEqual(ids, {("one", "game"), ("two", "engine"), ("bundle", "tool")})
+        self.assertEqual(again["scanned_at"], full["scanned_at"], "a partial scan does not reset the full scan's age")
+        self.assertTrue(again["partial_at"])
+
+    def test_a_damaged_cache_never_breaks_report_or_hint(self):
+        self.cache.parent.mkdir(parents=True, exist_ok=True)
+        for body in ('{"rows":[1,2,"a"]}', '{"rows":[],"scanned_at":"abc","invalid":[3],"undeclared":7}', "not json", ""):
+            self.cache.write_text(body, encoding="utf-8")
+            doc = uw.read_cache()
+            if doc is not None:
+                uw.report_text(doc)
+                uw.report_doc(doc)
+            uw.hint(spawn=lambda argv: None)
+
+    def test_a_credential_is_never_echoed_or_cached(self):
+        bad = {"id": "x", "kind": "pypi", "source": "user:SECRETPASS@host", "tested": "1"}
+        problems = uw.validate(self.manifest("f", bad))
+        self.assertTrue(problems)
+        self.assertNotIn("SECRETPASS", " ".join(problems))
+        url = {"id": "y", "kind": "git-clone", "source": "https://user:SECRETPASS@example.test/o/r", "path": "r"}
+        root = self.forge("leaky", self.manifest("leaky", bad, url))
+        self.scan(root)
+        self.assertNotIn("SECRETPASS", self.cache.read_text(encoding="utf-8"))
+
+    def test_many_invalid_manifests_and_warnings_stay_in_the_report_budget(self):
+        doc = {"rows": [], "scanned_at": 0.0, "scanned": "x", "undeclared": [], "lessons_dropped": {},
+               "invalid": [{"owner": f"forge-{i}", "problems": ["p" * 400] * 20} for i in range(10)],
+               "warnings": ["w" * 900] * 20}
+        self.assertLessEqual(len(uw.report_text(doc).encode("utf-8")), 8192)
+        self.assertLessEqual(len(json.dumps(uw.report_doc(doc))), 8192)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

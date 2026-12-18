@@ -1,3 +1,10 @@
+## 9.2.4 (2026-12-17)
+
+- **Upstream watch hardening, from the 9.2.3 release review.** A partial scan (`--no-catalog`, or one forge with `--no-discover`) replaced the whole cache, so the other forges' and the catalog's pending updates dropped out of the hint until the next full scan; it now refreshes what it looked at, keeps the rest and keeps the full scan's age. A cache with damaged rows or a non-numeric timestamp made `report` and `hint` exit 1; the cache is sanitised on read. A credential typed into a package-name field (`user:secret@host`) was echoed in the validation message and stored in the cache; it is masked in messages, the cache and lesson text. Ten invalid manifests with long warnings pushed the bounded report past 8 KB; invalid entries and warnings are capped and counted.
+- A per-dependency `hold` with `hold_at` is documented in `docs/WINDOWS-RECOVERY.md`: the row reads held and lapses when upstream moves past the version the hold was decided against.
+- 9.2.3 release evidence recorded (STATE).
+- 67 canonical skills total shipped.
+
 ## 9.2.3 (2026-12-17)
 
 - **Upstream watch: stale external dependencies surface on their own.** A forge's external checkout sat a major version behind its upstream with no signal. `TOOLS/upstream_watch.py` now compares everything the pack and each forge depends on with its upstream: the pack's catalog (through the existing audit), each forge's own release, and every dependency a forge declares in an `upstreams.json` at its root (Git checkouts, GitHub releases and commits, PyPI, npm; `manual` for things with no machine-readable source). Results are cached; the task hook adds one line per session naming what is pending and how to adopt it, the installer starts a background scan, the doctor reports pending, unknown and undeclared counts, and each pending update is dropped once as a lesson in its owner's inbox. A failed lookup is `unknown`, never `current`; a lower-bound requirement (`"range": true`) is not stale; a recorded hold stays held. `docs/WINDOWS-RECOVERY.md` documents the schema and commands; the `self-improvement` skill says when to declare a dependency.

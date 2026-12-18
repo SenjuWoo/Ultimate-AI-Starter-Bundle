@@ -130,7 +130,7 @@ and the next release is looked at instead of hidden.
 
 A row is `unknown` when its check could not finish: no network, no `gh`, a
 timeout, a tag that is not a version, or a folder that is not a checkout of its
-own. An unknown row is never counted as current. An `undeclared` forge was found
+own. An unknown row is never counted as current. A partial scan (`--no-catalog`, or `--no-discover` with `--root`) refreshes only what it looked at and keeps the rest of the last full scan. An `undeclared` forge was found
 but has no `upstreams.json`, so nothing it depends on is watched. The
 installed-state doctor shows both counts and warns when forges are undeclared or
 the cache is more than seven days old.
