@@ -2092,6 +2092,34 @@ if (Test-Path -LiteralPath $blenderBase -PathType Container) {
     Warn ("Blender MCP addon not found under {0}: live Blender control (engine-blender profile) cannot connect to a scene. Run 'uvx mcp-for-blender@{1} install-addon --addons-dir <Blender user folder>\<version>\scripts\addons', then enable Interface: MCP for Blender in Blender." -f $blenderBase, $blenderPin)
   }
 }
+# Upstream watch (TOOLS/upstream_watch.py): one informational row from its cache.
+# Pending updates are the owners' work, so they never fail the doctor; an old cache
+# or a forge that declares no upstreams.json is a warning.
+$upstreamWatch = $null
+$watchCache = $env:UABS_UPSTREAM_CACHE
+if (-not $watchCache) { $watchCache = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\state\upstream-watch.json' }
+if (Test-Path -LiteralPath $watchCache -PathType Leaf) {
+  try {
+    $watchDoc = [IO.File]::ReadAllText($watchCache) | ConvertFrom-Json
+    $watchRows = @($watchDoc.rows)
+    $watchPending = @($watchRows | Where-Object { $_.status -eq 'pending' }).Count
+    $watchUnknown = @($watchRows | Where-Object { $_.status -eq 'unknown' }).Count
+    $watchUndeclared = @($watchDoc.undeclared | Where-Object { $_ })
+    $watchEpoch = [double]$watchDoc.scanned_at
+    $watchNow = ([DateTimeOffset]::UtcNow).ToUnixTimeSeconds()
+    $watchAgeDays = [math]::Round(($watchNow - $watchEpoch) / 86400, 1)
+    $watchUndeclaredText = 'none'
+    if ($watchUndeclared.Count) { $watchUndeclaredText = $watchUndeclared -join ', ' }
+    $upstreamWatch = [ordered]@{ pending = $watchPending; unknown = $watchUnknown; undeclared = @($watchUndeclared); age_days = $watchAgeDays }
+    Write-UabsInfo ('Upstream watch: {0} pending, {1} unknown, undeclared forges: {2}; cache {3} day(s) old (python TOOLS\upstream_watch.py report)' -f $watchPending, $watchUnknown, $watchUndeclaredText, $watchAgeDays)
+    if ($watchAgeDays -gt 7) { Warn ('Upstream watch cache is {0} days old; run: python TOOLS\upstream_watch.py scan' -f $watchAgeDays) }
+    if ($watchUndeclared.Count) { Warn ('Upstream watch: {0} forge(s) declare no upstreams.json, so their dependencies are not watched: {1}' -f $watchUndeclared.Count, $watchUndeclaredText) }
+  } catch {
+    Warn ('Upstream watch cache unreadable: ' + $_.Exception.Message)
+  }
+} else {
+  Write-UabsInfo 'Upstream watch: no scan yet (the prompt hook starts one; or run python TOOLS\upstream_watch.py scan)'
+}
 # A prefetched probe whose check was not reached (a skipped branch) is stopped,
 # never left running after the doctor.
 foreach ($bgLeft in @($script:DoctorBg.Values)) {
@@ -2110,6 +2138,7 @@ $report['dead_path_entries'] = @($deadPathEntries)
 $report['app_name_issues'] = @($appNameIssues)
 $report['hermes_memory_issues'] = @($hermesMemoryIssues)
 $report['skill_scope_pending'] = $skillScopePending
+$report['upstream_watch'] = $upstreamWatch
 $enc=New-Object System.Text.UTF8Encoding($false); [IO.File]::WriteAllText($reportPath,($report|ConvertTo-Json -Depth 8),$enc)
 if($errors.Count){Write-UabsBad ("Installed-state doctor FAIL ($($errors.Count) error(s)). Report: $reportPath");exit 1}
 Write-UabsOk ("Installed-state doctor PASS. Report: $reportPath")

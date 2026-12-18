@@ -21,16 +21,22 @@ ARMOR_WORDS = ("front", "back", "detail", "side")
 ENV_WORDS = ("wide", "landscape", "detail", "vista")
 TOOL_WORDS = ("install", "menu", "mcm", "config", "settings", "screenshot")
 README_IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
-HTML_IMG_RE = re.compile(r"<img\b[^>]*>", re.I)
-HTML_ATTR_RE = re.compile(r"""\b(src|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
+# A quoted attribute value may hold ">", so the tag ends at the first ">" outside quotes.
+HTML_IMG_RE = re.compile(r"""<img\b(?:[^>"']|"[^"]*"|'[^']*')*>""", re.I)
+# (?<![\w-]) keeps data-src and srcset-like names from reading as src.
+HTML_ATTR_RE = re.compile(r"""(?<![\w-])(src|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
 
 
 def readme_image_refs(text: str) -> list[tuple[str, str]]:
     """(alt, target) for every README image: markdown ![alt](target) and HTML <img src alt>."""
     refs = [(alt, target.strip().split(" ")[0]) for alt, target in README_IMAGE_RE.findall(text)]
     for tag in HTML_IMG_RE.findall(text):
-        attrs = {m.group(1).lower(): next(g for g in m.groups()[1:] if g is not None)
-                 for m in HTML_ATTR_RE.finditer(tag)}
+        attrs = {}
+        for m in HTML_ATTR_RE.finditer(tag):
+            value = next(g for g in m.groups()[1:] if g is not None)
+            if m.group(4) is not None and tag.endswith("/>") and m.end() == len(tag) - 1:
+                value = value.rstrip("/")  # unquoted value glued to a self-closing "/>"
+            attrs[m.group(1).lower()] = value
         if attrs.get("src"):
             refs.append((attrs.get("alt", ""), attrs["src"].strip()))
     return refs

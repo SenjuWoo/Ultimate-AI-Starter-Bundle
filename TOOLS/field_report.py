@@ -72,17 +72,56 @@ def owner_root(owner, data=None, search_roots=None, bundle_root=None):
 
 def resolve_owner(owner, data=None, search_roots=None, bundle_root=None):
     """(registry id, root) for an owner typed in any case."""
+    return resolve_owner_explained(owner, data, search_roots, bundle_root)[:2]
+
+
+def _checkout_by_id(owner, directories):
+    """The one Git checkout under the tool roots whose uabs-companion.json names `owner`."""
+    found = []
+    for folder in directories:
+        if not os.path.exists(os.path.join(folder, ".git")):
+            continue
+        try:
+            with open(os.path.join(folder, companion_registry.MANIFEST), encoding="utf-8-sig") as fh:
+                cid = json.load(fh).get("id")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(cid, str) and cid.lower() == owner.lower():
+            found.append(folder)
+    return found[0] if len(found) == 1 else None
+
+
+def resolve_owner_explained(owner, data=None, search_roots=None, bundle_root=None):
+    """(registry id, root, why) for an owner typed in any case.
+
+    The owner's session works in its source checkout, so that is where its lessons
+    belong. A registry id can resolve to the installed runtime instead (its
+    root_env, e.g. SKYRIM_FORGE_ROOT): a folder the next update replaces and the
+    owner never reads (lesson 2026-12-17). Then a Git checkout under the tool roots
+    whose uabs-companion.json carries the same id wins; without one the runtime
+    stays the answer and `why` says so."""
     if str(owner).lower() == "bundle":
-        return "bundle", bundle_root or os.path.dirname(HERE)
+        return "bundle", bundle_root or os.path.dirname(HERE), ""
     data = data or companion_registry.load()
     owner = owner_id(owner, data)
     roots = companion_registry.roots() if search_roots is None else search_roots
-    row = companion_registry.status(roots, data)[owner]
-    root = row["source_path"] or row["path"]
+    directories = companion_registry.directory_index(roots)
+    row = companion_registry.status(roots, data, directories)[owner]
+    if row["source_path"]:
+        return owner, row["source_path"], "the owner's source checkout"
+    root = row["path"]
+    if root and os.path.exists(os.path.join(root, ".git")):
+        return owner, root, "the owner's Git checkout"
+    source = _checkout_by_id(owner, directories)
+    if source:
+        what = ("%s is an installed copy, not a Git checkout" % root) if root else "no installed copy was found"
+        return owner, source, ("%s; chose the source checkout whose %s id is %s"
+                               % (what, companion_registry.MANIFEST, owner))
     if not root:
         raise UnknownOwner("%s was not found on this machine (%s); report it at %s"
                            % (owner, row["state"], row["repo"]))
-    return owner, root
+    return owner, root, ("%s is an installed copy and no source checkout of %s was found under the tool roots "
+                         "(TOOL-ROOTS.txt, UABS_TOOL_ROOTS), so it stays the target" % (root, owner))
 
 
 def record(owner, title, data=None, search_roots=None, today=None, bundle_root=None, **fields):

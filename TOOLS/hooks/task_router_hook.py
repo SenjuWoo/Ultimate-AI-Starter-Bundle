@@ -269,6 +269,50 @@ def _seen_in_session(session_id, line, state_dir=None, now=None):
     return False
 
 
+# Upstream watch. Once per session, one line naming updates the bundle or a forge has
+# not adopted yet (TOOLS/upstream_watch.py). The hint only reads a cached file and
+# never touches the network; when the cache is old it starts a background scan that
+# also drops a lesson in each owner's inbox. Any failure here is silence, never a
+# broken prompt.
+WATCH_ADVICE = (" If you are working in that owner's project, adopt each update through its documented "
+                "procedure (the row's adopt) before related work and bump tested in the same commit; "
+                "otherwise leave it to the owner (the watch drops a lesson in its inbox).")
+
+
+def _watch_module():
+    """upstream_watch from the installed tools folder, else this checkout's TOOLS."""
+    mod = sys.modules.get("upstream_watch")
+    if mod is not None:
+        return mod
+    import importlib.util
+    for candidate in (HERE.parent / "tools" / "upstream_watch.py", HERE.parent / "upstream_watch.py"):
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("upstream_watch", str(candidate))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            sys.modules["upstream_watch"] = mod
+            return mod
+    return None
+
+
+def watch_hint(prompt, session=None, state_dir=None):
+    """The watch line plus what to do with it, once per session, else ''."""
+    try:
+        if not prompt.strip() or MACHINE_MESSAGE.match(prompt) or tr.creative_request(prompt):
+            return ""
+        mod = _watch_module()
+        line = mod.hint_line() if mod is not None else ""
+        if not line:
+            return ""
+        line += WATCH_ADVICE
+        # Its own stamp key: the router line's stamp holds one digest per session.
+        if isinstance(session, str) and _seen_in_session(session + "#upstream-watch", line, state_dir):
+            return ""
+        return line
+    except Exception:  # noqa: BLE001 - a watch failure must never break a prompt
+        return ""
+
+
 def emit(raw, fmt="hermes", state_dir=None):
     try:
         payload = json.loads(raw or "{}")
@@ -283,7 +327,8 @@ def emit(raw, fmt="hermes", state_dir=None):
         text = ""
     cwd = payload.get("cwd")
     hint = inbox_hint(prompt, cwd if isinstance(cwd, str) and cwd else None)
-    text = "\n".join(part for part in (text, preview_hint(prompt), hint) if part)
+    watch = watch_hint(prompt, session if isinstance(session, str) else None, state_dir)
+    text = "\n".join(part for part in (text, preview_hint(prompt), hint, watch) if part)
     if not text:
         return ""
     if fmt == "claude":

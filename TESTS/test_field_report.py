@@ -120,6 +120,34 @@ def main():
         check((root / "lesson-inbox" / "README.md").is_file(), "done keeps the inbox README when the last lesson closes")
         check(lesson_inbox.inbox("demo-forge", data=DATA, search_roots=[tmp]) == [], "an emptied inbox is zero lessons")
 
+    # Lesson 2026-12-17: `lesson.py drop skyrim-forge` resolved the id through its
+    # root_env to the installed runtime (%LOCALAPPDATA%/Skyrim-Tools/Skyrim-Forge), which
+    # the owner's session never reads. A Git checkout under the tool roots whose
+    # uabs-companion.json carries the id wins, and the result says why.
+    with tempfile.TemporaryDirectory() as tmp:
+        runtime = Path(tmp) / "runtime"
+        runtime.mkdir()
+        installed = owner(runtime, git=False)
+        source = Path(tmp) / "src" / "DemoForge-dev"
+        (source / ".git").mkdir(parents=True)
+        (source / "uabs-companion.json").write_text(json.dumps({"schema": 1, "id": "demo-forge", "entry": {}}),
+                                                     encoding="utf-8")
+        result = lesson_inbox.drop("demo-forge", "outdated", "pin moved upstream", target="upstreams.json:x",
+                                   data=DATA, search_roots=[str(runtime), str(Path(tmp) / "src")])
+        check(Path(result["path"]).parent == source.resolve() / "lesson-inbox",
+              "a registry id resolving to an installed copy writes to the source checkout")
+        check("installed copy" in result["root_note"] and "uabs-companion.json id is demo-forge" in result["root_note"],
+              "the drop says which root was chosen and why")
+        check(not (installed / "lesson-inbox").exists(), "nothing is written to the installed copy")
+        # No source checkout: today's behaviour, said out loud.
+        alone = lesson_inbox.drop("demo-forge", "outdated", "another pin moved", data=DATA, search_roots=[str(runtime)])
+        check(Path(alone["path"]).parent == installed.resolve() / "lesson-inbox" and "stays the target" in alone["root_note"],
+              "with no source checkout the installed copy stays the target and the drop says so")
+        # A directory given as the owner is used exactly as before.
+        given = lesson_inbox.drop(str(installed), "outdated", "a third pin moved")
+        check(Path(given["path"]).parent == installed.resolve() / "lesson-inbox" and given["root_note"] == "",
+              "a directory path is used as given")
+
     # The bundle is an owner too, and the CLI prints one JSON object.
     with tempfile.TemporaryDirectory() as tmp:
         import contextlib

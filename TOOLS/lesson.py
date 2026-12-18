@@ -254,6 +254,9 @@ def cmd_drop(a) -> int:
                                found_in=a.found_in, agent=a.agent, force=a.force,
                                bundle_root=str(_root(a.root)) if a.owner == "bundle" else None)
     print(f"{result['state']}: {result['path']}")
+    if result.get("root_note"):
+        # A registry id: say which root was chosen and why (a path given is used as is).
+        print(f"root: {result['root_note']}")
     return 0
 
 

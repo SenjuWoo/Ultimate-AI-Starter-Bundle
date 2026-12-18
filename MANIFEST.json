@@ -346,8 +346,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
-  "size": 89173,
-  "sha256": "8ca7a3296a02a54e0cd91d9c324826612560f64ce9178016f3b5fc4741021076"
+  "size": 89349,
+  "sha256": "cd35f8dd1231e2799edae347fd9ee6f7484f023fbffdad390a2bdab3df057d5a"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -357,7 +357,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1502,
-  "sha256": "a2674539a7fa45c4be2f0c2a4491f49f72639e716933b74a0fa2d170a6b4822a"
+  "sha256": "6bd3da9b405093510786845c6fb1c45d4c383b8bf60086105f78e0eb72ad89af"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -367,7 +367,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 56531,
-  "sha256": "0fa8cdc997c96d481ea817cdf65ecb4e0c1a1c922379b4ca33b17601f4b4c544"
+  "sha256": "52dfdf9f67e87505190518dc2c98556cc8a0e92c9e17b70f53e4e4d7d13434c7"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -5126,8 +5126,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 71328,
-  "sha256": "85213d5ccd5501143532c342539a0703e51df1149716f921787529944d6a6ea4"
+  "size": 73261,
+  "sha256": "f7ee544329f1f7c891b44c3f20ea64a49dd8c6c6fb1055d6398643e01567129e"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5146,8 +5146,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 268882,
-  "sha256": "e8038f6760f14924eef7d4731d29b5387be3b12ea1c86ac054600295d8a7fb29"
+  "size": 269892,
+  "sha256": "9765dd35cb526118ead7d958be4b8178c42265f8806710656ba5a57de6eca6bd"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5206,8 +5206,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 15151,
-  "sha256": "d98155db66a4591c75f576e3eefe3806066aa862765a81bbf4768980cf3a03ab"
+  "size": 14867,
+  "sha256": "b098dc4e8e20c855cf5513b4627d2a93b13265dc6cead47aa89de8dc6bbac44f"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5291,23 +5291,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 9135,
-  "sha256": "58584fffc9fd6795e7ad602fa701775119aba143d9b3ea6abce565c7a472833a"
+  "size": 10166,
+  "sha256": "b029523a952d9fadf37d9d2251ff71a8a724550aadcc3aef16acee29226703bf"
  },
  {
   "path": "README.md",
   "size": 20746,
-  "sha256": "380276c3a44018268e829bdfba9b6ab5b314939a4615a8e9fa3e824262b2a619"
+  "sha256": "825755f61eabaecfdab311c60a6163e98ec92abcabb4a971ebbdab09e96f9255"
  },
  {
   "path": "START-HERE.bat",
   "size": 1280,
-  "sha256": "2ec3c012868455c6013f930482f6c008732935f85b2c5af8d3edf61e6b0c14bf"
+  "sha256": "aee35b98b61b319574457f53257b43106ca4f27b548b12cbd32a3de768d0ff73"
  },
  {
   "path": "START-HERE.txt",
   "size": 4321,
-  "sha256": "f35735044707aae39cbbc02d1c7af4436205238572898f0d175a6abdc914fc31"
+  "sha256": "d0b3cf34dbc1b5f1f19cd6b93698dac7318d3a25acabf512bba414e1735f0cdd"
  },
  {
   "path": "STATE.md",
@@ -5811,8 +5811,8 @@
  },
  {
   "path": "TESTS/test_field_report.py",
-  "size": 8047,
-  "sha256": "ced6d3837a344457f254760f4095ef35a7901dc78b2992ae17d4052a102cddb6"
+  "size": 10200,
+  "sha256": "9bf397a2a607732327e07ca7dcf6d6b662019a178dbac7b9bebd2d3de7c1910f"
  },
  {
   "path": "TESTS/test_free_game_tools.py",
@@ -6040,6 +6040,11 @@
   "sha256": "832d95b728aeeee5c177834c16261459e01a819d254ea120391d276c0782872a"
  },
  {
+  "path": "TESTS/test_upstream_watch.py",
+  "size": 26918,
+  "sha256": "33d36af6e1384a26447135a5d931efd8a6a19848fddda639b575d48a569b93cd"
+ },
+ {
   "path": "TESTS/test_verify_cache.py",
   "size": 12470,
   "sha256": "cc0b01800f2aeaff4fde3cdcaca6dc158dbd865a0ccf03b6299facec3e679d72"
@@ -6061,8 +6066,8 @@
  },
  {
   "path": "TESTS/test_workspace_tools.py",
-  "size": 10199,
-  "sha256": "6448ebac285dfc95b1c3df6fae5570c3b7764193e0e2d0844f762afb75a6d0d3"
+  "size": 10507,
+  "sha256": "b2f090181c0312cabd3e911ff19893f7f244a3f646c3345dfe7ac5342726cdb4"
  },
  {
   "path": "TOOLS/Add-Reasoning-MCPs.ps1",
@@ -6266,8 +6271,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 129532,
-  "sha256": "696dc52cab5b80ecbe46ce3c1b73c910b347a4ce6b0cc66cfae54c205763e9e9"
+  "size": 131604,
+  "sha256": "509845ddb5548385c8ccf70ad7020027a359021189953e7af5cfe84dc5acb960"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -6426,8 +6431,8 @@
  },
  {
   "path": "TOOLS/field_report.py",
-  "size": 8478,
-  "sha256": "67cb7e70c311df0587ec33021c0c6836418ee8c741d30867928c0e618d49fb10"
+  "size": 10598,
+  "sha256": "f9a9b04b6311da39647f4b305d9ec43899711aa01e00a7078ae448e9e720cf05"
  },
  {
   "path": "TOOLS/free_game_tools.py",
@@ -6521,8 +6526,8 @@
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",
-  "size": 18071,
-  "sha256": "1d7a0ece317bce4b197a3af91ae4a115b3187ccff010ecf1807221d60748a93d"
+  "size": 20202,
+  "sha256": "8af4bda0f52dfb3f5c515d35775c2162b3a78e02a88b0f8a02dbfde58670ed22"
  },
  {
   "path": "TOOLS/hooks/ultimate-bundle.json",
@@ -6546,13 +6551,13 @@
  },
  {
   "path": "TOOLS/lesson.py",
-  "size": 16122,
-  "sha256": "cb575dfcfdd53b046da03eda78b27f710b4183c0c0f608421a506bff865e2421"
+  "size": 16289,
+  "sha256": "b87d418c0a6cb37a8760f2bea60a464fd7bb5d009ca324ddac0e392f447e7ae0"
  },
  {
   "path": "TOOLS/lesson_inbox.py",
-  "size": 15521,
-  "sha256": "c2273a3546579218960ac9df668b9d69ff4e75ff6d0b68a9a6d16333dc9d5595"
+  "size": 15876,
+  "sha256": "d6364a31694363af525e2125201301cf32f0a86d200b3a34fe09ca3d3cf7d996"
  },
  {
   "path": "TOOLS/machine_lock.py",
@@ -6601,8 +6606,8 @@
  },
  {
   "path": "TOOLS/presentation_check.py",
-  "size": 10374,
-  "sha256": "f8488c18d676e3fc826edfbe87e6e9f7460be15fb647cc152121b79851c43aea"
+  "size": 10787,
+  "sha256": "051b1083b8090a8ba8d60b449e3a2ffbe3196a7612f0ad087e5dc7e4fdfee457"
  },
  {
   "path": "TOOLS/prune_backups.py",
@@ -6631,8 +6636,8 @@
  },
  {
   "path": "TOOLS/release_gate.py",
-  "size": 38488,
-  "sha256": "086847f2c252c2973cf8a6d59b44def0af7bebeee3d206f1a3bef15069dab91d"
+  "size": 38543,
+  "sha256": "59110d49a6db6c7e3292df0717d5ff0c76d19e18105e8eb636b5e537c240bef5"
  },
  {
   "path": "TOOLS/release_provenance.py",
@@ -6700,6 +6705,11 @@
   "sha256": "a0e7c7871efd70781ecba3b8cf29ce61e2ad709f9569f66974234b9571b0a34f"
  },
  {
+  "path": "TOOLS/upstream_watch.py",
+  "size": 47640,
+  "sha256": "b2d4c3da2085ba9aca572eab69daec1eb703e769000f559f257e8228a5080431"
+ },
+ {
   "path": "TOOLS/usage_report.py",
   "size": 12939,
   "sha256": "c4219fcd9d29d34a8b0ab83ff0fb52ab98c58d34ca2f45cce53dff4af9fd8a56"
@@ -6752,12 +6762,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2456,
-  "sha256": "625d3f9a663f5c5ae8072c275235718836e2a73f015ab5d847f53dbe9d374189"
+  "sha256": "039b125e02da52e529f472974fd4d398ca1a216e5f7f7996629bec7bac9e63f1"
  },
  {
   "path": "VERSION.txt",
   "size": 7,
-  "sha256": "1c8cf72159e7bd3e8827227ab9108a88f61ded12c4be44c03798c4443872788a"
+  "sha256": "56d7600a532c83eb7cab1a895475257b6df5db1c6e36ed0a320758725bfe4bdd"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6957,7 +6967,7 @@
  {
   "path": "_CANONICAL-SKILLS/capability-profiles/references/task-recipes.json",
   "size": 20875,
-  "sha256": "68ee14f9b9a88a3658dfade7a41cfc04cceb3d37ff2acc2192e694900969b5d1"
+  "sha256": "b21911bbfcedc995ed229260573ddc5536f7bba5a0f1a440c42063131ccb26ce"
  },
  {
   "path": "_CANONICAL-SKILLS/code-review-skill/.gitignore",
@@ -11201,8 +11211,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/self-improvement/SKILL.md",
-  "size": 4762,
-  "sha256": "3299e8202cecf71464cc9370cac08378ce58a28d51ab165bee250daad32bd84f"
+  "size": 5101,
+  "sha256": "0e84b598f8bd758cade3a9f6457ed5e763ba0e7521e3d90379d6b1645f5b9444"
  },
  {
   "path": "_CANONICAL-SKILLS/software-design/SKILL.md",
@@ -12071,8 +12081,8 @@
  },
  {
   "path": "docs/TOOL-EVALUATIONS.md",
-  "size": 153761,
-  "sha256": "d8bc97710537c2f991ad5235bc0eb88c185d0596926967cb4c09d1bb5d5e7669"
+  "size": 155514,
+  "sha256": "11f6110dbe88a805f4671d27026add032c815d70c6f0957e7829b4547f2fb67a"
  },
  {
   "path": "docs/TOOLING-MATRIX.md",
@@ -12091,8 +12101,8 @@
  },
  {
   "path": "docs/WINDOWS-RECOVERY.md",
-  "size": 4601,
-  "sha256": "b9cbfb4925feed92d5b7f9e2174ea3959138cfc66c6ec7bbbf17f4192dd050fb"
+  "size": 7774,
+  "sha256": "52e05e781bd0057f618ff7edb07bbf9281c7a31ae0853aca35325c2687889c7a"
  },
  {
   "path": "docs/archive/CHANGELOG-through-8.59.md",

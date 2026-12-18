@@ -90,6 +90,11 @@ def _slug(title: str) -> str:
 
 def resolve_root(owner: str, data=None, search_roots=None, bundle_root=None) -> tuple[str, Path]:
     """(owner label, root folder) for an owner id or a project directory."""
+    return resolve_root_explained(owner, data, search_roots, bundle_root)[:2]
+
+
+def resolve_root_explained(owner: str, data=None, search_roots=None, bundle_root=None) -> tuple[str, Path, str]:
+    """(owner label, root folder, why that folder; '' for a directory given as is)."""
     if owner and os.path.isdir(owner) and owner != "bundle":
         path = Path(owner).resolve()
         try:
@@ -99,12 +104,12 @@ def resolve_root(owner: str, data=None, search_roots=None, bundle_root=None) -> 
                 path = Path(top.stdout.strip()).resolve()
         except (OSError, subprocess.SubprocessError):
             pass
-        return path.name, path
+        return path.name, path, ""
     import field_report  # registry owners: the same resolution field reports use
     # resolve(): an 8.3 short path (RUNNER~1) and its long form must name one folder
     try:
         # Owner ids match without regard to case ('Hermes-Vision-Forge'); the label is the registry id.
-        owner, root = field_report.resolve_owner(owner, data, search_roots, bundle_root)
+        owner, root, why = field_report.resolve_owner_explained(owner, data, search_roots, bundle_root)
     except Exception as exc:
         # field_report run as a script can raise its own copy's UnknownOwner
         # (see the sys.modules alias there); normalize by class name so every
@@ -112,7 +117,7 @@ def resolve_root(owner: str, data=None, search_roots=None, bundle_root=None) -> 
         if type(exc).__name__ == "UnknownOwner":
             raise LessonError(str(exc)) from exc
         raise
-    return owner, Path(root).resolve()
+    return owner, Path(root).resolve(), why
 
 
 def _exclude(root: Path) -> None:
@@ -259,7 +264,7 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
     if cut:
         raise LessonError("a lesson records craft, never a content cut ('%s'): lowering explicitness or dropping "
                           "requested content is not a better way. If this is not a cut, reword it." % cut.group(0))
-    label, root = resolve_root(owner, data, search_roots, bundle_root)
+    label, root, why = resolve_root_explained(owner, data, search_roots, bundle_root)
     now = now or datetime.datetime.now().astimezone()
     stamp = now.isoformat(timespec="seconds")
     # Launcher shims set UABS_AGENT=1 as a flag (skip human-only pauses); only a
@@ -278,7 +283,7 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
         if _one_line(evidence):
             extra += "; evidence: " + _redact(_one_line(evidence))
         path.write_text(text + "\n" + extra + "\n", encoding="utf-8", newline="\n")
-        return {"owner": label, "path": str(path), "state": "seen-again", "title": twin["title"]}
+        return {"owner": label, "path": str(path), "state": "seen-again", "title": twin["title"], "root_note": why}
     folder.mkdir(parents=True, exist_ok=True)
     readme = folder / "README.md"
     if not readme.exists():
@@ -302,7 +307,7 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, path)
     _exclude(root)
-    return {"owner": label, "path": str(path), "state": "recorded", "title": title}
+    return {"owner": label, "path": str(path), "state": "recorded", "title": title, "root_note": why}
 
 
 def done(path: str, into: str) -> dict:

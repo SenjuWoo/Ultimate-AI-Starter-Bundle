@@ -17,6 +17,15 @@ Verdict from the planner (Fable) on researched facts (GitHub API and project doc
 | meshoptimizer / gltfpack | `zeux/meshoptimizer` | MIT | v1.3 | Integrated as a separate web target: AssetForge 0.25.0 `glb-web` (pinned 1.3 via `assetforge tool-setup gltfpack`, SHA-checked; meshopt + KTX2/WebP, decode proven by glTF-Transform); `glb-optimize` unchanged for engines, since Godot 4.8 refuses meshopt glTF |
 | FastNoiseLite | `Auburn/FastNoiseLite` | MIT | v1.1.1 | Built into Godot as the `FastNoiseLite` resource (npm `fastnoise-lite` for three.js); AssetForge 0.26.0 `terrain-generate` samples it headless for heightmaps, nothing linked |
 
+## 2026-12-17 — Blender skill packs and the upstream watch (v9.2.3)
+
+| Tool | Version | Verdict | Evidence |
+|---|---|---|---|
+| blender-skills (`EL4CTEO/blender-skills`, MIT) | v2.1.1 (2026-12-16) | **Current; owned by AssetForge 0.26.1.** | The checkout AssetForge reads was 19 commits and one major version behind (1.4.2). 2.0 consolidated three skills into others and added camera framing, compositing and Gaussian splats (28 skills before and after). Upstream validator OK and 146 of 146 headless tests on Blender 5.3.1; AssetForge's routes now resolve on both the 1.x and 2.x names. |
+| blender-skills (`arjun988/blender-skills`, MIT) | `version.json` 1.3.0 (2026-07-10), no release | **Documented, not shipped and not integrated.** | 95 prose skills shipped twice (190 `SKILL.md`), 549 Markdown files, no script and no test. Half the skill files are under 1 KB; the 350 reference files have a median of 183 bytes. Its MCP config starts an unpinned `uvx blender-mcp` on the port the integrated Blender MCP addon uses. 95 more skill descriptions in every agent's index would cost context each session for art-direction notes a frontier model already has, and nothing in it can be run or gated. Its style and mood cheat sheets are worth a link for an art-direction brief. Revisit if it ships runnable scripts or tests. |
+
+The stale checkout above went unnoticed because nothing compared it with its upstream. `TOOLS/upstream_watch.py` now does that for the pack's catalog and for every forge that declares its external dependencies in `upstreams.json`.
+
 ## 2026-12-17 — Output-quality audit and three tools (v9.1.0)
 
 ### Tools
@@ -1445,7 +1454,7 @@ the project is set to Custom and stdio (`Window > AI Game Dev`).
 | Folder or tool | Decision | Why |
 |---|---|---|
 | `teardown` | owned by AssetForge | MIT Claude skill that builds interactive machine simulators and films them; AssetForge 0.7 runs it through its `teardown-build` and `teardown-film` recipes. Checkout at upstream head `a91262a` |
-| `blender-skills` | owned by AssetForge | v1.3.1 (`b1b21df`) adopted by AssetForge 0.7.1 after 72/72 upstream headless tests and AssetForge's real-Blender runner tests on Blender 5.3 |
+| `blender-skills` | owned by AssetForge | `EL4CTEO/blender-skills` v2.1.1 (`164b01d`) adopted by AssetForge 0.26.1 after 146/146 upstream headless tests and AssetForge's real-Blender runner tests on Blender 5.3.1 (first adopted at v1.3.1 by AssetForge 0.7.1). An external checkout AssetForge detects and routes, never vendored and never installed as agent skills by this pack |
 | `img2threejs` | owned by AssetForge | v2.0.1 (`0c0c49b`), upstream head; the bundle's `img2threejs` skill is a pointer to it |
 | reverse-api-engineer | owned by Reverse THIS! | 0.15.0 adopted by Reverse THIS! 1.17.0 with the upstream agent skill for the same tag; new configs default to the user's Chrome (no HAR), Claude runs no longer load Claude Code settings |
 | Claude `skillOverrides` / Hermes `skills.disabled` | TAKEN | host listing controls behind `TOOLS/skill_scope.py` (ADR-0009): Claude's listing on this machine drops from ~42,700 to ~21,900 description characters per request |
