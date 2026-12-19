@@ -197,3 +197,4 @@ Sources checked 2026-09-13:
 | Long-running work requires summarization, compaction, handoff, or context reduction without losing requirements or state | `references/context-compaction-fidelity.md` |
 | Measuring local AI token/cost spend or waste via CodeBurn CLI (`npx codeburn`) | `references/codeburn/GUIDE.md` |
 | Shaping what an agent sees: rules files, per-task context packs, trust levels, ordering, trimming a drifting session | `references/context-engineering.md` |
+| Designing or auditing memory across sessions (STATE.md, lessons, auto memory, memory MCPs, wikis): what to store, verify, delete | `references/agent-memory.md` |

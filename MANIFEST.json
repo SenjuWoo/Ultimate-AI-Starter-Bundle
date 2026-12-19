@@ -56,8 +56,8 @@
  },
  {
   "path": "0-NATIVE-REASONING/AIO-INSTRUCTION.md",
-  "size": 18322,
-  "sha256": "401b1dfbba12541d1af7e6915bccc4fcd2a0caac138e1c7fcf462c1d176160c5"
+  "size": 18429,
+  "sha256": "639b101075d5bb1ce91ce49b99cd4245c6d2ba17e8f3ed4f56afdfff82ec2d70"
  },
  {
   "path": "0-NATIVE-REASONING/CLAUDE-CODE-ADDENDUM.md",
@@ -346,8 +346,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
-  "size": 89837,
-  "sha256": "84302e7779e72fe2e1adad40748640dcedae0b424b0de6a2d21d65d91896595c"
+  "size": 89835,
+  "sha256": "116056e98390a7b42e2c2c27311c27c21dffd358da77e3a89848fe3befdb6cbe"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -356,8 +356,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
-  "size": 1503,
-  "sha256": "67eb2cd667a05963656868ecacc72a92698ebda442c827be1849a3bdead14ce7"
+  "size": 1502,
+  "sha256": "2ca8234b6f75a391e62c6f703fe84269ca80cbb6d9419cf52016fe1aae19b8ad"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -366,8 +366,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
-  "size": 56533,
-  "sha256": "3b7eb45ec2ce0cf18c8e96fcb005ccd4586be788fff90d92f145fb1481ee630e"
+  "size": 56531,
+  "sha256": "18f244a30a3cb490b2618eb00886c0bd2199c1133a55b190c7b165acb1064a4d"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -5141,8 +5141,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 82950,
-  "sha256": "66f68ca0885f62676dd1b37146e72e91857c02431ca519c7617a1018f472ca8a"
+  "size": 84473,
+  "sha256": "ba414419f45f96f2cfdf0e34c074e1c0a05cc0e381baa0fbf1dca7c42030bd55"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5176,33 +5176,33 @@
  },
  {
   "path": "INSTRUCTION-FILES/Antigravity-AGENTS.md",
-  "size": 21114,
-  "sha256": "d918dd97075371de7847a3c342358fa0c0771ead2a48f6e9b4046febbd6ca037"
+  "size": 21221,
+  "sha256": "778dbe0968fab5b19eed1ce58a6c29a17f4358b26a75c3478cf4aeecf279ad93"
  },
  {
   "path": "INSTRUCTION-FILES/CLAUDE.md",
-  "size": 25597,
-  "sha256": "b2722609226c196e58d0afc4fc0ec4028ba257db233cfab9a3300f75566d730b"
+  "size": 25704,
+  "sha256": "65dec11a8912f7d10509f979a4f1f59c1e6d78a548618c9d9121b3274f9cf78e"
  },
  {
   "path": "INSTRUCTION-FILES/Codex-AGENTS.md",
-  "size": 23125,
-  "sha256": "8ee955abeaad4fb97b123820b4b8efdade885d2417bd4257472e78daf002abfc"
+  "size": 23232,
+  "sha256": "5c65ac6be3d787d117a729ec6ae58b86ed717eda2c81d0da3cea9925dcb78cfe"
  },
  {
   "path": "INSTRUCTION-FILES/Grok-AGENTS.md",
-  "size": 21114,
-  "sha256": "d918dd97075371de7847a3c342358fa0c0771ead2a48f6e9b4046febbd6ca037"
+  "size": 21221,
+  "sha256": "778dbe0968fab5b19eed1ce58a6c29a17f4358b26a75c3478cf4aeecf279ad93"
  },
  {
   "path": "INSTRUCTION-FILES/Hermes-SOUL.md",
-  "size": 21114,
-  "sha256": "d918dd97075371de7847a3c342358fa0c0771ead2a48f6e9b4046febbd6ca037"
+  "size": 21221,
+  "sha256": "778dbe0968fab5b19eed1ce58a6c29a17f4358b26a75c3478cf4aeecf279ad93"
  },
  {
   "path": "INSTRUCTION-FILES/Kimi-AGENTS.md",
-  "size": 21114,
-  "sha256": "d918dd97075371de7847a3c342358fa0c0771ead2a48f6e9b4046febbd6ca037"
+  "size": 21221,
+  "sha256": "778dbe0968fab5b19eed1ce58a6c29a17f4358b26a75c3478cf4aeecf279ad93"
  },
  {
   "path": "INSTRUCTION-FILES/README.md",
@@ -5306,23 +5306,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 16731,
-  "sha256": "e67faf6e283d680268ea488b2c2369d9dd28c5758519fc434a01cafa7a864055"
+  "size": 17418,
+  "sha256": "50b295e38a562332a7e82ccb44a02e2b303ff9cfeccce86263891c4366367f97"
  },
  {
   "path": "README.md",
-  "size": 20827,
-  "sha256": "880e3435d79e8ae99f04bdfab34370a7cd18c2eafa1556e2c2395915c67ebf0a"
+  "size": 20825,
+  "sha256": "fbf6d806f6c39735c9796272bc8e40199993684e434180e589b256ee8cbffb7a"
  },
  {
   "path": "START-HERE.bat",
-  "size": 1281,
-  "sha256": "6b80bc85e54f8e795230d7a6783093d152fcc76e83685ae4f35cc799091a3b9b"
+  "size": 1280,
+  "sha256": "09a9a4ed93bb556f15857a4e8a594379f9ffb9c78f1822a2b895e2c90f68d549"
  },
  {
   "path": "START-HERE.txt",
-  "size": 4322,
-  "sha256": "52fe8e2b6bf5ccbabb484c151001ac4d248046b4c67d1d7f7b0c958e3f9f69f1"
+  "size": 4321,
+  "sha256": "a97ff4a705994226ab1ed545e0a44a317d691619321ccf4a595737a546bcd09b"
  },
  {
   "path": "STATE.md",
@@ -5971,8 +5971,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 457017,
-  "sha256": "9eb9d770b8a8a4058d356763df893a4e75c48821f032d0b8121be8317522e131"
+  "size": 458579,
+  "sha256": "a9a6e66b2c71f0cc7040f62db8664e92db99a397131237ffb97f100264c87cca"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6786,13 +6786,13 @@
  },
  {
   "path": "VALIDATION.json",
-  "size": 2458,
-  "sha256": "fda683b7fe82801198f8471a95f5e5bf9ecfac55af7e99da8b6439f325d024d8"
+  "size": 2456,
+  "sha256": "4721d045dd705f8248bb3da0fa91258e0913a57e3071457f4fc0ceb89981fe9d"
  },
  {
   "path": "VERSION.txt",
-  "size": 8,
-  "sha256": "c090467a1cf3122cf86151a3013877f27eb163de31c4c632b5b60f042c2add47"
+  "size": 7,
+  "sha256": "5b829e7dccfb9f1da96b80c853531906755134731072d5604419429d656a8b67"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -7236,8 +7236,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/coding-discipline/SKILL.md",
-  "size": 7489,
-  "sha256": "889390e41c6cd10ec74fe1dc7c4f461aa8c0cb69403b8c29520d9b146d30bd59"
+  "size": 7546,
+  "sha256": "d1ff19934eadc82fe661e86d0c7ad26f5a47855eb0ab6b703a241c7f921cd844"
  },
  {
   "path": "_CANONICAL-SKILLS/coding-discipline/references/one-shot-completion.md",
@@ -11426,8 +11426,13 @@
  },
  {
   "path": "_CANONICAL-SKILLS/token-efficiency/SKILL.md",
-  "size": 12411,
-  "sha256": "6b3ec617970ee8f5eebd752a55c99e4535ef2cb3cd78e6b7d1bc24976b89be6b"
+  "size": 12575,
+  "sha256": "129903ebfcf7da2e026b72363720d8a4f6b7dce138f7dc5d0bcbf1a20bf57bfe"
+ },
+ {
+  "path": "_CANONICAL-SKILLS/token-efficiency/references/agent-memory.md",
+  "size": 4613,
+  "sha256": "4111752b70dd7e0ed3ca19e676e7a04feb45493cae5fa16b3e28443d3f5b03d0"
  },
  {
   "path": "_CANONICAL-SKILLS/token-efficiency/references/codeburn/GUIDE.md",
@@ -11446,8 +11451,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/token-efficiency/references/context-engineering.md",
-  "size": 5202,
-  "sha256": "3dd69518f7036146dbe84c9cdd487a47aaed8958425a4f6fa08cb5cc04aec34d"
+  "size": 6535,
+  "sha256": "035bdca405c2d21627fd6befc0c66219013bfb9f28b4c536d3addf88b14b6ba4"
  },
  {
   "path": "_CANONICAL-SKILLS/token-efficiency/references/prompt-cache-discipline.md",

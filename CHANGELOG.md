@@ -1,3 +1,11 @@
+## 9.3.0 (2026-12-19)
+
+- **Context-rot evidence in `token-efficiency`.** `references/context-engineering.md` now carries Chroma's Context Rot findings (length alone degrades recall across 18 models; distractors and long history cost more), Anthropic's context-engineering guidance, Claude Code levers (`/clear`, `/context`, `@`-mentions, quiet flags or subagents, `/compact` before breaks, fixed model and effort mid-session) and the API context-editing strategies.
+- **New `references/agent-memory.md`.** Four memory layers (transcripts, notes, representations, injected index), the evidence (CL-Bench gains, fixed write-rules hurting, small memory folders beating large ones, wiki gains and limits, shared-page lost updates, memory poisoning) and the rules that follow: a note is a prediction, every entry carries how it was checked, raw files outrank notes, one line per fact, delete stale notes, auto memory and code-graph indices stay candidates until verified.
+- **Guidance wired in.** The AIO learning loop adds a memory-hygiene line; `coding-discipline` points auto-memory handling at the new reference; `token-efficiency` lists the reference.
+- **Regression guard.** A new contract test pins zero repeated sentences in every generated INSTRUCTION-FILES file, the AIO/SOUL exact-paragraph dedupe (5 shared) and the memory reference's core sections; a duplicate line found during the pass was removed from the AIO learning loop (it already lives in SOUL's workspace paragraph).
+- 66 canonical skills total shipped.
+
 ## 9.2.12 (2026-12-19)
 
 - **Lesson guidance.** A lesson is the handoff to an owner outside your workspace (tool, forge, bundle); a project's own defects are fixed directly. A short reminder in the workspace about an outside defect is fine as cold-start memory - one line (owner, symptom, evidence), never a context dump - and is deleted once the fix lands. `self-improvement` skill updated; the contract test asserts the handoff wording in all six forms.

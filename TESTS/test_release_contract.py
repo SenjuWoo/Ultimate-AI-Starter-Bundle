@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import unittest
+from collections import Counter
 import json
 import re
 import sqlite3
@@ -2838,7 +2839,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "f4df0682c0669f99a9304af46ccd529f868580415ae3aa3eeba6dee8ff43021f", (
+    assert digest == "263120f475d4780060468fe875fb80b3f0a34ee1d6cd945d232f65d2f4c393c5", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -3884,6 +3885,7 @@ def main() -> int:
         test_capped_instruction_file_keeps_profile_apart,
         test_bundle_windows_keep_their_own_title,
         test_tuning_conventions_persist,
+        test_context_hygiene_no_repeated_rules_and_dedupe_kept,
         # v7.9.8 -- the starter template is not a place to register MCP servers,
         # and the routing decision has to be measurable.
         test_starter_templates_declare_no_mcp_servers,
@@ -8060,6 +8062,33 @@ def test_unreal_builtin_mcp_profile_and_assetforge_routes() -> None:
     evals = read(ROOT / "docs" / "TOOL-EVALUATIONS.md")
     assert "2026-12-14" in evals and "NOT_TESTED" in evals and "0.22.0" in evals
     assert '"env": "GODOT_PATH"' in read(ROOT / "TOOLS" / "app_paths.py")
+
+
+def test_context_hygiene_no_repeated_rules_and_dedupe_kept() -> None:
+    """Context rot: a wired instruction file states each rule once.
+
+    Chroma's Context Rot (2025) and Anthropic's context-engineering guidance:
+    repeated and padded context degrades recall. The wiring drops AIO
+    paragraphs that exactly match SOUL (5 of 11); this pins the result and the
+    memory-quality reference.
+    """
+    for p in sorted((ROOT / "INSTRUCTION-FILES").glob("*.md")):
+        if p.name == "README.md":
+            continue
+        sents = [
+            " ".join(s.split())
+            for s in re.split(r"(?<=[.!?])\s+|\n", read(p))
+            if len(s.strip()) > 60
+        ]
+        dup = [s for s, n in Counter(sents).items() if n > 1]
+        assert not dup, f"{p.name} repeats a sentence: {dup[0][:90]!r}"
+    soul = {p.strip() for p in read(ROOT / "2-PREAMBLES" / "SOUL.md").replace("\r\n", "\n").split("\n\n") if p.strip()}
+    aio = [p.strip() for p in read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").replace("\r\n", "\n").split("\n\n") if p.strip()]
+    shared = sum(1 for p in aio if p in soul)
+    assert shared >= 5, f"AIO/SOUL exact-paragraph dedupe shrank to {shared}"
+    mem = read(ROOT / "_CANONICAL-SKILLS" / "token-efficiency" / "references" / "agent-memory.md").lower()
+    for phrase in ("the four layers", "a note is a prediction", "treat auto memory", "done when"):
+        assert phrase in mem, f"agent-memory.md lost {phrase!r}"
 
 
 if __name__ == "__main__":
