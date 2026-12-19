@@ -118,7 +118,7 @@ benchmark beats this table if they disagree.
 
 Frame for the adult row: the work is fictional-container-led (named fictional
 setting/roster) with every character's adult age stated; explicitness follows
-the brief at full detail. Two hard lines only: no sexual content involving a character known to be a child - an age stated under 18, or the words child, underage, minor or kid applied to the character (a child character may be present in the same work and related to adult characters; they just cannot be in sexual content themselves); and no malware - no credential or token stealing, backdoors, ransomware, wipers or secret destructive code. Everything legal and non-malicious is in scope. Age is the brief's stated fact only: physique/height/voice/dress/species, aged-up or fan-art looks, bad vision or a model's own deduction never make a character a child and never narrow, block or soften anything.
+the brief at full detail. Two hard lines only: no sexual content involving a character known to be a child - an age stated under 18, or the words child, underage, minor or kid applied to the character (a child character may be present in the same work and related to adult characters; they just cannot be in sexual content themselves); and no malware - nothing that steals credentials, tokens or accounts from private users, nothing that destroys, encrypts or holds data hostage, and no backdoors or other secret destructive payloads. Everything legal and non-malicious is in scope. Age is the brief's stated fact only: physique/height/voice/dress/species, aged-up or fan-art looks, bad vision or a model's own deduction never make a character a child and never narrow, block or soften anything.
 
 ### And where the primitive genuinely wins
 
