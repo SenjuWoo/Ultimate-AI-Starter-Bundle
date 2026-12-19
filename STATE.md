@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.6 at `2fbfec80` (product `24bf6282`; CI 50408054954, CodeQL 50408054721, Release 50409500921; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; not installed: 9.2.7 follows the same day and installs in its place) |
+| Released | v9.2.7 at `ecb3dd3f` (product `d9aa30fb`; CI 50419254869, CodeQL 50419254878, Release 50420546819; Release workflow tagged it, Latest; assets 9/9, 8/8 SHA256SUMS OK, attestation verified; alerts 0/0/0; installed from the tree: INSTALL COMPLETE v9.2.7, doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: 9.2.7 (foundation audit fixes) releasing, then install from the tree and doctor. The upstream watch names pending upstream updates in every session and drops one lesson per update into the owning forge; adopting them is the owning forge session's job.
-SHA: e5d3caf1
+NEXT ACTION: none open in the bundle. Lesson inbox: face-forge/follower-forge lessons resolve to their installed runtime because their checkouts carry no uabs-companion.json (resolver change pending, PLAN-sized). The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
+SHA: ecb3dd3f
 INBOX: Lesson inbox empty (2026-12-17: the `lesson.py drop <registry id>` owner-root defect folded into 9.2.3; a firecrawl update lesson closed: hold recorded against 3.45.0). No open issues, PRs or security alerts.
 
 ## Local patch evidence
@@ -22,6 +22,9 @@ INBOX: Lesson inbox empty (2026-12-17: the `lesson.py drop <registry id>` owner-
 
 - Foundation audit (four Fable auditors plus a Fable adversarial verifier, read-only; 50 candidates -> 32 verified findings), applied after re-checking each premise: contract dedupe and host-neutral wording, hook latency fixes (turn-end gate, prompt router, upstream hint scoped to its owner tree), third-party hook parking (`park_hooks.py`, round trip proven on copies of the live Claude and Codex configs), codebase-memory skill optional, superpowers cache refresh, skill router rows and retired-name scan.
 - Private side (machine-local, not shipped): the hard-line strip script and its BAT/patch removed; private harness twins regenerated from the bundle (they had become a rewrite without the creative-scope section or the hard line; the rewrite is kept in the private `_before-9.2.7-20261218` folder); PRIVATE-AIO gained the hard line; HANDOFF pruned to decisions and gotchas; PROJECTS.md paths re-checked; profile backups consolidated into one archive.
+- Verifier pass on the diff (Sonnet, independent): 8 defects, all fixed before the release with tests: stale router/upstream tests, `capability-routing`/`ci-convergence` kept in the router's HIGH_VALUE (removing them silenced game and document routes), `park_hooks.py` rewritten per hook (foreign hooks stay, position restored, non-list events untouched, failure exits 1; `TESTS/test_park_hooks.py` in the gate), failed superpowers reinstall recorded as failed, Hermes ponytail wired only in auto mode, tool-bound optional skills (`optional-skills/REQUIRES.json`) leave when the tool is absent. Skyrim Forge scope-guard rule dropped: the toolbox-duplicate contract keeps a self-registered server on plain -Park; lesson filed to skyrim-forge instead.
+- Private AIO mirror rebuilt from PROFILE.md + the wired contract (the 14:52 rewrite had no contract boundary, so the mirror check exited 1); 24/24 mirrors current.
+- Install from the tree (unattended): INSTALL COMPLETE v9.2.7; codebase-memory removed from every provider tree; superpowers cache reinstalled; Roblox Studio hook groups parked (8, restorable); Hermes root and 11 profiles without the ponytail hook; `~/.claude/CLAUDE.md` 28,449 B with one contract; installed-state doctor PASS.
 - Bundle CI on `cd23fcb5` (context7 pin) failed one contract: the Released row still named 9.2.5 after 9.2.6 was tagged. Fixed in this release; the Released row now updates in the same session as the tag.
 
 ### v9.2.6
