@@ -1,3 +1,9 @@
+## 9.2.9 (2026-12-19)
+
+- **Unified scope line across every instruction form.** SOUL, the AIO variants, the manual paste, the native block, the addendum, the adult skills and the wired per-app files now carry one consistent scope statement and the same two boundary lines; the canonical boundary wording in `normalize_boundary.py` and the contract test were updated together. Wired preamble hash refreshed for the edit.
+- **File map documented.** `0-NATIVE-REASONING/README.md` and `INSTRUCTION-FILES/README.md` now say what goes where (SOUL = always-on core, AIO = full contract and standalone paste, INSTRUCTION-FILES = assembled per-app file, skills = on-demand detail, prompts = bare templates) against current host guidance on instruction-file size.
+- 66 canonical skills total shipped.
+
 ## 9.2.8 (2026-12-19)
 
 - **Paste prompts are bare templates.** `PROMPTS/*.txt` now carry only the task, the must-not-change line and the steps for that chat; the standing rules stay single-homed in the installed contract instead of being repeated in every prompt (36 KB -> 20 KB). `PROMPTS/README.md` is trimmed to the prompt table, the model/effort tiers and the `PLAN.md` format. A contract test pins the bare shape (per-prompt size ceiling, no shared contract blocks, must-not-change line) so the duplication cannot creep back.
