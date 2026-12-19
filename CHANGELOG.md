@@ -1,3 +1,8 @@
+## 9.3.1 (2026-12-19)
+
+- **Optional local post-install hook.** After a successful install (doctor PASS, cleanup done, before the closing banner) the installer runs `%USERPROFILE%\.uabs\profile\post-install.bat` if that file exists: its output goes to the console and the details log, and it can never fail the install. Machine-local follow-ups (for example re-applying local wording after an update) no longer need a manual second step. `START-HERE.txt` documents the hook; the contract test pins that it is optional, cannot fail the install and carries no private paths.
+- 66 canonical skills total shipped.
+
 ## 9.3.0 (2026-12-19)
 
 - **Context-rot evidence in `token-efficiency`.** `references/context-engineering.md` now carries Chroma's Context Rot findings (length alone degrades recall across 18 models; distractors and long history cost more), Anthropic's context-engineering guidance, Claude Code levers (`/clear`, `/context`, `@`-mentions, quiet flags or subagents, `/compact` before breaks, fixed model and effort mid-session) and the API context-editing strategies.

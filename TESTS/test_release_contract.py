@@ -3886,6 +3886,7 @@ def main() -> int:
         test_bundle_windows_keep_their_own_title,
         test_tuning_conventions_persist,
         test_context_hygiene_no_repeated_rules_and_dedupe_kept,
+        test_local_post_install_hook_is_optional_and_cannot_fail_install,
         # v7.9.8 -- the starter template is not a place to register MCP servers,
         # and the routing decision has to be measurable.
         test_starter_templates_declare_no_mcp_servers,
@@ -8089,6 +8090,24 @@ def test_context_hygiene_no_repeated_rules_and_dedupe_kept() -> None:
     mem = read(ROOT / "_CANONICAL-SKILLS" / "token-efficiency" / "references" / "agent-memory.md").lower()
     for phrase in ("the four layers", "a note is a prediction", "treat auto memory", "done when"):
         assert phrase in mem, f"agent-memory.md lost {phrase!r}"
+
+
+def test_local_post_install_hook_is_optional_and_cannot_fail_install() -> None:
+    """A machine-local hook may run after a successful install; it never fails it."""
+    ps = read(ROOT / "INSTALL-AIO.ps1")
+    assert "post-install.bat" in ps and "Local post-install hook" in ps
+    a = ps.find("$postInstall = Join-Path")
+    end = ps.find("Set-UabsConsoleTitle ('Ultimate AI Starter Bundle v' + $BundleVersion + ' - install finished')")
+    assert a > 0 and end > a
+    hook = ps[a:end]
+    for needle in ("Test-Path", "Write-UabsWarn", "catch", "Add-UabsDetails"):
+        assert needle in hook, needle
+    assert "Write-UabsStep 'Local post-install hook'" in ps
+    start = read(ROOT / "START-HERE.txt")
+    assert "post-install.bat" in start, "START-HERE.txt does not mention the local hook"
+    joined = ps + start
+    for leak in ("Ai private", "Z:\\Backup", "PRIVATE-"):
+        assert leak not in joined, f"public installer/docs mention a private path: {leak}"
 
 
 if __name__ == "__main__":
