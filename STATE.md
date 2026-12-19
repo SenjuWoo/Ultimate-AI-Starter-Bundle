@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.12 at `92d881b0` (product `92d881b0`; CI 50461164601, CodeQL 50461164597, Release 50462059167; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.2.12, doctor PASS; alerts clean) |
+| Released | v9.3.0 at `907a643f` (product `907a643f`; CI 50463331889, CodeQL 50463331862, Release 50464244143; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.3.0, doctor PASS; alerts clean) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none open in the bundle. Lesson inbox: face-forge and follower-forge now carry uabs-companion.json (5b3d911, daf31a7), so `lesson.py` resolves both to their `-main` checkouts. The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
-SHA: 92d881b0
+SHA: 907a643f
 INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver lesson closed; firecrawl hold recorded against 3.46.0 in 674a011f). No open issues, PRs or security alerts.
 
 ### v9.2.9
@@ -40,6 +40,13 @@ INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver le
 - Context-rot pass: zero duplicate sentences in wired INSTRUCTION-FILES; duplicate/pilot caches, BUNDLED-TOOLS cache dups, artifacts staging, stray probe + test leftovers cleaned (~70 MB freed).
 - Gate PASS; install from tree: INSTALL COMPLETE v9.2.12, doctor PASS; private sync 24/24, 0 installed drift; private README notes where the profile header lives.
 - Released v9.2.12 at `92d881b0`: CI 50461164601, CodeQL 50461164597, Release 50462059167.
+
+### v9.3.0
+
+- Context-rot + agent-memory evidence: new `token-efficiency/references/agent-memory.md` (four layers; CL-Bench, Pokemon file counts, wiki numbers, shared-page lost updates, memory poisoning; verification rules) and a Context rot section in `context-engineering.md` (Chroma 18-model findings, Anthropic guidance, Claude Code levers, API context editing).
+- AIO learning loop adds the memory-hygiene line; `coding-discipline` and `token-efficiency` point at the reference; new contract test `test_context_hygiene_no_repeated_rules_and_dedupe_kept` (211 tests) pins zero repeated sentences in generated INSTRUCTION-FILES, the 5-paragraph AIO/SOUL dedupe and the reference sections; wired hash 263120f4.
+- Gate PASS; install from tree: INSTALL COMPLETE v9.3.0, doctor PASS; private sync 24/24, 0 installed drift.
+- Released v9.3.0 at `907a643f`: CI 50463331889, CodeQL 50463331862, Release 50464244143.
 
 ## Local patch evidence
 
