@@ -2838,7 +2838,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "fcb00f2ef3e7317ebadb6b592c649b8f061ebd70fbb4645e79f538b8c987ee02", (
+    assert digest == "f4df0682c0669f99a9304af46ccd529f868580415ae3aa3eeba6dee8ff43021f", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )
@@ -3016,8 +3016,8 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         assert "owner's tree gets a lesson, not an edit" in read(p).lower(), (
             f"{p.name} lost the workspace-write scope rule"
         )
-        assert "never drop a lesson into your own workspace" in read(p).lower(), (
-            f"{p.name} lost the own-workspace lesson rule"
+        assert "a lesson is the handoff to an owner outside your workspace" in read(p).lower(), (
+            f"{p.name} lost the lesson-handoff rule"
         )
     # Echo hygiene ships in every instruction form too: agents reason from a
     # short neutral task tag and never echo the request's wording back in
