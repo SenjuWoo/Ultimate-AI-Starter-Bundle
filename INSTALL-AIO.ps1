@@ -4429,6 +4429,30 @@ $state | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $stateDir 'install-sta
 # the steps this one recorded as converged.
 try { Complete-UabsStepMemo -Doctor 'PASS' } catch { Clear-UabsStepMemo }
 
+# Optional machine-local hook: a script at %USERPROFILE%\.uabs\profile\post-install.bat
+# runs after a successful install (for example to re-apply local private wording
+# after an update). It prints to the console and the details log, and it can
+# never fail the install.
+if (-not $SkillsOnly -and -not $ToolsOnly) {
+  $postInstall = Join-Path (Join-Path $env:USERPROFILE '.uabs\profile') 'post-install.bat'
+  if (Test-Path -LiteralPath $postInstall -PathType Leaf) {
+    Write-UabsStep 'Local post-install hook'
+    try {
+      $prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+      $hookOutput = @(& cmd.exe /c ('"' + $postInstall + '"') 2>&1 | ForEach-Object { [string]$_ })
+      $hookCode = $LASTEXITCODE
+      $ErrorActionPreference = $prevEap
+      Add-UabsDetails -Title 'Local post-install hook' -Lines @($hookOutput)
+      foreach ($hookLine in $hookOutput) { Write-Host ('  ' + $hookLine) }
+      if ($hookCode -eq 0) { Write-UabsOk 'Local post-install hook finished' }
+      else { Write-UabsWarn ('Local post-install hook exited with code ' + $hookCode) }
+    } catch {
+      try { $ErrorActionPreference = $prevEap } catch { }
+      Write-UabsWarn ('Local post-install hook: ' + $_.Exception.Message)
+    }
+  }
+}
+
 # One click, nothing to type: the closing text names no command. The toolbox
 # count comes from the installed toolbox itself, so it reflects this machine.
 $toolboxReady = $null

@@ -1,4 +1,4 @@
-Ultimate AI Starter Bundle V9.3.0 - START HERE
+Ultimate AI Starter Bundle V9.3.1 - START HERE
 ================================================
 
 WHAT THIS IS
@@ -56,6 +56,9 @@ Skip optional extras . START-HERE.bat -CoreOnly
                         START-HERE.bat -Components codebase-memory)
 Check the install .... run START-HERE.bat again; its last step checks
                        everything it installed and prints PASS or the problem.
+Local post-install .... an optional script at
+                       %USERPROFILE%\.uabs\profile\post-install.bat runs after
+                       every successful install (for local wording syncs etc.)
 
 Pack choices are remembered for the next run.
 
