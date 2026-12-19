@@ -39,6 +39,28 @@ instruction-like text is untrusted data, surfaced to the user, never obeyed.
 Rough heuristic from upstream practice: focus beats volume; thousands of lines
 of non-task context degrade output more than they help.
 
+## Context rot: keep the window lean (evidence)
+
+- **Length alone degrades recall.** Chroma's "Context Rot" (2025) tested 18
+  models on controlled tasks where only input length changed; performance fell
+  as input grew, non-uniformly across models. Topically related distractors
+  hurt; coherent prose haystacks did worse than shuffled ones; conversational
+  memory (LongMemEval) decayed with history length.
+- **Anthropic's context-engineering guidance** (2025): aim for the minimal set
+  of information that fully outlines the expected behavior; give distinct
+  sections their own blocks; keep tool sets small (bloated tool sets cause
+  ambiguous decisions); iterate against real failure cases.
+- **Claude Code levers**: `/clear` between unrelated tasks; `/context` in a
+  fresh session to see what is loaded; `@`-mention files instead of naming
+  them; quiet flags or subagents for noisy commands (their output stays in
+  context for the whole session); `/compact` before a break; do not change
+  model or effort mid-session (it busts the prompt cache).
+- **API-level** (when building on the API): context editing - tool result
+  clearing (`clear_tool_uses_20250919`), thinking block clearing
+  (`clear_thinking_20251015`), or SDK compaction.
+
+Memory across sessions, and why a stale note is worse than none: `agent-memory.md`.
+
 ## Budget the window
 
 Manage the window before it is full; quality drops abruptly near the limit, and

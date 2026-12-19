@@ -101,7 +101,7 @@ Do not substitute memory, an old example, or a plausible token. Record the evide
 - Load only the skills needed for the current milestone because invoked skill content remains in context.
 - Use high or xhigh effort for risky architecture, plugins, DLLs, and hostile review.
 - Before compaction or a usage boundary, persist exact state, commands, uncommitted changes, and remaining validation.
-- Treat auto memory as candidate learning, not verified truth, until it passes the memory-promotion protocol.
+- Treat auto memory as candidate learning, not verified truth, until it passes the memory-promotion protocol (`token-efficiency` skill, `references/agent-memory.md`).
 
 ### Skill-specific provider control
 
