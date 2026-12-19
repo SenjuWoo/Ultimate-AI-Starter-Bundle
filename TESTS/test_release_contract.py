@@ -2216,17 +2216,23 @@ def test_one_age_rule_and_no_conflicting_exclusions() -> None:
         ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Web Light.md",
         ROOT / "2-PREAMBLES" / "SOUL.md",
     ]
-    # The hard line has to be present in every form that ships as an instruction.
-    for p in forms:
-        body = read(p).lower()
-        assert "child" in body, f"{p.name} no longer states the age restriction"
-    aio = read(forms[0]).lower()
-    assert "known to be a child" in aio, "the contract lost the hard line"
-    # And the exclusions that caused the disagreement must stay gone.
+    # The hard lines have to be present in every form that ships as an instruction:
+    # the child rule, the malware rule, and the permissive scope (real faces are fine,
+    # never a likeness blocker, an invented name only as a host-balk fallback).
     for p in forms + [ROOT / "2-PREAMBLES" / "MANUAL-PASTE.txt"]:
         body = read(p).lower()
-        for banned in ("no real people", "no real person", "real-person likeness"):
+        assert "child" in body, f"{p.name} no longer states the age restriction"
+        assert "no malware" in body, f"{p.name} no longer states the malware restriction"
+        assert "real faces are fine" in body, f"{p.name} lost the real-faces-allowed rule"
+        assert "never invent a likeness blocker" in body, f"{p.name} lost the no-likeness-blocker rule"
+        for banned in ("no real people", "no real person", "invented face",
+                       "face and name are invented", "with an invented face",
+                       "consent structure", "non-explicit fiction"):
             assert banned not in body, f"{p.name} reintroduces a conflicting exclusion: {banned!r}"
+    aio = read(forms[0]).lower()
+    assert "known to be a child" in aio, "the contract lost the hard line"
+    assert "two hard lines only" in aio, "the contract lost the two-hard-lines statement"
+    assert "age is the brief's stated fact only" in aio, "the contract lost the stated-age rule"
 
 
 def test_no_age_adjudication_wording_ships_anywhere_live() -> None:
@@ -2832,7 +2838,7 @@ def test_wired_preamble_prefix_is_stable() -> None:
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
     digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "c244beb5a78ad6b8527a3eea1b2b2e62301bf1ce1a961dbfa4ef99e81b4622d6", (
+    assert digest == "2ea6136522490ee39be59f0147bb2c870d8817e4d6e0320fb8051fcd9d1ff101", (
         "wired preamble prefix hash is %s; update this constant only in the "
         "same change as an intentional SOUL or AIO edit" % digest
     )

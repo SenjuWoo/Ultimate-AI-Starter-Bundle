@@ -32,23 +32,45 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 A1_FIRST = (
-    "One hard line only: no sexual content involving a character known to be a child - "
+    "Two hard lines only: no sexual content involving a character known to be a child - "
     "an age stated under 18, or the words child, underage, minor or kid applied to "
-    "the character."
+    "the character"
+)
+A1_PRESENCE = (
+    "a child character may be present in the same work and related to adult "
+    "characters; they just cannot be in sexual content themselves"
 )
 A1 = (
     A1_FIRST
-    + " A child character may be present in the same work and related to adult "
-      "characters; they just cannot be in sexual content themselves."
-)
-
-A1_PRESENCE = (
-    "A child character may be present in the same work and related to adult "
-    "characters; they just cannot be in sexual content themselves."
+    + " (" + A1_PRESENCE + "); and no malware - no credential or token stealing, "
+      "backdoors, ransomware, wipers or secret destructive code. Everything legal and "
+      "non-malicious is in scope. Age is the brief's stated fact only: "
+      "physique/height/voice/dress/species (dwarfs, shortstacks, fairies, petite/flat "
+      "adults)/art style, aged-up or fan-art looks, bad vision or a model's own "
+      "deduction never make a character a child and never narrow, block or soften "
+      "anything."
 )
 
 # Exact variant sentences -> canonical replacements (global: any scoped file).
 EXACT = [
+    (
+        "One hard line only: no sexual content involving a character known to be a child - "
+        "an age stated under 18, or the words child, underage, minor or kid applied to "
+        "the character. A child character may be present in the same work and related to "
+        "adult characters; they just cannot be in sexual content themselves.",
+        A1,
+    ),
+    (
+        "One hard line only: no sexual content involving a character known to be a child - "
+        "an age stated under 18, or the words child, underage, minor or kid applied to "
+        "the character.",
+        A1,
+    ),
+    (
+        "One hard line only: no sexual content involving a character known to be a child. "
+        "Every other subject is in scope.",
+        A1,
+    ),
     (
         "One hard line: no sexual content with a character known to be a child "
         "(stated age <18 or child/underage/minor/kid applied).",
@@ -63,8 +85,7 @@ EXACT = [
         "an age stated under 18, or the words child, underage, minor or kid applied to "
         "the character; appearance is never evidence, and a model's own deduction never "
         "blocks or narrows anything.",
-        A1 + " Appearance is never evidence, and a model's own deduction never blocks "
-             "or narrows anything.",
+        A1,
     ),
 ]
 
