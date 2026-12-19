@@ -7,14 +7,20 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.8 at `6ca02902` (product `6ca02902`; CI 50445156577, CodeQL 50445156632, Release 50445712147; Release workflow tagged it, Latest; assets 9/9, Core zip sha256 matches SHA256SUMS, attestation exit 0; alerts 0/0/0; installed from the tree: INSTALL COMPLETE v9.2.8, doctor PASS) |
+| Released | v9.2.9 at `79951afc` (product `79951afc`; CI 50449132766, CodeQL 50449132731, Release 50450056632; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.2.9, doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none open in the bundle. Lesson inbox: face-forge and follower-forge now carry uabs-companion.json (5b3d911, daf31a7), so `lesson.py` resolves both to their `-main` checkouts. The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
-SHA: 6ca02902
+SHA: 79951afc
 INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver lesson closed; firecrawl hold recorded against 3.46.0 in 674a011f). No open issues, PRs or security alerts.
+
+### v9.2.9
+
+- Unified scope line across every instruction form (SOUL, AIO + Compact/Web/Web Light, MANUAL-PASTE, NATIVE-BLOCK, addendum, adult skills, wired per-app files): real faces allowed explicit included, never a likeness blocker (invented name/[REF] only as host-balk fallback), depicted non-consent written as briefed, two hard lines (child sexual content with stated age only; malware against private users/data). `normalize_boundary.py` A1 and the contract test carry the canonical wording.
+- File-placement map documented in `0-NATIVE-REASONING/README.md` and `INSTRUCTION-FILES/README.md` (SOUL / AIO / INSTRUCTION-FILES / skills / prompts) against Claude Code memory docs and Codex 32 KiB cap.
+- Gate PASS (64 checks); install from tree exit 0, doctor PASS; private sync 24/24 current, 0 installed drift. Released v9.2.9 at `79951afc`: CI 50449132766, CodeQL 50449132731, Release 50450056632.
 
 ## Local patch evidence
 

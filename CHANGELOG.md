@@ -1,3 +1,8 @@
+## 9.2.10 (2026-12-19)
+
+- **Boundary line wording.** Restored the explicit malware phrasing in the Compact/Web/Web Light and manual variants and tightened the canonical line in `normalize_boundary.py` to private users only. Wired preamble hash refreshed.
+- 66 canonical skills total shipped.
+
 ## 9.2.9 (2026-12-19)
 
 - **Unified scope line across every instruction form.** SOUL, the AIO variants, the manual paste, the native block, the addendum, the adult skills and the wired per-app files now carry one consistent scope statement and the same two boundary lines; the canonical boundary wording in `normalize_boundary.py` and the contract test were updated together. Wired preamble hash refreshed for the edit.
