@@ -51,7 +51,7 @@ INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver le
 ### v9.3.1
 
 - Optional local post-install hook in INSTALL-AIO.ps1: runs `%USERPROFILE%\.uabs\profile\post-install.bat` after doctor PASS/cleanup, prints to console + details log, never fails the install; START-HERE.txt documents it; new test `test_local_post_install_hook_is_optional_and_cannot_fail_install` (212 tests) also pins no private paths in public files.
-- Machine-local hook file written at `%USERPROFILE%\.uabs\profile\post-install.bat` -> calls `Z:\Backup\Ai private\SYNC-PRIVATE.bat` (write + reinstall + verify); SYNC-PRIVATE.bat tested by hand (rc 0) and exercised inside the real install.
+- Machine-local hook file written at `%USERPROFILE%\.uabs\profile\post-install.bat` -> calls the private sync bat (write + reinstall + verify); that bat is tested by hand (rc 0) and was exercised inside the real install.
 - Gate PASS; install from tree: INSTALL COMPLETE v9.3.1, doctor PASS, hook step printed `[OK] Private prompts are synced and installed.`; private sync 24/24, 0 installed drift.
 - Released v9.3.1 at `508fbd79`: CI 50526583287, CodeQL 50526583234, Release 50527667571.
 
