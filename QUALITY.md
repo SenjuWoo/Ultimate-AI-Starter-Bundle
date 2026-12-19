@@ -50,6 +50,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.2.8: quality commit `6ca02902` CI `50445156577`, CodeQL `50445156632`, Release `50445712147` green first attempt; 9/9 release assets, Core zip sha256 matches `SHA256SUMS.txt`, `gh attestation verify` exit 0; GitHub security alerts 0/0/0 (`flags=clean`); `v9.2.8` is Latest.
 - 9.1.0: quality commit `fc5c15dd` CI `49990561365`, CodeQL `49990561378`, Release `49991895324` green first attempt; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v9.1.0` is Latest.
 - 9.0.0: product commit `a7dc5246` CI `49679103817`, CodeQL `49679103978`, Release `49680146297` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v9.0.0` is Latest. The first push (`3ecd0f6b`) failed the pack gate on a contract that required the Forge's native helper to report the release's own version; the Forge's 6.19.1 helper reports 6.18.0, the contract now checks a floor-to-release range, and the Forge has a defect lesson. The clean-runner install/uninstall job passed on both pushes.
 - 8.74.0: product commit `29b720c2` CI `49467070356`, CodeQL `49467069469`, Release `49468382767` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v8.74.0` is Latest; issue #31 closed with the pin-audit summary.

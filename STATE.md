@@ -7,16 +7,24 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.7 at `ecb3dd3f` (product `d9aa30fb`; CI 50419254869, CodeQL 50419254878, Release 50420546819; Release workflow tagged it, Latest; assets 9/9, 8/8 SHA256SUMS OK, attestation verified; alerts 0/0/0; installed from the tree: INSTALL COMPLETE v9.2.7, doctor PASS) |
+| Released | v9.2.8 at `6ca02902` (product `6ca02902`; CI 50445156577, CodeQL 50445156632, Release 50445712147; Release workflow tagged it, Latest; assets 9/9, Core zip sha256 matches SHA256SUMS, attestation exit 0; alerts 0/0/0; installed from the tree: INSTALL COMPLETE v9.2.8, doctor PASS) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none open in the bundle. Lesson inbox: face-forge and follower-forge now carry uabs-companion.json (5b3d911, daf31a7), so `lesson.py` resolves both to their `-main` checkouts. The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
-SHA: ecb3dd3f
+SHA: 6ca02902
 INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver lesson closed; firecrawl hold recorded against 3.46.0 in 674a011f). No open issues, PRs or security alerts.
 
 ## Local patch evidence
+
+### v9.2.8
+
+- **Bare-template prompts:** `PROMPTS/*.txt` 36,099 -> 19,787 bytes; each prompt carries only Task, Must not change and the steps; the shared blocks (intent line, ownership paragraph, conventions, Team, Tools) left the templates because the installed contract already carries those rules. `PROMPTS/README.md` 13.5 -> 4.1 KB (table, model/effort tiers, PLAN.md format, launcher note).
+- Contract test pins the shape in `test_release_contract.py` (210 passed): per-prompt 3,200-byte ceiling, 22,000-byte total, must-not-change line present, no shared contract blocks; routing asserted on the agent-team block, tuning rules on SOUL/AIO/NATIVE-BLOCK.
+- Private prompt mirrors regenerated from the slim prompts (machine-local, not shipped); the private sync gained `--install` / `--check-installed` for the installed harness copies and a guard that fails `--check` if the private lines lose the operator wording.
+- Gate PASS (64 checks, 107.6 s); full install from the tree exit 0 in 6.3 min, INSTALL COMPLETE (v9.2.8), doctor PASS (15 instruction files, every recorded block found); MANIFEST regenerated (2,442 files).
+- Released v9.2.8 at `6ca02902`: CI 50445156577, CodeQL 50445156632, Release 50445712147; 9/9 assets, Core zip sha256 = SHA256SUMS (772b97ca...), attestation exit 0; alerts 0/0/0.
 
 ### v9.2.7
 
@@ -111,7 +119,7 @@ INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver le
 | Installer | `INSTALL-AIO.ps1` (entry `START-HERE.bat`), shared functions `TOOLS/UABS-Common.ps1` | logs `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs` |
 | Installed-state doctor | `TOOLS/Test-Installed-State.ps1` | last installer step |
 | Skills (source of truth) | `_CANONICAL-SKILLS/<name>/SKILL.md` | copied into every provider |
-| Paste-ready prompts | `PROMPTS/GENERAL-*.txt` | Task + Must not change first; owner's private mirrors live beside the repo |
+| Paste-ready prompts | `PROMPTS/GENERAL-*.txt` | Bare templates: Task, Must not change, steps; standing rules single-homed in the installed contract; private mirrors live beside the repo |
 | Project template | `PROJECT-TEMPLATE/` (STATE with Map, PLAN, ownership, vision) | seeded by `TOOLS/Initialize-Workspace.ps1` |
 | Catalog and pins | `BUNDLED-TOOLS/CATALOG.json`, `PROFILES.json`, `COMPANIONS.json`, `OFFLINE-MANIFEST.json` | audit: `TOOLS/audit_catalog_versions.py` |
 | Hooks | `TOOLS/hooks/` (wiring `ultimate-bundle.json`); git hooks `.githooks/` | prompt router, pre-tool gates, completeness gate, PostToolUse guard (line endings + findings at cause); git: pre-commit checks, commit-msg and pre-push attribution guard |
