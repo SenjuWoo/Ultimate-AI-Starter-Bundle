@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 9.3.1
-Commit: e125b9d7
+Commit: 508fbd79
 Date: 2026-12-19
 Assessor: Local Windows release verification (9.2.7: Opus 5.5 orchestrating and building, a Fable foundation audit of 32 findings, a Sonnet verifier over the diff whose defects were fixed before the gate; 9.2.6: Opus 5.5 orchestrating and building, a 4-agent sweep with a critic over the bundle and fleet; earlier: Opus 5.5 orchestrating and building, Fable planner for the audit plan, Opus implementer for the lesson package, Sonnet research on prompting guidance), 2026-12-17: output-quality audit of the always-loaded text and hooks, three external tools measured, catalog pins, 13 lessons folded.
 Verdict: usable-with-gaps
