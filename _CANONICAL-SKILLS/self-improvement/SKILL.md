@@ -21,6 +21,10 @@ or open in its `lesson-inbox/`, it is a fact about one project (that goes in tha
 project's STATE.md), or recording it costs more than rediscovering it would.
 One finding per file, short and self-contained.
 
+## Whose lesson it is
+
+A lesson goes to an owner you do not maintain: the bundle, a forge, tool or companion outside your workspace, or a project you were only reading. Your own project or mod is never a lesson target - fix the defect directly in the workspace, record project facts in its `STATE.md`, and never create a `lesson-inbox/` inside the project you are building. Dropping your own bug into a lesson file is abandoning the fix.
+
 ## How
 
 ```
@@ -33,8 +37,9 @@ python TOOLS/lesson.py drop <owner-id|project path> --title "<the finding in one
 
 - Owner: whoever can act on it: `bundle` for the bundle's own skills, tools and
   instructions, a companion id
-  (`python TOOLS/companion_registry.py --verify` lists them) for a forge, or the
-  project folder for a project.
+  (`python TOOLS/companion_registry.py --verify` lists them) for a forge, or another
+  owner's project folder you were only reading (never the project you are currently
+  building - fix that directly).
 - The file lands in `<owner>/lesson-inbox/` as `<YYYYMMDD-HHMMSS>-<kind>-<topic>-<id>.md`,
   with the time, owner, target, confidence, evidence and agent recorded. The folder
   is kept out of the owner's commits. Never write or edit files there by hand.

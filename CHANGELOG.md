@@ -1,3 +1,9 @@
+## 9.2.11 (2026-12-19)
+
+- **Own-workspace lesson rule.** Every instruction form and the `self-improvement` skill now say a lesson goes only to an owner outside your workspace that you do not maintain (bundle, forge/tool/companion, another owner's project): your own project or mod gets the fix directly, never a lesson or a `lesson-inbox/` inside it. Contract test asserts the rule in every form; wired preamble hash refreshed.
+- **Consistency pass over the contract.** De-duplicated scope blocks and repeated sentences across SOUL, AIO, Compact, Web, Web Light and MANUAL-PASTE (the exact-match dedupe at wiring now drops a fifth AIO paragraph); put the remaining old boundary-line variants in Compact, Web, Web Light, MANUAL-PASTE, the 0-NATIVE-REASONING README and the capability-routing skill on the canonical two-hard-lines wording; refreshed the seven `BUNDLED-TOOLS/claude-agents` tier prompts to the current scope text (frontmatter untouched).
+- 66 canonical skills total shipped.
+
 ## 9.2.10 (2026-12-19)
 
 - **Boundary line wording.** Restored the explicit malware phrasing in the Compact/Web/Web Light and manual variants and tightened the canonical line in `normalize_boundary.py` to private users only. Wired preamble hash refreshed.
