@@ -3022,11 +3022,10 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "echo hygiene" in read(CANON / "native-reasoning" / "SKILL.md").lower(), (
         "native-reasoning lost the echo-hygiene section"
     )
-    # GENERAL-1's header is Appendix A4 (Aftermath T05): the task-tag rule is
-    # single-homed in the instruction forms asserted above; the header instead
-    # carries the blocked-recovery pointer.
-    assert "blocked-recovery" in read(ROOT / "PROMPTS" / "GENERAL-1-START-AND-FINISH.txt").lower(), (
-        "GENERAL-1 lost the blocked-recovery pointer"
+    # The prompts are bare templates: the blocked-recovery pointer is single-homed
+    # in the installed contract, never repeated in a paste prompt.
+    assert "blocked-recovery" in read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").lower(), (
+        "the contract lost the blocked-recovery pointer"
     )
     # The user's prompt defines the course: an advisor/local model's pushback
     # is planning material, never a veto that reroutes, shrinks or stops work.
@@ -7798,9 +7797,14 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     assert "claude_context_audit.py" in read(ROOT / "TOOLS" / "Test-Installed-State.ps1"), "doctor no longer reports usage economy"
     impl = read(folder / "implementer.md").split("---")[1]
     assert "default builder" not in impl and "builds inline instead" in impl, "implementer description invites Opus->Opus delegation"
+    # The routing lives in the agent-team block the installer wires; the paste
+    # prompts stay bare templates and do not repeat it.
+    assert "Delegate down, never sideways" in team
     for prompt in ("GENERAL-1-START-AND-FINISH", "GENERAL-3-WORKER-EXECUTE", "GENERAL-4-USAGE-LIMIT-RESUME", "GENERAL-5-UPGRADE"):
         text = read(ROOT / "PROMPTS" / (prompt + ".txt"))
-        assert "never sideways" in text and "implementer builds by default" not in text, f"{prompt}: Team line invites Opus->Opus delegation"
+        assert "Team:" not in text and "never sideways" not in text, (
+            f"{prompt}: routing belongs in the installed agent-team block, not the template"
+        )
     doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     assert "agent-team block is an older routing text" in doctor, "doctor no longer flags a stale routing block"
     assert "<!--" not in team, "the team block source carries its own markers"
@@ -7914,8 +7918,20 @@ def test_tuning_conventions_persist() -> None:
     for name in ("planner", "implementer", "worker", "verifier", "researcher", "Explore", "runner"):
         body = read(ROOT / "BUNDLED-TOOLS" / "claude-agents" / f"{name}.md")
         assert "absent briefs are yours to invent as [REF] defaults" in body, f"{name} lost the absent-brief convention"
-    for prompt in sorted((ROOT / "PROMPTS").glob("GENERAL-*.txt")):
-        assert "Absent briefs/files are yours" in read(prompt), f"{prompt.name} lost the tuning sentences"
+    # The paste prompts are bare templates: the standing rules above live in the
+    # installed contract (SOUL/AIO), never repeated in PROMPTS/*.txt.
+    for prompt in sorted((ROOT / "PROMPTS").glob("*.txt")):
+        text = read(prompt)
+        assert len(text.encode("utf-8")) <= 3200, f"{prompt.name} grew past the bare-template ceiling"
+        assert "Must not change" in text or "Must NOT change" in text, f"{prompt.name} lost its must-not-change line"
+        for banned in ("Depicted non-consent", "consent structure", "One hard line",
+                       "likeness", "adult fiction", "blocked-recovery"):
+            assert banned.lower() not in text.lower(), f"{prompt.name} repeats contract text: {banned!r}"
+        assert not re.search(r"(?m)^(Project conventions:|Team:|Tools:|How to read the task:)", text), (
+            f"{prompt.name} carries a shared contract block instead of staying a bare template"
+        )
+    total = sum(len(read(p).encode("utf-8")) for p in sorted((ROOT / "PROMPTS").glob("*.txt")))
+    assert total <= 22000, f"PROMPTS/*.txt total grew past the bare-template budget: {total}"
     manual = read(ROOT / "2-PREAMBLES" / "MANUAL-PASTE.txt")
     assert "Absent briefs are yours to invent as [REF] defaults" in manual
 
