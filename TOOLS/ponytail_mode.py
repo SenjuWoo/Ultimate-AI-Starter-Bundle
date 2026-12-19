@@ -478,7 +478,7 @@ def main(argv=None, home=None):
 
 
 def _sync_claude_auto_hook():
-    """Claude's per-prompt Ponytail hook exists only in AUTO.
+    """The per-prompt Ponytail hook (Claude, Hermes and its profiles) exists only in AUTO.
 
     In every other mode the hook decides nothing, yet Claude would still start a
     Python process for it on every prompt (~200 ms measured 2026-12-17), so the
@@ -488,7 +488,7 @@ def _sync_claude_auto_hook():
     if not script.is_file():
         return
     import subprocess
-    done = subprocess.run([sys.executable, str(script), "wire", "claude", "--if-auto"],
+    done = subprocess.run([sys.executable, str(script), "wire", "all", "--if-auto"],
                           capture_output=True, text=True)
     for line in (done.stdout or "").splitlines():
         print("  " + line)

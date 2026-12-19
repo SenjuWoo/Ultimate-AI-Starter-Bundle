@@ -115,7 +115,7 @@ Planning is about a tenth of a job, so putting Fable on the plan costs 6 to
 advisor call costs as much as 26 Opus requests: plan on Fable for work you
 know is hard, and keep the advisor for a real fork mid-build. In a Fable chat
 the Opus `implementer` runs a build request at half the price of the chat
-itself; in an Opus chat it costs the same, so Opus builds inline.
+itself; in an Opus chat it costs the same, so the builder tier builds inline.
 
 The table prices the same work on each model. A task is cheaper on Fable
 whenever Fable needs under about 70% of the requests Opus would: likely for

@@ -1583,9 +1583,24 @@ function Sync-UabsOptionalSkills {
      backing up a changed copy first. Returns the names it wrote. #>
   param([string]$SourceRoot, [string]$SkillsDir, [string]$Provider, [string[]]$Requested = @())
   $written = @()
+  $requires = $null
+  $requiresPath = Join-Path $SourceRoot 'REQUIRES.json'
+  if (Test-Path -LiteralPath $requiresPath -PathType Leaf) { $requires = ([IO.File]::ReadAllText($requiresPath) | ConvertFrom-Json).skills }
   foreach ($opt in @(Get-ChildItem -LiteralPath $SourceRoot -Directory -ErrorAction SilentlyContinue)) {
     $target = Join-Path $SkillsDir $opt.Name
     $present = Test-Path -LiteralPath (Join-Path $target 'SKILL.md') -PathType Leaf
+    $need = if ($requires) { $requires.PSObject.Properties[$opt.Name] } else { $null }
+    if ($present -and $need -and $Requested -notcontains $opt.Name) {
+      # A copy left by an earlier default install advertises a tool this machine lacks.
+      $haveTool = @($need.Value.commands | Where-Object { $_ -and (Get-Command $_ -ErrorAction SilentlyContinue) }).Count -gt 0 -or
+                  @($need.Value.paths | Where-Object { $_ -and (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($_)) -PathType Leaf) }).Count -gt 0
+      if (-not $haveTool) {
+        Copy-UabsRobo -From $target -To (Join-Path (Get-UabsStateRoot) ('backups\optional-skill-' + $Provider + '-' + $opt.Name + '-' + [guid]::NewGuid().ToString('N')))
+        Remove-Item -LiteralPath $target -Recurse -Force
+        Write-UabsOk ("${Provider}: optional skill " + $opt.Name + ' removed (its tool is not installed; backed up)')
+        continue
+      }
+    }
     if (-not $present -and $Requested -notcontains $opt.Name) { continue }
     if ($present -and (Get-UabsTreeDigest $target -Ordinal) -ceq (Get-UabsTreeDigest $opt.FullName -Ordinal)) { continue }
     if ($present) { Copy-UabsRobo -From $target -To (Join-Path (Get-UabsStateRoot) ('backups\optional-skill-' + $Provider + '-' + $opt.Name + '-' + [guid]::NewGuid().ToString('N'))) }

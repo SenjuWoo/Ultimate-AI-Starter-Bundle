@@ -85,7 +85,7 @@ Hosted streamable-HTTP server. Widget templates are served as **resources**; too
 
 Same widget mechanism, but the server runs locally inside an MCPB bundle. Use this when the widget needs to drive a **local** application — e.g., a file picker that browses the actual local disk, a dialog that controls a desktop app.
 
-For MCPB packaging mechanics, defer to the **`build-mcpb`** skill. Everything below applies to both shapes.
+For MCPB packaging mechanics, defer to `references/mcpb/GUIDE.md`. Everything below applies to both shapes.
 
 ---
 
@@ -266,7 +266,7 @@ app.all("/mcp", (req, res) => void node(req, res, req.body));
 app.listen(Number(process.env.PORT ?? 3000));
 ```
 
-For local-only widget apps (driving a desktop app, reading local files), serve the same factory with `serveStdio(buildServer)` from `@modelcontextprotocol/server/stdio` and package via the `build-mcpb` skill.
+For local-only widget apps (driving a desktop app, reading local files), serve the same factory with `serveStdio(buildServer)` from `@modelcontextprotocol/server/stdio` and package via `references/mcpb/GUIDE.md`.
 
 **Widget (`widgets/picker.html`):**
 

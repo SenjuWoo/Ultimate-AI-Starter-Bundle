@@ -23,18 +23,14 @@ fal MCP registrations are not installed; cloud asset calls remain optional.
 
 ## Anthropic — `anthropics/claude-plugins-official`, Apache-2.0
 
-| skill | upstream plugin | note |
+| bundle path | upstream plugin | note |
 |---|---|---|
-| `skill-creator` | `skill-creator` | Authoring, evaluating and benchmarking skills. Carries its own `LICENSE.txt`. Its `agents/` helpers use Claude Code subagents and do nothing on other providers; the authoring guidance and the Python scripts are portable. |
-| `build-mcp-server` | `mcp-server-dev` | Entry point for MCP server development; hands off to the two below. |
-| `build-mcpb` | `mcp-server-dev` | Packaging an MCP server as a `.mcpb` bundle. |
-| `build-mcp-app` | `mcp-server-dev` | Interactive UI widgets over MCP. |
+| `writing-skills/references/skill-creator/` | `skill-creator` | Authoring, evaluating and benchmarking skills. Carries its own `LICENSE.txt`. Its `agents/` helpers use Claude Code subagents and do nothing on other providers; the authoring guidance and the Python scripts are portable. |
+| `build-mcp-server/` | `mcp-server-dev` | Entry point for MCP server development. |
+| `build-mcp-server/references/mcpb/` | `mcp-server-dev` | Packaging an MCP server as a `.mcpb` bundle. |
+| `build-mcp-server/references/mcp-apps/` | `mcp-server-dev` | Interactive UI widgets over MCP. |
 
-The three `mcp-server-dev` skills are kept as a **set**: `build-mcp-server`
-explicitly hands off to the other two, so taking one alone leaves a dangling
-reference.
-
-They were vendored from upstream commit `f4b5494fb45946c1256e883001300dad87ffa036`
+These were vendored from upstream commit `f4b5494fb45946c1256e883001300dad87ffa036`
 and updated locally on 2026-12-03 for MCP spec 2026-07-28, TypeScript SDK v2,
 ext-apps 2.x and FastMCP 4, which upstream did not yet cover.
 
@@ -50,20 +46,20 @@ The included `LICENSE` is upstream's.
 
 ## skills CLI — `vercel-labs/skills`, MIT
 
-No upstream source is vendored. The `skill-discovery` wrapper invokes the exact
+No upstream source is vendored. The wrapper in `writing-skills/references/skill-discovery/` invokes the exact
 published `skills@1.5.23` package on demand with telemetry disabled and exposes
 only its read-only `find` command. Its output is discovery evidence, never an
 installation decision.
 
 ## Obsidian — `obsidianmd/obsidian-skills`
 
-| skill |
+| bundle path |
 |---|
-| `defuddle` |
-| `json-canvas` |
-| `obsidian-bases` |
-| `obsidian-cli` |
-| `obsidian-markdown` |
+| `tool-discovery/references/defuddle.md` |
+| `obsidian-markdown/references/json-canvas/` |
+| `obsidian-markdown/references/obsidian-bases/` |
+| `obsidian-markdown/references/obsidian-cli/` |
+| `obsidian-markdown/` |
 
 These MIT-licensed guides are included canonically. A native plugin serving
 the same files adds duplicate index entries; prefer one owner per provider.
@@ -77,12 +73,6 @@ Independently configured user plugins are not globally disabled by this notice.
 
 `code-review-skill` retains the upstream `LICENSE` and attribution. Its canonical
 copy is distributed across provider trees rather than reinstalled over itself.
-
-## houseCARL — `Avick3110/houseCARL`, GPL-3.0-only
-
-The canonical `housecarl` guide retains upstream GPL text and its third-party
-notice. The separate tool payload and prerequisites are listed in the tool
-catalog. Inclusion here does not change those terms or enable its MCP globally.
 
 ## Process guides — Superpowers and Ponytail, MIT
 

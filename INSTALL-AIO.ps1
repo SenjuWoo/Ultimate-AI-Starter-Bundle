@@ -240,6 +240,8 @@ if (-not $CoreOnly -and -not $namedRepair) {
 if ($WithClaudeMem) { $Components = @($Components) + @('claude-mem') | Select-Object -Unique }
 if ($WithObsidianSkills) { $Components = @($Components) + @('obsidian-skills') | Select-Object -Unique }
 $OptionalSkills = @($OptionalSkills | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
+# The codebase-memory skill only helps where its MCP is installed: it rides with the component.
+if (@($Components) -contains 'codebase-memory') { $OptionalSkills = @(@($OptionalSkills) + 'codebase-memory' | Select-Object -Unique) }
 foreach ($opt in $OptionalSkills) {
   if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot ('BUNDLED-TOOLS\optional-skills\' + $opt + '\SKILL.md')) -PathType Leaf)) {
     throw ("Unknown optional skill '$opt'. Available: " + ((Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'BUNDLED-TOOLS\optional-skills') -Directory -ErrorAction SilentlyContinue).Name -join ', '))
@@ -2235,6 +2237,40 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             if ($claudeCli) {
               [void](Invoke-UabsNative $claudeCli.Source @('plugin','marketplace','update',$mkName))
               $updatedClaude = Invoke-UabsNative $claudeCli.Source @('plugin','update',($pluginId + '@' + $mkName),'--scope','user','--yes')
+            }
+            # The bundle edits its copy without changing the upstream version string, so
+            # `plugin update` keeps the old cache. A cached file that differs from the
+            # bundle's means a stale cache: reinstall through the official CLI.
+            $reinstallFailed = $false
+            if ($claudeCli) {
+              $staleCache = $false
+              $cacheDirs = @(Get-ChildItem -LiteralPath $cachePath -Directory -ErrorAction SilentlyContinue)
+              foreach ($probe in @('hooks\session-start', 'skills\using-superpowers\SKILL.md', 'skills\ponytail\SKILL.md')) {
+                $srcProbe = Join-Path $srcRoot $probe
+                if (-not (Test-Path -LiteralPath $srcProbe -PathType Leaf)) { continue }
+                foreach ($cd in $cacheDirs) {
+                  $cacheProbe = Join-Path $cd.FullName $probe
+                  if ((Test-Path -LiteralPath $cacheProbe -PathType Leaf) -and
+                      (Get-FileHash -LiteralPath $cacheProbe -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $srcProbe -Algorithm SHA256).Hash) { $staleCache = $true }
+                }
+              }
+              if ($staleCache) {
+                [void](Invoke-UabsNative $claudeCli.Source @('plugin','uninstall',($pluginId + '@' + $mkName),'--scope','user','--keep-data'))
+                if (Invoke-UabsNative $claudeCli.Source @('plugin','install',($pluginId + '@' + $mkName),'--scope','user')) {
+                  $updatedClaude = $true
+                  Write-UabsOk ('Claude: ' + $pluginId + ' cache was older than the bundle copy - reinstalled from it')
+                } else {
+                  $reinstallFailed = $true
+                  Write-UabsWarn ('Claude: ' + $pluginId + ' cache was older than the bundle copy and the reinstall failed - its copied skills stay; rerun the installer')
+                }
+              }
+            }
+            if ($reinstallFailed) {
+              # Never record a missing plugin as native, and never dedupe the copies it would replace.
+              $cEntry.native = $false
+              $cEntry.status = 'reinstall-failed'
+              $cEntry.reason = 'stale plugin cache: uninstall ran, install did not succeed'
+              continue
             }
             $cEntry.native = $true
             $cEntry.status = if ($updatedClaude) { 'updated-official-cli' } else { 'already-native' }

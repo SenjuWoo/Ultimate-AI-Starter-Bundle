@@ -207,6 +207,7 @@ def checks(root=ROOT):
         T("quality record", "test_quality_record.py"),
         T("catalog pin refresh", "test_catalog_refresh.py"),
         T("upstream watch", "test_upstream_watch.py"),
+        T("third-party hook park", "test_park_hooks.py"),
         # CI runs the pack gate one shard per Python and builds Core in its own steps.
         Check("pack gate", pw + ["TESTS/Test-Pack.ps1"], slow=True, shards=PACK_SHARDS),
         Check("Core artifact from its own tree", core_artifact, slow=True),

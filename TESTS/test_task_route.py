@@ -47,7 +47,7 @@ class RoutingTests(unittest.TestCase):
             ("inspect the binary format", ["reverse-engineering"]),
             ("mod a packaged Unity game", ["mod-unity"]),
             ("build a Unity game with Blender assets", ["assets-3d", "game-unity"]),
-            ("fix an Unreal mod then test the build", ["debug", "mod-unreal"]),
+            ("fix an Unreal mod then test the build", ["mod-unreal"]),
             ("Write a novel about a crash in a Unity game", []),
             ("compare model token cost", ["research"]),
             ("fix a crash in the release then publish", ["debug"]),
@@ -146,7 +146,9 @@ class RoutingTests(unittest.TestCase):
         r = tr.route("fix the typo in main.py")
         self.assertEqual(r["primary"], "lightweight")
         self.assertEqual(r["checkpoints"], "none")
-        self.assertIn("systematic-debugging", r["specialists"])
+        # A plain "fix" is not a bug report: no debugging specialist for a typo.
+        self.assertNotIn("systematic-debugging", r["specialists"])
+        self.assertIn("systematic-debugging", tr.route("fix the failing test in the parser")["specialists"])
 
     def test_clear_add_is_lightweight_and_has_no_interview(self):
         r = tr.route("add a --verbose flag to the CLI")

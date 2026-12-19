@@ -56,8 +56,8 @@ accept; never accept on their behalf.
 ## Tools the AI makes for itself
 
 When no tool fits, build the smallest one: a script in the project (`coding-discipline`), a CLI wrapper
-(`capability-routing`), an MCP server when several sessions will reuse it (`build-mcp-server`), or a skill when the
-knowledge is reusable (`skill-creator`). Prove it on a real input before relying on it.
+(`capability-profiles`), an MCP server when several sessions will reuse it (`build-mcp-server`), or a skill when the
+knowledge is reusable (`writing-skills`, `references/skill-creator/GUIDE.md`). Prove it on a real input before relying on it.
 
 ## Probe
 

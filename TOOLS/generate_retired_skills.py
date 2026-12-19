@@ -252,7 +252,11 @@ def main() -> int:
     # Clean-StaleState.ps1 skips the installed Forge's own names at run time.
     packs =json.loads((Path(ROOT) / 'BUNDLED-TOOLS/PACKS.json').read_text(encoding='utf-8-sig'))
     external = {name for pack in packs['packs'].values() if pack.get('owner') for name in pack['skills']}
-    retired = sorted(((ever | set(ABSORBED)) - current) - external)
+    # An opt-in skill (BUNDLED-TOOLS/optional-skills) left the default tree but is
+    # still shipped: retiring it would delete a copy its component just installed.
+    optional_root = Path(ROOT) / "BUNDLED-TOOLS" / "optional-skills"
+    optional = {d.name for d in optional_root.iterdir() if d.is_dir()} if optional_root.is_dir() else set()
+    retired = sorted(((ever | set(ABSORBED)) - current) - external - optional)
 
     # A name that is both retired and current is a contradiction; guard rather
     # than emit a list that would delete a shipped skill.

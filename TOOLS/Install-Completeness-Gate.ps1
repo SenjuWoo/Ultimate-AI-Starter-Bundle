@@ -581,7 +581,8 @@ if ($script:HermesPromptWires.Count) {
   $promptWireCode = 'import os, runpy, sys, traceback
 failed = []
 for path in sys.argv[1:]:
-    sys.argv = [path, ''wire'', ''hermes'']
+    # Ponytail Auto is wired only while the mode is auto, as for Claude.
+    sys.argv = [path, ''wire'', ''hermes''] + ([''--if-auto''] if os.path.basename(path) == ''ponytail_auto.py'' else [])
     sys.path.insert(0, os.path.dirname(os.path.abspath(path)))
     try:
         runpy.run_path(path, run_name=''__main__'')

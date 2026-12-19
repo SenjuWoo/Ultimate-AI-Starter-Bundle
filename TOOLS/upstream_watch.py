@@ -951,20 +951,33 @@ def _maybe_spawn(path, now, spawn):
     return True
 
 
-def hint(max_age_hours=24.0, now=None, spawn=None, path=None):
-    """{'line', 'pending', 'stale', 'spawned'} from the cache alone; never touches the network."""
+def _within(cwd, root):
+    try:
+        cwd, root = os.path.normcase(os.path.abspath(cwd)), os.path.normcase(os.path.abspath(root))
+        return cwd == root or cwd.startswith(root.rstrip(os.sep) + os.sep)
+    except (TypeError, ValueError):
+        return False
+
+
+def hint(max_age_hours=24.0, now=None, spawn=None, path=None, cwd=None):
+    """{'line', 'pending', 'stale', 'spawned'} from the cache alone; never touches the network.
+
+    With cwd, only rows whose owner root holds cwd: another project's pending
+    update is noise in this session."""
     path = path or cache_path()
     now = time.time() if now is None else now
     doc = read_cache(path)
     stale = doc is None or now - float(doc.get("scanned_at") or 0) > max_age_hours * 3600
     spawned = _maybe_spawn(path, now, spawn) if stale else False
     pending = [r for r in (doc or {}).get("rows", []) if r.get("status") == "pending"]
+    if cwd:
+        pending = [r for r in pending if r.get("owner_root") and _within(cwd, r["owner_root"])]
     return {"line": format_hint(pending), "pending": len(pending), "stale": stale, "spawned": spawned}
 
 
-def hint_line(max_age_hours=24.0, now=None, spawn=None, path=None):
+def hint_line(max_age_hours=24.0, now=None, spawn=None, path=None, cwd=None):
     """The prompt hook's entry point: one line, or ''."""
-    return hint(max_age_hours, now, spawn, path)["line"]
+    return hint(max_age_hours, now, spawn, path, cwd)["line"]
 
 
 # ---------------------------------------------------------------- lessons

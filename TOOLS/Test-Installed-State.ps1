@@ -1784,6 +1784,19 @@ foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
     if ($tierProvider -eq 'Codex') {
       $codexHome = Get-UabsProviderHome -Provider 'Codex' -Catalog $catalog
       $codexMdPath = Join-Path $codexHome 'AGENTS.md'
+      # A pinned tier model Codex no longer lists fails every spawn of that tier.
+      $codexModelsCache = Join-Path $codexHome 'models_cache.json'
+      if (Test-Path -LiteralPath $codexModelsCache -PathType Leaf) {
+        try {
+          $knownModels = @(([IO.File]::ReadAllText($codexModelsCache) | ConvertFrom-Json).models | ForEach-Object { $_.slug })
+          if ($knownModels.Count) {
+            foreach ($tierToml in @(Get-ChildItem -LiteralPath $tierDir -Filter '*.toml' -File -ErrorAction SilentlyContinue)) {
+              $pinned = [regex]::Match([IO.File]::ReadAllText($tierToml.FullName), '(?m)^model\s*=\s*"([^"]+)"')
+              if ($pinned.Success -and $knownModels -notcontains $pinned.Groups[1].Value) { Warn ('Codex agent ' + $tierToml.BaseName + ' pins model ' + $pinned.Groups[1].Value + ', which Codex no longer lists (models_cache.json): set a current model in TOOLS/build_provider_agents.py and reinstall.') }
+            }
+          }
+        } catch { }
+      }
       $codexHasStamped = [bool](@(Get-ChildItem -LiteralPath $tierDir -Filter '*.toml' -File -ErrorAction SilentlyContinue |
         Where-Object { [IO.File]::ReadAllText($_.FullName).Contains('uabs-managed: agent-tier') }).Count)
       if ($codexHasStamped -and (Test-Path -LiteralPath $codexMdPath -PathType Leaf)) {

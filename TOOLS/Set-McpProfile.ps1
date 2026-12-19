@@ -862,6 +862,18 @@ if ($PSCmdlet.ParameterSetName -eq 'Park') {
   foreach ($h in $hermesSeen) {
     Write-Skip ("Hermes/{0} ({1}) is in Hermes' default profile; the Hermes migration parks it (Hermes must be closed), and the toolbox then starts it on demand." -f $h.Id, $h.Rule.title)
   }
+  # Hook groups a tool installer wrote for its own (now parked) server: they spawn on
+  # every prompt and turn end in every project and never match the toolbox's tool names.
+  if (@(Get-UabsKeepGlobalIds) -notcontains 'roblox-studio') {
+    try {
+      $hookPy = Get-UabsPythonExecutable
+      $hookVerb = if ($CheckOnly) { 'check' } else { 'park' }
+      $hookOut = @(& $hookPy (Join-UabsPath $PSScriptRoot 'park_hooks.py') $hookVerb 2>&1 | ForEach-Object { [string]$_ })
+      $hookCode = $LASTEXITCODE
+      if ($hookCode -ne 0) { Write-Skip ('FAILED third-party hook park (exit {0}): {1}' -f $hookCode, ($hookOut -join ' ')) }
+      else { foreach ($line in $hookOut) { if ($line -notmatch 'nothing to do$') { Write-Ok ("hook {0} (restore: python TOOLS\park_hooks.py restore)" -f $line) } } }
+    } catch { Write-Skip ('third-party hook park: ' + $_.Exception.Message) }
+  }
   if (-not $parked.Count) { Write-Ok 'none: nothing task-specific is registered machine-wide in a file this script may edit'; return }
   foreach ($leak in $parked) {
     $how = if ($leak.Rule.profile) { 'the ' + $leak.Rule.profile + ' profile switches it on per project' }

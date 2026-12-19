@@ -21,7 +21,8 @@ import sys
 from pathlib import Path
 
 # Signals. Order matters only for reporting; rules below decide what wins.
-RE_BUG = re.compile(r"\b(fix|debug|bug|crash(?:es|ed|ing)?|traceback|regression|fails?|failing|broken|hotfix|error)\b", re.I)
+# "fix" alone is not a failure: "fix the typo" has nothing to debug.
+RE_BUG = re.compile(r"\b(debug|bug|crash(?:es|ed|ing)?|traceback|regression|fails?|failing|broken|error)\b", re.I)
 RE_FEATURE = re.compile(r"\b(add|build|implement|create|feature|support|new)\b", re.I)
 RE_RESEARCH = re.compile(r"\b(research|compare|evaluate|investigate|survey|which .* better)\b", re.I)
 RE_DOCS = re.compile(r"\b(readme|docs?|documentation|changelog|guide|release notes)\b", re.I)
