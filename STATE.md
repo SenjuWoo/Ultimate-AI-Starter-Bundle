@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.11 at `30be882a` (product `30be882a`; CI 50458833985, CodeQL 50458834019, Release 50459766702; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.2.11, doctor PASS; alerts clean) |
+| Released | v9.2.12 at `92d881b0` (product `92d881b0`; CI 50461164601, CodeQL 50461164597, Release 50462059167; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.2.12, doctor PASS; alerts clean) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none open in the bundle. Lesson inbox: face-forge and follower-forge now carry uabs-companion.json (5b3d911, daf31a7), so `lesson.py` resolves both to their `-main` checkouts. The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
-SHA: 30be882a
+SHA: 92d881b0
 INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver lesson closed; firecrawl hold recorded against 3.46.0 in 674a011f). No open issues, PRs or security alerts.
 
 ### v9.2.9
@@ -33,6 +33,13 @@ INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver le
 - Lesson guidance / consistency pass: de-duplicated scope blocks and sentences across SOUL, AIO, Compact, Web, Web Light, MANUAL; wired files carry zero duplicate sentences (5 of 11 AIO paragraphs drop at wiring); refreshed the 7 claude-agents scope paragraphs; last legacy boundary variants on canonical wording; self-improvement skill updated; wired hash f4df0682.
 - Gate PASS; install from tree: INSTALL COMPLETE v9.2.11, doctor PASS; private sync 24/24, 0 installed drift.
 - Released v9.2.11 at `30be882a`: CI 50458833985, CodeQL 50458834019, Release 50459766702.
+
+### v9.2.12
+
+- Lesson guidance: a lesson is the handoff to an owner outside your workspace; own-project defects fixed directly; a one-line workspace reminder about an outside defect is fine (deleted when fixed, never a context dump). self-improvement skill updated; wired hash f4df0682; contract test asserts the handoff wording in all six forms.
+- Context-rot pass: zero duplicate sentences in wired INSTRUCTION-FILES; duplicate/pilot caches, BUNDLED-TOOLS cache dups, artifacts staging, stray probe + test leftovers cleaned (~70 MB freed).
+- Gate PASS; install from tree: INSTALL COMPLETE v9.2.12, doctor PASS; private sync 24/24, 0 installed drift; private README notes where the profile header lives.
+- Released v9.2.12 at `92d881b0`: CI 50461164601, CodeQL 50461164597, Release 50462059167.
 
 ## Local patch evidence
 
