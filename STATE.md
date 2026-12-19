@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.10 at `075eadee` (product `075eadee`; CI 50451341408, CodeQL 50451341351, Release 50452270772; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.2.10, doctor PASS; alerts clean) |
+| Released | v9.2.11 at `30be882a` (product `30be882a`; CI 50458833985, CodeQL 50458834019, Release 50459766702; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.2.11, doctor PASS; alerts clean) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none open in the bundle. Lesson inbox: face-forge and follower-forge now carry uabs-companion.json (5b3d911, daf31a7), so `lesson.py` resolves both to their `-main` checkouts. The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
-SHA: 075eadee
+SHA: 30be882a
 INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver lesson closed; firecrawl hold recorded against 3.46.0 in 674a011f). No open issues, PRs or security alerts.
 
 ### v9.2.9
@@ -27,6 +27,12 @@ INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver le
 - Boundary line wording refined: the malware hard line names private users only; the Compact/Web/Web Light/manual variants carry the explicit sentence again; `normalize_boundary.py` A1 updated; wired preamble hash 02739c2d.
 - Gate PASS (64 checks, 136.1 s); full install from tree: INSTALL COMPLETE v9.2.10, doctor PASS in 3.5 min; private sync 24/24 current, 0 installed drift.
 - Released v9.2.10 at `075eadee`: CI 50451341408, CodeQL 50451341351, Release 50452270772; 9/9 assets, latest, alerts clean.
+
+### v9.2.11
+
+- Lesson guidance / consistency pass: de-duplicated scope blocks and sentences across SOUL, AIO, Compact, Web, Web Light, MANUAL; wired files carry zero duplicate sentences (5 of 11 AIO paragraphs drop at wiring); refreshed the 7 claude-agents scope paragraphs; last legacy boundary variants on canonical wording; self-improvement skill updated; wired hash f4df0682.
+- Gate PASS; install from tree: INSTALL COMPLETE v9.2.11, doctor PASS; private sync 24/24, 0 installed drift.
+- Released v9.2.11 at `30be882a`: CI 50458833985, CodeQL 50458834019, Release 50459766702.
 
 ## Local patch evidence
 

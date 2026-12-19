@@ -1,3 +1,9 @@
+## 9.2.12 (2026-12-19)
+
+- **Lesson guidance.** A lesson is the handoff to an owner outside your workspace (tool, forge, bundle); a project's own defects are fixed directly. A short reminder in the workspace about an outside defect is fine as cold-start memory - one line (owner, symptom, evidence), never a context dump - and is deleted once the fix lands. `self-improvement` skill updated; the contract test asserts the handoff wording in all six forms.
+- **Context-rot pass.** Always-on forms now carry zero duplicated sentences (the exact-match dedupe at wiring drops 5 of 11 AIO paragraphs); audited the contract, READMEs, agent prompts and skills for context-dump instructions or stale variants (none left); docs stay pointer-first with detail in on-demand skills, aligned with Anthropic's context-engineering guidance and Chroma's context-rot findings.
+- 66 canonical skills total shipped.
+
 ## 9.2.11 (2026-12-19)
 
 - **Own-workspace lesson rule.** Every instruction form and the `self-improvement` skill now say a lesson goes only to an owner outside your workspace that you do not maintain (bundle, forge/tool/companion, another owner's project): your own project or mod gets the fix directly, never a lesson or a `lesson-inbox/` inside it. Contract test asserts the rule in every form; wired preamble hash refreshed.
