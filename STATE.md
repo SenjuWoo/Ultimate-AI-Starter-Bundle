@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.3.0 at `907a643f` (product `907a643f`; CI 50463331889, CodeQL 50463331862, Release 50464244143; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.3.0, doctor PASS; alerts clean) |
+| Released | v9.3.1 at `508fbd79` (product `508fbd79`; CI 50526583287, CodeQL 50526583234, Release 50527667571; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.3.1, doctor PASS, local post-install hook ran SYNC-PRIVATE.bat -> [OK]; alerts clean) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none open in the bundle. Lesson inbox: face-forge and follower-forge now carry uabs-companion.json (5b3d911, daf31a7), so `lesson.py` resolves both to their `-main` checkouts. The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
-SHA: 907a643f
+SHA: 508fbd79
 INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver lesson closed; firecrawl hold recorded against 3.46.0 in 674a011f). No open issues, PRs or security alerts.
 
 ### v9.2.9
@@ -47,6 +47,13 @@ INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver le
 - AIO learning loop adds the memory-hygiene line; `coding-discipline` and `token-efficiency` point at the reference; new contract test `test_context_hygiene_no_repeated_rules_and_dedupe_kept` (211 tests) pins zero repeated sentences in generated INSTRUCTION-FILES, the 5-paragraph AIO/SOUL dedupe and the reference sections; wired hash 263120f4.
 - Gate PASS; install from tree: INSTALL COMPLETE v9.3.0, doctor PASS; private sync 24/24, 0 installed drift.
 - Released v9.3.0 at `907a643f`: CI 50463331889, CodeQL 50463331862, Release 50464244143.
+
+### v9.3.1
+
+- Optional local post-install hook in INSTALL-AIO.ps1: runs `%USERPROFILE%\.uabs\profile\post-install.bat` after doctor PASS/cleanup, prints to console + details log, never fails the install; START-HERE.txt documents it; new test `test_local_post_install_hook_is_optional_and_cannot_fail_install` (212 tests) also pins no private paths in public files.
+- Machine-local hook file written at `%USERPROFILE%\.uabs\profile\post-install.bat` -> calls `Z:\Backup\Ai private\SYNC-PRIVATE.bat` (write + reinstall + verify); SYNC-PRIVATE.bat tested by hand (rc 0) and exercised inside the real install.
+- Gate PASS; install from tree: INSTALL COMPLETE v9.3.1, doctor PASS, hook step printed `[OK] Private prompts are synced and installed.`; private sync 24/24, 0 installed drift.
+- Released v9.3.1 at `508fbd79`: CI 50526583287, CodeQL 50526583234, Release 50527667571.
 
 ## Local patch evidence
 
