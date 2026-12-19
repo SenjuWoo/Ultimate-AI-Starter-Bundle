@@ -1,6 +1,6 @@
 ---
 name: game-modding
-description: "Game modding without an owner forge: Paradox, Unity/BepInEx, Unreal/UE4SS, Fallout 4/Starfield, and 20+ titles."
+description: "Game modding without an owner forge: Paradox, Unity/BepInEx, Unreal/UE4SS, Starfield, and 20+ titles."
 ---
 
 # Modding any game other than Skyrim
@@ -45,13 +45,14 @@ the three-agent split and the post-mortem encyclopedia sync.
 | Paradox grand strategy | `references/paradox/GUIDE.md` (sub-guides in `references/paradox/references/`) |
 | Unity / BepInEx / Harmony | `references/unity/GUIDE.md` (sub-guides in `references/unity/references/`) |
 | Unreal Engine / UE4SS | `references/unreal/GUIDE.md` (sub-guides in `references/unreal/references/`) |
-| Fallout 4, Starfield | `references/bethesda/GUIDE.md` (`references/bethesda/references/{fallout4,starfield}.md`) |
-| Has an owner forge (Skyrim, Cyberpunk 2077, Risk of Rain 2, Roblox, Minecraft NeoForge, RimWorld, Saints Row 3/4, VRChat avatars) | the forge registry in `ai-tooling-stack`; use the forge's own skill and CLI |
+| Starfield (Fallout 4 has an owner forge, below) | `references/bethesda/GUIDE.md` (`references/bethesda/references/starfield.md`) |
+| Has an owner forge (Skyrim, Cyberpunk 2077, Fallout 4, GTA V, Marvel Rivals, Monster Hunter, Risk of Rain 2, Roblox, Minecraft NeoForge, RimWorld, Saints Row 3/4, VRChat avatars) | the forge registry in `ai-tooling-stack`; use the forge's own skill and CLI |
 
 ## Games covered here
 
 | Game | Reference |
 |---|---|
+| Fallout 4 | owner forge Fallout4-Forge: `f4forge`, skill `fallout4-forge`; `references/bethesda/references/fallout4.md` only while the forge is not installed |
 | Cyberpunk 2077 | owner forge Cyberpunk Forge: `cpforge doctor`, then `cpforge plan "<task>"`, skill `cyberpunk-forge`; `references/cyberpunk2077.md` only while the forge is not installed |
 | The Witcher 3 | `references/witcher3-redkit.md` |
 | Baldur's Gate 3 | `references/baldurs-gate3.md` |

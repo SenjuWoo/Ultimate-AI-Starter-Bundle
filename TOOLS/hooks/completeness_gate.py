@@ -274,7 +274,7 @@ def manifest_problem(root: Path) -> list[str]:
         return []
     try:
         r = subprocess.run([sys.executable, str(script)], cwd=str(root),
-                           capture_output=True, text=True, timeout=180)
+                           capture_output=True, text=True, timeout=25)  # under the host's 30 s hook limit
     except Exception:
         return []
     if r.returncode != 0:
@@ -686,15 +686,16 @@ def mode_stop(payload: dict, cwd: Path) -> int:
     root = repo_root(cwd)
     if root is None:
         return 0
-    problems = findings(root)
-    if not problems:
-        return 0
-    # A release commit older than this session is not this turn's work.
+    # A release commit older than this session is not this turn's work; checked
+    # first, so a finished release costs no manifest verify on every turn end.
     try:
         committed = float(run(["git", "log", "-1", "--format=%ct", "HEAD"], root).strip() or 0)
     except ValueError:
         committed = 0.0
     if committed and committed < session_start(payload):
+        return 0
+    problems = findings(root)
+    if not problems:
         return 0
     head = run(["git", "rev-parse", "HEAD"], root).strip()
     if not first_report("completeness", str(root) + "|" + head + "|" + "|".join(problems)):

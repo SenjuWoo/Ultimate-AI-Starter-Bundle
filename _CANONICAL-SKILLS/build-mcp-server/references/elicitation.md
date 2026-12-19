@@ -2,7 +2,7 @@
 
 Elicitation lets a server pause mid-tool-call and ask the user for structured input. The client renders a native form (no iframe, no HTML). User fills it, server continues.
 
-**This is the right answer for simple input.** Widgets (`build-mcp-app`) are for when you need rich UI — charts, searchable lists, visual previews. If you just need a confirmation, a picked option, or a few form fields, elicitation is simpler, spec-native, and works in any compliant host.
+**This is the right answer for simple input.** Widgets (`references/mcp-apps/GUIDE.md`) are for when you need rich UI — charts, searchable lists, visual previews. If you just need a confirmation, a picked option, or a few form fields, elicitation is simpler, spec-native, and works in any compliant host.
 
 ---
 
@@ -130,7 +130,7 @@ Accepts: primitives, `list[str]` (becomes enum), dataclass, TypedDict, Pydantic 
 
 Elicitation handles: confirm dialogs, enum pickers, short flat forms.
 
-Reach for `build-mcp-app` widgets when you need:
+Reach for MCP-app widgets (`references/mcp-apps/GUIDE.md`) when you need:
 - Nested or complex data structures
 - Scrollable/searchable lists (100+ items)
 - Visual preview before choosing (image thumbnails, file tree)

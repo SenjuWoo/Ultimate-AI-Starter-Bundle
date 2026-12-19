@@ -4,7 +4,7 @@ Referenced from SKILL.md. A skill is a durable procedure, not a diary entry.
 
 A skill is a durable procedure, not a diary entry. Before creating one:
 
-1. Search what already exists: `skill-discovery`, the project's `MEMORY/`
+1. Search what already exists: `writing-skills` (`references/skill-discovery/GUIDE.md`), the project's `MEMORY/`
    (`KNOWN-GOOD.md`, `DECISIONS.md`, `FAILED-APPROACHES.md`, `CANDIDATES.md`) and
    the installed skills. If the lesson fits an existing skill you own, edit that one; a skill someone else
    owns (bundle, forge) gets a lesson for its owner (`lesson.py drop`) instead.

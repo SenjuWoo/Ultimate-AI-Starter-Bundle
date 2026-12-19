@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.2.6 -->
-# Ultimate AI Starter Bundle v9.2.6
+<!-- Ultimate AI Starter Bundle v9.2.7 -->
+# Ultimate AI Starter Bundle v9.2.7
 
 <div align="center">
 
@@ -70,7 +70,7 @@ Install by hand: copy the file for your app from `INSTRUCTION-FILES/` (see its R
 
 | | |
 |---|---|
-| **67 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
+| **66 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
 | **Base MCPs** | `context7`, `headroom`, `toolbox` everywhere; code-intel in the code profile |
 | **Compilers** | Go, Rust, GCC, .NET, CMake/Ninja, Xmake, MSVC and the Windows SDK |
 | **Verification** | pack gate, installed-state doctor, RTK routing, evidence rules |
@@ -233,7 +233,7 @@ Additional canonical payloads without separate tool-catalog entries:
 | Ponytail | off by default through its own `defaultMode`; `python TOOLS/ponytail_mode.py lite|full|ultra|auto|off --apply` | no minimalism imposed on creative work; plugin and `/ponytail` stay available |
 | `mattpocock/skills`, `addyosmani/agent-skills` | [mattpocock/skills](https://github.com/mattpocock/skills), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Built in: twelve engineering guides adapted as references of `software-design`, `reliability-engineering` and `token-efficiency` (MIT, pinned; [notices](_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md)). Nothing to install; the install cleanup removes copies the old opt-in installer left |
 | `awesome-gamedev-agent-skills` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Optional engine pack (Apache-2.0, pinned `38c4a02`, 2026-12-07). Not vendored and never installed by the bundle: the detector reports it, routing picks the engine, and [the review](docs/RECOMMENDED-GAME-DEV-SKILLS.md) covers install, precedence and removal |
-| `skill-creator`, `build-mcp-server`, `build-mcpb`, `build-mcp-app` | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Selected cross-provider skills, not the entire marketplace |
+| `skill-creator`, `build-mcp-server`, `build-mcpb`, `build-mcp-app` (folded into `writing-skills` and `build-mcp-server`) | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Selected cross-provider skills, not the entire marketplace |
 | Hermes native Unity bridge | [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp) | Existing Coplay editor backend, isolated in `unity`/`creative`; distinct from the IvanMurzak project route |
 
 Skyrim Forge is the bundle author's product, released from

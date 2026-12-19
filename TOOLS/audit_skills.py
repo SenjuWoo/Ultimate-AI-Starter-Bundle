@@ -8,6 +8,8 @@ FAIL conditions (these break the agent, silently):
   * frontmatter that is not valid YAML (Codex skips the skill at session start)
   * SKILL.md with no description -- the agent has nothing to match on
   * mojibake in a description
+  * canonical tree only: markdown naming a retired skill (BUNDLED-TOOLS/RETIRED-SKILLS.json)
+    in backticks as if it were still a skill
 
 WARN conditions (these cost context, not correctness):
   * SKILL.md body over the Agent Skills tier-2 budget (~5k tokens / 500 lines)
@@ -67,6 +69,41 @@ def yaml_error(fm):
     return ''
 
 
+# Retired names that are still legitimate backticked words: skills owned by an
+# external forge or installed elsewhere, CLI/subcommand names, naming examples.
+RETIRED_REF_EXEMPT = {'img2threejs', 'roblox-game-development', 'obsidian-cli',
+                      'codeburn', 'condition-based-waiting'}
+RETIRED_REF_SKIP_FILES = {'THIRD-PARTY-NOTICES.md', 'RETIRED-SKILLS.json'}
+
+
+def retired_reference_fails(root):
+    """FAIL for each canonical markdown that backticks a retired skill name."""
+    import json
+    here = os.path.dirname(os.path.abspath(__file__))
+    reg = os.path.join(here, '..', 'BUNDLED-TOOLS', 'RETIRED-SKILLS.json')
+    if os.path.basename(os.path.normpath(root)) != '_CANONICAL-SKILLS' or not os.path.isfile(reg):
+        return []
+    with open(reg, encoding='utf-8') as fh:
+        names = {r['name'] for r in json.load(fh).get('retired', [])} - RETIRED_REF_EXEMPT
+    names -= {d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d))}
+    out = []
+    for dirpath, _, files in os.walk(root):
+        for f in files:
+            if not f.endswith('.md') or f in RETIRED_REF_SKIP_FILES or 'CHANGELOG' in f.upper():
+                continue
+            path = os.path.join(dirpath, f)
+            try:
+                lines = open(path, encoding='utf-8').read().split('\n')
+            except (OSError, UnicodeDecodeError):
+                continue
+            for i, line in enumerate(lines, 1):
+                for n in names:
+                    if '`%s`' % n in line:
+                        out.append('%s:%d: names retired skill `%s` as a skill; point at its current home'
+                                   % (os.path.relpath(path, root).replace(os.sep, '/'), i, n))
+    return out
+
+
 def audit(root):
     fails, warns, rows = [], [], []
     if not os.path.isdir(root):
@@ -111,6 +148,7 @@ def audit(root):
         if dt > DESC_TOKENS:
             warns.append('%s: description ~%.0f token-equivalents -- large discovery entry' % (sk, dt))
         rows.append((sk, dt, bt, bl))
+    fails.extend(retired_reference_fails(root))
     if not rows and not fails:
         fails.append('no SKILL.md files found; nothing was audited')
     return fails, warns, rows

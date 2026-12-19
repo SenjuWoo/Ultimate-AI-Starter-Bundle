@@ -296,7 +296,7 @@ model call, so a cheap model routes exactly like an expensive one.
 - Reaches release, security or several phases -> lifecycle with phase gates.
 - Specialists (`reliability-engineering` for security, performance and telemetry,
   `software-design` for specs and interfaces, `diagram-design`, `impeccable`,
-  `visual-verification`, `capability-routing`) are borrowed by the one running workflow,
+  `visual-verification`, `capability-profiles`) are borrowed by the one running workflow,
   never run as a second pipeline.
 
 Interrupted work resumes from recorded progress, not from the whole history:

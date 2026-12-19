@@ -178,6 +178,19 @@ try {
     [IO.File]::WriteAllText((Join-Path $optDst 'opt-in\SKILL.md'), 'user edit', $utf8)
     if (@(Sync-UabsOptionalSkills -SourceRoot $optSrc -SkillsDir $optDst -Provider Test) -notcontains 'opt-in') { throw 'An installed optional skill was not refreshed.' }
     if (-not @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\backups') -Directory -Filter 'optional-skill-Test-opt-in-*').Count) { throw 'A changed optional skill was overwritten without a backup.' }
+    # A tool-bound optional skill left by an earlier default install leaves when its
+    # tool is absent and it was not requested; a request or the tool keeps it.
+    New-Item -ItemType Directory -Force -Path (Join-Path $optSrc 'tool-bound') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $optSrc 'tool-bound\SKILL.md'), "---`nname: tool-bound`ndescription: x`n---`nv1`n", $utf8)
+    [IO.File]::WriteAllText((Join-Path $optSrc 'REQUIRES.json'), '{"schema":1,"skills":{"tool-bound":{"commands":["uabs-no-such-tool-xyz"],"paths":["%LOCALAPPDATA%\\no-such\\tool.exe"]}}}', $utf8)
+    New-Item -ItemType Directory -Force -Path (Join-Path $optDst 'tool-bound') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $optSrc 'tool-bound\SKILL.md') -Destination (Join-Path $optDst 'tool-bound\SKILL.md')
+    $null = Sync-UabsOptionalSkills -SourceRoot $optSrc -SkillsDir $optDst -Provider Test -Requested 'tool-bound'
+    if (-not (Test-Path -LiteralPath (Join-Path $optDst 'tool-bound\SKILL.md'))) { throw 'A requested tool-bound optional skill was removed.' }
+    $null = Sync-UabsOptionalSkills -SourceRoot $optSrc -SkillsDir $optDst -Provider Test
+    if (Test-Path -LiteralPath (Join-Path $optDst 'tool-bound')) { throw 'A tool-bound optional skill stayed without its tool.' }
+    if (-not @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\backups') -Directory -Filter 'optional-skill-Test-tool-bound-*').Count) { throw 'A tool-bound optional skill was removed without a backup.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $optDst 'opt-in\SKILL.md'))) { throw 'An optional skill without a tool requirement was removed.' }
     foreach ($provider in 'Claude','Codex','Grok','Hermes','Kimi') {
       foreach ($opt in @(Get-ChildItem -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\optional-skills') -Directory)) {
         if (Test-Path -LiteralPath (Join-Path $PackRoot ('_CANONICAL-SKILLS\' + $opt.Name))) { throw ('Optional skill is canonical: ' + $opt.Name) }

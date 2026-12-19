@@ -7,22 +7,28 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.2.5 at `654cbbcb` (product `50d65091`; CI 50235982040, CodeQL 50235982166, Release 50237291091; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; install from the tree exit 0, INSTALL COMPLETE (v9.2.5), doctor PASS; sync proof PASS; local gate 65 of 66 rows pass, the private prompt mirror row reads DRIFT, see below) |
+| Released | v9.2.6 at `2fbfec80` (product `24bf6282`; CI 50408054954, CodeQL 50408054721, Release 50409500921; Release workflow tagged it; assets 9/9, 8/8 SHA256SUMS OK; alerts 0/0/0; not installed: 9.2.7 follows the same day and installs in its place) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: v9.2.5 released and installed. The upstream watch (`TOOLS/upstream_watch.py`) now names pending upstream updates in every session and drops one lesson per update into the owning forge; adopting them is the owning forge session's job. Open: D1 (doctor companion-skill drift + forge MCP smoke), C1 (shorten the always-loaded contract), F04 (paid probe battery, owner), first real `UNINSTALL.bat -Apply`; the live retry of a deferred update (9.1.4) is unit-tested only until a real deferral happens. Installer warnings that are the owner's settings, not defects: Hermes profiles pin `meta/muse-ember-1.1:free` and `meta/muse-spark-1.2-contributor`, which the live OpenRouter catalog does not list.
+NEXT ACTION: 9.2.7 (foundation audit fixes) releasing, then install from the tree and doctor. The upstream watch names pending upstream updates in every session and drops one lesson per update into the owning forge; adopting them is the owning forge session's job.
 SHA: e5d3caf1
 INBOX: Lesson inbox empty (2026-12-17: the `lesson.py drop <registry id>` owner-root defect folded into 9.2.3; a firecrawl update lesson closed: hold recorded against 3.45.0). No open issues, PRs or security alerts.
 
 ## Local patch evidence
 
+### v9.2.7
+
+- Foundation audit (four Fable auditors plus a Fable adversarial verifier, read-only; 50 candidates -> 32 verified findings), applied after re-checking each premise: contract dedupe and host-neutral wording, hook latency fixes (turn-end gate, prompt router, upstream hint scoped to its owner tree), third-party hook parking (`park_hooks.py`, round trip proven on copies of the live Claude and Codex configs), codebase-memory skill optional, superpowers cache refresh, skill router rows and retired-name scan.
+- Private side (machine-local, not shipped): the hard-line strip script and its BAT/patch removed; private harness twins regenerated from the bundle (they had become a rewrite without the creative-scope section or the hard line; the rewrite is kept in the private `_before-9.2.7-20261218` folder); PRIVATE-AIO gained the hard line; HANDOFF pruned to decisions and gotchas; PROJECTS.md paths re-checked; profile backups consolidated into one archive.
+- Bundle CI on `cd23fcb5` (context7 pin) failed one contract: the Released row still named 9.2.5 after 9.2.6 was tagged. Fixed in this release; the Released row now updates in the same session as the tag.
+
 ### v9.2.6
 
 - Self-improvement trigger generalized: one principle everywhere it is stated (would the next agent do better work, or the same work for less, if it already knew this?), `--kind` optional and free (default `finding`), no enumerated case lists. A sweep (4 agents, critic-verified) found 49 narrower sites; the bundle ones are fixed, including every agent return format (Claude agents and the generated Codex/Grok/Antigravity agents now return a `Learned` slot, since `omitClaudeMd` agents never see the contract), the handoff command, prompts, skills and the forge standard. `TESTS/test_lesson.py` 24 OK; instruction files and provider agents `--check` PASS.
 - Fleet: one learning-loop lesson dropped into each of 26 owners; FLEET.md carries the rule. Inbox READMEs refreshed on 29 owners (stale generated copies only).
-- Private prompt mirrors: five stale ones regenerated; the six hand-edited operator files keep their edits, only the two bundle-managed learning lines were replaced in place, so the mirror row still reads DRIFT for those six as before.
+- Private prompt mirrors: five stale ones regenerated; the six hand-edited operator files kept their edits then (superseded in 9.2.7: regenerated), so the mirror row read DRIFT for those six as before.
 - Gate on this PC runs with `--jobs 3`: the default 8 jobs froze the PC once on 2026-12-18.
 
 ### v9.2.5

@@ -462,8 +462,11 @@ class OutputTests(WatchCase):
 class WiringTests(WatchCase):
     def test_hook_says_it_once_per_session_and_swallows_failures(self):
         import task_router_hook as hook
-        uw.write_cache({"scanned_at": time.time(), "scanned": "x", "rows": [pending_row(1)], "lessons_dropped": {}})
+        uw.write_cache({"scanned_at": time.time(), "scanned": "x", "rows": [pending_row(1, root=str(self.base))],
+                        "lessons_dropped": {}})
         payload = json.dumps({"prompt": "fix the failing build script", "session_id": "s-1", "cwd": str(self.base)})
+        elsewhere = json.dumps({"prompt": "fix the failing build script", "session_id": "s-3",
+                                "cwd": str(self.base.parent)})
         with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(self.base)}):
             first = json.loads(hook.emit(payload, "claude"))["hookSpecificOutput"]["additionalContext"]
             again = hook.emit(payload, "claude")
@@ -472,8 +475,11 @@ class WiringTests(WatchCase):
                                                "cwd": str(self.base)}), "claude")
         self.assertIn("Upstream watch: 1 update(s) pending", first)
         self.assertIn("documented procedure", first)
-        self.assertIn("leave it to the owner", first)
         self.assertNotIn("Upstream watch", again)
+        # Only the owner's own project hears about its pending updates.
+        with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(self.base)}):
+            outside = hook.emit(elsewhere, "claude")
+        self.assertNotIn("Upstream watch", outside)
         self.assertNotIn("Upstream watch", broken)
 
     def test_installer_copies_the_tool_and_starts_one_background_scan(self):

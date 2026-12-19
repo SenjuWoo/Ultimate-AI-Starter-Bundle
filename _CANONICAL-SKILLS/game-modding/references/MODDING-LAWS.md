@@ -142,7 +142,7 @@ Only the game worker touches a live game. The orchestrator never accepts
 ## Workspace layout and public presentation
 
 - A mod project separates **source**, **package**, **release** and **state**.
-  Read `mod-workspace-organization`; run `TOOLS/workspace_doctor.py <root>`
+  Read `workspace-organization` (`references/mod-workspace-organization.md`); run `TOOLS/workspace_doctor.py <root>`
   before reorganizing a messy tree.
 - A FOMOD root is path-dependent. Never move or rename `fomod/`, `00 Core/`,
   `01 .../` or a game asset to "tidy" the folder; the installer will break.

@@ -26,7 +26,7 @@ TIER_OF = {"fable": "fable", "opus": "opus", "sonnet": "sonnet", "haiku": "haiku
 # The bundled agent on each main model's own tier.
 SAME_TIER = {"opus": "implementer", "fable": "planner"}
 # Built-in agents that inherit the caller's model.
-UNTIERED = {"general-purpose", "claude"}
+UNTIERED = {"general-purpose", "claude", "Plan"}
 TAIL_BYTES = 512 * 1024
 
 
@@ -62,9 +62,13 @@ def main_model(transcript) -> str:
 def advice(main: str, subagent: str) -> str:
     sub = (subagent or "").strip()
     if not sub or sub in UNTIERED:
+        tiers = ["worker", "verifier", "researcher", "Explore", "runner"]
+        if main in ("fable", ""):
+            tiers.insert(0, "implementer")
+        if main != "fable":
+            tiers.insert(0, "planner")
         return ("agent-team: '%s' runs on your own model and starts cold. Name a tier "
-                "(worker, verifier, researcher, Explore, runner) or do the work inline."
-                % (sub or "default"))
+                "(%s) or do the work inline." % (sub or "default", ", ".join(tiers)))
     if main and SAME_TIER.get(main) == sub:
         if sub == "implementer":
             return ("agent-team: Opus builds inline; implementer only for 2+ independent "
@@ -195,6 +199,16 @@ def selftest() -> int:
         case("claude-sonnet-5-5", "general-purpose", True)
         case("claude-opus-5-5", "fork", False)
         case("claude-opus-5-5", "implementer", False, agent_id="sub-1")
+        case("claude-sonnet-5-5", "Plan", True)
+        # The tier list names only tiers the main session may hand down to.
+        def says(model, sub):
+            return decide({"tool_name": "Agent", "transcript_path": transcript(model),
+                           "tool_input": {"subagent_type": sub}})
+        fable_msg, opus_msg = says("claude-fable-5-2", "general-purpose"), says("claude-opus-5-5", "general-purpose")
+        if "implementer" not in fable_msg or "planner" in fable_msg:
+            failures.append("Fable main: tier list must offer implementer, not planner")
+        if "planner" not in opus_msg or "implementer" in opus_msg:
+            failures.append("Opus main: tier list must offer planner, not implementer")
         if decide({"tool_name": "Bash", "tool_input": {}}):
             failures.append("non-Agent tool warned")
         if decide({"tool_name": "Agent", "transcript_path": "missing.jsonl",

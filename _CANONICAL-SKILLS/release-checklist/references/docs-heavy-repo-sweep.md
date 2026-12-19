@@ -38,4 +38,4 @@
 
 ## References
 
-- Releasing the Ultimate-AI-Starter-Bundle: the `bundle-release-metadata` skill.
+- Releasing the Ultimate-AI-Starter-Bundle: `references/bundle-release-metadata.md`.

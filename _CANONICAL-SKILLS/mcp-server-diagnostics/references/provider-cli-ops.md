@@ -98,5 +98,5 @@ tool prep stall, NOT a model problem (model inference itself is ~2s).
 - `references/providers-windows.md` — per-provider MCP config files, test commands, stderr logs, the provider-runtime venv trap
 - `references/grok-mcp.md` — Grok's server cliff, the disabled list, config.toml behaviour
 - `references/codebase-memory-ops.md` and `references/codebase-memory-mcp-upgrade.md` — UI RPC lockdown (issue #1663), `/api/index` slots, re-registration, upgrades
-- Releasing the bundle itself: the `bundle-release-metadata` skill (`check_versions.py --set`, manifest last, `release.yml` publishes)
+- Releasing the bundle itself: `release-checklist` (`references/bundle-release-metadata.md`) (`check_versions.py --set`, manifest last, `release.yml` publishes)
 - Timed standalone `initialize` + `tools/list` probe: `TOOLS\Test-McpHandshake.ps1`

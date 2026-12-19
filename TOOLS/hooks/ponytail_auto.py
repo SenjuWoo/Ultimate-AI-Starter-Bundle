@@ -408,8 +408,19 @@ def _wired(provider: str) -> str:
 
 
 def wire_hermes(enable: bool = True) -> list[str]:
-    """Merge one pre_llm_call hook into Hermes's real config, preserving the file."""
-    return wire_hermes_script(Path(__file__), enable=enable)
+    """Merge one pre_llm_call hook into Hermes's real config, preserving the file.
+
+    Removal also covers every profile config: a profile cloned from a wired root
+    keeps the hook, which then spawns Python on every LLM call to decide nothing.
+    """
+    out = wire_hermes_script(Path(__file__), enable=enable)
+    cfg = _hermes_config()
+    if not enable and cfg:
+        for prof in sorted((cfg.parent / "profiles").glob("*/config.yaml")):
+            if "ponytail_auto.py" in prof.read_text(encoding="utf-8-sig", errors="ignore"):
+                out += ["profile %s: %s" % (prof.parent.name, line)
+                        for line in wire_hermes_script(Path(__file__), enable=False, config=prof)]
+    return out
 
 
 def wire_hermes_script(script, enable: bool = True, config=None, event: str = "pre_llm_call") -> list[str]:

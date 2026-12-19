@@ -274,9 +274,8 @@ def _seen_in_session(session_id, line, state_dir=None, now=None):
 # never touches the network; when the cache is old it starts a background scan that
 # also drops a lesson in each owner's inbox. Any failure here is silence, never a
 # broken prompt.
-WATCH_ADVICE = (" If you are working in that owner's project, adopt each update through its documented "
-                "procedure (the row's adopt) before related work and bump tested in the same commit; "
-                "otherwise leave it to the owner (the watch drops a lesson in its inbox).")
+WATCH_ADVICE = (" Adopt each update through its documented procedure (the row's adopt) before related "
+                "work and bump tested in the same commit.")
 
 
 def _watch_module():
@@ -295,13 +294,13 @@ def _watch_module():
     return None
 
 
-def watch_hint(prompt, session=None, state_dir=None):
+def watch_hint(prompt, session=None, state_dir=None, cwd=None):
     """The watch line plus what to do with it, once per session, else ''."""
     try:
         if not prompt.strip() or MACHINE_MESSAGE.match(prompt) or tr.creative_request(prompt):
             return ""
         mod = _watch_module()
-        line = mod.hint_line() if mod is not None else ""
+        line = mod.hint_line(cwd=cwd) if mod is not None else ""
         if not line:
             return ""
         line += WATCH_ADVICE
@@ -327,7 +326,8 @@ def emit(raw, fmt="hermes", state_dir=None):
         text = ""
     cwd = payload.get("cwd")
     hint = inbox_hint(prompt, cwd if isinstance(cwd, str) and cwd else None)
-    watch = watch_hint(prompt, session if isinstance(session, str) else None, state_dir)
+    watch = watch_hint(prompt, session if isinstance(session, str) else None, state_dir,
+                       cwd if isinstance(cwd, str) and cwd else None)
     text = "\n".join(part for part in (text, preview_hint(prompt), hint, watch) if part)
     if not text:
         return ""
@@ -419,6 +419,7 @@ def self_check():
     ok = quiet == "" and "lifecycle" in loud and oauth_quiet == ""
     ok = ok and "PREVIEW BEFORE LOCK-IN" in preview_hint("bake the lightmaps for the whole level")
     ok = ok and preview_hint("yes bake it") == "" and preview_hint("fix the typo in the readme") == ""
+    ok = ok and line_for("fix the typo in the readme") == "" and "debug" in line_for("fix the failing test in the parser")
     # Never echo the prompt-derived text: a hook log is not a place for user input.
     print("PASS" if ok else "FAIL: quiet=%s lifecycle=%s token_quiet=%s"
           % (quiet == "", "lifecycle" in loud, oauth_quiet == ""))

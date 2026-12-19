@@ -172,7 +172,7 @@ If your server's only job is hitting a cloud API, stop — that's a remote serve
 
 MCPB servers can serve UI resources exactly like remote MCP apps — the widget mechanism is transport-agnostic. A local file picker that browses the actual disk, a dialog that controls a native app, etc.
 
-Widget authoring is covered in the **`build-mcp-app`** skill; it works the same here. The only difference is where the server runs.
+Widget authoring is covered in `references/mcp-apps/GUIDE.md`; it works the same here. The only difference is where the server runs.
 
 ---
 

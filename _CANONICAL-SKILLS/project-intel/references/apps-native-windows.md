@@ -43,7 +43,7 @@
   bugs are the recurring failure class. (2026-07/08)
 - Ship a debug log (version at startup, resolved config, state changes,
   failures with cause) — quiet by default, toggleable. Tell the user where it
-  is. (stable, also a pack rule: `observability-first`)
+  is. (stable, also a pack rule: `reliability-engineering`, `references/observability-first/GUIDE.md`)
 
 ## Packaging / releases (apps)
 

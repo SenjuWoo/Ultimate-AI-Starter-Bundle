@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "note": "An optional skill listed here only helps where its tool is installed. The installer removes a copy left from an earlier default install when the tool is absent and the skill was not requested (backed up first).",
+  "skills": {
+    "codebase-memory": {
+      "commands": ["codebase-memory-mcp"],
+      "paths": ["%LOCALAPPDATA%\\Programs\\codebase-memory-mcp\\codebase-memory-mcp.exe"]
+    }
+  }
+}

@@ -1,3 +1,20 @@
+## 9.2.7 (2026-12-18)
+
+- **Foundation audit: less always-loaded text, fewer wasted hook runs.** An independent audit of everything a model reads or waits for, every finding re-checked before it was applied:
+  - The shared contract no longer carries Claude-only model routing (moved into the Claude agent-team block), cache-TTL numbers of one host, or a write-scope rule it repeated from the preamble. Checkpoint records (STATE/PLAN) are exempt from the task-tag rule, so exact requirements survive a hand-off. The `superpowers:*` precedence rule is followable where the canonical twin is not installed.
+  - The Codex agent-team block names roles only; models and effort stay in the generated agent TOMLs, and the doctor warns when a tier pins a model Codex no longer lists.
+  - Turn-end completeness gate: a release commit older than the session is skipped before the manifest verify (about 2 s per turn end in the bundle checkout), and its verify timeout sits under the host's hook limit.
+  - Prompt router: a bare "fix" (a typo, a wording edit) no longer injects the debugging recipe; real failures still route. The upstream-watch line shows only inside the owning project's tree. The agent-route hint names `implementer`/`planner` where the main model makes them the right tier, and covers `Plan`.
+  - The MCP park step also parks hook groups a tool installer wrote for its own parked server (`TOOLS/park_hooks.py`, exact copy saved first; only the tool's own hooks leave a shared group, and `restore` puts each back at its position).
+  - The codebase-memory skill moved to optional skills and installs with its component (`-Components codebase-memory`), so machines without the tool no longer list it; a copy an earlier install left is removed (backed up) when the tool is absent and the skill was not requested.
+  - A stale cached copy of the bundled superpowers plugin is reinstalled through the official CLI when it differs from the bundle copy; a failed reinstall keeps the copied skills and is recorded as failed, not native.
+  - Ponytail's per-call hook is removed from Hermes profile configs too when its mode is not auto, and the installer wires it into Hermes only in auto mode.
+  - Router and skills: five installed forges gained router rows; references to consolidated skills point at their current homes (and `audit_skills.py` now fails on a retired name); third-party notices list current paths; general prompts name roles instead of one vendor's tiers.
+  - The machine map lists each installed game once.
+- **Catalog:** context7 4.9.15 (handshake 2 -> 2 tools, schema bytes unchanged).
+- 9.2.6 release evidence recorded (STATE).
+- 66 canonical skills total shipped.
+
 ## 9.2.6 (2026-12-18)
 
 - **Self-improvement is a principle, not a list.** Agents were told to drop a lesson only when they found "a better, newer, faster or higher-quality way" than the guidance, or found it wrong, with one of five fixed kinds. A working route the guidance never mentioned, a reusable fact, or a cheaper way to the same result had no obvious place, and a closed list anchors a model on its items. The trigger is now one test everywhere it is stated (contract, `self-improvement` skill, agent-team rules, inbox README): would the next agent do better work, or the same work for less, if it already knew this? `--kind` is optional and free (one short label, default `finding`) and never limits what may be reported. The craft-only guard, confidence and evidence rules and duplicate merging are unchanged.

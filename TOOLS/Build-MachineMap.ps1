@@ -71,7 +71,8 @@ foreach ($lib in $libs) {
     $common = Join-Path $full 'steamapps\common'
     $commons += $common
     $games.Add('## ' + $common)
-    foreach ($n in ($names | Sort-Object)) { $games.Add('- ' + $n) }
+    # Two manifests can carry one name (a game and its tool or test branch): list it once.
+    foreach ($n in ($names | Sort-Object -Unique)) { $games.Add('- ' + $n) }
     $games.Add('')
   }
 }
