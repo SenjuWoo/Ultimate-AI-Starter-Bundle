@@ -12,9 +12,9 @@
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: none open in the bundle. Lesson inbox: face-forge/follower-forge lessons resolve to their installed runtime because their checkouts carry no uabs-companion.json (resolver change pending, PLAN-sized). The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
+NEXT ACTION: none open in the bundle. Lesson inbox: face-forge and follower-forge now carry uabs-companion.json (5b3d911, daf31a7), so `lesson.py` resolves both to their `-main` checkouts. The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
 SHA: ecb3dd3f
-INBOX: Lesson inbox empty (2026-12-17: the `lesson.py drop <registry id>` owner-root defect folded into 9.2.3; a firecrawl update lesson closed: hold recorded against 3.45.0). No open issues, PRs or security alerts.
+INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver lesson closed; firecrawl hold recorded against 3.46.0 in 674a011f). No open issues, PRs or security alerts.
 
 ## Local patch evidence
 
