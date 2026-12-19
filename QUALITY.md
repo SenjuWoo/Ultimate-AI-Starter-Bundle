@@ -4,8 +4,8 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 9.2.9
-Commit: 6270958f38de
+Version: 9.2.10
+Commit: 075eadeea338
 Date: 2026-12-19
 Assessor: Local Windows release verification (9.2.7: Opus 5.5 orchestrating and building, a Fable foundation audit of 32 findings, a Sonnet verifier over the diff whose defects were fixed before the gate; 9.2.6: Opus 5.5 orchestrating and building, a 4-agent sweep with a critic over the bundle and fleet; earlier: Opus 5.5 orchestrating and building, Fable planner for the audit plan, Opus implementer for the lesson package, Sonnet research on prompting guidance), 2026-12-17: output-quality audit of the always-loaded text and hooks, three external tools measured, catalog pins, 13 lessons folded.
 Verdict: usable-with-gaps
@@ -52,6 +52,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.2.10: CI `50451341408`, CodeQL `50451341351`, Release `50452270772` green; tag `v9.2.10`, 9/9 assets, `flags=clean`; 9.2.9: CI `50449132766`, CodeQL `50449132731`, Release `50450056632` green.
 - 9.2.8: quality commit `6ca02902` CI `50445156577`, CodeQL `50445156632`, Release `50445712147` green first attempt; 9/9 release assets, Core zip sha256 matches `SHA256SUMS.txt`, `gh attestation verify` exit 0; GitHub security alerts 0/0/0 (`flags=clean`); `v9.2.8` is Latest.
 - 9.1.0: quality commit `fc5c15dd` CI `49990561365`, CodeQL `49990561378`, Release `49991895324` green first attempt; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v9.1.0` is Latest.
 - 9.0.0: product commit `a7dc5246` CI `49679103817`, CodeQL `49679103978`, Release `49680146297` green; 9/9 release assets verified against `SHA256SUMS.txt`; GitHub security alerts 0/0/0 (`flags=clean`); `v9.0.0` is Latest. The first push (`3ecd0f6b`) failed the pack gate on a contract that required the Forge's native helper to report the release's own version; the Forge's 6.19.1 helper reports 6.18.0, the contract now checks a floor-to-release range, and the Forge has a defect lesson. The clean-runner install/uninstall job passed on both pushes.
