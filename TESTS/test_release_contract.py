@@ -7632,10 +7632,10 @@ def test_ci_runs_every_pack_gate_section_once_per_push() -> None:
 
 def test_provider_helper_agents_use_documented_fields_only() -> None:
     """Codex, Grok and Antigravity helper agents stay aligned with their host schemas.
-    Codex pins the 4-tier model ladder (gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna) with
-    low verbosity and overrides built-in worker & explorer; Grok and Antigravity
-    omit model ids so they inherit or accept caller-supplied tiers. A user's
-    same-named agent is kept."""
+    Codex pins every agent to gpt-6.3-astra (its one model: fast and cheap, and
+    the other models Codex offers are not good enough) with low verbosity and
+    overrides built-in worker & explorer; Grok and Antigravity omit model ids so
+    they inherit or accept caller-supplied tiers. A user's same-named agent is kept."""
     gen = subprocess.run([sys.executable, str(ROOT / "TOOLS" / "build_provider_agents.py"), "--check"],
                          capture_output=True, text=True)
     assert gen.returncode == 0, "provider agent files are stale or hand-edited:\n" + gen.stdout
@@ -7653,11 +7653,11 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
         assert "Creative scope" not in text, f"{path}: carries a copy of the creative-scope paragraph"
     import tomllib
     codex_expected = {
-        "worker": ("gpt-6.2-sol", "medium"),
-        "verifier": ("gpt-6.2-sol", "medium"),
-        "researcher": ("gpt-6.1-terra", "medium"),
-        "explorer": ("gpt-6-luna", "medium"),
-        "runner": ("gpt-6-luna", "low"),
+        "worker": ("gpt-6.3-astra", "medium"),
+        "verifier": ("gpt-6.3-astra", "medium"),
+        "researcher": ("gpt-6.3-astra", "medium"),
+        "explorer": ("gpt-6.3-astra", "medium"),
+        "runner": ("gpt-6.3-astra", "low"),
     }
     for path in (folder / "Codex").glob("*.toml"):
         data = tomllib.loads(read(path))
@@ -7694,6 +7694,13 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
     assert "if ($tierHere -and -not $tierOurs) {" in step and "continue }" in step, "a user's own agent file is replaced"
     assert "if ($tierOurs) { Remove-Item" in step, "-SkipProviderAgents can delete a user's file"
     assert (ROOT / "BUNDLED-TOOLS" / "codex-team" / "AGENT-TEAM.md").is_file()
+    codex_team = read(ROOT / "BUNDLED-TOOLS" / "codex-team" / "AGENT-TEAM.md")
+    assert "gpt-6.3-astra only" in codex_team and "never switch the main session or an agent to another model" in codex_team, \
+        "Codex routing no longer keeps Codex on gpt-6.3-astra only"
+    for old_model in ("gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"):
+        assert old_model not in codex_team and old_model not in read(ROOT / "INSTRUCTION-FILES" / "Codex-AGENTS.md"), \
+            f"Codex routing still names {old_model}"
+    assert "gpt-6.3-astra only" in read(ROOT / "INSTRUCTION-FILES" / "Codex-AGENTS.md")
     assert "Update-UabsCodexAgentTeam" in step and "Update-UabsCodexAgentTeam" in read(ROOT / "TOOLS" / "UABS-Common.ps1")
     assert "codex-agent-team" in read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     codex_cfg = tomllib.loads(read(ROOT / "1-TAILORED-PROVIDER-TREES" / "Codex" / "COPY-TO-PROVIDER-HOME" / "config.toml"))
@@ -7711,16 +7718,17 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
 
 
 def test_claude_subagent_tiers_match_model_to_work() -> None:
-    """2026-11-17 / 2026-11-25 / 2026-11-26: model per job. Opus High builds
-    (inline in an Opus session, via implementer from Fable); Sonnet worker writes only small mechanical edits with an
-    exact spec; Sonnet verifier gates and researcher answers, neither edits
-    source; Haiku Explore reads only and Haiku runner runs commands (its no-write
-    rule is instructed, not enforced); Fable planner writes planning files only.
-    A replaced user file is backed up first, and -SkipClaudeAgents removes only
-    stamped copies and the routing block."""
+    """2026-11-17 / 2026-11-25 / 2026-11-26 / 2026-12-21: model per job. Opus 5.6
+    High builds (inline in an Opus session, via implementer from a Sonnet
+    session) and plans (planner, Opus); Sonnet 5.6 worker writes only small
+    mechanical edits with an exact spec; Sonnet verifier gates and researcher
+    answers, neither edits source; Haiku Explore reads only and Haiku runner
+    runs commands (its no-write rule is instructed, not enforced); Fable 5.2 is
+    retired from the routing. A replaced user file is backed up first, and
+    -SkipClaudeAgents removes only stamped copies and the routing block."""
     read_only = {"Read", "Grep", "Glob"}
     tiers = {  # name: (model, effort, tools or None for all, omitClaudeMd)
-        "planner": ("fable", "high", read_only | {"WebFetch", "WebSearch", "Write", "Edit"}, True),
+        "planner": ("opus", "high", read_only | {"WebFetch", "WebSearch", "Write", "Edit"}, True),
         "implementer": ("opus", "high", read_only | {"Edit", "Write", "Bash", "PowerShell", "WebFetch", "WebSearch"}, True),
         "worker": ("sonnet", "medium", read_only | {"Edit", "Write", "Bash", "PowerShell"}, True),
         "verifier": ("sonnet", "high", read_only | {"Bash", "PowerShell", "WebFetch"}, True),
@@ -7790,20 +7798,28 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     assert "advisor" in {t.strip() for t in re.search(r"(?m)^disallowedTools: (.+)$", worker).group(1).split(",")}, \
         "the mechanical worker can send its whole context to the advisor"
     team = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
-    assert "cannot start" in team, "routing lost the no-Fable fallback"
+    assert "cannot start" in team, "routing lost the planner fallback"
+    # 2026-12-21: Opus 5.6 replaced Fable 5.2 as the top tier (AA 65 vs 62 at
+    # half the price) and Sonnet 5.6 is the daily driver. No agent pins fable.
+    assert "model: fable" not in "".join(read(p) for p in folder.glob("*.md")), "an agent still runs the retired Fable tier"
+    assert "Never hand Opus work down" in team and "the route hook warns on those briefs" in team, \
+        "routing lost the lower-tier handoff rule"
+    for name in ("worker", "researcher", "Explore", "runner"):
+        assert f"`{name}`" in team.split("Never hand Opus work down")[1].splitlines()[0] or name in team.split("Never hand Opus work down")[1].splitlines()[0], \
+            f"{name} missing from the lower-tier handoff rule"
     # 2026-11-26: Opus main sessions spawned the Opus implementer for every
     # build (cold start, no shared cache, double billing). Delegation goes down
     # a tier; the same-tier exception stays narrow and the description must not
     # advertise implementer as a default.
     assert "Delegate down, never sideways" in team and "an Opus session builds (no `implementer`)" in team
-    # A Fable session spawned implementer 88 times in one logged session: the
+    # A Sonnet session spawned implementer 88 times in one logged session: the
     # handoff is for self-contained packages only, and the advisor is not free.
-    assert "only a self-contained package" in team and "already-in-context" in team, "Fable hands every build to a cold agent again"
+    assert "only a self-contained package" in team and "already-in-context" in team, "a main chat hands every build to a cold agent again"
     assert "Call the advisor only at a real decision point" in team
     # 109 of 148 logged advisor calls came from subagents (~187k uncached tokens
-    # each), and a Fable main chat consulted its own tier. A tools allowlist
+    # each), and an Opus main chat consulted its own tier. A tools allowlist
     # does not remove the advisor; only disallowedTools does.
-    assert "A Fable session is the advisor tier itself: it never calls the advisor tool" in team
+    assert "An Opus session is the advisor tier itself: it never calls the advisor tool" in team
     for agent in ("Explore", "implementer", "planner", "researcher", "runner", "verifier", "worker"):
         head = read(folder / (agent + ".md")).split("---")[1]
         banned = [line for line in head.splitlines() if line.startswith("disallowedTools:")]
@@ -7851,7 +7867,7 @@ def test_agent_route_hook_warns_and_spawn_audit_counts() -> None:
     assert "permissionDecision" not in src and "sys.exit(2)" not in src, "the agent-route hook can block a spawn"
     with tempfile.TemporaryDirectory() as tmp:
         transcript = Path(tmp) / "t.jsonl"
-        transcript.write_text(json.dumps({"type": "assistant", "message": {"model": "claude-opus-5-5"}}) + "\n", encoding="utf-8")
+        transcript.write_text(json.dumps({"type": "assistant", "message": {"model": "claude-opus-5-6"}}) + "\n", encoding="utf-8")
         payload = json.dumps({"tool_name": "Agent", "transcript_path": str(transcript),
                               "tool_input": {"subagent_type": "implementer"}})
         out = subprocess.run([sys.executable, str(hook), "hook"], input=payload, capture_output=True, text=True, timeout=30)
@@ -7859,24 +7875,40 @@ def test_agent_route_hook_warns_and_spawn_audit_counts() -> None:
         data = json.loads(out.stdout)
         assert "Opus builds inline" in data["systemMessage"]
         assert data["hookSpecificOutput"]["hookEventName"] == "PreToolUse"
+        # A lower-tier spawn whose brief carries Opus work is warned; a
+        # mechanical brief stays quiet.
+        lower = json.dumps({"tool_name": "Agent", "transcript_path": str(transcript),
+                            "tool_input": {"subagent_type": "worker",
+                                           "prompt": "Implement a dark-mode feature in the settings page"}})
+        out = subprocess.run([sys.executable, str(hook), "hook"], input=lower, capture_output=True, text=True, timeout=30)
+        assert out.returncode == 0 and "lower tier than this brief needs" in json.loads(out.stdout)["systemMessage"]
+        quiet = json.dumps({"tool_name": "Agent", "transcript_path": str(transcript),
+                            "tool_input": {"subagent_type": "worker",
+                                           "prompt": "Rename the constant in a.py and bump VERSION.txt"}})
+        out = subprocess.run([sys.executable, str(hook), "hook"], input=quiet, capture_output=True, text=True, timeout=30)
+        assert out.returncode == 0 and not out.stdout.strip(), "a mechanical worker brief was flagged"
         root = Path(tmp) / "projects" / "p1"
         root.mkdir(parents=True)
         now = __import__("time").strftime("%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime())
         rows = [
-            {"type": "assistant", "timestamp": now, "message": {"model": "claude-opus-5-5", "content": [
+            {"type": "assistant", "timestamp": now, "message": {"model": "claude-opus-5-6", "content": [
                 {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "implementer"}},
                 {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "worker"}}]}},
-            {"type": "assistant", "timestamp": now, "isSidechain": True, "message": {"model": "claude-opus-5-5", "content": [
+            {"type": "assistant", "timestamp": now, "message": {"model": "claude-opus-5-6", "content": [
+                {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "worker",
+                                                               "prompt": "Implement a new feature from the brief"}}]}},
+            {"type": "assistant", "timestamp": now, "isSidechain": True, "message": {"model": "claude-opus-5-6", "content": [
                 {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "implementer"}}]}},
-            {"type": "assistant", "timestamp": "2020-01-01T00:00:00Z", "message": {"model": "claude-opus-5-5", "content": [
+            {"type": "assistant", "timestamp": "2020-01-01T00:00:00Z", "message": {"model": "claude-opus-5-6", "content": [
                 {"type": "tool_use", "name": "Agent", "input": {"subagent_type": "implementer"}}]}},
         ]
         (root / "s.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
         audit = subprocess.run([sys.executable, str(ROOT / "TOOLS" / "agent_spawn_audit.py"), "--json",
                                 "--root", str(Path(tmp) / "projects")], capture_output=True, text=True, timeout=30)
         report = json.loads(audit.stdout)
-        assert report["spawns"] == {"opus": {"implementer": 1, "worker": 1}}, report
-        assert report["violations"] == {"opus->implementer": 1} and report["top_offenders"][0]["project"] == "p1"
+        assert report["spawns"] == {"opus": {"implementer": 1, "worker": 2}}, report
+        assert report["violations"] == {"opus->implementer": 1, "opus->worker(implement)": 1}, report
+        assert report["top_offenders"][0]["project"] == "p1"
     doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     assert "agent_spawn_audit.py" in doctor and "predate the installed routing text" in doctor
     gate = read(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")

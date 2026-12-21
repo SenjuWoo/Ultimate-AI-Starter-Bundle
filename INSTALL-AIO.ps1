@@ -4517,9 +4517,8 @@ if ($null -ne $toolboxReady) {
 }
 if ($Providers -contains 'Claude' -and -not $SkipClaudeAgents) {
   Write-Host '  3. Claude Code: pick the model per chat, the helpers are automatic.'
-  Write-Host '     Hard, new or creative work: Fable at High. Building from a plan and'
-  Write-Host '     everyday fixes: Opus at High - it asks Fable by itself when stuck.'
-  Write-Host '     Not Sonnet as the main chat. Details: PROMPTS\README.md'
+  Write-Host '     Daily chats: Sonnet 5.6 at High with Opus 5.6 as advisor. Hard, new'
+  Write-Host '     or creative work: Opus 5.6 at High. Details: PROMPTS\README.md'
 }
 Set-UabsConsoleTitle ('Ultimate AI Starter Bundle v' + $BundleVersion + ' - install finished')
 Write-Host ''

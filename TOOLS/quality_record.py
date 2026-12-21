@@ -228,7 +228,7 @@ every release or any change that touches what is scored here.
 Version: {version}
 Commit: {sha}
 Date: {date}
-Assessor: <model and how: e.g. claude-opus-5-5, fresh read of the output, not the builder's memory>
+Assessor: <model and how: e.g. claude-opus-5-6, fresh read of the output, not the builder's memory>
 Verdict: <broken | prototype | usable-with-gaps | solid | excellent>
 Bar: <the best real work in this category it was measured against, not the owner's other projects>
 

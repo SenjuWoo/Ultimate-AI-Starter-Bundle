@@ -10,9 +10,11 @@ is applied to each spawn's own timestamp, not the file's mtime: a log resumed to
 still holds last week's spawns, and those must not read as today's habit.
 
 Violations it reports (the doctor warns on them, never fails):
-  - an Opus turn spawning `implementer` (Opus builds inline)
-  - a Fable turn spawning `planner` (Fable plans inline)
+  - an Opus turn spawning `implementer` or `planner` (Opus builds and plans inline)
   - any turn spawning `general-purpose`/`claude` (inherits the caller's model)
+  - a lower tier (worker, researcher, Explore, runner) handed a brief carrying work
+    the routing reserves for Opus (features, refactors, debugging, design, creative
+    or adult drafting): the same signals the PreToolUse hook warns on
 
     python agent_spawn_audit.py [--days 7] [--max 40] [--json] [--root DIR]
 """
@@ -26,8 +28,30 @@ import sys
 import time
 from pathlib import Path
 
+
+def _load_route():
+    """The routing hook module: one source of the brief signals.
+
+    Repo layout: TOOLS/agent_spawn_audit.py + TOOLS/hooks/agent_route_hook.py.
+    Installed layout: tools/agent_spawn_audit.py + hooks/agent_route_hook.py.
+    """
+    here = Path(__file__).resolve().parent
+    for cand in (here / "hooks", here.parent / "hooks", here):
+        if (cand / "agent_route_hook.py").is_file():
+            sys.path.insert(0, str(cand))
+            try:
+                import agent_route_hook
+                return agent_route_hook
+            except Exception:
+                sys.path.pop(0)
+    return None
+
+
+_ROUTE = _load_route()
 FAMILIES = ("fable", "opus", "sonnet", "haiku")
-SAME_TIER = {"opus": "implementer", "fable": "planner"}
+# Both Opus-tier agents: an Opus turn plans and builds inline (planner is
+# Opus since 5.6). Fable turns in old logs have no same-tier agent left.
+SAME_TIER = {"opus": ("implementer", "planner")}
 UNTIERED = {"general-purpose", "claude"}
 
 
@@ -36,8 +60,16 @@ def family(model) -> str:
     return next((f for f in FAMILIES if f in model), "?")
 
 
-def is_violation(fam: str, sub: str) -> bool:
-    return sub in UNTIERED or SAME_TIER.get(fam) == sub
+def brief_signal(sub: str, brief: str) -> str:
+    """The Opus-reserved word a lower-tier brief asks for, '' when none."""
+    return _ROUTE.brief_signal(sub, brief) if _ROUTE else ""
+
+
+def violation_key(fam: str, sub: str, brief: str = "") -> str:
+    if sub in UNTIERED or sub in SAME_TIER.get(fam, ()):
+        return "%s->%s" % (fam, sub)
+    signal = brief_signal(sub, brief)
+    return "%s->%s(%s)" % (fam, sub, signal) if signal else ""
 
 
 def _epoch(stamp) -> float:
@@ -49,7 +81,7 @@ def _epoch(stamp) -> float:
 
 
 def scan_file(path: Path):
-    """Yield (family, subagent_type, epoch) per spawn; skips lines that cannot hold one.
+    """Yield (family, subagent_type, epoch, brief) per spawn; skips lines that cannot hold one.
 
     A log that cannot be read (locked by a live session, removed mid-scan) yields
     nothing more instead of ending the whole audit.
@@ -71,8 +103,10 @@ def scan_file(path: Path):
                 for block in msg.get("content") or []:
                     if (isinstance(block, dict) and block.get("type") == "tool_use"
                             and block.get("name") in ("Agent", "Task")):
-                        sub = (block.get("input") or {}).get("subagent_type") or "general-purpose"
-                        yield fam, str(sub), when
+                        inp = block.get("input") or {}
+                        sub = inp.get("subagent_type") or "general-purpose"
+                        brief = " ".join(str(inp.get(k) or "") for k in ("description", "prompt"))
+                        yield fam, str(sub), when, brief
     except OSError:
         return
 
@@ -98,13 +132,14 @@ def audit(root: Path, days: float, limit: int) -> dict:
     last_violation = 0.0
     for f in files:
         seen = set()
-        for fam, sub, when in scan_file(f):
+        for fam, sub, when, brief in scan_file(f):
             if when and when < cutoff:
                 continue
             by_family[fam][sub] += 1
             seen.add(fam)
-            if is_violation(fam, sub):
-                violations["%s->%s" % (fam, sub)] += 1
+            key = violation_key(fam, sub, brief)
+            if key:
+                violations[key] += 1
                 last_violation = max(last_violation, when)
                 offenders[f.parent.name] += 1
         for fam in seen:
@@ -139,11 +174,12 @@ def main(argv=None) -> int:
     for fam, counts in report["spawns"].items():
         print("  %s turns: %s" % (fam, ", ".join("%s %d" % kv for kv in counts.items())))
     if report["violation_total"]:
-        print("Same-tier or untiered spawns: " + ", ".join("%s %d" % kv for kv in report["violations"].items()))
+        print("Routing warnings (same-tier, untiered or lower-tier handoffs): "
+              + ", ".join("%s %d" % kv for kv in report["violations"].items()))
         print("Newest: " + report["last_violation"])
         print("Top projects: " + ", ".join("%s (%d)" % (o["project"], o["count"]) for o in report["top_offenders"]))
     else:
-        print("No same-tier or untiered spawns.")
+        print("No routing warnings.")
     return 0
 
 

@@ -17,7 +17,7 @@ revalidated billing measurements. Run the current report for a fresh estimate.
 Provider output accounting is defined by the
 [Codex protocol](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs).
 
-## What each way of working costs (2026-12-10, 14 days, ~16.5k requests)
+## What each way of working costs (2026-12-21, 14 days, ~25k requests)
 
 ```bash
 python TOOLS/claude_cost_model.py --days 14
@@ -25,75 +25,84 @@ python TOOLS/claude_cost_model.py --days 14
 
 The per-request report below counts in units that do not weigh one model
 against another. This one prices the same requests at the published rates
-(`TOOLS/model_prices.json`, read from the pricing page on 2026-12-10), so a
-Fable chat, an Opus chat and their subagents add up and compare. A
+(`TOOLS/model_prices.json`, re-checked against the pricing page on 2026-12-21),
+so an Opus chat, a Sonnet chat and their subagents add up and compare. A
 subscription meters usage its own way: read the figures as relative weight.
+The window still contains Fable 5.2 chats from before 2026-12-21; the routing
+retired Fable that day (Opus 5.6 scores higher at half the price), so those
+rows show what the old top tier cost, not what to pick now.
 
 | Per million tokens | input | cache write 5 min / 1 h | cache read | output |
 | --- | --- | --- | --- | --- |
-| Fable 5.2 | $8 | $10 / $16 | $0.20 | $40 |
-| Opus 5.5 | $4 | $5 / $8 | $0.20 | $20 |
-| Sonnet 5.5 | $2 | $2.50 / $4 | $0.10 | $10 |
+| Opus 5.6 (top tier) | $4 | $5 / $8 | $0.20 | $20 |
+| Sonnet 5.6 (daily driver) | $2 | $2.50 / $4 | $0.10 | $10 |
 | Haiku 5.5 (prompt up to 100k; five times these above) | $0.10 | $0.125 / $0.20 | $0.01 | $0.50 |
+| Fable 5.2 (retired 2026-12-21) | $8 | $10 / $16 | $0.20 | $40 |
 
-A cache read costs the same on Fable and Opus; writes and output cost double
-on Fable. An identical session therefore costs about 1.46 times as much on
-Fable as on Opus, not twice.
+Opus costs about twice Sonnet on every line (input, cache write, cache read,
+output). An identical session therefore costs about 2.0 times as much on
+Opus as on Sonnet.
 
-**Where it went.** Opus main chats 46%, Fable main chats 23%, `implementer`
-subagents 19%, advisor calls 6%, `verifier` 3%, everything else 3%. By part:
-cache reads 43%, cache writes 27%, output 23%, advisor 6%.
+**Where it went.** Opus main chats 58%, Fable main chats 11% (retired),
+`implementer` subagents 16%, `workflow-subagent` 5%, `verifier` 4%, `planner`
+and `general-purpose` 2% each, everything else 1%. By part: cache reads 45%,
+cache writes 29%, output 25%, advisor under 1%.
 
 | One request | Cost | Average context |
 | --- | --- | --- |
-| Fable main chat | $0.176 | 253k |
-| Opus main chat | $0.084 | 245k |
-| `implementer` (Opus subagent) | $0.086 | 200k |
-| `verifier` / `researcher` (Sonnet) | $0.032 / $0.036 | 108k / 40k |
-| One advisor call (whole conversation, uncached, to Fable) | $2.19 | ~210k |
+| Main chat on Opus 5.6 | $0.092 | 250k |
+| Main chat on Fable 5.2 (retired) | $0.190 | 249k |
+| `implementer` (Opus subagent) | $0.071 | 154k |
+| `verifier` / `researcher` (Sonnet) | $0.031 / $0.025 | 92k / 41k |
+| `worker` (Sonnet) | $0.013 | 24k |
+| One advisor call (whole conversation, uncached, Opus 5.6) | ~$1.10 | ~210k |
 
-**One job, six ways to run it.** 27 recorded working sessions were replayed
+**One job, eight ways to run it.** 30 recorded working sessions were replayed
 with their own token flow. Planning is everything before the first file edit
-(9% of the requests in the median session); the rest is building.
+(7% of the requests in the median session); the rest is building.
 
-| How the job is run | Cost (Opus, one chat = 100) |
+| How the job is run | Cost (Sonnet, one chat = 100) |
 | --- | --- |
-| Opus plans, a fresh Opus chat builds | 98 to 102 |
-| Opus, one chat | 100 |
-| Fable plans, a fresh Opus chat builds | 106 to 110 |
-| Fable plans, then the same chat is switched to Opus | 113 |
-| Opus, one chat, three advisor calls to Fable | 119 |
-| Fable, one chat | 146 |
+| Sonnet plans, a fresh Sonnet chat builds | 99 |
+| Sonnet, one chat | 100 |
+| Sonnet plans, a fresh Sonnet chat (re-reads half) | 102 |
+| Opus plans, a fresh Sonnet chat builds | 106 |
+| Opus plans, a fresh Sonnet chat (re-reads half) | 108 |
+| Opus plans, then the same chat is switched to Sonnet | 110 |
+| Sonnet, one chat, three Opus advisor calls | 130 |
+| Opus, one chat | 200 |
 
 The range is the build chat re-reading none or half of what planning read. A
-model switch re-writes the context once on the new model (about $1.60 at
-200k tokens to Opus), which is why switching costs more than a fresh chat.
+model switch re-writes the context once on the new model (about $0.80 at
+200k tokens to Sonnet), which is why switching costs more than a fresh chat.
 
 What follows from it:
 
-- **Fable for the plan, Opus for the build** costs 6 to 10% more than doing
-  all of it on Opus and puts the strongest model on the decisions that cause
+- **Opus for the plan, Sonnet for the build** costs 6 to 10% more than doing
+  all of it on Sonnet and puts the strongest model on the decisions that cause
   rework. It is the default for anything large or unfamiliar (prompts 2 and 3).
-- **An advisor call costs as much as 26 Opus requests.** Three calls cost more
-  than a whole Fable planning chat and see the conversation once, without
-  investigating. Keep the advisor for a real fork mid-build; plan on Fable
-  when the job is known to be hard.
-- **A Fable chat should hand builds down.** An `implementer` request costs
-  half of a Fable main-chat request, and a spawn's first request is 18k
-  tokens ($0.085) against a median whole run of $7.88 (73 requests, 395k
-  tokens written to cache; a quarter of runs write over 600k).
+- **Sonnet 5.6 is the daily driver.** It costs half of Opus on the same flow
+  and scores 59 on the Artificial Analysis Intelligence Index (Opus 5.6: 65).
+  Start chats there; switch to Opus when a chat hits hard design, art, an
+  unknown bug or a second failed attempt.
+- **An advisor call costs as much as about 12 Sonnet requests (6 Opus
+  requests).** Three calls cost 30% more than the whole job and see the
+  conversation once, without investigating. Keep the advisor (Opus 5.6 on a
+  Sonnet main) for a real fork mid-build; plan on Opus when the job is known
+  to be hard.
 - **An Opus chat should build inline.** An `implementer` request costs the
   same as an Opus main-chat request, so a second Opus saves nothing and
-  re-reads the files.
+  re-reads the files. A Sonnet chat hands hard or large packages to
+  `implementer`.
 - **Cache lifetimes are right as shipped.** A 5-minute cache on main chats
-  would cost 22% more (idle gaps re-write the context); a 1-hour cache on
-  subagents would cost 10% more.
-- **The compaction window is right at `auto`.** Never compacting costs 82%
-  more; 500k costs 7% more; 300k, 250k and 200k save 1%, 2% and 7% while
-  compacting 1.5, 2 and 2.8 times as often.
-- **Requests are the open lever.** A main Opus chat sends 1.13 tool calls per
-  request (Fable 1.34, `researcher` 4.65). Each extra request re-reads about
-  245k tokens: $0.05 before it does anything. Independent reads, searches and
+  would cost 16% more (idle gaps re-write the context); a 1-hour cache on
+  subagents would cost 7% more.
+- **The compaction window is right at `auto`.** Never compacting costs 131%
+  more; 500k costs 7% more; 250k and 200k save 5% and 10% while compacting
+  about 2 and 2.5 times as often.
+- **Requests are the open lever.** A main Opus chat sends 1.14 tool calls per
+  request (Fable 1.47, `researcher` 3.01). Each extra request re-reads about
+  250k tokens: $0.05 before it does anything. Independent reads, searches and
   checks belong in one message.
 
 Logs measure cost, not the quality of what was built. The model ranking for
@@ -108,33 +117,32 @@ block shows it per task: hours active, tool calls per request, compactions,
 file edits, images read, and the share of the requests the other model would
 have to finish in to cost the same.
 
-- **Break-even is about 70%.** The same flow costs about 1.4 times as much on
-  Fable as on Opus (cache reads cost the same on both; writes and output cost
-  double). A Fable chat that needs under 70% of the requests an Opus chat
-  needs is the cheaper one, before counting your time.
-- **One measured case.** An 11-hour Opus chat building game assets from a
-  finished plan: 1,558 requests with one tool call each, 125 image reads, 48
-  file writes, 12 compactions, $152 with its helpers and $140 in the main
-  chat. 56% of the main chat was re-reading a 256k context once per command.
-  The main chat's flow on Fable is $201, so Fable pays for itself there by
-  finishing in under about 1,090 requests.
+- **Break-even is about 50%.** The same flow costs about 2.0 times as much on
+  Opus as on Sonnet. An Opus chat that needs under half the requests a Sonnet
+  chat needs is the cheaper one, before counting your time.
+- **One measured case.** A 9.8-hour Opus chat building a game app: 1,570
+  requests with one tool call each, 180 image reads, 116 file writes, 11
+  compactions, $226 with its helpers. Its main-chat flow on Sonnet would cost
+  about $113, so Opus pays for itself there by finishing in under about half
+  the requests a Sonnet chat would need.
 - **Where fewer rounds is likely.** Results judged by eye (art, models,
   textures, likeness, matching a reference), bugs with an unknown cause, and
-  any step an independent check has failed twice. Start those chats on Fable:
-  it keeps the look-and-judge loop and hands mechanical packages to the Opus
-  builder. A build from a fixed plan with objective checks stays on Opus.
+  any step an independent check has failed twice. Start those chats on Opus:
+  it keeps the look-and-judge loop and hands mechanical packages to the
+  Sonnet daily chat and `worker`. A build from a fixed plan with objective
+  checks stays on Sonnet.
 - **Signs a chat is on the wrong model.** Hours active with few file edits,
   about one tool call per request, compaction after compaction. Stop it at
   the next milestone and continue from `STATE.md` in a chat on the stronger
-  model; that costs one read of the state file, not of the history.
+  model (Opus 5.6); that costs one read of the state file, not of the history.
 - **Whatever the model, shorten the round.** A loop of run, render and look
   should be one command that builds, renders and writes a contact sheet,
   followed by one image read. Every extra request re-reads the context
   ($0.05 at 250k tokens): the measured chat would have cost about $40 less
   at two calls per request.
 
-No pair of runs of the same task on both models was made, so "Fable would
-have finished sooner" is a judgment the numbers bound, not a measurement.
+No pair of runs of the same task on both models was made, so "Opus would have
+finished sooner" is a judgment the numbers bound, not a measurement.
 
 ### The other apps
 
@@ -143,7 +151,7 @@ ones that cannot break an account, and never names a model id for you:
 
 | App | Helper agents | Cost lever its docs give | What the bundle does |
 | --- | --- | --- | --- |
-| Codex | overrides built-in `worker`, `explorer`; custom TOML files in `~/.codex/agents/` | `model`, `model_reasoning_effort`, `model_verbosity` per agent; `[agents] max_depth`, `max_threads` | Pins `worker`/`verifier` (`gpt-6.2-sol` medium), `researcher` (`gpt-6.1-terra` medium), `explorer` (`gpt-6-luna` medium, read-only), `runner` (`gpt-6-luna` low) with `model_verbosity = "low"` under `gpt-6.3-astra` high, plus `[agents]` caps (`max_depth=1`, `max_threads=6`) and `codex-agent-team` routing |
+| Codex | overrides built-in `worker`, `explorer`; custom TOML files in `~/.codex/agents/` | `model`, `model_reasoning_effort`, `model_verbosity` per agent; `[agents] max_depth`, `max_threads` | Pins every agent (`worker`, `verifier`, `researcher`, `explorer` read-only, `runner`) to `gpt-6.3-astra` with `model_verbosity = "low"` — the only model wanted in Codex (fast and cheap; the other models are not good enough) — plus `[agents]` caps (`max_depth=1`, `max_threads=6`) and `codex-agent-team` routing |
 | Grok | built-in `general-purpose`, `explore`, `plan`; files in `~/.grok/agents/` | `[subagents.models]` routes a type to a lighter model | Adds `runner`, `researcher`, `verifier` (no edit tool, no nested spawns); stops Grok loading Claude's instruction file and agents |
 | Antigravity | built-in `self`, `browser`, `research`, `deepagent`, `review-agent`; files in `~/.gemini/config/agents/` | `Model` parameter on `invoke_subagent` (`inherit`, `flash_lite`, `flash`, `pro`) | Adds `scout`, `runner`, `worker`, and `verifier` (omitting `model:` per `migrate-agent-settings` so they inherit unless the caller passes `Model="flash_lite"` for `scout`/`runner` or `Model="flash"` for `worker`/`verifier`/`browser`) |
 | Kimi Code | built-in `coder`, `explore`, `plan` | none in config; the `Agent` tool takes a model per call | Routing text only |
@@ -214,16 +222,18 @@ not a bill. Plans and providers price these differently.
   per PC, never shipped.
 - **Agent team (Claude Code).** The installer adds seven agents to
   `~/.claude/agents/` and a short routing block to `CLAUDE.md`: `planner`
-  (Fable, decisions and PLAN.md), `implementer` (Opus High, the builder a Fable
-  session hands features, fixes and multi-file changes to), `worker` (Sonnet, small
-  mechanical edits with an exact spec only), `verifier` (Sonnet, independent
-  gate, never edits source), `researcher` (Sonnet, sourced answers), `Explore`
-  (Haiku, read-only lookups; skips CLAUDE.md like the built-in) and `runner`
-  (Haiku, runs commands and returns only the lines that matter). Creative,
-  design and hard work stay on Opus; Sonnet writes only behind the verifier.
-  Delegation goes down a tier, never sideways: a subagent starts cold with its
-  own cache, so an Opus session builds inline rather than paying a second Opus
-  to re-read the same files.
+  (Opus High, decisions and PLAN.md), `implementer` (Opus High, the builder a
+  Sonnet session hands hard, large or creative packages to), `worker` (Sonnet,
+  small mechanical edits with an exact spec only), `verifier` (Sonnet,
+  independent gate, never edits source), `researcher` (Sonnet, sourced
+  answers), `Explore` (Haiku, read-only lookups; skips CLAUDE.md like the
+  built-in) and `runner` (Haiku, runs commands and returns only the lines
+  that matter). Sonnet 5.6 is the daily main chat; Opus 5.6 is the top tier:
+  creative, design and hard work stay on Opus, and the route hook warns when
+  a lower-tier brief carries that work. Delegation goes down a tier, never
+  sideways: a subagent starts cold with its own cache, so an Opus session
+  builds and plans inline rather than paying a second Opus to re-read the
+  same files.
   A Claude desktop session reads `~/.claude/agents/` at start: an edited or
   new agent file applies from the next session.
   The doctor checks the tiers are current and the block appears once and matches the bundle; a

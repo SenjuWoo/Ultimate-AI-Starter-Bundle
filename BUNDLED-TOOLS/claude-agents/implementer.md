@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Opus High builder for a Fable (or weaker) main session - one self-contained feature, fix, refactor or creative package with a complete brief, returned finished and verified. A main session that already runs Opus builds inline instead. Mechanical edits go to worker.
+description: Opus High builder for a Sonnet (or weaker) main session - one self-contained feature, fix, refactor or creative package with a complete brief, returned finished and verified. A main session that already runs Opus builds inline instead. Mechanical edits go to worker.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, WebFetch, WebSearch

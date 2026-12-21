@@ -1,6 +1,6 @@
-## Agent team (Codex 4-tier ladder)
+## Agent team (Codex, gpt-6.3-astra only)
 
-The main session is the orchestrator, planner, and advisor. Models, reasoning effort and verbosity are set in `~/.codex/config.toml` (main) and `~/.codex/agents/*.toml` (tiers); this block names roles only. Delegate execution and noisy work down the 4-tier ladder in `~/.codex/agents/` to save tokens and usage:
+Use `gpt-6.3-astra` for everything in Codex: the main session and every agent in `~/.codex/agents/` (each TOML pins `model = "gpt-6.3-astra"`; the main config does too). It is fast and cheap, and the other models Codex offers are not good enough — never switch the main session or an agent to another model and never add a cheaper-model tier. Agents exist for a clean context and parallel work (research, recon, builds, noisy command logs, a fresh-context gate), not to downgrade the model:
 
 - **Main session:** owns architecture, brainstorming, ambiguous decisions, judgment-heavy work (unknown root-cause bugs, art/likeness, final sign-off), plus tiny 1-2 file edits already in context and single short-output commands.
 - **`worker`:** self-contained features, fixes, refactors, and exact-spec edits with a complete brief (goal, files, must-not-change, done-check). Dispatch disjoint packages in parallel; run shared-file packages sequentially.

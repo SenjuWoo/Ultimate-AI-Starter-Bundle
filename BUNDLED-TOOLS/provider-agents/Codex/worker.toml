@@ -1,7 +1,7 @@
 # uabs-managed: agent-tier. The bundle installer refreshes this file; delete this line to keep your own edits.
 name = "worker"
 description = "Implementation worker - executes self-contained features, fixes, refactors, and exact-spec edits from a complete brief, runs the requested verification check, and returns changed files plus evidence. Design, architecture, and hard judgment calls stay with the main orchestrator."
-model = "gpt-6.2-sol"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 model_verbosity = "low"
 developer_instructions = """

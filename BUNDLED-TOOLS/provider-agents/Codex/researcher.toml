@@ -1,7 +1,7 @@
 # uabs-managed: agent-tier. The bundle installer refreshes this file; delete this line to keep your own edits.
 name = "researcher"
 description = "Small research - reads docs, release notes, a few web pages or a handful of files and returns a sourced answer to one question (API usage, version facts, how a tool or format works, comparing two or three options). Read-only. Design, writing and hard debugging stay with the main agent."
-model = "gpt-6.1-terra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 model_verbosity = "low"
 developer_instructions = """

@@ -261,9 +261,9 @@ class CostModel(unittest.TestCase):
         result = cm.scenarios(self.prices, [{"reqs": reqs, "split": 10}], advisor_call=2.0, floor=134_000)
         t = result["totals"]
         self.assertEqual(result["sessions"], 1)
-        self.assertGreater(t["Fable, one chat"], t["Fable plans, fresh Opus chat builds"])
-        self.assertGreater(t["Fable plans, fresh Opus chat builds"], t["Opus plans, fresh Opus chat builds"])
-        self.assertAlmostEqual(t["Opus, one chat + 3 Fable advisor calls"] - t["Opus, one chat"], 6.0)
+        self.assertGreater(t["Opus, one chat"], t["Opus plans, fresh Sonnet chat builds"])
+        self.assertGreater(t["Opus plans, fresh Sonnet chat builds"], t["Sonnet plans, fresh Sonnet chat builds"])
+        self.assertAlmostEqual(t["Sonnet, one chat + 3 Opus advisor calls"] - t["Sonnet, one chat"], 6.0)
         # A session that never edits a file has no planning/building split to price.
         self.assertEqual(cm.scenarios(self.prices, [{"reqs": reqs, "split": None}], 2.0, 134_000)["sessions"], 0)
 
@@ -273,8 +273,8 @@ class CostModel(unittest.TestCase):
             sub = Path(tmp) / "proj" / "sess" / "subagents"
             sub.mkdir(parents=True)
             stamp = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
-            row = {"type": "assistant", "timestamp": stamp, "message": {"id": "m1", "model": "claude-opus-5-5", "usage": {
-                "iterations": [{"type": "advisor_message", "model": "claude-fable-5-2", "input_tokens": 1000, "output_tokens": 10}]}}}
+            row = {"type": "assistant", "timestamp": stamp, "message": {"id": "m1", "model": "claude-opus-5-6", "usage": {
+                "iterations": [{"type": "advisor_message", "model": "claude-opus-5-6", "input_tokens": 1000, "output_tokens": 10}]}}}
             (sub / "agent-1.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
             report = self.cm.model(Path(tmp), 1.0, self.prices)
             text = self.cm.render(report, self.prices)
@@ -288,10 +288,10 @@ class CostModel(unittest.TestCase):
                "edits": 2, "errors": 0, "first": "", "path": str(Path("proj") / "s.jsonl")}
         helper = {"reqs": reqs[:2], "total": 1.0, "advisor": 0.5}
         row = self.cm.task_row(self.prices, rec, [helper])
-        on_fable = sum(self.cm.total(self.cm.request_cost(self.prices, r, family="fable")) for r in reqs)
-        self.assertEqual(row["other"], "fable")
-        self.assertAlmostEqual(row["same_cost_share"], cost / on_fable)
-        self.assertTrue(0.5 < row["same_cost_share"] < 1.0)
+        on_sonnet = sum(self.cm.total(self.cm.request_cost(self.prices, r, family="sonnet")) for r in reqs)
+        self.assertEqual(row["other"], "sonnet")
+        self.assertAlmostEqual(row["same_cost_share"], cost / on_sonnet)
+        self.assertTrue(1.5 < row["same_cost_share"] < 2.5)
         self.assertAlmostEqual(row["cost"], cost + 1.5)
         self.assertAlmostEqual(row["active_hours"], 9 * 60 / 3600)
         self.assertEqual(row["calls_per_request"], 1.0)
@@ -1178,7 +1178,7 @@ class TechnicalRoles(unittest.TestCase):
 
     def test_every_surface_keeps_technical_judgment_with_the_frontier_model(self):
         team = self.read("BUNDLED-TOOLS/claude-team/AGENT-TEAM.md")
-        self.assertIn("Technical advisor = Fable/strongest frontier", team)
+        self.assertIn("Technical advisor = Opus/strongest frontier", team)
         self.assertIn("local specialists, never advisors", team)
         self.assertIn("never a technical advisor", self.read("BUNDLED-TOOLS/COMPANIONS.json"))
         self.assertIn("never technical advice", self.read("_CANONICAL-SKILLS/ai-tooling-stack/SKILL.md"))

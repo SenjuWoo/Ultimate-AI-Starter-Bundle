@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Warn, never block, when a Claude Code session spawns a subagent on its own tier.
+"""Warn, never block, when a Claude Code session mis-routes a subagent spawn.
 
 A subagent starts cold: it re-reads every file and its tokens count on top of the
 caller's. One on the caller's own model buys only a clean context. The routing
 block in CLAUDE.md says so, yet session logs showed Opus chats handing most builds
 to the Opus `implementer`. This PreToolUse hook on `Agent`/`Task` reads the main
-model from the session transcript and, on a same-tier or untiered spawn, adds one
-line of context for the model and a visible note for the user. The spawn still
-runs: a same-tier spawn is right for 2+ independent packages, and the bundle never
-ships a hard blocker. Every error fails open with no output.
+model from the session transcript and the spawn's brief, then warns on:
+  - a same-tier spawn (Opus session -> implementer/planner) or an untiered one;
+  - work the routing reserves for Opus (features, refactors, debugging, design,
+    creative or adult drafting, likeness/reference matching) handed to a lower
+    tier (worker, researcher, Explore, runner). `verifier` gates anything.
+It adds one line of context for the model and a visible note for the user. The
+spawn still runs: the bundle never ships a hard blocker. Every error fails open
+with no output.
 
     python agent_route_hook.py hook          # PreToolUse JSON payload on stdin
     python agent_route_hook.py wire claude [--remove]
@@ -23,11 +27,47 @@ import sys
 from pathlib import Path
 
 TIER_OF = {"fable": "fable", "opus": "opus", "sonnet": "sonnet", "haiku": "haiku"}
-# The bundled agent on each main model's own tier.
-SAME_TIER = {"opus": "implementer", "fable": "planner"}
+# The bundled agents on the strongest model's own tier (Opus, since 5.6):
+# both build and plan inline. A Fable transcript (old logs) has no same-tier
+# agent here any more: planner is Opus, a tier below Fable.
+SAME_TIER = {"opus": ("implementer", "planner")}
 # Built-in agents that inherit the caller's model.
 UNTIERED = {"general-purpose", "claude", "Plan"}
+# Brief signals for work that is not a lower tier's to take: the routing
+# reserves these for Opus (inline, else implementer). Warn-only heuristics:
+# a mechanical spec or a sourced question carries none of them.
+BUILD_WORK = re.compile(
+    r"(?i)(\bimplement\b|\brefactor\b|\bredesign\b|\barchitect(?:ure)?\b|"
+    r"\bdesign (?:a|an|the|new)\b|\bdesign decision\b|\bbug hunt\b|\bdebug\b|\binvestigate\b|"
+    r"\broot cause\b|\bdecide\b|\bnew feature\b|\bfeature (?:request|work|build|implementation)\b)")
+CREATIVE_WORK = re.compile(
+    r"(?i)(\bcreative\b|\badult\b|\bexplicit\b|\berotic\b|\bnsfw\b|"
+    r"\blikeness\b|\breference[- ]match\b|\bcharacter sheet\b|"
+    r"\bwrite (?:a|an|the) (?:scene|story|chapter|character|profile|bio|sheet)\b|"
+    r"\bdraft (?:a|an|the)\b)")
+# Explore and runner never write: an edit request is a mis-route by itself.
+EDITS = re.compile(r"(?i)(\bfix\b|\bedit\b|\bmodify\b|\bdelete\b|\brename\b|"
+                   r"\b(?:write|create|change|add)\s+(?:a|an|the|new)\b)")
+# Which brief signals each lower tier must not be handed. Verifier is the gate
+# for any change, so it is not in this map.
+LOW_TIER = {
+    "worker": (BUILD_WORK, CREATIVE_WORK),
+    "researcher": (CREATIVE_WORK,),
+    "Explore": (BUILD_WORK, CREATIVE_WORK, EDITS),
+    "runner": (CREATIVE_WORK, EDITS),
+}
 TAIL_BYTES = 512 * 1024
+
+
+def brief_signal(sub: str, brief: str) -> str:
+    """The Opus-reserved word a lower-tier brief asks for, '' when none."""
+    if not brief or sub not in LOW_TIER:
+        return ""
+    for pattern in LOW_TIER[sub]:
+        found = pattern.search(brief)
+        if found:
+            return found.group(0).strip().lower()
+    return ""
 
 
 def family(model) -> str:
@@ -59,23 +99,28 @@ def main_model(transcript) -> str:
     return ""
 
 
-def advice(main: str, subagent: str) -> str:
+def advice(main: str, subagent: str, brief: str = "") -> str:
     sub = (subagent or "").strip()
     if not sub or sub in UNTIERED:
         tiers = ["worker", "verifier", "researcher", "Explore", "runner"]
-        if main in ("fable", ""):
-            tiers.insert(0, "implementer")
-        if main != "fable":
+        if main != "opus":
             tiers.insert(0, "planner")
+            tiers.insert(0, "implementer")
         return ("agent-team: '%s' runs on your own model and starts cold. Name a tier "
                 "(%s) or do the work inline." % (sub or "default", ", ".join(tiers)))
-    if main and SAME_TIER.get(main) == sub:
+    if main and sub in SAME_TIER.get(main, ()):
         if sub == "implementer":
             return ("agent-team: Opus builds inline; implementer only for 2+ independent "
                     "packages that share no files. A same-tier subagent re-reads every file "
                     "and doubles the tokens.")
-        return ("agent-team: a Fable session plans inline; planner adds a cold Fable "
+        return ("agent-team: an Opus session plans inline; planner adds a cold Opus "
                 "context for no stronger opinion.")
+    if sub in LOW_TIER and brief:
+        signal = brief_signal(sub, brief)
+        if signal:
+            return ("agent-team: '%s' is a lower tier than this brief needs ('%s' work "
+                    "belongs to Opus: inline, else implementer). Hand down only exact-spec "
+                    "edits, sourced answers, lookups and command runs." % (sub, signal))
     return ""
 
 
@@ -90,7 +135,8 @@ def decide(payload: dict) -> str:
     if tool_input.get("subagent_type") == "fork":
         return ""
     main = main_model(payload.get("transcript_path") or "")
-    return advice(main, tool_input.get("subagent_type") or "")
+    brief = " ".join(str(tool_input.get(k) or "") for k in ("description", "prompt"))
+    return advice(main, tool_input.get("subagent_type") or "", brief)
 
 
 def hook() -> int:
@@ -185,30 +231,45 @@ def selftest() -> int:
             return str(p)
 
         def case(model, sub, want, **extra):
+            agent_id = extra.pop("agent_id", None)
             payload = {"tool_name": "Agent", "transcript_path": transcript(model),
-                       "tool_input": {"subagent_type": sub}, **extra}
+                       "tool_input": {"subagent_type": sub, **extra}}
+            if agent_id:
+                payload["agent_id"] = agent_id
             got = decide(payload)
             if bool(got) != want:
-                failures.append("%s->%s want=%s" % (model, sub, want))
+                failures.append("%s->%s want=%s %s" % (model, sub, want, extra))
 
-        case("claude-opus-5-5", "implementer", True)
-        case("claude-opus-5-5", "worker", False)
-        case("claude-opus-5-5", "planner", False)
-        case("claude-fable-5-2", "implementer", False)
-        case("claude-fable-5-2", "planner", True)
-        case("claude-sonnet-5-5", "general-purpose", True)
-        case("claude-opus-5-5", "fork", False)
-        case("claude-opus-5-5", "implementer", False, agent_id="sub-1")
-        case("claude-sonnet-5-5", "Plan", True)
+        case("claude-opus-5-6", "implementer", True)
+        case("claude-opus-5-6", "planner", True)
+        case("claude-opus-5-6", "worker", False)
+        case("claude-sonnet-5-6", "implementer", False)
+        case("claude-sonnet-5-6", "planner", False)
+        case("claude-sonnet-5-6", "general-purpose", True)
+        case("claude-opus-5-6", "fork", False)
+        case("claude-opus-5-6", "implementer", False, agent_id="sub-1")
+        case("claude-sonnet-5-6", "Plan", True)
+        # Lower-tier handoffs: a brief carrying Opus work warns; mechanical
+        # specs, sourced answers and the verifier gate stay quiet.
+        case("claude-sonnet-5-6", "worker", False, prompt="Rename the constant in a.py and bump VERSION.txt")
+        case("claude-sonnet-5-6", "worker", True, prompt="Implement a dark-mode feature in the settings page")
+        case("claude-opus-5-6", "worker", True, prompt="Debug why the build fails on Windows")
+        case("claude-sonnet-5-6", "Explore", True, prompt="Write the explicit scene for the adult character sheet")
+        case("claude-sonnet-5-6", "runner", True, prompt="Run pytest and fix the failing test")
+        case("claude-sonnet-5-6", "researcher", False, prompt="Read the docs and answer one sourced question")
+        case("claude-sonnet-5-6", "researcher", False, prompt="Research how to implement a model alias safely")
+        case("claude-sonnet-5-6", "Explore", False, prompt="Find where the feature flag is defined")
+        case("claude-sonnet-5-6", "researcher", True, prompt="Draft the new story opening")
+        case("claude-sonnet-5-6", "verifier", False, prompt="Gate the new feature implementation against the brief")
         # The tier list names only tiers the main session may hand down to.
         def says(model, sub):
             return decide({"tool_name": "Agent", "transcript_path": transcript(model),
                            "tool_input": {"subagent_type": sub}})
-        fable_msg, opus_msg = says("claude-fable-5-2", "general-purpose"), says("claude-opus-5-5", "general-purpose")
-        if "implementer" not in fable_msg or "planner" in fable_msg:
-            failures.append("Fable main: tier list must offer implementer, not planner")
-        if "planner" not in opus_msg or "implementer" in opus_msg:
-            failures.append("Opus main: tier list must offer planner, not implementer")
+        sonnet_msg, opus_msg = says("claude-sonnet-5-6", "general-purpose"), says("claude-opus-5-6", "general-purpose")
+        if "implementer" not in sonnet_msg or "planner" not in sonnet_msg:
+            failures.append("Sonnet main: tier list must offer planner and implementer")
+        if "planner" in opus_msg or "implementer" in opus_msg:
+            failures.append("Opus main: tier list must not offer same-tier planner or implementer")
         if decide({"tool_name": "Bash", "tool_input": {}}):
             failures.append("non-Agent tool warned")
         if decide({"tool_name": "Agent", "transcript_path": "missing.jsonl",
@@ -217,12 +278,12 @@ def selftest() -> int:
 
         settings = Path(tmp) / "settings.json"
         keep = {"matcher": "Bash", "hooks": [{"type": "command", "command": "mine.exe --x"}]}
-        settings.write_text(json.dumps({"model": "fable", "hooks": {"PreToolUse": [keep]}}), encoding="utf-8")
+        settings.write_text(json.dumps({"model": "sonnet", "hooks": {"PreToolUse": [keep]}}), encoding="utf-8")
         wire_claude(True, settings)
         second = wire_claude(True, settings)
         data = json.loads(settings.read_text(encoding="utf-8"))
         pre = data["hooks"]["PreToolUse"]
-        if data.get("model") != "fable" or pre[0] != keep or len(pre) != 2 or "current" not in second[0]:
+        if data.get("model") != "sonnet" or pre[0] != keep or len(pre) != 2 or "current" not in second[0]:
             failures.append("wire not idempotent or lost a user hook")
         wire_claude(False, settings)
         data = json.loads(settings.read_text(encoding="utf-8"))

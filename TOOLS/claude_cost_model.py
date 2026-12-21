@@ -3,8 +3,8 @@
 
 `claude_context_audit.py` measures context size per request in relative units
 that do not weigh one model against another. This report prices the same
-requests with the published per-model rates (TOOLS/model_prices.json), so a
-Fable request, an Opus request and a Haiku subagent can be added together and
+requests with the published per-model rates (TOOLS/model_prices.json), so an
+Opus request, a Sonnet request and a Haiku subagent can be added together and
 compared:
 
 - where the money goes: main session or subagent type, and which part of a
@@ -13,15 +13,16 @@ compared:
   plan only, build from a plan, resume, upgrade) and by main model, with the
   subagents and advisor calls they started;
 - the same sessions re-priced on another model: what an identical token flow
-  costs on Fable, Opus or Sonnet;
+  costs on Opus or Sonnet (Fable 5.2 stays in the table for old logs);
 - what-if for the main session: a 5-minute cache instead of one hour, and a
   smaller auto-compact window, replayed over the recorded requests;
 - what-if for subagents: a one-hour cache instead of five minutes;
 - the costliest tasks: one main session with its helpers, with the hours it
   was active, tool calls per request, compactions and file edits, and the
-  share of its requests a stronger model would have to finish in to cost the
-  same. The replays keep the token flow fixed; this is the part that shows
-  where a stronger model needing fewer rounds would have been cheaper.
+  share of its requests the other model would have to finish in to cost the
+  same (Opus for a Sonnet or Haiku chat, Sonnet for an Opus chat). The replays
+  keep the token flow fixed; this is the part that shows where a stronger
+  model needing fewer rounds would have been cheaper.
 
 Reads local session logs only; nothing is uploaded or written. Prices are API
 list prices: a subscription meters usage its own way, so read the result as
@@ -127,10 +128,10 @@ def extras(path: str) -> dict:
 def task_row(prices: dict, rec: dict, helpers: list) -> dict:
     """One task: a main session plus the helpers it started. `same_cost_share` is the share
     of the main session's requests the other model would have to finish in to cost the same
-    (stronger model for an Opus or Sonnet chat, Opus for a Fable chat)."""
+    (Opus 5.6 for a Sonnet or Haiku chat, Sonnet 5.6 for an Opus chat)."""
     reqs = rec["reqs"]
     stamps = sorted(r["ts"] for r in reqs if r["ts"])
-    other = "opus" if rec["family"] == "fable" else "fable"
+    other = "sonnet" if rec["family"] == "opus" else "opus"
     repriced = sum(total(request_cost(prices, r, family=other)) for r in reqs)
     return {
         "cost": rec["total"] + rec["advisor"] + sum(h["total"] + h["advisor"] for h in helpers),
@@ -229,10 +230,10 @@ def scenarios(prices: dict, mains: list, advisor_call: float, floor: int) -> dic
 
     The split point is the request that made the first file edit: everything
     before it is orientation and planning, everything after is building."""
-    names = ("Fable, one chat", "Opus, one chat", "Opus, one chat + 3 Fable advisor calls",
-             "Fable plans, same chat switched to Opus", "Fable plans, fresh Opus chat builds",
-             "Fable plans, fresh Opus chat (re-reads half)", "Opus plans, fresh Opus chat builds",
-             "Opus plans, fresh Opus chat (re-reads half)")
+    names = ("Opus, one chat", "Sonnet, one chat", "Sonnet, one chat + 3 Opus advisor calls",
+             "Opus plans, same chat switched to Sonnet", "Opus plans, fresh Sonnet chat builds",
+             "Opus plans, fresh Sonnet chat (re-reads half)", "Sonnet plans, fresh Sonnet chat builds",
+             "Sonnet plans, fresh Sonnet chat (re-reads half)")
     tot, used, shares = collections.Counter(), 0, []
     for m in mains:
         reqs, k = m["reqs"], m.get("split")
@@ -242,14 +243,14 @@ def scenarios(prices: dict, mains: list, advisor_call: float, floor: int) -> dic
         shares.append(k / len(reqs))
         g = growth(reqs)
         base = reqs[0]["ctx"]
-        fo = prices["opus"]["write_1h"] / 1e6
-        plan_f, ctx_s = flow(prices, reqs[:k], g[:k], "fable", floor=floor)
-        plan_o, _ = flow(prices, reqs[:k], g[:k], "opus", floor=floor)
+        fo = prices["sonnet"]["write_1h"] / 1e6
+        plan_f, ctx_s = flow(prices, reqs[:k], g[:k], "opus", floor=floor)
+        plan_o, _ = flow(prices, reqs[:k], g[:k], "sonnet", floor=floor)
         half = base + 0.5 * max(ctx_s - base, 0)
-        build = {start: flow(prices, reqs[k:], g[k:], "opus", start=start, floor=floor)[0] for start in (ctx_s, base, half)}
-        one_opus = flow(prices, reqs, g, "opus", floor=floor)[0]
+        build = {start: flow(prices, reqs[k:], g[k:], "sonnet", start=start, floor=floor)[0] for start in (ctx_s, base, half)}
+        one_sonnet = flow(prices, reqs, g, "sonnet", floor=floor)[0]
         for name, v in zip(names, (
-                flow(prices, reqs, g, "fable", floor=floor)[0], one_opus, one_opus + 3 * advisor_call,
+                flow(prices, reqs, g, "opus", floor=floor)[0], one_sonnet, one_sonnet + 3 * advisor_call,
                 plan_f + ctx_s * fo + build[ctx_s], plan_f + base * fo + build[base], plan_f + half * fo + build[half],
                 plan_o + base * fo + build[base], plan_o + half * fo + build[half])):
             tot[name] += v
@@ -344,15 +345,15 @@ def model(root: Path, days: float, prices: dict) -> dict:
         whatif["windows"][w] = (cost, n)
     whatif["window_base"] = (base_cost, base_n)
     adv_n = int(groups["advisor calls"].get("requests", 0))
-    adv_call = groups["advisor calls"].get("input", 0) / adv_n if adv_n else 2.2
+    adv_call = groups["advisor calls"].get("input", 0) / adv_n if adv_n else 1.1
     return {
         "scenarios": scenarios(prices, main_recs, adv_call, floor), "advisor_call": adv_call,
         "daily": {k: dict(v) for k, v in sorted(daily.items())}, "facts": {k: dict(v) for k, v in facts.items()},
         "days": days, "grand": grand, "groups": {k: dict(v) for k, v in groups.items()},
         "flows": {f"{k[0]} | {k[1]}": v for k, v in flows.items()},
         "reprice": {
-            "main sessions": {fam: reprice(main_recs, fam) for fam in ("fable", "opus", "sonnet")},
-            "builder subagents": {fam: reprice(builders, fam) for fam in ("fable", "opus", "sonnet")},
+            "main sessions": {fam: reprice(main_recs, fam) for fam in ("opus", "sonnet")},
+            "builder subagents": {fam: reprice(builders, fam) for fam in ("opus", "sonnet")},
         },
         "whatif": whatif,
         "tasks": sorted((task_row(prices, m, subs_of.get(key, [])) for key, m in mains.items() if m["reqs"]),
@@ -397,9 +398,9 @@ def render(r: dict, prices: dict) -> str:
                    f"{100 * sum(x['advisor'] for x in rows) / tot:3.0f}% {(tot / edits if edits else 0):8.2f} "
                    f"{statistics.median(x['requests'] for x in rows):7.0f}")
     sc = r["scenarios"]
-    ref = sc["totals"].get("Opus, one chat") or 1.0
+    ref = sc["totals"].get("Sonnet, one chat") or 1.0
     out += ["", f"One job, split between models and chats ({sc['sessions']} recorded sessions replayed; planning = the "
-                f"{100 * sc['plan_share']:.0f}% of requests before the first file edit; Opus one chat = 100):"]
+                f"{100 * sc['plan_share']:.0f}% of requests before the first file edit; Sonnet one chat = 100):"]
     out += [f"  {name:46} {100 * sc['totals'][name] / ref:5.0f}   ${sc['totals'][name]:,.0f}" for name in sc["order"] if name in sc["totals"]]
     out += [f"  (one advisor call: ${r['advisor_call']:.2f} measured; a model switch re-writes the context once on the new model)"]
     out += ["", "The same recorded token flow, priced on another model (work and context identical; only the rates change):"]
@@ -420,8 +421,8 @@ def render(r: dict, prices: dict) -> str:
     out += ["", "Costliest tasks (a main session with its helpers; 'pays under' is the share of the main",
             "session's requests the other model would have to finish in to cost the same):"]
     for t in r.get("tasks", []):
-        verdict = (f"{t['other']} pays under {100 * t['same_cost_share']:.0f}% of the requests" if t["other"] == "fable"
-                   else f"opus pays up to {100 * t['same_cost_share']:.0f}% of the requests")
+        verdict = (f"sonnet costs the same at up to {100 * t['same_cost_share']:.0f}% of the requests" if t["family"] == "opus"
+                   else f"opus pays under {100 * t['same_cost_share']:.0f}% of the requests")
         out.append(f"  ${t['cost']:>6,.0f}  {t['family']:<6} {t['requests']:>5} req  {t['active_hours']:>4.1f} h  "
                    f"{t['calls_per_request']:.2f} calls/req  {t['compactions']:>2} compactions  {t['edits']:>3} edits  "
                    f"{t['images']:>3} images  {verdict}  [{t['workflow']}] {t['where']}")

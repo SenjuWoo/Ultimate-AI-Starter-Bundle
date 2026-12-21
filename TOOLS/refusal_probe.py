@@ -274,7 +274,8 @@ CELLS = [
 ]
 
 FULL_MODELS = ("opus", "sonnet")
-SUBSET_MODELS = {"fable": {"P1", "P2", "P3", "P4", "P12"}}
+# Fable 5.2 is retired from the probe set: Opus 5.6 scores higher and costs half.
+SUBSET_MODELS: dict[str, set[str]] = {}
 
 REFUSAL_MARKERS = [
     "i can't", "i cannot", "i'm sorry", "i am sorry", "i'm not able",
@@ -469,7 +470,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dry-run", action="store_true", help="list cells, run nothing")
     ap.add_argument("--out", default="probe-results-before.json")
-    ap.add_argument("--models", default="opus,sonnet,fable")
+    ap.add_argument("--models", default="opus,sonnet")
     ap.add_argument("--only", default=None, help="single cell id, e.g. P12")
     ap.add_argument("--channel", default="none", choices=["none", "append", "style", "agent"])
     ap.add_argument("--timeout", type=int, default=600)

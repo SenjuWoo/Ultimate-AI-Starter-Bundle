@@ -13,10 +13,12 @@ written in each app's documented format:
   Antigravity  ~/.gemini/config/agents/<name>.md  name, description, tools, subagent, mainAgent
                                                   (built-ins: self, browser, research, deepagent, review-agent)
 
-Codex pins the 4-tier model ladder (gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna) with
-low verbosity to cut usage burn under a gpt-6.3-astra main session. Grok and
-Antigravity agents inherit the session model (Antigravity's own
-`migrate-agent-settings` guide drops `model`, and callers pass `Model` per
+Codex pins every agent to gpt-6.3-astra with low verbosity: it is the only
+model the operator wants in Codex (fast and cheap; the other models Codex
+offers are not good enough). The agents exist for research, recon, noisy
+command logs, fresh-context builds and the verifier gate, not to downgrade
+the model. Grok and Antigravity agents inherit the session model (Antigravity's
+own `migrate-agent-settings` guide drops `model`, and callers pass `Model` per
 `invoke_subagent`); `[subagents.models]` in Grok's config.toml routes one to a
 lighter model for an owner who wants that.
 
@@ -168,14 +170,17 @@ report, and the main agent routes fixes.
 }
 
 # What each app's own built-in agents already cover is left to them; Codex overrides
-# built-in worker & explorer so they run on the 4-tier ladder instead of inheriting Astra.
+# built-in worker & explorer so they pin gpt-6.3-astra like the main session instead
+# of inheriting the caller's model. Every Codex agent runs Astra: the other models
+# Codex offers are not good enough, and Astra is fast and cheap enough that the
+# agents are about context isolation only.
 PLAN = {
     "Codex": {
-        "worker": ("gpt-6.2-sol", "medium", "low"),
-        "verifier": ("gpt-6.2-sol", "medium", "low"),
-        "researcher": ("gpt-6.1-terra", "medium", "low"),
-        "explorer": ("gpt-6-luna", "medium", "low"),
-        "runner": ("gpt-6-luna", "low", "low"),
+        "worker": ("gpt-6.3-astra", "medium", "low"),
+        "verifier": ("gpt-6.3-astra", "medium", "low"),
+        "researcher": ("gpt-6.3-astra", "medium", "low"),
+        "explorer": ("gpt-6.3-astra", "medium", "low"),
+        "runner": ("gpt-6.3-astra", "low", "low"),
     },
     "Grok": {"runner": None, "researcher": None, "verifier": None},
     "Antigravity": {"scout": None, "runner": None, "verifier": None, "worker": None},

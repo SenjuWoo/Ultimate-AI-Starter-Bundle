@@ -29,8 +29,11 @@ Antigravity).
 - Hermes: `delegate_task`. Children inherit the parent model unless `delegation.provider`/`delegation.model` pin one; name the tier in the goal; never spawn the same model for builds or recon. Children cannot ask the user, so the brief must settle everything.
 
 If you are the strong tier already, build inline and hand down only the
-mechanical parts. Judgment-heavy work (likeness, art, reference matching,
-unknown bugs) stays with the strongest model.
+mechanical parts. Never hand work down to a tier that does not own it: features,
+bug hunts, design, debugging, creative or adult drafting and likeness/reference
+matching stay with the strongest model (inline, else the implementer/planner), and
+the Claude route hook warns when a lower-tier brief carries them. Judgment-heavy
+work (likeness, art, reference matching, unknown bugs) stays with the strongest model.
 
 ## Brief template
 

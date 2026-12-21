@@ -1,7 +1,7 @@
 # uabs-managed: agent-tier. The bundle installer refreshes this file; delete this line to keep your own edits.
 name = "explorer"
 description = "Fast read-only codebase explorer - sweeps files, folders, symbols, and naming conventions and returns path:line hits plus a one-line note each, keeping file dumps out of the main context. Never edits, writes, or designs."
-model = "gpt-6-luna"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 model_verbosity = "low"
 sandbox_mode = "read-only"

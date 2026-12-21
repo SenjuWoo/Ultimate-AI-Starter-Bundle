@@ -1895,10 +1895,11 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
   if ($agentIssues.Count) { Warn ('Claude agent team: ' + ($agentIssues -join '; ') + '. Run the installer again (any mode except -ToolsOnly) to refresh it.') }
   else { Write-UabsOk ('Claude agent team: ' + @(Get-ChildItem -LiteralPath $agentSrcDir -Filter '*.md' -File).Count + ' tiers current, one routing block') }
   # The routing text is only advice; the session logs show whether chats follow
-  # it. Same-tier (Opus->implementer, Fable->planner) and untiered spawns cost a
-  # cold context each, so they warn - never fail, since 2+ independent packages
-  # are a legitimate same-tier case. Spawns older than the installed routing
-  # text are reported as history, not as a current habit.
+  # it. Same-tier (Opus->implementer/planner), untiered and lower-tier briefs
+  # that carry Opus work each cost a cold context or a mis-route, so they warn -
+  # never fail, since 2+ independent packages are a legitimate same-tier case.
+  # Spawns older than the installed routing text are reported as history, not
+  # as a current habit.
   $spawnAudit = Join-Path $PSScriptRoot 'agent_spawn_audit.py'
   if ($appNamePython -and (Test-Path -LiteralPath $spawnAudit -PathType Leaf)) {
     $prevEapS = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -1921,9 +1922,9 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
           $routingSince = ([DateTimeOffset](Get-Item -LiteralPath $implLive).LastWriteTimeUtc).ToUnixTimeSeconds()
         }
         if ($routingSince -and [double]$spawn.last_violation_epoch -lt $routingSince) {
-          Write-UabsInfo ('Same-tier spawns ' + $vText + ' all predate the installed routing text (newest ' + $spawn.last_violation + '); none since.')
+          Write-UabsInfo ('Routing warnings ' + $vText + ' all predate the installed routing text (newest ' + $spawn.last_violation + '); none since.')
         } else {
-          Warn ('Same-tier or untiered subagent spawns: ' + $vText + ' (newest ' + $spawn.last_violation + '; top: ' + $topText + '). Each re-reads every file on your own model: an Opus chat builds inline, a Fable chat plans inline, and every spawn names a tier. The agent-route hook warns at spawn time.')
+          Warn ('Same-tier, untiered or lower-tier subagent spawns: ' + $vText + ' (newest ' + $spawn.last_violation + '; top: ' + $topText + '). Each re-reads every file on your own model or hands Opus work to a weaker tier: an Opus chat builds and plans inline, Opus work never goes to worker/researcher/Explore/runner, and every spawn names a tier. The agent-route hook warns at spawn time.')
         }
       }
     }
@@ -1966,6 +1967,28 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
   # The main model and advisor are the user's choice and are never written
   # here. Claude Code silently ignores an advisor ranked below the main model,
   # so say so instead of letting a setting look active.
+  # Claude Code 2.1.354 is the release that puts Opus 5.6 and Sonnet 5.6 on the
+  # opus/sonnet aliases; an older CLI resolves the same agent tiers to 5.5.
+  $claudeBin = $null
+  $claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
+  if ($claudeCmd) { $claudeBin = $claudeCmd.Source }
+  elseif (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.local\bin\claude.exe') -PathType Leaf) {
+    $claudeBin = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
+  }
+  if ($claudeBin) {
+    try {
+      $vText = (& $claudeBin '--version' 2>$null | Out-String)
+      $vm = [regex]::Match($vText, '(\d+)\.(\d+)\.(\d+)')
+      if ($vm.Success) {
+        $claudeVer = [version]($vm.Groups[1].Value + '.' + $vm.Groups[2].Value + '.' + $vm.Groups[3].Value)
+        if ($claudeVer -lt [version]'2.1.354') {
+          Warn ('Claude Code ' + $claudeVer + ' is older than 2.1.354: the opus/sonnet aliases still resolve to the 5.5 models, so the agent tiers run a generation behind. Run: claude update')
+        } else {
+          Write-UabsOk ('Claude Code ' + $claudeVer + ': opus/sonnet aliases resolve to Opus 5.6 / Sonnet 5.6')
+        }
+      }
+    } catch { }
+  }
   $claudeSettings = Join-Path $claudeHome 'settings.json'
   if (Test-Path -LiteralPath $claudeSettings -PathType Leaf) {
     try {
@@ -1975,7 +1998,9 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
       $line = 'Claude chats start on ' + $(if ($mainModel) { $mainModel } else { 'the account default' }) +
               $(if ($cs.effortLevel) { ' at ' + $cs.effortLevel } else { '' }) + $(if ($advisor) { ', advisor ' + $advisor } else { ', no advisor' })
       $mr = & $rank $mainModel; $ar = & $rank $advisor
-      if ($advisor -and $mr -and $ar -and $ar -lt $mr) {
+      if ($mainModel -match 'fable' -or $advisor -match 'fable') {
+        Write-UabsInfo ($line + '. Fable 5.2 is retired from the bundle routing: Opus 5.6 scores higher on the Artificial Analysis Intelligence Index (65 vs 62) at half the list price ($4/$20 vs $8/$40).')
+      } elseif ($advisor -and $mr -and $ar -and $ar -lt $mr) {
         Warn ($line + '. Claude Code does not apply an advisor ranked below the main model, so this advisor is ignored; set it to the same model or a stronger one, or remove it.')
       } elseif ($advisor -and $mr -and $ar -eq $mr) {
         Write-UabsInfo ($line + '. An advisor on the same model re-reads the whole chat on every call and adds little; it pays when the main model is weaker.')

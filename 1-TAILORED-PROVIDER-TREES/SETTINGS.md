@@ -22,7 +22,7 @@ provider home. They are not a dump of any one machine.
   in `INSTRUCTION-FILES/` for installing by hand. The starter heads older
   releases copied are kept in `RETIRED-STARTER-HEADS/` only so the installer
   and the uninstaller can recognise an untouched copy.
-- A subscription model name (Claude Fable, a pinned Codex runtime hash, …)
+- A subscription model name (Claude Opus, a pinned Codex runtime hash, …)
 
 `INSTALL-AIO.ps1` installs these automatically. `-SkipStarterSettings` opts out.
 Hermes `-SkipHermesConfig` still skips only Hermes.

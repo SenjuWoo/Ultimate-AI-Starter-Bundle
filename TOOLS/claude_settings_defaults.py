@@ -119,7 +119,7 @@ def check(path: Path) -> int:
 def selftest() -> int:
     cases = [
         ({}, {"attribution": ATTRIBUTION}),
-        ({"model": "fable"}, {"model": "fable", "attribution": ATTRIBUTION}),
+        ({"model": "sonnet"}, {"model": "sonnet", "attribution": ATTRIBUTION}),
         ({"attribution": {"commit": "Co-Authored-By: Claude <noreply@anthropic.com>"}},
          {"attribution": ATTRIBUTION}),
         ({"attribution": {"commit": "Signed-off-by: me", "pr": "", "sessionUrl": False}},
@@ -133,9 +133,9 @@ def selftest() -> int:
             return 1
     with tempfile.TemporaryDirectory() as t:
         p = Path(t) / "settings.json"
-        p.write_text(json.dumps({"model": "fable", "advisorModel": "fable"}), encoding="utf-8")
+        p.write_text(json.dumps({"model": "sonnet", "advisorModel": "opus"}), encoding="utf-8")
         apply(p)
-        if check(p) != 0 or json.loads(p.read_text(encoding="utf-8"))["model"] != "fable":
+        if check(p) != 0 or json.loads(p.read_text(encoding="utf-8"))["model"] != "sonnet":
             print("CLAUDE SETTINGS SELFTEST: FAIL - apply/check round trip")
             return 1
     print("CLAUDE SETTINGS SELFTEST: PASS")

@@ -321,10 +321,16 @@ Follow 0-NATIVE-REASONING/AIO-INSTRUCTION.md for every complex or factual reques
 
 | Tier | Role |
 |---|---|
-| Fable | Plan-only (planner tier). Never adult-adjacent drafting. |
-| Opus | Adult-adjacent build + drafting; an Opus main session builds inline. |
-| Sonnet | Mechanical non-sensitive work (worker/verifier tiers). |
+| Opus | Top tier (Opus 5.6): plan-only (`planner`), adult-adjacent build + drafting; an Opus main session builds inline. |
+| Sonnet | Daily driver (Sonnet 5.6): mechanical non-sensitive work (worker/verifier/researcher tiers). |
 | Haiku | Lookups (Explore/runner tiers). |
+
+Fable 5.2 is retired from the routing: Opus 5.6 is the stronger model on the
+Artificial Analysis Intelligence Index (65 vs 62) at half the list price
+($4/$20 vs $8/$40 per Mtok; $11.37 vs $32.63 per task). The Claude Code
+aliases `opus` / `sonnet` / `haiku` resolve to Opus 5.6 / Sonnet 5.6 /
+Haiku 5.5 from Claude Code 2.1.354. A session's model and advisor stay the
+operator's choice.
 
 Claude Code is the bundle's Claude surface — route Claude work there first,
 not the claude.ai web surface. The bundle settings template defaults

@@ -1208,18 +1208,28 @@ a different project's issue tracker for a mod that *reports* savings. An unseen
 mod cannot clear the source/licence/installer gates, so nothing third-party is
 bundled.
 
-### TAKEN - native agent team (Fable / Opus / Sonnet / Haiku)
+### TAKEN - native agent team (Opus / Sonnet / Haiku)
 
 The idea needs no mod. Claude Code's sub-agents docs (checked 2026-11-17): the
 built-in Explore runs on the Opus model the `opus` alias resolves to, and "a user
 or project subagent named `Explore` overrides the built-in and keeps its own
 `model` field". The bundle ships `BUNDLED-TOOLS/claude-agents/` and installs it
-to `~/.claude/agents/`: the cheapest model that holds quality for each job.
+to `~/.claude/agents/`: the cheapest model that holds quality for each job,
+with the strongest model (Opus 5.6) on planning and builds.
+
+2026-12-21: Opus 5.6 and Sonnet 5.6 released. Claude Code 2.1.354 puts them on
+the `opus` / `sonnet` aliases (verified with `/model` on 2.1.354; the previous
+CLI rejected the new ids as unrecognized). Artificial Analysis leaderboard
+(read 2026-12-21): Opus 5.6 intelligence index 65 at $4/$20 and $11.37 per
+task; Sonnet 5.6 59 at $2/$10 and $7.82; Fable 5.2 62 at $8/$40 and $32.63.
+Opus 5.6 beats Fable 5.2 for less than half the list price, so Fable is
+retired from the routing: the planner moved from fable to opus, and Sonnet is
+the daily main model with Opus as the top tier and the advisor.
 
 | Agent | Model / effort | Tools | Job | Why this model |
 |---|---|---|---|---|
-| `planner` | fable / high | read, web, Write/Edit for PLAN.md and DECISIONS.md | decisions, architecture, work breakdown | the strongest model spent once on the decision; skipped when the session is already Fable, and planned inline if Fable is not on the plan |
-| `implementer` | opus / high | all | builds for a Fable session: features, fixes, refactors, creative work | quality-critical; Sonnet is not trusted with big tasks. An Opus session builds inline instead |
+| `planner` | opus / high | read, web, Write/Edit for PLAN.md and DECISIONS.md | decisions, architecture, work breakdown | the strongest model spent once on the decision; skipped when the session is already Opus, and planned inline if it cannot start |
+| `implementer` | opus / high | all | builds for a Sonnet session: features, fixes, refactors, creative work | quality-critical; Sonnet is not trusted with big tasks. An Opus session builds inline instead |
 | `worker` | sonnet / medium | all | small mechanical edits with an exact spec | no judgment needed; anything ambiguous goes back to Opus |
 | `verifier` | sonnet / high | read + Bash/PowerShell | independent gate on the real diff and build | checking is cheaper than building; it never edits source |
 | `researcher` | sonnet / medium | read + web | one sourced answer | synthesis from sources is where Haiku drops nuance |
@@ -1253,12 +1263,21 @@ to `~/.claude/agents/`: the cheapest model that holds quality for each job.
   multi-agent systems at ~15x chat tokens, poor for tightly coupled coding work
   (anthropic.com/engineering/multi-agent-research-system, 2025-06-13). A
   same-model spawn buys only context isolation. The routing now makes the main
-  session do its own tier's work inline (Opus builds, Fable plans), allows a
+  session do its own tier's work inline (today Opus plans and builds), allows a
   same-tier spawn only for 2+ packages that share no files, names the
   inheriting agent types (`general-purpose`, `claude`, `Plan`, forks) as never
   for fan-out, and binds per-task dispatch skills to the same rule. The
   implementer description no longer advertises itself as the default, and the
   doctor flags a CLAUDE.md routing block older than the bundle's.
+- Lower-tier guardrail (2026-12-21). With Opus the top tier and Sonnet the
+  daily chat, the routing reserves features, bug hunts, design, debugging,
+  creative and adult drafting, and likeness/reference matching for Opus
+  (inline, else implementer). The PreToolUse hook on `Agent`/`Task` reads the
+  spawn brief and warns (never blocks) when a `worker`, `researcher`,
+  `Explore` or `runner` brief carries that work (`verifier` gates anything).
+  `agent_spawn_audit.py` reports the same handoffs from session logs
+  (`opus->worker(feature)`), beside same-tier and untiered spawns, and the
+  doctor lists them without failing.
 - Explore effort low -> medium (2026-11-26): the effort docs say a model "is
   more likely to skip a search, stop early, or skip a check at `low`" in long
   agent prompts (platform.claude.com/docs/en/build-with-claude/effort, read
@@ -1274,8 +1293,8 @@ to `~/.claude/agents/`: the cheapest model that holds quality for each job.
     Sonnet at high on SWE-bench Pro. `worker` stays limited to exact edits.
   - Inline first: delegation won only for routine long-tail work and work
     larger than one context; for a single dependent chain the orchestrator
-    alone at lower effort won every measured case. So a Fable session hands
-    `implementer` only self-contained packages.
+    alone at lower effort won every measured case. So a top-tier session
+    (Fable then; Opus 5.6 now) hands `implementer` only self-contained packages.
   - Sonnet, not Haiku, where judgment is needed: with an Opus orchestrator,
     Sonnet subagents kept the defect-search score while Haiku subagents lost
     about fifteen points. Haiku stays on locating and command runs.
@@ -1288,11 +1307,17 @@ to `~/.claude/agents/`: the cheapest model that holds quality for each job.
     call re-reads the whole conversation uncached. Opus at high with a Fable
     advisor gained under two points for about twice the cost, and cheaper
     executors often never consulted it. The routing says: decision points only.
+    With Opus 5.6 the top tier, the pairing is a Sonnet 5.6 main with an Opus
+    5.6 advisor; the advisor tool itself is deprecated and turns off
+    2027-01-05 on subscriptions (`CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1`
+    keeps it, v2.1.353+), and the docs now recommend one strong model.
   - Not measured anywhere found: a weaker against a stronger reviewer, and a
     Fable orchestrator with Opus builders on coding work. `verifier` on Sonnet
     is a judgment call, backed by real gate output rather than model opinion.
   - Aliases (`fable`, `opus`, `sonnet`, `haiku`) follow the provider's
-    recommended release and update over time; no agent file pins a version.
+    recommended release and update over time; no agent file pins a version
+    (verified 2026-12-21 on Claude Code 2.1.354: `opus` and `best` resolve to
+    Opus 5.6, `sonnet` to Sonnet 5.6, `haiku` to Haiku 5.5).
     What happens when a plan cannot use a named model and no fallback chain is
     configured is not documented.
 - Opt out: `-SkipClaudeAgents` removes the stamped copies.
