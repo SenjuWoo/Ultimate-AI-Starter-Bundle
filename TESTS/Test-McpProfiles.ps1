@@ -498,6 +498,42 @@ $afterMsix = [IO.File]::ReadAllText((Join-Path $msixCodexDir 'config.toml'))
 if ($afterMsix -notmatch 'ZqApp_1\.0\.0' -and $afterMsix -match 'ZqApp_1\.2\.0') { Good 'MSIX command and directory literals both repoint to the live version' }
 else { Bad ('MSIX dead folder survived the repair: ' + ($afterMsix -replace "`r?`n", ' ')) }
 
+# Antigravity mcp_config.json and corrupted _npx/<16hex> cache directories.
+$agRoot = Join-Path $sandbox 'repair-antigravity-npx'
+$agCfgDir = Join-Path $agRoot '.gemini\config'
+New-Item -ItemType Directory -Force -Path $agCfgDir | Out-Null
+$agLiveExe = Join-Path $agRoot 'Tool-2.0.0\tool.exe'
+$agDeadExe = Join-Path $agRoot 'Tool-1.0.0\tool.exe'
+New-FakeExe $agLiveExe
+$agCfgPath = Join-Path $agCfgDir 'mcp_config.json'
+Set-Utf8NoBom -Path $agCfgPath -Text (ConvertTo-Json @{ mcpServers = @{ demo = @{ command = $agDeadExe; args = @() } } } -Depth 4)
+$npxSandbox = Join-Path $agRoot 'LocalAppData\npm-cache\_npx'
+$npxBrokenMissing = Join-Path $npxSandbox '1111111111111111'
+$npxBrokenJson = Join-Path $npxSandbox '2222222222222222'
+$npxHealthy = Join-Path $npxSandbox '3333333333333333'
+$npxNotHash = Join-Path $npxSandbox 'keep-me-not-hash'
+New-Item -ItemType Directory -Force -Path $npxBrokenMissing, $npxBrokenJson, $npxHealthy, $npxNotHash | Out-Null
+Set-Utf8NoBom -Path (Join-Path $npxBrokenJson 'package.json') -Text '{not-json'
+Set-Utf8NoBom -Path (Join-Path $npxHealthy 'package.json') -Text '{"dependencies":{"demo":"1.0.0"}}'
+$savedAg = @{ U = $env:USERPROFILE; L = $env:LOCALAPPDATA; H = $env:HERMES_HOME; N = $env:UABS_NPX_CACHE_DIR }
+try {
+  $env:USERPROFILE = $agRoot
+  $env:LOCALAPPDATA = Join-Path $agRoot 'LocalAppData'
+  $env:HERMES_HOME = Join-Path $env:LOCALAPPDATA 'hermes'
+  $env:UABS_NPX_CACHE_DIR = $npxSandbox
+  & (Join-Path $PackRoot 'TOOLS\Repair-McpPaths.ps1') -Apply -Quiet *> $null
+} finally {
+  $env:USERPROFILE = $savedAg.U; $env:LOCALAPPDATA = $savedAg.L; $env:HERMES_HOME = $savedAg.H; $env:UABS_NPX_CACHE_DIR = $savedAg.N
+}
+$afterAg = [IO.File]::ReadAllText($agCfgPath)
+if ($afterAg -match 'Tool-2\.0\.0' -and $afterAg -notmatch 'Tool-1\.0\.0') { Good 'Antigravity mcp_config.json dead path repaired' }
+else { Bad ('Antigravity mcp_config.json was not repaired: ' + ($afterAg -replace "`r?`n", ' ')) }
+if (-not (Test-Path -LiteralPath $npxBrokenMissing) -and -not (Test-Path -LiteralPath $npxBrokenJson) -and (Test-Path -LiteralPath $npxHealthy) -and (Test-Path -LiteralPath $npxNotHash)) {
+  Good 'corrupted 16-hex _npx cache folders removed while healthy and non-hash folders stayed'
+} else {
+  Bad ('unexpected _npx cache cleanup state: missing=' + (Test-Path $npxBrokenMissing) + ' badjson=' + (Test-Path $npxBrokenJson) + ' healthy=' + (Test-Path $npxHealthy) + ' nonhash=' + (Test-Path $npxNotHash))
+}
+
 # A Hermes profile server pinned to Hermes's own rotating environment
 # (installs\<id>\environments\<hash>\venv) failed a real install: three live
 # sibling environments made the hash rule ambiguous, so nothing was repaired.
@@ -1325,7 +1361,7 @@ if ($helperStart -lt 0 -or $helperEnd -le $helperStart -or $moaStart -lt 0 -or $
   Is ([string]$preset['aggregator']['reasoning_effort']) 'high' 'the aggregator thinks at high effort'
   Is ([string]$preset['fanout']) 'user_turn' 'the advisor runs once per user turn'
   $planRefs = @($preset['reference_models'] | ForEach-Object { [string]$_['model'] })
-  if ($planRefs.Count -eq 2 -and $planRefs[0] -eq 'deepseek/deepseek-v4.1-flash-1017' -and $planRefs[1] -eq 'meta/muse-ember-1.1:free') {
+  if ($planRefs.Count -eq 2 -and $planRefs[0] -eq 'deepseek/deepseek-v4.1-flash-1017' -and $planRefs[1] -eq 'openrouter/free') {
     Good 'the cheap advisor pair replaces the vendor references'
   } else {
     Bad ('advisor list is not the cheap pair: ' + ($planRefs -join ', '))

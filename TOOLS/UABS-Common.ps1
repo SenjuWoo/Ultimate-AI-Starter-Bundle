@@ -3692,13 +3692,32 @@ function Get-UabsNativeStdout {
   the host or the install transcript: Windows PowerShell 5.1 logs even `2>$null`
   stderr there, which is how the Store python stub's "Python was not found" and
   git's "no upstream configured" landed in every install log. $LASTEXITCODE is
-  the command's own.
+  the command's own. When TimeoutSeconds > 0, runs out-of-process with a hard
+  wall-clock bound (setting $LASTEXITCODE = 124 on timeout).
   #>
-  param([string]$Exe, [string[]]$CmdArgs)
+  param([string]$Exe, [string[]]$CmdArgs, [int]$TimeoutSeconds = 0)
   $execPath = Resolve-UabsExecutable $Exe
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  if ($TimeoutSeconds -gt 0) {
+    $bgExe = $execPath
+    $bgArgs = @($CmdArgs)
+    $ext = [IO.Path]::GetExtension($execPath)
+    if ($ext -ieq '.ps1') {
+      $bgExe = (Get-Command powershell.exe -ErrorAction SilentlyContinue).Source
+      $bgArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $execPath) + @($CmdArgs)
+    } elseif ($ext -ieq '.cmd' -or $ext -ieq '.bat') {
+      $bgExe = 'cmd.exe'
+      $bgArgs = @('/d', '/c', $execPath) + @($CmdArgs)
+    }
+    try {
+      $bg = Start-UabsBackgroundProcess -Exe $bgExe -ArgList $bgArgs
+      $res = if ($bg) { Receive-UabsBackgroundProcess -Handle $bg -TimeoutSeconds $TimeoutSeconds } else { $null }
+      $global:LASTEXITCODE = if ($res) { $res.ExitCode } else { 124 }
+      return $(if ($res) { @($res.StdoutLines) } else { @() })
+    } finally { Add-UabsCallTime -Exe $Exe -CmdArgs $CmdArgs -Clock $clock }
+  }
   $prevEap = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  $clock = [Diagnostics.Stopwatch]::StartNew()
   try {
     return @(& $execPath @CmdArgs 2>&1 | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ })
   } finally { $ErrorActionPreference = $prevEap; Add-UabsCallTime -Exe $Exe -CmdArgs $CmdArgs -Clock $clock }
@@ -3881,13 +3900,28 @@ function Repair-UabsCodexDuplicatePlugins {
   param([string]$CodexHome, $Inventory, [switch]$CheckOnly)
   $path = Join-Path $CodexHome 'config.toml'
   if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
+  $before = [IO.File]::ReadAllText($path)
+  $curatedHeader = '[plugins."superpowers@openai-curated-remote"]'
+  $nativeHeader = '[plugins."superpowers@superpowers-dev"]'
+  $curatedMatch = [regex]::Match($before, '(?ms)^' + [regex]::Escape($curatedHeader) + '[ \t]*\r?\n(?:(?!^\[).)*')
+  $nativeMatch = [regex]::Match($before, '(?ms)^' + [regex]::Escape($nativeHeader) + '[ \t]*\r?\n(?:(?!^\[).)*')
   if (-not $Inventory) {
+    # Short-circuit without launching `codex plugin list --json` (which can stall
+    # querying remote marketplaces for minutes) when config.toml explicitly disables
+    # either plugin. An unlisted plugin may be enabled by default.
+    if ($curatedMatch.Success -and $curatedMatch.Value -match '(?m)^enabled\s*=\s*false\b') { return }
+    if ($nativeMatch.Success -and $nativeMatch.Value -match '(?m)^enabled\s*=\s*false\b') { return }
     $cli = Get-UabsCodexCli
     if (-not $cli) { return }
     $savedCodexHome = $env:CODEX_HOME
     try {
       $env:CODEX_HOME = $CodexHome
-      $Inventory = Get-UabsNativeStdout -Exe $cli.Source -CmdArgs @('plugin','list','--json') | ConvertFrom-Json
+      $lines = @(Get-UabsNativeStdout -Exe $cli.Source -CmdArgs @('plugin','list','--json') -TimeoutSeconds 25)
+      if ($LASTEXITCODE -ne 0) {
+        Write-UabsWarn 'Codex plugin inventory unavailable or timed out; duplicate-plugin repair skipped.'
+        return
+      }
+      $Inventory = (@($lines) -join "`n") | ConvertFrom-Json
     }
     catch { Write-UabsWarn 'Codex plugin inventory unavailable; duplicate-plugin repair skipped.'; return }
     finally { $env:CODEX_HOME = $savedCodexHome }
@@ -3896,11 +3930,9 @@ function Repair-UabsCodexDuplicatePlugins {
   $curated = @($Inventory.installed | Where-Object { $_.pluginId -eq 'superpowers@openai-curated-remote' -and $_.enabled })
   if ($native.Count -ne 1 -or $curated.Count -ne 1) { return }
   try { if ([version]$native[0].version -lt [version]$curated[0].version) { return } } catch { return }
-  $before = [IO.File]::ReadAllText($path)
-  $header = '[plugins."superpowers@openai-curated-remote"]'
+  $header = $curatedHeader
   $newline = if ($before.Contains("`r`n")) { "`r`n" } else { "`n" }
-  $pattern = '(?ms)^' + [regex]::Escape($header) + '[ \t]*\r?\n(?:(?!^\[).)*'
-  $match = [regex]::Match($before, $pattern)
+  $match = $curatedMatch
   if ($match.Success) {
     $section = $match.Value
     if ($section -match '(?m)^enabled\s*=\s*false\b') { return }

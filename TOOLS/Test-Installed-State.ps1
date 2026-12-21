@@ -98,7 +98,8 @@ if ($bgAppPython -and (Test-Path -LiteralPath $bgAppScript -PathType Leaf)) {
   foreach ($bgAudit in @(
       @{ Name = 'spawn-audit'; Script = (Join-Path $PSScriptRoot 'agent_spawn_audit.py'); Args = @('--json', '--days', '7', '--max', '40') },
       @{ Name = 'ctx-audit'; Script = (Join-Path $PSScriptRoot 'claude_context_audit.py'); Args = @('--json', '--days', '7') },
-      @{ Name = 'msix-redirect'; Script = (Join-Path $PSScriptRoot 'msix_redirect.py'); Args = @('--json') })) {
+      @{ Name = 'msix-redirect'; Script = (Join-Path $PSScriptRoot 'msix_redirect.py'); Args = @('--json') },
+      @{ Name = 'companion-health'; Script = (Join-Path $PSScriptRoot 'check_companion_health.py'); Args = @('--json', '--timeout', '25') })) {
     if (Test-Path -LiteralPath $bgAudit.Script -PathType Leaf) {
       $script:DoctorBg[$bgAudit.Name] = @{ Key = ($bgAppPython + '|' + $bgAudit.Script); Handle = (Start-UabsBackgroundProcess -Exe $bgAppPython -ArgList (@($bgAudit.Script) + $bgAudit.Args) -Env @{ PYTHONIOENCODING = 'utf-8' }) }
     }
@@ -575,7 +576,10 @@ if(-not $SkipSkills){
       $how='measured'
       if(-not $measured){ $how='estimated from the nearest measured point (codex CLI could not be asked)' }
       $detail="Codex skills index: $indexCount entries ($packCount from this pack, $foreign from Codex itself and enabled plugins); $medianWidth visible description chars, $how."
-      $script:codexSkillIndex=[ordered]@{entries=$indexCount;from_pack=$packCount;from_elsewhere=$foreign;visible_description_chars=$medianWidth;measured=$measured;duplicates=@($dupes)}
+      $skillsHdrMatch = [regex]::Match($prompt,'<skills_instructions>(?<h>.*?)### Available skills',[Text.RegularExpressions.RegexOptions]::Singleline)
+      $skillsHeader = if ($skillsHdrMatch.Success) { $skillsHdrMatch.Groups['h'].Value } else { '' }
+      $codexNameOnlyFormat = ($measured -and $medianWidth -eq 0 -and $skillsHeader -match 'Each entry includes a name and a short path' -and $skillsHeader -notmatch 'Each entry includes a name, description, and')
+      $script:codexSkillIndex=[ordered]@{entries=$indexCount;from_pack=$packCount;from_elsewhere=$foreign;visible_description_chars=$medianWidth;measured=$measured;name_only_format=$codexNameOnlyFormat;duplicates=@($dupes)}
 
       if($dupes.Count){
         $shown=[string]::Join(', ',@($dupes|Select-Object -First 6))
@@ -586,11 +590,11 @@ if(-not $SkipSkills){
       }
       # Only two things here are actionable, and only those two warn: the
       # duplicates above (the pack's own fault, fixed by the installer) and a
-      # genuinely collapsed width. Between 32 and 56 chars the index is merely
-      # narrow, and the only remaining lever is the user's own plugin choices.
-      # Warning about a state the user cannot clear teaches them to skip
-      # warnings, so that band is reported as a note instead.
-      if($medianWidth -lt 32){
+      # genuinely collapsed width. Newer Codex CLIs intentionally omit skill
+      # descriptions in <skills_instructions> (name + short path only).
+      if($codexNameOnlyFormat){
+        Write-UabsOk "Codex skills index: $indexCount entries ($packCount from this pack, $foreign from Codex itself and enabled plugins); name-only format (Codex omits descriptions by design)."
+      } elseif($medianWidth -lt 32){
         Warn $detail
         Warn "  At this width descriptions read like 'Use when buildin' and Codex routes on skill NAMES alone."
         Warn "  Shortening descriptions does NOT help -- the allowance follows entry COUNT. What does:"
@@ -714,6 +718,27 @@ try {
   }
   if (-not $mcpPathIssues.Count) { Write-UabsOk 'configured MCP absolute launch paths exist (connection not tested)' }
 } catch { Warn ('MCP launch-path check unavailable: ' + $_.Exception.Message) }
+$brokenNpxCaches = @()
+try {
+  $npxCacheDir = $env:UABS_NPX_CACHE_DIR
+  if (-not $npxCacheDir) { $npxCacheDir = Join-Path $env:LOCALAPPDATA 'npm-cache\_npx' }
+  if ($npxCacheDir -and (Test-Path -LiteralPath $npxCacheDir -PathType Container)) {
+    foreach ($entry in @(Get-ChildItem -LiteralPath $npxCacheDir -Directory -Force -ErrorAction SilentlyContinue)) {
+      if ($entry.Name -notmatch '^[0-9a-fA-F]{16}$') { continue }
+      $pkgJson = Join-Path $entry.FullName 'package.json'
+      $reason = $null
+      if (-not (Test-Path -LiteralPath $pkgJson -PathType Leaf)) { $reason = 'missing package.json' }
+      else {
+        try { [void]([IO.File]::ReadAllText($pkgJson) | ConvertFrom-Json -ErrorAction Stop) }
+        catch { $reason = 'invalid package.json' }
+      }
+      if ($reason) {
+        $brokenNpxCaches += [ordered]@{ path = $entry.FullName; name = $entry.Name; reason = $reason }
+        Err ("npx cache $($entry.Name) is corrupted ($reason): $($entry.FullName). Run TOOLS\Repair-McpPaths.ps1 -Apply to clear it.")
+      }
+    }
+  }
+} catch { Warn ('npx cache check unavailable: ' + $_.Exception.Message) }
 if ($capCatalog) {
   foreach ($comp in @($capCatalog.components | Where-Object { $_.mcp })) {
     # $capState, not $state: $state holds the parsed install-state.json that
@@ -1036,7 +1061,13 @@ if ($Providers -contains 'Hermes' -and (Test-Path -LiteralPath (Join-Path $herme
       $budgetCatalog[[string]$comp.id] = $comp.mcp_tool_budget
     }
   }
-  foreach ($profileName in @('default', 'code', 'roblox', 'skyrim')) {
+  $hermesBudgetProfiles = @('default')
+  $hermesBudgetProfilesRoot = Join-Path $hermesHomeRoot 'profiles'
+  if (Test-Path -LiteralPath $hermesBudgetProfilesRoot -PathType Container) {
+    $hermesBudgetProfiles += @(Get-ChildItem -LiteralPath $hermesBudgetProfilesRoot -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -notlike '.*' } | Sort-Object Name | ForEach-Object { $_.Name })
+  }
+  foreach ($profileName in $hermesBudgetProfiles) {
     $profileCfg = if ($profileName -eq 'default') {
       Join-Path $hermesHomeRoot 'config.yaml'
     } else {
@@ -1230,7 +1261,13 @@ if ($capCatalog) {
   $discouragedHermesPlugins = @($discouragedHermesPlugins | Where-Object { $_ } | Select-Object -Unique)
 }
 if ($Providers -contains 'Hermes' -and (Test-Path -LiteralPath (Join-Path $hermesHomeRoot 'config.yaml') -PathType Leaf)) {
-  foreach ($profileName in @('default', 'code', 'roblox', 'skyrim')) {
+  $hermesPluginProfiles = @('default')
+  $hermesPluginProfilesRoot = Join-Path $hermesHomeRoot 'profiles'
+  if (Test-Path -LiteralPath $hermesPluginProfilesRoot -PathType Container) {
+    $hermesPluginProfiles += @(Get-ChildItem -LiteralPath $hermesPluginProfilesRoot -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -notlike '.*' } | Sort-Object Name | ForEach-Object { $_.Name })
+  }
+  foreach ($profileName in $hermesPluginProfiles) {
     $pHome = if ($profileName -eq 'default') { $hermesHomeRoot } else { Join-Path $hermesHomeRoot (Join-Path 'profiles' $profileName) }
     $pCfg = Join-Path $pHome 'config.yaml'
     if (-not (Test-Path -LiteralPath $pCfg -PathType Leaf)) { continue }
@@ -2133,6 +2170,32 @@ if (Test-Path -LiteralPath $watchCache -PathType Leaf) {
 } else {
   Write-UabsInfo 'Upstream watch: no scan yet (the prompt hook starts one; or run python TOOLS\upstream_watch.py scan)'
 }
+# Companion forge skill drift and registered forge MCP smoke (TOOLS/check_companion_health.py).
+$companionSkillDrift = @()
+$companionMcpSmoke = @()
+$companionHealthScript = Join-Path $PSScriptRoot 'check_companion_health.py'
+if ($appNamePython -and (Test-Path -LiteralPath $companionHealthScript -PathType Leaf)) {
+  $prevEapCh = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $bgCh = Receive-UabsDoctorProbe 'companion-health' ($appNamePython + '|' + $companionHealthScript)
+  if ($bgCh) { $chJson = @($bgCh.StdoutLines) -join "`n" }
+  else { $chJson = @(& $appNamePython $companionHealthScript '--json' '--timeout' '25' 2>$null) -join "`n" }
+  $ErrorActionPreference = $prevEapCh
+  try { $chReport = $chJson | ConvertFrom-Json } catch { $chReport = $null }
+  if ($chReport) {
+    $companionSkillDrift = @($chReport.skill_drift)
+    $companionMcpSmoke = @($chReport.mcp_smoke)
+    foreach ($d in $companionSkillDrift) {
+      Warn ("Companion skill drift: {0}/{1} in {2} differs from forge source ({3} != {4}). Re-run that forge's installer." -f $d.companion, $d.skill, $d.provider, $d.installed_sha256, $d.source_sha256)
+    }
+    foreach ($m in $companionMcpSmoke) {
+      if ($m.ok) { Write-UabsOk ("Companion MCP smoke: {0}/{1} ({2}) OK ({3} tools)" -f $m.companion, $m.server, $m.provider, $m.tool_count) }
+      else { Warn ("Companion MCP smoke failed: {0}/{1} ({2}): {3}" -f $m.companion, $m.server, $m.provider, $m.reason) }
+    }
+    if (-not $companionSkillDrift.Count -and -not $companionMcpSmoke.Count) {
+      Write-UabsOk ("Companion health: {0} forge(s) checked, 0 skill drift, 0 registered forge MCPs" -f $chReport.companions_checked)
+    }
+  }
+}
 # A prefetched probe whose check was not reached (a skipped branch) is stopped,
 # never left running after the doctor.
 foreach ($bgLeft in @($script:DoctorBg.Values)) {
@@ -2145,6 +2208,9 @@ $report['grok_hook_issues'] = @($grokHookIssues)
 $report['claude_agent_issues'] = @($agentIssues)
 $report['codex_hook_issues'] = @($codexHookIssues)
 $report['mcp_launch_path_issues'] = @($mcpPathIssues)
+$report['broken_npx_caches'] = @($brokenNpxCaches)
+$report['companion_skill_drift'] = @($companionSkillDrift)
+$report['companion_mcp_smoke'] = @($companionMcpSmoke)
 $report['toolbox_duplicate_mcp'] = @($toolboxDuplicates)
 $report['stale_graph_roots'] = @($staleGraphRoots)
 $report['dead_path_entries'] = @($deadPathEntries)

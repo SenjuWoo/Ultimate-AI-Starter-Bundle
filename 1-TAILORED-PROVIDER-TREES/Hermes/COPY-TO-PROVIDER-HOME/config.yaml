@@ -1,8 +1,8 @@
 # Portable Hermes starter config. Ships provider/model preferences only.
 # Default model: deepseek/deepseek-v4.1-flash-1214 (verified in the live
-# OpenRouter catalog 2026-12-14; revisit when it rotates). Utility work
-# (compression, approvals, hubs) runs on the free Muse model; see
-# docs/HERMES-MODELS.md for the full routing and its cost rationale.
+# OpenRouter catalog 2026-12-21; revisit when it rotates). Utility work
+# (delegation execute/fallback, unused skills_hub slot, MoA reference) runs on
+# openrouter/free; see docs/HERMES-MODELS.md for the full routing and rationale.
 # provider_routing.only keeps the cheapest cache-read providers; change it if a
 # provider is slow for you. OpenRouter's quantization filter (e.g. excluding
 # fp4) is not a Hermes routing key - set it on the OpenRouter side if needed.
@@ -20,7 +20,7 @@ model:
     v4.1-flash: openrouter/deepseek/deepseek-v4.1-flash
     flash-1017: openrouter/deepseek/deepseek-v4.1-flash-1017
     flash: openrouter/deepseek/deepseek-v4-flash-0731
-    muse: openrouter/meta/muse-spark-1.2-contributor
+    muse: openrouter/deepseek/deepseek-v4.1-flash-1214
     v4-pro: openrouter/deepseek/deepseek-v4-pro-0813
     gemini-flash: openrouter/google/gemini-3.7-flash
     glm: openrouter/z-ai/glm-5.3
@@ -141,7 +141,7 @@ auxiliary:
         require_parameters: true
   skills_hub:
     provider: openrouter
-    model: meta/muse-ember-1.1:free
+    model: openrouter/free
   approval:
     provider: openrouter
     model: deepseek/deepseek-v4.1-flash-1214
@@ -198,7 +198,7 @@ delegation:
       - name: execute
         description: Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.
         provider: openrouter
-        model: meta/muse-ember-1.1:free
+        model: openrouter/free
         reasoning_effort: medium
       - name: research
         description: Investigate complex bugs, research unfamiliar systems, compare technical approaches, and design architectures. Return evidence and actionable plans.
@@ -207,7 +207,7 @@ delegation:
         reasoning_effort: high
       default: execute
   provider: openrouter
-  model: meta/muse-ember-1.1:free
+  model: openrouter/free
   reasoning_effort: high
   # Unlimited child iterations (Hermes default; null = unlimited). A finite
   # cap amputates long delegated work mid-task, so never ship a number here.
@@ -227,7 +227,7 @@ moa:
         enabled: true
         reasoning_effort: high
       - provider: openrouter
-        model: meta/muse-ember-1.1:free
+        model: openrouter/free
         enabled: true
         reasoning_effort: high
       aggregator:
@@ -253,7 +253,7 @@ moa:
     enabled: true
     reasoning_effort: high
   - provider: openrouter
-    model: meta/muse-ember-1.1:free
+    model: openrouter/free
     enabled: true
     reasoning_effort: high
   aggregator:

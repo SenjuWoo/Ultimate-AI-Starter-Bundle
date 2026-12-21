@@ -464,7 +464,7 @@ $script:UabsModelAliases = [ordered]@{
   'flash'        = 'openrouter/deepseek/deepseek-v4-flash-0731'
   'v4.1-flash-1214' = 'openrouter/deepseek/deepseek-v4.1-flash-1214'
   'v4.1-flash'   = 'openrouter/deepseek/deepseek-v4.1-flash'
-  'muse'         = 'openrouter/meta/muse-spark-1.2-contributor'
+  'muse'         = 'openrouter/deepseek/deepseek-v4.1-flash-1214'
   'v4-pro'       = 'openrouter/deepseek/deepseek-v4-pro-0813'
   'gemini-flash' = 'openrouter/google/gemini-3.7-flash'
   'glm'          = 'openrouter/z-ai/glm-5.3'
@@ -661,7 +661,7 @@ $script:UabsInheritedMoaReferences = @(
 # the profile's main model, now deepseek-v4.1-flash-1214.)
 $script:UabsMoaReferenceModels = @(
   @{ provider = 'openrouter'; model = 'deepseek/deepseek-v4.1-flash-1017'; enabled = $true; reasoning_effort = 'high' }
-  @{ provider = 'openrouter'; model = 'meta/muse-ember-1.1:free'; enabled = $true; reasoning_effort = 'high' }
+  @{ provider = 'openrouter'; model = 'openrouter/free'; enabled = $true; reasoning_effort = 'high' }
 )
 # The one shipped on-demand preset. The aggregator acts; references advise
 # once per user turn, so the worker's cached prefix survives and ordinary chat
@@ -741,7 +741,7 @@ $script:UabsDelegationModelMap = [ordered]@{
     @{
       name = 'execute'
       description = 'Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.'
-      provider = 'openrouter'; model = 'meta/muse-ember-1.1:free'; reasoning_effort = 'medium'
+      provider = 'openrouter'; model = 'openrouter/free'; reasoning_effort = 'medium'
     }
     @{
       name = 'research'
@@ -811,7 +811,7 @@ function Ensure-UabsProfilePrefs([string]$Profile) {
     Add-UabsPlan -Kind 'SetPrefs' -Profile $Profile -Id 'delegation' -Key 'delegation' -Value $delegationMigration `
       -Detail 'route subagents: execute on the free model, research (advisor) on the main model; concurrency 2'
     $wanted['delegation'] = $delegationMigration
-    Add-UabsLedger 'migrated' "$Profile delegation: execute=meta/muse-ember-1.1:free, research=deepseek/deepseek-v4.1-flash-1214, concurrency 2"
+    Add-UabsLedger 'migrated' "$Profile delegation: execute=openrouter/free, research=deepseek/deepseek-v4.1-flash-1214, concurrency 2"
   } else {
     Add-UabsLedger 'kept' "$Profile delegation routing is a user choice"
   }
@@ -1537,9 +1537,13 @@ try {
   }
   $gwPrev = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  # The installer asked `hermes gateway status` earlier this run; "1" means it
-  # answered running, so the deferral below needs no second ~5-20 s call.
-  try { $gwText = if ($env:UABS_HERMES_GATEWAY_LIVE -eq '1') { 'running (seen by the installer this run)' } else { (& $HermesExe gateway status 2>&1 | Out-String) } } finally { $ErrorActionPreference = $gwPrev }
+  # The installer asked `hermes gateway status` earlier this run; "1" means
+  # running and "0" means confirmed not running, so neither repeats the ~5-20 s call.
+  try {
+    $gwText = if ($env:UABS_HERMES_GATEWAY_LIVE -eq '1') { 'running (seen by the installer this run)' }
+      elseif ($env:UABS_HERMES_GATEWAY_LIVE -eq '0') { 'not running (seen by the installer this run)' }
+      else { (& $HermesExe gateway status 2>&1 | Out-String) }
+  } finally { $ErrorActionPreference = $gwPrev }
   if ($gwText -match '(?i)running' -and $gwText -notmatch '(?i)not running') {
     if ($DeferLiveGateway) {
       Write-UabsWarn 'Hermes gateway is running; profile migration deferred until the next restart. MCP fallbacks still run.'

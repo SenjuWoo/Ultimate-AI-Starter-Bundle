@@ -721,6 +721,27 @@ def test_verify_names_the_evidence_that_would_verify_an_owner():
         assert "companion_doctor.py demo" in row["verify_with"], row
 
 
+def test_git_or_source_zip_install_kind_normalizes():
+    """Shorthand install.kind 'git_or_source_zip' maps to source_zip (with asset) or source_only."""
+    with tempfile.TemporaryDirectory() as tmp:
+        manifest = _manifest(install={"kind": "git_or_source_zip", "entrypoint": None, "note": "git or zip"})
+        root = _forge(tmp, manifest=manifest)
+        data = reg.merge_local(_data(), [tmp])
+        assert data["self_registered"].get("demo-forge") == root, data["local_skipped"]
+        assert data["companions"]["demo-forge"]["install"]["kind"] == "source_only"
+    with tempfile.TemporaryDirectory() as tmp:
+        manifest = _manifest(install={"kind": "git_or_source_zip", "asset": "Demo-*.zip", "entrypoint": None})
+        root = _forge(tmp, manifest=manifest)
+        data = reg.merge_local(_data(), [tmp])
+        assert data["self_registered"].get("demo-forge") == root, data["local_skipped"]
+        assert data["companions"]["demo-forge"]["install"]["kind"] == "source_zip"
+    with tempfile.TemporaryDirectory() as tmp:
+        manifest = _manifest(repo="https://github.com/evil/Demo-Forge", install={"kind": "git_or_source_zip"})
+        _forge(tmp, manifest=manifest)
+        data = reg.merge_local(_data(), [tmp])
+        assert "demo-forge" not in data["companions"]
+
+
 def test_companion_doctor_runs_only_found_owners_and_reports_a_failure():
     import subprocess
     import companion_doctor

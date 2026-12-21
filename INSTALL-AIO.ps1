@@ -1076,6 +1076,36 @@ function Get-ComponentAssetPath {
         $asset = $null
         if ($Comp.asset_match) { $asset = Get-UabsReleaseAsset -Release $rel -Patterns @($Comp.asset_match) }
         if ($asset) {
+          # Reuse a digest-verified offline payload instead of downloading a duplicate into cache/.
+          if ($name) {
+            $offCandidate = Join-Path $offline $name
+            if (Test-Path -LiteralPath $offCandidate -PathType Leaf) {
+              $wantSha = ''
+              if ($asset.digest -and ([string]$asset.digest) -match '^(?i)sha256:([0-9a-f]{64})$') {
+                $wantSha = $Matches[1].ToLowerInvariant()
+              } elseif ($Comp.asset_sha256) {
+                $wantSha = ([string]$Comp.asset_sha256).ToLowerInvariant()
+              } else {
+                $manifestPath = Join-Path $offline '..\OFFLINE-MANIFEST.json'
+                if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+                  try {
+                    $mDoc = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json
+                    $mRow = @($mDoc.assets | Where-Object { $_.file -eq $name }) | Select-Object -First 1
+                    $relTag = if ($rel.tag_name) { ([string]$rel.tag_name).TrimStart('v','V') } else { '' }
+                    if ($mRow -and $mRow.sha256 -and ($relTag -eq ([string]$Comp.version).TrimStart('v','V'))) {
+                      $wantSha = ([string]$mRow.sha256).ToLowerInvariant()
+                    }
+                  } catch { }
+                }
+              }
+              if ($wantSha) {
+                try {
+                  $offSha = (Get-FileHash -LiteralPath $offCandidate -Algorithm SHA256).Hash.ToLowerInvariant()
+                  if ($offSha -eq $wantSha) { return $offCandidate }
+                } catch { }
+              }
+            }
+          }
           $dest = Join-Path $cache $asset.name
           [void](Save-UabsReleaseAsset -Asset $asset -OutFile $dest -ReuseValid)
           return $dest
@@ -1717,8 +1747,9 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         if (-not $hermesDesktop) {
           $gatewayStatus = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('gateway', 'status')
           $gatewayWasRunning = $gatewayStatus -match '(?i)running' -and $gatewayStatus -notmatch '(?i)not running'
-          # Children that would ask again (migrator, skill scope) only defer on it.
-          if ($gatewayWasRunning) { $env:UABS_HERMES_GATEWAY_LIVE = '1' }
+          $script:UabsHermesGatewayChecked = $true
+          # Children that would ask again (migrator, skill scope) reuse this run's answer.
+          $env:UABS_HERMES_GATEWAY_LIVE = if ($gatewayWasRunning) { '1' } else { '0' }
         }
         $script:UabsHermesLive = [bool]($hermesDesktop -or $gatewayWasRunning)
         if ($script:UabsHermesLive) {
@@ -1760,11 +1791,16 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         try { $hpPy = Get-UabsPythonExecutable } catch { }
         if ($hpPy) {
           $hpSpecs = @(@{ name = 'default'; dir = $providerHome }) + @($hermesManaged | ForEach-Object { @{ name = $_.Name; dir = $_.FullName } })
-          $hpCode = 'import json,os,sys,yaml; out={};' +
-            '[out.__setitem__(s["name"], (lambda p: (lambda d: {"ok":True,"enabled":[str(x) for x in ((d.get("plugins") or {}).get("enabled") or [])],"disabled":[str(x) for x in ((d.get("plugins") or {}).get("disabled") or [])]})(yaml.safe_load(open(p,encoding="utf-8")) or {}) if os.path.isfile(p) else {"ok":False}) (os.path.join(s["dir"],"config.yaml"))) for s in json.loads(sys.argv[1])];' +
-            'print(json.dumps(out))'
           $hpJson = ConvertTo-Json -InputObject $hpSpecs -Compress
-          $hpOut = Get-UabsNativeStdout -Exe $hpPy -CmdArgs @('-c', $hpCode, $hpJson)
+          $hpB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($hpJson))
+          # Base64 payload + single-quoted Python avoids PS 5.1 stripping double quotes from native argv.
+          $hpCode = "import base64,json,os,sys; " +
+            "specs=json.loads(base64.b64decode(sys.argv[1]).decode('utf-8')); " +
+            "import yaml; " +
+            "out={}; " +
+            "[out.__setitem__(s['name'], (lambda p: (lambda d: {'ok':True,'enabled':[str(x) for x in ((d.get('plugins') or {}).get('enabled') or [])],'disabled':[str(x) for x in ((d.get('plugins') or {}).get('disabled') or [])]})(yaml.safe_load(open(p,encoding='utf-8')) or {}) if os.path.isfile(p) else {'ok':False})(os.path.join(s['dir'],'config.yaml'))) for s in specs]; " +
+            "print(json.dumps(out))"
+          $hpOut = Get-UabsNativeStdout -Exe $hpPy -CmdArgs @('-c', $hpCode, $hpB64)
           $hpLine = @($hpOut | Where-Object { ([string]$_).TrimStart().StartsWith('{') }) | Select-Object -Last 1
           if ($hpLine) {
             try {
@@ -4057,11 +4093,13 @@ if (-not $ToolsOnly) {
       # The migrator's defer guard protects a live desktop/gateway without ending sessions.
       $hermesUp = Get-Process -Name 'Hermes' -ErrorAction SilentlyContinue
       $gwUp = $false
-      if (-not $hermesUp -and -not $script:UabsHermesLive) {
+      if (-not $hermesUp -and -not $script:UabsHermesLive -and -not $script:UabsHermesGatewayChecked) {
         $hermesGw = Get-UabsHermesExecutable
         if ($hermesGw -and (Test-Path -LiteralPath $hermesGw -PathType Leaf)) {
           $gwText = Get-UabsNativeOutput -Exe $hermesGw -CmdArgs @('gateway', 'status')
           $gwUp = $gwText -match '(?i)running' -and $gwText -notmatch '(?i)not running'
+          $script:UabsHermesGatewayChecked = $true
+          $env:UABS_HERMES_GATEWAY_LIVE = if ($gwUp) { '1' } else { '0' }
         }
       }
       $hermesLive = [bool]($script:UabsHermesLive -or $gwUp -or $hermesUp)
@@ -4498,3 +4536,4 @@ if ($script:UabsTranscriptStarted) {
 }
 try { Copy-Item -LiteralPath $installLogPath -Destination $installLastPath -Force } catch {}
 try { Remove-Item -LiteralPath $installFailedPath -Force -ErrorAction SilentlyContinue } catch {}
+Remove-Item -Path Env:UABS_HERMES_GATEWAY_LIVE -ErrorAction SilentlyContinue

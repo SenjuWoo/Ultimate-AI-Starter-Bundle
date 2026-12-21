@@ -70,7 +70,12 @@ dispatched in one message.
 - **Interrupted or withheld turns.** Tool calls in a cut-off response may never
   have run: check what actually landed before repeating a side effect.
 - **Background work dies with the app.** On resume read the transcript tail and
-  `git status`, then finish or rerun; never assume it landed.
+  `git status`, then finish or rerun; never assume it landed. When a background
+  agent's completion notification carries no final report text, do not
+  re-dispatch blindly: verify from its named output files plus the project gate
+  (tests, validators, captures). Briefs should instruct the agent to write a
+  short `REPORT` file in its own folder as its last step so results survive a
+  missing hand-back.
 - **Long output stays out of the main context:** runner or verdict-only capture,
   then read the tail that matters.
 - **Status says where it stands.** A milestone report with work left says

@@ -92,7 +92,7 @@ function Assert-MoaPlan($Moa, [bool]$VendorDefault, [bool]$ExpectPlan, [string]$
     if ($preset['fanout'] -ne 'user_turn') { $script:Failures.Add("$Name : fanout is not user_turn") }
     $refs = @($preset['reference_models'])
     if ($refs.Count -ne 2) { $script:Failures.Add("$Name : expected exactly two references") }
-    elseif (($refs | ForEach-Object { $_['model'] }) -join ',' -ne 'deepseek/deepseek-v4.1-flash-1017,meta/muse-ember-1.1:free') {
+    elseif (($refs | ForEach-Object { $_['model'] }) -join ',' -ne 'deepseek/deepseek-v4.1-flash-1017,openrouter/free') {
       $script:Failures.Add("$Name : references are not the cheap pair")
     }
     if ($preset['aggregator']['model'] -ne 'particle-ai/particle-1') {
@@ -128,7 +128,7 @@ function Assert-DelegationPlan($Delegation, [bool]$ExpectPlan, [string]$Name) {
     if (($names -join ',') -ne 'execute,research') { $script:Failures.Add("$Name : routes are $($names -join ',')") }
     $execute = @($options | Where-Object { $_['name'] -eq 'execute' })
     $research = @($options | Where-Object { $_['name'] -eq 'research' })
-    if ($execute.Count -eq 1 -and ($execute[0]['model'] -ne 'meta/muse-ember-1.1:free' -or $execute[0]['reasoning_effort'] -ne 'medium')) {
+    if ($execute.Count -eq 1 -and ($execute[0]['model'] -ne 'openrouter/free' -or $execute[0]['reasoning_effort'] -ne 'medium')) {
       $script:Failures.Add("$Name : execute route is wrong")
     }
     if ($research.Count -eq 1 -and ($research[0]['model'] -ne 'deepseek/deepseek-v4.1-flash-1214' -or $research[0]['reasoning_effort'] -ne 'high')) {

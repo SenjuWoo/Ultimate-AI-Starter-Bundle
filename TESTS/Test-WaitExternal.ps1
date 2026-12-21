@@ -28,6 +28,7 @@ try {
     $writer = @"
 `$log = '$($log.Replace("'", "''"))'
 1..200 | ForEach-Object { 'LINE-' + `$_ } | Set-Content -LiteralPath `$log -Encoding Ascii
+Start-Sleep -Seconds 2
 exit 3
 "@
     $failProc = Start-Process -FilePath $ps -ArgumentList @('-NoProfile','-Command', $writer) -WindowStyle Hidden -PassThru

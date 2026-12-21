@@ -144,6 +144,10 @@ broken. Pick the smallest real harness:
 
 The harness must exercise the same exported build the player runs, not only a
 dev server. Record the exact command and the expected result in `STATE.md`.
+Always pass absolute output paths to `godot --path <dir> -- --arg <path>` and
+`blender -b -P script -- <path>`: relative paths resolve against the shell cwd
+(so `../captures/x.png` lands above the project root), and a leading-slash path
+in a Blender script writes to the drive root.
 Use `visual-verification` (and the host's browser tools) for exploratory UI
 checks; do not replace a real build/run with a screenshot of a mockup.
 

@@ -224,6 +224,14 @@ class Robustness(unittest.TestCase):
             receipt = json.load(handle)
         self.assertEqual(receipt["hermes"].get("alpha"), ["roblox-ui"])
 
+    def test_gateway_running_honors_installer_env_flag(self):
+        with (mock.patch.dict(os.environ, {"UABS_HERMES_GATEWAY_LIVE": "0"}),
+              mock.patch.object(ss.subprocess, "run", side_effect=AssertionError("should not spawn hermes"))):
+            self.assertFalse(ss.gateway_running("hermes.exe"))
+        with (mock.patch.dict(os.environ, {"UABS_HERMES_GATEWAY_LIVE": "1"}),
+              mock.patch.object(ss.subprocess, "run", side_effect=AssertionError("should not spawn hermes"))):
+            self.assertTrue(ss.gateway_running("hermes.exe"))
+
 
 class Codex(unittest.TestCase):
     def test_codex_writes_reversible_skills_config_and_keeps_user_entries(self):

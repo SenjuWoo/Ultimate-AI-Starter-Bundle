@@ -165,6 +165,8 @@ def normalize_entry(cid, entry, folder=None):
                        if w.lower().endswith((".ps1", ".bat", ".cmd", ".py"))), None)
         entry["install"] = ({"kind": "owner_installer", "entrypoint": script, "note": install}
                             if script else {"kind": "source_only", "note": install})
+    elif isinstance(install, dict) and install.get("kind") == "git_or_source_zip":
+        install["kind"] = "source_zip" if install.get("asset") else "source_only"
     launchers = entry.pop("launchers", None)
     if "launch" not in entry and isinstance(launchers, list):
         # One command per name. A forge lists the same launcher in several forms

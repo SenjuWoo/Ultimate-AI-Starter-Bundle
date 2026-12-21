@@ -1357,12 +1357,12 @@ def _yaml_list_of_models(text: str, key: str) -> list:
 
 
 def test_hermes_starter_uses_planner_worker_pair() -> None:
-    """DeepSeek V4.1 Flash 1214 leads; the free Muse model does utility work.
+    """DeepSeek V4.1 Flash 1214 leads; openrouter/free does utility work.
 
-    Owner pick 2026-12-14 (supersedes the 8.66.3 openrouter/auto pick): the
+    Owner pick 2026-12-14 (dead Muse IDs updated 2026-12-21): the
     main model and the research (advisor) delegation route run
-    deepseek-v4.1-flash-1214; execute and the delegation fallback run the
-    free meta/muse-ember-1.1:free. Quality auxiliaries (vision, approval,
+    deepseek-v4.1-flash-1214; execute and the delegation fallback run
+    openrouter/free. Quality auxiliaries (vision, approval,
     mcp, compression, curator) pin the main model; only the leftover
     skills_hub slot stays free. One on-demand
     MoA preset pairs cheap references with the main-model aggregator, and
@@ -1386,7 +1386,7 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
     aux_pins = {
         "vision": "deepseek/deepseek-v4.1-flash-1214",
         "compression": "deepseek/deepseek-v4.1-flash-1214",
-        "skills_hub": "meta/muse-ember-1.1:free",
+        "skills_hub": "openrouter/free",
         "approval": "deepseek/deepseek-v4.1-flash-1214",
         "mcp": "deepseek/deepseek-v4.1-flash-1214",
         "curator": "deepseek/deepseek-v4.1-flash-1214",
@@ -1426,13 +1426,13 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
             routes[current]["model"] = line.split(":", 1)[1].strip()
         elif current and indent >= 8 and line.startswith("reasoning_effort: "):
             routes[current]["effort"] = line.split(":", 1)[1].strip()
-    assert routes.get("execute") == {"model": "meta/muse-ember-1.1:free", "effort": "medium"}, (
-        "execute route is not the free bulk worker at medium reasoning (owner pick 2026-12-14): %r" % routes.get("execute"))
+    assert routes.get("execute") == {"model": "openrouter/free", "effort": "medium"}, (
+        "execute route is not the free bulk worker at medium reasoning: %r" % routes.get("execute"))
     assert routes.get("research") == {"model": "deepseek/deepseek-v4.1-flash-1214", "effort": "high"}, (
         "research route is not the main-model advisor at high reasoning: %r" % routes.get("research"))
     assert "google/gemini" not in delegation and "crouton" not in delegation.lower(), (
         "a retired or temporary model is still routed automatically")
-    assert re.search(r"(?m)^  model: meta/muse-ember-1\.1:free$", delegation), (
+    assert re.search(r"(?m)^  model: openrouter/free$", delegation), (
         "the delegation fallback route is not pinned to the free model")
     assert re.search(r"(?m)^  provider: openrouter$", delegation), (
         "the delegation fallback does not pin its provider")
@@ -1460,8 +1460,8 @@ def test_hermes_starter_uses_planner_worker_pair() -> None:
     assert re.search(r"(?m)^      fanout: user_turn$", preset_text), (
         "MoA fanout is not user_turn")
     refs = re.findall(r"(?m)^        model: (\S+)$", preset_text.split("      aggregator:")[0])
-    assert refs == ["deepseek/deepseek-v4.1-flash-1017", "meta/muse-ember-1.1:free"], (
-        "the preset must carry the cheap reference pair (DeepSeek 1017 + free Muse): %r" % refs)
+    assert refs == ["deepseek/deepseek-v4.1-flash-1017", "openrouter/free"], (
+        "the preset must carry the cheap reference pair (DeepSeek 1017 + openrouter/free): %r" % refs)
     assert re.search(r"(?ms)^      aggregator:\n        provider: openrouter\n        model: deepseek/deepseek-v4\.1-flash-1214\n        reasoning_effort: high$", preset_text), (
         "the aggregator is not the main model at high reasoning")
     for banned in ("google/gemini", "openai/gpt", "anthropic/", "x-ai/grok", "crouton"):
@@ -1478,27 +1478,35 @@ def test_hermes_routing_fingerprint_migration() -> None:
     spec.loader.exec_module(mod)
 
     pack = {
-        "model": {"default": "meta/muse-ember-1.1:free", "provider": "openrouter"},
+        "model": {"default": "meta/muse-ember-1.1:free", "provider": "openrouter",
+                  "aliases": {"muse": "openrouter/meta/muse-spark-1.2-contributor"}},
         "agent": {"max_turns": 150},
-        "delegation": {"max_iterations": 50, "backends": {"model_map": {"options": [
-            {"name": "execute", "model": "meta/muse-ember-1.1:free"},
-            {"name": "research", "model": "deepseek/deepseek-v4.1-flash-1017"}]}}},
+        "delegation": {"max_iterations": 50, "model": "meta/muse-ember-1.1:free",
+                       "backends": {"model_map": {"options": [
+                           {"name": "execute", "model": "meta/muse-ember-1.1:free"},
+                           {"name": "research", "model": "deepseek/deepseek-v4.1-flash-1017"}]}}},
         "auxiliary": {"vision": {"provider": "auto", "model": ""},
                       "compression": {"provider": "auto", "model": ""},
                       "approval": {"provider": "auto", "model": ""},
+                      "skills_hub": {"provider": "openrouter", "model": "meta/muse-ember-1.1:free"},
                       "mcp": {"provider": "openrouter", "model": "meta/muse-ember-1.1:free"}},
-        "moa": {"aggregator": {"model": "deepseek/deepseek-v4.1-flash-1017"}},
+        "moa": {"aggregator": {"model": "deepseek/deepseek-v4.1-flash-1017"},
+                "reference_models": [{"model": "meta/muse-ember-1.1:free"}]},
     }
     changes, skip = mod.plan_changes(pack)
     by_path = {c["path"]: c["to"] for c in changes}
     assert not skip
     assert by_path["model.default"] == "deepseek/deepseek-v4.1-flash-1214"
-    assert by_path["delegation.model"] == "meta/muse-ember-1.1:free"
+    assert by_path["model.aliases.muse"] == "openrouter/deepseek/deepseek-v4.1-flash-1214"
+    assert by_path["delegation.model"] == "openrouter/free"
+    assert by_path["delegation.backends.model_map.options.0.model"] == "openrouter/free"
+    assert by_path["auxiliary.skills_hub.model"] == "openrouter/free"
     assert by_path["auxiliary.vision.model"] == "deepseek/deepseek-v4.1-flash-1214"
     assert by_path["auxiliary.approval.model"] == "deepseek/deepseek-v4.1-flash-1214"
     assert by_path["auxiliary.mcp.model"] == "deepseek/deepseek-v4.1-flash-1214"
     assert by_path["auxiliary.compression.model"] == "deepseek/deepseek-v4.1-flash-1214"
     assert by_path["moa.aggregator.model"] == "deepseek/deepseek-v4.1-flash-1214"
+    assert by_path["moa.reference_models.0.model"] == "openrouter/free"
     # Hermes setup's 150 / the old pack template's 50 converge to unlimited;
     # a finite cap amputates long work mid-task (Hermes default is null).
     assert by_path["agent.max_turns"] is None

@@ -36,9 +36,9 @@ quotes. None was benchmarked or promoted to a default by this update.
 
 ## Pinned default: quality core, free utility work
 
-Catalog check: **2026-12-14** (`deepseek/deepseek-v4.1-flash-1214` and
-`meta/muse-ember-1.1:free` verified in the live catalog; dated snapshot IDs
-rotate out, so re-verify before re-pinning). Owner pick 2026-12-14,
+Catalog check: **2026-12-21** (`deepseek/deepseek-v4.1-flash-1214` and
+`openrouter/free` verified in the live catalog; `meta/muse-ember-1.1:free` and
+`meta/muse-spark-1.2-contributor` left the catalog and migrate automatically). Owner pick 2026-12-14,
 superseding the earlier `openrouter/auto` default: one strong paid model
 does the thinking, the free model does bulk and utility work, and nothing
 automatic reaches a premium endpoint.
@@ -53,7 +53,7 @@ automatic reaches a premium endpoint.
 - **Delegation:** `backend: model_map`. `research` (the advisor route) runs
   the main model at `high`; `execute` (bulk implementation) and the
   fallback route (`delegation.model`, used when a child misses the map)
-  run `meta/muse-ember-1.1:free`. Default route: `execute`.
+  run `openrouter/free`. Default route: `execute`.
 - **Quality auxiliaries — vision, approvals, MCP discovery, compression,
   curator — pin the main model** (`openrouter` +
   `deepseek/deepseek-v4.1-flash-1214`): native image input for vision,
@@ -67,7 +67,7 @@ automatic reaches a premium endpoint.
   summary to the free model. The curator's LLM pass only runs on an
   explicit `--consolidate` (weekly, off by default).
 - **skills_hub** is a leftover slot Hermes no longer calls with an aux
-  model; it is pinned to `meta/muse-ember-1.1:free` (no cost either way).
+  model; it is pinned to `openrouter/free` (no cost either way).
   Automatic title generation and background review are **off**.
 - **MoA:** the `deepseek_particle` preset is kept but disabled
   (`moa.enabled: false`, `default_preset: ''`). References are the cheap
@@ -158,7 +158,7 @@ Existing mappings are retained. `sol` and `opus` are not moving "latest" pointer
 | `flash-1017` | `deepseek/deepseek-v4.1-flash-1017` |
 | `v4.1-flash` | `deepseek/deepseek-v4.1-flash` |
 | `flash` | `deepseek/deepseek-v4-flash-0731` |
-| `muse` | `meta/muse-spark-1.2-contributor` |
+| `muse` | `deepseek/deepseek-v4.1-flash-1214` |
 | `v4-pro` | `deepseek/deepseek-v4-pro-0813` |
 | `gemini-flash` | `google/gemini-3.7-flash` |
 | `glm` | `z-ai/glm-5.3` |

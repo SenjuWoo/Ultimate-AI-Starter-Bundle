@@ -982,6 +982,57 @@
           "launcher": "backroom-forge.cmd"
         }
       ]
+    },
+    "ddforge": {
+      "root_env": "DDFORGE_ROOT",
+      "title": "Darkest Dungeon Forge",
+      "repo": "https://github.com/SenjuWoo/DarkestDungeon-Forge",
+      "install": {
+        "kind": "source_only",
+        "entrypoint": null,
+        "note": "Stdlib Python 3.11+ for everything but art; the art commands need Pillow (python -m pip install pillow). Put a shim for ddforge-cli.py on PATH."
+      },
+      "update": {
+        "entrypoint": null,
+        "note": "git pull, or replace the source tree with a newer release archive."
+      },
+      "doctor": {
+        "entrypoint": [
+          "python",
+          "ddforge-cli.py",
+          "doctor"
+        ]
+      },
+      "markers": [
+        "ddforge-cli.py",
+        "src/ddforge"
+      ],
+      "capabilities": {
+        "cli": "ddforge-cli.py",
+        "listing": "python ddforge-cli.py capabilities",
+        "verify": "python -m pytest -q",
+        "mcp": "none",
+        "skills": [
+          "darkestdungeon-forge"
+        ],
+        "gui": false
+      },
+      "requires": [
+        "Python 3.11+",
+        "Pillow for the art commands",
+        "Darkest Dungeon (Steam) for doctor/plan/apply/art; tests need no game",
+        "optional: comfy-forge for AI repaints (img2img on art paintover)"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "notes": "Enable All Mods (Steam launch option launcher) vendors src/ddforge; it is attached to each release as EnableAllMods-<version>.zip.",
+      "launch": [
+        {
+          "name": "ddforge",
+          "launcher": "ddforge-cli.py"
+        }
+      ]
     }
   },
   "recommended": {

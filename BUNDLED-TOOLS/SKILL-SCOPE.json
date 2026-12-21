@@ -44,8 +44,8 @@
       "keep_described": ["obsidian-markdown"]
     },
     "forge-games": {
-      "owner": "per-game forges (cyberpunk-forge, fallout4-forge, gpu-forge, gta6-save-forge, wallpaper-forge, marvelrivals-forge, monsterhunter-forge)",
-      "names": ["cyberpunk-forge", "fallout4-forge", "gpu-forge", "gta6-save-forge", "wallpaper-forge", "marvelrivals-forge", "monsterhunter-forge"],
+      "owner": "per-game forges (cyberpunk-forge, darkestdungeon-forge, fallout4-forge, gpu-forge, gta-forge, gta6-save-forge, illusion-forge, wallpaper-forge, marvelrivals-forge, monsterhunter-forge, rimworld-forge, ror2-forge)",
+      "names": ["cyberpunk-forge", "darkestdungeon-forge", "fallout4-forge", "gpu-forge", "gta-forge", "gta6-save-forge", "illusion-forge", "wallpaper-forge", "marvelrivals-forge", "monsterhunter-forge", "rimworld-forge", "ror2-forge"],
       "keep_described": []
     },
     "modding-frameworks": {

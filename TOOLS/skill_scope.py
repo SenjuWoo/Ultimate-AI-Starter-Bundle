@@ -408,9 +408,12 @@ def hermes_disabled(runtime, profile_home, wanted=None):
 
 def gateway_running(exe):
     # The installer already asked `hermes gateway status` this run (~5-20 s per
-    # call); "1" means it answered running. Anything else still asks here.
-    if os.environ.get("UABS_HERMES_GATEWAY_LIVE") == "1":
+    # call); "1" means running, "0" means confirmed not running. Anything else asks here.
+    live = os.environ.get("UABS_HERMES_GATEWAY_LIVE")
+    if live == "1":
         return True
+    if live == "0":
+        return False
     try:
         text = subprocess.run([exe, "gateway", "status"], capture_output=True, text=True, timeout=60).stdout
     except (OSError, subprocess.SubprocessError):

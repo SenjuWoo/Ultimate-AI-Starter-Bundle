@@ -176,8 +176,8 @@
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/COPY-TO-PROVIDER-HOME/config.yaml",
-  "size": 11099,
-  "sha256": "f75f23884b4416d5b498e563b60cd175da93cdc1be83f60ce611762916a1efb0"
+  "size": 11081,
+  "sha256": "495d0fa73f687c55ba2d6434b37584a8fb398413fe9a122fafa349bfd334804d"
  },
  {
   "path": "1-TAILORED-PROVIDER-TREES/Hermes/README.txt",
@@ -346,18 +346,18 @@
  },
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
-  "size": 89835,
-  "sha256": "91fc938c8567e723e18e0a29648273aa6c876559dbf28dbdcebb6bf574b530ab"
+  "size": 90612,
+  "sha256": "eab0f512297546a219943246962ed845e1ab8414737f63508130a2a670a91520"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
-  "size": 34220,
-  "sha256": "0d04d2e73f75d0857ff546211ce9aa1c5cc4bfed14b0f6555eb1343025cd00a5"
+  "size": 35808,
+  "sha256": "15d8cc5f3e87f0697cadd9fabadc9222314d5568ef9fd6f8bd5add733fdbe4ec"
  },
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1502,
-  "sha256": "284b7120eb4f48bfc3a1eb2ee49c34f38e52727423d6683f11f1f46b5bcd1f50"
+  "sha256": "dec71601044b0ed16cb5e8b7a2ed6a5087dece3b64723ac5a0aab7862702774a"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -366,8 +366,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
-  "size": 56531,
-  "sha256": "1c2e1fb37f6ca6aa648f86cc45949c69a744c7b2387e4e658212818a840ef410"
+  "size": 56529,
+  "sha256": "191937a26225db6599cf7f28e9e8e4d464ad81059b6304441a930ac5984ec67e"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -386,8 +386,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/SKILL-SCOPE.json",
-  "size": 3538,
-  "sha256": "30768f7d76fbe7e4e852ae8e1e76ef52e0789d421036ad18f571d931e54d705f"
+  "size": 3702,
+  "sha256": "98decc13249684086475fe3b074c9e6bf4f6bce5b3dcf29efffeefe9d68e4f07"
  },
  {
   "path": "BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md",
@@ -853,256 +853,6 @@
   "path": "BUNDLED-TOOLS/plugins/ponytail/after-install.md",
   "size": 662,
   "sha256": "accef47b5faf1d41519f05eddc93d47cf41671f86426d3e6127998df749b4293"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/benchmark-3model.svg",
-  "size": 2753,
-  "sha256": "e7bf079888a6908713654e802c0077bfd0d74b09ecb6bdadae7d407cde79812a"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/benchmark-agentic.svg",
-  "size": 6295,
-  "sha256": "f39a8ce13a50983a7a182a30dc7d8af48d55ee29a37c9c0dbb7a62d866bc0a9c"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/codex-icon.png",
-  "size": 8890,
-  "sha256": "65e5626c97d5e5b5395f5eff068fdf35a39f5d7961d8a12a24b836609a1a6f9d"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/logo-dark.png",
-  "size": 132499,
-  "sha256": "c6f885b6a1f21d663d732365d4a212ca3e7de242be6c69dcd10c291d5b3896dc"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/logo-dark.svg",
-  "size": 86402,
-  "sha256": "6d44c19762e347b32cc32ae3f534a403ad1ff05c905f98a224bda6f63613af5c"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/logo-greenpt-dark.svg",
-  "size": 5851,
-  "sha256": "eda70f9cb920c89468f17efe45ab5bff19008704ef73b0ef45d100df78502665"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/logo-greenpt.svg",
-  "size": 5851,
-  "sha256": "4be21fea3b132e6ccbef3a3ee8194eb9dcbd2a14b0959eca39940d8df92c8cd3"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/logo.png",
-  "size": 567655,
-  "sha256": "818905aa5c99519b4e648fee82828c97dbeb471603335c990605dfe29b966121"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/retriever-logo-dark.svg",
-  "size": 29153,
-  "sha256": "17baf9dfe159d1f7f9828c50a1e08cc62edf13cbb75e4b2b1016201223d79138"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/retriever-logo-light.svg",
-  "size": 29153,
-  "sha256": "ce306a9870b45fbadd046d03c394c5cfbc04516adfbe17e4b435db417e1e63c7"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/audit-es.png",
-  "size": 147060,
-  "sha256": "9eae6bc73d5210e64f2af2b4947afdc8ef64a03bd6240616cd9d8e463d8bcd31"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/audit-ja.png",
-  "size": 169722,
-  "sha256": "0c3745a955efc5667fc4132ec946b69cf81b9fb6ee15e3d3592d396ddbe0c60b"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/audit-ko.png",
-  "size": 150452,
-  "sha256": "754e4982cc3f64898e4ce361206deb48f62450e9875368ed3324aa50cf3ddf88"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/audit-zh-CN.png",
-  "size": 164006,
-  "sha256": "4499dc06c96cb122946e2d5ce53cf76b6fea38723d6b95650b01a567df4221fa"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/audit.png",
-  "size": 142222,
-  "sha256": "1e54db14cdf1e8edad4433e334897fdf5b4528bcdf00d8b8cb1d7c1df6ae90a5"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/beforeafter-es.png",
-  "size": 245819,
-  "sha256": "294fbff37c71ec6fdae1f814099a511064001e30172d596419df58d62651ffe0"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/beforeafter-ja.png",
-  "size": 274306,
-  "sha256": "72be200e31aa0744f3c2fc9775244abd6010f74379d4c05043dfab82ab09495e"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/beforeafter-ko.png",
-  "size": 243996,
-  "sha256": "18ebd9d4c2fdc218ce527fe1819ba93b3473db23b46f2b44dffe4bfa1353b675"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/beforeafter-zh-CN.png",
-  "size": 254731,
-  "sha256": "faf8f69b9ea41c2f355cc8a56faa5a588b3051f42b58b370307024b8605845d2"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/beforeafter.png",
-  "size": 244808,
-  "sha256": "33db746a2c3ca21dfdf77d2c3da03e28fc3ac5c26383348e0709652d37794671"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/chart-es.png",
-  "size": 166440,
-  "sha256": "dba40dacab28efe98f574f863c1ca3b1eead77f6511c0c3bd614847656f05d97"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/chart-ja.png",
-  "size": 188367,
-  "sha256": "fbc03f344bb8e27992af9c1f338cce25b629074e071f174363c1fedbfb645c8c"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/chart-ko.png",
-  "size": 162653,
-  "sha256": "5846a3744669056eaf9a193121ba315ee446beb8a0c6097b23f75cc4726c05db"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/chart-zh-CN.png",
-  "size": 176352,
-  "sha256": "a6192eec31ddc31c0a1f7642813631271034b5de492a447568793ec6081a2c4b"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/chart.png",
-  "size": 159248,
-  "sha256": "732247d567c1e9035e3910a4317d59afda067e369bbdad0cbae4e55a548a50b1"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/hero-es.jpg",
-  "size": 221653,
-  "sha256": "73f170a6df268836dc53b06e90f98f68e7701197e614e51087d34867da312d55"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/hero-ja.jpg",
-  "size": 219038,
-  "sha256": "d0e67bd2929f80250d1fb4751f081b0e0c22c737821a4af6be46c4b786d914fd"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/hero-ko.jpg",
-  "size": 216131,
-  "sha256": "affb10237d2957e9c4f0725c20dbf824bc48e69776649971faa030cb2f3734a2"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/hero-zh-CN.jpg",
-  "size": 217223,
-  "sha256": "6679dff54033886fd7d73436c687d94b98ef7e3d3cd215d6573d797a700cdffe"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/hero.jpg",
-  "size": 220313,
-  "sha256": "7ba5f3117e2a41217ad988433f62d1a2ca16c4a5797076b4a03c5abe47ec1ff4"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/ladder-es.png",
-  "size": 135131,
-  "sha256": "4dae84a20e22ed4fba0dda99ee2ccd3229da8b626b6de579df7b00995fb79346"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/ladder-ja.png",
-  "size": 175476,
-  "sha256": "9ef0a5f1e8412a1eecf060802ab97ec2954f5810fb5627bbeff2cb13cc2bdd7e"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/ladder-ko.png",
-  "size": 106462,
-  "sha256": "be1cd42397b424ce325e1c94dfd51eb65da46c82ee6dc847509d01bb51fbefd3"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/ladder-zh-CN.png",
-  "size": 134965,
-  "sha256": "f315c052880dfc73223e008599beb8daa87643a85e834520bff1a485646d8888"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/ladder.png",
-  "size": 123673,
-  "sha256": "ce795fd8e28e8c6e8363cf6b4214f59e399b533116b4c6ca6ffd2a0403e1e23e"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/review-es.png",
-  "size": 330567,
-  "sha256": "2452fcc3fb9db3c1cae5cc6c71c4e2e62587030a71188f8e9a41f69b0930c85b"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/review-ja.png",
-  "size": 354815,
-  "sha256": "19baeb3e0a437d893410eddc6345001783035e1bc827e1cba283bd1bd318d69c"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/review-ko.png",
-  "size": 324465,
-  "sha256": "08a7ef435d04241a23f5334a9ca5ee6140efc86bcf4020281e707f3c46dd28d1"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/review-zh-CN.png",
-  "size": 355326,
-  "sha256": "a340d85238ba315eecfdf63bdb4d338eb26d9c19427bd2c6bedc8cf289fe9aa6"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/review.png",
-  "size": 323702,
-  "sha256": "02f04dfca4d0144c525095db12aa5769b226828086ba5665ae3dbd34c47d8073"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/tests-es.png",
-  "size": 127660,
-  "sha256": "cea77b33d17a08d5329966f2ec10e22950bfc9035462d98926243739ef8696b5"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/tests-ja.png",
-  "size": 177053,
-  "sha256": "74163e415cfd932ce45ac4e28aebf382f18fdea13e5fdda5236f51b39e579de3"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/tests-ko.png",
-  "size": 125215,
-  "sha256": "8f3be9e934f74f6bd57e7775adcb35e9b07f83d6eb1a61fd4facdcaba1a10d01"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/tests-zh-CN.png",
-  "size": 154350,
-  "sha256": "00fd100d08712a693b832a90c699c6ab0bb601209b2578dac8ea2c03f9c86635"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/v5/tests.png",
-  "size": 124552,
-  "sha256": "b28c74e792496d963a61f63836816ac9e812e17b91f50e025f89d03b41feae0c"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/waitlist-banner-es.png",
-  "size": 370321,
-  "sha256": "79fdc7707adb6aaa4818f6a9eea95f9d96f5fa22f3409950282f6753f3ef8c85"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/waitlist-banner-ja.png",
-  "size": 381100,
-  "sha256": "19f0f6e4ff15dcff288ece7f0655498d8e503812675fad6e8073dceb46969588"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/waitlist-banner-ko.png",
-  "size": 363152,
-  "sha256": "9f98924b7ba29037bc3a7c9912b408e78bfa573a1ec7cf5a93e20896958613fd"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/waitlist-banner-zh-CN.png",
-  "size": 369274,
-  "sha256": "6d3623ee228e3162d645ab57149f74df5a3b54c32e52fe1c3fba936f8caeff62"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/assets/waitlist-banner.png",
-  "size": 369929,
-  "sha256": "363616f7dbe5ee303f9d5d5fef61a0bab2f5b2f6d308c16819b643820808f7d0"
  },
  {
   "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/.env.example",
@@ -5141,8 +4891,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 85083,
-  "sha256": "9c19172d563fc1e5c1aa356ab52c93067b8abfe8cdade6c2fdbdccb2c3263e2b"
+  "size": 88606,
+  "sha256": "ee34e099601e25827a3c62ef4f5e4623b10b6460f5b68d5cc886389734aef135"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5161,8 +4911,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 274008,
-  "sha256": "b0c4e724024ceac3b91955c16aef9e68a956ebb729691674fd5bf57b79daa7f2"
+  "size": 276260,
+  "sha256": "209afaf524023b500fbfce5f8453cf0cb421488d2d22caec17296ce8f8c5e4ef"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -5221,8 +4971,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 16254,
-  "sha256": "2135e2858e9d7fef4a4a9f35e6f9b4a0858c277714172be46e73c773acfe25d8"
+  "size": 17280,
+  "sha256": "75999c20b2f8696e7a3e298b1977aac288708c52d3878fcd9c7d0a836c3937d1"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -5306,23 +5056,23 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 17837,
-  "sha256": "8555b74cff22543b78915332a1b0e8205be5b139875529be97d103e3248664c2"
+  "size": 19233,
+  "sha256": "821b15c6b93d2e1999e0795a2c58d841105b976ed20a521a1145049a6d715413"
  },
  {
   "path": "README.md",
   "size": 20825,
-  "sha256": "f452e879957a8e0caaaec77d0635fc71fbd285b3fd099638c12c3aa7951cf175"
+  "sha256": "245101df6dd4c9798c39bc2744d9cf4df43f1905357b448af3f34b0550f32de3"
  },
  {
   "path": "START-HERE.bat",
   "size": 1280,
-  "sha256": "3c97df664a2f129145e1355ab642ea80e1d69d3d759b7f1d7d0fc326d1179b9a"
+  "sha256": "26eb1950149db556668754cad899e89caab83b201013da349faac95ad19bbaee"
  },
  {
   "path": "START-HERE.txt",
   "size": 4525,
-  "sha256": "70c33f7eb451ef84a014f8eb420d038b2aacdced6b5fd4131e26b6837ec1a907"
+  "sha256": "35a38635cbeb41226ac82221800d597eadd43d72e7295c7d3cb9cdf0c55e1d32"
  },
  {
   "path": "STATE.md",
@@ -5446,8 +5196,8 @@
  },
  {
   "path": "TESTS/Test-HermesProfiles.ps1",
-  "size": 10432,
-  "sha256": "b5e7c470a5b2205a9746cb2829b41760e1c2805c8fd41ba3344d9969edf9a477"
+  "size": 10414,
+  "sha256": "ddc26e6d6193e75c8f20c84c753adabe5a0e76fa4a0822b563e9dc22c7355aa1"
  },
  {
   "path": "TESTS/Test-HookPrerequisites.ps1",
@@ -5496,8 +5246,8 @@
  },
  {
   "path": "TESTS/Test-McpProfiles.ps1",
-  "size": 97023,
-  "sha256": "8cb14338736dfc3ec2585eafa99d062cb062d91ab2df757a5c4763585741d798"
+  "size": 99458,
+  "sha256": "7192778ba15851ca1537024ea521fe4dc33a9a8310c4395b4095a5b233c65396"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5601,8 +5351,8 @@
  },
  {
   "path": "TESTS/Test-WaitExternal.ps1",
-  "size": 3200,
-  "sha256": "75c0d4da6b9e0010275021b9940570eddb10ea7bc7bca43598923c3f5d062e21"
+  "size": 3223,
+  "sha256": "27ce65bfd7af6eabb62324f198aa1215de576d02e098c33c7ff8eb3ab03e6344"
  },
  {
   "path": "TESTS/Test-WorkspaceSeeding.ps1",
@@ -5820,9 +5570,14 @@
   "sha256": "1be5cf36d0c04fbc6dc7bcceeb387118b927056029d8918d90b9927464e06ff5"
  },
  {
+  "path": "TESTS/test_companion_health.py",
+  "size": 5078,
+  "sha256": "73b30de5bc3ff7fb43add66b761a7bc86d1f3428e449c9c81b70717b326c76da"
+ },
+ {
   "path": "TESTS/test_companion_registry.py",
-  "size": 38076,
-  "sha256": "c143ac0242fe5f0daf32e699cfb2ac3235f7165c2728bc5cd2e3ba27b74f67cb"
+  "size": 39375,
+  "sha256": "cd6009eeb1a95431d1aa595ef6a5cb53be4df842e40bb9489fb3752a9721698a"
  },
  {
   "path": "TESTS/test_field_report.py",
@@ -5971,8 +5726,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 459624,
-  "sha256": "8a6a7f4347302b8deac532c92b6fe719b0db393a8b50f2d8782e32eee57d63ac"
+  "size": 460203,
+  "sha256": "40637f9f61b9cd806df69ee1b08ea58907fbd3d6fac8e4f5f5f586e5a7ceee7e"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -6011,8 +5766,8 @@
  },
  {
   "path": "TESTS/test_skill_scope.py",
-  "size": 13527,
-  "sha256": "f20cc6feada33bcc4b2ea4024f6b097c84ac99cf0676e91e5be1d20405b8dbf3"
+  "size": 14093,
+  "sha256": "2b72824900065a110d4d3b997e87804cf17aa6023a5ee541ebe72d4a643a759e"
  },
  {
   "path": "TESTS/test_skill_trigger_parser.py",
@@ -6226,8 +5981,8 @@
  },
  {
   "path": "TOOLS/Migrate-HermesProfiles.ps1",
-  "size": 89531,
-  "sha256": "18d8770da0f30f8f90c62ec44804fce978dd4215acc34f82a15180d853abae99"
+  "size": 89631,
+  "sha256": "121d076818ad36242dc8145e8ec9f9f590b64872f78fc3d161d918fece41b444"
  },
  {
   "path": "TOOLS/RECOMMENDED-INSTALLS.md",
@@ -6241,8 +5996,8 @@
  },
  {
   "path": "TOOLS/Repair-McpPaths.ps1",
-  "size": 29655,
-  "sha256": "d0befef811b9433d53346c0f6a6af86382c497a9b6cb846b5f7bf3dd03890146"
+  "size": 31463,
+  "sha256": "0b3064460640d37cae7677b6305c89afada27e76eee0420681eb575f117cc0b1"
  },
  {
   "path": "TOOLS/Set-BashToolPath.ps1",
@@ -6291,8 +6046,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 132599,
-  "sha256": "2699b98e8c94d88d28d26d5f439c7962d6a4c2b6eb6ed7976a2fb61c74a59b49"
+  "size": 137084,
+  "sha256": "9b21c7fac80d09a1a591ebe300334f47452cd78e5aab7acbce97cd9444aec900"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -6306,8 +6061,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 252216,
-  "sha256": "8c8e5fb6c6638966187cd8dee2e54a48f6bdedf3faa8ef54d2920deb8556411f"
+  "size": 254125,
+  "sha256": "caf164112471818570a2774beb9971812e7b2120b303731ae040f0617ae28759"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -6395,6 +6150,11 @@
   "sha256": "e93b88eeee1eada4882a0aadc4c57c55996a3c1efc659373b2cbcf81a680d1af"
  },
  {
+  "path": "TOOLS/check_companion_health.py",
+  "size": 13759,
+  "sha256": "31df5ba61eaee4a028250b3cfdf0a10d3e9d89de6fc076ce1396ed92f052ce4c"
+ },
+ {
   "path": "TOOLS/check_hermes_models.py",
   "size": 3354,
   "sha256": "c3489594e7319eaf3bfe1fc984087692b8c83e27e71853da5248a56e2583e0c8"
@@ -6436,8 +6196,8 @@
  },
  {
   "path": "TOOLS/companion_registry.py",
-  "size": 38719,
-  "sha256": "3388ea4031a3a35bcf30d45cfdc783568cde96b6d0d277358b7cb89e98f91fdb"
+  "size": 38884,
+  "sha256": "0147a5932758b5659b039b460de20d712f45edffb34fa62033c120d675df7fc0"
  },
  {
   "path": "TOOLS/context_budget.py",
@@ -6661,8 +6421,8 @@
  },
  {
   "path": "TOOLS/release_gate.py",
-  "size": 38601,
-  "sha256": "401167d597147668fb0d5cacec38123961ca4e6cde154459016f68aacfa6ece0"
+  "size": 38660,
+  "sha256": "1ffb34591a07b2fcb2b1af1e6ff4cb6554f7dbb4bee52120e404dc569314f8e9"
  },
  {
   "path": "TOOLS/release_provenance.py",
@@ -6681,13 +6441,13 @@
  },
  {
   "path": "TOOLS/set_hermes_routing.py",
-  "size": 19946,
-  "sha256": "c925d6c51f177b896a50f0a5a33823d5c393480864bdabfbbe675aaadf1335b9"
+  "size": 21531,
+  "sha256": "29913991061b6f8772ea8c0cae942060d9617901c85a2a41c86f3a9a11ab5bfb"
  },
  {
   "path": "TOOLS/skill_scope.py",
-  "size": 27001,
-  "sha256": "78d5663ddd02e186a010f221f85ced99892a3d5f6443fbbe2f095a6498150d31"
+  "size": 27073,
+  "sha256": "7402b450344e00f96ae31e1790f848f646a7129da43f51a370b385a046c58c6c"
  },
  {
   "path": "TOOLS/sync_proof.py",
@@ -6787,12 +6547,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2456,
-  "sha256": "67f37abcdf77b0eac02542efadc77e51494f2d29a1b53a86101a9840da117bf1"
+  "sha256": "11361a6a47851e57b8db1f0f0b33e74b4896cb45c9d2315004995009f7b27807"
  },
  {
   "path": "VERSION.txt",
   "size": 7,
-  "sha256": "f0663ee9f9850ada84fdf2fd27a60c58313525f9f34f049bb208c805f06c17c7"
+  "sha256": "cc09c853d54b19b3ad0209c1f432933cb4ecb74e5f805cb97b208be8d65b9946"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6821,13 +6581,13 @@
  },
  {
   "path": "_CANONICAL-SKILLS/agent-team/SKILL.md",
-  "size": 5155,
-  "sha256": "3fef67591cca56eb816b82e9af299229db676dc5f231933851b2c8d615454145"
+  "size": 5500,
+  "sha256": "bd7501f8356b3dd4787899b4687738f6db76c4772bec57567d4e0bce436a6df4"
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/SKILL.md",
-  "size": 12599,
-  "sha256": "9dd95182516213a4182ebcbc0b1328e9b21f72541ef927317bbf1aaa4a803a11"
+  "size": 12829,
+  "sha256": "dd0f8562b0a6827c53faeea61c74969f5d3aaf95923977e0fdecbfb77465e792"
  },
  {
   "path": "_CANONICAL-SKILLS/ai-tooling-stack/references/forge-standard.md",
@@ -7411,8 +7171,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/game-dev-starter/SKILL.md",
-  "size": 11052,
-  "sha256": "f449128afec0c2ae0135d76ef65dd997242e1117c11767b9f2d3640deef5448c"
+  "size": 11335,
+  "sha256": "25214bc00f26b4b7ec639b787ab178bb0be5d9058ce25cbebe0e0e615a10c47e"
  },
  {
   "path": "_CANONICAL-SKILLS/game-dev-starter/references/free-creative-tools.md",
@@ -10746,8 +10506,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/mcp-server-diagnostics/SKILL.md",
-  "size": 3896,
-  "sha256": "52097a5b98ddf022eb25bbab5a8263e7b10c1155ee5df2cc6c21f92855f9f748"
+  "size": 4201,
+  "sha256": "0954bb39f9ee7da6f795e2cbb3a7608f9f51f09aa4e8635117ae393d069d9a12"
  },
  {
   "path": "_CANONICAL-SKILLS/mcp-server-diagnostics/references/codebase-memory-mcp-upgrade.md",
@@ -12076,8 +11836,8 @@
  },
  {
   "path": "docs/HERMES-MODELS.md",
-  "size": 10215,
-  "sha256": "ab9ef44f6e9720919dc2586b1ad12809a4a4ca600446c49b24b1ca86d7871707"
+  "size": 10236,
+  "sha256": "8cfc1c8fab62525f70314303d8f52300e2af93c3687ef87b894c50b477df25c9"
  },
  {
   "path": "docs/OPERATOR-PROFILES.md",

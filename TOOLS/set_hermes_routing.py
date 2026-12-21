@@ -2,12 +2,12 @@
 
 usage: python set_hermes_routing.py --home <hermes-root> [--check]
 
-Routing (owner pick, 2026-12-14; see docs/HERMES-MODELS.md):
+Routing (owner pick, 2026-12-14; dead Muse IDs updated 2026-12-21; see docs/HERMES-MODELS.md):
   main model     deepseek/deepseek-v4.1-flash-1214   (quality core, native vision)
   agent.max_turns + delegation.max_iterations = null (unlimited: Hermes setup
       writes 150 and older pack templates wrote 50; both amputate long work)
   delegation research ("advisor")  deepseek/deepseek-v4.1-flash-1214 @ high
-  delegation execute + fallback    meta/muse-ember-1.1:free (bulk work, $0)
+  delegation execute + fallback    openrouter/free (bulk work, $0)
   auxiliary vision/approval/mcp    deepseek/deepseek-v4.1-flash-1214 (quality)
   auxiliary compression/curator    deepseek/deepseek-v4.1-flash-1214
       Compaction builds its own [system, user] summarizer request, so the
@@ -15,8 +15,9 @@ Routing (owner pick, 2026-12-14; see docs/HERMES-MODELS.md):
       is capped at 160k chars (~40k tokens) plus <=10k output, about $0.01
       per compaction on 1214. Compaction is rare and its summary steers the
       rest of the session, so quality wins over the free model here.
-  auxiliary skills_hub             meta/muse-ember-1.1:free (unused by Hermes; leftover slot)
+  auxiliary skills_hub             openrouter/free (unused by Hermes; leftover slot)
   MoA aggregator (top + deepseek_particle preset)        deepseek-v4.1-flash-1214
+  model.aliases.muse               openrouter/deepseek/deepseek-v4.1-flash-1214
 
 Only pack-shipped values migrate (per field): a profile carrying an
 owner-chosen value keeps it. Decisions are made on the RAW file values;
@@ -36,11 +37,12 @@ import sys
 import time
 
 MAIN_MODEL = "deepseek/deepseek-v4.1-flash-1214"
-FREE_MODEL = "meta/muse-ember-1.1:free"
+FREE_MODEL = "openrouter/free"
+MUSE_ALIAS_MODEL = "openrouter/deepseek/deepseek-v4.1-flash-1214"
 PROVIDER = "openrouter"
 
 MAIN_FINGERPRINT = {"meta/muse-ember-1.1:free", "openrouter/auto"}
-EXECUTE_FINGERPRINT = {"openrouter/auto"}
+EXECUTE_FINGERPRINT = {"openrouter/auto", "meta/muse-ember-1.1:free"}
 RESEARCH_FINGERPRINT = {
     "deepseek/deepseek-v4.1-flash-1017",
     "openrouter/auto",
@@ -50,7 +52,17 @@ AGGREGATOR_FINGERPRINT = {
     "deepseek/deepseek-v4.1-flash-1017",
     "openrouter/auto",
     "meta/muse-ember-1.1:free",
+    "thinkingmachines/inkling-2-small:free",
 }
+RETIRED_FREE_REFS = {
+    "meta/muse-ember-1.1:free",
+    "thinkingmachines/inkling-2-small:free",
+    "baidu/ernie-5.5-flash-preview:free",
+    "inclusionai/ling-3.2-flash:free",
+    "particle-ai/particle-1:free",
+    "recursive/flint-v1.0:free",
+}
+RETIRED_MUSE_ALIASES = {"meta/muse-spark-1.2-contributor", "meta/muse-spark-1.3"}
 LING_RETIRED = {
     "inclusionai/ling-3.0-flash-vl:free",
     "openrouter/inclusionai/ling-3.0-flash-vl:free",
@@ -121,11 +133,16 @@ def plan_changes(raw):
             if provider in ("auto", ""):
                 add("model.provider", PROVIDER)
 
+    # Retired pack alias: update model.aliases.muse only when it carries the removed ID.
+    aliases = model.get("aliases") if isinstance(model.get("aliases"), dict) else {}
+    if _in(aliases.get("muse"), RETIRED_MUSE_ALIASES):
+        add("model.aliases.muse", MUSE_ALIAS_MODEL)
+
     delegation = raw.get("delegation") if isinstance(raw.get("delegation"), dict) else {}
-    # Fallback child route: unset/auto follows the cheap model, never a
+    # Fallback child route: unset/auto/retired pack free model follows FREE_MODEL, never a
     # premium vendor default (a child missing the map lands here).
     dmodel = delegation.get("model")
-    if dmodel is None or dmodel in ("", "auto"):
+    if dmodel is None or dmodel in ("", "auto") or _in(dmodel, RETIRED_FREE_REFS):
         add("delegation.model", FREE_MODEL)
         add("delegation.provider", PROVIDER)
 
@@ -165,8 +182,13 @@ def plan_changes(raw):
             add("auxiliary.%s.model" % key, target)
             add("auxiliary.%s.provider" % key, PROVIDER)
             return
-        if also_free and prov == PROVIDER and _norm(mdl) == _norm(FREE_MODEL):
+        if also_free and prov == PROVIDER and _norm(mdl) in {_norm(FREE_MODEL), "meta/muse-ember-1.1:free"}:
+            if _norm(mdl) != _norm(target):
+                add("auxiliary.%s.model" % key, target)
+            return
+        if key in AUX_FREE_KEYS and _in(mdl, RETIRED_FREE_REFS):
             add("auxiliary.%s.model" % key, target)
+            add("auxiliary.%s.provider" % key, PROVIDER)
             return
         if prov in (None, "", "auto") and mdl in (None, ""):
             add("auxiliary.%s.model" % key, target)
@@ -196,11 +218,22 @@ def plan_changes(raw):
             add(path + ".model", MAIN_MODEL)
             add(path + ".provider", PROVIDER)
 
+    def refs_pin(path, holder):
+        refs = holder.get("reference_models")
+        if not isinstance(refs, list):
+            return
+        for idx, ref in enumerate(refs):
+            if isinstance(ref, dict) and _in(ref.get("model"), RETIRED_FREE_REFS):
+                add("%s.reference_models.%d.model" % (path, idx), FREE_MODEL)
+
     agg_pin("moa.aggregator", moa)
+    refs_pin("moa", moa)
     presets = moa.get("presets") if isinstance(moa.get("presets"), dict) else {}
-    preset = presets.get("deepseek_particle") if isinstance(presets.get("deepseek_particle"), dict) else {}
-    if preset:
-        agg_pin("moa.presets.deepseek_particle.aggregator", preset)
+    for pname, preset in presets.items():
+        if isinstance(preset, dict):
+            if pname == "deepseek_particle":
+                agg_pin("moa.presets.%s.aggregator" % pname, preset)
+            refs_pin("moa.presets.%s" % pname, preset)
 
     return changes, ""
 

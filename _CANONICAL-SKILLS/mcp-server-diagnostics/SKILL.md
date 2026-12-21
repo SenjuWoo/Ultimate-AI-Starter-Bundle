@@ -32,6 +32,7 @@ description: "MCP server diagnostics: handshake checks, Windows CLI/launcher dif
 | npx server "unavailable", 0-byte stderr | Unpinned `npx -y <pkg>` cold-resolves the latest package; a cold fetch past the client's **30s default startup timeout** kills it silently | Pin the version (`<pkg>@x.y.z`) AND raise `startup_timeout_sec` (Grok default 30; per-server key, or `GROK_MCP_STARTUP_TIMEOUT_SECS` / `MCP_TIMEOUT`) |
 | 429 "Too Many Requests" when registering/queueing | Server rate-limits bursts (e.g. codebase-memory `/api/index` accepts only a few queue slots) | Sequential submission + backoff, one at a time, confirm each before the next. Never fire a 40-way parallel burst. |
 | Port bind / "single binder" | Two hosts serving one port (e.g. codebase-memory UI on 9749) | Run ONE keep-alive host only. |
+| `ENOENT ... _npx\<hash>\package.json` -> `calling "initialize": EOF` | Interrupted `npx` install or cleanup left a 16-hex cache folder without a valid `package.json` | Delete the broken `_npx\<hash>` folder (or run `TOOLS\Repair-McpPaths.ps1 -Apply`) and re-run the `initialize` + `tools/list` probe. |
 
 ## Pitfalls
 

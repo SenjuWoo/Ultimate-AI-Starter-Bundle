@@ -40,11 +40,12 @@ $ErrorActionPreference = 'Stop'
 $hermesRoot = Get-UabsProviderHome -Provider Hermes -Catalog (Get-UabsCatalog)
 
 $configs = @(
-  @{ Name = 'Claude'; Path = (Join-Path $env:USERPROFILE '.claude.json') }
-  @{ Name = 'Kimi';   Path = (Join-Path $env:USERPROFILE '.kimi-code\mcp.json') }
-  @{ Name = 'Codex';  Path = (Join-Path $env:USERPROFILE '.codex\config.toml') }
-  @{ Name = 'Grok';   Path = (Join-Path $env:USERPROFILE '.grok\config.toml') }
-  @{ Name = 'Hermes'; Path = (Join-Path $hermesRoot 'config.yaml') }
+  @{ Name = 'Claude';      Path = (Join-Path $env:USERPROFILE '.claude.json') }
+  @{ Name = 'Kimi';        Path = (Join-Path $env:USERPROFILE '.kimi-code\mcp.json') }
+  @{ Name = 'Codex';       Path = (Join-Path $env:USERPROFILE '.codex\config.toml') }
+  @{ Name = 'Grok';        Path = (Join-Path $env:USERPROFILE '.grok\config.toml') }
+  @{ Name = 'Hermes';      Path = (Join-Path $hermesRoot 'config.yaml') }
+  @{ Name = 'Antigravity'; Path = (Join-Path $env:USERPROFILE '.gemini\config\mcp_config.json') }
 )
 
 # Hermes stores one config per profile under profiles\<name>\config.yaml. The
@@ -561,6 +562,46 @@ foreach ($c in $configs) {
     Copy-Item -LiteralPath $c.Path -Destination $bak -Force
     [IO.File]::WriteAllText($c.Path, $newText, (New-Object System.Text.UTF8Encoding $hadBom))
     Write-Host ("          written (backup: " + (Split-Path $bak -Leaf) + ")") -ForegroundColor Green
+  }
+}
+
+# ---- Corrupted npx cache entries -------------------------------------------
+# An interrupted npx install or cache cleanup can leave a 16-hex directory under
+# npm-cache\_npx without package.json (or with unreadable JSON). libnpmexec then
+# fails with ENOENT (-4058) and closes stdio before MCP initialize.
+$npxCacheDir = $env:UABS_NPX_CACHE_DIR
+if (-not $npxCacheDir) {
+  $npxCacheDir = Join-Path $env:LOCALAPPDATA 'npm-cache\_npx'
+}
+if ($npxCacheDir -and (Test-Path -LiteralPath $npxCacheDir -PathType Container)) {
+  foreach ($entry in @(Get-ChildItem -LiteralPath $npxCacheDir -Directory -Force -ErrorAction SilentlyContinue)) {
+    if ($entry.Name -notmatch '^[0-9a-fA-F]{16}$') { continue }
+    $pkgJson = Join-Path $entry.FullName 'package.json'
+    $brokenReason = $null
+    if (-not (Test-Path -LiteralPath $pkgJson -PathType Leaf)) {
+      $brokenReason = 'missing package.json'
+    } else {
+      try {
+        [void]([IO.File]::ReadAllText($pkgJson) | ConvertFrom-Json -ErrorAction Stop)
+      } catch {
+        $brokenReason = 'invalid package.json'
+      }
+    }
+    if (-not $brokenReason) { continue }
+    $problems++
+    Write-Host ("{0,-7} BROKEN ({1})" -f 'npx', $brokenReason) -ForegroundColor Yellow
+    Write-Host ("          $($entry.FullName)") -ForegroundColor DarkYellow
+    if ($Apply) {
+      try {
+        Remove-Item -LiteralPath $entry.FullName -Recurse -Force -ErrorAction Stop
+        Write-Host ("          removed corrupted npx cache folder") -ForegroundColor Green
+        $repairs++
+      } catch {
+        Write-Host ("          could not remove: " + $_.Exception.Message) -ForegroundColor Red
+      }
+    } else {
+      $repairs++
+    }
   }
 }
 
