@@ -7,14 +7,14 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.4.0 at `0d511125` (product `0d511125`; CI 50823810090, CodeQL 50823810426, Release 50825371811; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.4.0, doctor PASS, local post-install hook OK; alerts clean) |
+| Released | v9.5.0 at `2a761db0` (product `2a761db0`; CI 50918666852, CodeQL 50918666805, Release 50920467283; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.5.0, doctor PASS, local post-install hook OK; alerts clean) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none open in the bundle. Pending owner items live in `PLAN.md` (`F04`, `C1`).
-SHA: 0d511125
-INBOX: Bundle `lesson-inbox/` empty (all 4 lessons closed in 9.4.0); lessons dropped to `ddforge` (manifest `install.kind`) and `asset-forge` (`gimp-mcp` 0.9.0/0.12.0 drift). No open issues, PRs or security alerts.
+SHA: 2a761db0
+INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
 
 ### v9.2.9
 
@@ -65,6 +65,16 @@ INBOX: Bundle `lesson-inbox/` empty (all 4 lessons closed in 9.4.0); lessons dro
 - Hermes OpenRouter model migration: replaced removed `meta/muse-ember-1.1:free`, `meta/muse-spark-1.2-contributor`, and retired inactive MoA free IDs with `openrouter/free` and `openrouter/deepseek/deepseek-v4.1-flash-1214` (54 -> 0 missing IDs; 0 `muse-spark-1.3` hits across live configs).
 - Stabilized `TESTS/Test-WaitExternal.ps1` child lifetime under parallel load; full gate 68/68 PASS (272.2 s); independent verifier PASS; install from tree exit 0, doctor PASS, 0 differing private prompt files.
 - Released v9.4.0 at `0d511125`: CI 50823810090, CodeQL 50823810426, Release 50825371811; 9/9 assets, Latest, alerts clean.
+
+### v9.5.0
+
+- Claude tiers on Opus 5.6 / Sonnet 5.6 (Claude Code 2.1.354 aliases: `opus`/`best` -> Opus 5.6, `sonnet` -> Sonnet 5.6, `haiku` -> Haiku 5.5, verified with `/model` on this PC after `claude update` from 2.1.333, which rejected `claude-opus-5-6`): `planner.md` -> `model: opus`; `implementer.md` describes a Sonnet main session; `AGENT-TEAM.md` names Opus planner/advisor/implementer and top tier, Sonnet the daily driver, Fable 5.2 retired (AA 2026-12-21: Opus 5.6 65 / $11.37 per task, Sonnet 5.6 59 / $7.82, Fable 5.2 62 / $32.63).
+- Lower-tier handoff guardrail: `agent_route_hook.py` warns (never blocks) when a `worker`/`researcher`/`Explore`/`runner` brief carries Opus work (features, refactors, debugging, design, creative/adult drafting, likeness/reference matching; Explore/runner also edits); `agent_spawn_audit.py` imports the same signals (`opus->worker(implement)`), same-tier is now Opus->implementer and Opus->planner; routing text and `agent-team` skill state the rule; doctor reports the expanded warnings.
+- Codex `gpt-6.3-astra` only: all five Codex agent TOMLs pinned to it (`build_provider_agents.py`), `codex-team/AGENT-TEAM.md` and `INSTRUCTION-FILES/Codex-AGENTS.md` say agents are research/recon/noisy-log/fresh-context helpers, never a cheaper-model tier.
+- `claude_cost_model.py` replays on Opus 5.6 / Sonnet 5.6 (Sonnet one chat = 100; Opus one chat 200; Opus plans + fresh Sonnet build 106-108; 3 Opus advisor calls 130); `model_prices.json` re-read 2026-12-21; `refusal_probe.py` drops fable; `docs/USAGE-ECONOMY.md` re-measured (2026-12-21, 14 days, ~25k requests, $2,102 equivalent), `docs/GUIDE.md` tier table and `docs/TOOL-EVALUATIONS.md` updated; doctor checks Claude Code >= 2.1.354 and notes a retired `fable` setting.
+- Local machine: `~/.claude/settings.json` model `sonnet`, `advisorModel` `opus`, `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1`, 5.6 `modelSettings` entries (backup kept); `claude -p "/model"` -> Sonnet 5.6, `"/advisor"` -> Opus 5.6. Private: Guide.md rewritten for Opus 5.6 / Sonnet 5.6 + Codex section, operator profile carries the model choices, private sync 24/24 current, 0 installed drift.
+- Gate PASS 68/68 (230.5 s, `PRODUCT GATE: PASS version=9.5.0 files=2219`); install from tree: INSTALL COMPLETE v9.5.0 (3.8 min), doctor PASS (`Claude agent team: 7 tiers current`, `Claude Code 2.1.354: opus/sonnet aliases resolve to Opus 5.6 / Sonnet 5.6`, routing warnings all predate the routing text), post-install hook `[OK]`.
+- Released v9.5.0 at `2a761db0`: CI 50918666852, CodeQL 50918666805, Release 50920467283; 9/9 assets, Latest, alerts clean. Not checked: a live 5.6 model turn (weekly usage limit 429 on this account).
 
 ## Local patch evidence
 

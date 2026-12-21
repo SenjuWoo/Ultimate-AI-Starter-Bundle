@@ -7,6 +7,11 @@ goal: live work only - completed rows leave the table at their release's evidenc
 - D9: codebase-memory stays opt-in (8.56.15 call upheld): arXiv 2603.27277 graph 0.83 vs grep/read 0.92 quality at ~10x fewer tokens; an independent 936-run benchmark shows LSP/graph cheaper at equal accuracy. Serena (LSP) + grep/read stay default; STATE.md gains a Map section so a fresh session starts from one file.
 - D10: Context files help only when concrete (arXiv 2602.11988: overviews no gain, +20% cost; 2601.20404: -28.6% runtime with AGENTS.md). Claude Code docs target <200 lines per CLAUDE.md. Project template keeps state concrete and one home per fact.
 
+## Decisions (9.5.0)
+- D26: Claude tiers move to Opus 5.6 (top: planner/advisor/implementer; AA 65 at $4/$20) and Sonnet 5.6 (daily driver; AA 59 at $2/$10); Fable 5.2 (AA 62 at $8/$40) retired from the routing. Agents stay on family aliases, which resolve to 5.6 on Claude Code 2.1.354+; the doctor warns below 2.1.354.
+- D27: A lower-tier spawn whose brief carries Opus work is a mis-route. The PreToolUse route hook warns (never blocks; regex signals over description+prompt), `agent_spawn_audit.py` reuses the same signals from logs, and the routing text states the rule; `verifier` gates anything and stays exempt.
+- D28: Codex uses `gpt-6.3-astra` only: every generated Codex agent TOML pins it (fast and cheap; the other models are not good enough), agents exist for research/recon/noisy logs/fresh-context gates rather than cheaper tiers.
+
 ## Decisions (9.4.0)
 - D22: Corrupted 16-hex npm `_npx/<hash>` caches missing `package.json` are repaired directly in `TOOLS/Repair-McpPaths.ps1` and flagged by `TOOLS/Test-Installed-State.ps1`, alongside Antigravity `mcp_config.json` path repair.
 - D23: Retired OpenRouter Hermes IDs (`meta/muse-ember-1.1:free`, `meta/muse-spark-1.2-contributor`, and inactive MoA free IDs) migrate via `TOOLS/set_hermes_routing.py` to `openrouter/free` and `openrouter/deepseek/deepseek-v4.1-flash-1214` (both live in the OpenRouter catalog).

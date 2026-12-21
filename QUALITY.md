@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 9.5.0
-Commit: pending
+Commit: 2a761db06cba
 Date: 2026-12-21
 Assessor: Local Windows release verification (9.5.0: Opus 5.6 / Sonnet 5.6 routing, lower-tier route guardrail, Codex gpt-6.3-astra only; earlier: 9.4.0 bundle audit, 9.2.7 foundation audit, 9.2.6 4-agent sweep, 2026-12-17 output-quality audit).
 Verdict: usable-with-gaps
@@ -58,6 +58,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.5.0: product commit `2a761db0` CI `50918666852`, CodeQL `50918666805`, Release `50920467283` green first attempt; tag `v9.5.0` on `2a761db0`, 9/9 release assets, Latest; GitHub security alerts 0/0/0 (`flags=clean`).
 - 9.4.0: product commit `0d511125` CI `50823810090`, CodeQL `50823810426`, Release `50825371811` green first attempt; 9/9 release assets (`v9.4.0` is Latest); GitHub security alerts 0/0/0 (`flags=clean`).
 - 9.2.10: CI `50451341408`, CodeQL `50451341351`, Release `50452270772` green; tag `v9.2.10`, 9/9 assets, `flags=clean`; 9.2.9: CI `50449132766`, CodeQL `50449132731`, Release `50450056632` green.
 - 9.2.8: quality commit `6ca02902` CI `50445156577`, CodeQL `50445156632`, Release `50445712147` green first attempt; 9/9 release assets, Core zip sha256 matches `SHA256SUMS.txt`, `gh attestation verify` exit 0; GitHub security alerts 0/0/0 (`flags=clean`); `v9.2.8` is Latest.
