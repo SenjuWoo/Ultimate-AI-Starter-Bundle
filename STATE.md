@@ -7,14 +7,14 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.3.1 at `508fbd79` (product `508fbd79`; CI 50526583287, CodeQL 50526583234, Release 50527667571; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.3.1, doctor PASS, local post-install hook ran SYNC-PRIVATE.bat -> [OK]; alerts clean) |
+| Released | v9.4.0 at `0d511125` (product `0d511125`; CI 50823810090, CodeQL 50823810426, Release 50825371811; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.4.0, doctor PASS, local post-install hook OK; alerts clean) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: none open in the bundle. Lesson inbox: face-forge and follower-forge now carry uabs-companion.json (5b3d911, daf31a7), so `lesson.py` resolves both to their `-main` checkouts. The upstream watch names pending upstream updates in the owning project's tree and drops one lesson per update into the owning forge.
-SHA: 508fbd79
-INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver lesson closed; firecrawl hold recorded against 3.46.0 in 674a011f). No open issues, PRs or security alerts.
+NEXT ACTION: none open in the bundle. Pending owner items live in `PLAN.md` (`F04`, `C1`).
+SHA: 0d511125
+INBOX: Bundle `lesson-inbox/` empty (all 4 lessons closed in 9.4.0); lessons dropped to `ddforge` (manifest `install.kind`) and `asset-forge` (`gimp-mcp` 0.9.0/0.12.0 drift). No open issues, PRs or security alerts.
 
 ### v9.2.9
 
@@ -54,6 +54,17 @@ INBOX: Lesson inbox empty, fleet-wide too (2026-12-18: face/follower resolver le
 - Machine-local hook file written at `%USERPROFILE%\.uabs\profile\post-install.bat` -> calls the private sync bat (write + reinstall + verify); that bat is tested by hand (rc 0) and was exercised inside the real install.
 - Gate PASS; install from tree: INSTALL COMPLETE v9.3.1, doctor PASS, hook step printed `[OK] Private prompts are synced and installed.`; private sync 24/24, 0 installed drift.
 - Released v9.3.1 at `508fbd79`: CI 50526583287, CodeQL 50526583234, Release 50527667571.
+
+### v9.4.0
+
+- Self-healing `_npx` cache and Antigravity MCP repair: `TOOLS/Repair-McpPaths.ps1` covers Antigravity `mcp_config.json` and removes corrupted 16-hex `_npx/<hash>` caches missing `package.json`; `TOOLS/Test-Installed-State.ps1` reports `broken_npx_caches`; `_CANONICAL-SKILLS/mcp-server-diagnostics/SKILL.md` documents the failure and fix.
+- Installer speed and cache reuse: fixed PowerShell 5.1 quote-stripping in Hermes plugin state read (Base64 payload), cached `hermes gateway status` via `UABS_HERMES_GATEWAY_LIVE`, and reused digest-verified `BUNDLED-TOOLS/offline/` archives in online mode. Measured substeps: `Native plugins` 116.2 -> 9.3 s, `Connecting everything` 60.7 -> 44.3 s, `Apps and forges` 25.4 -> 5.5 s, `hermes gateway status` calls 0 (total install 511.8 s because Reverse THIS 85.2 s, houseCARL 52.2 s, and BuildTools 42.1 s ran).
+- Doctor reliability: `Get-UabsNativeStdout -TimeoutSeconds` bounds `codex plugin list --json` to 25 s; `codexNameOnlyFormat` scopes to `<skills_instructions>...### Available skills` (`name_only_format: true`, 0 false Codex warnings); Hermes MCP budget and plugin checks cover all non-dot profile directories.
+- Companion health (`D1` closed): new `TOOLS/check_companion_health.py` + `TESTS/test_companion_health.py` check companion `SKILL.md` SHA-256 drift and run 25 s stdio MCP smoke probes; wired into doctor and release gate. `companion_registry.py` normalizes `install.kind: "git_or_source_zip"`; `ddforge` registered; 4 bundle lessons closed; lessons dropped to `ddforge` and `asset-forge` (`gimp-mcp` 0.9.0/0.12.0 drift).
+- Catalog pins and bloat: `blender-mcp` `2.6.7 -> 2.7.0` (handshake verified: 13 -> 14 tools, +`rig_model`); `unity-mcp` `1.11.1 -> 2.1.1` (CLI `--help` and README contract verified; live Unity Editor handshake `NOT RUN`); stripped 9.33 MB of unused multi-language README images from `BUNDLED-TOOLS/plugins/ponytail/assets/` (all ponytail suites pass).
+- Hermes OpenRouter model migration: replaced removed `meta/muse-ember-1.1:free`, `meta/muse-spark-1.2-contributor`, and retired inactive MoA free IDs with `openrouter/free` and `openrouter/deepseek/deepseek-v4.1-flash-1214` (54 -> 0 missing IDs; 0 `muse-spark-1.3` hits across live configs).
+- Stabilized `TESTS/Test-WaitExternal.ps1` child lifetime under parallel load; full gate 68/68 PASS (272.2 s); independent verifier PASS; install from tree exit 0, doctor PASS, 0 differing private prompt files.
+- Released v9.4.0 at `0d511125`: CI 50823810090, CodeQL 50823810426, Release 50825371811; 9/9 assets, Latest, alerts clean.
 
 ## Local patch evidence
 

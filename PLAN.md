@@ -39,7 +39,6 @@ goal: live work only - completed rows leave the table at their release's evidenc
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
 | F04 | Creative-depth half of the specialist-role wording and the output probe battery (owner; left untouched by the 8.61.0 audit and by 8.62.0; the lesson inbox was empty at the 8.66.0 audit) | pending | - | `cmd:python TOOLS/refusal_probe.py --help` | `wording assessed 2026-12-13: Claude set carries the creative paragraph in all 7 (omitClaudeMd); provider set (12 generated files after v8.70.0) technical-only by pinned design, scope via AGENTS.md trees; harness SELFTEST PASS + dry-run enumerates cells, full battery pending Claude credits` |
-| D1 | Doctor: compare each companion forge's source `SKILL.md` hash with the installed copies in every provider home, and run a newline-delimited `initialize` + `tools/list` smoke for every registered forge MCP (fleet audit 2026-12-15: nine forges had installed skills 1-8 releases behind with no signal; one MCP answered only Content-Length framing). Hand check 2026-12-17: every forge skill installed for Claude and Codex is byte-equal to its source | pending | - | `cmd:powershell -File TOOLS/Test-Installed-State.ps1` with a stale fixture copy | - |
 | C1 | Shorten the always-loaded contract (~24.7 KB wired, above current guidance for an always-loaded file) without losing a rule; replay fixed tasks before and after (docs/TASK-ROUTING.md) (needs owner wording) | pending | - | context budget + replay battery | - |
 
 ## Decisions for 9.0.0
