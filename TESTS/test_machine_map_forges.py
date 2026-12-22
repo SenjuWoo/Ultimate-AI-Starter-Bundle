@@ -32,6 +32,14 @@ class MachineMapForges(unittest.TestCase):
             self.assertNotRegex(name, rx)
         self.assertIn("'actions, no --help: '", block)
 
+    def test_every_supported_app_is_on_the_map(self):
+        # Antigravity was missing, so a session looked for a `gemini` command and called Gemini absent.
+        common = (ROOT / "INSTALL-AIO.ps1").read_text(encoding="utf-8-sig")
+        apps = re.findall(r"'(\w+)'", re.search(r"\$script:UabsAllProviders = @\(([^)]*)\)", common).group(1))
+        self.assertGreaterEqual(len(apps), 6)
+        block = SCRIPT[SCRIPT.index("$homes = @()"):SCRIPT.index("Add 'AI app homes'")]
+        self.assertEqual([app for app in apps if f"@('{app}" not in block], [])
+
     def test_no_codebase_memory_section_is_generated(self):
         self.assertNotIn("CODEBASE-MEMORY", SCRIPT.upper().replace("CODEBASE-MEMORY-MCP", ""))
 

@@ -1,3 +1,9 @@
+## 9.7.1 (2026-12-22)
+
+- **The machine map lists Google Antigravity.** The map every AI app reads at the start of a chat named the home folders of the other apps and left Antigravity out, so an agent looked for a `gemini` command and reported Gemini as not installed. It now names the app, its folder and its command, `agy`. A test holds the map to every app the installer supports.
+- `sync_proof.py` knows that the installed `eyeproof.py` comes from the visual-verification skill; it reported a false FAIL.
+- 66 canonical skills total shipped.
+
 ## 9.7.0 (2026-12-22)
 
 - **Measured vision: `eyeproof`.** A model that only sees a still image, or sees it badly, now proves a visual claim with numbers. `eyeproof` measures images and video: size, colour, brightness, sharpness, black or frozen frames, differences between two pictures, position and alignment, counting, grids and zoom crops, frame sheets and motion over time (video needs FFmpeg: `uabs creative --install ffmpeg`). The contract carries one new rule, "A look is a claim": when a picture decides the answer, or a look seems off, measure it. The `visual-verification` skill has the claim-to-measurement table (`references/prove-it.md`).

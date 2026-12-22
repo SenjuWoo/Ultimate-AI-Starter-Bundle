@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.7.0 -->
-# Ultimate AI Starter Bundle v9.7.0
+<!-- Ultimate AI Starter Bundle v9.7.1 -->
+# Ultimate AI Starter Bundle v9.7.1
 
 <div align="center">
 
