@@ -4466,8 +4466,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 6163,
-  "sha256": "b16760cc987c8cc85a7420101ed7b2a2106247fa3acd7d7b87ac4d283afea5e3"
+  "size": 5309,
+  "sha256": "c8daa7455655d730b89bc79bc39486eed0eec8fdc5f97d34ad46d5034bf6b03f"
  },
  {
   "path": "PROJECT-TEMPLATE/.claude/settings.json",
@@ -4551,8 +4551,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 4421,
-  "sha256": "4fa102ca093fa54d24c9b18f43b768768ee4a1e91bfc1b2acec1ec1ee271ef18"
+  "size": 4485,
+  "sha256": "2d13b2c48a3a09b84ca1e614ea7382265b2b64469b0be77c1d7c7db430b9e60e"
  },
  {
   "path": "README.md",
@@ -4571,8 +4571,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 7592,
-  "sha256": "aaeaf2433771e23e2ac557bc1e927eb3c9e8fa07f2078afefbc9c28ff33c5e5c"
+  "size": 7695,
+  "sha256": "311e83c1ad906b7cab687199c411cf5a6126ac79d2165a98683f6ececc01b959"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",

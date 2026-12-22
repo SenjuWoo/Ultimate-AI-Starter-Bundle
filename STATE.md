@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.6.0 at `f8139f2c` (product `f8139f2c`; CI 50945467280, CodeQL 50945467283, Release 50946873829; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.6.0, doctor PASS, local post-install hook OK; alerts clean) |
+| Released | v9.7.0, tag at `d2f02cff` (built from the identical tree before the history rewrite of 2026-12-22; CI 51170705579, CodeQL 51170705535, Release 51172388197; assets 9/9, zip hashes match; installed from the tree, doctor PASS; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: 9.7.0 is committed but not installed, pushed or released: finish the open `PLAN.md` rows, then `R1`. Pending owner items: `F04`, `C1`.
-SHA: f8139f2c
+NEXT ACTION: none in flight. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+SHA: d2f02cff
 INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
 
 ## Map
