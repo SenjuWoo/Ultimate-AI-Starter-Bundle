@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 9.6.0
-Commit: 2a761db06cba
+Commit: f8139f2cca90
 Date: 2026-12-21
 Assessor: Local Windows release verification (9.6.0: contract/agent-file bloat pass, optional last-resort locals, per-app rule split; 9.5.0: Opus 5.6 / Sonnet 5.6 routing, lower-tier route guardrail, Codex gpt-6.3-astra only; earlier: 9.4.0 bundle audit, 9.2.7 foundation audit, 9.2.6 4-agent sweep, 2026-12-17 output-quality audit).
 Verdict: usable-with-gaps
@@ -59,6 +59,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.6.0: product commit `f8139f2c` CI `50945467280`, CodeQL `50945467283`, Release `50946873829` green first attempt; tag `v9.6.0` on `f8139f2c`, 9/9 release assets, Latest; GitHub security alerts 0/0/0 (`flags=clean`).
 - 9.5.0: product commit `2a761db0` CI `50918666852`, CodeQL `50918666805`, Release `50920467283` green first attempt; tag `v9.5.0` on `2a761db0`, 9/9 release assets, Latest; GitHub security alerts 0/0/0 (`flags=clean`).
 - 9.4.0: product commit `0d511125` CI `50823810090`, CodeQL `50823810426`, Release `50825371811` green first attempt; 9/9 release assets (`v9.4.0` is Latest); GitHub security alerts 0/0/0 (`flags=clean`).
 - 9.2.10: CI `50451341408`, CodeQL `50451341351`, Release `50452270772` green; tag `v9.2.10`, 9/9 assets, `flags=clean`; 9.2.9: CI `50449132766`, CodeQL `50449132731`, Release `50450056632` green.

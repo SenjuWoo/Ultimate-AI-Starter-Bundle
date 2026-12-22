@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.5.0 at `2a761db0` (product `2a761db0`; CI 50918666852, CodeQL 50918666805, Release 50920467283; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.5.0, doctor PASS, local post-install hook OK; alerts clean) |
+| Released | v9.6.0 at `f8139f2c` (product `f8139f2c`; CI 50945467280, CodeQL 50945467283, Release 50946873829; Release workflow tagged it, Latest; assets 9/9; installed from the tree: INSTALL COMPLETE v9.6.0, doctor PASS, local post-install hook OK; alerts clean) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none open in the bundle. Pending owner items live in `PLAN.md` (`F04`, `C1`).
-SHA: 2a761db0
+SHA: f8139f2c
 INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
 
 ### v9.2.9
@@ -81,6 +81,8 @@ INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
 - Contract bloat pass: removed the generic "You are the user's AI assistant..." line from SOUL, MANUAL-PASTE and every generated file; SOUL 6,766 -> 6,395 bytes, AIO 18,429 -> 17,637, wired block 21,208 -> 20,315; LEARNING LOOP points at Workspace scope instead of restating it; AIO stays standalone-complete (5 paragraphs dedupe at wiring).
 - Local specialists optional last-resort only (off unless installed, used after every other route fails); Scope and Blocked mid-work untouched. Claude-only attribution/footer rule moved from the shared contract into the Claude agent-team block; model-choice lines split per app via private sync `MODEL_NOTES`; team blocks trimmed (Claude 4,806 -> 4,640, Codex 2,197 -> 1,987).
 - Private: sync rewritten for per-app model notes, profile header trimmed, README table updated off Fable, BUNDLE-AUDIT standing check updated; 24/24 twins current, 6 installed files refreshed, 0 drift. Wired-preamble hash updated to `cde11b7b`; contract suites 205/68/10/5/5 PASS.
+- Gate PASS 68/68 (211.2 s, `PRODUCT GATE: PASS version=9.6.0 files=2219`); install from tree: INSTALL COMPLETE v9.6.0, doctor PASS, post-install hook OK; private sync 24/24 current, 0 installed drift; installed files read back: generic assistant line 0 hits, Codex carries only the Codex model note, Claude only the Claude one.
+- Released v9.6.0 at `f8139f2c`: CI 50945467280, CodeQL 50945467283, Release 50946873829; 9/9 assets, Latest, alerts clean.
 
 ## Local patch evidence
 
