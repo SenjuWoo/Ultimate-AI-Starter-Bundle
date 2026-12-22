@@ -60,9 +60,9 @@ def _unpack_payload(payload: dict) -> tuple[str, dict]:
 _ARG = rb"(?:[^\s\"']|\"[^\"]*\"|'[^']*')+"  # one shell word, quoted parts included
 _GIT_COMMIT = re.compile(
     # where a command starts: line start, after a separator, or after a wrapper
-    rb"(?:(?:^|[;&|({\n`])\s*|\b(?:rtk|sudo|command|exec|time|then|do|else)\s+)"
-    rb"(?:\w+=" + _ARG + rb"\s+)*"
-    rb"(?:\"[^\"\n]*[\\/]|'[^'\n]*[\\/]|[^\s\"']*[\\/])?git(?:\.exe|\.cmd)?[\"']?"
+    rb"(?:(?:^|[;&|({\n`])[ \t\r]*|\b(?:rtk|sudo|command|exec|time|then|do|else)\s+)"
+    rb"(?:\w+=(?:[^\s\"';&|]|\"[^\"]*\"|'[^']*')*\s+)*"
+    rb"(?:\"[^\"\n]*[\\/]|'[^'\n]*[\\/]|[^\s\"';&|]*[\\/])?git(?:\.exe|\.cmd)?[\"']?"
     rb"(?:\s+(?:-[cC]\s*" + _ARG
     + rb"|--(?:git-dir|work-tree|namespace|exec-path|config-env|super-prefix)(?:=|\s+)" + _ARG
     + rb"|(?!-[cC]|--(?:git-dir|work-tree|namespace|exec-path|config-env|super-prefix)(?:=|\s))"

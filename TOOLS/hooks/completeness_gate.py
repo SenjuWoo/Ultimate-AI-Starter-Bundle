@@ -295,8 +295,11 @@ def manifest_problem(root: Path) -> list[str]:
 # address 127.0.0.1 is not one.
 VERSION_TOKEN = r"(?<![0-9.])([0-9]+\.[0-9]+\.[0-9]+)(?![0-9]|\.[0-9])"
 _CD_PREFIX = re.compile(
-    r"""\s*(?:cd|pushd|Set-Location)\s+(?:/d\s+)?(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))\s*(?:&&|;)""")
-_GIT_C_HEAD = (r"\bgit(?:\s+-c\s+" + _WORD + r")*" + r"""\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""" + _GIT_OPTS)
+    r"""\s*(?:cd|pushd|Set-Location)\s+(?:/d\s+)?(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))"""
+    r"""[ \t]*(?:&&|;|\r?\n|\|\|[ \t]*exit\b[^\n;]*[;\n])""")
+_GIT_C_HEAD = (r"\bgit(?:\s+(?:(?:-c|--(?:git-dir|work-tree|namespace|config-env))\s+" + _WORD
+               + r"|(?!" + _GIT_VALUE_OPT + r"\s)-[\w-]+(?:=" + _WORD + r")?))*"
+               + r"""\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""" + _GIT_OPTS)
 _GIT_C = re.compile(_GIT_C_HEAD + r"(?:push|commit|tag|merge|cherry-pick|revert|am|rebase)\b")
 _GIT_PUSH_C = re.compile(_GIT_C_HEAD + r"push\b")
 
@@ -559,14 +562,21 @@ def _deny(reason: str) -> dict:
 
 
 # A heredoc fed to a shell is that shell's script, not text.
-_SHELL_HEREDOC = re.compile(r"(?m)(?:^|[;&|(])[ \t]*(?:[^\s;&|]*/)?(?:ba|da|z|k)?sh\b[^\n;&|]*<<"
-                            r"|<<[^\n|]*\|[ \t]*(?:ba|da|z|k)?sh\b")
+_SHELL = (r"(?:(?:sudo|env|exec|command|time|nohup|rtk|then|do|else|\w+=[^\s;&|\"']*)[ \t]+)*"
+          r"(?:[^\s;&|\"']*/|\"[^\"\n]*/)?(?:ba|da|z|k)?sh(?:\.exe)?\"?(?=[\s<]|$)")
+_SHELL_HEREDOC = re.compile(r"(?m)(?:^|[;&|(])[ \t]*" + _SHELL + r"[^\n;&|]*<<"
+                            r"|<<[^\n]*\|[ \t]*" + _SHELL)
+# A here-string handed to an interpreter is a script too.
+_SHELL_HERE_STRING = re.compile(
+    r"(?mi)\b(?:pwsh|powershell)(?:\.exe)?\b[^\n;|]*[ \t]-c(?:ommand)?[ \t]+@['\"][ \t]*\r?$"
+    r"|\b(?:iex|invoke-expression)[ \t]+@['\"][ \t]*\r?$"
+    r"|^['\"]@[ \t]*\|[ \t]*(?:iex|invoke-expression|pwsh|powershell|bash|sh)\b")
 _HERE_STRING = re.compile(r"""(?ms)@(['"])[ \t]*\r?\n.*?^\1@""")  # PowerShell
 
 
 def executed_text(text: str) -> str:
     """The command without heredoc bodies, messages and search patterns: text about a push is not a push."""
-    if _SHELL_HEREDOC.search(text):
+    if _SHELL_HEREDOC.search(text) or _SHELL_HERE_STRING.search(text):
         return text
     try:
         here = os.path.dirname(os.path.abspath(__file__))

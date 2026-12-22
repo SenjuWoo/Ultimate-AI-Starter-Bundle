@@ -781,6 +781,9 @@ SH_SHIM = ("#!/bin/sh\n"
 EXE_SHIMS = ("uabs", "eyeproof")
 EXE_MAIN = ("import os, runpy, sys\n"
             "os.environ.setdefault('UABS_AGENT', '1')\n"
+            "chosen = os.environ.get('UABS_PYTHON', '')\n"
+            "if os.path.isfile(chosen):\n"
+            "    sys.executable = chosen\n"  # uabs_launch.py starts a .py target with it, as the .cmd does
             "launch = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), 'uabs_launch.py')\n"
             "sys.argv[:1] = [launch, '%s']\n"
             "runpy.run_path(launch, run_name='__main__')\n")
@@ -873,7 +876,11 @@ def _write_if_changed(path, data):
     temp = path + ".tmp"
     with open(temp, "wb") as handle:
         handle.write(data)
-    os.replace(temp, path)
+    try:
+        os.replace(temp, path)
+    except OSError:  # the target is running
+        os.remove(temp)
+        raise
     return True
 
 

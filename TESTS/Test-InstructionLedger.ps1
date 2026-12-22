@@ -128,6 +128,7 @@ try {
   [IO.File]::WriteAllText($md, $updated.Replace($middle, 'A LINE THE USER EDITED INSIDE THE BLOCK'), (New-Object Text.UTF8Encoding $false))
   Check 'hand-edited block: reported as edited by name' (@((Read-UabsInstructionFile -Path $md).Edited) -contains 'agent-team:start')
   $script:warned.Clear()
+  [void](Read-UabsInstructionFile -Path $md -Warn)   # an earlier step that only reads must not double the warning
   [void](Update-UabsClaudeAgentTeam -Path $md -Text $team2)
   Check 'hand-edited block: located by its first and last lines and replaced with the bundle text' ([IO.File]::ReadAllText($md) -ceq $updated) ($script:warned -join ' | ')
   Check 'hand-edited block: one warning names the edited block before it is rewritten' (($script:warned.Count -eq 1) -and ($script:warned[0] -like '*agent-team:start block was edited by hand*')) ($script:warned -join ' | ')

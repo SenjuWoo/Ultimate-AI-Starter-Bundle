@@ -119,6 +119,13 @@ class OnPath(unittest.TestCase):
                     done = subprocess.run([shell, "-NoProfile", "-Command", line], capture_output=True, text=True, timeout=120, cwd=folder,
                                           env=dict(os.environ, PATH=shims + os.pathsep + os.environ["PATH"]))
                     self.assertEqual((done.returncode, json.loads(done.stdout)), (7, asked), shell + done.stderr)
+                # UABS_PYTHON names the shared runtime; an activated venv first on PATH must not win over it.
+                venv = Path(folder) / "venv"
+                subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], check=True, timeout=120)
+                Path(shims, "probe.py").write_text("import sys; print(sys.prefix)", encoding="utf-8")
+                env = dict(os.environ, PATH=str(venv / "Scripts") + os.pathsep + os.environ["PATH"], UABS_PYTHON=sys.executable)
+                done = subprocess.run([str(Path(shims, "uabs.exe"))], capture_output=True, text=True, timeout=120, env=env)
+                self.assertEqual(done.stdout.strip().lower(), sys.prefix.lower(), done.stderr)
 
     def test_the_installer_copies_them_before_it_writes_the_launchers(self):
         text = (ROOT / "INSTALL-AIO.ps1").read_text(encoding="utf-8-sig")

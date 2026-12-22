@@ -82,7 +82,7 @@ def read_image(path):
     if img.dtype == np.uint8 and (img.ndim == 2 or img.shape[2] == 3):
         img = cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_COLOR)  # applies the EXIF rotation
     if img.dtype != np.uint8:
-        top = 65535.0 if img.dtype == np.uint16 else 1.0
+        top = float(np.iinfo(img.dtype).max) if img.dtype.kind in "iu" else 1.0
         img = np.clip(img.astype(np.float32) / top * 255.0, 0, 255).astype(np.uint8)
     alpha = None
     if img.ndim == 2:
@@ -109,7 +109,10 @@ def backdrop_note(back):
 
 def exact_pixels(path):
     """Colour and alpha at the file's own depth, for `identical`."""
-    raw = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_UNCHANGED)
+    data = np.fromfile(str(path), np.uint8)
+    raw = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
+    if raw.dtype == np.uint8 and (raw.ndim == 2 or raw.shape[2] == 3):
+        raw = cv2.imdecode(data, cv2.IMREAD_COLOR)  # the same EXIF rotation as read_image, so --box means the same place
     raw = cv2.merge([raw] * 3) if raw.ndim == 2 else raw
     if raw.shape[2] == 3:
         full = np.iinfo(raw.dtype).max if raw.dtype.kind in "ui" else 1
@@ -259,7 +262,7 @@ def two_tones(region):
     order = (0, 1) if share >= 0.5 else (1, 0)
     # Anti-aliased edges pull a cluster centre towards the other colour: use each cluster's outer core.
     cores = []
-    for i, keep in zip(order, (50, 90)):  # the rarer one is the text: mostly edge pixels when it is small
+    for i, keep in zip(order, (50, 75)):  # the rarer one is the text: mostly edge pixels when it is small; higher picks up JPEG ringing
         mine, other = data[labels.ravel() == i], centres[1 - i]
         far = np.linalg.norm(mine - other, axis=1)
         cores.append(np.median(mine[far >= np.percentile(far, keep)], axis=0))
@@ -333,10 +336,13 @@ def cmd_compare(args):
     result = {"a": str(args.image), "b": str(args.other), "size_a": [a.shape[1], a.shape[0]],
               "size_b": [b.shape[1], b.shape[0]], "same_size": a.shape == b.shape}
     raw_a, raw_b = exact_pixels(args.image), exact_pixels(args.other)
+    other_back = None
     if alpha_a is not None or alpha_b is not None:
         alpha_a, alpha_b = (np.full(p.shape[:2], 255, np.uint8) if v is None else v for p, v in ((a, alpha_a), (b, alpha_b)))
         back = backed(a, alpha_a)[1]
         back = backed(b, alpha_b)[1] if back is None else back
+        if back is not None and a.shape == b.shape and not args.align:
+            other_back = [backed(a, alpha_a, 255 - back)[0], backed(b, alpha_b, 255 - back)[0]]
         a, b = backed(a, alpha_a, back)[0], backed(b, alpha_b, back)[0]
     if a.shape != b.shape:
         b = cv2.resize(b, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_AREA)
@@ -346,6 +352,7 @@ def cmd_compare(args):
         x, y, w, h = parse_box(args.box, a.shape)
         a, b = a[y:y + h, x:x + w], b[y:y + h, x:x + w]
         raw_a, raw_b = raw_a[y:y + h, x:x + w], raw_b[y:y + h, x:x + w]
+        other_back = other_back and [p[y:y + h, x:x + w] for p in other_back]
         result["box"] = [x, y, w, h]
     if min(a.shape[:2]) < 11:
         raise Problem(2, "the compared area must be at least 11x11 pixels")
@@ -361,6 +368,8 @@ def cmd_compare(args):
     diff = np.abs(a.astype(np.int16) - b.astype(np.int16))
     mse = float(np.mean(diff.astype(np.float64) ** 2))
     de = delta_e(lab(a), lab(b))
+    if other_back is not None:  # a white part added on transparency shows only on black, a black one only on white
+        de = np.maximum(de, delta_e(lab(other_back[0]), lab(other_back[1])))
     mask = (de > args.threshold).astype(np.uint8)
     joined = cv2.dilate(mask, np.ones((5, 5), np.uint8))
     regions = []
@@ -452,6 +461,8 @@ def cmd_count(args):
         alpha = alpha[oy:oy + h, ox:ox + w] if alpha is not None else None
     if args.colour:
         mask = delta_e(lab(img), np.broadcast_to(lab(parse_colour(args.colour)), img.shape)) <= args.tolerance
+        if alpha is not None:
+            mask &= alpha > 32  # a clear pixel has no colour
         how = "within delta E %g of %s" % (args.tolerance, args.colour)
     elif alpha is not None and (alpha <= 5).mean() > 0.02:
         mask, how = alpha > 32, "opaque pixels"
@@ -621,7 +632,7 @@ class Clip:
         self.path = str(path)
         info = json.loads(run_tool([tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries",
                                     "stream=width,height,r_frame_rate,avg_frame_rate,start_time,codec_name:"
-                                    "stream_side_data=rotation:packet=pts_time,flags:format=duration,start_time,format_name",
+                                    "stream_side_data=rotation:packet=pts_time,dts_time,duration_time,flags:format=duration,start_time,format_name",
                                     "-of", "json", self.path]))
         if not info.get("streams"):
             raise Problem(3, "no video stream in %s" % path)
@@ -634,9 +645,14 @@ class Clip:
         self.fps = float(num) / float(den) if float(den) else 0.0
         zero = float(info.get("format", {}).get("start_time") or 0)
         # Packets flagged D (before the edit list of a trimmed file) are never shown, so they carry no frame.
-        shown = [p.get("pts_time") for p in info.get("packets") or [] if "D" not in p.get("flags", "")]
-        if any(p in (None, "N/A") for p in shown) and self.fps:  # AVI and raw streams carry no times
-            times = [i / self.fps for i in range(len(shown))]
+        packets = [p for p in info.get("packets") or [] if "D" not in p.get("flags", "")]
+        shown, order = ([p.get(k) for p in packets] for k in ("pts_time", "dts_time"))
+        if any(p in (None, "N/A") for p in shown) and self.fps:  # AVI and raw streams carry no display times
+            if any(p in (None, "N/A") for p in order):
+                step = float(packets[0].get("duration_time") or 1 / self.fps)  # raw H.264: r_frame_rate is its field rate
+                times = [i * step for i in range(len(shown))]
+            else:  # an AVI leaves a hole for every dropped frame
+                times = sorted(float(p) - float(order[0]) for p in order)
         else:
             times = sorted(float(p) - zero for p in shown)
         # Only these containers have an index that seeks to the exact frame; the others are read from the start.
@@ -680,7 +696,9 @@ class Clip:
                 except subprocess.TimeoutExpired:
                     pass
                 errors.seek(0)
-                self.decode_errors = errors.read().decode("utf-8", "replace").strip()[-300:]
+                # A variable frame rate makes the raw output complain about rounded times; that says nothing about the file.
+                said = errors.read().decode("utf-8", "replace").splitlines()
+                self.decode_errors = "\n".join(line for line in said if "non monotonically increasing dts" not in line).strip()[-300:]
             finally:
                 proc.stdout.close()
                 proc.kill()
@@ -743,7 +761,14 @@ def cmd_video(args):
             moves.append((0.0, 0.0) if moved is None else (moved[0] / clip.scale, moved[1] / clip.scale))
         tiles2.append(tile_means(cv2.absdiff(f, before)) if before is not None else tiles1[-1] * 0 + 255)
         ring = (ring + [f])[-13:]
-        tilesn.append(np.min([tile_means(cv2.absdiff(f, old)) for old in ring[:-1]], axis=0) if len(ring) > 2 else tiles1[-1] * 0 + 255)
+        # Two states only: back to an earlier picture, with nothing but the last state in between. A pattern scrolling by has more.
+        lags = [tile_means(cv2.absdiff(f, old)) for old in ring[-2::-1]]
+        best, calm = tiles1[-1] * 0 + 255, np.ones((TILES_Y, TILES_X), bool)
+        for k in range(2, len(lags)):
+            calm &= lags_before[k - 2] < 0.3 * tiles1[-1]
+            best = np.where(calm, np.minimum(best, lags[k]), best)
+        lags_before = lags
+        tilesn.append(best)
         bright.append(float(np.percentile(frame, 99.9)))
         if anchor is None or step[-1] >= 0.12 or tiles1[-1].max() >= 1.0:
             anchor = f
@@ -782,7 +807,8 @@ def cmd_video(args):
     for a, b in runs(still, times):
         length = times[b] - times[a - 1] if a else 0
         neighbours = [step[k] for k in (a - 1, b + 1) if 0 < k < n]
-        if length >= args.freeze:
+        creeping = b + 1 < n and drift[b + 1] >= 2.0  # the run ended because small changes added up: slow motion
+        if length >= args.freeze and not creeping:
             frozen.append([r(times[a - 1]), r(times[b])])
             event("freeze", a, length * 10, "picture does not change for %.2f s" % length, until=b)
         elif len(neighbours) == 2 and min(neighbours) > 0.5:
@@ -794,7 +820,8 @@ def cmd_video(args):
     # Cuts, and single frames that do not belong: far from both neighbours while the neighbours match.
     cuts, odd, whips = [], [], 0
     whole2 = t2.mean((1, 2))
-    shown = [i for i in range(1, n) if not still[i]]  # a doubled frame says nothing about normal motion
+    held = {i for a, b in runs(still, times) if b - a < 5 for i in range(a, b + 1)}
+    shown = [i for i in range(1, n) if i not in held]  # a doubled frame says nothing about normal motion, a still scene does
     place = {i: k for k, i in enumerate(shown)}
     for i in range(1, n):
         # Ordinary motion adds up: two frames apart differ more than one frame apart. A stray frame turns that round.
@@ -814,9 +841,10 @@ def cmd_video(args):
     # A stray inside a run of six or more big steps is one phase of an alternating area: the flicker check owns it.
     def alternating(i):
         a = b = i
-        while a > 1 and step[a - 1] > 0.5 * step[i]:
+        # Every phase returns to the picture before last; the ordinary steps of a fast camera do not.
+        while a > 1 and step[a - 1] > max(0.5 * step[i], 1.3 * whole2[a]):
             a -= 1
-        while b + 1 < n and step[b + 1] > 0.5 * step[i]:
+        while b + 1 < n and step[b + 1] > max(0.5 * step[i], 1.3 * whole2[b + 1]):
             b += 1
         return b - a >= 5
 
@@ -837,6 +865,7 @@ def cmd_video(args):
     flicker = None
     hot = (longest >= 5) | (flips >= max(6, 0.2 * n))
     back = (t1 > 4) & (np.stack(tilesn) < 0.15 * t1)  # slower blinking, or a 30 fps game in a 60 fps capture
+    back[:-1] &= t1[1:] < 0.3 * t1[:-1]  # and it stays there: a limb or blade passing by does not
     for i in skip:
         if i < n:
             back[i] = False
@@ -954,7 +983,8 @@ def cmd_frames(args):
     clip = Clip(args.clip, args.start, args.end)
     n, base = len(clip.times), clip.first
     for t in [args.around] if args.around is not None else args.at or []:
-        if not clip.times[0] - 0.05 <= t <= clip.times[-1] + 0.05:
+        last = clip.times[-1] if args.end is not None else max(clip.times[-1], clip.duration)  # the last frame stays on screen until the end
+        if not clip.times[0] - 0.05 <= t <= last + 0.05:
             raise Problem(2, "%.3f s is outside the clip (%.3f to %.3f s)" % (t, clip.times[0], clip.times[-1]))
     if args.around is not None:
         centre = min(range(n), key=lambda i: abs(clip.times[i] - args.around))
@@ -1048,7 +1078,11 @@ def cmd_track(args):
     index = np.array([row[0] for row in rows])
     hop = np.hypot(np.diff(px), np.diff(py)) / np.diff(index)
     usual = float(np.median(hop))
-    near = [np.percentile(np.r_[hop[max(0, k - 6):k], hop[k + 1:k + 7]], 75) for k in range(len(hop))]
+    near = []
+    for k in range(len(hop)):
+        around = np.r_[hop[max(0, k - 12):k], hop[k + 1:k + 13]]
+        moves = around[around > 0.5]  # an object drawn at a lower rate stands still between its steps
+        near.append(np.median(moves) if len(moves) >= 2 else np.percentile(around, 75))
     limit = np.maximum(6 * np.array(near), 4.0)  # against the steps around it, so a sprint after standing still is no jump
     jumps = [{"t": r(t[k + 1]), "frame": int(index[k + 1]), "px": r(hop[k], 1)} for k in np.nonzero(hop > limit)[0]]
     t0 = t - t[0]

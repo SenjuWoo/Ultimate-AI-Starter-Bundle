@@ -2064,7 +2064,11 @@ function Read-UabsInstructionFile {
   }
   # Said by the first step that reads the file: its write records the edited
   # text, so a later step of the same install no longer sees the edit.
-  if ($Warn -and $r.Edited.Count) {
+  # Several steps can read before one writes: one warning per file and content.
+  $said = $Path + '|' + ($r.Edited -join ',') + '|' + $r.Disk
+  if (-not $script:UabsEditSaid) { $script:UabsEditSaid = @{} }
+  if ($Warn -and $r.Edited.Count -and -not $script:UabsEditSaid.ContainsKey($said)) {
+    $script:UabsEditSaid[$said] = $true
     Write-UabsWarn ('{0}: the bundle''s {1} block was edited by hand since the last install; the bundle rewrites its own blocks from its sources (the previous file is kept as a .bak beside it). Put personal rules outside those blocks to keep them.' -f $Path, (($r.Edited | Select-Object -Unique) -join ', '))
   }
   return [pscustomobject]$r
@@ -4075,7 +4079,8 @@ function Repair-UabsGrokDuplicatePlugins {
   also `grok plugin install` the staged local copy under
   %LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\plugins-src\superpowers. Two plugins with the
   same name both own systematic-debugging, and the TUI reports that as a
-  skill error. Keep the newest version, preferring marketplace on a tie.
+  skill error. Keep a copy -Prefer accepts (the bundle's own text), then the
+  newest version, then the marketplace one.
   Back up duplicate bytes and registry before removing owned install folders.
 
   Do NOT `grok plugin uninstall <name>` while duplicates exist: the CLI
@@ -4083,10 +4088,11 @@ function Repair-UabsGrokDuplicatePlugins {
   the local clone (measured). repo_key is not accepted as <NAME>. Edit
   installed-plugins/registry.json and delete the extra repo folder instead.
   #>
-  param([string]$GrokExe, [string]$PluginName)
+  param([string]$GrokExe, [string]$PluginName, [scriptblock]$Prefer)
   $hits = @(Get-UabsGrokPluginList -GrokExe $GrokExe | Where-Object { $_.name -eq $PluginName })
   if ($hits.Count -le 1) { return $hits }
-  $keep = $hits | Sort-Object @{Expression={try{[version]$_.version}catch{[version]'0.0.0'}};Descending=$true},
+  $keep = $hits | Sort-Object @{Expression={[bool]($Prefer -and (& $Prefer $_))};Descending=$true},
+    @{Expression={try{[version]$_.version}catch{[version]'0.0.0'}};Descending=$true},
     @{Expression={[bool]$_.marketplace};Descending=$true} | Select-Object -First 1
   $installRoot = Join-Path $env:USERPROFILE '.grok\installed-plugins'
   $regPath = Join-Path $installRoot 'registry.json'

@@ -56,8 +56,8 @@ def save(path, img):
     return path
 
 
-def backdrop(width=W * 2):
-    rng = np.random.default_rng(3)
+def backdrop(width=W * 2, seed=3):
+    rng = np.random.default_rng(seed)
     noise = rng.integers(60, 190, (H // 12, width // 12, 3), np.uint8)
     return cv2.GaussianBlur(cv2.resize(noise, (width, H), interpolation=cv2.INTER_CUBIC), (0, 0), 3)
 
@@ -201,9 +201,28 @@ class Images(unittest.TestCase):
         self.assertFalse(run("compare", icon, save(self.root / "flat.png", disc[:, :, :3]))["identical"])
         self.assertFalse(run("compare", icon, save(self.root / "twice.png", cv2.resize(disc, (200, 200), interpolation=cv2.INTER_NEAREST)))["identical"])
         self.assertTrue(run("compare", icon, icon, "--expect", "identical == True")["ok"])
+        # A white part added on a clear area is a change, whichever colour lies underneath.
+        white = disc.copy()
+        cv2.circle(white, (85, 85), 12, (255, 255, 255, 255), -1)
+        self.assertEqual(run("compare", icon, save(self.root / "white.png", white))["regions_total"], 1)
+        self.assertEqual(run("count", icon, "--colour", "#000000")["items"][0]["box"], [20, 20, 61, 61])
         # A black drawing on transparency is a picture, not a blank one.
         self.assertFalse(run("look", icon)["blank"])
         self.assertEqual(run("measure", icon, "--box", "0,0,100,100")["boxes"][0]["contrast_ratio"], 21)
+
+    def test_a_photo_with_a_rotation_tag(self):
+        img = backdrop(400)[:200]
+        tag = bytes.fromhex("ffe1002245786966000049492a0008000000010012010300010000000600000000000000")
+        paths = []
+        for name in ("ra.jpg", "rb.jpg"):
+            data = cv2.imencode(".jpg", img)[1].tobytes()
+            (self.root / name).write_bytes(data[:2] + tag + data[2:])
+            paths.append(self.root / name)
+            img = img.copy()
+            img[10:40, 350:390] = 0
+        self.assertEqual([run("look", paths[0])[k] for k in ("width", "height")], [200, 400])
+        box = ",".join(map(str, run("compare", *paths)["regions"][0]["box"]))
+        self.assertFalse(run("compare", *paths, "--box", box)["identical"])
 
     def test_two_views_never_share_a_file(self):
         path = save(self.root / "two.png", backdrop(W))
@@ -343,6 +362,49 @@ class Clips(unittest.TestCase):
             box = self.video("blink%d" % hold, frames, "--expect", "flicker_found == true")["flicker"]["box"]
             self.assertTrue(260 <= box[0] <= 300 and 170 <= box[1] <= 200 and box[0] + box[2] <= 480 and box[1] + box[3] <= 350, box)
 
+    def test_clean_footage_raises_no_alarm(self):
+        """Things a game shows all day that repeat, stand still or move in steps."""
+        y, x = np.mgrid[0:H, 0:W + 400]
+        rows = y // 24
+        bricks = np.where((y % 24 < 3) | ((x + rows % 2 * 16) % 32 < 3), 200, 90).astype(np.uint8)
+        posts = np.where(x % 48 < 20, 210, 70).astype(np.uint8)
+        walls = {"bricks": (bricks, 8), "fence": (posts, 6)}
+        clips = {name: [cv2.merge([wall[:, i * step % 384:][:, :W]] * 3) for i in range(60)] for name, (wall, step) in walls.items()}
+        back = backdrop(W)
+        clips["propeller"] = []
+        for i in range(60):
+            frame = back.copy()
+            for blade in range(3):
+                angle = math.radians(15 * i + 120 * blade)
+                tip = (int(320 + 120 * math.cos(angle)), int(180 + 120 * math.sin(angle)))
+                cv2.line(frame, (320, 180), tip, (250, 250, 250), 18)
+            clips["propeller"].append(frame)
+        for name, frames in clips.items():
+            got = self.video("clean-" + name, frames)
+            self.assertEqual((got["flicker_found"], got["cuts"], got["frozen"], got["one_frame_glitches"]), (False, [], [], 0), name)
+
+    def test_cuts_between_still_pictures(self):
+        got = self.video("slides", [backdrop(W, seed) for seed in range(6) for _ in range(30)])
+        self.assertEqual((got["cuts"], got["camera_px_per_frame"]), ([1.0, 2.0, 3.0, 4.0, 5.0], 0))
+
+    def test_a_glitch_in_a_fast_pan_is_seen(self):
+        wide = backdrop(W + 760)
+        frames = [wide[:, 12 * i:12 * i + W].copy() for i in range(60)]
+        frames[30] = cv2.add(frames[30], (30, 30, 30, 0))
+        self.assertEqual(self.video("flash-pan", frames)["one_frame_glitches"], 1)
+
+    def test_dropped_frames_and_raw_streams_keep_their_clock(self):
+        path = encode(self.root / "drops.mp4", self.clean)
+        for name in ("drops.mkv", "drops.avi"):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vf", "select=mod(n\\,7)", "-fps_mode", "vfr",
+                            "-c:v", "libx264", str(self.root / name)], check=True)
+            got = run("video", self.root / name, "--no-view")
+            self.assertAlmostEqual(got["fps_real"], 25.8, delta=0.4, msg=name)
+            self.assertNotIn("decode_problems", got)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-c", "copy", "-f", "h264", str(self.root / "raw.h264")], check=True)
+        self.assertAlmostEqual(run("video", self.root / "raw.h264", "--no-view")["fps_real"], 30, delta=0.1)
+        run("frames", path, "--around", "3.0")  # the last frame is on screen until the end
+
     def test_a_slow_camera_is_not_a_freeze(self):
         ramp = np.repeat(np.linspace(70, 180, W + 120, dtype=np.float32)[None, :, None], H, 0).repeat(3, 2)
         sky = (ramp + 12 * np.sin(np.arange(H) / 40)[:, None, None]).astype(np.uint8)
@@ -394,7 +456,8 @@ class Clips(unittest.TestCase):
         got = run("track", encode(self.root / "warp.mp4", warp), "--box", "64,84,32,32")
         self.assertEqual([j["frame"] for j in got["jumps"]], [20])
         # A small snap of something standing still is a jump; setting off at speed is not.
-        for name, move, jumps in (("snap", lambda i: 20 if i >= 20 else 0, [20]), ("run", lambda i: 10 * max(0, i - 15), [])):
+        for name, move, jumps in (("snap", lambda i: 20 if i >= 20 else 0, [20]), ("run", lambda i: 10 * max(0, i - 15), []),
+                                  ("steps", lambda i: 8 * (i // 5), [])):  # drawn at a fifth of the recording rate
             clip = encode(self.root / (name + ".mp4"), [sprite(back.copy(), 80 + move(i), 100) for i in range(40)])
             self.assertEqual([j["frame"] for j in run("track", clip, "--box", "64,84,32,32")["jumps"]], jumps, name)
 

@@ -1303,7 +1303,7 @@ try {
     } elseif (Test-Path -LiteralPath $StateRoot -PathType Container) {
       # Kept even with -RemoveState: compilers, plugin sources the apps load,
       # companion folders and the companion registry.
-      $alwaysKeep = @('toolchains', 'plugins-src', 'hermes-plugin-src', 'codex-marketplace', 'forge-src', 'spookys-automod-toolkit', 'BUNDLED-TOOLS')
+      $alwaysKeep = @('toolchains', 'plugins-src', 'hermes-plugin-src', 'codex-plugin-src', 'codex-marketplace', 'forge-src', 'spookys-automod-toolkit', 'BUNDLED-TOOLS')
       if ($hermesStillWired) { $alwaysKeep += 'hooks' }
       $backupClass = @('backups', 'logs', 'parked', 'parked-mcp.json', 'graph-store-backups')
       foreach ($item in @(Get-ChildItem -LiteralPath $StateRoot -Force -ErrorAction SilentlyContinue)) {

@@ -1671,7 +1671,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         # Collapse marketplace + local-path clones BEFORE treating "already
         # native" as success. Two plugins named superpowers both own
         # systematic-debugging and Grok reports that as a skill error.
-        $hits = @(Repair-UabsGrokDuplicatePlugins -GrokExe $grokExe -PluginName 'superpowers')
+        $hits = @(Repair-UabsGrokDuplicatePlugins -GrokExe $grokExe -PluginName 'superpowers' -Prefer $isCurrentGrok)
         $hits = @($hits | Where-Object { -not $_.path -or (Test-Path -LiteralPath $_.path -PathType Container) })
         if ($hits.Count -ge 1) {
           [void](Invoke-UabsNative $grokExe @('plugin','update','superpowers'))
@@ -1689,7 +1689,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             [void](Invoke-UabsNative $grokExe @('plugin','uninstall','superpowers'))
             [void](Invoke-UabsNative $grokExe @('plugin','install',$pluginStage,'--trust'))
           }
-          $hits = @(Repair-UabsGrokDuplicatePlugins -GrokExe $grokExe -PluginName 'superpowers')
+          $hits = @(Repair-UabsGrokDuplicatePlugins -GrokExe $grokExe -PluginName 'superpowers' -Prefer $isCurrentGrok)
           $listed = @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' })
           $grokSpVersion = if ($listed.Count) { [string]$listed[0].version } else { '' }
           $spEntry.native = [bool]$listed.Count
@@ -1710,7 +1710,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           [void](Invoke-UabsNative $grokExe @('plugin', 'install', $pluginStage, '--trust'))
           $hits = @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' })
           if ($hits.Count -gt 1) {
-            $hits = @(Repair-UabsGrokDuplicatePlugins -GrokExe $grokExe -PluginName 'superpowers')
+            $hits = @(Repair-UabsGrokDuplicatePlugins -GrokExe $grokExe -PluginName 'superpowers' -Prefer $isCurrentGrok)
           }
           if ($hits.Count -ge 1) {
             $spEntry.native = $true

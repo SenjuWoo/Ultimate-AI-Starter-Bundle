@@ -39,6 +39,17 @@ try {
   [IO.File]::WriteAllText($reg,($doc|ConvertTo-Json -Depth 8))
   Repair-UabsGrokDuplicatePlugins -GrokExe 'fixture' -PluginName superpowers|Out-Null
   Assert ((Test-Path -LiteralPath $outside) -and ([IO.File]::ReadAllText($reg)|ConvertFrom-Json).repos.outside) 'Unowned external plugin was removed or unregistered.'
+  # Same version twice (the bundled copy and the GitHub one): the preferred text wins, whatever the list order.
+  foreach ($bundled in 'a', 'b') {
+    $doc.repos = @{}
+    foreach ($id in 'a', 'b') {
+      New-Item -ItemType Directory -Force -Path (Join-Path $root $id) | Out-Null
+      $doc.repos[$id] = @{name='superpowers';version='7.0.2';repo_key=$id;path=(Join-Path $root $id)}
+    }
+    [IO.File]::WriteAllText($reg,($doc|ConvertTo-Json -Depth 8))
+    $left=@(Repair-UabsGrokDuplicatePlugins -GrokExe 'fixture' -PluginName superpowers -Prefer { param($hit) $hit.repo_key -eq $bundled })
+    Assert ($left.Count -eq 1 -and $left[0].repo_key -eq $bundled) 'The GitHub copy displaced the bundled one.'
+  }
   Write-Host 'GROK PLUGIN DEDUPE GATE: PASS'
 } finally {
   $env:USERPROFILE=$savedHome; $env:LOCALAPPDATA=$savedLocal

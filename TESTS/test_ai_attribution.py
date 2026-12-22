@@ -57,9 +57,13 @@ def test_a_push_is_judged_in_the_repository_it_publishes() -> None:
             subprocess.run(["git", "init", "-q", str(repo)], check=True)
             subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=",
                             "commit", "-q", "--allow-empty", "--no-verify", "-m", body], check=True)
-        for command in ("git push", f'git -C "{clean}" commit -m a && git push', "bash <<'EOF'\nset -e\ngit push\nEOF"):
+        for command in ("git push", f'git -C "{clean}" commit -m a && git push', "bash <<'EOF'\nset -e\ngit push\nEOF",
+                        "sudo bash <<'EOF'\ngit push\nEOF", "cat <<'EOF' | tee x | bash\ngit push\nEOF",
+                        "pwsh -Command @'\ngit push\n'@", "@'\ngit push\n'@ | iex"):
             assert gate.attribution_decision(command, marked), command
-        assert gate.attribution_decision(f'git -c a.b=c -C "{marked}" push', clean), "a -c option hid the pushed folder"
+        for command in (f'git -c a.b=c -C "{marked}" push', f'git --no-pager -C "{marked}" push', f'cd "{marked}"\ngit push',
+                        f'cd "{marked}" || exit 1; git push'):
+            assert gate.attribution_decision(command, clean), command
         for command in ("cat > notes <<'EOF'\nthen git push\nEOF", "git commit -m @'\nthen git push\n'@", "git status"):
             assert gate.attribution_decision(command, marked) is None, command
 
@@ -69,9 +73,12 @@ def test_hooks_stay_fast_on_ordinary_git_options() -> None:
     import json
     import subprocess
     import sys
+    import tempfile
     for command in ("git -c user.name=t -c user.email=t@example.invalid commit -m x",
-                    "git -c credential.helper=/usr/local/bin/helper fetch origin release", "git " + "--ab=c " * 4000 + "publish"):
-        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(ROOT)})
+                    "git -c credential.helper=/usr/local/bin/helper fetch origin release", "git " + "--ab=c " * 4000 + "publish",
+                    "git commit <<EOF\n" + "a1=1;" * 8000 + "\n" * 20000 + "EOF"):
+        # Not a repository: inside one, the commit case also hashes the whole tree.
+        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": tempfile.gettempdir()})
         for hook, mode in (("completeness_gate.py", "--pre"), ("post_tool_hook.py", "--post"), ("pre_tool_hook.py", "--pre")):
             subprocess.run([sys.executable, str(ROOT / "TOOLS" / "hooks" / hook), mode], input=payload, text=True,
                            capture_output=True, timeout=10)
