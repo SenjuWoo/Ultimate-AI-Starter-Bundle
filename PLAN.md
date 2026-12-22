@@ -44,7 +44,7 @@ goal: live work only - completed rows leave the table at their release's evidenc
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
 | F04 | Creative-depth half of the specialist-role wording and the output probe battery (owner; left untouched by the 8.61.0 audit and by 8.62.0; the lesson inbox was empty at the 8.66.0 audit) | pending | - | `cmd:python TOOLS/refusal_probe.py --help` | `wording assessed 2026-12-13: Claude set carries the creative paragraph in all 7 (omitClaudeMd); provider set (12 generated files after v8.70.0) technical-only by pinned design, scope via AGENTS.md trees; harness SELFTEST PASS + dry-run enumerates cells, full battery pending Claude credits` |
-| C1 | Shorten the always-loaded contract (~24.7 KB wired, above current guidance for an always-loaded file) without losing a rule; replay fixed tasks before and after (docs/TASK-ROUTING.md) (needs owner wording) | pending | - | context budget + replay battery | - |
+| C1 | Shorten the always-loaded contract (~24.7 KB wired, above current guidance for an always-loaded file) without losing a rule; replay fixed tasks before and after (docs/TASK-ROUTING.md) (needs owner wording) | pending | - | context budget + replay battery | `9.6.0 trim: wired block 21,208 -> 20,315 bytes, SOUL 6,766 -> 6,395, AIO 18,429 -> 17,637, CLAUDE.md 26,028 -> 24,945, Codex 23,419 -> 22,292; replay battery still pending` |
 
 ## Decisions for 9.0.0
 - Measured before designing (2026-12-15): Python skill sync no-op is 0.37 s per destination; the 148.8 s "provider skills" step is ~115 s of sequential Hermes CLI/Python launches in the starter-settings pass that shares the step. Hashing was never the cost, so content-authoritative sync stays as is.

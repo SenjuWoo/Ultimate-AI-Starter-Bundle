@@ -76,6 +76,12 @@ INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
 - Gate PASS 68/68 (230.5 s, `PRODUCT GATE: PASS version=9.5.0 files=2219`); install from tree: INSTALL COMPLETE v9.5.0 (3.8 min), doctor PASS (`Claude agent team: 7 tiers current`, `Claude Code 2.1.354: opus/sonnet aliases resolve to Opus 5.6 / Sonnet 5.6`, routing warnings all predate the routing text), post-install hook `[OK]`.
 - Released v9.5.0 at `2a761db0`: CI 50918666852, CodeQL 50918666805, Release 50920467283; 9/9 assets, Latest, alerts clean. Not checked: a live 5.6 model turn (weekly usage limit 429 on this account).
 
+### v9.6.0
+
+- Contract bloat pass: removed the generic "You are the user's AI assistant..." line from SOUL, MANUAL-PASTE and every generated file; SOUL 6,766 -> 6,395 bytes, AIO 18,429 -> 17,637, wired block 21,208 -> 20,315; LEARNING LOOP points at Workspace scope instead of restating it; AIO stays standalone-complete (5 paragraphs dedupe at wiring).
+- Local specialists optional last-resort only (off unless installed, used after every other route fails); Scope and Blocked mid-work untouched. Claude-only attribution/footer rule moved from the shared contract into the Claude agent-team block; model-choice lines split per app via private sync `MODEL_NOTES`; team blocks trimmed (Claude 4,806 -> 4,640, Codex 2,197 -> 1,987).
+- Private: sync rewritten for per-app model notes, profile header trimmed, README table updated off Fable, BUNDLE-AUDIT standing check updated; 24/24 twins current, 6 installed files refreshed, 0 drift. Wired-preamble hash updated to `cde11b7b`; contract suites 205/68/10/5/5 PASS.
+
 ## Local patch evidence
 
 ### v9.2.8

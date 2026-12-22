@@ -4,15 +4,16 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 9.5.0
+Version: 9.6.0
 Commit: 2a761db06cba
 Date: 2026-12-21
-Assessor: Local Windows release verification (9.5.0: Opus 5.6 / Sonnet 5.6 routing, lower-tier route guardrail, Codex gpt-6.3-astra only; earlier: 9.4.0 bundle audit, 9.2.7 foundation audit, 9.2.6 4-agent sweep, 2026-12-17 output-quality audit).
+Assessor: Local Windows release verification (9.6.0: contract/agent-file bloat pass, optional last-resort locals, per-app rule split; 9.5.0: Opus 5.6 / Sonnet 5.6 routing, lower-tier route guardrail, Codex gpt-6.3-astra only; earlier: 9.4.0 bundle audit, 9.2.7 foundation audit, 9.2.6 4-agent sweep, 2026-12-17 output-quality audit).
 Verdict: usable-with-gaps
 Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.
 
 | Dimension | Score | Evidence |
 |---|---|---|
+| Contract bloat pass (9.6.0) | 4 | cmd: release gate 9.6.0 + contract suites (205/68/10/5/5) green after an intentional SOUL/AIO edit with the pinned wired-preamble hash updated; read back: regenerated `INSTRUCTION-FILES/*` and installed `~/.claude/CLAUDE.md` + `~/.codex/AGENTS.md` (0 drift), generic assistant line 0 hits in every live surface. compare: wired block 21,208 -> 20,315 bytes, AIO 18,429 -> 17,637, SOUL 6,766 -> 6,395, CLAUDE.md 26,028 -> 24,945, Codex 23,419 -> 22,292, team blocks 4,806/2,197 -> 4,640/1,987. Not checked: a task-replay battery after the wording change (`docs/TASK-ROUTING.md`). |
 | Contract wording | 4 | compare: opener rewritten after current Anthropic prompting guidance (planning in thinking or a one-line intent helps; forced-first-token steering is obsolete); installed `~/.claude/CLAUDE.md` read back: new opener present, old one gone. Not measured: a replayed task set before and after. |
 | Skill bootstrap | 4 | compare: `using-superpowers` 3,383 -> ~1,857 bytes per session, all-caps pressure removed; the session-start hook in this very session delivered the new text without `<EXTREMELY_IMPORTANT>`; release contracts assert the routing lines. |
 | Hook latency | 4 | run: per-prompt hooks measured (task router 225 ms, ponytail_auto 198 ms, pre/post tool 151/137 ms); after install Claude's UserPromptSubmit holds the task router and the Roblox hook only (Ponytail mode not AUTO); router dedup and `--if-auto` covered by new tests. |
