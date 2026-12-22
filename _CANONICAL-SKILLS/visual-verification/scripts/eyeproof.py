@@ -19,7 +19,7 @@ JSON, and writes labelled views in SOURCE pixel coordinates for a second look.
   eyeproof canary new|check DIR        what can this session's vision really read?
 
 Every measuring command takes --expect "key op value" (repeatable), for example
---expect "ssim>=0.98" --expect "regions_total==0". Exit codes: 0 measured and
+--expect "ssim >= 0.98" --expect "regions_total == 0". Exit codes: 0 measured and
 every expectation held, 2 usage, 3 input missing or unreadable, 4 a tool is
 missing, 5 an expectation failed. The source file is never written to.
 """
@@ -79,8 +79,10 @@ def read_image(path):
     if img is None:
         raise Problem(3, "not an image OpenCV can read: %s" % path,
                       "convert it first, e.g. magick in.dds out.png")
+    if img.dtype == np.uint8 and (img.ndim == 2 or img.shape[2] == 3):
+        img = cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_COLOR)  # applies the EXIF rotation
     if img.dtype != np.uint8:
-        top = 65535.0 if img.dtype == np.uint16 else max(1.0, float(np.nanmax(img)))
+        top = 65535.0 if img.dtype == np.uint16 else 1.0
         img = np.clip(img.astype(np.float32) / top * 255.0, 0, 255).astype(np.uint8)
     alpha = None
     if img.ndim == 2:
@@ -90,13 +92,39 @@ def read_image(path):
     return img, alpha
 
 
+def backed(img, alpha, back=None):
+    """(picture, backdrop): a transparent picture on white or black, whichever its drawing stands out from."""
+    if alpha is None or alpha.min() >= 250:
+        return img, None
+    solid = img[alpha > 128]
+    if back is None:
+        back = 255 if not len(solid) or solid.mean() < 128 else 0
+    k = alpha[..., None] / 255.0
+    return (img * k + back * (1 - k)).round().astype(np.uint8), back
+
+
+def backdrop_note(back):
+    return {} if back is None else {"transparent_shown_on": "white" if back else "black"}
+
+
+def exact_pixels(path):
+    """Colour and alpha at the file's own depth, for `identical`."""
+    raw = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_UNCHANGED)
+    raw = cv2.merge([raw] * 3) if raw.ndim == 2 else raw
+    if raw.shape[2] == 3:
+        full = np.iinfo(raw.dtype).max if raw.dtype.kind in "ui" else 1
+        raw = np.dstack([raw, np.full(raw.shape[:2], full, raw.dtype)])
+    return raw
+
+
 def out_path(args, source, suffix):
     if getattr(args, "out", None):
         target = Path(args.out)
     else:
         folder = Path(tempfile.gettempdir()) / "eyeproof"
         folder.mkdir(parents=True, exist_ok=True)
-        target = folder / ("%s-%s.png" % (Path(source).stem[:60], suffix))
+        asked = [os.path.abspath(str(source))] + sorted((k, str(v)) for k, v in vars(args).items() if k != "fn")
+        target = folder / ("%s-%s-%s.png" % (Path(source).stem[:60], suffix, hashlib.sha256(repr(asked).encode()).hexdigest()[:8]))
     for src in (getattr(args, "image", None), getattr(args, "other", None), getattr(args, "clip", None)):
         if src and Path(src).exists() and target.exists() and os.path.samefile(src, target):
             raise Problem(2, "--out is the source file", "name another output")
@@ -128,7 +156,7 @@ def label(img, text, x, y, size=0.5, colour=(255, 255, 255)):
 def parse_box(text, shape=None):
     try:
         x, y, w, h = (int(round(float(v))) for v in text.split(","))
-    except ValueError:
+    except (ValueError, OverflowError):
         raise Problem(2, "a box is X,Y,W,H in source pixels, got %r" % text)
     if w <= 0 or h <= 0:
         raise Problem(2, "box width and height must be positive: %s" % text)
@@ -231,10 +259,10 @@ def two_tones(region):
     order = (0, 1) if share >= 0.5 else (1, 0)
     # Anti-aliased edges pull a cluster centre towards the other colour: use each cluster's outer core.
     cores = []
-    for i in order:
+    for i, keep in zip(order, (50, 90)):  # the rarer one is the text: mostly edge pixels when it is small
         mine, other = data[labels.ravel() == i], centres[1 - i]
         far = np.linalg.norm(mine - other, axis=1)
-        cores.append(np.median(mine[far >= np.percentile(far, 50)], axis=0))
+        cores.append(np.median(mine[far >= np.percentile(far, keep)], axis=0))
     return cores[0], cores[1], max(share, 1 - share)
 
 
@@ -242,6 +270,7 @@ def two_tones(region):
 
 def cmd_look(args):
     img, alpha = read_image(args.image)
+    img, back = backed(img, alpha)
     h, w = img.shape[:2]
     grey = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     small = fit(img, 256)
@@ -267,13 +296,13 @@ def cmd_look(args):
         ys, xs = np.nonzero(alpha > 8)
         result["alpha"] = {"opaque_share": r(np.mean(alpha >= 250)), "clear_share": r(np.mean(alpha <= 5)),
                            "content_box": [int(xs.min()), int(ys.min()), int(np.ptp(xs) + 1), int(np.ptp(ys) + 1)]
-                           if len(xs) else None}
+                           if len(xs) else None, **backdrop_note(back)}
     result["note"] = "sharpness only compares versions of the same picture; it has no absolute good value"
     return result
 
 
 def cmd_view(args):
-    img, _ = read_image(args.image)
+    img, back = backed(*read_image(args.image))
     x, y, w, h = parse_box(args.box, img.shape) if args.box else (0, 0, img.shape[1], img.shape[0])
     crop = img[y:y + h, x:x + w]
     zoom = args.zoom or max(0.01, min(16.0, (args.edge - 60) / max(w, h)))
@@ -294,7 +323,7 @@ def cmd_view(args):
         cv2.line(canvas, (left - 6, py), (canvas.shape[1] - 1 if args.grid else left, py), (90, 220, 255), 1)
         label(canvas, str(gy), 2, py + 12, 0.42)
     path = write_image(out_path(args, args.image, "view"), canvas)
-    return {"view": path, "box": [x, y, w, h], "zoom": r(zoom), "ruler_step_px": step,
+    return {"view": path, "box": [x, y, w, h], "zoom": r(zoom), "ruler_step_px": step, **backdrop_note(back),
             "note": "ruler numbers are source pixels; each source pixel is a flat square when zoom is 1 or more"}
 
 
@@ -303,6 +332,12 @@ def cmd_compare(args):
     b, alpha_b = read_image(args.other)
     result = {"a": str(args.image), "b": str(args.other), "size_a": [a.shape[1], a.shape[0]],
               "size_b": [b.shape[1], b.shape[0]], "same_size": a.shape == b.shape}
+    raw_a, raw_b = exact_pixels(args.image), exact_pixels(args.other)
+    if alpha_a is not None or alpha_b is not None:
+        alpha_a, alpha_b = (np.full(p.shape[:2], 255, np.uint8) if v is None else v for p, v in ((a, alpha_a), (b, alpha_b)))
+        back = backed(a, alpha_a)[1]
+        back = backed(b, alpha_b)[1] if back is None else back
+        a, b = backed(a, alpha_a, back)[0], backed(b, alpha_b, back)[0]
     if a.shape != b.shape:
         b = cv2.resize(b, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_AREA)
         result["note_size"] = "B was resized to A before measuring"
@@ -310,6 +345,7 @@ def cmd_compare(args):
     if args.box:
         x, y, w, h = parse_box(args.box, a.shape)
         a, b = a[y:y + h, x:x + w], b[y:y + h, x:x + w]
+        raw_a, raw_b = raw_a[y:y + h, x:x + w], raw_b[y:y + h, x:x + w]
         result["box"] = [x, y, w, h]
     if min(a.shape[:2]) < 11:
         raise Problem(2, "the compared area must be at least 11x11 pixels")
@@ -335,7 +371,7 @@ def cmd_compare(args):
             regions.append({"box": [bx + x, by + y, bw, bh], "peak_delta_e": r(inside.max(), 1),
                             "changed_px": int(mask[by:by + bh, bx:bx + bw].sum())})
     result.update({
-        "identical": bool(diff.max() == 0), "ssim": r(ssim_map(ga, gb).mean(), 4),
+        "identical": raw_a.dtype == raw_b.dtype and np.array_equal(raw_a, raw_b), "ssim": r(ssim_map(ga, gb).mean(), 4),
         "psnr_db": r(10 * math.log10(255 ** 2 / mse), 2) if mse else None, "mean_abs_diff": r(diff.mean(), 3),
         "delta_e": {"mean": r(de.mean(), 2), "p95": r(np.percentile(de, 95), 2), "max": r(de.max(), 2)},
         "changed_share": r(mask.mean(), 5), "regions_total": len(regions), "regions": regions[:12],
@@ -358,8 +394,8 @@ def cmd_compare(args):
 
 
 def cmd_measure(args):
-    img, _ = read_image(args.image)
-    result = {"image": str(args.image), "size": [img.shape[1], img.shape[0]], "boxes": []}
+    img, back = backed(*read_image(args.image))
+    result = {"image": str(args.image), "size": [img.shape[1], img.shape[0]], "boxes": [], **backdrop_note(back)}
     boxes = [parse_box(b, img.shape) for b in args.box or []]
     for x, y, w, h in boxes:
         region = img[y:y + h, x:x + w]
@@ -384,6 +420,7 @@ def cmd_measure(args):
     if pairs:
         result["pairs"] = pairs[:40]
         result["overlaps"] = sum(p["overlap"] for p in pairs)
+        result["note"] = "gaps and alignment are only as exact as the boxes given: take them from count, find, text or the DOM"
     points = []
     for text in args.point or []:
         x, y, _, _ = parse_box(text + ",1,1", img.shape)
@@ -426,13 +463,15 @@ def cmd_count(args):
     mask = mask.astype(np.uint8)
     if args.join:
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((args.join * 2 + 1,) * 2, np.uint8))
-    rows = blobs(mask, args.min_area)
-    result = {"image": str(args.image), "rule": how, "count": len(rows), "covered_share": r(mask.mean(), 4)}
+    everything = blobs(mask, 1)
+    rows = [row for row in everything if row[0] >= args.min_area]
+    result = {"image": str(args.image), "rule": how, "count": len(rows), "covered_share": r(mask.mean(), 4),
+              "ignored_smaller_than_min_area": len(everything) - len(rows)}
     if rows:
         median = float(np.median([row[0] for row in rows]))
         merged = [row for row in rows if len(rows) >= 3 and row[0] > 1.7 * median]
         result["area_median"] = r(median, 1)
-        result["possibly_merged"] = len(merged)
+        result["possibly_merged"] = len(merged) if len(rows) >= 3 else None  # needs others to compare with
         result["items"] = [{"box": [b[0] + ox, b[1] + oy, b[2], b[3]], "area": area}
                            for area, b, _ in sorted(rows, key=lambda row: (row[1][1], row[1][0]))[:60]]
     view = img.copy()
@@ -447,7 +486,7 @@ def cmd_count(args):
 
 
 def cmd_find(args):
-    img, _ = read_image(args.image)
+    img, _ = backed(*read_image(args.image))
     part, alpha = read_image(args.other)
     mask = (alpha > 128).astype(np.float32) if alpha is not None and (alpha <= 128).any() else None
     grey = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
@@ -517,21 +556,23 @@ $lines = @($found.Lines | ForEach-Object { @{ text = $_.Text; words = @($_.Words
 def cmd_text(args):
     if os.name != "nt":
         raise Problem(4, "text uses the OCR engine built into Windows", "use tesseract on this system")
-    img, _ = read_image(args.image)
+    img, back = backed(*read_image(args.image))
     x, y, w, h = parse_box(args.box, img.shape) if args.box else (0, 0, img.shape[1], img.shape[0])
     crop = img[y:y + h, x:x + w]
-    # Small UI text reads far better enlarged; the engine refuses pictures above 2600 px a side on some builds.
-    zoom = max(0.05, min(4.0 if max(w, h) < 900 else 2.0, 2500 / max(w, h)))
-    way = cv2.INTER_CUBIC if zoom > 1 else cv2.INTER_AREA
-    crop = cv2.resize(crop, (max(1, round(w * zoom)), max(1, round(h * zoom))), interpolation=way)
     with tempfile.TemporaryDirectory(prefix="eyeproof-") as td:
         picture, script = Path(td) / "ocr.png", Path(td) / "ocr.ps1"
-        write_image(picture, crop)
         script.write_text(OCR_SCRIPT, encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
-        done = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
-                               str(script), "-Path", str(picture.resolve()), "-Language", args.language or ""],
-                              capture_output=True, env=env, timeout=120)
+        # Small UI text reads far better enlarged. Current Windows takes 10000 px a side, older builds only 2600.
+        for limit in (9900, 2500):
+            zoom = min(4.0 if max(w, h) < 900 else 2.0, limit / max(w, h))
+            way = cv2.INTER_CUBIC if zoom > 1 else cv2.INTER_AREA
+            write_image(picture, cv2.resize(crop, (max(1, round(w * zoom)), max(1, round(h * zoom))), interpolation=way))
+            done = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                                   str(script), "-Path", str(picture.resolve()), "-Language", args.language or ""],
+                                  capture_output=True, env=env, timeout=120)
+            if not done.returncode:
+                break
     if done.returncode:
         raise Problem(4, "Windows OCR failed: " + done.stderr.decode("utf-8", "replace").strip()[:300],
                       "add an OCR language in Windows Settings, Time & language")
@@ -546,8 +587,8 @@ def cmd_text(args):
             words.append({"text": word["text"], "box": [round(bx / zoom + x), round(by / zoom + y),
                                                         round(bw / zoom), round(bh / zoom)]})
     text = "\n".join(line["text"] for line in lines)
-    result = {"image": str(args.image), "language": found.get("language"), "text": text[:6000], "words_total": len(words),
-              "words": words[:120], "smallest_word_px": min((word["box"][3] for word in words), default=None)}
+    result = {"image": str(args.image), "language": found.get("language"), "text": text[:6000], "words_total": len(words), "ocr_scale": r(zoom),
+              "words": words[:120], "smallest_word_px": min((word["box"][3] for word in words), default=None), **backdrop_note(back)}
     if args.contains:
         squash = lambda s: re.sub(r"\s+", " ", s).strip().casefold()  # noqa: E731
         result["contains"] = {want: squash(want) in squash(text) for want in args.contains}
@@ -580,7 +621,7 @@ class Clip:
         self.path = str(path)
         info = json.loads(run_tool([tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries",
                                     "stream=width,height,r_frame_rate,avg_frame_rate,start_time,codec_name:"
-                                    "stream_side_data=rotation:packet=pts_time:format=duration,start_time",
+                                    "stream_side_data=rotation:packet=pts_time,flags:format=duration,start_time,format_name",
                                     "-of", "json", self.path]))
         if not info.get("streams"):
             raise Problem(3, "no video stream in %s" % path)
@@ -592,7 +633,14 @@ class Clip:
         num, den = (s.get("r_frame_rate") or "0/1").split("/")
         self.fps = float(num) / float(den) if float(den) else 0.0
         zero = float(info.get("format", {}).get("start_time") or 0)
-        times = sorted(float(p["pts_time"]) - zero for p in info.get("packets") or [] if p.get("pts_time") not in (None, "N/A"))
+        # Packets flagged D (before the edit list of a trimmed file) are never shown, so they carry no frame.
+        shown = [p.get("pts_time") for p in info.get("packets") or [] if "D" not in p.get("flags", "")]
+        if any(p in (None, "N/A") for p in shown) and self.fps:  # AVI and raw streams carry no times
+            times = [i / self.fps for i in range(len(shown))]
+        else:
+            times = sorted(float(p) - zero for p in shown)
+        # Only these containers have an index that seeks to the exact frame; the others are read from the start.
+        self.seeks = any(k in info.get("format", {}).get("format_name", "") for k in ("mp4", "matroska"))
         self.all_times = times
         self.duration = float(info.get("format", {}).get("duration") or (times[-1] if times else 0))
         self.start, self.end = start, end
@@ -607,10 +655,11 @@ class Clip:
     def frames(self, grey=False):
         """(index, seconds, frame) for every frame, in order; nothing is dropped or duplicated."""
         cmd = [tool("ffmpeg"), "-v", "error", "-nostdin"]
-        if self.start is not None:
+        pick = "" if self.seeks else "select=gte(n\\,%d)," % self.first
+        if self.start is not None and self.seeks:
             cmd += ["-ss", "%.6f" % max(0.0, self.times[0] - 2e-4)]
         cmd += ["-i", self.path, "-map", "0:v:0", "-frames:v", str(len(self.times)), "-fps_mode", "passthrough",
-                "-vf", "scale=%d:%d:flags=area" % (self.w, self.h), "-f", "rawvideo", "-pix_fmt",
+                "-vf", pick + "scale=%d:%d:flags=area" % (self.w, self.h), "-f", "rawvideo", "-pix_fmt",
                 "gray" if grey else "bgr24", "-"]
         shape = (self.h, self.w) if grey else (self.h, self.w, 3)
         size = int(np.prod(shape))
@@ -624,6 +673,14 @@ class Clip:
                         break
                     seen += 1
                     yield i, t, np.frombuffer(data, np.uint8).reshape(shape)
+                self.missing = len(self.times) - seen
+                proc.stdout.close()
+                try:
+                    proc.wait(timeout=10)  # its last messages are written on the way out
+                except subprocess.TimeoutExpired:
+                    pass
+                errors.seek(0)
+                self.decode_errors = errors.read().decode("utf-8", "replace").strip()[-300:]
             finally:
                 proc.stdout.close()
                 proc.kill()
@@ -666,7 +723,7 @@ def cmd_video(args):
     clip = Clip(args.clip, args.start, args.end, edge=384)
     n = len(clip.times)
     luma, step, times, moves, tones = [], [], [], [], []
-    tiles1, tiles2 = [], []
+    tiles1, tiles2, tilesn, drift, bright, ring, anchor = [], [], [], [], [], [], None
     first = last = before = before8 = None
     for i, t, frame in clip.frames(grey=True):
         f = cv2.GaussianBlur(frame, (3, 3), 0).astype(np.float32)
@@ -685,6 +742,14 @@ def cmd_video(args):
             moved = background_motion(before8, frame) if step[-1] > 0.3 else None
             moves.append((0.0, 0.0) if moved is None else (moved[0] / clip.scale, moved[1] / clip.scale))
         tiles2.append(tile_means(cv2.absdiff(f, before)) if before is not None else tiles1[-1] * 0 + 255)
+        ring = (ring + [f])[-13:]
+        tilesn.append(np.min([tile_means(cv2.absdiff(f, old)) for old in ring[:-1]], axis=0) if len(ring) > 2 else tiles1[-1] * 0 + 255)
+        bright.append(float(np.percentile(frame, 99.9)))
+        if anchor is None or step[-1] >= 0.12 or tiles1[-1].max() >= 1.0:
+            anchor = f
+        drift.append(float(tile_means(cv2.absdiff(f, anchor)).max()))
+        if drift[-1] >= 2.0:
+            anchor = f
         before, last, before8 = last, f, frame
     n = len(times)
     step, luma = np.array(step), np.array(luma)
@@ -711,7 +776,7 @@ def cmd_video(args):
     late = [i + 1 for i, g in enumerate(gaps) if typical and g > 1.75 * typical]
     for i in late:
         event("timestamp-gap", i, gaps[i - 1] / typical, "%.1f ms after the previous frame, normally %.1f ms" % (gaps[i - 1], typical))
-    still = np.array([i > 0 and step[i] < 0.12 and t1[i].max() < 1.0 for i in range(n)])
+    still = np.array([i > 0 and step[i] < 0.12 and t1[i].max() < 1.0 and drift[i] < 2.0 for i in range(n)])
     moving = float(np.median(step[1:][~still[1:]])) if n > 1 and (~still[1:]).any() else 0.0
     frozen, repeated = [], []
     for a, b in runs(still, times):
@@ -724,26 +789,39 @@ def cmd_video(args):
             repeated += list(range(a, b + 1))
     for i in repeated[:200]:
         event("repeated-frame", i, moving, "same picture as the frame before while the scene moves (hitch or duplicated frame)")
-    dark = [[r(times[a]), r(times[b])] for a, b in runs(luma < 6, times)]
+    dark = [[r(times[a]), r(times[b])] for a, b in runs((luma < 6) & (np.array(bright) < 32), times)]
 
     # Cuts, and single frames that do not belong: far from both neighbours while the neighbours match.
     cuts, odd, whips = [], [], 0
     whole2 = t2.mean((1, 2))
+    shown = [i for i in range(1, n) if not still[i]]  # a doubled frame says nothing about normal motion
+    place = {i: k for k, i in enumerate(shown)}
     for i in range(1, n):
         # Ordinary motion adds up: two frames apart differ more than one frame apart. A stray frame turns that round.
         lonely = i + 1 < n and min(step[i], step[i + 1]) > max(1.5, 1.3 * whole2[i + 1])
         if lonely and not (odd and odd[-1] >= i - 2):
             odd.append(i)
             event("one-frame-glitch", i, step[i], "this frame differs from both neighbours, which match each other")
-        elif step[i] > 18 and step[i] > 4 * max(1.0, float(np.median(step[max(1, i - 8):i]) if i > 1 else 1.0)) \
+        elif step[i] > 18 and step[i] > 4 * max(1.0, float(np.median(step[shown[max(0, place[i] - 8):place[i]]]) if place.get(i) else 1.0)) \
                 and not (odd and odd[-1] == i - 1):
             # A fast camera turn also changes every pixel, but over several frames and with the same tones.
-            alone = max(step[i - 1], step[i + 1] if i + 1 < n else 0) < 0.4 * step[i]
+            alone = max([step[k] for k in shown[max(0, place[i] - 1):place[i] + 2] if k != i] or [0]) < 0.4 * step[i]
             if alone or cv2.compareHist(tones[i - 1], tones[i], cv2.HISTCMP_CORREL) < 0.6:
                 cuts.append(i)
                 event("cut", i, step[i], "the whole picture changes at once")
             else:
                 whips += 1
+    # A stray inside a run of six or more big steps is one phase of an alternating area: the flicker check owns it.
+    def alternating(i):
+        a = b = i
+        while a > 1 and step[a - 1] > 0.5 * step[i]:
+            a -= 1
+        while b + 1 < n and step[b + 1] > 0.5 * step[i]:
+            b += 1
+        return b - a >= 5
+
+    odd = [i for i in odd if not alternating(i)]
+    events = [e for e in events if e["kind"] != "one-frame-glitch" or e["frame"] - clip.first in odd]
     skip = set(cuts) | {c + 1 for c in cuts} | set(odd) | {o + 1 for o in odd}
 
     # Flicker: a tile keeps returning to what it was two frames ago (z-fighting, shimmer, strobing).
@@ -758,6 +836,14 @@ def cmd_video(args):
     flips = (flip & (t2 < 0.4 * t1)).sum(0)
     flicker = None
     hot = (longest >= 5) | (flips >= max(6, 0.2 * n))
+    back = (t1 > 4) & (np.stack(tilesn) < 0.15 * t1)  # slower blinking, or a 30 fps game in a 60 fps capture
+    for i in skip:
+        if i < n:
+            back[i] = False
+    total = np.concatenate([np.zeros((1, TILES_Y, TILES_X), int), back.cumsum(0)])
+    span = min(60, n)
+    slow = ((total[span:] - total[:-span]).max(0) >= 9) & ~hot
+    flip, hot = np.where(slow, back, flip), hot | slow
     flips = flip.sum(0)
     if hot.any():
         worst = np.nonzero((flip & hot).any((1, 2)))[0]
@@ -780,7 +866,7 @@ def cmd_video(args):
             pops += 1
             event("pop", i, float(t1[i][cells].max()), "area jumps in one frame with no motion before or after it", tile_box(cells))
 
-    steady = float(np.median(step[1:])) if n > 1 else 0.0
+    steady = moving
     seam = float(cv2.absdiff(first, last).mean()) if n > 1 else 0.0
     counts = {}
     for e in events:
@@ -802,9 +888,11 @@ def cmd_video(args):
         "frozen": frozen[:20], "black": dark[:20], "cuts": [r(times[i]) for i in cuts][:40], "fast_turn_frames": whips, "one_frame_glitches": len(odd),
         "flicker": flicker, "flicker_found": bool(flicker), "pops": pops, "motion_median": r(steady, 3),
         "motion_timeline": [[r(times[b[0]], 2), r(step[b].mean(), 2)] for b in buckets],
-        "camera_px_per_frame": r(np.median([math.hypot(*m) for m in moves[1:]]), 2) if n > 1 else 0,
+        "camera_px_per_frame": r(np.median([math.hypot(*moves[i]) for i in shown]), 2) if shown else 0,
         "loop_seam_ratio": r(seam / max(0.25, steady), 2), "event_counts": counts, "events": ranked,
     }
+    if clip.missing or clip.decode_errors:
+        result["decode_problems"] = {"frames_missing": clip.missing, "decoder": clip.decode_errors}
     if ranked and not args.no_view:
         wanted = []
         for e in ranked[:6]:
@@ -865,6 +953,9 @@ def strip(args, indexes, times, marks=None, columns=4, difference=False, box=Non
 def cmd_frames(args):
     clip = Clip(args.clip, args.start, args.end)
     n, base = len(clip.times), clip.first
+    for t in [args.around] if args.around is not None else args.at or []:
+        if not clip.times[0] - 0.05 <= t <= clip.times[-1] + 0.05:
+            raise Problem(2, "%.3f s is outside the clip (%.3f to %.3f s)" % (t, clip.times[0], clip.times[-1]))
     if args.around is not None:
         centre = min(range(n), key=lambda i: abs(clip.times[i] - args.around))
         first = max(0, min(centre - args.count // 2, n - args.count))
@@ -890,7 +981,7 @@ def fit_line(t, v, degree):
 
 
 def cmd_track(args):
-    clip = Clip(args.clip, args.start, args.end, edge=1280)
+    clip = Clip(args.clip, args.start, args.end, edge=1280 * max(1.0, 24 / min(parse_box(args.box)[2:])))
     x, y, w, h = parse_box(args.box, (clip.height, clip.width))
     s = clip.scale
     bx, by, bw, bh = x * s, y * s, max(6, round(w * s)), max(6, round(h * s))
@@ -957,7 +1048,8 @@ def cmd_track(args):
     index = np.array([row[0] for row in rows])
     hop = np.hypot(np.diff(px), np.diff(py)) / np.diff(index)
     usual = float(np.median(hop))
-    limit = max(6 * usual, 0.35 * max(w, h), 4.0)
+    near = [np.percentile(np.r_[hop[max(0, k - 6):k], hop[k + 1:k + 7]], 75) for k in range(len(hop))]
+    limit = np.maximum(6 * np.array(near), 4.0)  # against the steps around it, so a sprint after standing still is no jump
     jumps = [{"t": r(t[k + 1]), "frame": int(index[k + 1]), "px": r(hop[k], 1)} for k in np.nonzero(hop > limit)[0]]
     t0 = t - t[0]
     result = {
@@ -1165,19 +1257,21 @@ def lookup(result, key):
 def check(result, expression):
     m = re.fullmatch(r"\s*([\w.\-]+)\s*(<=|>=|==|!=|<|>)\s*(.+?)\s*", expression)
     if not m:
-        raise Problem(2, "cannot read expectation %r" % expression, 'write it like "ssim>=0.98" or "count==7"')
+        raise Problem(2, "cannot read expectation %r" % expression, 'write it like "ssim >= 0.98" or "count == 7"')
     key, op, raw = m.groups()
     actual = lookup(result, key)
     if isinstance(actual, (dict, list)):
         actual = len(actual)
     try:
-        want = json.loads(raw)
+        want = json.loads({"True": "true", "False": "false", "None": "null"}.get(raw, raw))
     except ValueError:
         want = raw.strip("'\"")
     if op in ("==", "!="):
         same = actual == want and isinstance(actual, bool) == isinstance(want, bool)
         held = same if op == "==" else not same
     else:
+        if actual is None:
+            raise Problem(2, "%s has no value for this input, so it cannot be compared" % key, "== null tests for that")
         numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (actual, want))
         held = numbers and {"<": actual < want, ">": actual > want, "<=": actual <= want, ">=": actual >= want}[op]
     return {"expect": expression, "actual": actual, "held": bool(held)}
@@ -1287,6 +1381,8 @@ def main(argv=None):
         result, code = {"error": str(exc)}, exc.code
         if exc.fix:
             result["fix"] = exc.fix
+    except (cv2.error if "cv2" in globals() else OSError, OSError, MemoryError) as exc:
+        result, code = {"error": "%s: %s" % (type(exc).__name__, str(exc).strip()[-300:])}, 3
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=1 if sys.stdout.isatty() else None))

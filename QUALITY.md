@@ -20,7 +20,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Skill text | 3 | compare: 421 audited edits in 160 files, `_CANONICAL-SKILLS` 10,254,120 -> 9,407,213 bytes; contract word diff against 9.6.0 shows only command names and the new vision rule. Not measured: a replayed task set before and after, so "better answers" is a judgement. |
 | Plugin serves bundle text | 3 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match (68 files differed before). Not checked yet: that an upgrade replaces the plugin text already installed in each app. |
 | Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS and its new case fails on the old hook; post-tool hook about 0.6 -> 0.06 s for a command with a redirect. |
-| Tests | 4 | compare: contract suite 8,118 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. |
+| Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. |
 | Live deployment | 2 | seen: 9.7.0 exists as a local commit only; not installed, pushed or released yet. The verdict stays `prototype` until it is. |
 
 ## Weakest points
@@ -37,7 +37,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 ## Next to raise the score
 
 - Fold in the independent review, install from the tree, read the plugin text back from each app, release.
-- Replay fixed tasks before and after a contract change (docs/TASK-ROUTING.md).
+- Replay fixed tasks before and after a contract change (PLAN.md, C1).
 
 ## Post-release checks
 

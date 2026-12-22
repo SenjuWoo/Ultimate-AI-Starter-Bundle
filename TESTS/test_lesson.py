@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 
 TOOL = Path(__file__).resolve().parents[1] / "TOOLS" / "lesson.py"
+sys.path.insert(0, str(TOOL.parent))
+import lesson_inbox  # noqa: E402
 
 
 def run(root, *args):
@@ -182,6 +184,20 @@ class InboxTests(unittest.TestCase):
             code, out = run(d, "inbox", d)
             self.assertEqual(code, 0, out)
             self.assertIn("texture import ignores the srgb flag", out)
+
+    def test_a_moved_upstream_updates_its_own_notice_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            def note(title, better, kind="outdated", evidence=""):
+                return lesson_inbox.drop(d, kind, title, better=better, target="requirements.txt", evidence=evidence, agent="A")
+            note("Upstream numpy pin moved", "salt the key", kind="defect")
+            note("Upstream numpy moved: 1.0.0 -> 1.1.0", "Adopt 1.1.0")
+            note("Upstream scipy moved: 2.0.0 -> 2.4.0", "Adopt 2.4.0")
+            last = note("Upstream numpy moved: 1.0.0 -> 1.2.0", "Adopt 1.2.0", evidence="failed (12 times)")
+            texts = [p.read_text(encoding="utf-8") for p in self.files(d)]
+            self.assertEqual(len(texts), 3)
+            for part in ("salt the key", "Adopt 2.4.0", "Adopt 1.2.0"):
+                self.assertEqual(sum(part in t for t in texts), 1, part)
+            self.assertEqual(lesson_inbox.parse(Path(last["path"]))["seen_again"], 1)  # not the 12 in its evidence
 
     def test_docs_write_ups_are_not_inbox_items(self):
         # A tracked docs/lessons/ folder of write-ups was listed as open lessons

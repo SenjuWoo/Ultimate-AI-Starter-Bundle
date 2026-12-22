@@ -12,7 +12,7 @@
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
-NEXT ACTION: none open in the bundle. Pending owner items live in `PLAN.md` (`F04`, `C1`).
+NEXT ACTION: 9.7.0 is committed but not installed, pushed or released: finish the open `PLAN.md` rows, then `R1`. Pending owner items: `F04`, `C1`.
 SHA: f8139f2c
 INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
 

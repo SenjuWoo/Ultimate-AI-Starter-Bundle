@@ -1654,9 +1654,20 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           break
         }
         $pluginStage = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\plugins-src\superpowers'
+        # robocopy /E keeps files the bundle no longer ships, so the stage starts empty.
+        if (Test-Path -LiteralPath $pluginStage) { Remove-Item -LiteralPath $pluginStage -Recurse -Force }
         Copy-UabsRobo -From (Join-Path $plugins 'superpowers') -To $pluginStage
         $spCatalog = $catalog.components | Where-Object { $_.id -eq 'superpowers' } | Select-Object -First 1
-        $pinnedGrokSource = $spCatalog.github.owner + '/' + $spCatalog.github.repo + '@' + $spCatalog.release_tag
+        # The bundle's own skill text lives only in the bundled tree; the GitHub plugin has the upstream text
+        # under the same version, so a copy counts as current only when its skills equal the stage.
+        $stageDigest = Get-UabsTreeDigest (Join-Path $pluginStage 'skills') -Ordinal
+        $isCurrentGrok = {
+          param($hit)
+          $hitSkills = if ($hit.path) { Join-Path $hit.path 'skills' } else { '' }
+          $newEnough = try { [version]$hit.version -ge [version]$spCatalog.version } catch { $false }
+          $newEnough -and $hitSkills -and (Test-Path -LiteralPath $hitSkills -PathType Container) -and
+            ((Get-UabsTreeDigest $hitSkills -Ordinal) -ceq $stageDigest)
+        }
         # Collapse marketplace + local-path clones BEFORE treating "already
         # native" as success. Two plugins named superpowers both own
         # systematic-debugging and Grok reports that as a skill error.
@@ -1665,45 +1676,39 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         if ($hits.Count -ge 1) {
           [void](Invoke-UabsNative $grokExe @('plugin','update','superpowers'))
           $hits = @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' })
-          $currentHits = @($hits | Where-Object { try { [version]$_.version -ge [version]$spCatalog.version } catch { $false } })
+          $currentHits = @($hits | Where-Object { & $isCurrentGrok $_ })
           if (-not $currentHits.Count) {
-            [void](Invoke-UabsNative $grokExe @('plugin','install',$pinnedGrokSource,'--trust'))
+            [void](Invoke-UabsNative $grokExe @('plugin','install',$pluginStage,'--trust'))
             $hits = @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' })
-            $currentHits = @($hits | Where-Object { try { [version]$_.version -ge [version]$spCatalog.version } catch { $false } })
+            $currentHits = @($hits | Where-Object { & $isCurrentGrok $_ })
           }
           if (-not $currentHits.Count -and $hits.Count) {
-            # A git plugin installed at an older tag stays on that tag: `update`
-            # skips it ("pinned to v7.0.1") and `install` refuses the same repo
-            # key ("already installed"). Replace it with the catalog pin; the
-            # copied skills under ~/.grok/skills cover the moment in between.
+            # `update` keeps a git plugin on its tag and `install` can refuse a
+            # name it already has. Replace it with the bundled tree; the copied
+            # skills under ~/.grok/skills cover the moment in between.
             [void](Invoke-UabsNative $grokExe @('plugin','uninstall','superpowers'))
-            [void](Invoke-UabsNative $grokExe @('plugin','install',$pinnedGrokSource,'--trust'))
+            [void](Invoke-UabsNative $grokExe @('plugin','install',$pluginStage,'--trust'))
           }
           $hits = @(Repair-UabsGrokDuplicatePlugins -GrokExe $grokExe -PluginName 'superpowers')
           $listed = @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' })
           $grokSpVersion = if ($listed.Count) { [string]$listed[0].version } else { '' }
           $spEntry.native = [bool]$listed.Count
-          if ($listed.Count -and $grokSpVersion -and $(try { [version]$grokSpVersion -ge [version]$spCatalog.version } catch { $false })) {
+          if ($listed.Count -and (& $isCurrentGrok $listed[0])) {
             $spEntry.status = 'updated-official-cli'
             Write-UabsOk ('Grok: superpowers ' + $grokSpVersion + ' (' + $listed[0].repo_key + ')')
           } elseif ($listed.Count) {
             $spEntry.status = 'stale-native'
-            $spEntry.reason = ('Grok kept superpowers ' + $grokSpVersion + '; catalog pin is ' + $spCatalog.version)
-            Write-UabsWarn ('Grok: superpowers stayed at ' + $grokSpVersion + ' (catalog ' + $spCatalog.version + '); run `grok plugin uninstall superpowers` then rerun the installer')
+            $spEntry.reason = ('Grok kept a superpowers ' + $grokSpVersion + ' that is not the bundled copy')
+            Write-UabsWarn ('Grok: superpowers ' + $grokSpVersion + ' is not the bundled copy; run `grok plugin uninstall superpowers` then rerun the installer')
           } else {
             $spEntry.status = 'fallback-skills'
             $spEntry.reason = 'grok plugin reinstall did not take; copied skills stay'
             Write-UabsWarn 'Grok: superpowers native reinstall failed - copied skills stay'
           }
         } else {
-          Write-Host ('  grok plugin install ' + $pinnedGrokSource + ' --trust')
-          [void](Invoke-UabsNative $grokExe @('plugin', 'install', $pinnedGrokSource, '--trust'))
+          Write-Host ('  grok plugin install "' + $pluginStage + '" --trust')
+          [void](Invoke-UabsNative $grokExe @('plugin', 'install', $pluginStage, '--trust'))
           $hits = @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' })
-          if ($hits.Count -eq 0) {
-            Write-Host ('  grok plugin install "' + $pluginStage + '" --trust')
-            [void](Invoke-UabsNative $grokExe @('plugin', 'install', $pluginStage, '--trust'))
-            $hits = @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' })
-          }
           if ($hits.Count -gt 1) {
             $hits = @(Repair-UabsGrokDuplicatePlugins -GrokExe $grokExe -PluginName 'superpowers')
           }
@@ -2104,7 +2109,8 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             superpowers = 'https://github.com/obra/superpowers.git'
             ponytail    = 'https://github.com/DietrichGebert/ponytail.git'
           }[$pluginId]
-          $preferOnline = ($Mode -ne 'BundledOnly') -and $upstreamUrl
+          # The bundle's own superpowers text lives only in the bundled tree, so that one never comes from upstream.
+          $preferOnline = ($Mode -ne 'BundledOnly') -and $upstreamUrl -and $pluginId -ne 'superpowers'
           $marketName = Get-UabsClaudeMarketplaceName -PluginRoot $srcRoot
           if (-not $marketName) {
             $entry.reason = 'bundled marketplace manifest missing; copied skills stay'
@@ -2117,6 +2123,13 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             $marketEntry = @($marketDoc.marketplaces | Where-Object { $_.name -eq $marketName } | Select-Object -First 1)
             if ($marketEntry.Count) { $marketEntry = $marketEntry[0] } else { $marketEntry = $null }
           } catch { }
+          if ($marketEntry -and $pluginId -eq 'superpowers' -and $marketEntry.marketplaceSource.sourceType -eq 'git') {
+            if (@(Get-UabsCodexInstalledPluginIds) -contains ($pluginId + '@' + $marketName)) {
+              [void](Invoke-UabsNative $codexCli.Source @('plugin','remove',($pluginId + '@' + $marketName),'--json'))
+            }
+            [void](Invoke-UabsNative $codexCli.Source @('plugin','marketplace','remove',$marketName,'--json'))
+            $marketEntry = $null
+          }
           # V8.0.0's offline bridge was valid but deliberately had no remote,
           # so Codex correctly disabled Marketplace -> Upgrade. Online modes
           # migrate only our owned bridge to the upstream Git marketplace;
@@ -2263,10 +2276,14 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           $pstate.plugins[$pluginId] = $cEntry
           $srcRoot = Join-Path $plugins $pluginId
           $mkName = Get-UabsClaudeMarketplaceName -PluginRoot $srcRoot
+          # Claude leaves the cache folder behind after an uninstall; its registry says what is installed.
+          $claudeRegistry = Join-Path $providerHome 'plugins\installed_plugins.json'
+          $claudeHas = { (Test-Path -LiteralPath $claudeRegistry -PathType Leaf) -and
+            [IO.File]::ReadAllText($claudeRegistry).Contains('"' + $pluginId + '@' + $mkName + '"') }
           $cacheHit = $false
           if ($mkName) {
             $cachePath = Join-Path $providerHome ('plugins\cache\' + $mkName + '\' + $pluginId)
-            $cacheHit = Test-Path -LiteralPath $cachePath -PathType Container
+            $cacheHit = (Test-Path -LiteralPath $cachePath -PathType Container) -and (& $claudeHas)
           }
           if ($cacheHit) {
             $updatedClaude = $false
@@ -2281,7 +2298,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             if ($claudeCli) {
               $staleCache = $false
               $cacheDirs = @(Get-ChildItem -LiteralPath $cachePath -Directory -ErrorAction SilentlyContinue)
-              foreach ($probe in @('hooks\session-start', 'skills\using-superpowers\SKILL.md', 'skills\ponytail\SKILL.md')) {
+              foreach ($probe in @('hooks\session-start') + @(Get-UabsPluginOwnedSkillNames -PluginRoot $srcRoot | ForEach-Object { 'skills\' + $_ + '\SKILL.md' })) {
                 $srcProbe = Join-Path $srcRoot $probe
                 if (-not (Test-Path -LiteralPath $srcProbe -PathType Leaf)) { continue }
                 foreach ($cd in $cacheDirs) {
@@ -2334,15 +2351,15 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             & claude plugin install ("$pluginId@$mkName") --scope user 2>&1 | Out-Null
             $ErrorActionPreference=$prevEap
             $cachePath = Join-Path $providerHome ('plugins\cache\' + $mkName + '\' + $pluginId)
-            if (Test-Path -LiteralPath $cachePath -PathType Container) {
+            if ((Test-Path -LiteralPath $cachePath -PathType Container) -and (& $claudeHas)) {
               $cEntry.native = $true
               $cEntry.status = 'installed'
               Write-UabsOk ('Claude: native plugin installed - ' + $pluginId + '@' + $mkName)
               Invoke-UabsSkillDedupe -Provider 'Claude' -PluginId $pluginId -SkillsDir $skillsDir -StateEntry $cEntry
             } else {
               # The CLI returned without producing a cache entry. Do not
-              # report success on an exit code alone - the cache directory is
-              # the only proof Claude actually loaded it.
+              # report success on an exit code alone - the cache directory
+              # plus the registry entry are the proof Claude installed it.
               $cEntry.status = 'failed'
               $cEntry.reason = 'claude plugin install left no plugins\cache entry'
               Write-UabsWarn ('Claude: ' + $pluginId + ' install did not take - copied skills stay')
@@ -2417,12 +2434,11 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
 
       'Antigravity' {
         # Antigravity loads every skill of an enabled plugin under
-        # <home>\plugins\<id>, and the Antigravity step further down stages and
-        # enables both bundled plugins there. Without this case the copied skill
-        # folders stayed too, so every superpowers and ponytail skill was listed
-        # twice. Ownership is decided here, before the copy-restore step below,
+        # <home>\plugins\<id> (installed by the user, or staged by a release before
+        # 8.67.0; this installer no longer stages any). Without this case the
+        # copied skill folders stayed too, so every superpowers and ponytail skill
+        # was listed twice. Ownership is decided here, before the copy-restore step below,
         # so a native plugin's copies are not re-copied and removed every run.
-        # A plugin the later step has not staged yet keeps its copies this run.
         $agNative = @(Get-UabsAntigravityNativePluginIds -AgHome $providerHome)
         foreach ($pluginId in @('superpowers', 'ponytail')) {
           $aEntry = New-UabsPluginStateEntry

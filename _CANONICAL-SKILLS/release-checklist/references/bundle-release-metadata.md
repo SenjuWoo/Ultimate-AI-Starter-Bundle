@@ -73,8 +73,8 @@ path. The pack gate runs it, so a new hard duplicate fails CI.
 ## Git hooks
 
 `.\TOOLS\Install-GitHooks.ps1` (and every install run) sets
-`core.hooksPath=.githooks`. `pre-commit` refuses a stale `MANIFEST.json`, an
-endings flip, a version mismatch or a moved wired pin, so the commit that would
+`core.hooksPath=.githooks`. `pre-commit` refuses a stale `MANIFEST.json` or a
+version mismatch, so the commit that would
 have been red never leaves the machine; `commit-msg` strips AI attribution
 lines and `pre-push` refuses a push that still carries one.
 

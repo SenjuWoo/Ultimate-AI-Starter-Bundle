@@ -94,7 +94,7 @@ jobs:
       - name: Toolbox gate dependency (the MCP SDK version the wheel pins)
         shell: powershell
         run: |
-          python -m pip install --disable-pip-version-check mcp==1.30.0 PyYAML==6.0.3 ruamel.yaml==0.18.16 numpy opencv-python-headless
+          python -m pip install --disable-pip-version-check mcp==1.30.0 PyYAML==6.0.3 ruamel.yaml==0.18.16 numpy==2.5.5 opencv-python-headless==5.1.0.95
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # eyeproof's picture tests run on every Python; its video tests need FFmpeg,
@@ -104,7 +104,7 @@ jobs:
         shell: powershell
         run: |
           if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
-          ffmpeg -version | Select-Object -First 1
+          $version = ffmpeg -version; $version[0]   # no Select-Object -First: 5.1 then kills ffmpeg and reports -1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           [IO.File]::AppendAllText($env:GITHUB_ENV, "EYEPROOF_NEEDS_FFMPEG=1`n", (New-Object System.Text.UTF8Encoding($false)))
 
@@ -191,7 +191,13 @@ jobs:
         name: Evidence-only commit? (skips heavy jobs when true)
         if: github.event_name == 'push' && !github.event.commits[1]
         shell: bash
-        run: python TOOLS/hooks/evidence_guard.py >> "$GITHUB_OUTPUT"
+        # Skip only once the version is published: release.yml refuses a commit with skipped gates.
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$(tr -d '\r\n' < VERSION.txt)" > /dev/null; then
+            python TOOLS/hooks/evidence_guard.py >> "$GITHUB_OUTPUT"
+          else
+            echo "evidence_only=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # .gitattributes gives line endings to git (text LF, .bat/.cmd CRLF,
       # eol=lf overrides core.autocrlf), so this Windows checkout holds the same
@@ -200,7 +206,7 @@ jobs:
         shell: powershell
         run: python .github/scripts/verify_manifest.py
 
-      # The skipped jobs hold the two gates that read STATE.md and QUALITY.md.
+      # The skipped jobs hold the three gates that read STATE.md and QUALITY.md.
       - name: Privacy and docs gates on an evidence-only push
         if: steps.evidence.outputs.evidence_only == 'true'
         shell: powershell
@@ -208,6 +214,8 @@ jobs:
           python TESTS/test_privacy_boundary.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python TOOLS/verify_docs.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "import sys; sys.path.insert(0, 'TESTS'); import test_release_contract as t; t.test_state_header_cannot_drift_from_the_release()"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   version-consistency:

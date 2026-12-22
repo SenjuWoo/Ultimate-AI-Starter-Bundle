@@ -57,7 +57,7 @@ def _unpack_payload(payload: dict) -> tuple[str, dict]:
 # git, its own global options, then a subcommand that records a commit. A word
 # later on the line (`git log --grep commit`, `git show commit`) is not one, and
 # neither is `git commit-tree`.
-_ARG = rb"(?:[^\s\"']+|\"[^\"]*\"|'[^']*')+"  # one shell word, quoted parts included
+_ARG = rb"(?:[^\s\"']|\"[^\"]*\"|'[^']*')+"  # one shell word, quoted parts included
 _GIT_COMMIT = re.compile(
     # where a command starts: line start, after a separator, or after a wrapper
     rb"(?:(?:^|[;&|({\n`])\s*|\b(?:rtk|sudo|command|exec|time|then|do|else)\s+)"
@@ -65,7 +65,8 @@ _GIT_COMMIT = re.compile(
     rb"(?:\"[^\"\n]*[\\/]|'[^'\n]*[\\/]|[^\s\"']*[\\/])?git(?:\.exe|\.cmd)?[\"']?"
     rb"(?:\s+(?:-[cC]\s*" + _ARG
     + rb"|--(?:git-dir|work-tree|namespace|exec-path|config-env|super-prefix)(?:=|\s+)" + _ARG
-    + rb"|--?[\w-]+(?:=" + _ARG + rb")?))*"
+    + rb"|(?!-[cC]|--(?:git-dir|work-tree|namespace|exec-path|config-env|super-prefix)(?:=|\s))"
+    + rb"-[\w-]+(?:=" + _ARG + rb")?))*"
     rb"\s+(?:commit|merge|cherry-pick|revert|am|rebase)(?![\w.-])")
 
 

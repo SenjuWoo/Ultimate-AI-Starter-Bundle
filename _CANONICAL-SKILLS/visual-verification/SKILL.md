@@ -49,13 +49,14 @@ statement from the last three rows without its number, and never "fix" a defect
 that only an impression supports.
 
 `eyeproof` (on PATH after install, else `python scripts/eyeproof.py` in this
-skill) prints JSON and writes labelled views in source-pixel coordinates.
-`--expect "key op value"` turns a claim into an exit code (5 = false):
+skill) prints JSON and writes labelled views in source-pixel coordinates; `video`,
+`frames`, `track` and `record` need FFmpeg (`uabs creative --install ffmpeg`).
+`--expect "key op value"`, with the spaces, turns a claim into an exit code (5 = false):
 
 ```text
 eyeproof view shot.png --box 900,40,300,120          enlarge a detail, with a ruler
-eyeproof compare before.png after.png --expect "regions_total==1"
-eyeproof measure ui.png --box X,Y,W,H --box X,Y,W,H  gap, alignment, overlap, contrast ratio
+eyeproof compare before.png after.png --expect "regions_total == 1"
+eyeproof measure ui.png --box X,Y,W,H --box X,Y,W,H  gap, alignment, contrast (boxes from count, find, text or the DOM, not by eye)
 eyeproof count | find | text | look                  how many, is it there, what does it say, is it blank
 eyeproof video clip.mp4                              stutter, freezes, one-frame glitches, flicker, pop-in, loop seam
 eyeproof frames clip.mp4 --around 12.4               consecutive frames plus what changed between them

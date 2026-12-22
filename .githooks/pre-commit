@@ -1,5 +1,5 @@
 #!/bin/sh
-# Refuse a commit whose staged manifest, version strings or wired preamble pin disagree.
+# Refuse a commit whose staged manifest or version strings disagree.
 # Armed by the installer; by hand: TOOLS/Install-GitHooks.ps1 (git config core.hooksPath .githooks)
 root="$(git rev-parse --show-toplevel)"
 for py in python python3 "py -3"; do

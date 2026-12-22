@@ -52,10 +52,12 @@ Redo every step ...... START-HERE.bat -Full
 Uninstall ............ UNINSTALL.bat shows what would go; UNINSTALL.bat -Apply
                        removes only what the bundle added
 Skip optional extras . START-HERE.bat -CoreOnly
-                       (also skips the local code graph; re-add it with
-                        START-HERE.bat -Components codebase-memory)
+                       (also skips Serena, the code navigation tool)
+Add the code graph ... START-HERE.bat -Components codebase-memory
+                       (optional; not part of the normal install)
 Check the install .... run START-HERE.bat again; its last step checks
                        everything it installed and prints PASS or the problem.
+See the pack's tools . open a new terminal and type: uabs
 Local post-install .... an optional script at
                        %USERPROFILE%\.uabs\profile\post-install.bat runs after
                        every successful install (for local wording syncs etc.)
@@ -73,7 +75,7 @@ IF SOMETHING GOES WRONG
   Fix that, then run START-HERE.bat again.
 - Grok shows an "unknown" model:
       powershell -NoProfile -ExecutionPolicy Bypass -File .\TOOLS\Ensure-Headroom-Grok.ps1 -Repair
-- More fixes: README.md, section "Troubleshooting".
+- More fixes: docs\GUIDE.md, section "Troubleshooting".
 
 
 OPTIONAL

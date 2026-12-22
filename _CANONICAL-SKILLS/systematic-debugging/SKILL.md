@@ -9,7 +9,7 @@ description: "Systematic debugging for bugs, crashes, or test regressions: build
 
 Diagnose by building the tightest possible feedback loop that goes red on
 *this* bug, then let that loop drive everything: hypotheses, instrumentation,
-and the regression test. No red-capable command, no Phase 2.
+and the regression test. Get a red-capable command before Phase 2; if none can be built, say so and report any fix as unproven.
 
 ## Redact first
 
@@ -74,7 +74,7 @@ Why bother: a minimal repro shrinks the hypothesis space in Phase 3 (fewer movin
 
 Done when **every remaining element is load-bearing**: removing any one of them makes the loop go green.
 
-Do not proceed until you have reproduced **and** minimized.
+Reproduce **and** minimize before Phase 3, unless Phase 1 showed that no loop can be built.
 
 ## Phase 3: Hypothesize
 

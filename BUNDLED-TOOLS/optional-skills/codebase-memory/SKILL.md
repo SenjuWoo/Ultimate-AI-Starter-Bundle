@@ -143,9 +143,7 @@ covers `bin/`, `src/SKSE/`, `SKSEMenuFramework.h`, `zAssets/`, `zOlder/` in
 addition to vendored deps and Skyrim assets.
 
 **Auto-routing per provider:** agents enable the graph per project with
-`uabs mcp -Task code -Path <project>` (profile `code-intel`:
-`coding-discipline` + `codebase-memory` + `test-driven-development` + `verification-discipline` (`references/check-work.md`);
-Hermes uses its native `code` profile). Claude/Grok/Codex are project-scoped by
+`uabs mcp -Enable code-graph -Path <project>` (Hermes uses its native `code` profile). Claude/Grok/Codex are project-scoped by
 design; Kimi needs explicit global opt-in. Never global-register it just because
 the executable exists.
 

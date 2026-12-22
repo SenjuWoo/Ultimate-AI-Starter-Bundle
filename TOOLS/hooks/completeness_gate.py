@@ -199,7 +199,10 @@ CODE_SUFFIXES = {
 }
 
 # git's own options between `git` and the subcommand: `git -C dir push`, `git -c a=b commit`.
-_GIT_OPTS = r"""(?:\s+(?:-[cC]\s+(?:[^\s"']+|"[^"]*"|'[^']*')+|--?[\w-]+(?:=\S+)?))*\s+"""
+_WORD = r"""(?:[^\s"']|"[^"]*"|'[^']*')+"""  # one shell word; a quantifier nested in it backtracks exponentially
+_GIT_VALUE_OPT = r"(?:-[cC]|--(?:git-dir|work-tree|namespace|config-env))"
+_GIT_OPTS = (r"(?:\s+(?:" + _GIT_VALUE_OPT + r"\s+" + _WORD
+             + r"|(?!" + _GIT_VALUE_OPT + r"\s)-[\w-]+(?:=" + _WORD + r")?))*\s+")
 GIT_PUSH = re.compile(r"\bgit" + _GIT_OPTS + r"push\b")
 PUSH_PATTERNS = (
     GIT_PUSH,
@@ -258,7 +261,7 @@ def head_touched_version(root: Path) -> bool:
 
 
 # Consistency-pinned files: a commit touching MANIFEST.json or the contract
-# test that pins the wired preamble must also pass the consistency checks,
+# suite must also pass the consistency checks,
 # even when no version declaration changed (Appendix G forgotten-step closure).
 CONSISTENCY_PINNED = {"MANIFEST.json", "TESTS/test_release_contract.py"}
 
@@ -293,8 +296,9 @@ def manifest_problem(root: Path) -> list[str]:
 VERSION_TOKEN = r"(?<![0-9.])([0-9]+\.[0-9]+\.[0-9]+)(?![0-9]|\.[0-9])"
 _CD_PREFIX = re.compile(
     r"""\s*(?:cd|pushd|Set-Location)\s+(?:/d\s+)?(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))\s*(?:&&|;)""")
-_GIT_C = re.compile(r"""\bgit\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""" + _GIT_OPTS
-                    + r"(?:push|commit|tag|merge|cherry-pick|revert|am|rebase)\b")
+_GIT_C_HEAD = (r"\bgit(?:\s+-c\s+" + _WORD + r")*" + r"""\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""" + _GIT_OPTS)
+_GIT_C = re.compile(_GIT_C_HEAD + r"(?:push|commit|tag|merge|cherry-pick|revert|am|rebase)\b")
+_GIT_PUSH_C = re.compile(_GIT_C_HEAD + r"push\b")
 
 
 def previous_version(root: Path, source: str) -> str | None:
@@ -308,10 +312,10 @@ def previous_version(root: Path, source: str) -> str | None:
     return None
 
 
-def command_dir(text: str, cwd: Path) -> Path:
+def command_dir(text: str, cwd: Path, push: bool = False) -> Path:
     """Where the command acts. `cd X && git push` and `git -C X push` publish X,
     not the folder the session happens to be in."""
-    found = _CD_PREFIX.match(text) or _GIT_C.search(text)
+    found = _CD_PREFIX.match(text) or (_GIT_PUSH_C if push else _GIT_C).search(text)
     if not found:
         return cwd
     target = next(group for group in found.groups() if group)
@@ -554,14 +558,22 @@ def _deny(reason: str) -> dict:
     }}
 
 
+# A heredoc fed to a shell is that shell's script, not text.
+_SHELL_HEREDOC = re.compile(r"(?m)(?:^|[;&|(])[ \t]*(?:[^\s;&|]*/)?(?:ba|da|z|k)?sh\b[^\n;&|]*<<"
+                            r"|<<[^\n|]*\|[ \t]*(?:ba|da|z|k)?sh\b")
+_HERE_STRING = re.compile(r"""(?ms)@(['"])[ \t]*\r?\n.*?^\1@""")  # PowerShell
+
+
 def executed_text(text: str) -> str:
     """The command without heredoc bodies, messages and search patterns: text about a push is not a push."""
+    if _SHELL_HEREDOC.search(text):
+        return text
     try:
         here = os.path.dirname(os.path.abspath(__file__))
         if here not in sys.path:
             sys.path.insert(0, here)
         from assumption_gate import command_paths_text
-        return command_paths_text(text)
+        return command_paths_text(_HERE_STRING.sub('""', text))
     except Exception:
         return text
 
@@ -577,7 +589,7 @@ def attribution_decision(text: str, cwd: Path) -> dict | None:
                          "file and run the command again.")
     if not GIT_PUSH.search(text) or not GIT_PUSH.search(executed_text(text)):
         return None
-    root = repo_root(command_dir(text, cwd))
+    root = repo_root(command_dir(text, cwd, push=True))
     if root is None:
         return None
     upstream = run(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], root).strip()
@@ -610,7 +622,7 @@ def pre_decision(payload: dict, cwd: Path) -> dict | None:
         return None
     if not any(pattern.search(executed_text(text)) for pattern in PUSH_PATTERNS):
         return None
-    root = repo_root(command_dir(text, cwd))
+    root = repo_root(command_dir(text, cwd, push=True))
     if root is None:
         return None
     problems = findings(root)

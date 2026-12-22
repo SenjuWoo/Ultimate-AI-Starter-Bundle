@@ -89,5 +89,9 @@ with `eyeproof record`, then use the rows below.
   movement roughly parallel to the screen.
 - `track` follows a texture patch: spinning, scaling or hidden objects get lost.
   Read `score_min` and `lost_frames` before believing a jump.
-- OCR misses stylised fonts; `count` merges touching items and splits textured ones.
+- `decode_problems` in a result means a damaged file: its glitches may be the file, not the game.
+- `measure` gaps are as exact as the boxes you pass: take them from `count`, `find`, `text`
+  or the DOM. Text under about 14 px can read up to 10% low in `contrast_ratio`.
+- OCR misses stylised fonts; `count` merges touching items, splits textured ones and
+  lists what it skipped as `ignored_smaller_than_min_area`.
 - A passing number proves that number. Whether it looks *good* is still a look.

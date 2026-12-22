@@ -110,7 +110,7 @@ checkout with a launcher inside it. Each install therefore runs
 GIMP, Krita, Inkscape, ImageMagick, 7-Zip, the Unity CLI, codebase-memory-mcp),
 appends the real folder to your user PATH, renames a profile wrapper that took
 a real program's name to `hermes-<name>`, and writes a launcher for every
-installed forge into the bundle's command folder. The previous PATH is saved
+installed forge, plus the pack's own `uabs` and `eyeproof`, into the bundle's command folder. The previous PATH is saved
 under the bundle's `backups` folder before any change, nothing is downloaded,
 and the result is listed in `MACHINE-MAP.md`. `-SkipAppPaths` turns the step
 off; `-PrunePath` also removes user PATH folders that no longer exist. Run

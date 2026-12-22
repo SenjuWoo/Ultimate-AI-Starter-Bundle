@@ -47,6 +47,36 @@ def test_pre_tool_guard_blocks_ai_trailers_only() -> None:
         assert needle in gate._NEEDLES, "completeness_gate prefilter drops attribution payloads"
 
 
+def test_a_push_is_judged_in_the_repository_it_publishes() -> None:
+    import subprocess
+    import tempfile
+    gate = _load("completeness_gate_attr3", "TOOLS/hooks/completeness_gate.py")
+    with tempfile.TemporaryDirectory() as raw:
+        marked, clean = Path(raw) / "my marked", Path(raw) / "clean"
+        for repo, body in ((marked, "x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"), (clean, "x")):
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=",
+                            "commit", "-q", "--allow-empty", "--no-verify", "-m", body], check=True)
+        for command in ("git push", f'git -C "{clean}" commit -m a && git push', "bash <<'EOF'\nset -e\ngit push\nEOF"):
+            assert gate.attribution_decision(command, marked), command
+        assert gate.attribution_decision(f'git -c a.b=c -C "{marked}" push', clean), "a -c option hid the pushed folder"
+        for command in ("cat > notes <<'EOF'\nthen git push\nEOF", "git commit -m @'\nthen git push\n'@", "git status"):
+            assert gate.attribution_decision(command, marked) is None, command
+
+
+def test_hooks_stay_fast_on_ordinary_git_options() -> None:
+    """A nested quantifier once took 20 s on these. The regex holds the GIL, so only a process timeout sees it."""
+    import json
+    import subprocess
+    import sys
+    for command in ("git -c user.name=t -c user.email=t@example.invalid commit -m x",
+                    "git -c credential.helper=/usr/local/bin/helper fetch origin release", "git " + "--ab=c " * 4000 + "publish"):
+        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(ROOT)})
+        for hook, mode in (("completeness_gate.py", "--pre"), ("post_tool_hook.py", "--post"), ("pre_tool_hook.py", "--pre")):
+            subprocess.run([sys.executable, str(ROOT / "TOOLS" / "hooks" / hook), mode], input=payload, text=True,
+                           capture_output=True, timeout=10)
+
+
 def test_message_files_and_session_links_are_caught() -> None:
     import tempfile
     gate = _load("completeness_gate_attr2", "TOOLS/hooks/completeness_gate.py")
@@ -152,6 +182,8 @@ def test_settings_and_hermes_approval_selftests() -> None:
 if __name__ == "__main__":
     test_strips_known_visible_lines_and_keeps_body_text()
     test_pre_tool_guard_blocks_ai_trailers_only()
+    test_a_push_is_judged_in_the_repository_it_publishes()
+    test_hooks_stay_fast_on_ordinary_git_options()
     test_message_files_and_session_links_are_caught()
     test_push_check_reads_utf8_and_git_options()
     test_one_tool_list_everywhere()

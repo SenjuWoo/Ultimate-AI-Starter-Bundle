@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""Fast pre-commit subset: manifest, version agreement, wired pin.
+"""Fast pre-commit subset: manifest and version agreement.
 
 Fail-closed on a positive mismatch (prints the exact fix command);
 fail-open on exceptions (a broken checker must never brick a commit).
 Delegates to the gates' own entry points where they exist:
 TOOLS/verify_manifest.py --staged and .github/scripts/check_versions.py.
 Line endings are not checked: .gitattributes hands them to git.
-The wired-prefix assembly mirrors
-TESTS/test_release_contract.py:test_wired_preamble_prefix_is_stable
-(the pin itself is read from that test file — single source of truth);
-the full contract suite stays release_gate's job, not pre-commit's.
+The full contract suite stays release_gate's job, not pre-commit's.
 """
-import hashlib
 import io
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -27,34 +22,6 @@ EXEMPT_SELFTEST = {"ponytail_auto.py": "stdin-drive classifier; exercised by its
 def _run(cmd, cwd=ROOT, timeout=180, env=None):
     return subprocess.run(cmd, cwd=cwd, timeout=timeout, env=env,
                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
-
-
-# --- pure helpers (selftest targets) ---------------------------------------
-
-def wired_digest(soul_text: str, aio_text: str) -> str:
-    """Mirror of the contract test's assembly (dedupe by normalized paragraph)."""
-    def _norm(para: str) -> str:
-        return re.sub(r"[^a-z0-9]+", " ", para.lower()).strip()
-    soul = soul_text.strip()
-    aio = aio_text.strip()
-    seen = {_norm(p) for p in re.split(r"\n[ \t]*\n", soul) if p.strip()}
-    kept = []
-    for p in re.split(r"\n[ \t]*\n", aio):
-        if p.strip() and _norm(p) not in seen:
-            kept.append(p.strip())
-            seen.add(_norm(p))
-    block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
-    return hashlib.sha256(block.encode("utf-8")).hexdigest()
-
-
-def wired_pin() -> str | None:
-    path = os.path.join(ROOT, "TESTS", "test_release_contract.py")
-    try:
-        text = io.open(path, encoding="utf-8-sig").read()
-    except OSError:
-        return None
-    m = re.search(r'assert digest == "([0-9a-f]{64})"', text)
-    return m.group(1) if m else None
 
 
 # --- live checks ------------------------------------------------------------
@@ -85,21 +52,7 @@ def check_versions():
     return True, "versions ok"
 
 
-def check_wired_pin():
-    pin = wired_pin()
-    if not pin:
-        return True, "wired pin: no pin found in contract test, skipped"
-    soul = io.open(os.path.join(ROOT, "2-PREAMBLES", "SOUL.md"), encoding="utf-8-sig").read()
-    aio = io.open(os.path.join(ROOT, "0-NATIVE-REASONING", "AIO-INSTRUCTION.md"), encoding="utf-8-sig").read()
-    got = wired_digest(soul, aio)
-    if got != pin:
-        return False, (f"wired preamble hash {got} != pinned {pin}\n"
-                       "fix: intentional SOUL/AIO edit? re-pin in TESTS/test_release_contract.py; "
-                       "otherwise revert the accidental edit")
-    return True, "wired pin ok"
-
-
-CHECKS = [check_manifest, check_versions, check_wired_pin]
+CHECKS = [check_manifest, check_versions]
 
 
 def run_checks() -> int:
@@ -135,9 +88,6 @@ def selftest() -> int:
         nonlocal ok
         print(("PASS " if cond else "FAIL ") + label)
         ok = ok and cond
-    d = wired_digest("Para one.\n", "Para one.\n\nPara two.\n")
-    manual = hashlib.sha256("Para one.\r\n\r\nPara two.".encode("utf-8")).hexdigest()
-    expect(d == manual, "wired digest: assembly matches manual computation")
     short = _short_temp()
     probe = os.path.join(short, "uabs-precommit-selftest.txt")
     try:

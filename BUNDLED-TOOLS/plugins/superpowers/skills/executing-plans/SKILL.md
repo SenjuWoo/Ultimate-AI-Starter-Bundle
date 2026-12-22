@@ -52,8 +52,7 @@ commits, never stops to ask.
 - Your harness has no subagent tool (see the per-platform references in
   `../using-superpowers/references/`). Never fabricate a dispatch; run
   the plan here.
-- Tasks are mostly independent — the same precondition as
-  subagent-driven-development.
+- Tasks are tightly coupled: one context runs them in plan order.
 
 A fully specified plan makes inline execution transcription plus testing:
 it runs well on a mid-tier session model, and the one place the most

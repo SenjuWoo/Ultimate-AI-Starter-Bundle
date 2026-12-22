@@ -47,8 +47,26 @@ class Dispatch(unittest.TestCase):
             self.assertEqual(run(tool / "uabs.py", "context_budget.py", "--help").returncode, 0)
 
     def test_an_unknown_name_is_an_error_and_never_leaves_the_folder(self):
-        for name in ("nope", "../INSTALL-AIO.ps1", "sub/x.py"):
-            self.assertEqual(run(ROOT / "TOOLS" / "uabs.py", name).returncode, 2, name)
+        # Stubs, never the real installer: a broken guard would start it on the machine that runs this test.
+        with tempfile.TemporaryDirectory() as folder:
+            tool = Path(folder) / "tools"
+            (tool / "sub").mkdir(parents=True)
+            shutil.copy2(ROOT / "TOOLS" / "uabs.py", tool)
+            for stub in (Path(folder) / "outside.py", tool / "sub" / "x.py"):
+                stub.write_text("print('ran')", encoding="utf-8")
+            for name in ("nope", "../outside.py", "sub/x.py"):
+                self.assertEqual(run(tool / "uabs.py", name).returncode, 2, name)
+
+    @unittest.skipUnless(os.name == "nt", "PowerShell tools")
+    def test_a_powershell_tool_gets_its_arguments_and_returns_its_code(self):
+        with tempfile.TemporaryDirectory() as folder:
+            shutil.copy2(ROOT / "TOOLS" / "uabs.py", folder)
+            (Path(folder) / "Set-McpProfile.ps1").write_text(
+                'param([string]$Path) "got $Path $([bool](Get-Command Get-FileHash -EA SilentlyContinue))"; exit 5', encoding="utf-8")
+            env = dict(os.environ, PSModulePath=r"C:\Program Files\PowerShell\7\Modules")  # as a PowerShell 7 parent leaves it
+            done = subprocess.run([sys.executable, str(Path(folder) / "uabs.py"), "mcp", "-Path", "a b"],
+                                  capture_output=True, text=True, timeout=120, env=env)
+            self.assertEqual((done.returncode, done.stdout.strip()), (5, "got a b True"))
 
     @unittest.skipUnless(os.name == "nt", "PowerShell tools")
     def test_help_of_a_powershell_tool_shows_its_parameters_without_running_it(self):
@@ -91,6 +109,16 @@ class OnPath(unittest.TestCase):
                 done = subprocess.run('"%s" /d /s /c ""%s" nope"' % (os.environ.get("COMSPEC") or "cmd.exe", shim),
                                       capture_output=True, text=True, timeout=60, env=dict(os.environ, UABS_PYTHON=sys.executable))
                 self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertTrue(app_paths.shims_complete(shims, report["launchers"]))
+                # PowerShell hands a .cmd to cmd.exe, which would run `& ...` and redirect on `>`.
+                asked = ["--expect", "ssim>=0.98", "--why", "one & echo TWO\nthree"]
+                Path(shims, "probe.py").write_text("import json, sys; print(json.dumps(sys.argv[1:])); sys.exit(7)", encoding="utf-8")
+                app_paths.write_launchers(shims, {"uabs": {"path": os.path.join(shims, "probe.py"), "kind": "py"}})
+                line = "& uabs --expect 'ssim>=0.98' --why \"one & echo TWO`nthree\"; exit $LASTEXITCODE"
+                for shell in filter(shutil.which, ("powershell", "pwsh")):
+                    done = subprocess.run([shell, "-NoProfile", "-Command", line], capture_output=True, text=True, timeout=120, cwd=folder,
+                                          env=dict(os.environ, PATH=shims + os.pathsep + os.environ["PATH"]))
+                    self.assertEqual((done.returncode, json.loads(done.stdout)), (7, asked), shell + done.stderr)
 
     def test_the_installer_copies_them_before_it_writes_the_launchers(self):
         text = (ROOT / "INSTALL-AIO.ps1").read_text(encoding="utf-8-sig")

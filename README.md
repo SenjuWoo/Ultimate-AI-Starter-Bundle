@@ -42,8 +42,8 @@ skips it.
 
 | File | Pick it when |
 |---|---|
-| `…-Core.zip` | Normal connected install (~20 MiB). Payloads are fetched during install; same result as Full-Offline. |
-| `…-Full-Offline.zip` | One file for an unreliable network (~115 MiB). Payload snapshots only — inference still needs your provider or a local model. |
+| `…-Core.zip` | Normal connected install (~11 MiB). Payloads are fetched during install; same result as Full-Offline. |
+| `…-Full-Offline.zip` | One file for an unreliable network (~110 MiB). Payload snapshots only — inference still needs your provider or a local model. |
 | everything else | Checksums, build receipt, SBOM, attestation. Not needed to install. |
 
 ## Supported apps
@@ -74,6 +74,8 @@ Install by hand: copy the file for your app from `INSTRUCTION-FILES/` (see its R
 | **Base MCPs** | `context7`, `headroom`, `toolbox` everywhere; code-intel in the code profile |
 | **Compilers** | Go, Rust, GCC, .NET, CMake/Ninja, Xmake, MSVC and the Windows SDK |
 | **Verification** | pack gate, installed-state doctor, RTK routing, evidence rules |
+| **`eyeproof`** | measures a picture, video or game window (size, colour, differences, counts, stutter, motion) so the AI proves what it sees; video needs FFmpeg |
+| **`uabs`** | one command for the pack's own tools: `uabs` in a new terminal lists them, `uabs doctor` checks the install |
 | **Project state** | `PLAN.md`/`STATE.md` templates plus a deterministic task controller |
 | **Intent handling** | prompts read loose wording for the goal, flag a mistake or better way before building, and preview one real sample before slow or hard-to-undo steps |
 | **Free routes** | local models, free tiers and local asset generators; no paid component is required |

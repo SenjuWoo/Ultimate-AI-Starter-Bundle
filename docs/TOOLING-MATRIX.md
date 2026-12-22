@@ -14,7 +14,7 @@ the shared Python; optional linters are probes, not requirements.
 | Workflows | release-provenance contract; no YAML lint | actionlint absent |
 | Docs links | `verify_docs.py` checks local links | external URL checking absent |
 | Tests | contract suite + pack gate; `release_gate.py --quick` selects by changed input | none |
-| Git hooks | `.githooks`: pre-commit (manifest, versions, preamble pin), commit-msg and pre-push (AI attribution) | none |
+| Git hooks | `.githooks`: pre-commit (manifest, versions), commit-msg and pre-push (AI attribution) | none |
 | Caching | content-hash cache for FAST (new) | build cache in CI only |
 
 ## Adoption matrix

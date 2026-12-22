@@ -2792,6 +2792,26 @@ def test_profile_package_pins_follow_the_component_catalog() -> None:
     )
 
 
+def test_install_safety_settings_stay() -> None:
+    """Settings that protect user data, privacy or a running install."""
+    assert (ROOT / "START-HERE.bat").read_bytes().startswith(b"@echo off"), "a BOM breaks the first line in cmd.exe"
+    aio = ps_code(ROOT / "INSTALL-AIO.ps1")
+    for needle, why in (
+        ("'claude-mem','telemetry','disable'", "claude-mem telemetry stays on"),
+        ("skipped-in-use", "a running MCP binary fails the whole install"),
+        ("-not $nativePlugins.Contains($p.Name)", "a partial run erases other providers' plugin records"),
+        ("-not $installed.Contains($p.Name)", "a partial run erases other components' records"),
+    ):
+        assert needle in aio, why
+    assert "-BackupModified" in aio.rsplit("Get-UabsCodexBuiltinSkillNames", 1)[1][:1100], "a modified copy keeps shadowing a Codex built-in"
+    optimizer = ps_code(ROOT / "BUNDLED-TOOLS" / "lm-studio" / "Optimize-LMStudioModelConfig.ps1")
+    assert "Copy-Item -LiteralPath $ConfigRoot -Destination $backup" in optimizer, "LM Studio configs are overwritten without a backup"
+    assert 'PATH="${PATH}:$_uabs_dir"' in read(ROOT / "TOOLS" / "Set-BashToolPath.ps1"), "a Windows folder can shadow a bash tool"
+    doctor = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    assert re.search(r"if\s*\(\$provider\s+-eq\s+'Hermes'\)\s*\{[^{}]*&\s+\$exe\s+--help\b[^{}]*\}\s*else", doctor), \
+        "the doctor calls hermes --version, which goes to the network"
+
+
 def test_the_superpowers_plugin_serves_the_bundle_text() -> None:
     """Where the plugin is native the installer removes the copied skills, so the
     plugin's files are what the model reads. They were the upstream text for
@@ -2801,6 +2821,18 @@ def test_the_superpowers_plugin_serves_the_bundle_text() -> None:
     assert len(mirror.pairs(ROOT)) >= 15, "the plugin lost its skills"
     changed = mirror.differences(ROOT)
     assert not changed, "run TOOLS/sync_plugin_skills.py: " + ", ".join(changed[:5])
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        source = root / "_CANONICAL-SKILLS" / "a"
+        copy = root / "BUNDLED-TOOLS" / "plugins" / "superpowers" / "skills" / "a"
+        for folder, text in ((source, "new"), (copy, "old")):
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(text, encoding="utf-8")
+        (copy / "extra.md").write_text("x", encoding="utf-8")
+        assert mirror.differences(root) == ["a/SKILL.md", "a/extra.md"]
+        assert mirror.main(["--check", "--root", work]) == 1
+        assert mirror.main(["--root", work]) == 0 and not mirror.differences(root)
+        assert (copy / "SKILL.md").read_text(encoding="utf-8") == "new"
 
 
 def test_local_security_boundaries_stay_hardened() -> None:
@@ -3146,6 +3178,7 @@ def main() -> int:
         test_global_scope_guard_is_safe_and_wired,
         test_history_backup_never_deletes_and_retention_is_raised,
         test_claude_starter_keeps_skill_descriptions_listed,
+        test_install_safety_settings_stay,
         test_the_superpowers_plugin_serves_the_bundle_text,
         test_local_security_boundaries_stay_hardened,
         test_catalog_freshness_auditor_self_checks,
@@ -5611,6 +5644,9 @@ def test_staged_manifest_verifies_commit_bytes() -> None:
         git("add", "--", name)
         tool("generate_manifest.py")
         tool("verify_manifest.py")
+        (repo / "forgotten.txt").write_bytes(b"new")
+        tool("verify_manifest.py", expected=1, contains=b"UNTRACKED forgotten.txt")
+        (repo / "forgotten.txt").unlink()
         tool("verify_manifest.py", "--staged", expected=1, contains=b"MISMATCH")
 
         git("add", "MANIFEST.json")

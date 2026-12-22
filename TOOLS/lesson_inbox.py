@@ -209,7 +209,7 @@ def parse(path: Path) -> dict:
         if m and m.group(1) in HEADER_FIELDS:
             row.setdefault(m.group(1).lower().replace(" ", "_"), m.group(2).strip())
         if line.startswith("- Seen again:"):
-            times = re.search(r"\((\d+) times\)", line)
+            times = re.search(r"\((\d+) times\)$", line.split("; evidence: ")[0])
             row["seen_again"] += int(times.group(1)) if times else 1
     return row
 
@@ -322,6 +322,9 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
     agent = _one_line(agent or env_agent or "unknown agent")
     folder = root / DIR
     open_rows = [parse(p) for p in _lesson_files(root)]
+    if kind == "outdated":  # only an open notice about the same upstream is a repeat
+        open_rows = [r for r in open_rows if r.get("kind") == kind
+                     and r["title"].rsplit(":", 1)[0].lower() == title.rsplit(":", 1)[0].lower()]
     twin = None if force else _duplicate(open_rows, title, target)
     if twin:
         path = Path(twin["path"])
@@ -333,8 +336,10 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
                 text = re.sub(r"(## What works better\n\n)[^\n]*",
                               lambda m: m.group(1) + _redact(_one_line(better)), text, count=1)
         # One line per agent with a counter: a daily scan must not grow the file.
-        lines, times = [], 1
-        for line in text.split("\n"):
+        lines, seen, times = text.split("\n"), [], 1
+        while lines and lines[-1].startswith("- Seen again:"):
+            seen.insert(0, lines.pop())
+        for line in seen:
             old = re.match(r"- Seen again: \S+ by (.*?)(?: \((\d+) times\))?(?:; evidence: .*)?$", line)
             if old and old.group(1) == agent:
                 times += int(old.group(2) or 1)

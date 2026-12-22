@@ -26,13 +26,17 @@ is backed up first and nothing is downloaded or installed.
 import argparse
 import fnmatch
 import glob
+import importlib.util
+import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import uuid
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -736,6 +740,9 @@ def shims_complete(shim_dir, launchers):
     for name, entry in launchers.items():
         wanted[name + ".cmd"] = cmd_shim(name, entry)
         wanted[name] = SH_SHIM.format(name=name)
+        exe = exe_shim(name)
+        if exe:
+            wanted[name + ".exe"] = exe
     for item, text in wanted.items():
         path = os.path.join(shim_dir, item)
         if not os.path.isfile(path):
@@ -743,7 +750,7 @@ def shims_complete(shim_dir, launchers):
         if text is not None:
             try:
                 with open(path, "rb") as handle:
-                    if handle.read() != text.encode("ascii"):
+                    if handle.read() != (text if isinstance(text, bytes) else text.encode("ascii")):
                         return False
             except OSError:
                 return False
@@ -766,6 +773,34 @@ SH_SHIM = ("#!/bin/sh\n"
            "d=\"$(dirname \"$0\")\"\n"
            "command -v cygpath >/dev/null 2>&1 && d=\"$(cygpath -m \"$d\")\"\n"
            "exec \"${{UABS_PYTHON:-python}}\" -I \"$d/uabs_launch.py\" {name} \"$@\"\n")
+
+
+# These two take free text and comparisons (`--expect "ssim>=0.98"`, `--evidence 'said "x > y"'`).
+# PowerShell starts a .cmd through cmd.exe, which reads `>`, `&` and a line break in them as its
+# own syntax. An .exe gets every argument intact, and wins over the .cmd beside it.
+EXE_SHIMS = ("uabs", "eyeproof")
+EXE_MAIN = ("import os, runpy, sys\n"
+            "os.environ.setdefault('UABS_AGENT', '1')\n"
+            "launch = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), 'uabs_launch.py')\n"
+            "sys.argv[:1] = [launch, '%s']\n"
+            "runpy.run_path(launch, run_name='__main__')\n")
+
+
+def exe_shim(name):
+    """The console launcher pip writes for its own scripts, starting uabs_launch.py; None without pip's stub."""
+    if os.name != "nt" or name not in EXE_SHIMS:
+        return None
+    spec = importlib.util.find_spec("pip")
+    stub = {"amd64": "t64.exe", "arm64": "t64-arm.exe"}.get(platform.machine().lower(), "t32.exe")
+    try:
+        with open(os.path.join(os.path.dirname(spec.origin), "_vendor", "distlib", stub), "rb") as handle:
+            head = handle.read()
+    except (AttributeError, OSError, TypeError):
+        return None
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as archive:  # fixed date: the same bytes on every run
+        archive.writestr(zipfile.ZipInfo("__main__.py", (2020, 1, 1, 0, 0, 0)), EXE_MAIN % name)
+    return head + b"#!/usr/bin/env python\r\n" + packed.getvalue()
 
 
 def _batch_safe(path):
@@ -850,7 +885,7 @@ def write_launchers(shim_dir, launchers, remove=()):
     os.makedirs(shim_dir, exist_ok=True)
     changed = []
     for name in remove:
-        for item in (name + ".cmd", name):
+        for item in (name + ".cmd", name) + ((name + ".exe",) if name in EXE_SHIMS else ()):
             try:
                 os.remove(os.path.join(shim_dir, item))
                 if name not in changed:
@@ -866,6 +901,12 @@ def write_launchers(shim_dir, launchers, remove=()):
     for name, entry in launchers.items():
         wrote = _write_if_changed(os.path.join(shim_dir, name + ".cmd"), cmd_shim(name, entry).encode("ascii"))
         wrote = _write_if_changed(os.path.join(shim_dir, name), SH_SHIM.format(name=name).encode("ascii")) or wrote
+        exe = exe_shim(name)
+        if exe:
+            try:
+                wrote = _write_if_changed(os.path.join(shim_dir, name + ".exe"), exe) or wrote
+            except PermissionError:
+                pass  # it is running right now; the next run replaces it
         if wrote and name not in changed:
             changed.append(name)
     return sorted(changed)

@@ -130,7 +130,9 @@ def main(argv=None):
         print("uabs %s needs PowerShell, which is not on PATH." % name, file=sys.stderr)
         return 3
     try:
-        return subprocess.run(argv).returncode
+        # Windows PowerShell 5.1 under a PowerShell 7 parent would load the 7.x modules and lose Get-FileHash.
+        env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"} if path.endswith(".ps1") else None
+        return subprocess.run(argv, env=env).returncode
     except KeyboardInterrupt:
         return 130
 

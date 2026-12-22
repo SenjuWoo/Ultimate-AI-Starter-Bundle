@@ -3,6 +3,8 @@
 Every defect clip has a control: the same moving scene without the defect must stay
 quiet, or a detector that always fires would pass.
 """
+import contextlib
+import io
 import json
 import math
 import os
@@ -41,10 +43,12 @@ W, H, FPS = 640, 360, 30
 
 
 def run(*args, code=0):
-    done = subprocess.run([sys.executable, str(TOOL)] + [str(a) for a in args], capture_output=True, timeout=180)
-    assert done.returncode == code, "exit %s, wanted %s: %s %s" % (
-        done.returncode, code, done.stdout.decode("utf-8", "replace")[-800:], done.stderr.decode("utf-8", "replace")[-800:])
-    return json.loads(done.stdout.decode("utf-8"))
+    """The command in this process: starting Python and OpenCV 60 times was most of the clock. test_cli starts the real one."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        got = eyeproof.main([str(a) for a in args])
+    assert got == code, "exit %s, wanted %s: %s" % (got, code, out.getvalue()[-800:])
+    return json.loads(out.getvalue())
 
 
 def save(path, img):
@@ -142,6 +146,10 @@ class Images(unittest.TestCase):
         self.assertEqual(run("count", path, "--colour", "#c82828")["count"], 12)
         cv2.rectangle(img, (40, 55), (90, 65), (40, 40, 200), -1)
         self.assertEqual(run("count", save(self.root / "c2.png", img))["possibly_merged"], 1)
+        dots = np.full((200, 200, 3), 230, np.uint8)
+        dots[20::40, 20::40] = 0
+        got = run("count", save(self.root / "dots.png", dots))
+        self.assertEqual((got["count"], got["ignored_smaller_than_min_area"]), (0, 25))
 
     def test_find_locates_a_scaled_part_and_rejects_an_absent_one(self):
         img = backdrop(W)
@@ -163,6 +171,47 @@ class Images(unittest.TestCase):
         self.assertFalse(got["blank"])
         self.assertEqual((got["flat_border"]["top"], got["flat_border"]["bottom"]), (40, 40))
 
+    def test_measured_positions_have_known_answers(self):
+        img = np.full((200, 400, 3), 255, np.uint8)
+        img[50:90, 40:100] = (0, 0, 255)
+        path = save(self.root / "k.png", img)
+        got = run("measure", path, "--box", "40,50,60,40", "--box", "141,103,30,20", "--box", "20,40,100,60")
+        want = {"gap_x": 41, "gap_y": 13, "left": 101, "right": 71, "top": 53, "bottom": 33, "centre_dx": 86, "centre_dy": 43, "overlap": False}
+        self.assertEqual({k: got["pairs"][0][k] for k in want}, want)
+        self.assertAlmostEqual(got["boxes"][2]["contrast_ratio"], 4.0, delta=0.02)
+        self.assertEqual(run("measure", path, "--point", "40,150", "--point", "43,146")["distance_px"], 5)
+        a = backdrop(W)
+        b = a.copy()
+        b[200:212, 300:320] = (0, 0, 255)
+        got = run("compare", save(self.root / "k1.png", a), save(self.root / "k2.png", b), "--box", "250,150,200,150")
+        x, y = got["regions"][0]["box"][:2]
+        self.assertTrue(296 <= x <= 300 and 196 <= y <= 200, got["regions"])
+        bars = backdrop(W)
+        bars[:, :30] = bars[:, W - 50:] = 0
+        border = run("look", save(self.root / "k3.png", bars))["flat_border"]
+        self.assertEqual((border["left"], border["right"]), (30, 50))
+
+    def test_identical_means_every_byte_of_colour_and_alpha(self):
+        disc = np.zeros((100, 100, 4), np.uint8)
+        clear = save(self.root / "clear.png", disc)
+        cv2.circle(disc, (50, 50), 30, (0, 0, 0, 255), -1)
+        icon = save(self.root / "icon.png", disc)
+        got = run("compare", icon, clear)
+        self.assertEqual((got["identical"], got["regions_total"], got["alpha_max_diff"]), (False, 1, 255))
+        self.assertFalse(run("compare", icon, save(self.root / "flat.png", disc[:, :, :3]))["identical"])
+        self.assertFalse(run("compare", icon, save(self.root / "twice.png", cv2.resize(disc, (200, 200), interpolation=cv2.INTER_NEAREST)))["identical"])
+        self.assertTrue(run("compare", icon, icon, "--expect", "identical == True")["ok"])
+        # A black drawing on transparency is a picture, not a blank one.
+        self.assertFalse(run("look", icon)["blank"])
+        self.assertEqual(run("measure", icon, "--box", "0,0,100,100")["boxes"][0]["contrast_ratio"], 21)
+
+    def test_two_views_never_share_a_file(self):
+        path = save(self.root / "two.png", backdrop(W))
+        views = [run("view", path, "--box", box)["view"] for box in ("0,0,40,40", "80,80,40,40", "0,0,40,40")]
+        self.assertEqual((views[0] == views[1], views[0] == views[2]), (False, True))
+        for view in set(views):
+            Path(view).unlink()
+
     def test_view_ruler_shows_source_pixels(self):
         got = run("view", save(self.root / "v.png", backdrop(W)), "--box", "600,300,40,60", "--out", self.root / "v2.png")
         self.assertEqual(got["box"], [600, 300, 40, 60])
@@ -177,6 +226,18 @@ class Images(unittest.TestCase):
         run("look", code=2)
         self.assertIn("fields", run("look", path, "--expect", "nope==1", code=2)["fix"])
         self.assertEqual(run("look", path, "--expect", "blank<1", code=5)["ok"], False)
+        run("compare", path, path, "--expect", "psnr_db >= 40", code=2)  # no value is not a failed claim
+        (self.root / "empty.png").write_bytes(b"")
+        self.assertIn("error", run("look", self.root / "empty.png", code=3))
+        self.assertIn("error", run("view", path, "--out", self.root / "x.xyz", code=3))
+        self.assertIn("error", run("measure", path, "--box", "inf,0,1,1", code=2))
+
+    def test_cli_prints_one_json_line_and_returns_the_code(self):
+        path = save(self.root / "cli.png", backdrop(W))
+        for extra, code in (([], 0), (["--expect", "blank == true"], 5), (["--nope"], 2)):
+            done = subprocess.run([sys.executable, str(TOOL), "look", str(path), *extra], capture_output=True, timeout=180)
+            self.assertEqual((done.returncode, done.stderr), (code, b""))
+            self.assertIsInstance(json.loads(done.stdout.decode("utf-8")), dict)
 
     def test_canary_grades_once(self):
         folder = self.root / "canary"
@@ -200,7 +261,7 @@ class Images(unittest.TestCase):
         done = subprocess.run([sys.executable, str(TOOL), "text", str(path), "--contains", "start game", "--contains", "Quit",
                                "--expect", "contains_all==true"], capture_output=True, timeout=180)
         got = json.loads(done.stdout.decode("utf-8"))
-        if done.returncode == 4:
+        if done.returncode == 4 and "no OCR language pack" in got["error"]:
             self.skipTest(got["error"])
         self.assertEqual((done.returncode, got["contains"]), (5, {"start game": True, "Quit": False}))
         self.assertTrue(abs(got["words"][0]["box"][0] - 60) < 12, got["words"])
@@ -250,6 +311,62 @@ class Clips(unittest.TestCase):
         x, y, w, h = got["flicker"]["box"]
         self.assertTrue(400 <= x <= 445 and 215 <= y <= 245 and x + w <= 585 and y + h <= 325, got["flicker"])
 
+    def test_rates_and_black_time_have_known_answers(self):
+        frames = [np.zeros_like(f) if 30 <= i < 45 else f for i, f in enumerate(self.clean)]
+        self.assertEqual(self.video("black", frames)["black"], [[1.0, 1.467]])
+        night = [np.zeros_like(f) for f in self.clean]
+        for i, frame in enumerate(night):
+            frame[20:40, 20 + i:220 + i] = (0, 0, 220)
+        self.assertEqual(self.video("night", night)["black"], [])
+        frames = [self.clean[0].copy() for _ in range(60)]
+        for frame in frames[1::2]:
+            frame[100:300, 200:500] = 255 - frame[100:300, 200:500]
+        got = self.video("strobe", frames)
+        self.assertAlmostEqual(got["flicker"]["flips_per_s"], 30, delta=1.5)
+        self.assertEqual(got["one_frame_glitches"], 0)
+        frames = [f.copy() for f in self.clean]
+        for i in (41, 44):
+            frames[i] = cv2.flip(frames[i], 1)
+        self.assertEqual(self.video("two", frames)["one_frame_glitches"], 2)
+
+    def test_a_game_at_half_the_recording_rate(self):
+        """Every frame twice, as in a 30 fps game captured at 60: still a moving camera, no cuts, and blinking is seen."""
+        got = self.video("doubled", [f for f in self.clean for _ in (0, 1)])
+        self.assertAlmostEqual(got["unique_fps"], 15, delta=0.5)
+        self.assertAlmostEqual(got["camera_px_per_frame"], 2, delta=0.4)
+        self.assertEqual((got["cuts"], got["flicker_found"]), ([], False))
+        for hold in (2, 5):
+            frames = [f.copy() for f in self.clean]
+            for i, frame in enumerate(frames):
+                if i // hold % 2:
+                    frame[200:320, 300:440] = 245
+            box = self.video("blink%d" % hold, frames, "--expect", "flicker_found == true")["flicker"]["box"]
+            self.assertTrue(260 <= box[0] <= 300 and 170 <= box[1] <= 200 and box[0] + box[2] <= 480 and box[1] + box[3] <= 350, box)
+
+    def test_a_slow_camera_is_not_a_freeze(self):
+        ramp = np.repeat(np.linspace(70, 180, W + 120, dtype=np.float32)[None, :, None], H, 0).repeat(3, 2)
+        sky = (ramp + 12 * np.sin(np.arange(H) / 40)[:, None, None]).astype(np.uint8)
+        got = self.video("sky", [sky[:, i:i + W] for i in range(120)])
+        self.assertEqual(got["frozen"], [])
+
+    def test_a_trimmed_or_streamed_clip_keeps_its_real_times(self):
+        frames = [f.copy() for f in self.clean]
+        frames[70] = cv2.flip(frames[70], 1)
+        path = encode(self.root / "whole.mp4", frames)
+        for name, before in (("cut.mp4", ["-ss", "1"]), ("whole.ts", []), ("whole.avi", [])):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", *before, "-i", str(path), "-c", "copy", str(self.root / name)], check=True)
+        got = run("video", self.root / "cut.mp4", "--no-view")
+        self.assertEqual([(e["kind"], e["t"]) for e in got["events"]], [("one-frame-glitch", 1.333)])
+        self.assertEqual((got["frames"], got["motion_timeline"][0][0]), (60, 0))
+        for name in ("whole.mp4", "whole.ts", "whole.avi"):
+            got = run("video", self.root / name, "--start", "2", "--end", "2.8", "--no-view")
+            self.assertEqual([e["t"] for e in got["events"]], [2.333], name)
+        run("frames", path, "--around", "99", code=2)
+        data = bytearray((self.root / "whole.ts").read_bytes())
+        data[len(data) // 2:len(data) // 2 + 20000] = bytes(20000)
+        (self.root / "hurt.ts").write_bytes(data)
+        self.assertIn("decode_problems", run("video", self.root / "hurt.ts", "--no-view"))
+
     def test_pop_in_and_cut(self):
         still = backdrop()[:, :W]
         frames = [sprite(still.copy(), 60 + 3 * i, 60) for i in range(60)]
@@ -276,6 +393,10 @@ class Clips(unittest.TestCase):
         warp = [sprite(back.copy(), 80 + 3 * i + (150 if i >= 20 else 0), 100) for i in range(40)]
         got = run("track", encode(self.root / "warp.mp4", warp), "--box", "64,84,32,32")
         self.assertEqual([j["frame"] for j in got["jumps"]], [20])
+        # A small snap of something standing still is a jump; setting off at speed is not.
+        for name, move, jumps in (("snap", lambda i: 20 if i >= 20 else 0, [20]), ("run", lambda i: 10 * max(0, i - 15), [])):
+            clip = encode(self.root / (name + ".mp4"), [sprite(back.copy(), 80 + move(i), 100) for i in range(40)])
+            self.assertEqual([j["frame"] for j in run("track", clip, "--box", "64,84,32,32")["jumps"]], jumps, name)
 
     def test_camera_removal_separates_a_fixed_prop_from_a_sliding_one(self):
         back = backdrop()
