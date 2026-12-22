@@ -78,9 +78,11 @@ with `eyeproof record`, then use the rows below.
 
 - Events are candidates. A muzzle flash, a blinking light, a menu and an intended
   snap look the same to the maths. The event says where to look and when. On
-  twelve real 5 s gameplay excerpts with injected defects it found 11 of 12
-  single bad frames, 10 of 12 flickering patches and every repeated frame that
-  sat inside fast movement; three untouched excerpts also reported flicker.
+  twelve real 5 s gameplay excerpts with planted defects it found 12 of 12
+  single bad frames, 10 of 12 flickering patches and 9 of 12 repeated frames
+  (two misses in almost still footage); the untouched excerpts gave one flicker
+  claim and five single-frame claims. A shaking camera also jumps out and back:
+  the event then says so.
 - A recording has its own faults: a 30 fps clip cannot show a 144 fps stutter, a
   capture can drop frames the game drew, compression softens edges and shifts
   colour. Prefer the game's frame-time log for performance claims.

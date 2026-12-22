@@ -379,13 +379,37 @@ class Clips(unittest.TestCase):
                 tip = (int(320 + 120 * math.cos(angle)), int(180 + 120 * math.sin(angle)))
                 cv2.line(frame, (320, 180), tip, (250, 250, 250), 18)
             clips["propeller"].append(frame)
+        wide = backdrop(W + 760)
+        clips["fast-pan"] = [wide[:, 12 * i:12 * i + W] for i in range(60)]
         for name, frames in clips.items():
             got = self.video("clean-" + name, frames)
             self.assertEqual((got["flicker_found"], got["cuts"], got["frozen"], got["one_frame_glitches"]), (False, [], [], 0), name)
 
+    def test_a_shaking_camera_is_not_flicker_and_says_what_it_may_be(self):
+        wide = backdrop(W + 760)
+        at = [300 + int(round(15 * math.sin(i * 2 * math.pi / 7.3) + 8 * math.sin(i * 2 * math.pi / 4.1))) for i in range(90)]
+        got = self.video("shake", [wide[:, x:x + W] for x in at])
+        self.assertFalse(got["flicker_found"])
+        for event in got["events"]:
+            if event["kind"] == "one-frame-glitch":
+                self.assertIn("camera shake", event["why"])
+
     def test_cuts_between_still_pictures(self):
         got = self.video("slides", [backdrop(W, seed) for seed in range(6) for _ in range(30)])
         self.assertEqual((got["cuts"], got["camera_px_per_frame"]), ([1.0, 2.0, 3.0, 4.0, 5.0], 0))
+
+    def test_a_short_cut_scene_has_two_cuts(self):
+        got = self.video("short", [backdrop(W, seed) for seed, count in ((1, 30), (2, 4), (3, 30)) for _ in range(count)])
+        self.assertEqual(got["cuts"], [1.0, 1.133])
+
+    def test_flicker_is_placed_where_and_when_it_happens(self):
+        frames = [f.copy() for f in self.clean]
+        for i in range(60, 72, 2):
+            frames[i][60:120, 480:560] = 250
+        got = self.video("glyph", frames)["flicker"]
+        self.assertTrue(440 <= got["box"][0] and got["box"][0] + got["box"][2] <= 600 and got["box"][1] + got["box"][3] <= 160, got)
+        event = [e for e in run("video", self.root / "glyph.mp4", "--no-view")["events"] if e["kind"] == "flicker"][0]
+        self.assertAlmostEqual(event["t"], 2.0, delta=0.1)
 
     def test_a_glitch_in_a_fast_pan_is_seen(self):
         wide = backdrop(W + 760)

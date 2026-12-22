@@ -121,6 +121,7 @@ if __name__ == "__main__" and "--pre" in sys.argv[1:] and "--selftest" not in sy
             sys.stdout.flush()
         os._exit(0)
 
+import functools
 import json
 import re
 import subprocess
@@ -294,14 +295,16 @@ def manifest_problem(root: Path) -> list[str]:
 # A version, and not the front of a longer dotted number: "127.0.0" inside the
 # address 127.0.0.1 is not one.
 VERSION_TOKEN = r"(?<![0-9.])([0-9]+\.[0-9]+\.[0-9]+)(?![0-9]|\.[0-9])"
-_CD_PREFIX = re.compile(
-    r"""\s*(?:cd|pushd|Set-Location)\s+(?:/d\s+)?(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))"""
-    r"""[ \t]*(?:&&|;|\r?\n|\|\|[ \t]*exit\b[^\n;]*[;\n])""")
-_GIT_C_HEAD = (r"\bgit(?:\s+(?:(?:-c|--(?:git-dir|work-tree|namespace|config-env))\s+" + _WORD
-               + r"|(?!" + _GIT_VALUE_OPT + r"\s)-[\w-]+(?:=" + _WORD + r")?))*"
-               + r"""\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""" + _GIT_OPTS)
-_GIT_C = re.compile(_GIT_C_HEAD + r"(?:push|commit|tag|merge|cherry-pick|revert|am|rebase)\b")
-_GIT_PUSH_C = re.compile(_GIT_C_HEAD + r"push\b")
+# A folder change in command position, whatever the shell; popd and `cd -` go back.
+_CD = re.compile(
+    r"""(?im)(?:^|[;&|({]|\b(?:then|do|else)\b)[ \t]*(?:(popd|Pop-Location|cd[ \t]+-(?=[\s;&|]|$))"""
+    r"""|(?:cd|chdir|pushd|sl|Set-Location|Push-Location)[ \t]+(?:(?:/d|--|-(?:Literal)?Path)[ \t]+)?"""
+    r"""(?:"([^"\n]+)"|'([^'\n]+)'|((?:\\ |[^\s;&|)"'])+)))""")
+# `( ... )` that closed before the command: a cd in it is over. Quoted text is kept.
+_CLOSED_GROUP = re.compile(r"""("[^"]*"|'[^']*')|\((?:[^()"']|"[^"]*"|'[^']*')*\)""")
+_GIT_ACT = re.compile(r"\bgit(" + _GIT_OPTS + r")(?:push|commit|tag|merge|cherry-pick|revert|am|rebase)\b")
+_GIT_PUSH_ACT = re.compile(r"\bgit(" + _GIT_OPTS + r")push\b")
+_GIT_DIR_ARG = re.compile(r"""\s-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""")
 
 
 def previous_version(root: Path, source: str) -> str | None:
@@ -315,24 +318,35 @@ def previous_version(root: Path, source: str) -> str | None:
     return None
 
 
-def command_dir(text: str, cwd: Path, push: bool = False) -> Path:
-    """Where the command acts. `cd X && git push` and `git -C X push` publish X,
-    not the folder the session happens to be in."""
-    found = _CD_PREFIX.match(text) or (_GIT_PUSH_C if push else _GIT_C).search(text)
-    if not found:
-        return cwd
-    target = next(group for group in found.groups() if group)
+def _enter(folder: Path, target: str) -> Path:
+    """`folder` after a cd to `target`; unchanged when that is no folder here (a variable, a typo)."""
     # Git Bash spells a drive path as /z/folder.
     drive = re.match(r"^/([A-Za-z])/(.*)$", target)
     if os.name == "nt" and drive:
         target = f"{drive.group(1)}:/{drive.group(2)}"
     try:
-        path = Path(target).expanduser()
-        if not path.is_absolute():
-            path = cwd / path
-        return path if path.is_dir() else cwd
-    except (OSError, ValueError):
-        return cwd
+        path = folder / Path(target.replace("\\ ", " ")).expanduser()
+        return path if path.is_dir() else folder
+    except (OSError, ValueError, RuntimeError):
+        return folder
+
+
+def command_dir(text: str, cwd: Path, push: bool = False) -> Path:
+    """Where the command acts. `cd X && git push` and `git -C X push` publish X,
+    not the folder the session happens to be in."""
+    text = executed_text(text)
+    act = (_GIT_PUSH_ACT if push else _GIT_ACT).search(text)
+    before = _CLOSED_GROUP.sub(lambda m: m.group(1) or " ", text[:act.start()] if act else text)
+    trail = [cwd]
+    for found in _CD.finditer(before):
+        if not found.group(1):
+            trail.append(_enter(trail[-1], next(group for group in found.groups()[1:] if group)))
+        elif len(trail) > 1:
+            trail.pop()
+    folder = trail[-1]
+    for found in _GIT_DIR_ARG.finditer(act.group(1) if act else ""):
+        folder = _enter(folder, next(group for group in found.groups() if group))
+    return folder
 
 
 def first_existing(root: Path, names: tuple[str, ...]) -> Path | None:
@@ -562,18 +576,20 @@ def _deny(reason: str) -> dict:
 
 
 # A heredoc fed to a shell is that shell's script, not text.
-_SHELL = (r"(?:(?:sudo|env|exec|command|time|nohup|rtk|then|do|else|\w+=[^\s;&|\"']*)[ \t]+)*"
-          r"(?:[^\s;&|\"']*/|\"[^\"\n]*/)?(?:ba|da|z|k)?sh(?:\.exe)?\"?(?=[\s<]|$)")
-_SHELL_HEREDOC = re.compile(r"(?m)(?:^|[;&|(])[ \t]*" + _SHELL + r"[^\n;&|]*<<"
-                            r"|<<[^\n]*\|[ \t]*" + _SHELL)
+# Every repeat is bounded: an open one is tried again from each separator, seconds on a long line.
+_SHELL = (r"(?:(?:sudo|env|exec|command|time|nohup|rtk|then|do|else|\w{1,40}=[^\s;&|\"']{0,200})[ \t]{1,9}){0,6}"
+          r"(?:[^\s;&|\"']{0,200}/|\"[^\"\n]{0,200}/)?(?:ba|da|z|k)?sh(?:\.exe)?\"?(?=[\s<]|$)")
+_SHELL_HEREDOC = re.compile(r"(?m)(?:^|[;&|(])[ \t]*" + _SHELL + r"[^\n;&|]{0,200}<<"
+                            r"|<<(?:(?!<<)[^\n]){0,200}\|[ \t]{0,9}" + _SHELL)
 # A here-string handed to an interpreter is a script too.
 _SHELL_HERE_STRING = re.compile(
-    r"(?mi)\b(?:pwsh|powershell)(?:\.exe)?\b[^\n;|]*[ \t]-c(?:ommand)?[ \t]+@['\"][ \t]*\r?$"
+    r"(?mi)\b(?:pwsh|powershell)(?:\.exe)?\b[^\n;|]{0,200}[ \t]-c(?:ommand)?[ \t]+@['\"][ \t]*\r?$"
     r"|\b(?:iex|invoke-expression)[ \t]+@['\"][ \t]*\r?$"
     r"|^['\"]@[ \t]*\|[ \t]*(?:iex|invoke-expression|pwsh|powershell|bash|sh)\b")
 _HERE_STRING = re.compile(r"""(?ms)@(['"])[ \t]*\r?\n.*?^\1@""")  # PowerShell
 
 
+@functools.lru_cache(maxsize=4)  # one command is asked about several times
 def executed_text(text: str) -> str:
     """The command without heredoc bodies, messages and search patterns: text about a push is not a push."""
     if _SHELL_HEREDOC.search(text) or _SHELL_HERE_STRING.search(text):

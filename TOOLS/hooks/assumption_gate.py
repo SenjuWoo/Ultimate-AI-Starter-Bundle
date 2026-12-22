@@ -354,9 +354,25 @@ def check_text(text: str, *, drives: set[str], users: set[str],
 _MESSAGE_ARG = re.compile(
     r"""(?<!\S)(?:-[a-z]{0,2}m|--(?:message|body|title|notes|subject))(?:\s+|=)"""
     r"""(?:"(?:[^"\\]|\\.)*"|"[^"]*"|'[^']*')""")
-_HEREDOC = re.compile(
-    r"""<<-?[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n(?P<body>.*?)^[ \t]*\2[ \t]*$""",
-    re.S | re.M)
+_HEREDOC = re.compile(r"""<<-?[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n""")
+
+
+def _blank_heredocs(text: str) -> str:
+    """Heredoc bodies removed. A word that never ends one is looked for once: C++ is full of `<< name`."""
+    out, kept, at, never = [], 0, 0, set()
+    while True:
+        opened = _HEREDOC.search(text, at)
+        if not opened:
+            return "".join(out) + text[kept:]
+        word, at = opened.group(2), opened.start() + 1
+        if word in never:
+            continue
+        closed = re.compile(r"(?m)^[ \t]*" + word + r"[ \t]*$").search(text, opened.end())
+        if not closed:
+            never.add(word)
+            continue
+        out.append(text[kept:opened.end()])
+        kept, at = closed.start(), closed.end()
 
 
 # A search command's pattern is text, not a path it opens: `grep -n "E:\\" log`
@@ -364,7 +380,7 @@ _HEREDOC = re.compile(
 # findstr's /C:"..", or else the first positional argument. File operands and the
 # values of -f/-Path/--include and the like are still checked.
 _SEARCH_SEGMENT = re.compile(
-    r"""(?i)(?:^|(?<=[|;&\n(]))[ \t]*(?:\S*[\\/])?(?:grep|egrep|fgrep|rg|findstr|select-string|sls)\b[^|;&\n]*""")
+    r"""(?i)(?:^|(?<=[|;&\n(]))[ \t]*(?:\S{0,260}[\\/])?(?:grep|egrep|fgrep|rg|findstr|select-string|sls)\b[^|;&\n]*""")
 _TOKEN = re.compile(r"""(?:[^\s"']|"(?:[^"\\]|\\.)*"|'[^']*')+""")
 _PATTERN_FLAG = re.compile(r"(?i)^(?:-e|--regexp|-pattern|-simplematch)$")
 _PATTERN_ATTACHED = re.compile(r"""(?i)^(?:--regexp=|/c:|-e(?=["']))""")
@@ -408,8 +424,7 @@ def _blank_search_pattern(segment: str) -> str:
 
 def command_paths_text(text: str) -> str:
     """The command with message arguments, heredoc bodies and search patterns blanked out."""
-    text = _HEREDOC.sub(lambda m: m.group(0)[:m.start("body") - m.start(0)]
-                        + m.group(0)[m.end("body") - m.start(0):], text)
+    text = _blank_heredocs(text)
     text = _SEARCH_SEGMENT.sub(lambda m: _blank_search_pattern(m.group(0)), text)
     return _MESSAGE_ARG.sub(" ", text)
 

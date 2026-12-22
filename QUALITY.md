@@ -8,20 +8,20 @@ releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALIT
 Version: 9.7.0
 Commit: 6fbdd14c
 Date: 2026-12-22
-Assessor: Local Windows release verification before install and release; the independent review of this commit was still running when this was written.
+Assessor: Local Windows release verification after three independent reviews and a first install, before release.
 Verdict: prototype
 Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Release gate | 4 | cmd: `python TOOLS/release_gate.py --jobs 3` PASS, 70 run, 0 skipped, 279.4 s, `PRODUCT GATE: PASS version=9.7.0 files=2053`. Not a 5: CI has not run on this commit. |
-| Measured vision (`eyeproof`) | 4 | cmd: `TESTS/test_eyeproof.py` in the gate, 37 s, generated pictures and clips with known answers. Not checked yet: awkward input (16-bit, rotated EXIF, variable frame rate, 8K) and an agent choosing the tool unprompted. |
-| `uabs` command | 4 | cmd: `python TESTS/test_uabs.py` 8 OK, runs from outside the pack. Not checked yet: the installed launchers in cmd, PowerShell and Git Bash after a real install. |
+| Release gate | 4 | cmd: `python TOOLS/release_gate.py --jobs 3` PASS, 70 run, 0 skipped. Not a 5: CI has not run on this commit. |
+| Measured vision (`eyeproof`) | 4 | cmd: `TESTS/test_eyeproof.py` 35 OK on generated pictures and clips with known answers; compare: twelve real gameplay excerpts with planted defects, 12/12 bad frames, 10/12 flickers, 9/12 repeated frames, one flicker claim in the untouched ones. Limits: strong camera shake still gives single-frame candidates; not checked: an agent choosing the tool unprompted. |
+| `uabs` command | 4 | cmd: `python TESTS/test_uabs.py` 9 OK; seen: `uabs` and `eyeproof` run after an install from cmd, PowerShell 5.1, PowerShell 7 and Git Bash, with `ssim>=0.98` passed whole. |
 | Skill text | 3 | compare: 421 audited edits in 160 files, `_CANONICAL-SKILLS` 10,254,120 -> 9,407,213 bytes; contract word diff against 9.6.0 shows only command names and the new vision rule. Not measured: a replayed task set before and after, so "better answers" is a judgement. |
-| Plugin serves bundle text | 3 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match (68 files differed before). Not checked yet: that an upgrade replaces the plugin text already installed in each app. |
-| Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS and its new case fails on the old hook; post-tool hook about 0.6 -> 0.06 s for a command with a redirect. |
+| Plugin serves bundle text | 4 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match; compare: after an install the skill files read by Claude, Codex, Grok, Kimi, Hermes and Antigravity equal the bundle, the Claude, Grok and Kimi plugins included. Not checked: Codex with `-WithCodexNativePlugins`. |
+| Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS, its wrapped-push, folder-change and 50 KB timing cases fail on the older hooks. Limit: a push inside a script reached through an unusual wrapper is not seen. |
 | Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. |
-| Live deployment | 2 | seen: 9.7.0 exists as a local commit only; not installed, pushed or released yet. The verdict stays `prototype` until it is. |
+| Live deployment | 2 | seen: installed from the tree on one PC, installed-state doctor PASS with 0 errors; not pushed or released yet. The verdict stays `prototype` until it is. |
 
 ## Weakest points
 
@@ -36,7 +36,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Next to raise the score
 
-- Fold in the independent review, install from the tree, read the plugin text back from each app, release.
+- Release, then check the published files.
 - Replay fixed tasks before and after a contract change (PLAN.md, C1).
 
 ## Post-release checks

@@ -4386,8 +4386,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 98827,
-  "sha256": "69d4d9d8fdad3c9b3612d24eb0efeee836352220b2762452c1ac306241a8de3e"
+  "size": 99030,
+  "sha256": "c3a3a39271eabc3a5b958bb231b6df9e97b756af766386676366312d5d43f727"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4551,8 +4551,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 4241,
-  "sha256": "280c82d57527162124ecc96f14cb3a78a04a8fb8484f05a3722a33bd573ce0d3"
+  "size": 4417,
+  "sha256": "808478dad69b1baa02c21d3862f80b4e0cc2777645ac972e2a69af7013049530"
  },
  {
   "path": "README.md",
@@ -5016,8 +5016,8 @@
  },
  {
   "path": "TESTS/test_ai_attribution.py",
-  "size": 12241,
-  "sha256": "609820958d6ba683f5295551435e8cf18a4d652013c7d86f3dcf1c22c4ac4810"
+  "size": 12728,
+  "sha256": "72cd789cd3841064a843f7793b101025057f1d4a883f46816158a46b385004a6"
  },
  {
   "path": "TESTS/test_app_paths.py",
@@ -5076,8 +5076,8 @@
  },
  {
   "path": "TESTS/test_eyeproof.py",
-  "size": 27693,
-  "sha256": "7973d46f3bc96a4731fb392b53f96b2ad51a8c23fd89672f59c2b6f5bf4e58cf"
+  "size": 29084,
+  "sha256": "73db6d1de60277c9dff16ead644de28b4f2c6f1851f20c5f16c720c349719966"
  },
  {
   "path": "TESTS/test_field_report.py",
@@ -5731,8 +5731,8 @@
  },
  {
   "path": "TOOLS/hooks/assumption_gate.py",
-  "size": 32074,
-  "sha256": "a6a3838fadeca9eb9aca1daca0bbd2c8f049424a636102930baccd283dd4f8b2"
+  "size": 32589,
+  "sha256": "650703066a7902ee17d98bed911ed78acfbf039a3efb764a2ed092ceab8c9b4c"
  },
  {
   "path": "TOOLS/hooks/attribution_guard.py",
@@ -5741,8 +5741,8 @@
  },
  {
   "path": "TOOLS/hooks/completeness_gate.py",
-  "size": 38009,
-  "sha256": "d33445f3959b019f8d376002583007064a50bff5c9c7e7ae21a69a1a153bd511"
+  "size": 39051,
+  "sha256": "da63632762f2f5fbefbe9e341c4a4086c11a3c1410c2dbec080affbc1dfa533a"
  },
  {
   "path": "TOOLS/hooks/evidence_guard.py",
@@ -5771,8 +5771,8 @@
  },
  {
   "path": "TOOLS/hooks/post_tool_hook.py",
-  "size": 10116,
-  "sha256": "4289764dfd74837d450da97836ba5b7be73a2adb15ab03cac91d04be5429e2c8"
+  "size": 10235,
+  "sha256": "55d7e2b818d1f8e8b6c2d367ef45d1878f3b6d05825e8a2cf1af21cfdb4ff3ee"
  },
  {
   "path": "TOOLS/hooks/pre_tool_hook.py",
@@ -10796,13 +10796,13 @@
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/references/prove-it.md",
-  "size": 7240,
-  "sha256": "f3bc9db4c0df6bf17ab6eabf548ea6eb799709eba6bf97e4fba92575f343c142"
+  "size": 7347,
+  "sha256": "dbd125b261ce246c00df2e2cbefafab929842a3b493036e31e03b2be16b98536"
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/eyeproof.py",
-  "size": 78309,
-  "sha256": "b1ba4b2e20f123044ad28181c10b4527af344d47b8b86cd7debf581a7d95d5f5"
+  "size": 78778,
+  "sha256": "5c9d8210f0f747d0f3370340c14b4739ef388f7da02fb9260b27226ad1504134"
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs",

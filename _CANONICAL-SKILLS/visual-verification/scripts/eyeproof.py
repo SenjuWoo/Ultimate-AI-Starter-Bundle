@@ -698,7 +698,7 @@ class Clip:
                 errors.seek(0)
                 # A variable frame rate makes the raw output complain about rounded times; that says nothing about the file.
                 said = errors.read().decode("utf-8", "replace").splitlines()
-                self.decode_errors = "\n".join(line for line in said if "non monotonically increasing dts" not in line).strip()[-300:]
+                self.decode_errors = "\n".join(line for line in said if "non monotonically increasing dts" not in line and "Last message repeated" not in line).strip()[-300:]
             finally:
                 proc.stdout.close()
                 proc.kill()
@@ -825,45 +825,47 @@ def cmd_video(args):
     place = {i: k for k, i in enumerate(shown)}
     for i in range(1, n):
         # Ordinary motion adds up: two frames apart differ more than one frame apart. A stray frame turns that round.
-        lonely = i + 1 < n and min(step[i], step[i + 1]) > max(1.5, 1.3 * whole2[i + 1])
+        # A shaking camera turns back too, but with steps no bigger than the ones around it.
+        around = np.r_[0, step[max(1, i - 4):i], step[i + 2:i + 6]]
+        lonely = i + 1 < n and min(step[i], step[i + 1]) > max(1.5, 1.3 * whole2[i + 1], 1.5 * float(np.median(around)))
         if lonely and not (odd and odd[-1] >= i - 2):
             odd.append(i)
-            event("one-frame-glitch", i, step[i], "this frame differs from both neighbours, which match each other")
+            out, back = np.array(moves[i]), np.array(moves[i + 1])
+            jumped = min(np.hypot(*out), np.hypot(*back)) > 1.0 and float(out @ back) < 0
+            event("one-frame-glitch", i, step[i], "the whole picture jumps %.0f px and back for one frame: a stale frame, or just camera "
+                  "shake if it keeps doing that" % np.hypot(*out) if jumped
+                  else "this frame differs from both neighbours, which match each other")
         elif step[i] > 18 and step[i] > 4 * max(1.0, float(np.median(step[shown[max(0, place[i] - 8):place[i]]]) if place.get(i) else 1.0)) \
                 and not (odd and odd[-1] == i - 1):
             # A fast camera turn also changes every pixel, but over several frames and with the same tones.
-            alone = max([step[k] for k in shown[max(0, place[i] - 1):place[i] + 2] if k != i] or [0]) < 0.4 * step[i]
+            alone = max([step[k] for k in shown[max(0, place[i] - 1):place[i] + 2] if 0 < abs(k - i) < 4] or [0]) < 0.4 * step[i]
             if alone or cv2.compareHist(tones[i - 1], tones[i], cv2.HISTCMP_CORREL) < 0.6:
                 cuts.append(i)
                 event("cut", i, step[i], "the whole picture changes at once")
             else:
                 whips += 1
-    # A stray inside a run of six or more big steps is one phase of an alternating area: the flicker check owns it.
-    def alternating(i):
-        a = b = i
-        # Every phase returns to the picture before last; the ordinary steps of a fast camera do not.
-        while a > 1 and step[a - 1] > max(0.5 * step[i], 1.3 * whole2[a]):
-            a -= 1
-        while b + 1 < n and step[b + 1] > max(0.5 * step[i], 1.3 * whole2[b + 1]):
-            b += 1
-        return b - a >= 5
-
-    odd = [i for i in odd if not alternating(i)]
-    events = [e for e in events if e["kind"] != "one-frame-glitch" or e["frame"] - clip.first in odd]
     skip = set(cuts) | {c + 1 for c in cuts} | set(odd) | {o + 1 for o in odd}
 
     # Flicker: a tile keeps returning to what it was two frames ago (z-fighting, shimmer, strobing).
-    flip = (t1 > 4) & (t2 < 0.65 * t1)
-    for i in skip:
-        if i < n:
-            flip[i] = False
-    row = longest = np.zeros((TILES_Y, TILES_X), int)
-    for i in range(n):
-        row = np.where(flip[i], row + 1, 0)
-        longest = np.maximum(longest, row)
-    flips = (flip & (t2 < 0.4 * t1)).sum(0)
+    def lasting(share, least):
+        """Frames in runs of at least `least` flips."""
+        flips = (t1 > 4) & (t2 < share * t1)
+        flips[[i for i in skip if i < n]] = False
+        row, length = 0, []
+        for f in flips:
+            row = np.where(f, row + 1, 0)
+            length.append(row)
+        kept = np.array(length) >= least
+        for i in range(n - 2, -1, -1):
+            kept[i] |= flips[i] & kept[i + 1]
+        return kept
+
+    # Fast motion meets the loose share by chance for up to 12 frames, so a short run has to come back almost exactly.
     flicker = None
-    hot = (longest >= 5) | (flips >= max(6, 0.2 * n))
+    flip, often = lasting(0.25, 5) | lasting(0.65, 15), lasting(0.4, 1)
+    often &= often.sum(0) >= max(6, 0.2 * n)
+    flip |= often
+    hot = flip.any(0)
     back = (t1 > 4) & (np.stack(tilesn) < 0.15 * t1)  # slower blinking, or a 30 fps game in a 60 fps capture
     back[:-1] &= t1[1:] < 0.3 * t1[:-1]  # and it stays there: a limb or blade passing by does not
     for i in skip:
@@ -876,7 +878,7 @@ def cmd_video(args):
     flips = flip.sum(0)
     if hot.any():
         worst = np.nonzero((flip & hot).any((1, 2)))[0]
-        seconds = max(1e-6, times[-1] - times[0])
+        seconds = max(1e-6, times[worst[-1]] - times[max(0, worst[0] - 1)])
         flicker = {"box": tile_box(hot), "tiles": int(hot.sum()), "flips_per_s": r(flips.max() / seconds, 1)}
         event("flicker", int(worst[0]), float(t1[flip & hot].max() if (flip & hot).any() else 0),
               "area alternates between two states about %.1f times per second" % flicker["flips_per_s"],
@@ -1047,7 +1049,7 @@ def cmd_track(args):
                 for template in (original, recent):
                     m = np.nan_to_num(cv2.matchTemplate(area, template, cv2.TM_CCOEFF_NORMED), nan=-1, posinf=-1, neginf=-1)
                     _, peak, _, (px, py) = cv2.minMaxLoc(m)
-                    if peak > best[0] + 0.02:
+                    if peak > best[0] + 0.02 and (radius <= reach or peak >= 0.75):  # something vaguely alike far away is not the object
                         sub = [0.0, 0.0]
                         for k, (lo, mid, hi) in enumerate((
                                 (m[py, px - 1] if px else None, m[py, px], m[py, px + 1] if px + 1 < m.shape[1] else None),
@@ -1084,7 +1086,7 @@ def cmd_track(args):
         moves = around[around > 0.5]  # an object drawn at a lower rate stands still between its steps
         near.append(np.median(moves) if len(moves) >= 2 else np.percentile(around, 75))
     limit = np.maximum(6 * np.array(near), 4.0)  # against the steps around it, so a sprint after standing still is no jump
-    jumps = [{"t": r(t[k + 1]), "frame": int(index[k + 1]), "px": r(hop[k], 1)} for k in np.nonzero(hop > limit)[0]]
+    jumps = [{"t": r(t[k + 1]), "frame": int(index[k + 1]), "px": r(hop[k], 1), "score": r(rows[k + 1][4], 2)} for k in np.nonzero(hop > limit)[0]]
     t0 = t - t[0]
     result = {
         "clip": clip.path, "tracked_frames": len(rows), "lost_frames": len(lost), "lost_share": r(len(lost) / (len(rows) + len(lost))),

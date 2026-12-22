@@ -61,8 +61,9 @@ _ARG = rb"(?:[^\s\"']|\"[^\"]*\"|'[^']*')+"  # one shell word, quoted parts incl
 _GIT_COMMIT = re.compile(
     # where a command starts: line start, after a separator, or after a wrapper
     rb"(?:(?:^|[;&|({\n`])[ \t\r]*|\b(?:rtk|sudo|command|exec|time|then|do|else)\s+)"
-    rb"(?:\w+=(?:[^\s\"';&|]|\"[^\"]*\"|'[^']*')*\s+)*"
-    rb"(?:\"[^\"\n]*[\\/]|'[^'\n]*[\\/]|[^\s\"';&|]*[\\/])?git(?:\.exe|\.cmd)?[\"']?"
+    # bounded, and on one line: an open repeat is tried again from every separator
+    rb"(?:\w{1,64}=(?:[^\s\"';&|]|\"[^\"]*\"|'[^']*'){0,400}[ \t]+){0,9}"
+    rb"(?:\"[^\"\n]{0,260}[\\/]|'[^'\n]{0,260}[\\/]|[^\s\"';&|]{0,260}[\\/])?git(?:\.exe|\.cmd)?[\"']?"
     rb"(?:\s+(?:-[cC]\s*" + _ARG
     + rb"|--(?:git-dir|work-tree|namespace|exec-path|config-env|super-prefix)(?:=|\s+)" + _ARG
     + rb"|(?!-[cC]|--(?:git-dir|work-tree|namespace|exec-path|config-env|super-prefix)(?:=|\s))"

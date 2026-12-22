@@ -62,8 +62,10 @@ def test_a_push_is_judged_in_the_repository_it_publishes() -> None:
                         "pwsh -Command @'\ngit push\n'@", "@'\ngit push\n'@ | iex"):
             assert gate.attribution_decision(command, marked), command
         for command in (f'git -c a.b=c -C "{marked}" push', f'git --no-pager -C "{marked}" push', f'cd "{marked}"\ngit push',
-                        f'cd "{marked}" || exit 1; git push'):
+                        f'cd "{marked}" || exit 1; git push', f'set -e\ncd "{marked}" 2>/dev/null && git push', f'(cd "{marked}" && git push)',
+                        f"Set-Location -LiteralPath '{marked}'; git push", f'git -C "{marked.parent}" -C "{marked.name}" push'):
             assert gate.attribution_decision(command, clean), command
+        assert gate.command_dir(f'(cd "{marked}" && ls) && git push', clean, push=True) == clean, "a closed group kept its cd"
         for command in ("cat > notes <<'EOF'\nthen git push\nEOF", "git commit -m @'\nthen git push\n'@", "git status"):
             assert gate.attribution_decision(command, marked) is None, command
 
@@ -76,12 +78,13 @@ def test_hooks_stay_fast_on_ordinary_git_options() -> None:
     import tempfile
     for command in ("git -c user.name=t -c user.email=t@example.invalid commit -m x",
                     "git -c credential.helper=/usr/local/bin/helper fetch origin release", "git " + "--ab=c " * 4000 + "publish",
-                    "git commit <<EOF\n" + "a1=1;" * 8000 + "\n" * 20000 + "EOF"):
+                    "git commit <<EOF\n" + "a1=1;" * 8000 + "\n" * 20000 + "EOF", "git push " + "<< x | " * 7000,
+                    "git push\n" + "std::cout << value << std::endl;\n" * 1500, "git commit -m x\n" + "a=1\n" * 12000):
         # Not a repository: inside one, the commit case also hashes the whole tree.
         payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": tempfile.gettempdir()})
         for hook, mode in (("completeness_gate.py", "--pre"), ("post_tool_hook.py", "--post"), ("pre_tool_hook.py", "--pre")):
             subprocess.run([sys.executable, str(ROOT / "TOOLS" / "hooks" / hook), mode], input=payload, text=True,
-                           capture_output=True, timeout=10)
+                           capture_output=True, timeout=8)
 
 
 def test_message_files_and_session_links_are_caught() -> None:
