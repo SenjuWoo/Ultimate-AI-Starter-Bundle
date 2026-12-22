@@ -29,7 +29,7 @@ Before changing a file:
 6. Start the new changelog entry with the AI application, model, reasoning mode, task, parent version, and intended files.
 7. Edit only the new version.
 8. Never mark a partial or failed copy as current.
-9. Once the new version is current and verified, run `python TOOLS/prune_backups.py <project>`: it keeps the active and previous folders and zips older ones to `<folder>.snapshot.zip` (`--apply`; ask the user first only on the first cleanup of a legacy project).
+9. Once the new version is current and verified, run `uabs prune <project>`: it keeps the active and previous folders and zips older ones to `<folder>.snapshot.zip` (`--apply`; ask the user first only on the first cleanup of a legacy project).
 
 The previous version remains untouched for rollback and binary comparison.
 

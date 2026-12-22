@@ -71,7 +71,7 @@ automatic reaches a premium endpoint.
   Automatic title generation and background review are **off**.
 - **MoA:** the `deepseek_particle` preset is kept but disabled
   (`moa.enabled: false`, `default_preset: ''`). References are the cheap
-  pair (DeepSeek V4.1 Flash 1017 + free Muse); the aggregator runs the
+  pair (DeepSeek V4.1 Flash 1017 + `openrouter/free`); the aggregator runs the
   main model. Enabling it is a deliberate user choice, never a default.
 - Dated comparisons of other models live in the 8.37.8 `CHANGELOG.md` entry
   and the release notes, not on this page;

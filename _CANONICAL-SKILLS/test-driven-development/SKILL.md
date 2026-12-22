@@ -7,8 +7,7 @@ description: "Test-driven development: write failing tests first against public 
 
 TDD is the red → green loop. This skill is the reference that makes that loop
 produce tests worth keeping: what a good test is, where tests go, the
-anti-patterns, and the rules of the loop. Every section applies on every
-cycle: consult them before and during the loop, not after.
+anti-patterns, and the rules of the loop.
 
 When exploring the codebase, read the project's glossary and ADRs (if it
 keeps them) so test names and interface vocabulary match the domain language
@@ -22,8 +21,7 @@ specification: "user can checkout with valid cart" tells you exactly what
 capability exists, and it survives refactors because it doesn't care about
 internal structure.
 
-See [tests.md](references/tests.md) for examples and
-[mocking.md](references/mocking.md) for mocking guidelines.
+Mocks, helpers and computed expectations: [writing-good-tests.md](writing-good-tests.md).
 
 ## Seams: where tests go
 
@@ -31,19 +29,11 @@ A **seam** is the public boundary you test at: the interface where you
 observe behavior without reaching inside. Tests live at seams, never against
 internals.
 
-**Test only at pre-agreed seams.** Before writing any test, write down the
-seams under test and confirm them with the user (at the checkpoint when the
-work is big enough to have one). No test is written at an unconfirmed seam.
-You can't test everything, so agreeing the seams up front is how testing
-effort lands on the critical paths and complex logic instead of every edge
-case.
-
-Ask: "What's the public interface, and which seams should we test?" Give
-each proposed seam a one-line note on what it catches and what it misses.
-When a reviewed spec or plan already lists verification rows, those rows
-count as the agreed seams: map each row to a public function or route,
-state the mapping in your first progress note, and ask only about rows the
-spec leaves ambiguous.
+**Choose the seams before the first test** and say which ones, with what each
+catches and misses. When a spec or plan lists verification rows, those rows are
+the seams: map each to a public function or route. Otherwise pick the highest seam
+that shows the behavior and state it in your progress note. Ask only when two
+choices would lead to different work.
 
 Use one vocabulary at seams: **module** (anything with an interface and an
 implementation), **interface** (everything a caller must know: types,

@@ -25,7 +25,8 @@ of truth (code, config, the spec), never from memory of it.
 5. **Check.** SVG/HTML: `python scripts/diagram_check.py <file>` must exit 0
    (`--selftest` proves the checker itself). Then look at the rendered result
    (`visual-verification`): the checker estimates text boxes, it does not
-   render. Mermaid: render it once in the destination or a previewer and read
+   render. `node <visual-verification skill>/scripts/web_capture.mjs diagram.svg --out d.png`, then
+   `eyeproof text d.png --contains "<label>"` proves that a label is readable. Mermaid: render it once in the destination or a previewer and read
    every label.
 6. **Ship the text fallback** with it (below).
 

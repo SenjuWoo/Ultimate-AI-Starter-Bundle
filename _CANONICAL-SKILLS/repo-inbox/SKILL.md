@@ -10,7 +10,7 @@ Read what waits on the repository before the task, and leave nothing unanswered.
 ## Read
 
 Run once per session per repository:
-`python TOOLS/repo_inbox.py --json` (installed copy: `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\tools\repo_inbox.py`).
+`uabs inbox --json`.
 Exit 0: say "inbox clear" in one line and go on with the task (`repo` null
 means the folder has no GitHub repository: say that instead). Exit 1: handle
 the items. Exit 2: report the reason it printed; `unknown` is not zero.

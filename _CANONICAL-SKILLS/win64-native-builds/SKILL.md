@@ -10,6 +10,7 @@ Playbook for native Windows executables built from source with shell tools.
 ## Compiler selection (the fork in the road)
 - **App ships its own Win32 header** (e.g. `win32_min.h` declaring prototypes, no libc includes): Clang works WITHOUT the Windows SDK. This is what makes a strict `-Werror` release build possible on a machine with no MSVC installed. Clang lives at `C:/Program Files/LLVM/bin/clang.exe`.
 - **Anything including libc headers** (`<stdio.h>`, `<string.h>` — i.e. almost every test): use mingw `gcc` from PATH. Clang in default MSVC mode lacks libc/UCRT headers until the full Windows SDK is installed; don't fight it, tests don't need clang.
+- **Nothing installed?** `uabs Install-BuildTools.ps1` installs what is missing of the Visual Studio C++ tools with the Windows SDK, CMake, Ninja, xmake, MinGW gcc, Rust, Go and the .NET SDK. `-CheckOnly` installs nothing and stops at the first missing one. LLVM clang is not in it.
 - Tests may `#include "main.c"` directly to see every static — no header extraction needed. Give test mains a dummy `WinMainCRTStartup` define if the app defines WinMain.
 
 ## Flags that are load-bearing
@@ -26,7 +27,7 @@ One committed `run_all_tests.sh`: cd to script dir, pick first available compile
 ## Release gates (in order, all executed — never asserted)
 1. Strict build (`-Werror`) exits 0.
 2. Full suite green; report N/N, not "tests pass".
-3. Double build → identical SHA-256 (determinism).
+3. Double build → identical SHA-256 (determinism). The PE header carries a link timestamp, so two builds of the same source differ until you turn it off: `-Wl,--no-insert-timestamp` with GNU ld (tested: gcc 16.2, ld 2.47), `/Brepro` with MSVC or lld-link.
 4. Clean-room rebuild: pristine source copy in a scratch dir → byte-identical binaries.
 5. Hashes recorded (`PATCH_SHA256SUMS.txt`); GOLD tree purged of `*.o`, logs, save files, test debris.
 

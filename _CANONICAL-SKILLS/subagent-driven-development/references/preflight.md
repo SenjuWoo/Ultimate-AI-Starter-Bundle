@@ -9,8 +9,9 @@ Before dispatching Task 1, scan the plan once for conflicts:
 - anything the plan explicitly mandates that the review rubric treats as a
   defect (a test that asserts nothing, verbatim duplication of a logic block)
 
-Present everything you find to your human partner as one batched question —
-each finding beside the plan text that mandates it, asking which governs —
-before execution begins, not one interrupt per discovery mid-plan. If the
-scan is clean, proceed without comment. The review loop remains the net for
-conflicts that only emerge from implementation.
+Where two tasks share a file or an interface, compare what one produces with
+what the other consumes and write one ledger row per pair. Rule on every
+conflict before execution begins, with the spec as the binding authority, and
+record the ruling beside its row. Nothing found: one line in the ledger, then
+start. The review loop remains the net for conflicts that only emerge from
+implementation.

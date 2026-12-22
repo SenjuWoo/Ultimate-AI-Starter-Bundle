@@ -103,9 +103,6 @@ SURFACES: tuple[SurfaceSpec, ...] = (
 )
 
 MAX_SKILL_LINES = 500
-CANONICAL_TIER1_TARGET = 11500
-# After Step 2 tightening, canonical tier-1 stays well under 11,500 chars;
-# legacy pre-merge check still catches explosive growth.
 MAX_DESCRIPTION_CHARS = 380
 
 

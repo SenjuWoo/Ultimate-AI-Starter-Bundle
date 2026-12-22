@@ -13,8 +13,8 @@ the shared Python; optional linters are probes, not requirements.
 | JSON | `ConvertFrom-Json` on changed files | schema validation absent |
 | Workflows | release-provenance contract; no YAML lint | actionlint absent |
 | Docs links | `verify_docs.py` checks local links | external URL checking absent |
-| Tests | 161 contracts + pack gate | no incremental selection |
-| Git hooks | pre-push metadata guard | no pre-commit hook |
+| Tests | contract suite + pack gate; `release_gate.py --quick` selects by changed input | none |
+| Git hooks | `.githooks`: pre-commit (manifest, versions, preamble pin), commit-msg and pre-push (AI attribution) | none |
 | Caching | content-hash cache for FAST (new) | build cache in CI only |
 
 ## Adoption matrix
@@ -44,10 +44,8 @@ official repo before installing. No tool is vendored or auto-installed.
 | REUSE | `python TOOLS/release_gate.py --reuse` | skips a step that passed with the same command on the identical tree (`TOOLS/verify_cache.py`) | the plain release gate |
 | FULL | `.\TESTS\Test-Pack.ps1` | every regression suite and gate | CI |
 | RELEASE | `python TOOLS/release_gate.py` | every release check (one table shared with CI's contract step), parallel, per-step time, `failures` list, `--json` | exact-SHA CI and the release workflow |
-| RELEASE | `.\TOOLS\Verify-Release.ps1` | metadata refresh + FULL | exact-SHA CI and the release workflow |
 
-`Verify-Release.ps1` adds no checks: it runs the same mandatory gates in the
-same order and prints one verdict. Incremental checking is an inner loop only.
+Incremental checking is an inner loop only.
 `--quick` and `--reuse` never print the release PASS line; only the plain run is
 release evidence. `verify_cache.py run -- <command>` works in any Git project:
 its key is the tree (tracked, staged, modified and untracked files), the command

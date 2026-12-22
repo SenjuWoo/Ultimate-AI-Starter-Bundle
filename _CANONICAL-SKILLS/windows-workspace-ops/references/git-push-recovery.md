@@ -1,4 +1,4 @@
-# Git push / rebase recovery on this PC (verified on BDO-TEX-AIO releases)
+# Git push / rebase recovery on Windows (verified on real releases)
 
 ## Stale `.git/rebase-merge` blocks every future rebase
 

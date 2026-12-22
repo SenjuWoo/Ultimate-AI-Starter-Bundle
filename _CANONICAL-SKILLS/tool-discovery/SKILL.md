@@ -65,8 +65,8 @@ fails or starts the wrong program, run the bundle's own tool (its path is the
 `Repair a name or PATH` line of the map):
 
 ```text
-python TOOLS\app_paths.py          what each name starts, and why
-python TOOLS\app_paths.py --fix    repair it; the previous user PATH is saved first
+uabs paths          what each name starts, and why
+uabs paths --fix    repair it; the previous user PATH is saved first
 ```
 
 It finds Blender, FFmpeg, Godot, GIMP, Krita, Inkscape, ImageMagick, 7-Zip,
@@ -87,7 +87,7 @@ path from the report until the AI app is restarted.
 For Blender, Godot, FFmpeg, ImageMagick and the other creative programs, read
 [what each is for and how to get one](references/creative-cli.md). A missing
 one is offered to the user, then installed by name with
-`python TOOLS\free_game_tools.py --install <id>`; nothing is installed unasked.
+`uabs creative --install <id>`; nothing is installed unasked.
 
 ## Host capability inventory
 
@@ -145,12 +145,13 @@ WHY:   task MCP servers stay out of every chat until a task needs one
 NOW:   toolbox `find` "<what you need>" (project: "<project>") -> `describe` -> `call`
        It starts the server in THIS chat. Nothing for the user to type or restart.
 ELSE:  only when no toolbox is connected, run it yourself:
-       TOOLS\Set-McpProfile.ps1 -Auto -Path "<project>"   (or -Enable <profile>; -Detect shows what applies)
+       uabs mcp -Auto -Path "<project>"   (or -Enable <profile>; -Detect shows what applies)
        Native wiring reaches the next chat in that project: a running session does
        not pick up a new MCP server, so say the AI app needs a restart only then.
 ```
 
-Profiles worth naming: `code-intel` (codebase-memory + serena), `web`
+Profiles worth naming: `code-intel` (Serena), `code-graph` (opt-in
+codebase-memory, never auto-detected), `web`
 (Chrome DevTools/shadcn when relevant; Playwright CLI is separate), and the
 game/engine profiles (`game-*`, `engine-*`) that activate a game's own Forge or
 editor MCP only inside a matching project. `-List` marks each server
@@ -207,8 +208,9 @@ It prints FOUND / MISSING for each general tool and never modifies the system.
 
 ## Per-tool checks (Windows)
 
-### codebase-memory-mcp
+### codebase-memory-mcp (opt-in; missing is not a defect)
 
+- Bundle route: `INSTALL-AIO.ps1 -Components codebase-memory`, only when the user wants the graph
 - Env: `CODEBASE_MEMORY_MCP`
 - Default search:  
   `%LOCALAPPDATA%\Programs\codebase-memory-mcp\codebase-memory-mcp.exe`
@@ -216,7 +218,7 @@ It prints FOUND / MISSING for each general tool and never modifies the system.
 - Install: https://github.com/DeusData/codebase-memory-mcp  
   PowerShell installer from upstream `install.ps1` (options `--skip-config`, `--dir=<path>`; the dashboard is the runtime flag `--ui=true`, not an installer option)
 - Provider wiring: MCP server entry must point at the **exe** with adequate startup timeout (Grok often needs 90s+)
-- Grok repair helper ships in pack: `TOOLS\Fix-Grok-Codebase-Memory-Direct.ps1` (resolves the exe itself; `-ExePath` overrides)
+- Grok repair helper ships in pack: `uabs Fix-Grok-Codebase-Memory-Direct.ps1` (resolves the exe itself; `-ExePath` overrides)
 - Fallback: ripgrep / codebase explore without graph
 
 ### Headroom
@@ -269,7 +271,7 @@ it when it is the right tool.
 
 1. Prefer a tool that is already installed.
 2. Then one this pack ships (`Ensure-Tools.ps1`, the catalog, or the owning installer) -
-a genuinely absent tool only after the TOOL GATE one-OK ask (template below).
+a genuinely absent tool only after the TOOL GATE one-OK ask (template above).
 3. Anything else: before you download it, clear the TOOL GATE one-OK ask, check the official source, the license,
    and what the installer executes. Append one line to
    `%USERPROFILE%\.uabs\profile\SAFE-TOOLS.md`:
@@ -304,8 +306,8 @@ New users and missing-tool recovery:
 # Pack root
 .\INSTALL-AIO.ps1
 .\INSTALL-AIO.ps1 -Mode OnlineLatest
-.\TOOLS\Ensure-Tools.ps1
-.\TOOLS\Update-From-GitHub.ps1
+uabs install
+uabs Update-From-GitHub.ps1
 ```
 
 Offline snapshots live in `BUNDLED-TOOLS\offline\`. Component registry: `BUNDLED-TOOLS\CATALOG.json`.

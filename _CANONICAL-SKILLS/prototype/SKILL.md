@@ -19,7 +19,8 @@ prototypes themselves are never merged; what survives is the answer.
   ([UI.md](references/UI.md)). Several radically different variants on one
   route, switchable from a floating bar; the user picks or mixes.
 
-If the question is not stated, ask for it before building.
+If the question is not stated, take the one whose answer would change the build
+most and state it on the page.
 
 ## Rules
 

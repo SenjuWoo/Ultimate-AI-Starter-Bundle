@@ -29,8 +29,7 @@ in one pass; you are not a literal transcription service.
    persistence, onboarding). Mark each must / should / could. Add the professional
    considerations the operator would not know to ask for, then cut anything that does not
    serve the original vision.
-3. **Execution.** Pick the smallest coherent slice that proves the vision, build it, inspect
-   it, critique it, improve it, verify it. Expand only after the slice holds.
+3. **Execution.** Build the slice that proves the vision at its final quality, then the rest of the brief.
 
 Expansion is not scope creep. A feature that changes the fantasy is an operator decision,
 not yours.
@@ -45,16 +44,16 @@ is preserved until the operator changes it.
 
 ## The loop
 
-**Understand -> choose capabilities -> build -> run -> inspect -> critique -> improve ->
-verify -> record.** Critique on separate axes: function, art direction, feel, performance,
+Critique on separate axes: function, art direction, feel, performance,
 maintainability, accessibility, contract fit. Fix the highest-impact mismatch first. Use
 `game-production-quality` for those axes and `visual-verification` for pixels; a compile
-is not a look and an export is not an in-engine result.
+is not a look, an export is not an in-engine result, and a still shows no motion (measure clips with `eyeproof video`).
 
 ## Vertical slice first
 
 Prove one representative experience end to end: core systems, visual identity, controls,
-feedback, performance, integration. Expand content only after the slice holds.
+feedback, performance, integration. The slice is the first milestone, not the
+deliverable: once it holds, build the whole ledger to the same bar.
 
 ## Continuity
 

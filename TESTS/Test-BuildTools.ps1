@@ -222,10 +222,14 @@ param([string]$Mode,[string[]]$Components,[switch]$ToolsOnly,[switch]$SkipBuildT
     # A named-component repair leaves the compiler suite alone.
     Assert (-not (Test-Path -LiteralPath (Join-Path $repair 'suite.json'))) 'Named-component repair ran the compiler suite.'
     # Without named components the suite runs and receives the same mode switches.
+    # codebase-memory is opt-in: a plain repair must not install it.
+    Remove-Item -LiteralPath (Join-Path $repair 'child.json')
     $suiteArgs=@('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $repairTools 'Ensure-Tools.ps1'),'-Mode','BundledOnly')
     if ($noUpdateCase) { $suiteArgs+='-NoUpdate' }
     & powershell.exe @suiteArgs | Out-Null
     Assert ($LASTEXITCODE -eq 0) 'Ensure-Tools without components failed.'
+    $plain=Join-Path $repair 'child.json'
+    Assert (-not (Test-Path -LiteralPath $plain) -or [IO.File]::ReadAllText($plain) -notmatch 'codebase-memory') 'A plain repair installed the opt-in codebase-memory.'
     $suite=[IO.File]::ReadAllText((Join-Path $repair 'suite.json')) | ConvertFrom-Json
     Assert ($suite.offline -and $suite.no_update -eq $noUpdateCase) 'Suite arguments disagree with the requested mode.'
     Remove-Item -LiteralPath (Join-Path $repair 'suite.json')

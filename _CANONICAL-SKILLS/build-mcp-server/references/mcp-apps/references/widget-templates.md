@@ -2,7 +2,7 @@
 
 Minimal HTML scaffolds for the common widget shapes. Copy, fill in, ship.
 
-All templates inline the `App` class from `@modelcontextprotocol/ext-apps` at build time — the iframe's CSP blocks CDN script imports. They're intentionally framework-free; widgets are small enough that React/Vue hydration cost usually isn't worth it.
+All templates inline the `App` class from `@modelcontextprotocol/ext-apps` at build time — the iframe's CSP blocks CDN script imports. They're framework-free starting points. A richer app can use any framework, as long as the build ends in one self-contained HTML file.
 
 ---
 
@@ -48,7 +48,7 @@ Bundle once per server startup (or at build time); reuse the `bundle` string acr
 <meta charset="utf-8" />
 <style>
   body { font: 14px system-ui; margin: 0; }
-  ul { list-style: none; padding: 0; margin: 0; max-height: 280px; overflow-y: auto; }
+  ul { list-style: none; padding: 0; margin: 0; }
   li { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #eee; }
   li:hover { background: #f5f5f5; }
   .sub { color: #666; font-size: 12px; }
@@ -66,7 +66,13 @@ const { App } = globalThis.ExtApps;
     ul.innerHTML = "";
     for (const it of items) {
       const li = document.createElement("li");
-      li.innerHTML = `<div>${it.label}</div><div class="sub">${it.sub ?? ""}</div>`;
+      // textContent, never innerHTML: labels are data someone else wrote
+      const label = document.createElement("div");
+      label.textContent = it.label;
+      const sub = document.createElement("div");
+      sub.className = "sub";
+      sub.textContent = it.sub ?? "";
+      li.append(label, sub);
       li.addEventListener("click", () => {
         app.sendMessage({
           role: "user",
@@ -83,6 +89,8 @@ const { App } = globalThis.ExtApps;
 ```
 
 **Tool returns:** `{ content: [{ type: "text", text: JSON.stringify({ items: [{ id, label, sub? }] }) }] }`
+
+Long list: show the first rows with a filter box inline and the rest in `fullscreen`; an inline card must not scroll inside itself.
 
 ---
 
@@ -128,7 +136,7 @@ const { App } = globalThis.ExtApps;
 
 **Tool returns:** `{ content: [{ type: "text", text: JSON.stringify({ message, confirmLabel? }) }] }`
 
-**Note:** For simple confirmation, prefer **elicitation** over a widget — see `../build-mcp-server/references/elicitation.md`. Use this widget when you need custom styling or context beyond what a native form offers.
+**Note:** For simple confirmation, prefer **elicitation** over a widget — see `references/elicitation.md`. Use this widget when you need custom styling or context beyond what a native form offers.
 
 ---
 

@@ -49,7 +49,7 @@ def generate(root: Path) -> str:
     owners = {"Wait-External.ps1": "release-checklist", "Clean-MergedBranches.ps1": "release-checklist",
               "Set-GitHubProtection.ps1": "github-fleet-maintenance", "repo_inbox.py": "repo-inbox",
               "build_release.py": "release-checklist", "Build-Release.ps1": "release-checklist",
-              "Update-MemoryIndex.ps1": "reasoning-discipline", "update_memory_index.py": "reasoning-discipline",
+              "update_memory_index.py": "reasoning-discipline",
               "verify_docs.py": "verification-discipline", "verify_manifest.py": "verification-discipline",
               "verify_product.py": "verification-discipline"}
     tool_paths = list((root / "TOOLS").iterdir()) + list((root / "TOOLS" / "hooks").glob("*.py"))

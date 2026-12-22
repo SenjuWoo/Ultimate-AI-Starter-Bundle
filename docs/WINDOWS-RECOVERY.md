@@ -30,8 +30,9 @@ This is separate from installing additional AI providers.
 `-WorkspaceRoot` fills missing AGENTS.md, CLAUDE.md and project-template files;
 existing files and type conflicts are preserved. Source/destination junctions
 and symlinks are refused to prevent writing outside the requested workspace.
-Default cleanup is a preview. The standalone cleanup script's `-Apply` is an
-explicit deletion operation; inspect its output and backups first.
+A successful install ends with `TOOLS\Clean-StaleState.ps1 -Apply`, which removes
+only leftovers the pack created; `-SkipCleanup` keeps everything. Run the script
+without `-Apply` to preview.
 
 Fresh Grok settings retain vendor permission prompts. The installer does not
 change existing user permission modes to match its starter template.

@@ -24,7 +24,7 @@ not the host's.
 ## Inlining the ext-apps bundle
 
 `@modelcontextprotocol/ext-apps` ships a self-contained browser build at the
-`app-with-deps` export (~500KB in 2.0.4). It's minified ESM ending in `export{…}`; to
+`app-with-deps` export (~260 KB in 2.2.0). It's minified ESM ending in `export{…}`; to
 use it from an inline `<script type="module">` block, rewrite the export
 statement into a global assignment at build time:
 

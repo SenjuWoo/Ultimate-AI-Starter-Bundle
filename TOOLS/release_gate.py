@@ -156,6 +156,8 @@ def checks(root=ROOT):
         T("provider routing safety", "test_provider_routing.py"),
         T("companion registry", "test_companion_registry.py"),
         T("apps and forges by name", "test_app_paths.py"),
+        T("one command for the bundle tools", "test_uabs.py"),
+        T("measured vision", "test_eyeproof.py", slow=True),
         T("Hermes memory", "test_hermes_memory.py"),
         T("skill listing scope", "test_skill_scope.py"),
         T("Hermes config no-op", "test_hermes_config_noop.py"),

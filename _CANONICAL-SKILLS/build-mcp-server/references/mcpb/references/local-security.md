@@ -13,19 +13,32 @@ Your tool handlers are the only defense. Everything below is about building that
 The #1 bug in local MCP servers. If you take a path parameter and join it to a root, **resolve and check containment**.
 
 ```typescript
-import { resolve, relative, isAbsolute } from "node:path";
+import { lstatSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+
+// Real path, also for a file that does not exist yet (its nearest existing parent is resolved)
+function real(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch (err: any) {
+    if (err.code !== "ENOENT" || dirname(path) === path) throw err;
+    if (lstatSync(path, { throwIfNoEntry: false })) throw new Error(`Dangling link: ${path}`);
+    return join(real(dirname(path)), basename(path));
+  }
+}
 
 function safeJoin(root: string, userPath: string): string {
-  const full = resolve(root, userPath);
-  const rel = relative(root, full);
-  if (rel.startsWith("..") || isAbsolute(rel)) {
+  const base = real(resolve(root));
+  const full = real(resolve(base, userPath));
+  const rel = relative(base, full);
+  if (rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel)) {
     throw new Error(`Path escapes root: ${userPath}`);
   }
-  return full;
+  return full; // open this path, not the one you were given
 }
 ```
 
-`resolve` normalizes `..`, symlink segments, etc. `relative` tells you if the result left the root. Don't just `String.includes("..")` — that misses encoded and symlink-based escapes.
+`path.resolve` only edits text: it removes `..` but does not follow symlinks or Windows junctions, so a check built on it alone lets a link inside the root lead out (tested). Python's `Path.resolve()` does follow them.
 
 **Python equivalent:**
 
@@ -66,9 +79,11 @@ If you spawn processes, **never pass user input through a shell**.
 // ❌ catastrophic
 exec(`git log ${branch}`);
 
-// ✅ array-args, no shell
-execFile("git", ["log", branch]);
+// ✅ array-args, no shell, and the value cannot be read as an option
+execFile("git", ["log", "--end-of-options", branch]);
 ```
+
+An array alone is not enough: with `branch = "--output=somefile"`, `git log` writes that file. Programs without `--end-of-options` usually take `--`; otherwise refuse values that start with `-`.
 
 If you're wrapping a CLI, build the full argv as an array. Validate each flag against an allowlist if the tool accepts flags at all.
 
@@ -85,9 +100,9 @@ write_file   ← separate tool, separate scrutiny
 delete_file  ← consider not shipping this at all
 ```
 
-Pair this with tool annotations — `readOnlyHint: true` on every read tool, `destructiveHint: true` on delete/overwrite tools. Hosts surface these in permission UI (auto-approve reads, confirm-dialog destructive). See `../build-mcp-server/references/tool-design.md`.
+Pair this with tool annotations — `readOnlyHint: true` on every read tool, `destructiveHint: true` on delete/overwrite tools. Hosts surface these in permission UI (auto-approve reads, confirm-dialog destructive). See `references/tool-design.md`.
 
-If you ship write/delete, consider requiring explicit confirmation via elicitation (see `../build-mcp-server/references/elicitation.md`) or a confirmation widget (see `references/mcp-apps/GUIDE.md`) so the user approves each destructive call.
+If you ship write/delete, consider requiring explicit confirmation via elicitation (see `references/elicitation.md`) or a confirmation widget (see `references/mcp-apps/GUIDE.md`) so the user approves each destructive call.
 
 ---
 
@@ -96,16 +111,23 @@ If you ship write/delete, consider requiring explicit confirmation via elicitati
 Claude will happily ask to read a 4GB log file. Cap everything:
 
 ```typescript
+import { open } from "node:fs/promises";
+
 const MAX_BYTES = 1_000_000;
-const buf = await readFile(path);
-if (buf.length > MAX_BYTES) {
+const file = await open(path);
+try {
+  const { size } = await file.stat();
+  const buf = Buffer.alloc(Math.min(size, MAX_BYTES));
+  const { bytesRead } = await file.read(buf, 0, buf.length, 0);
+  const text = buf.toString("utf8", 0, bytesRead);
   return {
     content: [{
       type: "text",
-      text: `File is ${buf.length} bytes — too large. Showing first ${MAX_BYTES}:\n\n`
-            + buf.subarray(0, MAX_BYTES).toString("utf8"),
+      text: size > MAX_BYTES ? `File is ${size} bytes. First ${bytesRead}:\n\n${text}` : text,
     }],
   };
+} finally {
+  await file.close();
 }
 ```
 
@@ -116,7 +138,7 @@ Same for directory listings (cap entry count), search results (cap matches), and
 ## Secrets
 
 - **Config secrets** (`sensitive: true` in manifest `user_config`): host stores in OS keychain, delivers via env var. Don't log them. Don't include them in tool results.
-- **Never store secrets in plaintext files.** If the host's keychain integration isn't enough, use `keytar` (Node) / `keyring` (Python) yourself.
+- **Never store secrets in plaintext files.** If the host's keychain integration isn't enough, use `@napi-rs/keyring` (Node) / `keyring` (Python) yourself.
 - **Tool results flow into the chat transcript.** Anything you return, the user (and any log export) can see. Redact before returning.
 
 ---
@@ -128,4 +150,4 @@ Same for directory listings (cap entry count), search results (cap matches), and
 - [ ] Write/delete split from read tools; `readOnlyHint`/`destructiveHint` annotations set
 - [ ] Size caps on file reads, listing lengths, search results
 - [ ] Secrets never logged or returned in tool results
-- [ ] Tested with adversarial inputs: `../../etc/passwd`, `; rm -rf ~`, 10GB file
+- [ ] Tested with adversarial inputs: `../../etc/passwd`, a link inside the root that points out, `; rm -rf ~`, a value starting with `-`, 10GB file

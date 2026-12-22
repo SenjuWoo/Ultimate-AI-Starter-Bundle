@@ -10,10 +10,10 @@ it carries ownership and versioning (Git with a tag per release; snapshot folder
 snapshot projects), the evidence ladder, and the never-invent rules that every game below depends on.
 
 For a new or messy project, read `workspace-organization` (`references/mod-workspace-organization.md`) before the first
-write. Run `TOOLS/workspace_doctor.py <root>` before reorganizing anything; a
+write. Run `uabs workspace <root>` before reorganizing anything; a
 FOMOD package root and every game/binary asset are path-dependent. Before a
 public release, read `mod-presentation` and run
-`TOOLS/presentation_check.py <root> --kind <character|armor|environment|animation|tool>`.
+`uabs page <root> --kind <character|armor|environment|animation|tool>`.
 
 For Skyrim use the `skyrim-*` skills instead -- they are deeper and this
 skill deliberately does not duplicate them. If they are not installed, the
@@ -25,18 +25,10 @@ the one step you may ask the user to do.
 
 ## Look up the route before you build
 
-Before blind binary recon or a custom hook, shader or proxy:
-
-1. Query Context7 for `/senjuwoo/reverse-this` (max 3 calls per turn) when the
-   host has it; if it returns "not found", read the local encyclopedia at
-   `%ENCYCLOPEDIA_ROOT%` (default `<reverse-this kit>\encyclopedia`).
-2. Read `ROUTING.md` and take the lowest tier that can deliver the behavior.
-   A higher tier is more expensive, more fragile and harder to verify.
-3. Tier 4-6 needs `docs/CONTRACT.md` and a passing offline harness before a
-   live game executable. Tier 6 starts with `game-mashup-passthrough`.
-
-`references/MODDING-LAWS.md` carries the full ladder, the first-slice gate,
-the three-agent split and the post-mortem encyclopedia sync.
+Before blind binary recon or a custom hook, shader or proxy, follow "Look up before you build" and the route ladder
+in `references/MODDING-LAWS.md`: read the installed Reverse THIS! encyclopedia and take the lowest tier that delivers
+the behavior. Tier 4-6 needs `docs/CONTRACT.md` and a passing offline harness before a live game executable; tier 6
+starts with `game-mashup-passthrough`.
 
 ## Pick the family first
 
@@ -106,5 +98,7 @@ engine references; it does not replace their version or release gates.
 | Startup failures, crashes, loader and script errors | `references/game-mod-crash-diagnostics.md` |
 | Toggleable debug log and where each engine writes it | `reliability-engineering` (`references/observability-first/references/game-mod-logging.md`) |
 | CPU, GPU, memory, I/O, startup cost | `references/game-mod-performance-profiling.md` |
+| Prove how the mod looks or moves in the running game | `eyeproof record out.mp4 --window "Title" --seconds 5`, then `eyeproof video`, `frames`, `track` or `compare`; which one proves what: `visual-verification` (`references/prove-it.md`) |
+
 The cross-game error registry is `references/ERROR-REGISTRY.json`; read it
 before substantial repair, packaging, or release work.

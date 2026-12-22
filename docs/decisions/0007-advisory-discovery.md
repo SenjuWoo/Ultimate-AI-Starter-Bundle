@@ -81,3 +81,7 @@ the affected workflow before replacing these contracts.
 The committed `MEMORY.md` was removed: a generated copy of its own sources
 doubled every repository search hit and failed the docs gate whenever a tool
 file was added. The generator and its determinism tests stay.
+
+The `UABS-PREAMBLE` comment markers described above are gone too: installed files
+carry no markers, and the instruction ledger (`instruction-blocks.json`) records
+each section.

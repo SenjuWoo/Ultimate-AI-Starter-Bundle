@@ -40,7 +40,7 @@ entries cold-resolve on first spawn and can blow past a 30s startup timeout.
 
 For any "server unavailable" report, spawn each configured server standalone
 and time `initialize` + `tools/list` — use the bundle's
-`TOOLS\Test-McpHandshake.ps1`.
+`uabs handshake`.
 A server that dies instantly (0-byte stderr log) or hangs is the culprit;
 "unavailable" can also be collateral of one wedged server blocking the
 client's tool enumeration.
@@ -99,4 +99,4 @@ tool prep stall, NOT a model problem (model inference itself is ~2s).
 - `references/grok-mcp.md` — Grok's server cliff, the disabled list, config.toml behaviour
 - `references/codebase-memory-ops.md` and `references/codebase-memory-mcp-upgrade.md` — UI RPC lockdown (issue #1663), `/api/index` slots, re-registration, upgrades
 - Releasing the bundle itself: `release-checklist` (`references/bundle-release-metadata.md`) (`check_versions.py --set`, manifest last, `release.yml` publishes)
-- Timed standalone `initialize` + `tools/list` probe: `TOOLS\Test-McpHandshake.ps1`
+- Timed standalone `initialize` + `tools/list` probe: `uabs handshake`

@@ -67,6 +67,40 @@ def test_message_files_and_session_links_are_caught() -> None:
         assert needle in gate._NEEDLES, "a commit that passes its message by file never reaches the gate"
 
 
+def test_push_check_reads_utf8_and_git_options() -> None:
+    """Git prints UTF-8 whatever the console code page, and `git -C dir push` is a push too."""
+    import json
+    import os
+    import subprocess
+    import sys
+    import tempfile
+    hook = ROOT / "TOOLS" / "hooks" / "completeness_gate.py"
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as raw:
+        repo, other = Path(raw) / "repo", Path(raw) / "other"
+        other.mkdir()
+
+        def git(*args: str, **kw) -> None:
+            subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, env=env, **kw)
+
+        def denied(command: str, cwd: Path) -> bool:
+            payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cwd)})
+            out = subprocess.run([sys.executable, str(hook), "--pre"], input=payload.encode(), capture_output=True, env=env)
+            return b'"deny"' in out.stdout
+
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, capture_output=True, env=env)
+        for key, value in (("user.name", "t"), ("user.email", "t@example.invalid"), ("commit.gpgsign", "false")):
+            git("config", key, value)
+        # The right double quote ends in byte 0x9D, which cp1252 cannot decode.
+        message = "fix the \u201cmap\u201d\n\n\U0001F916 Generated with [Claude Code](https://claude.com/claude-code)\n"
+        git("commit", "-q", "--allow-empty", "--no-verify", "-F", "-", input=message.encode("utf-8"))
+        assert denied("git push", repo), "a footer after non-ASCII text passed the push check"
+        assert denied(f'git -C "{repo.as_posix()}" push', other), "git -C <dir> push was not checked"
+        assert denied("git -c push.default=current push origin HEAD", repo), "git -c k=v push was not checked"
+        assert not denied("cat > notes.md <<'EOF'\nthen run git push\nEOF", repo), "text about a push is not a push"
+
+
 def test_one_tool_list_everywhere() -> None:
     gate = _load("completeness_gate_attr3", "TOOLS/hooks/completeness_gate.py")
     assert gate._AI == MOD.AI, "the hook and Strip-AI-Attribution.py name different tools"
@@ -119,6 +153,7 @@ if __name__ == "__main__":
     test_strips_known_visible_lines_and_keeps_body_text()
     test_pre_tool_guard_blocks_ai_trailers_only()
     test_message_files_and_session_links_are_caught()
+    test_push_check_reads_utf8_and_git_options()
     test_one_tool_list_everywhere()
     test_git_level_guard()
     test_trailer_and_model_name_rules_say_one_thing()

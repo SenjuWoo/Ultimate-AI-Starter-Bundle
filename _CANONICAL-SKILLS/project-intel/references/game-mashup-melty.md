@@ -161,8 +161,7 @@ Verified in game on one build; recheck on a different host or an SDR output.
   upload → real gameplay media → submit the release → `test_release` (two or more
   runs) → publish. The recipe's cache done-file must match the format the
   extractor writes ("format=N"): bump it when the cache format changes.
-- On this PC Git Bash `python` is the Windows Store stub: use the project's
-  `.venv` interpreter or `py -3`.
+- Interpreter: the project's `.venv`, else `UABS_PYTHON` (set by the installer).
 
 ## Starting a similar project
 

@@ -2,7 +2,7 @@
 Arm the git hooks.
 
 Without -Repo: point this checkout at its tracked .githooks folder
-(pre-commit: endings, manifest, versions, wired pin; commit-msg: strips AI
+(pre-commit: manifest, versions, wired pin; commit-msg: strips AI
 attribution lines; pre-push: refuses a push that still carries one). The
 installer does the same on every run; this script is the manual route for a
 fresh clone.

@@ -1,0 +1,308 @@
+"""eyeproof against pictures and clips whose truth is known because this file draws them.
+
+Every defect clip has a control: the same moving scene without the defect must stay
+quiet, or a detector that always fires would pass.
+"""
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = ROOT / "_CANONICAL-SKILLS" / "visual-verification" / "scripts" / "eyeproof.py"
+sys.path.insert(0, str(TOOL.parent))
+sys.dont_write_bytecode = True
+
+try:
+    import cv2
+    import numpy as np
+except ImportError as exc:
+    if shutil.which("uv") and not os.environ.get("EYEPROOF_UV"):
+        cmd = ["uv", "run", "--no-project", "--quiet", "--with", "numpy", "--with", "opencv-python-headless", "python"]
+        sys.exit(subprocess.call(cmd + [os.path.abspath(__file__)] + sys.argv[1:], env=dict(os.environ, EYEPROOF_UV="1")))
+    if os.environ.get("CI"):
+        sys.exit("eyeproof tests need numpy and OpenCV in CI: %s" % exc)
+    print("SKIP eyeproof: %s (python -m pip install numpy opencv-python-headless)" % exc)
+    sys.exit(0)
+
+import eyeproof  # noqa: E402
+
+eyeproof.load_libraries()
+
+HAVE_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+if os.environ.get("EYEPROOF_NEEDS_FFMPEG") and not HAVE_FFMPEG:
+    sys.exit("this CI job installs FFmpeg for the video tests, and it is not on PATH")
+W, H, FPS = 640, 360, 30
+
+
+def run(*args, code=0):
+    done = subprocess.run([sys.executable, str(TOOL)] + [str(a) for a in args], capture_output=True, timeout=180)
+    assert done.returncode == code, "exit %s, wanted %s: %s %s" % (
+        done.returncode, code, done.stdout.decode("utf-8", "replace")[-800:], done.stderr.decode("utf-8", "replace")[-800:])
+    return json.loads(done.stdout.decode("utf-8"))
+
+
+def save(path, img):
+    cv2.imencode(".png", img)[1].tofile(str(path))
+    return path
+
+
+def backdrop(width=W * 2):
+    rng = np.random.default_rng(3)
+    noise = rng.integers(60, 190, (H // 12, width // 12, 3), np.uint8)
+    return cv2.GaussianBlur(cv2.resize(noise, (width, H), interpolation=cv2.INTER_CUBIC), (0, 0), 3)
+
+
+def sprite(frame, cx, cy):
+    x, y = int(round(cx)) - 16, int(round(cy)) - 16
+    cv2.rectangle(frame, (x, y), (x + 31, y + 31), (20, 20, 230), -1)
+    cv2.rectangle(frame, (x + 5, y + 5), (x + 14, y + 14), (250, 250, 250), -1)
+    cv2.circle(frame, (x + 22, y + 22), 5, (20, 220, 20), -1)
+    return frame
+
+
+def encode(path, frames):
+    proc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "%dx%d" % (W, H),
+                             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", str(path)],
+                            stdin=subprocess.PIPE)
+    for frame in frames:
+        proc.stdin.write(np.ascontiguousarray(frame).tobytes())
+    proc.stdin.close()
+    assert proc.wait() == 0
+    return path
+
+
+def scene(n=90):
+    """A panning camera with a moving object: ordinary game footage with nothing wrong."""
+    back = backdrop()
+    return [sprite(back[:, 2 * i:2 * i + W].copy(), 80 + 4 * i, 180 + 60 * math.sin(i / 12)) for i in range(n)]
+
+
+class Images(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory(prefix="eyeproof test é ")
+        cls.root = Path(cls.dir.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def test_colour_difference_matches_the_published_ciede2000_table(self):
+        # Sharma, Wu, Dalal 2005, table 1: the pairs that expose wrong hue handling.
+        table = (((50, 2.6772, -79.7751), (50, 0, -82.7485), 2.0425), ((50, -1.3802, -84.2814), (50, 0, -82.7485), 1.0),
+                 ((50, 2.49, -0.001), (50, -2.49, 0.0011), 7.2195), ((50, 2.5, 0), (73, 25, -18), 27.1492),
+                 ((50, 2.5, 0), (50, 0, -2.5), 4.3065), ((2.0776, 0.0795, -1.135), (0.9033, -0.0636, -0.5514), 0.9082))
+        for a, b, want in table:
+            got = float(eyeproof.delta_e(np.array([[a]], float), np.array([[b]], float))[0, 0])
+            self.assertAlmostEqual(got, want, places=3)
+
+    def test_compare_finds_the_small_change_and_ignores_none(self):
+        a = backdrop(W)
+        b = a.copy()
+        b[100:112, 300:320] = (0, 0, 255)
+        pa, pb = save(self.root / "a.png", a), save(self.root / "b.png", b)
+        same = run("compare", pa, pa, "--expect", "identical==true", "--expect", "regions_total==0", "--expect", "ssim==1")
+        self.assertTrue(same["ok"])
+        diff = run("compare", pa, pb, "--out", self.root / "cmp.png", "--expect", "regions_total==1")
+        x, y, w, h = diff["regions"][0]["box"]
+        self.assertTrue(296 <= x <= 300 and 96 <= y <= 100 and 20 <= w <= 28 and 12 <= h <= 20, diff["regions"])
+        failed = run("compare", pa, pb, "--expect", "identical==true", code=5)
+        self.assertFalse(failed["ok"])
+
+    def test_compare_measures_a_shift_and_can_undo_it(self):
+        back = backdrop()
+        pa, pb = save(self.root / "s1.png", back[:, 20:20 + W]), save(self.root / "s2.png", back[:, 13:13 + W])
+        got = run("compare", pa, pb, "--align")
+        self.assertAlmostEqual(got["shift"]["dx"], 7, delta=0.3)
+        self.assertAlmostEqual(got["shift"]["dy"], 0, delta=0.3)
+        self.assertLess(run("compare", pa, pb)["ssim"], got["ssim"])
+
+    def test_measure_reads_gaps_alignment_and_contrast(self):
+        img = np.full((200, 400, 3), 255, np.uint8)
+        img[50:90, 40:100] = 0x77
+        img[53:93, 131:191] = 0
+        got = run("measure", save(self.root / "m.png", img), "--box", "40,50,60,40", "--box", "131,53,60,40",
+                  "--box", "20,40,100,60", "--expect", "pairs.0.gap_x==31", "--expect", "pairs.0.top==3")
+        self.assertTrue(got["ok"])
+        # #777777 on white is the textbook pair that just misses the 4.5:1 text threshold.
+        self.assertAlmostEqual(got["boxes"][2]["contrast_ratio"], 4.48, delta=0.02)
+
+    def test_count_separates_items_and_flags_touching_ones(self):
+        img = np.full((300, 500, 3), 230, np.uint8)
+        for k in range(17):
+            cv2.circle(img, (40 + (k % 9) * 50, 60 + (k // 9) * 90), 14, (40, 40, 200) if k < 12 else (200, 120, 40), -1, cv2.LINE_AA)
+        path = save(self.root / "c.png", img)
+        self.assertEqual(run("count", path)["count"], 17)
+        self.assertEqual(run("count", path, "--colour", "#c82828")["count"], 12)
+        cv2.rectangle(img, (40, 55), (90, 65), (40, 40, 200), -1)
+        self.assertEqual(run("count", save(self.root / "c2.png", img))["possibly_merged"], 1)
+
+    def test_find_locates_a_scaled_part_and_rejects_an_absent_one(self):
+        img = backdrop(W)
+        part = np.zeros((48, 48, 3), np.uint8)
+        sprite(part, 24, 24)
+        big = cv2.resize(part, (72, 72), interpolation=cv2.INTER_CUBIC)
+        clean = save(self.root / "f0.png", img)
+        img[200:272, 400:472] = big
+        got = run("find", save(self.root / "f.png", img), save(self.root / "p.png", part), "--expect", "found==true")
+        x, y, w, _ = got["hits"][0]["box"]
+        self.assertTrue(abs(x - 400) <= 3 and abs(y - 200) <= 3 and abs(w - 72) <= 4, got)
+        self.assertFalse(run("find", clean, self.root / "p.png")["found"])
+
+    def test_look_names_a_blank_capture_and_its_borders(self):
+        self.assertTrue(run("look", save(self.root / "blank.png", np.full((90, 160, 3), 26, np.uint8)))["blank"])
+        img = np.zeros((360, 640, 3), np.uint8)
+        img[40:320] = backdrop(W)[40:320]
+        got = run("look", save(self.root / "bars.png", img))
+        self.assertFalse(got["blank"])
+        self.assertEqual((got["flat_border"]["top"], got["flat_border"]["bottom"]), (40, 40))
+
+    def test_view_ruler_shows_source_pixels(self):
+        got = run("view", save(self.root / "v.png", backdrop(W)), "--box", "600,300,40,60", "--out", self.root / "v2.png")
+        self.assertEqual(got["box"], [600, 300, 40, 60])
+        self.assertLessEqual(max(cv2.imdecode(np.fromfile(got["view"], np.uint8), 1).shape), 1568)
+
+    def test_errors_are_one_json_document_and_the_source_is_safe(self):
+        path = save(self.root / "safe.png", backdrop(W))
+        before = path.read_bytes()
+        self.assertIn("fix", run("compare", path, path, "--out", path, code=2))
+        self.assertEqual(path.read_bytes(), before)
+        run("look", self.root / "none.png", code=3)
+        run("look", code=2)
+        self.assertIn("fields", run("look", path, "--expect", "nope==1", code=2)["fix"])
+        self.assertEqual(run("look", path, "--expect", "blank<1", code=5)["ok"], False)
+
+    def test_canary_grades_once(self):
+        folder = self.root / "canary"
+        run("canary", "new", folder)
+        data = json.loads((folder / "canary.json").read_text())
+        truth = {}
+        for field, choices in (("word", eyeproof.WORDS), ("small", eyeproof.WORDS), ("count", range(40)), ("odd", range(9)), ("gap", ("LEFT", "RIGHT"))):
+            truth[field] = next(c for c in choices if eyeproof.canary_hash(data["salt"], field, c) == data["hashes"][field])
+        truth["count"] = truth["count"] + 1
+        got = run("canary", "check", folder, *[v for k, value in truth.items() for v in ("--" + k, value)])
+        self.assertTrue(got["sees_pixels"])
+        self.assertEqual(got["score"], "4/5")
+        self.assertIn("use count", " ".join(got["measure_instead_of_judging"]))
+        run("canary", "check", folder, "--word", truth["word"], code=3)
+
+    @unittest.skipUnless(os.name == "nt", "Windows OCR")
+    def test_text_reads_ui_words_with_boxes(self):
+        img = np.full((240, 700, 3), 30, np.uint8)
+        cv2.putText(img, "Start Game", (60, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (240, 240, 240), 2, cv2.LINE_AA)
+        path = save(self.root / "ui.png", img)
+        done = subprocess.run([sys.executable, str(TOOL), "text", str(path), "--contains", "start game", "--contains", "Quit",
+                               "--expect", "contains_all==true"], capture_output=True, timeout=180)
+        got = json.loads(done.stdout.decode("utf-8"))
+        if done.returncode == 4:
+            self.skipTest(got["error"])
+        self.assertEqual((done.returncode, got["contains"]), (5, {"start game": True, "Quit": False}))
+        self.assertTrue(abs(got["words"][0]["box"][0] - 60) < 12, got["words"])
+
+
+@unittest.skipUnless(HAVE_FFMPEG, "FFmpeg is not on PATH")
+class Clips(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory(prefix="eyeproof clips ")
+        cls.root = Path(cls.dir.name)
+        cls.clean = scene()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def video(self, name, frames, *extra, **kw):
+        return run("video", encode(self.root / (name + ".mp4"), frames), "--out", self.root / (name + ".png"), *extra, **kw)
+
+    def test_a_clean_clip_stays_quiet(self):
+        got = self.video("clean", self.clean, "--expect", "events==0", "--expect", "flicker_found==false")
+        self.assertEqual((got["frames"], got["fps_real"]), (90, 30.0))
+        self.assertAlmostEqual(got["camera_px_per_frame"], 2, delta=0.4)
+
+    def test_one_wrong_frame_is_found(self):
+        frames = [f.copy() for f in self.clean]
+        frames[41] = cv2.flip(frames[41], 1)
+        got = self.video("odd", frames)
+        self.assertEqual([(e["kind"], e["frame"]) for e in got["events"]], [("one-frame-glitch", 41)])
+        self.assertTrue(Path(got["view"]).is_file())
+
+    def test_hitch_and_freeze_are_told_apart(self):
+        frames = self.clean[:30] + [self.clean[29]] * 2 + self.clean[30:60] + [self.clean[59]] * 25 + self.clean[60:]
+        got = self.video("hitch", frames, "--expect", "repeated_frames==2", "--expect", "frozen==1")
+        self.assertTrue(got["ok"], got["expectations"])
+        self.assertAlmostEqual(got["frozen"][0][0], 61 / 30, delta=0.05)
+
+    def test_z_fighting_area_is_boxed(self):
+        frames = [f.copy() for f in self.clean]
+        for i in range(20, 60):
+            if i % 2:
+                frames[i][240:300, 440:540] = (200, 200, 200)
+            else:
+                frames[i][240:300, 440:540] = (90, 90, 90)
+        got = self.video("zfight", frames, "--expect", "flicker_found==true")
+        x, y, w, h = got["flicker"]["box"]
+        self.assertTrue(400 <= x <= 445 and 215 <= y <= 245 and x + w <= 585 and y + h <= 325, got["flicker"])
+
+    def test_pop_in_and_cut(self):
+        still = backdrop()[:, :W]
+        frames = [sprite(still.copy(), 60 + 3 * i, 60) for i in range(60)]
+        for f in frames[30:]:
+            f[200:280, 400:520] = (240, 240, 240)
+        got = self.video("pop", frames)
+        self.assertEqual((got["pops"], got["events"][0]["frame"]), (1, 30))
+        other = cv2.bitwise_not(cv2.flip(backdrop()[:, :W], 0))
+        got = self.video("cut", self.clean[:40] + [sprite(other.copy(), 100 + 3 * i, 100) for i in range(40)])
+        self.assertEqual(got["event_counts"], {"cut": 1})
+        # A fast camera turn is not a cut.
+        wide = backdrop(W * 4)
+        whip = [wide[:, x:x + W] for x in list(range(0, 40, 2)) + list(range(40, 1240, 200)) + list(range(1240, 1280, 2))]
+        self.assertEqual(self.video("whip", whip)["cuts"], [])
+
+    def test_track_recovers_gravity_and_catches_a_teleport(self):
+        back = backdrop()[:, :W]
+        fall = [sprite(back.copy(), 80 + 200 * t, 60 + 0.5 * 500 * t * t) for t in (i / FPS for i in range(30))]
+        got = run("track", encode(self.root / "fall.mp4", fall), "--box", "64,44,32,32", "--out", self.root / "fall.png",
+                  "--expect", "jumps_total==0", "--expect", "lost_frames==0", "--expect", "fit.y.curve_r2>=0.999")
+        self.assertTrue(got["ok"], got["expectations"])
+        self.assertAlmostEqual(got["fit"]["y"]["accel_px_s2"], 500, delta=12)
+        self.assertAlmostEqual(got["fit"]["x"]["speed_px_s"], 200, delta=4)
+        warp = [sprite(back.copy(), 80 + 3 * i + (150 if i >= 20 else 0), 100) for i in range(40)]
+        got = run("track", encode(self.root / "warp.mp4", warp), "--box", "64,84,32,32")
+        self.assertEqual([j["frame"] for j in got["jumps"]], [20])
+
+    def test_camera_removal_separates_a_fixed_prop_from_a_sliding_one(self):
+        back = backdrop()
+        fixed = [sprite(back.copy(), 400, 200)[:, 3 * i:3 * i + W] for i in range(50)]
+        slide = [sprite(back.copy(), 400 + i, 200)[:, 3 * i:3 * i + W] for i in range(50)]
+        box = ["--box", "384,184,32,32", "--camera"]
+        got = run("track", encode(self.root / "fixed.mp4", fixed), *box)
+        self.assertLess(got["range_px"][0], 2.5)
+        got = run("track", encode(self.root / "slide.mp4", slide), *box)
+        self.assertAlmostEqual(got["net_px"][0], 49, delta=3)
+
+    def test_frames_sheet_uses_the_asked_moment(self):
+        path = encode(self.root / "sheet.mp4", self.clean)
+        got = run("frames", path, "--around", "1.5", "--count", "6", "--out", self.root / "sheet.png")
+        self.assertEqual([i for i, _ in got["frames"]], list(range(42, 48)))
+        self.assertTrue(got["consecutive"])
+        whole = run("video", path, "--start", "1", "--end", "2", "--no-view")
+        self.assertEqual(whole["frames"], 30)
+        # Frame numbers count from the start of the file in every command, whatever --start says.
+        late = run("frames", path, "--start", "1", "--at", "1.5", "--out", self.root / "late.png")
+        self.assertEqual(late["frames"][0][0], 45)
+        # The sheet must show frame 45 itself, not a neighbour: read its picture back.
+        solo = run("frames", path, "--at", "1.5", "--edge", str(W), "--out", self.root / "solo.png")
+        shown = cv2.imdecode(np.fromfile(solo["view"], np.uint8), 1)[40:]
+        errors = [float(cv2.absdiff(shown, self.clean[k][40:]).mean()) for k in range(43, 48)]
+        self.assertEqual(int(np.argmin(errors)), 2, errors)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

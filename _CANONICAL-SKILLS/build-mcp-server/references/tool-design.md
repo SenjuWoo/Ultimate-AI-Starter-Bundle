@@ -97,9 +97,11 @@ Claude reads whatever you put in `content[].text`. Make it parseable.
 |---|---|
 | 1–15 | One tool per action. Sweet spot. |
 | 15–30 | Still workable. Audit for near-duplicates that could merge. |
-| 30+ | Switch to search + execute. Optionally promote the top 3–5 to dedicated tools. |
+| 30+ | Search plus separate read and write execute tools. Optionally promote the top 3–5 to dedicated tools. |
 
 The ceiling isn't a hard protocol limit — it's context-window economics. Every tool schema is tokens Claude spends *every turn*. Thirty tools with rich schemas can eat 3–5k tokens before the conversation even starts.
+
+Claude Code is different: tool search is on by default, so only tool names and the server `instructions` load at the start and there is no per-server cap. There the words Claude would search for matter most: put them early in the description. It cuts `instructions` and up-front descriptions at 4,096 characters and searched descriptions at 16,384. Set `_meta["anthropic/alwaysLoad"]: true` on a tool that must always be visible.
 
 ---
 
@@ -125,7 +127,7 @@ The hint ("use search_items…") turns a dead end into a next step.
 
 ## Tool annotations
 
-Hints the host uses for UX — red confirm button for destructive, auto-approve for readonly. All default to unset (host assumes worst case).
+Hints the host uses for UX — red confirm button for destructive, auto-approve for readonly. Unset does not mean harmless: the spec defaults are `readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: false`, `openWorldHint: true`. So a write that only adds something needs `destructiveHint: false` said out loud.
 
 | Annotation | Meaning | Host behavior |
 |---|---|---|
@@ -148,7 +150,7 @@ def delete_file(path: str) -> str:
     ...
 ```
 
-Pair with the read/write split advice in `build-mcpb/references/local-security.md` — mark every read tool `readOnlyHint: true`.
+Pair with the read/write split advice in `references/mcpb/references/local-security.md` — mark every read tool `readOnlyHint: true`.
 
 ---
 

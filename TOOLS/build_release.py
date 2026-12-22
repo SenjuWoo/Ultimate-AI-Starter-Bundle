@@ -163,9 +163,6 @@ def _delivery_manifest_bytes(root:Path,core:bool)->bytes:
     rows.sort(key=lambda r:str(r['path']))
     return (json.dumps(rows,indent=1)+'\n').encode('utf-8')
 
-def _core_manifest_bytes(root:Path)->bytes:
-    return _delivery_manifest_bytes(root,True)
-
 def _archive_mode(rel:Path)->int:
     # ZIPs created on Windows do not preserve POSIX execute bits; encode the
     # few shipped POSIX scripts explicitly.

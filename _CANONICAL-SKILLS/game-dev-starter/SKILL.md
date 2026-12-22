@@ -7,14 +7,14 @@ description: "Game dev starter: build games and free 3D/texture/audio assets wit
 
 This is the free-first route for a new project. It does not replace the
 engine-specific modding skills: those are for changing an existing game. This
-one gets a new game or app from an idea to a runnable, tested first slice.
+one gets a new game or app from an idea to a finished, tested build.
 
 **Free means free.** The default path uses open-source runtimes, local
 generators and CC0/public-domain assets. Do not add a paid API, a subscription
 or a credit-card trial to make the starter work. If the operator explicitly
 chooses a paid tool later, that is their choice; the baseline still runs.
 
-## Pick the smallest stack that ships
+## Pick the stack
 
 | Target | Default | Why |
 |---|---|---|
@@ -23,6 +23,7 @@ chooses a paid tool later, that is their choice; the baseline still runs.
 | 2D Python game | **Pygame CE** | LGPL-2.1, tiny dependency, good for tools and prototypes |
 | 2D Lua game | **LOVE 11** | zlib, one folder, fast iteration |
 | 3D game | **Godot 4** | MIT, scene tree, physics, animation, export templates |
+| 3D game whose brief is top-end fidelity | **Unreal Engine 5** (or Unity 6) | free to use, not open source; Unreal takes 5% after a product's first $1M lifetime gross (EULA of 2026-12-10). Nanite, Lumen and MegaLights are not worth rebuilding elsewhere |
 | 3D web | **Three.js** | MIT, runs on any modern browser, instancing and shaders |
 | 3D Rust | **Bevy** | MIT/Apache-2.0, ECS, native and web |
 | Desktop app | **Tauri 2 + React or Svelte** | MIT/Apache-2.0, small binary, OS webview |
@@ -30,7 +31,11 @@ chooses a paid tool later, that is their choice; the baseline still runs.
 | Python app/API | **FastAPI + HTMX** | MIT/BSD, one language, no SPA build step |
 | Static tool/page | **plain HTML/CSS/JS** | no build chain, easiest to ship |
 
-Use the engine the operator already knows when it can deliver the core loop.
+`assetforge engines` (when AssetForge is installed) lists the engines on this machine and how to turn on a live MCP
+server for each: Unreal 5.9 ships its own (experimental, `http://127.0.0.1:8000/mcp`), Unity and Godot use pinned
+packages. Driving the running editor beats editing scene files blind.
+
+Use the engine the operator already knows when it can deliver the brief.
 Do not scaffold three stacks to avoid choosing. Pick one, list the rejected
 options in one line, and start.
 
@@ -40,7 +45,7 @@ When AssetForge is installed (`assetforge doctor` answers), it owns asset
 production, validation and export: GLB/image pipelines, engine export and provider
 checks. This skill then plans the asset family and the project layout; it does not
 re-implement converters. The bundle only detects it - see
-`TOOLS/companion_registry.py` and the README table.
+`uabs owners` and the README table.
 
 ## Engine skill packs (optional, never vendored)
 
@@ -81,7 +86,7 @@ voice) with verified code and weight licenses, read `references/free-creative-to
 | Generative sketches and textures | p5.js or a seeded canvas/NumPy script | canvas/PNG |
 | Free finished assets | **Kenney**, **Poly Haven**, **ambientCG**, **Quaternius** | CC0 models, textures, audio, UI |
 
-Keep the generator source. A `.blend`, `.pixelorama`, `.kra` or `.jsx` source is
+Keep the generator source. A `.blend`, `.pxo` (Pixelorama), `.ptex` (Material Maker) or `.kra` source is
 the editable asset; the exported PNG/GLB is a build product. Record the tool,
 version, seed/parameters and license in `assets/ASSETS.md` so the asset can be
 regenerated instead of guessed.
@@ -93,47 +98,53 @@ regenerated instead of guessed.
   save the seed in the scene or a resource.
 - **Tiles:** `TileMapLayer` with a terrain set for autotiling. Generate the
   layout from a seeded array, then let the terrain set choose corners.
-- **Scatter:** `MultiMeshInstance3D` for grass, rocks, trees and debris; keep
-  the transform buffer small and rebuild only when the chunk changes.
+- **Scatter:** `MultiMeshInstance3D` for grass, rocks, trees and debris, one
+  node per chunk: culling works on the whole node, never on single instances. Rebuild a chunk only when it changes.
 - **Sky/weather:** `ProceduralSkyMaterial` + a directional light; no HDRI
   download required.
 - **Meshes:** `ArrayMesh`/`SurfaceTool` for generated terrain, tunnels and
   simple props; commit the generator script, not only the baked mesh.
-- **Animation:** animate a small set of clips; use `AnimationTree` for
-  blending. Do not hand-author a giant clip library before the loop is fun.
+- **Animation:** `AnimationTree` for blending; since 4.6 IK solvers (`TwoBoneIK3D`, `FABRIK3D`, `CCDIK3D`,
+  `SplineIK3D`) plant feet and hands. AssetForge `run motion-generate` and `run motion-retarget` make clips.
+- **Current defaults (4.8, December 2026):** new 3D projects use Jolt, new Windows projects Direct3D 12. Worth
+  turning on: texture streaming (Rendering > Textures > Streaming), multi-bounce occlusion, contact shadows on the
+  directional light, `Trail3D` for sword and projectile trails. C# projects need the .NET 10 SDK.
 
 ## Three.js / web recipes
 
-- `BufferGeometry` for generated terrain and props; `InstancedMesh` for
-  repeated details; `MeshStandardMaterial` for PBR.
+- `BufferGeometry` for generated terrain and props; `InstancedMesh` for one repeated mesh, `BatchedMesh` for many
+  different meshes on one material; `MeshStandardMaterial`, or `MeshPhysicalMaterial` for clearcoat, cloth and glass.
+- `WebGPURenderer` (import from `three/webgpu`, falls back to WebGL 2) gets the new effects (SSGI, SSS, better DoF);
+  the manual still calls it experimental. `ShaderMaterial`, `onBeforeCompile` and `EffectComposer` do not work on
+  it: write TSL node materials. Pick the renderer before writing shaders.
 - `SimplexNoise` or a small value-noise function for heightmaps and textures;
   seed it and expose the seed in the URL or config.
-- `CanvasTexture` for generated sprites, UI and decals; keep the canvas size
-  modest and generate once, not per frame.
+- `CanvasTexture` for generated sprites, UI and decals: generate once, not
+  per frame, at the resolution it covers on screen.
 - Use `requestAnimationFrame` with a fixed-step accumulator for deterministic
   movement; keep rendering interpolation separate from simulation.
 
 ## Asset pipeline
 
-1. **Brief:** name the art direction, camera, scale, palette and polygon/texture
-   budget in one page.
+1. **Brief:** name the art direction, camera, scale, palette, texel density and the frame budget of the target.
 2. **Greybox:** primitive meshes or colored rectangles; prove the camera, input
    and core loop before making art.
 3. **Generate:** one asset family at a time (terrain, props, characters, UI).
    Use a seed and save the generator source.
 4. **Validate:** correct dimensions, pivot/origin, UVs, texture color space,
-   triangle count, animation frame count and license/provenance.
+   triangle count, animation frame count and license/provenance. `assetforge probe <file>` reads most of these;
+   `assetforge engine-check <file.glb>` proves the import in a real engine.
 5. **Import:** keep source and export separate; use a stable `assets/` layout.
 6. **Replace:** swap greybox assets one family at a time and rerun the harness.
 
 ## Harness before content
 
 A project is not started until it has a command that fails when the game is
-broken. Pick the smallest real harness:
+broken:
 
 | Stack | Smoke / regression |
 |---|---|
-| Godot | `godot --headless --path . --quit` for import/parse; a `SceneTree` test script for logic; a normal window or `--write-movie` for visual capture |
+| Godot | `godot --headless --path . --import` once on a fresh checkout, then a `SceneTree` test script (`--headless --path . -s res://tests/run.gd`) that ends in `quit(1)` on failure; `--headless --path . --script x.gd --check-only` exits 1 on a parse error. Trap (measured on 4.8): `--quit` exits 0 even when the main scene fails to load, so also fail on `ERROR` in the output; `--import` exits 0 and says nothing about a broken script. Pixels need a window: `--path . --write-movie <abs>.avi --quit-after 300`; with `--headless` the movie writer crashes and the viewport image is null |
 | Phaser/Three.js | `npm run build`; Playwright loads the page, checks the canvas and a known state, and saves a screenshot |
 | No-build web game (plain HTML/JS, `file://`) | `node <visual-verification skill>/scripts/web_capture.mjs index.html --eval "<step the game's own tick() and return its state>" --out shot.png --fail-on-error`: the installed browser, no npm; have the eval call the game's draw() before the shot instead of waiting for a frame |
 | Pygame | `pytest` with `SDL_VIDEODRIVER=dummy` for logic; one real window run for input/rendering |
@@ -149,20 +160,19 @@ Always pass absolute output paths to `godot --path <dir> -- --arg <path>` and
 (so `../captures/x.png` lands above the project root), and a leading-slash path
 in a Blender script writes to the drive root.
 Use `visual-verification` (and the host's browser tools) for exploratory UI
-checks; do not replace a real build/run with a screenshot of a mockup.
+checks; do not replace a real build/run with a screenshot of a mockup. A still cannot show motion: run
+`eyeproof video <clip>` on the captured movie (stutter, freezes, one-frame glitches, flicker, pop-in) and
+`eyeproof track` on whatever jumps, falls or walks.
 
-## First-slice workflow
+## Workflow
 
-1. Write a one-page brief: core loop, player verb, win/lose or task completion,
-   camera, input, art direction, target platform, performance budget.
-2. Pick one stack from the table and one asset route.
-3. Scaffold the smallest runnable scene: one level, one player, one obstacle,
-   one UI element, one restart.
-4. Add the headless/build harness and one screenshot or state assertion.
-5. Generate or import placeholder assets; keep the greybox fallback.
-6. Playtest the loop. Cut anything that does not serve the player verb.
-7. Add content only after the harness is green and the loop is fun.
-8. Package a runnable build; document controls, requirements and how to run it.
+1. Brief: core loop, player verb, win/lose or task completion, camera, input, art direction, target platform,
+   performance budget. Pick one stack and one asset route.
+2. First playable: a scene with player, goal, obstacle, UI and restart, plus the harness and one state assertion. It
+   proves the loop; it is a milestone, not the deliverable.
+3. Playtest and measure the loop, then build the whole brief to the bar in `game-production-quality`: every greybox
+   asset replaced, with sound, feedback, menus, settings and saves where the game needs them.
+4. Package a runnable build; document controls, requirements and how to run it.
 
 ## Proven-harness pointers
 
@@ -181,7 +191,7 @@ checks; do not replace a real build/run with a screenshot of a mockup.
 Check before installing: `command -v godot`, `blender`, `magick`, `ffmpeg`,
 `node`, `python`, `dotnet`, `cargo`. On Windows also check
 `%LOCALAPPDATA%\Programs` and `%ProgramFiles%`. The bundle ships a no-network
-probe: `python TOOLS/free_game_tools.py` (or `--json`) reports present tools and
+probe: `uabs creative` (or `--json`) reports present tools and
 the official free page for each missing one. Install only from the official
 project release page or the OS package manager; record the version and license
 in `STATE.md`. Do not add a paid asset pack or a hosted generator to the
@@ -189,8 +199,7 @@ baseline.
 
 ## Rules
 
-- No paid API, subscription or credit-card trial is required for the first
-  slice.
+- No paid API, subscription or credit-card trial is required.
 - No fake content: generated assets are allowed, but do not present a
   screenshot of a mockup as a running build.
 - Respect the license of every imported asset; CC0 and MIT are preferred.

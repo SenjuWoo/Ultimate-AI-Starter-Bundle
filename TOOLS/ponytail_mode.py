@@ -157,11 +157,6 @@ def plugin_switch(provider, home_dir):
     return None
 
 
-def claude_enabled(home_dir):
-    found = plugin_switch("Claude", home_dir)
-    return None if found is None else found[2]
-
-
 def read_state():
     data, _ = read_json(STATE / "state.json")
     return data if isinstance(data, dict) else {}

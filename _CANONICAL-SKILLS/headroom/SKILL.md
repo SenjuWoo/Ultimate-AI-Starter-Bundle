@@ -75,10 +75,10 @@ makes the wrap work for a session login.
 ### Correct Grok setup
 
 ```text
-.\TOOLS\Ensure-Headroom-Grok.ps1            # MCP registration, auth aware (default)
-.\TOOLS\Ensure-Headroom-Grok.ps1 -CheckOnly # report, change nothing
-.\TOOLS\Ensure-Headroom-Grok.ps1 -Repair    # undo a v5.0 wrap that broke Grok
-.\TOOLS\Ensure-Headroom-Grok.ps1 -Wrap      # opt in; refuses without XAI_API_KEY
+uabs Ensure-Headroom-Grok.ps1            # MCP registration, auth aware (default)
+uabs Ensure-Headroom-Grok.ps1 -CheckOnly # report, change nothing
+uabs Ensure-Headroom-Grok.ps1 -Repair    # undo a v5.0 wrap that broke Grok
+uabs Ensure-Headroom-Grok.ps1 -Wrap      # opt in; refuses without XAI_API_KEY
 ```
 
 `[mcp_servers.headroom]` in `~/.grok/config.toml` gives Grok

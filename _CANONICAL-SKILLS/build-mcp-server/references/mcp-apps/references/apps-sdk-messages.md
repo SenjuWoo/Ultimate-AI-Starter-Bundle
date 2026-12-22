@@ -71,22 +71,27 @@ card.querySelector("a").addEventListener("click", (e) => {
 });
 ```
 
-### `app.downloadFile({ name, mimeType, content })`
+### `app.downloadFile({ contents })`
 
-Host-mediated download (sandbox blocks direct `<a download>`). `content` is a base64 string.
+Host-mediated download (the sandbox blocks `<a download>`, `blob:` and `data:` URLs). Call it from a click; Claude asks the user first, so give it a long timeout. Not every surface offers it: check the capability after `connect()`.
 
 ```js
-const csv = rows.map((r) => Object.values(r).join(",")).join("\n");
-app.downloadFile({
-  name: "export.csv",
-  mimeType: "text/csv",
-  content: btoa(unescape(encodeURIComponent(csv))),
-});
+if (app.getHostCapabilities()?.downloadFile) {
+  const { isError } = await app.downloadFile({
+    contents: [{
+      type: "resource",
+      // the last segment of uri is the file name; use `blob` (plain base64) instead of `text` for binary
+      resource: { uri: "file:///export.csv", mimeType: "text/csv", text: csv },
+    }],
+  }, { timeout: 600_000 });
+}
 ```
+
+Claude does not fetch `resource_link` items here; send the data itself.
 
 ### `app.requestDisplayMode({ mode })`
 
-Ask the host to switch the widget between `"inline"`, `"pip"`, or `"fullscreen"`. Check `getHostContext().availableDisplayModes` first; hide the control if the mode isn't offered. The host responds by firing `onhostcontextchanged` with new `displayMode` and `containerDimensions` — re-render at the new size.
+Ask the host to switch the widget. The SDK defines `"inline"`, `"pip"` and `"fullscreen"`; Claude offers inline and fullscreen, and opens fullscreen as a side panel where it can. Declare what the view supports in the `App` constructor's second argument, `{ availableDisplayModes: ["inline", "fullscreen"] }`, or Claude refuses the request. Then check `getHostContext().availableDisplayModes` first; hide the control if the mode isn't offered. The host responds by firing `onhostcontextchanged` with new `displayMode` and `containerDimensions` — re-render at the new size.
 
 ```js
 if (app.getHostContext()?.availableDisplayModes?.includes("fullscreen")) {
@@ -185,19 +190,28 @@ There's no explicit "submit and close" — each instance is long-lived, but inst
 
 ### Supersession
 
-Because earlier instances stay mounted, a click on a stale widget can `sendMessage` after a newer one has rendered. Detect this with a `BroadcastChannel` and make older instances inert:
+Because earlier instances stay mounted, a click on a stale widget can `sendMessage` after a newer one has rendered. Let the server stamp each result and let the newest stamp win over a `BroadcastChannel`. Don't use the time the widget mounted: when a stored chat is reopened, Claude mounts widgets as they scroll into view, so an old one can mount last and would win.
 
 ```js
+// Tool handler returns structuredContent: { ..., createdAt: Date.now(), seq: ++callSeq }
 let superseded = false;
-const seq = Date.now() + Math.random();
+let mine;
+const newer = (a, b) => a.createdAt - b.createdAt || a.seq - b.seq;
 const bc = new BroadcastChannel("my-widget");
-bc.onmessage = (e) => {
-  if (e.data?.seq > seq) {
+bc.onmessage = ({ data }) => {
+  if (!mine) return;
+  if (newer(data, mine) > 0) {
     superseded = true;
     document.body.classList.add("superseded"); // opacity:.45; pointer-events:none
+  } else if (newer(data, mine) < 0) {
+    bc.postMessage(mine); // tell an older copy that mounted late
   }
 };
-bc.postMessage({ seq });
+// call this from ontoolresult with result.structuredContent
+function announce({ createdAt, seq }) {
+  mine = { createdAt, seq };
+  bc.postMessage(mine);
+}
 
 // Guard outbound calls:
 function safeSend(msg) {

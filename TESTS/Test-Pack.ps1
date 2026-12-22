@@ -1014,18 +1014,6 @@ if (-not (Test-UabsPackPath $routeCheck)) {
         Bad ('routing scenario fixtures no longer test what they claim:' + [Environment]::NewLine + ($routeOut.Trim()))
     }
 }
-
-# The vision canary is the falsifiable half of visual-verification. If a wrong
-# answer passes it, the skill is back to being an unverifiable instruction.
-$canaryChk = Join-Path $PackRoot 'TOOLS\Test-VisionCanary.ps1'
-if (-not (Test-UabsPackPath $canaryChk)) {
-    Bad 'TOOLS\Test-VisionCanary.ps1 missing from the pack'
-} else {
-    $canOut = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File $canaryChk `
-                -Word 'not' -Shape 'the' -Color 'answer' 2>&1 | Out-String
-    if ($canOut -match 'VISION CANARY: FAIL') { Good 'the vision canary rejects a wrong answer' }
-    else { Bad ('the vision canary accepted an answer that cannot have come from the image:' + [Environment]::NewLine + $canOut.Trim()) }
-}
 }
 
 if (Use-Section '15. Starter templates cannot smuggle MCP servers onto a fresh machine') {

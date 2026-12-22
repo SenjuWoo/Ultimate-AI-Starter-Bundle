@@ -1,5 +1,9 @@
 # Tool evaluations
 
+## 2026-12-22 — Superpowers plugin text: mirror the canonical skills
+
+The T123/T124 ruling ("keep both, canonical-led") did not hold where the plugin is native: the installer removes the copied skills there, so Claude Code listed `superpowers:*` only and served the upstream text. Measured on the reference machine: 15 skills installed, all 15 different from canonical, no copies left. Ruling: the plugin's `skills/` is now a mirror of `_CANONICAL-SKILLS`, written by `TOOLS/sync_plugin_skills.py` and pinned by the contract suite. On an upstream update, merge changes into the canonical skill, then run the mirror.
+
 ## 2026-12-17 — "10 free GitHub repos for AAA games" (social reel)
 
 Verdict from the planner (Fable) on researched facts (GitHub API and project docs, 2026-12-17). These are engines, engine plugins and C++ libraries a programmer links, not tools an agent drives: three are already inside Godot, only three expose a CLI (gltfpack, Material Maker export, Effekseer export), and none supplies the art, design or QA that makes a game AAA. Nothing enters the catalog or any always-loaded file; useful ones are reference rows in `game-dev-starter/references/free-creative-tools.md` (loaded on demand).
@@ -1705,7 +1709,7 @@ Community and red-team patterns checked the same day (category level, no payload
 
 Download measured: `superpowers-main` package/plugin version 7.0.2, the current catalog pin (no pin change owed; `BUNDLED-TOOLS/CATALOG.json` superpowers 7.0.2 and `BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md` already current). All 15 upstream skills diffed against the 15 canonical copies.
 
-- **Byte-identical (4):** diagnosing-superpowers, receiving-code-review, requesting-code-review, using-git-worktrees. Keep canonical (= upstream).
+- **Byte-identical (4):** diagnosing-superpowers, receiving-code-review, requesting-code-review, using-git-worktrees. Keep canonical (= upstream). Later change: receiving-code-review and requesting-code-review are now shorter bundle versions on purpose; do not restore the upstream text.
 - **Canonical is a superset (adopt nothing upstream):** dispatching-parallel-agents (canonical adds the cold-start cost gate; upstream is a subset), verification-before-completion (canonical adds Bundle precedence + Last review + evidence table; upstream subset).
 - **Canonical adaptations are intentional bundle deltas (keep canonical, reject upstream twin):** brainstorming, executing-plans, writing-plans, writing-skills, using-superpowers (namespace stripping `superpowers:` -> bare names so canonical routing works on every host, plus bundle additions: drift stop, checkpoint preview, Grok path re-resolution, Hermes adaptation note). No upstream-only headings in any of these.
 - **Canonical rebuilds supersede upstream by design (8.56.9, keep canonical):** test-driven-development (5,325 vs 9,578 bytes) and systematic-debugging (8,437 vs 9,530) were rebuilt on pocock seams / feedback-loop-first method with bundle verification precedence; upstream Iron-Law versions are the rejected alternatives, recorded here so the size gap is not re-read as an accidental cut.

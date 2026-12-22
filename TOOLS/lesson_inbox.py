@@ -209,7 +209,8 @@ def parse(path: Path) -> dict:
         if m and m.group(1) in HEADER_FIELDS:
             row.setdefault(m.group(1).lower().replace(" ", "_"), m.group(2).strip())
         if line.startswith("- Seen again:"):
-            row["seen_again"] += 1
+            times = re.search(r"\((\d+) times\)", line)
+            row["seen_again"] += int(times.group(1)) if times else 1
     return row
 
 
@@ -325,11 +326,28 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
     if twin:
         path = Path(twin["path"])
         text = path.read_text(encoding="utf-8").rstrip("\n")
+        if kind == "outdated" and title != twin["title"]:
+            # The upstream moved again: the open lesson names the version to adopt now.
+            text = text.replace("# " + twin["title"], "# " + title, 1)
+            if _one_line(better):
+                text = re.sub(r"(## What works better\n\n)[^\n]*",
+                              lambda m: m.group(1) + _redact(_one_line(better)), text, count=1)
+        # One line per agent with a counter: a daily scan must not grow the file.
+        lines, times = [], 1
+        for line in text.split("\n"):
+            old = re.match(r"- Seen again: \S+ by (.*?)(?: \((\d+) times\))?(?:; evidence: .*)?$", line)
+            if old and old.group(1) == agent:
+                times += int(old.group(2) or 1)
+            else:
+                lines.append(line)
         extra = "- Seen again: %s by %s" % (stamp, agent)
+        if times > 1:
+            extra += " (%d times)" % times
         if _one_line(evidence):
             extra += "; evidence: " + _redact(_one_line(evidence))
-        path.write_text(text + "\n" + extra + "\n", encoding="utf-8", newline="\n")
-        return {"owner": label, "path": str(path), "state": "seen-again", "title": twin["title"], "root_note": why}
+        path.write_text("\n".join(lines).rstrip("\n") + "\n" + extra + "\n", encoding="utf-8", newline="\n")
+        return {"owner": label, "path": str(path), "state": "seen-again",
+                "title": title if kind == "outdated" else twin["title"], "root_note": why}
     folder.mkdir(parents=True, exist_ok=True)
     readme = folder / "README.md"
     if not readme.exists():

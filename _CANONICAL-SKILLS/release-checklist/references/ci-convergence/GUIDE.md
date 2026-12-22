@@ -17,7 +17,7 @@ download and verify shipped bytes. Put changelog/version in the commit that is
 the release; query security after every push and before publication.
 `release-checklist` owns packaging/publication mechanics; this skill owns convergence.
 
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Wait-External.ps1 -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA`.
+Run `uabs wait -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA`.
 It reads workflows, check-runs, commit statuses and the checks rulesets or
 classic protection require; polling and logs are bounded.
 
@@ -43,10 +43,10 @@ that cannot land green in one push: right after opening its PR run
 `gh pr merge --auto --squash --delete-branch`, and name any unfinished
 branch/PR and blocker at turn end. Never merge red.
 
-`TOOLS/Set-GitHubProtection.ps1` writes two rulesets: `integrity` blocks
+`uabs Set-GitHubProtection.ps1` writes two rulesets: `integrity` blocks
 force-push and deletion for everyone; `checks` makes pull-request merges
 (Dependabot, contributors) wait for CI while admins push directly. Dependabot
-PRs merge themselves when green. `TOOLS/Clean-MergedBranches.ps1` reports first
+PRs merge themselves when green. `uabs Clean-MergedBranches.ps1` reports first
 and `-Apply` deletes only proven merged branches; prove ancestry with
 `git merge-base --is-ancestor BRANCH main`. Squash/superseded work needs patch
 review, never forced deletion.
@@ -59,7 +59,7 @@ compare. Manual fallback: `TOOLS/Build-Release.ps1`.
 
 ## Security gate
 
-Run `TOOLS/Get-GitHubFlags.ps1 -Repo OWNER/REPO`, otherwise `gh api` per
+Run `uabs alerts -Repo OWNER/REPO`, otherwise `gh api` per
 [alert-query details](references/github-alerts.md). Dependabot, code-scanning
 and secret-scanning must be clean. `flags=unknown` is not zero; fix the cause,
 push, reconverge and query again. Do not dismiss alerts. Do not print secrets.

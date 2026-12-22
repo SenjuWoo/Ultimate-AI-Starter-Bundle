@@ -11,17 +11,19 @@ Elicitation lets a server pause mid-tool-call and ask the user for structured in
 - **Spec 2026-07-28 (current):** no server-to-client requests. The tool *returns* an `input_required` result (`resultType: "input_required"`, embedded `inputRequests`); the client asks the user and retries the same call with `inputResponses`. This is the Multi Round-Trip Requests (MRTR) pattern. Correlate across rounds with `requestState`; `notifications/elicitation/complete` and URL-mode `elicitationId` are gone.
 - **2025-11-25 and earlier:** the server pushes `elicitation/create` mid-call and blocks on the answer (v2 TS: `ctx.mcpReq.elicitInput()`; it throws on a 2026-07-28 request).
 
-## ⚠️ Capability and host support — support is new
+## Where Claude shows it, and the limits
 
-Host support is very recent:
+Source: https://claude.com/docs/connectors/building/elicitation (read 2026-12-22). In chat this needs spec 2026-07-28; on older versions don't rely on forms in chat.
 
-| Host | Status |
+| Surface | Shown? |
 |---|---|
-| Claude Code | ✅ since v2.1.76 (both `form` and `url` modes) |
-| Claude Desktop | Unconfirmed — likely not yet or very recent |
-| claude.ai | Unknown |
+| Chat on claude.ai web, Claude Desktop and mobile | Yes, when the call declares `elicitation` |
+| Claude Code: terminal, desktop Code tab, VS Code extension, web | Yes, while a person has the session open (terminal since v2.1.76) |
+| Cowork outside chat, `claude -p`, scheduled or unattended runs | No |
 
-**A client that didn't declare the `elicitation` capability gets no form.** On 2026-07-28 the SDK rejects the call with `-32021` (missing required client capability) before anything is sent; on 2025-era connections the TS SDK's legacy shim returns a clean `isError` tool result. The SDK does this outside your handler, so plan the no-elicitation path in the tool design (see below).
+Limits in chat: plan for 90 seconds to answer, but accept an answer and its `requestState` for at least four minutes; at most nine rounds, four requests in one result and 10 requests in one call; one result under 32 KiB; 64 fields in a form; 4,000 characters in `message`. Claude Code on the web: plan for 60 seconds. A person can also never answer: treat `cancel` or no second call as normal and return a plain result that says so.
+
+**A call that didn't declare the `elicitation` capability gets no form.** On 2026-07-28 the SDK rejects it with `-32021` (missing required client capability) before anything is sent; on 2025-era connections the TS SDK's legacy shim returns a clean `isError` tool result. The capability can change from one call to the next, so check it on every call (below).
 
 ### The canonical pattern (TS SDK v2 — write once, serves both eras)
 
@@ -30,7 +32,7 @@ import { McpServer, inputRequired, inputResponse, acceptedContent } from "@model
 import type { CallToolResult, InputRequiredResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-const confirmSchema = z.object({ confirm: z.boolean().meta({ title: "Confirm deletion" }) });
+const confirmSchema = z.object({ confirm: z.boolean().optional().meta({ title: "Confirm deletion" }) });
 
 server.registerTool("delete_all", {
   description: "Delete all items after confirmation",
@@ -53,7 +55,18 @@ server.registerTool("delete_all", {
 });
 ```
 
-On a 2025-era connection the SDK's legacy shim turns the same `inputRequired(...)` into a real `elicitation/create` push — over stdio (`serveStdio`) or a sessionful legacy wiring. Behind `createMcpHandler`'s stateless legacy fallback there is no return path, so 2025-era clients get the capability refusal there. Because the refusal happens before your result reaches the wire, the handler can't return fallback text to a client without elicitation. If such clients matter, add an explicit argument (e.g. `confirm: z.boolean().optional()`) and say in the description that Claude should ask the user in chat and pass it when no form appears.
+On a 2025-era connection the SDK's legacy shim turns the same `inputRequired(...)` into a real `elicitation/create` push — over stdio (`serveStdio`) or a sessionful legacy wiring. Behind `createMcpHandler`'s stateless legacy fallback there is no return path, so 2025-era clients get the capability refusal there. To answer such a client in text, check before you ask:
+
+```typescript
+// envelope is the 2026-07-28 request _meta; it is undefined on 2025-era connections
+// (import CLIENT_CAPABILITIES_META_KEY from "@modelcontextprotocol/server")
+const envelope = ctx.mcpReq.envelope as Record<string, any> | undefined;
+if (envelope && !envelope[CLIENT_CAPABILITIES_META_KEY]?.elicitation) {
+  return { content: [{ type: "text", text: "Not deleted: this needs the user's confirmation, and no form can be shown here." }] };
+}
+```
+
+Tested on `@modelcontextprotocol/server` 2.6.0: with the check the call returns that text, without it `-32021`. If the tool must also work without a form, add an optional argument (e.g. `confirm`) and say in the description that it carries the user's own answer.
 
 ```python
 # fastmcp 4 — handshake-era connections (<= 2025-11-25) only. On 2026-07-28 ctx.elicit raises;
@@ -80,7 +93,9 @@ async def delete_all(ctx: Context) -> str:
 Elicitation schemas are deliberately limited — keep forms simple:
 
 - **Flat objects only** — no nesting, no arrays of objects
-- **Primitives only** — `string`, `number`, `integer`, `boolean`, `enum`
+- **Primitives** — `string`, `number`, `integer`, `boolean`, `enum`; the only arrays allowed are multi-select enums
+- **Never put a boolean in `required`** — an unticked box can come back `false` or not at all; treat both as no
+- Validate every answer again on the server; optional fields can be left out or come back as an empty string
 - String formats limited to: `email`, `uri`, `date`, `date-time`
 - Use `title` and `description` on each property — they become form labels
 

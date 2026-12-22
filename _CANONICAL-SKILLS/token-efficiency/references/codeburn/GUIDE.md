@@ -38,8 +38,4 @@ INSTALL-AIO.ps1 -Components codeburn -CoreOnly -ToolsOnly -SkipSelfUpdate
 | `codeburn optimize` | Investigate possible inefficiency, don't blindly apply |
 | `codeburn web` | Local web UI |
 
-## Skyrim AI pack note
-
-CodeBurn does not compile plugins or read ESP data. Use it when the user cares about **AI spend**, session efficiency, or comparing models — often alongside `ponytail` (write less) and `headroom` (send less).
-
-If Node/npm is missing, recommend installing Node first, then CodeBurn.
+Node/npm missing: install Node 22.15+ first.

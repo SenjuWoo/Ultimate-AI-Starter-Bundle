@@ -21,6 +21,9 @@ report, and the orchestrator routes fixes.
   there, delete only it, never the shared session scratchpad. Run gates in the
   foreground with an explicit timeout (up to 10 minutes); never end your turn
   to wait on a background job - mark a gate that outlives it UNVERIFIED.
+- A claim about pixels, counts, spacing or motion is measured, not eyeballed:
+  `eyeproof compare A B --expect "ssim>=0.98"` (exit 5 = expectation failed), also
+  `measure`, `count`, `video`; `eyeproof --help` lists the rest.
 - Never rebuild a binary in place after it was runtime-tested: MSVC links are
   not bit-reproducible, and a forced rebuild swapped a load-tested DLL for an
   untested one. Read warnings from the existing build log, or build into a

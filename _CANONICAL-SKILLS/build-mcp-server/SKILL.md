@@ -6,17 +6,13 @@ version: 0.1.0
 
 # Build an MCP Server
 
-You are guiding a developer through designing and building an MCP server that works seamlessly with Claude. MCP servers come in many forms — picking the wrong shape early causes painful rewrites later. Your first job is **discovery, not code**.
+MCP servers come in several forms, and picking the wrong one early means a rewrite. Take the answers below from the request and the repository, decide the rest yourself and name the assumption in one line. Ask one grouped question only when the deployment model itself is unclear.
 
-**Load Claude-specific context first.** The MCP spec is generic; Claude has additional auth types, review criteria, and limits. Before answering questions or scaffolding, fetch `https://claude.com/docs/llms-full.txt` (the full export of the Claude connector docs) so your guidance reflects Claude's actual constraints.
-
-Do not start scaffolding until you have answers to the questions in Phase 1. If the user's opening message already answers them, acknowledge that and skip straight to the recommendation.
+**Claude's own limits.** The MCP spec is generic; Claude adds auth types, review rules and size limits. Find the page you need in the index `https://claude.com/docs/llms.txt` and open only that page (add `.md` to its URL for plain Markdown). Do not load `llms-full.txt`: it is about 6 MB.
 
 ---
 
-## Phase 1 — Interrogate the use case
-
-Ask these questions conversationally (batch them into one message, don't interrogate one-at-a-time). Adapt wording to what the user has already told you.
+## Phase 1 — Settle the use case
 
 ### 1. What does it connect to?
 
@@ -42,7 +38,7 @@ This determines the tool-design pattern — see Phase 3.
 
 ### 4. Does a tool need mid-call user input or rich display?
 
-- **Simple structured input** (pick from list, enter a value, confirm) → **Elicitation** — spec-native, zero UI code. *Host support is rolling out* (Claude Code ≥2.1.76) — clients without the capability get a refusal, so plan a non-elicitation path. On spec 2026-07-28 the tool returns an `input_required` result instead of pushing a request. See `references/elicitation.md`.
+- **Simple structured input** (pick from list, enter a value, confirm) → **Elicitation** — spec-native, zero UI code. Claude shows it in chat (web, desktop, mobile) and in interactive Claude Code; Cowork, `claude -p` and scheduled runs do not, so plan a non-elicitation path. On spec 2026-07-28 the tool returns an `input_required` result instead of pushing a request. See `references/elicitation.md`.
 - **Rich/visual UI** (charts, custom pickers with search, live dashboards) → **MCP app widgets** — iframe-based, needs `@modelcontextprotocol/ext-apps`. See `references/mcp-apps/GUIDE.md`.
 - **Neither** → plain tool returning text/JSON.
 
@@ -76,7 +72,7 @@ A hosted service speaking MCP over streamable HTTP. This is the **recommended pa
 
 If a tool just needs the user to confirm, pick an option, or fill a short form, **elicitation** does it with zero UI code. The server sends a flat JSON schema; the host renders a native form. Spec-native, no extra packages.
 
-**Caveat:** Host support is new (Claude Code shipped it in v2.1.76; Desktop unconfirmed). A client that doesn't declare the capability gets a refusal from the SDK, not a form, so give the tool a non-elicitation path too. Spec 2026-07-28 replaced the mid-call push (`elicitation/create`) with Multi Round-Trip Requests: the tool returns `input_required` and the client retries with the answers; 2025-era clients still get the push. SDK v2's `inputRequired(...)` serves both — see `references/elicitation.md` for the canonical pattern. This is the right spec-correct approach; host coverage will catch up.
+**Caveat:** some runs have nobody to answer (`claude -p`, scheduled runs, Cowork outside chat), and a call that does not declare the capability gets an error from the SDK, not a form. Check the capability on every call and answer in text when it is missing. Spec 2026-07-28 replaced the mid-call push (`elicitation/create`) with Multi Round-Trip Requests: the tool returns `input_required` and the client retries with the answers; 2025-era clients still get the push. SDK v2's `inputRequired(...)` serves both — see `references/elicitation.md` for the canonical pattern, Claude's limits and the check.
 
 Escalate to `references/mcp-apps/GUIDE.md` widgets when you need: nested/complex data, scrollable/searchable lists, visual previews, live updates.
 
@@ -127,15 +123,18 @@ add_comment     — Add a comment to an issue. Params: issue_id, body
 
 ### Pattern B: Search + execute (large surface)
 
-When wrapping a large API (dozens to hundreds of endpoints), listing every operation as a tool floods the context window and degrades model performance. Instead, expose **two** tools:
+When wrapping a large API (dozens to hundreds of endpoints), listing every operation as a tool floods the context window of hosts that load all schemas up front. Expose a search tool and an execute tool per risk level instead:
 
 ```
 search_actions  — Given a natural-language intent, return matching actions
                   with their IDs, descriptions, and parameter schemas.
-execute_action  — Run an action by ID with a params object.
+read_action     — Run a read-only action by ID with a params object.
+write_action    — Run a changing action by ID with a params object.
 ```
 
-The server holds the full catalog internally. Claude searches, picks, executes. Context stays lean.
+The server holds the full catalog internally and refuses a write ID on `read_action`. One execute tool for both is rejected by the Claude directory and would make every read ask for permission.
+
+Claude Code already defers tool schemas (tool search is on by default) and sets no per-server tool cap, so a server aimed only at it can list many well-described tools directly.
 
 **Hybrid:** Promote the 3–5 most-used actions to dedicated tools, keep the long tail behind search/execute.
 
@@ -163,11 +162,9 @@ If the user already has a language/stack in mind, go with it — both produce id
 Once you've settled the four decisions (deployment model, tool pattern, framework, auth), do **one** of:
 
 1. **Remote HTTP, no UI** → Scaffold inline using `references/remote-http-scaffold.md` (portable) or `references/deploy-cloudflare-workers.md` (fastest deploy). This skill can finish the job.
-2. **MCP app (UI widgets)** → Summarize the decisions so far, then read `references/mcp-apps/GUIDE.md`.
-3. **MCPB (bundled local)** → Summarize the decisions so far, then read `references/mcpb/GUIDE.md`.
+2. **MCP app (UI widgets)** → Read `references/mcp-apps/GUIDE.md`.
+3. **MCPB (bundled local)** → Read `references/mcpb/GUIDE.md`.
 4. **Local stdio prototype** → Scaffold inline (simplest case), flag the MCPB upgrade path.
-
-When handing off, restate the design brief in one paragraph so the next skill doesn't re-ask.
 
 ---
 
@@ -190,7 +187,7 @@ Tools are one of three server primitives. Most servers start with tools and neve
 
 Once the server runs:
 
-1. **Test against real Claude** by adding the server URL as a custom connector at Settings → Connectors (use a Cloudflare tunnel for local servers). Claude identifies itself with `clientInfo.name: "claude-ai"` (on `initialize` for 2025-era connections; 2026-07-28 clients send `clientInfo` in each request's `_meta`). → https://claude.com/docs/connectors/building/testing
+1. **Test against real Claude** by adding the server URL as a custom connector at Settings → Connectors (use a Cloudflare tunnel for local servers). `clientInfo.name` varies by surface (`claude-ai`, `Anthropic`, `claude-code`) and anyone can send it: use it for telemetry, never to gate behavior or access. It arrives on `initialize` for 2025-era connections and in each request's `_meta` on 2026-07-28. → https://claude.com/docs/connectors/building/testing
 2. **Run the pre-submission checklist** — read/write tool split, required annotations, name limits, prompt-injection rules. → https://claude.com/docs/connectors/building/review-criteria
 3. **Submit to the Anthropic Directory.** → https://claude.com/docs/connectors/building/submission
 4. **Recommend shipping a plugin** that wraps this MCP with skills — most partners ship both. → https://claude.com/docs/connectors/building/what-to-build

@@ -1,4 +1,4 @@
-Ultimate AI Starter Bundle V9.6.0 - START HERE
+Ultimate AI Starter Bundle V9.7.0 - START HERE
 ================================================
 
 WHAT THIS IS
@@ -63,7 +63,7 @@ Local post-install .... an optional script at
 Pack choices are remembered for the next run.
 
 Your own settings, instructions and model choices are kept, and config files
-are backed up before any change. There is no one-click uninstaller yet.
+are backed up before any change.
 
 
 IF SOMETHING GOES WRONG

@@ -34,7 +34,8 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
    partner the path, and fill `templates/case.md` there, following its
    provenance rules for environment and skill observations.
 3. **Triage.** Read the region around the reported problem yourself. Then
-   dispatch one analyst subagent per dimension in parallel, each given the
+   dispatch one analyst subagent per relevant dimension in parallel (Quick
+   reference; all seven only for a whole-session "why"), each given the
    case file path, `prompts/analyst-common.md`, and one dimension file from
    `prompts/`: `skill-timeline.md`,
    `plan-adherence.md`, `repeated-work.md`, `stumbles.md`,
@@ -71,8 +72,11 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
 
 ## Quick reference
 
-All seven analysts always run. This table says which region to read
-yourself in step 3 and which findings to lead with in the verdict.
+This table says which dimensions to run, which region to read yourself in
+step 3 and which findings to lead with in the verdict. Add a dimension when a
+finding points to it, and name the ones you did not run in the report's
+coverage. `uabs usage` ranks measured token use from the session logs when the
+complaint is cost.
 
 | Complaint | Read first, lead with |
 |---|---|

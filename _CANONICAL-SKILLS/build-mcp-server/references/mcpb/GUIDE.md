@@ -10,7 +10,7 @@ MCPB is a local MCP server **packaged with its runtime**. The user installs one 
 
 > The connector directory **no longer accepts MCPB** (desktop extension listings are deprecated). To distribute a local server through the directory, include it in a plugin; for broad reach build a remote server — see https://claude.com/docs/connectors/building/mcpb and https://claude.com/docs/connectors/building/what-to-build.
 
-**Use MCPB when the server must run on the user's machine** — reading local files, driving a desktop app, talking to localhost services, OS-level APIs. If your server only hits cloud APIs, you almost certainly want a remote HTTP server instead (see `build-mcp-server`). Don't pay the MCPB packaging tax for something that could be a URL.
+**Use MCPB when the server must run on the user's machine** — reading local files, driving a desktop app, talking to localhost services, OS-level APIs. If your server only hits cloud APIs, you almost certainly want a remote HTTP server instead (see `references/remote-http-scaffold.md`). Don't pay the MCPB packaging tax for something that could be a URL.
 
 ---
 
@@ -82,12 +82,21 @@ The server itself is a standard stdio MCP server. Nothing MCPB-specific in the t
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
+import { realpathSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 
 // ROOT_DIR comes from what you put in manifest's server.mcp_config.env — no auto-prefix
-const ROOT = (process.env.ROOT_DIR ?? join(homedir(), "Documents"));
+const ROOT = realpathSync(process.env.ROOT_DIR ?? join(homedir(), "Documents"));
+
+// Real path of an existing entry inside ROOT; follows links, so a link cannot lead out
+function inRoot(path: string): string {
+  const full = realpathSync(resolve(ROOT, path));
+  const rel = relative(ROOT, full);
+  if (rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel)) throw new Error(`Path escapes root: ${path}`);
+  return full;
+}
 
 function buildServer() {
   const server = new McpServer({ name: "local-files", version: "0.1.0" });
@@ -100,7 +109,7 @@ function buildServer() {
       annotations: { title: "List files", readOnlyHint: true },
     },
     async ({ path }) => {
-      const entries = await readdir(join(ROOT, path), { withFileTypes: true });
+      const entries = await readdir(inRoot(path), { withFileTypes: true });
       const list = entries.map(e => ({ name: e.name, dir: e.isDirectory() }));
       return { content: [{ type: "text", text: JSON.stringify(list, null, 2) }] };
     },
@@ -114,7 +123,7 @@ function buildServer() {
       annotations: { title: "Read file", readOnlyHint: true },
     },
     async ({ path }) => {
-      const text = await readFile(join(ROOT, path), "utf8");
+      const text = await readFile(inRoot(path), "utf8");
       return { content: [{ type: "text", text }] };
     },
   );

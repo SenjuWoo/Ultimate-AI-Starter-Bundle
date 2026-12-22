@@ -68,8 +68,8 @@ even when the files still exist. Treat a FOMOD root as path-dependent.
 Run the analyzer before you reorganize anything:
 
 ```text
-python TOOLS/workspace_doctor.py <project>
-python TOOLS/workspace_doctor.py <project> --json <plan>.json --markdown <plan>.md
+uabs workspace <project>
+uabs workspace <project> --json <plan>.json --markdown <plan>.md
 ```
 
 It reports entries by kind, flags a stale root FOMOD (for example root
@@ -102,7 +102,7 @@ force the tool to "fix" a path-dependent package.
 4. Keep the current package and the previous version (the rollback) under
    `dist/versions/<ver>/`; older snapshot folders are zipped to
    `<ver>.snapshot.zip` and older release zips deleted
-   (`python TOOLS/prune_backups.py <project>` lists them; `--apply` after the
+   (`uabs prune <project>` lists them; `--apply` after the
    user agrees to this first cleanup). Grep the project for a snapshot's name first: if a
    script or README references the old path, leave it and record the dependency.
 5. Move caches out of the package or add them to `.gitignore`. Never ship

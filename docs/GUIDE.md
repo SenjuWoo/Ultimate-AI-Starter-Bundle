@@ -3,9 +3,9 @@
 # Reference guide
 
 Everything the front page only summarises: every install switch, how each app is
-wired, what the installer writes, the third-party inventory, and the fixes for
-known problems. The [README](../README.md) is the front page; this file is the
-manual. Nothing here is repeated there on purpose.
+wired, what the installer writes, and the fixes for known problems. The
+[README](../README.md) is the front page and holds the third-party inventory;
+this file is the manual.
 
 Sections
 
@@ -183,7 +183,7 @@ official install manager); when it is set but invalid, they refuse rather than
 guess. Node/npm is discovered from PATH; no variable is exported for it.
 `TESTS/Test-SharedPython.ps1` proves the export and the refusal.
 
-RTK OSS is deliberately pinned in CATALOG.json (currently **1.1.0**) for both the
+RTK OSS is deliberately pinned in CATALOG.json for both the
 installer and component updater: the narrow rewrite hook and measurements are version-specific. A
 new upstream release is not automatically treated as tested. RTK fallback
 archives must match the shipped SHA-256 manifest; a rejected replacement
@@ -211,7 +211,7 @@ One distinction explains almost everything about how this pack behaves:
 | **INSTALLED** | A CLI/server payload exists on disk | A disconnected server adds no MCP schema; installed skills/plugins have separate discovery and hook behavior. |
 | **ENABLED** | Registered in a provider's config | Available in that scope after trust/connection checks; schema loading and billing depend on the provider. |
 
-The 81 general **skills** (plus Forge's pack when Skyrim is on) use a compact discovery index and load their bodies on demand. MCPs can also support deferred discovery or native filters; the installer measures houseCARL's schema live, and schema bytes are not a measured charge per turn. Profiles keep optional capabilities relevant and the default surface small.
+The 66 general skills (plus Forge's pack when Skyrim is on) use a compact discovery index and load their bodies on demand. MCPs can also support deferred discovery or native filters; the installer measures houseCARL's schema live, and schema bytes are not a measured charge per turn. Profiles keep optional capabilities relevant and the default surface small.
 
 Claude Code always lists every skill name but drops descriptions past a budget
 of 1% of the context window, least-used skills first, and a skill without its
@@ -226,7 +226,7 @@ The always-on core is `context7` (library docs; keyless resolves library IDs onl
 
 **You do not switch anything on.** When a task needs a project tool (Skyrim Forge, houseCARL, RimWorldForge, Blender, Unity, Godot, a browser, the GitHub API ...), your AI asks the toolbox, which starts that server in the same chat: no restart, no command, no config edit. The tool's own CLI keeps working too. For a project you use daily, the agent can also wire it natively with `TOOLS/Set-McpProfile.ps1 -Auto -Path <project>`; that copy loads in the next chat opened there.
 
-When the matching local tool is installed, Hermes also gets native named profiles without loading them into default: `code` adds codebase-memory and Serena (when installed), `roblox` adds the official Roblox Studio MCP, and `skyrim` connects houseCARL while Skyrim Forge remains available through its routed skill/CLI. Forge MCP compatibility is explicit.
+When the matching local tool is installed, Hermes also gets native named profiles without loading them into default: `code` adds Serena, plus codebase-memory where that opt-in component is installed, `roblox` adds the official Roblox Studio MCP, and `skyrim` connects houseCARL while Skyrim Forge remains available through its routed skill/CLI. Forge MCP compatibility is explicit.
 
 ### Profiles do not expire automatically
 
@@ -242,7 +242,7 @@ measured per-turn bill.
 .\TOOLS\Set-McpProfile.ps1 -Disable code-intel -Path "<project folder>"
 .\TOOLS\Set-McpProfile.ps1 -Park -CheckOnly      # task servers registered machine-wide, nothing written
 .\TOOLS\Set-McpProfile.ps1 -Unpark melty -Path "<project folder>"
-hermes -p code       # specialist graph-memory profile
+hermes -p code       # code navigation profile (Serena)
 hermes -p default    # return to the small core
 ```
 
@@ -306,16 +306,6 @@ file. It is intentionally stable so provider prompt caches can reuse the prefix.
 - Spend tokens like they're the user's; preserve stable prompt-cache prefixes,
   avoid unused MCP schemas, and keep final output proportional to the result
 - Releases wait for required CI on the exact pushed SHA before tag/publication
-
-**How to use**
-
-1. Keep the canonical file under `0-NATIVE-REASONING/AIO-INSTRUCTION.md`.
-2. Copy it into your workspace, **or** paste into provider custom instructions, **or** open a session with:
-
-```text
-Follow 0-NATIVE-REASONING/AIO-INSTRUCTION.md for every complex or factual request.
-```
-
 
 ## Model routing (Claude tiers)
 
@@ -538,7 +528,7 @@ looks stale. [Official provider guide](https://hermes-agent.nousresearch.com/doc
 
 The portable starter uses `deepseek/deepseek-v4.1-flash-1214` through OpenRouter
 with `agent.reasoning_effort: high`; bulk execution runs on
-the free Muse model. The starter config is the source of truth
+`openrouter/free`. The starter config is the source of truth
 for that routing and a contract test fails if this page disagrees. This is a shipped
 default, not a claim that it is the newest or best model. Existing main-model
 choices are preserved. See [the dated live-catalog review](HERMES-MODELS.md) for
@@ -574,7 +564,7 @@ and tool loops. Turn caps are unlimited (`agent.max_turns: null`,
 amputates long work, and the installer converges Hermes setup's 150 and the
 old pack template's 50 to null). Delegation splits by job: `research` (the advisor route)
 runs the main model at high reasoning, while `execute` and the fallback
-route run the free Muse model, with concurrency 2. The
+route run `openrouter/free`, with concurrency 2. The
 `deepseek_particle` MoA preset is kept but shipped disabled — enabling it
 is a deliberate choice — with cheap references and the main model as
 aggregator.
@@ -687,7 +677,7 @@ this tool is not honest -- an earlier version of this table quoted 97% from
 **Pin the tool version too, not just the corpus.** That last row used to read
 **95%**, measured at rtk 0.45.0. Upgrading to 0.46.0 dropped it to zero, and
 1.0.0 still passes `--stat` straight through. All four rows were remeasured
-on 2026-10-13, 2026-11-13 and 2026-12-03, now at 1.3.0 (1.2.0 gives the same bytes); these are output bytes, not billed token savings. The old `git log --stat -20`
+on 2026-10-13, 2026-11-13 and 2026-12-03, and 1.2.0 to 1.4.0 give the same bytes; these are output bytes, not billed token savings. The old `git log --stat -20`
 row also moved with HEAD despite the rest of the table being pinned; it now
 ends at `v8.6.5`. Pinning only the corpus or only the tool is insufficient.
 
@@ -833,13 +823,13 @@ repositories remain separate, the tool ownership boundaries and update policy.
 personal source edits and settings remain protected. Each release attaches a
 `VALIDATION.json` with the checks observed on its exact commit.
 
-Use [Skyrim Forge](https://github.com/SenjuWoo/SkyrimForge) for Skyrim-only tools and its specialist skill pack; use [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) for reverse-engineering tools and REA. All three release independently: the bundle installs each companion's latest release, so a companion release never needs a bundle release. See [who owns what](#ownership). Disabling bundle integration leaves independently owned specialist content intact.
+Use [Skyrim Forge](https://github.com/SenjuWoo/SkyrimForge) for Skyrim-only tools and its specialist skill pack; use [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) for reverse-engineering tools and REA. All three release independently: the bundle installs each companion's latest release, so a companion release never needs a bundle release. See [who owns what](../README.md#ownership). Disabling bundle integration leaves independently owned specialist content intact.
 
 - **Provider skills** — 66 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
 - **Native plugins** — Superpowers and Ponytail use each provider's official/native plugin lifecycle; Claude-only `claude-mem` installs Bun automatically when needed.
 - **MCP servers** — context7 and Headroom are the always-on core (the official GitHub server too, where `gh` is not signed in); servers a tool's own installer registers machine-wide are parked per project. Hermes isolates codebase-memory and Serena in `code`, the official Studio MCP in `roblox`, and houseCARL in `skyrim`; the remaining browser/editor/game profiles stay off outside matching projects, and credentialed servers stay off until their key exists.
 - **houseCARL** MCP + MO2 instance or Vortex shim setup (Skyrim pack)
-- **codebase-memory-mcp** — opt-in only since 8.56.15 (graph-only exploration measured lower answer quality than grep/read, arXiv:2603.27277); `-Components codebase-memory` installs it. When present it is enabled only by Claude/Grok/trusted Codex project-scoped `code-intel` or Hermes' native `code` profile; `.cbmignore` + `TOOLS/Setup-CodebaseMemory-Index.ps1` keep the graph on source, not asset trees. Its code-profile schema is ~5,204 tokens (bytes/4), under the 10k budget and not a default-chat cost. The optional dashboard is `TOOLS/Start-CodebaseMemory-UI.ps1` (http://127.0.0.1:9749/); MCP works without it.
+- **codebase-memory-mcp** — opt-in only since 8.56.15 (graph-only exploration measured lower answer quality than grep/read, arXiv:2603.27277); `-Components codebase-memory` installs it. When present it is enabled only by Claude/Grok/trusted Codex project-scoped `code-graph` or Hermes' native `code` profile; `.cbmignore` + `TOOLS/Setup-CodebaseMemory-Index.ps1` keep the graph on source, not asset trees. Its code-profile schema is ~5,204 tokens (bytes/4), under the 10k budget and not a default-chat cost. The optional dashboard is `TOOLS/Start-CodebaseMemory-UI.ps1` (http://127.0.0.1:9749/); MCP works without it.
 - **Serena** — installed by default; `-CoreOnly` skips it. LSP symbol navigation/editing in the same `code-intel` and Hermes `code` profiles. 2.1.0 advertises 3 tools / 4,225 bytes / ~1,056 tokens; with opt-in CBM added the fixed cost is ~6,260, still under 10k. Its REPL exposes the rest dynamically. Serena plus grep/read is the default code navigation.
 - **Headroom** (context compression, registered as an MCP server — see [Headroom + Grok](#headroom--grok))
 - **Superpowers** + **Ponytail** plugins/skills (Ponytail installed with its mode off; see [Ponytail Auto](PONYTAIL-AUTO.md))
@@ -991,7 +981,7 @@ INSTRUCTION-FILES/                 each app's complete instruction file, for ins
 BUNDLED-TOOLS/offline/             shipped tool zips/wheels
 BUNDLED-TOOLS/plugins/             Superpowers + Ponytail
 BUNDLED-TOOLS/CATALOG.json         component registry
-PROJECT-TEMPLATE/                  PLAN/STATE/ownership/memory starter (-WorkspaceRoot seeds it)
+PROJECT-TEMPLATE/                  PLAN/STATE/ownership/vision starter (-WorkspaceRoot seeds it)
 PROMPTS/                           start, plan, build, resume and upgrade prompts
 0-NATIVE-REASONING/                no-holds prompt library
 2-PREAMBLES/                      SOUL + AIO preamble for every agent
@@ -1022,66 +1012,11 @@ If a tool is missing, the AI should recommend `INSTALL-AIO.ps1`, `TOOLS/Ensure-T
 
 ## Third-party components
 
-This list includes redistributed code, fetched packages and catalog-only candidates.
-**A listing does not mean installed or connected.** Evaluated versions, source
-commits and compatibility holds belong in [CATALOG.json](../BUNDLED-TOOLS/CATALOG.json).
-
-| Catalog ID | Upstream project | Integration |
-|---|---|---|
-| `universal-modder` | [Universal Modder](https://github.com/rehan-remade/universal-modder) | Vendored CLI/source and routed guides; default install |
-| `uabs-toolbox` | [UABS Toolbox](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle) | Bundle-owned; always-on find/describe/call, starts project tools on demand |
-| `housecarl` | [houseCARL](https://github.com/Avick3110/houseCARL) | Offline payload; game/profile scope |
-| `codebase-memory` | [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | Offline payload; code profile |
-| `headroom` | [Headroom](https://github.com/headroomlabs-ai/headroom) | Wheel/source; core MCP |
-| `superpowers` | [Superpowers](https://github.com/obra/superpowers) | Vendored skills and native plugins |
-| `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | Vendored skills and native plugins |
-| `codeburn` | [CodeBurn](https://github.com/getagentseal/codeburn) | Default on-demand CLI |
-| `impeccable` | [Impeccable](https://github.com/pbakaus/impeccable) | Vendored skill/detector; separately pinned CLI |
-| `code-review-skill` | [Code Review Skill](https://github.com/awesome-skills/code-review-skill) | Vendored canonical skill |
-| `obsidian-skills` | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | Five skills vendored as canonical skills; explicit `-WithObsidianSkills` only adds the rest (unpinned upstream clone); the plugin is not enabled, so nothing loads twice |
-| `claude-mem` | [claude-mem](https://github.com/thedotmack/claude-mem) | Explicit -WithClaudeMem only |
-| `playwright-mcp` | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Scoped browser MCP |
-| `firecrawl-mcp` | [Firecrawl MCP](https://github.com/firecrawl/firecrawl-mcp-server) | Security-held; not installed/registered |
-| `perplexity-mcp` | [Perplexity MCP](https://github.com/perplexityai/modelcontextprotocol) | Credential-gated MCP |
-| `context7` | [Context7](https://github.com/upstash/context7) | Core documentation MCP |
-| `github-mcp-server` | [GitHub MCP Server](https://github.com/github/github-mcp-server) | Official offline binary; core MCP |
-| `serena` | [Serena](https://github.com/oraios/serena) | Code-intel / Hermes code profile; LSP navigation and symbol edits |
-| `chrome-devtools-mcp` | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Scoped browser inspection |
-| `shadcn-mcp` | [shadcn MCP](https://github.com/shadcn-ui/ui) | Matching project registry profile |
-| `blender-mcp` | [Blender MCP](https://github.com/ahujasid/mcp-for-blender) | Editor profile; Blender/addon prerequisite |
-| `godot-mcp` | [Godot MCP](https://github.com/Coding-Solo/godot-mcp) | Editor profile; Godot prerequisite |
-| `unity-mcp` | [Unity MCP](https://github.com/IvanMurzak/Unity-MCP) | Project package/generated executable prerequisite |
-| `rtk` | [RTK](https://github.com/rtk-ai/rtk) | Default CLI; narrow routing |
-| `omni` | [OMNI, now Contexere](https://github.com/fajarhide/contexere) | Catalog/evaluation only; not installed |
-| `windows-mcp` | [Windows MCP](https://github.com/CursorTouch/Windows-MCP) | Manual opt-in; OFF by default |
-| `super-mcp-router` | [Super MCP Router](https://github.com/mindstone/Super-MCP) | Evaluated catalog entry; no default router wiring |
-| `playwright-cli` | [Playwright CLI](https://github.com/microsoft/playwright-cli) | Default CLI; browser installation separate |
-| `comfy-cli` | [ComfyUI CLI](https://github.com/Comfy-Org/comfy-cli) | Optional user-managed tool; not installed by default |
-| `rea` | [REA](https://github.com/morluto/rea) | Optional pinned CLI; no global MCP or setup writes |
-| `reverse-this` | [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) | Optional standalone analysis workbench; source MIT, individual payload licenses apply |
-| Reverse THIS! | [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) | Reuses an existing discovered tool bench; no duplicate installation |
-| CLI-Anything | [HKUDS/CLI-Anything](https://github.com/HKUDS/CLI-Anything) | Companion hub of per-app agent CLIs (Blender, FreeCAD, GIMP, Audacity, Godot, ComfyUI, browsers...). `pip install cli-anything-hub`, install the harnesses you need. Apache-2.0; v0.4.0 checked 2026-10-16. Not redistributed or installed by the pack. |
-| anti-slop | [miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop) | MIT rules filter against generic AI UI, filler copy and AI-shaped code (`rules/antislop.md` plus a CLI). Overlaps the bundled `impeccable` and `humanizer` skills; use it as an extra filter. v3.2.21 checked 2026-10-16. |
-| jevgrep | [dzhng/jevgrep](https://github.com/dzhng/jevgrep) | Hosted code-search CLI (`jg`) that answers repo questions through Jev and returns files plus verbatim excerpts; needs its own account. The bundled `codebase-memory-mcp` already answers that class of question locally. 0.8.0 checked 2026-10-16. |
-| Caveman | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Voice/input compression with its own multi-agent installer and an optional routing layer. **Conflicts with this bundle's wiring**: its installer writes the same `SOUL.md` / `AGENTS.md` / skills / hooks / `settings.json` files this pack owns, and its routing layers repoint `ANTHROPIC_BASE_URL`. Evaluated 4.0.1 (Apache-2.0) 2026-10-16 — documented, not installed; see [evaluations](TOOL-EVALUATIONS.md). |
-| OmniRoute | [diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute) | Local free-tier gateway for CLI agents (`localhost:20128/v1`, 13 `setup-*` commands, RTK + Caveman compression inside). **Conflicts with this bundle's invariants**: it takes over provider endpoints and depends on stacked third-party free tiers, which the bundled `token-efficiency` skill rules out as a default. Evaluated 3.8.51 (MIT) 2026-10-16 — documented, not installed. |
-
-Additional canonical payloads without separate tool-catalog entries:
-
-| Payload | Upstream | Integration |
-|---|---|---|
-| `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Installed by its own CLI (`npx img2threejs install`); owned by AssetForge, not shipped in this bundle |
-| `skill-creator`, `build-mcp-server`, `build-mcpb`, `build-mcp-app` (folded into `writing-skills` and `build-mcp-server`) | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Selected cross-provider skills, not the entire marketplace |
-| Hermes native Unity bridge | [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp) | Existing Coplay editor backend, isolated in `unity`/`creative`; distinct from the IvanMurzak project route |
-
-Skyrim Forge is the bundle author's product, released from
-[SenjuWoo/SkyrimForge](https://github.com/SenjuWoo/SkyrimForge); the installer takes its latest release, verified by digest.
-[Tool notices](../BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md) and
-[skill notices](../_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md) retain licenses,
-credits and adaptation notes. The pack's MIT license does not relicense these
-projects. Preserve upstream attribution when redistributing.
-
-<a id="ownership"></a>
+The inventory (project, link, how it is integrated) is one table in the
+[README](../README.md#ownership). Versions, source commits and compatibility holds
+are in [CATALOG.json](../BUNDLED-TOOLS/CATALOG.json); licences and credits in the
+[tool notices](../BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md) and
+[skill notices](../_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md).
 
 ---
 

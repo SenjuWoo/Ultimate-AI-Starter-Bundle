@@ -2,7 +2,7 @@
 
 ## 1. The repo may already exist and be ahead of the local clone
 
-The user's repos are often already published (made via other AI sessions).
+A repo is often already published (made in another AI session).
 Check BEFORE assuming create+push:
 
 ```bash
@@ -46,7 +46,7 @@ over the remote's new commit.
 fatal: unable to auto-detect email address (got '<user>@<host>(none)')
 ```
 
-This machine has NO global git identity. Set repo-local first:
+With no global identity (`git config --global user.email` prints nothing), set it repo-local first:
 
 ```bash
 git config user.name  "<your-github-username>"

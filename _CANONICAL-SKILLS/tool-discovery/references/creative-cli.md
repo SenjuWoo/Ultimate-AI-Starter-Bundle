@@ -23,18 +23,18 @@ On Windows a console build prints to the terminal; the `godot` and
 
 ## When one is missing
 
-1. Check it is really missing: `python TOOLS\free_game_tools.py` lists every
+1. Check it is really missing: `uabs creative` lists every
    program with its path, including Steam, registry and portable installs that
    are not on PATH. An installed program that does not answer by name is a PATH
-   problem; `python TOOLS\app_paths.py --fix` repairs it.
+   problem; `uabs paths --fix` repairs it.
 2. Ask the user before installing. Say which program, what the task needs it
    for and its size class (Blender and Godot are large; FFmpeg and ImageMagick
    are small).
 3. Install the named program only:
 
 ```text
-python TOOLS\free_game_tools.py --install ffmpeg
-python TOOLS\free_game_tools.py --install core      blender, ffmpeg, imagemagick, godot
+uabs creative --install ffmpeg
+uabs creative --install core      blender, ffmpeg, imagemagick, godot
 ```
 
    The ids map to the publisher's own package in winget (Blender Foundation,

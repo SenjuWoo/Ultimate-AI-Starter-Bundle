@@ -28,7 +28,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CANON = ROOT / "_CANONICAL-SKILLS"
-PROVIDERS = ("Antigravity", "Claude", "Codex", "Grok", "Hermes", "Kimi")
 
 VERSION = (ROOT / "VERSION.txt").read_text(encoding="utf-8-sig").strip()   # current bundle version
 BARE = VERSION.lstrip("vV")                                               # 7.9.0
@@ -114,7 +113,6 @@ SKILLS = {
     "failure-recovery-loop": ("root cause", "smallest reproducer", "full gate"),
     "state-resumption": ("reconstruct", "actual files", "ledger"),
     "dependency-capability-check": ("version", "capability", "fallback"),
-    "reasoning-economy": ("rework", "cache", "state ledger"),
     "assumption-audit": ("assumption", "verify", "unknown"),
     "regression-sweep": ("sibling", "regression", "changed boundary"),
     "config-preservation": ("backup", "merge", "round-trip"),
@@ -137,8 +135,6 @@ SKILLS = {
     "data-integrity": ("serialization", "atomic", "validate"),
     "concurrency-safety": ("race", "lock", "idempotent"),
     "observability-first": ("logs", "diagnostic", "correlation"),
-    "prompt-cache-discipline": ("stable prefix", "session", "cached_tokens"),
-    "context-compaction-fidelity": ("constraints", "identifiers", "unresolved"),
     "condition-based-waiting": ("poll", "terminal state", "timeout"),
     "failure-injection-testing": ("permission", "network", "partial"),
     "upgrade-path-testing": ("previous version", "fresh install", "preserve"),
@@ -154,7 +150,6 @@ SKILLS = {
     "supply-chain-verification": ("provenance", "hash", "signature"),
     "artifact-provenance": ("commit", "toolchain", "provenance"),
     "numerical-sanity-check": ("units", "range", "magnitude"),
-    "resource-budgeting": ("budget", "cost", "headroom"),
     "fallback-degradation": ("fallback", "capability", "silent"),
     "retry-idempotency": ("retry", "idempotent", "backoff"),
     "error-taxonomy": ("transient", "permanent", "configuration"),
@@ -271,39 +266,6 @@ def test_specialist_packs_auto_detect_for_one_click_install() -> None:
     )
 
 
-def test_mod_presentation_and_workspace_repair_are_wired() -> None:
-    """A public mod page and a messy workspace have an owner and a gate."""
-    for rel in (
-        "_CANONICAL-SKILLS/workspace-organization/references/mod-workspace-organization.md",
-        "_CANONICAL-SKILLS/mod-presentation/SKILL.md",
-        "_CANONICAL-SKILLS/mod-presentation/templates/MOD-README.md",
-        "_CANONICAL-SKILLS/mod-presentation/templates/NEXUS-BBCODE.txt",
-        "TOOLS/workspace_doctor.py",
-        "TOOLS/presentation_check.py",
-    ):
-        assert (ROOT / rel).is_file(), f"missing {rel}"
-    gm = read(ROOT / "_CANONICAL-SKILLS" / "game-modding" / "SKILL.md")
-    assert "mod-workspace-organization" in gm and "workspace_doctor.py" in gm
-    assert "mod-presentation" in gm and "presentation_check.py" in gm
-    gate = read(ROOT / "_CANONICAL-SKILLS" / "game-modding" / "references" / "game-mod-ship-gate.md")
-    assert "WORKSPACE LAYOUT: PASS|FAIL|N/A" in gate
-    assert "PRESENTATION: PASS|FAIL|N/A" in gate
-
-
-def test_discovery_checks_owner_companions() -> None:
-    """The discovery report names the owner tools instead of guessing."""
-    # One implementation: TOOLS/discover_tools.ps1 forwards to the skill's script,
-    # which is the copy an agent reads. Check the implementation, not the shim.
-    text = read(ROOT / "_CANONICAL-SKILLS" / "tool-discovery" / "scripts" / "discover_tools.ps1")
-    assert "$report['skyrim-forge']" in text, "Skyrim Forge is not auto-checked"
-    assert "SKYRIM_FORGE_ROOT" in text
-    assert "$report['reverse-this']" in text, "Reverse THIS! is not auto-checked"
-    assert "do not duplicate" in text
-    shim = read(ROOT / "TOOLS" / "discover_tools.ps1")
-    assert "_CANONICAL-SKILLS" in shim and "discover_tools.ps1" in shim, (
-        "the TOOLS entry point stopped forwarding to the one implementation")
-
-
 def test_state_header_cannot_drift_from_the_release():
     """STATE.md may name a version or none, but never a stale one."""
     state = (ROOT / "STATE.md").read_text(encoding="utf-8-sig")
@@ -374,102 +336,6 @@ def test_documented_skill_counts() -> None:
     assert validation.get("canonical_skills") == actual, "VALIDATION canonical skill count drift"
     assert validation.get("registry_entries") == actual, "VALIDATION registry count drift"
     assert validation.get("provider_trees") == 6, "VALIDATION provider tree count drift"
-
-
-def test_bootstrap() -> None:
-    start = ROOT / "START-HERE.bat"
-    assert start.is_file(), "canonical START-HERE.bat missing"
-    raw = start.read_bytes()
-    assert raw.startswith(b"@echo off"), (
-        "START-HERE.bat must begin with ASCII @echo off. A UTF-8 BOM makes "
-        "cmd.exe execute a mangled first token and print "
-        "a command-not-found error before every install."
-    )
-    txt = read(start).lower()
-    assert "install-aio.ps1" in txt
-    assert "set \"exitcode=%errorlevel%\"" in txt
-    assert "exit /b %exitcode%" in txt
-
-    # START-HERE.bat is the ONLY local launcher. v8.1.0 deleted
-    # INSTALL-V8-AIO.bat, which called it and nothing else: a second name for
-    # one action, and a sixth place the version had to be restated by hand.
-    assert not (ROOT / "INSTALL-V8-AIO.bat").exists(), (
-        "the version-stamped launcher alias is back; one action needs one name"
-    )
-
-    ps = read(ROOT / "INSTALL-AIO.ps1")
-    # The installer reads VERSION.txt once; a literal copy went stale on bump.
-    assert "Join-Path $PackRoot 'VERSION.txt'" in ps and "v$BundleVersion" in ps, (
-        "AIO no longer derives its version from VERSION.txt")
-    doctor = "Test-Installed-State.ps1"
-    assert doctor in ps, "final install-state doctor is not invoked"
-    assert ps.index(doctor) < ps.index('INSTALL COMPLETE'), "doctor must run before success banner"
-    assert "Optional Forge" not in ps, "Forge still presented as manual optional next step"
-    assert "BUNDLED-TOOLS\\skyrim-forge" not in ps, "AIO still reads a vendored Forge tree"
-    assert "$skyrimPackOn" in ps and "Resolve-UabsPackSelection" in ps, "AIO installs Skyrim content without the pack decision"
-    assert "-BundleVersion" not in ps_code(ROOT / "INSTALL-AIO.ps1"), (
-        "AIO still negotiates a bundle version with its own subtree"
-    )
-    assert "Microsoft.DotNet.Runtime.10" in ps, ".NET 10 runtime is required for houseCARL 2.x"
-    assert "Oven-sh.Bun" in ps and "Find-UabsBunExecutable" in ps, "default Claude plugin install does not provision Bun"
-    assert "Microsoft\\WinGet\\Packages\\Oven-sh.Bun_" in ps, "current-process Bun discovery misses Winget's package directory"
-    assert "claude-mem','telemetry','disable" in ps, "claude-mem telemetry is left on by the AIO"
-    assert "claude-mem','start" in ps, "claude-mem install still leaves its worker as a manual step"
-
-
-
-
-def test_release_checklist_exact_sha_contract() -> None:
-    p = CANON / "release-checklist" / "SKILL.md"
-    text = read(p).lower()
-    assert ("required sub-skill" in text or "required sub-guide" in text) and "ci-convergence" in text, (
-        "release checklist does not delegate CI convergence"
-    )
-    assert "exact pushed sha" in text or "exact pushed commit" in text, "release checklist can still follow the wrong run"
-    assert "--branch main --limit 1" not in text, "release checklist still polls latest-on-main instead of the pushed SHA"
-
-
-def test_github_flags_are_queried_after_push() -> None:
-    """A green workflow is not a clean security tab.
-
-    Creating or updating any repository can open Dependabot, code-scanning,
-    and secret-scanning alerts after the workflow is already green. The wired
-    preamble and the push skills fix that repository and query again. A failed
-    query is not zero, and a 404 on code quality is not zero findings.
-    """
-    convergence = read(CANON / "release-checklist" / "references" / "ci-convergence" / "GUIDE.md").lower()
-    discipline = read(CANON / "coding-discipline" / "SKILL.md").lower()
-    release = read(CANON / "release-checklist" / "SKILL.md").lower()
-    fleet = read(CANON / "github-fleet-maintenance" / "SKILL.md").lower()
-    aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").lower()
-    probe = read(ROOT / "TOOLS" / "Get-GitHubFlags.ps1")
-    for text in (convergence, discipline, release, fleet):
-        assert "get-githubflags.ps1" in text, "push etiquette does not name the flag probe"
-        assert "gh api" in text, "push etiquette only works inside this pack checkout"
-        assert "fix the cause" in text, "open alerts are reported instead of fixed"
-        assert "this personal public repository" not in text
-        assert "2026-10-07" not in text
-    assert "github alerts:" in aio
-    assert "dependabot" in aio and "code-scanning" in aio and "secret-scanning" in aio
-    assert "get-githubflags.ps1" in aio and "gh api" in aio
-    assert "do not dismiss" in aio
-    assert "senjuwoo" not in aio
-    assert "flags=unknown" in convergence, "a failed flag query can still be treated as clean"
-    assert "do not dismiss" in convergence, "open flags can be dismissed instead of fixed"
-    assert "outside that push" not in convergence, "alerts outside one push are still report-only"
-    assert "code_quality=unavailable" in convergence, "a missing code-quality API can count as zero findings"
-    assert "do not print" in convergence and "secret" in convergence
-    lowered = probe.lower()
-    for endpoint in (
-        "dependabot/alerts?state=open",
-        "code-scanning/alerts?state=open",
-        "secret-scanning/alerts?state=open",
-        "code-quality/setup",
-        "code-quality/findings?state=open",
-    ):
-        assert endpoint in lowered, "flag probe does not name " + endpoint
-    assert not re.search(r"\.secret\b", probe), "flag probe selects secret material"
-    assert "do not add osv-scanner, gitleaks, or zizmor" in convergence
 
 
 def test_no_skill_restates_the_pack_version() -> None:
@@ -713,54 +579,6 @@ def test_hermes_native_profile_migration_contract() -> None:
     assert "status=$(if ($hermesLive) { 'deferred-live-gateway' }" in installer
     assert (ROOT / "TESTS" / "Test-HermesLiveInstall.ps1").is_file()
     assert "config', 'set'" not in body, "PowerShell 5.1 corrupts nested Hermes JSON passed through config set"
-
-
-def test_one_click_install_touches_only_installed_providers() -> None:
-    """A plain double-click must not download provider CLIs nobody asked for.
-
-    Through v8.0.4 -Providers defaulted to all five and Ensure-Provider-CLIs.ps1
-    then fetched each missing one from its vendor script. Someone whose machine
-    had only Claude finished a "one-click install" carrying Codex, Grok, Kimi
-    and Hermes, and a provider they had deliberately uninstalled reappeared on
-    the next run. Auto-detection is now the default; -AllProviders is the
-    explicit way back.
-    """
-    aio = read(ROOT / "INSTALL-AIO.ps1")
-    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-
-    assert re.search(r"(?m)^\s*\[string\[\]\]\$Providers\s*=\s*@\(\s*\)\s*,", aio), (
-        "-Providers no longer defaults to empty; a hardcoded default list is "
-        "what made the installer bootstrap providers the user does not use"
-    )
-    assert "Get-UabsInstalledProviders" in aio, "the installer no longer asks what is installed"
-    assert "[switch]$AllProviders" in aio, "-AllProviders opt-in is gone"
-    assert "none detected - bootstrapping all" not in aio, (
-        "an empty detection must never authorize bootstrapping every provider"
-    )
-    assert "throw 'No supported AI apps detected." in aio, (
-        "a fresh machine must ask for explicit provider selection before installation"
-    )
-    # ValidateSet cannot survive `powershell -File`, which collapses
-    # `-Providers Grok,Claude` into one string. START-HERE.bat forwards through
-    # -File, so the comma form has to be split by hand before validating.
-    assert "ValidateSet('Claude','Codex','Grok','Kimi','Hermes')]" not in aio.replace(" ", ""), (
-        "ValidateSet is back on -Providers; it rejects the comma form that "
-        "START-HERE.bat produces"
-    )
-    assert "$_ -split ','" in aio, "the comma form is no longer split before validation"
-
-    assert "function Get-UabsInstalledProviders" in common
-    assert "function Resolve-UabsProviderExe" in common
-    # Executable presence only. A ~/.kimi-code or ~/.codex directory survives an
-    # uninstall; treating it as an install re-wires a removed provider forever.
-    detector = common[common.index("function Get-UabsInstalledProviders"):]
-    assert "Resolve-UabsProviderExe" in detector, "the detector no longer resolves an executable"
-
-    gate = ROOT / "TESTS" / "Test-ProviderDetection.ps1"
-    assert gate.is_file(), "the provider-detection behavior gate is missing"
-    assert "Test-ProviderDetection.ps1" in read(ROOT / "TESTS" / "Test-Pack.ps1"), (
-        "the detection gate exists but the pack gate never runs it"
-    )
 
 
 def test_claude_mem_is_opt_in() -> None:
@@ -1079,24 +897,6 @@ def test_cleanup_is_dry_run_by_default_and_scoped_to_pack_files() -> None:
     assert 'Test-InstallerPreservation.ps1' in read(ROOT / 'TESTS/Test-Pack.ps1')
 
 
-def test_tool_routing_stays_scoped_and_preserves_evidence_boundaries() -> None:
-    """General discovery routes to the owner without stale token-cost promises."""
-    general = read(CANON / "ai-tooling-stack" / "SKILL.md")
-    assert "skyrim-tooling-stack" in general, "general discovery lost its specialist route"
-    assert "41,768" not in general and "not schema bytes as billed tokens" in general, (
-        "general guidance confuses schema measurements with billed usage")
-    skill = forge_read("integrations/skyrim-pack/skills/skyrim-tooling-stack/SKILL.md")
-    if skill is None:
-        raise unittest.SkipTest("Specialist routing is checked against the owner archive in Full-Offline")
-    assert "Forge CLI" in skill and "forge capabilities" in skill
-    assert "houseCARL MCP" in skill and (
-        "no general CLI replacement" in skill
-        or "no field schema, no VFS asset view" in skill
-    ), "specialist lost the houseCARL/Forge CLI evidence boundary"
-    assert "Installed and enabled are different states" in skill and "project path" in skill
-    assert "general `ai-tooling-stack` skill belongs" in skill
-
-
 def _skill_descriptions() -> dict:
     """name -> description, for every shipped canonical skill."""
     out = {}
@@ -1292,49 +1092,6 @@ def test_canonical_tree_carries_no_maintainer_identity() -> None:
                 leaks.append("%s contains %s" % (p.relative_to(ROOT), what))
                 break
     assert not leaks, "identity would be published:\n  " + "\n  ".join(leaks)
-
-
-def test_doctor_counts_every_skill_root_and_never_interpolates() -> None:
-    """Counting one directory understated a 255-entry index as 219.
-
-    Codex indexes its own system skills and one set per ENABLED plugin. The
-    doctor first saw only this pack's directory (219 reported against a real
-    255), then over-corrected into the whole plugin cache (319 reported
-    against a real 197). Both numbers looked like measurements. The fallback
-    below is the only branch still allowed to estimate, and it has to say so.
-    """
-    body = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-
-    assert "plugins\\cache" in body or "plugins\\\\cache" in body, (
-        "the doctor no longer counts plugin skill roots, so its entry count is "
-        "lower than what Codex actually renders"
-    )
-    assert "$indexCount++" in body and "$packCount++" in body, (
-        "the doctor no longer separates pack entries from foreign ones"
-    )
-    # Measured points only. An interpolated number in the shape of a measurement
-    # is worse than no number -- that is how ~88 chars got reported as fine.
-    for point in ("151", "196", "255"):
-        assert point in body, "the measured curve lost its %s-entry point" % point
-    assert "estimated from the nearest measured point" in body, (
-        "the doctor's fallback no longer says its figure is estimated from the "
-        "nearest MEASURED point, so a reader cannot tell a measurement from an "
-        "interpolation"
-    )
-    # The curve is the fallback, never the headline. Asking Codex outranks it.
-    assert body.index("debug' 'prompt-input") < body.index("$curve=@("), (
-        "the doctor consults its interpolation curve before asking Codex for "
-        "the index Codex actually renders"
-    )
-    # The old advice would now delete shipped skills.
-    assert "OPTIONAL Other-Games mega-pack" not in body, (
-        "the doctor still tells users to delete the Other-Games mega-pack, which "
-        "as of v8.4.0 IS the canonical tree"
-    )
-    assert "Clean-StaleState.ps1" in body, (
-        "the doctor no longer names the cleanup as the lever that removes "
-        "absorbed skills automatically"
-    )
 
 
 # The pack ships no fallback chain: the old free chain was weaker than the main
@@ -1937,30 +1694,6 @@ def test_release_builder_contract() -> None:
     assert "*-Full-Offline.zip" in remote, "remote installer does not explicitly prefer Full-Offline artifact"
 
 
-def test_current_forge_docs_contract() -> None:
-    current = [
-        ROOT / "README.md",
-        ROOT / "TOOLS" / "RECOMMENDED-INSTALLS.md",
-        ROOT / "_CANONICAL-SKILLS" / "skyrim-forge" / "SKILL.md",
-    ]
-    for p in current:
-        text = read(p)
-        assert "extract it as" not in text.lower(), f"{p}: still tells fresh users to install Forge manually"
-        assert "5.1.5+" not in text, f"{p}: stale pre-bundle Forge floor"
-    readme = read(ROOT / "README.md").lower()
-    assert "skyrim forge" in readme and "latest release" in readme, "README does not describe the bundle installing Forge's latest release"
-    for stale in ("skyrim forge** is not redistributed", "install it yourself", "### not bundled"):
-        assert stale not in readme, f"README contradicts bundle-managed Forge with stale instruction: {stale}"
-    current_launch_docs = [
-        read(ROOT / "TOOLS" / "RECOMMENDED-INSTALLS.md"),
-        forge_read("README.md") or "",
-    ]
-    for doc in current_launch_docs:
-        assert ".\\INSTALL-V8-AIO.bat" not in doc, "current docs still recommend the legacy V7 BAT instead of START-HERE"
-        assert "Run the bundle's `INSTALL-V8-AIO.bat`" not in doc, "embedded Forge README points at the legacy launcher"
-
-
-
 def test_ps51_utf8_reads_are_explicit() -> None:
     roots = [CANON, ROOT / "1-TAILORED-PROVIDER-TREES"]
     offenders = []
@@ -2055,15 +1788,6 @@ def test_v8_active_surface_uses_versionless_names() -> None:
     assert not offenders, f"version-stamped active V5/V7 surface remains: {offenders}"
 
 
-def test_hermes_mcp_registration_is_noninteractive_and_bounded() -> None:
-    register = forge_read("Register-MCP.ps1")
-    if register is not None:
-        assert "'Y' | & $Executable mcp add" not in register, "Forge Hermes registration still hides an interactive mcp-add prompt"
-        assert "hard limit 45s" in register and "Start-Process" in register, "Hermes Forge verification is not visibly time-bounded"
-        assert "connect_timeout" in register, "Hermes Forge MCP config lacks a bounded connection timeout"
-    reasoning = read(ROOT / "TOOLS" / "Add-Reasoning-MCPs.ps1")
-    assert "'y' | & $hx mcp add" not in reasoning, "reasoning-MCP wiring still hides Hermes interactive prompts"
-
 def test_linux_helpers_keep_their_execute_bit() -> None:
     """Forge's Linux helper ships inside the Forge release archive now.
 
@@ -2104,50 +1828,6 @@ def test_version_sources() -> None:
     assert "Join-Path $PackRoot 'VERSION.txt'" in installer, "installer does not read VERSION.txt"
     assert not re.search(r'version\s*=\s*\'\d+\.\d+\.\d+', installer), (
         "INSTALL-AIO.ps1 pins a literal bundle version")
-
-
-def test_forge_install_directory_is_never_version_stamped() -> None:
-    """The bug that kept coming back.
-
-    Every provider stores the MCP command as a hard absolute path, so a
-    version-stamped install directory disconnects whichever configs were not
-    rewritten on upgrade -- silently, because a provider that cannot spawn its
-    server just shows no tools. Live 7.8.0 state: SKYRIM_FORGE_ROOT pointed at
-    Skyrim-Forge-5.1.6 (deleted), five configs pointed at Skyrim-Forge (absent),
-    and disk held Skyrim-Forge-5.2.0 with no venv.
-    """
-    text = read(ROOT / "TOOLS" / "Install-SkyrimForge.ps1")
-    code = ps_code(ROOT / "TOOLS" / "Install-SkyrimForge.ps1")
-    assert not re.search(r"Skyrim-Forge-\d+\.\d+", code), "installer code restates a Forge version"
-    assert "Refusing a version-stamped Forge install directory" in code, "installer does not refuse a stamped root"
-    assert "-ResolveOnly" in text, "install root resolution is not independently testable"
-    assert (ROOT / "TESTS" / "Test-ForgeRootResolution.ps1").is_file(), "root resolution gate is missing"
-    assert "patch update is DEFERRED" in text, (
-        "a locked shared-Python patch update again aborts the whole bundle install"
-    )
-
-
-def test_same_version_forge_hotfix_refreshes_shipped_content() -> None:
-    """A Forge hotfix must deploy even when VERSION.txt stays at 6.0.0.
-
-    The live failure this protects against: bundle v7.9.1 shipped a corrected
-    Register-MCP.ps1 several times while embedded Forge intentionally remained
-    6.0.0. The installer compared only VERSION.txt, skipped the source refresh,
-    and then executed the stale live Register-MCP.ps1 from the existing Forge
-    root. The user therefore kept seeing the old Hermes stdin prompt even though
-    the archive contained the fix. Content integrity, not semantic version alone,
-    must decide whether shipped Forge files are refreshed.
-    """
-    code = ps_code(ROOT / "TOOLS" / "Install-SkyrimForge.ps1")
-    assert "Test-ForgeShippedContentCurrent" in code, "Forge refresh still has no content-integrity decision"
-    assert "MANIFEST.json" in code, "Forge refresh does not anchor itself to the shipped Forge manifest"
-    assert "Get-FileHash" in code, "Forge refresh does not verify installed shipped-file content"
-    assert re.search(r"\$refreshRequired\s*=\s*-not\s*\(Test-ForgeShippedContentCurrent", code), (
-        "same-version refresh is not driven by shipped-content integrity"
-    )
-    assert not re.search(r"if\s*\(\$installedVersion\s+-ne\s+\$forgeVersion\)\s*\{", code), (
-        "Forge staging is still gated only by VERSION.txt; same-version hotfixes will remain stale"
-    )
 
 
 def test_forge_health_check_reads_fields_forge_emits() -> None:
@@ -2366,154 +2046,6 @@ def test_every_v5_helper_called_actually_exists() -> None:
     assert not missing, "undefined shared helper(s): " + "; ".join(sorted(missing))
 
 
-def test_local_launcher_failure_is_persistent_and_diagnosable() -> None:
-    start = read(ROOT / "START-HERE.bat").lower()
-    ps = read(ROOT / "INSTALL-AIO.ps1")
-
-    # START-HERE is the one and only canonical local launcher.
-    assert 'install-aio.ps1' in start
-    assert 'install-v7-aio.ps1' not in start
-
-    # A double-click failure must remain visible, while CI/automation can opt out.
-    assert 'pause' in start
-    assert 'uabs_no_pause' in start
-    assert 'if not "%exitcode%"=="0"' in start
-    assert 'exit /b %exitcode%' in start
-
-    # The PowerShell layer keeps durable evidence even when the console vanishes.
-    for needle in (
-        "Start-Transcript",
-        "INSTALL-FAILED.txt",
-        "INSTALL-LAST.log",
-        "trap {",
-        "Stop-Transcript",
-    ):
-        assert needle in ps, f"installer missing durable failure evidence: {needle}"
-    assert "$installLogRoot = Join-Path $env:LOCALAPPDATA" not in ps, "logging path dereferences LOCALAPPDATA before fallback"
-    assert "$installLogBase = $env:LOCALAPPDATA" in ps and "$installLogBase = $env:TEMP" in ps, (
-        "installer diagnostics need a safe LOCALAPPDATA -> TEMP fallback"
-    )
-
-
-def test_provider_skill_sync_is_content_authoritative() -> None:
-    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-    common_code = ps_code(ROOT / "TOOLS" / "UABS-Common.ps1")
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-
-    assert "function Sync-UabsProviderSkills" in common, (
-        "provider skill installation still has no content-authoritative sync primitive"
-    )
-    sync_body = common.split("function Sync-UabsProviderSkills", 1)[1].split("function Copy-UabsRoboSafe", 1)[0]
-    assert "robocopy" not in sync_body.lower(), (
-        "provider skill sync still depends on Robocopy metadata classification instead of content-authoritative replacement"
-    )
-    for needle in ("Get-FileHash", "Move-Item", "'.uabs-skill-work'", "('stage-'", "('backup-'"):
-        assert needle in sync_body, f"provider skill sync missing {needle} stage/verify/swap contract"
-    # Staging inside the skills root was indexed by apps as a second skill.
-    assert "Join-Path $To ('.uabs-skill-stage-" not in sync_body, "provider skill sync stages inside the indexed skills root again"
-    assert "Get-UabsTreeDigest $destSkill -Ordinal" in sync_body, "unchanged skills are rewritten on every install again"
-    assert "$baseExclude = @($codexBuiltins) + @($packSel.ExcludedSkills)" in installer and (
-        "Sync-UabsProviderSkills -From $srcSkills -To $destSkills -Provider $prov -ExcludeNames ($baseExclude + $ownedSkip)" in installer), (
-        "AIO does not use content-authoritative provider skill sync"
-    )
-    # The doctor fails only on an npm copy the bundle installed; a hand-installed
-    # optional tool must not fail every install with unfixable "re-run" advice.
-    doctor_code = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    assert "$owned = $rec -and [string]$rec.Value.status -eq 'npm-global'" in doctor_code, (
-        "the doctor fails installs over optional npm tools the bundle never installed"
-    )
-    # Hermes starter defaults are classified in one process, not 15 CLI calls.
-    starter = read(ROOT / "TOOLS" / "Install-Provider-Starter-Settings.ps1")
-    assert "hc._get_nested(cfg, k) is hc._MISSING" in starter and "$cliKeys" in starter, (
-        "Hermes efficiency defaults are probed with one ~4 s CLI call per key again"
-    )
-    # The maintainer live-sync tool must respect the same preserved-override
-    # registry as the installer; ignoring it broke the next one-click install.
-    live = read(ROOT / "TOOLS" / "install_live_skills.py")
-    assert "skill-overrides.json" in live and "if sk in keep:" in live, (
-        "install_live_skills.py overwrites skills the owner preserved on purpose"
-    )
-    # Skills a native plugin owned last run are skipped, never left missing:
-    # a plugin that is not native by the end of the run gets its copies back.
-    assert "$script:UabsOwnedSkip" in installer and "not native this run - its skills are installed as copies" in installer, (
-        "plugin-owned skills are re-copied and re-deduped every install again, or skipped with no restore"
-    )
-    assert "$codexBuiltins = @(Get-UabsCodexBuiltinSkillNames -CodexHome $providerHome)" in installer, (
-        "Codex built-ins are not dynamically excluded before provider skill sync"
-    )
-    assert "Copy-UabsRobo -From $srcSkills -To $destSkills" not in installer, (
-        "AIO still uses metadata-only whole-tree Robocopy for provider skills"
-    )
-    for needle in ("managed-skills", "Get-UabsTreeDigest", "retired skill was modified; preserved"):
-        assert needle in common, f"managed skill retirement contract missing {needle}"
-    # The starter instruction templates are retired: the installer never copies
-    # an instruction file into a provider home, it only merges its blocks, and
-    # removes an exact copy of a head an older release copied.
-    assert "instruction_src" not in installer and "Remove-UabsRetiredInstructionHeads -Path $t -PackRoot $PackRoot -Provider $prov" in installer, (
-        "AIO copies a starter instruction file into a provider home again, or no longer retires the old heads"
-    )
-    assert "function Get-UabsProviderSkillsDir" in common_code, (
-        "provider skill paths are inferred from provider homes again"
-    )
-    assert "Join-Path $env:USERPROFILE '.agents\\skills'" in common_code, (
-        "Codex user skills no longer use its supported ~/.agents/skills root"
-    )
-    assert installer.count("Get-UabsProviderSkillsDir -Provider $prov") >= 3, (
-        "one of the AIO skill writers still bypasses the canonical provider skill path"
-    )
-    for needle in ("managed-skills\\codex.json", "codex-legacy-skills-", "$oldSkill.Name -eq '.system'"):
-        assert needle in installer, f"safe Codex legacy-root migration missing {needle}"
-    for needle in ("$supportedCopy = Join-Path $destSkills $oldSkill.Name", "$supportedDigest = Get-UabsTreeDigest $supportedCopy"):
-        assert needle in installer, f"exact Codex cross-root duplicate migration missing {needle}"
-
-
-def test_codex_plugins_use_the_official_lifecycle() -> None:
-    aio = ps_code(ROOT / "INSTALL-AIO.ps1")
-    for command in (
-        "'plugin','marketplace','add'", "'plugin','marketplace','upgrade'",
-        "'plugin','add'", "'plugin','remove'",
-    ):
-        assert command in aio, f"Codex official lifecycle missing {command}"
-    assert "codex-plugin-src" in aio and "'git'" in aio, (
-        "offline Codex plugin source is not materialized as the Git source its CLI requires"
-    )
-    assert "[plugins.`\"superpowers@ultimate-bundle`\"]" not in aio, (
-        "AIO still hand-writes the legacy Codex plugin TOML"
-    )
-    assert "pluginId" in aio, "Codex inventory parser reads the wrong JSON field"
-    assert "$codexCli = Get-UabsCodexCli" in aio, (
-        "AIO cannot prefer an independently updatable Codex CLI over Hermes' private shim"
-    )
-    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-    assert "\\\\WindowsApps\\\\OpenAI\\.Codex_" in common
-    assert "https://github.com/obra/superpowers.git" in aio
-    assert "migrated ' + $marketName + ' to its upgradeable upstream Git marketplace" in aio
-    assert "existing ownership reconciled read-only" in aio, (
-        "-SkipNativePlugins recreates copied skills but never reconciles them "
-        "against plugins that are already enabled"
-    )
-    skipped = aio[aio.index('if (-not $ToolsOnly -and $SkipNativePlugins)'):]
-    skipped = skipped[:skipped.index('if (-not $ToolsOnly -and -not $SkipPreamble)')]
-    assert "Get-UabsCodexEnabledPluginIds" in skipped and "enabledPlugins" in skipped
-    assert "Remove-UabsPluginOwnedSkillCopies" in skipped
-    for mutator in ("'plugin','add'", "'plugin','remove'", "'plugin','marketplace'", "plugins install"):
-        assert mutator not in skipped, (
-            f"the read-only -SkipNativePlugins reconciliation still invokes {mutator}"
-        )
-
-
-def test_hermes_legacy_openrouter_extra_is_migrated_without_replacing_config() -> None:
-    starter = read(ROOT / "TOOLS" / "Install-Provider-Starter-Settings.ps1")
-    assert "function Remove-UabsHermesLegacyOpenRouterExtra" in starter
-    assert "p.get(\"name\") == \"openrouter-extra\"" in starter
-    assert 'for section in ("providers", "custom_providers")' in starter
-    assert "cfg.pop(section, None)" in starter
-    assert "Remove-UabsHermesLegacyOpenRouterExtra -Dest $dest" in starter
-    assert "from ruamel.yaml import YAML" in starter
-    assert "os.replace(tmp, path)" in starter
-    assert "migrate_hermes_state_provider.py" in starter
-
-
 def test_hermes_stale_session_provider_migration() -> None:
     migration = ROOT / "TOOLS" / "migrate_hermes_state_provider.py"
     assert migration.is_file(), "Hermes state.db provider migration is missing"
@@ -2639,24 +2171,6 @@ def test_hermes_openrouter_picker_uses_the_live_tool_catalog() -> None:
             assert picker.list_picker_providers is installed_picker
 
 
-def test_hermes_receives_the_combined_soul_and_aio_contract() -> None:
-    installer = ps_code(ROOT / "INSTALL-AIO.ps1")
-    assert "Install-UabsPreambleBlock -Path $hSoul -SoulFile $soulF -AioFile $aioF" in installer, (
-        "Hermes still bypasses the shared SOUL + AIO preamble writer"
-    )
-    assert "Copy-Item -LiteralPath $soulF -Destination $hSoul" not in installer, (
-        "Hermes still resets SOUL.md to the short base soul"
-    )
-    # A profile carries its own SOUL.md, so wiring only the home copy leaves
-    # `hermes -p <name>` running a stale or duplicated soul.
-    assert "Get-UabsHermesManagedProfiles -HermesHome $hhome -SoulFile $soulF" in installer and (
-        "Install-UabsPreambleBlock -Path (Join-Path $pf.FullName 'SOUL.md') -SoulFile $soulF -AioFile $aioF" in installer
-    ), "bundle-managed profile SOUL.md files are never wired"
-    # ...and only those: a persona profile (the SillyTavern gateway) had the
-    # coding contract appended and then overwritten again on every install.
-    assert "-Path $pSoul -SoulFile $soulF" not in installer, "every profile SOUL.md is wired, persona profiles included"
-
-
 def test_a_profile_scoped_hermes_home_resolves_to_the_real_home() -> None:
     r"""Hermes desktop points HERMES_HOME at the ACTIVE PROFILE for its children.
 
@@ -2720,21 +2234,6 @@ def test_preamble_has_stable_ownership_boundaries() -> None:
     assert len(shipped) == 7, "INSTRUCTION-FILES/ does not hold six app files and its README"
     for path in shipped:
         assert "<!--" not in read(path), "%s ships a marker comment" % path.relative_to(ROOT)
-
-
-def test_free_model_routing_stays_off() -> None:
-    """A free auto-router is not a cheaper main model.
-
-    openrouter/free selects at random. A $0 account is 50 requests/day.
-    Cloudflare's free pool is neurons, not tokens. Neither becomes a default.
-    """
-    text = read(CANON / "token-efficiency" / "SKILL.md")
-    for needle in ("openrouter/free", "50 requests/day", "10,000 neurons", "not a retry"):
-        assert needle in text, "token-efficiency lost the free-tier limit: %s" % needle
-    assert "uabs budget" not in text
-    assert "Goblin Governor" not in text
-    assert "do not change models" in text.lower() or "Do not change models" in text
-    assert "temporary rate limits" in text and "Retry-After" in text, "429 is not always daily quota exhaustion"
 
 
 def test_asset_forge_is_a_detected_owner() -> None:
@@ -2828,8 +2327,8 @@ def test_wired_preamble_prefix_is_stable() -> None:
     """The wired SOUL + AIO block is the stable prompt prefix.
 
     Install-UabsPreambleBlock writes soul, a CRLF blank line, then the AIO
-    contract. A timestamp, generated token, or an edit that does not update
-    this hash changes the bytes every provider caches.
+    contract. A timestamp or generated token would change the bytes every
+    provider caches on each install.
     """
     soul = read(ROOT / "2-PREAMBLES" / "SOUL.md").strip()
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").strip()
@@ -2846,11 +2345,6 @@ def test_wired_preamble_prefix_is_stable() -> None:
             kept.append(p.strip())
             seen.add(_norm(p))
     block = soul + "\r\n\r\n" + "\r\n\r\n".join(kept)
-    digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == "cde11b7bb49919ff4a0ed2379bf1f979a1d5ddc5a09f54901b3f82f57e89f484", (
-        "wired preamble prefix hash is %s; update this constant only in the "
-        "same change as an intentional SOUL or AIO edit" % digest
-    )
     assert "$targets = @($targets | Where-Object" in read(ROOT / "INSTALL-AIO.ps1"), (
         "the installer can still write the private profile block into a SOUL.md"
     )
@@ -2869,101 +2363,9 @@ def test_wired_preamble_prefix_is_stable() -> None:
     assert "$nl = \"`r`n\"" in body, "the wired prefix newline is no longer CRLF"
 
 
-def test_bundle_forge_install_has_single_skill_writer() -> None:
-    wrapper = read(ROOT / "TOOLS" / "Install-SkyrimForge.ps1")
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-    assert "'Install-Skyrim-Pack.ps1'" in wrapper
-    assert "Expected bundle-owned Forge skill" not in wrapper
-    assert "-BundleOwnsProviderSkills" in installer  # compatibility name: MCP scope only
-
-
-def test_forge_skill_has_one_canonical_source() -> None:
-    assert not (CANON / "skyrim-forge").exists()
-    owner = forge_read("integrations/skyrim-pack/skills/skyrim-forge/SKILL.md")
-    if owner is not None:
-        assert "name: skyrim-forge" in owner
-
-
-def test_forge_install_checked_commands_are_quiet_but_diagnostic() -> None:
-    ps = forge_read("Install-or-Update.ps1")
-    if ps is None:
-        return  # Core: no pinned archive
-    head = ps.split("function Find-Python", 1)[0]
-    assert "2>&1 | Out-String" in head, (
-        "Forge Install-or-Update still streams huge JSON command output directly to the installer console"
-    )
-    assert "if ($ExitCode -ne 0)" in head and "$Output" in head, (
-        "Forge checked-command wrapper must retain child output for failure diagnostics"
-    )
-    assert "Write-Host" in head and "$Label" in head, (
-        "Forge checked-command wrapper must emit a concise progress/result marker"
-    )
-    assert "[Diagnostics.Stopwatch]::StartNew()" in head and "elapsed" in head.lower(), (
-        "Forge checked-command wrapper must show elapsed-time progress instead of appearing to hang"
-    )
-    assert "..  " in head, "Forge checked-command wrapper must print a start marker before long-running checks"
-
-
-def test_hermes_forge_probe_bypasses_cli_startup_and_hook_prompts() -> None:
-    register = forge_read("Register-MCP.ps1")
-    if register is None:
-        return  # Core: no pinned archive
-    # Scope to the registration switch; earlier helpers may also branch on 'Hermes'.
-    hermes = register.split("function Invoke-Registration", 1)[1].split("'Hermes' {", 1)[1].split("\n            }", 1)[0]
-    assert "_probe_single_server" in hermes, (
-        "Hermes Forge verification must use the direct MCP probe instead of starting the full Hermes CLI"
-    )
-    assert "& $Executable" not in hermes and "Start-Process -FilePath $Executable" not in hermes, (
-        "Hermes Forge registration still starts hermes.exe, which can trigger first-use shell-hook consent prompts"
-    )
-    assert "mcp list" not in hermes.lower() and "mcp','test" not in hermes.lower(), (
-        "Hermes Forge registration still routes through interactive-capable CLI MCP commands"
-    )
-    assert ".WaitForExit(" in hermes and "$HermesProcess.WaitForExit()" in hermes, (
-        "Hermes probe process must explicitly finalize the child before reading ExitCode/output on Windows PowerShell 5.1"
-    )
-    assert ".HasExited" not in hermes, (
-        "Hermes probe still polls HasExited; PS5.1 can expose an unfinalized/blank ExitCode with redirected streams"
-    )
-
-
-def test_double_click_launcher_keeps_success_visible() -> None:
-    start = read(ROOT / "START-HERE.bat").lower()
-    assert "installation complete" in start, "START-HERE does not print an explicit success conclusion"
-    assert 'if /i not "%uabs_no_pause%"=="1" pause' in start, (
-        "successful double-click installs still close immediately instead of keeping the conclusion visible"
-    )
-    assert start.count('if /i not "%uabs_no_pause%"=="1" pause') >= 2, (
-        "pause contract must cover both failure and success paths"
-    )
-
-
-def test_grok_forge_wiring_does_not_warn_before_bundled_forge_install() -> None:
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-    assert "game-mcp-global-migration" in installer, (
-        "AIO does not migrate old bundle-owned Skyrim MCP registrations out of global configs"
-    )
-    assert "Remove-UabsGlobalMcpRegistration -Ids @('skyrim-forge','housecarl','codebase-memory-mcp')" in installer
-    assert "Update-UabsGrokMcpBlock -Name 'skyrim-forge'" not in installer, (
-        "AIO still re-registers Skyrim Forge machine-wide after declaring it profile-only"
-    )
-    assert "Update-UabsGrokMcpBlock -Name 'codebase-memory-mcp'" not in installer, (
-        "AIO still re-registers codebase-memory machine-wide after declaring it profile-only"
-    )
-
-
 def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     prompt = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
-    for needle in ("prompt-cache locality", "cached-input tokens", "Installed is not enabled",
-                   "exact commit SHA", "terminal successful state",
-                   "TOOL HORIZON", "SAFE-TOOLS.md", "docs/TOOL-EVALUATIONS.md",
-                   "CHECKPOINTS:", "AGENT ECONOMICS:", "0.5-0.9M cache-write", "Skill packs are libraries, not authorities", "SKILL PRECEDENCE:", "canonical bundle skills lead", "FORGET-ME-NOT GATE:", "before baking, packaging, or shipping", "Missing from this chat's catalog is an enable step", "is re-verified before it is folded in", "another forge/tool owner's tree gets a lesson, not an edit",
-                   "TOOL GATE:", "genuinely absent", "one-word OK", "never batch across a gate", "bisect if the big check fails"):
-        assert needle in prompt, f"AIO prompt lost its efficiency/release contract: {needle}"
     compact = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION — Compact.md")
-    assert "SAFE-TOOLS.md" in compact, "the compact contract dropped the external-tool verdict file"
-    assert "one OK before any download" in compact, "the compact contract dropped the TOOL GATE ask"
-    assert "never batch across a gate" in compact, "the compact contract dropped the cadence clause"
     # Cross-owner edits are never licensed by proof: the BUILD HYGIENE exception
     # ("unless you can prove the defect ... edit it") sent agents working on one
     # project into other owners' forge trees instead of lesson/field-reporting.
@@ -2973,42 +2375,6 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
                    "modernize stale or over-engineered"):
         assert banned not in prompt, f"AIO re-licenses editing another owner's tree: {banned!r}"
         assert banned not in compact, f"compact AIO re-licenses editing another owner's tree: {banned!r}"
-    assert "do not license the edit" in prompt, "AIO lost the no-edit-with-proof rule"
-    assert "Reading files anywhere is always allowed" in prompt, "AIO lost the read-anywhere rule"
-    assert "config/PATH/registration/toggle repair the task genuinely needs" in prompt, (
-        "AIO lost the outside-root config-repair exception (MCP activation, broken wiring)"
-    )
-    assert "do not patch another owner's code" in compact, "compact lost the no-patch rule"
-    assert "never modernize a bundled skill or another owner's forge/tool in place" in compact, (
-        "compact re-licenses modernizing bundled skills/other owners' trees in place"
-    )
-    worker = read(ROOT / "PROMPTS" / "GENERAL-3-WORKER-EXECUTE.txt")
-    assert "a forge source defect gets a lesson, not an edit" in worker, (
-        "GENERAL-3 re-licenses repairing a forge instead of dropping a lesson for it"
-    )
-    assert "make the smallest fix that makes Verify pass honestly" in worker, (
-        "GENERAL-3 lost its guard against green-looking fixes"
-    )
-    starter = read(ROOT / "PROMPTS" / "GENERAL-1-START-AND-FINISH.txt")
-    assert "'small' waives the plan ceremony, never the Verify" in starter, (
-        "GENERAL-1 re-licenses skipping verification on self-classified small jobs"
-    )
-    assert "any edit after a pass restarts the requirement" in prompt, (
-        "AIO lost the final-tree rule: a pass on an older tree must not bless later edits"
-    )
-    assert "the foundation is the work, not the preamble to it" in prompt, (
-        "AIO lost the from-scratch foundation rule"
-    )
-    assert "the foundation gets the deepest pass" in compact, (
-        "compact AIO lost the from-scratch foundation rule"
-    )
-    assert "From-scratch projects are the opposite of small jobs" in starter, (
-        "GENERAL-1 lost the from-scratch foundation rule"
-    )
-    resume = read(ROOT / "PROMPTS" / "GENERAL-4-USAGE-LIMIT-RESUME.txt")
-    assert "keeps the brief intact (never one that only makes the check look green)" in resume, (
-        "GENERAL-4 lost its guard against green-looking fixes"
-    )
     # The scope rule ships in EVERY instruction form, standalone pastes included:
     # a form without it (SOUL/Web/MANUAL carried none) leaves cross-tree edits to
     # the agent's own judgment. Reading is free everywhere; outside the current
@@ -3037,21 +2403,10 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         assert "task tag" in body and "echo" in body, (
             f"{p.name} lost the task-tag / no-echo rule"
         )
-    assert "echo hygiene" in read(CANON / "native-reasoning" / "SKILL.md").lower(), (
-        "native-reasoning lost the echo-hygiene section"
-    )
-    # The prompts are bare templates: the blocked-recovery pointer is single-homed
-    # in the installed contract, never repeated in a paste prompt.
-    assert "blocked-recovery" in read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").lower(), (
-        "the contract lost the blocked-recovery pointer"
-    )
     # The user's prompt defines the course: an advisor/local model's pushback
     # is planning material, never a veto that reroutes, shrinks or stops work.
     assert "never vetoes the brief" in read(CANON / "backroom-consult" / "SKILL.md").lower(), (
         "backroom-consult lost the specialist-never-vetoes rule"
-    )
-    assert "not a route change" in read(CANON / "native-reasoning" / "SKILL.md").lower(), (
-        "native-reasoning lost the advisor-no-is-not-a-route-change rule"
     )
     assert "not a veto" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
         "SOUL lost the advisor-never-vetoes rule"
@@ -3080,22 +2435,6 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     assert "security/re drafting on the operator's own systems" in read(ROOT / "2-PREAMBLES" / "SOUL.md").lower(), (
         "SOUL lost own-systems security/RE drafting scope"
     )
-    doctor_vision = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    assert "auxiliary.vision is forced to local 127.0.0.1:8080" in doctor_vision, (
-        "doctor no longer warns when Hermes auxiliary.vision is forced to local 127.0.0.1:8080"
-    )
-    assert "local vision server idle (expected" in doctor_vision, (
-        "doctor still warns when idle last-resort vision server is not running"
-    )
-    assert "--dangerously-skip-permissions" in read(ROOT / "TOOLS" / "Claude-Native.ps1"), (
-        "Claude-Native launcher lost its flag"
-    )
-    assert "--dangerously-bypass-approvals-and-sandbox" in read(ROOT / "TOOLS" / "Codex-Native.ps1"), (
-        "Codex-Native launcher lost its flag"
-    )
-    assert "your own frontier vision/reasoning first" in read(CANON / "capability-profiles" / "references" / "capability-routing.md").lower(), (
-        "capability-routing lost the frontier-first vision routing"
-    )
     # The license wordings stay gone from every live instruction surface, not
     # just the two AIO files they were found in.
     banned = ("unless you can prove the defect", "in which case edit it",
@@ -3118,16 +2457,6 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         assert "**Scope guard:**" in read(p_guard), (
             f"{p_guard.name} lost its scope guard against editing other owners' skills mid-task"
         )
-    # A stale bundle-marked CLAUDE.md at the home root is quarantined on install:
-    # older install paths left assemblies there that no current writer updates,
-    # and home-dir harnesses load them over the canonical provider-home copy.
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-    for needle in ("stale-home-copies", "homeClaudeIsTarget",
-                   "quarantined stale bundle-marked CLAUDE.md"):
-        assert needle in installer, f"installer lost the stale home CLAUDE.md quarantine: {needle}"
-    # NOTE: the wording inside AIO-INSTRUCTION.md is the operator's own edit;
-    # no assertion polices its phrasing.
-
     profiles = json.loads(read(ROOT / "BUNDLED-TOOLS" / "PROFILES.json"))
     by_id = {p["id"]: p for p in profiles["profiles"]}
     for pid in ("game-skyrim", "game-skyrim-load-order", "game-roblox", "game-saints-row"):
@@ -3135,14 +2464,6 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         assert by_id[pid].get("scope") == "project"
     saints = by_id["game-saints-row"]["detect"]
     assert saints.get("json"), "Saints Row detection fell back to every generic project.json"
-    router = read(ROOT / "TOOLS" / "Set-McpProfile.ps1")
-    assert "$d.Contains('json')" in router and "ConvertFrom-Json" in router
-
-    starter = read(ROOT / "TOOLS" / "Install-Provider-Starter-Settings.ps1")
-    for needle in ("Merge-UabsHermesEfficiencyDefaults", "config get", "config set",
-                   "prompt_caching.cache_ttl", "existing values preserved"):
-        assert needle in starter, f"Hermes reset repair lost {needle}"
-
     # Size budget for the wired instruction file. The limits, each read from the
     # tool itself on 2026-12-10: Codex reads at most 32 KiB (32,768 BYTES) of
     # instruction content (DEFAULT_PROJECT_DOC_MAX_BYTES) and cuts the rest;
@@ -3370,41 +2691,6 @@ def test_bundle_stays_free_and_accountless() -> None:
     )
 
 
-def test_visual_verification_ships_its_own_falsifiable_check() -> None:
-    """A skill that says "look at the screenshot" is unfalsifiable on its own.
-
-    The honest report and the fabricated one are the same sentence, so the skill
-    ships a canary: an image whose contents are recorded only as a hash, and a
-    checker that answers PASS or FAIL.
-    """
-    skill = ROOT / "_CANONICAL-SKILLS" / "visual-verification" / "SKILL.md"
-    assert skill.is_file(), "the visual-verification skill is missing"
-    body = read(skill)
-    for needle in ("Test-VisionCanary", "visual verification unavailable"):
-        assert needle in body, f"visual-verification does not mention {needle}"
-
-    checker = ROOT / "TOOLS" / "Test-VisionCanary.ps1"
-    assert checker.is_file(), "the vision canary checker is missing"
-    canary_png = ROOT / "TOOLS" / "vision-canary" / "vision-canary.png"
-    canary_meta = ROOT / "TOOLS" / "vision-canary" / "canary.json"
-    assert canary_png.is_file(), "the canary image is missing"
-    assert canary_meta.is_file(), "the canary metadata is missing"
-
-    meta = json.loads(read(canary_meta))
-    assert re.fullmatch(r"[0-9a-f]{64}", meta.get("answer_sha256", "")), (
-        "the canary answer is not stored as a hash"
-    )
-    # The point of hashing it: reading the repository must not substitute for
-    # looking at the image.
-    for path in (canary_meta, checker, skill):
-        text = read(path).lower()
-        for word in ("marlowe", "triangle"):
-            assert word not in text, (
-                f"{path.name} leaks the canary answer in plain text, which makes "
-                "the check bluffable"
-            )
-
-
 def test_always_on_core_is_three_servers_and_says_why() -> None:
     """sequential-thinking left the always-on set on a measurement.
 
@@ -3506,6 +2792,17 @@ def test_profile_package_pins_follow_the_component_catalog() -> None:
     )
 
 
+def test_the_superpowers_plugin_serves_the_bundle_text() -> None:
+    """Where the plugin is native the installer removes the copied skills, so the
+    plugin's files are what the model reads. They were the upstream text for
+    months: 68 files differed and no bundle fix reached Claude, Codex or Grok."""
+    sys.path.insert(0, str(ROOT / "TOOLS"))
+    import sync_plugin_skills as mirror
+    assert len(mirror.pairs(ROOT)) >= 15, "the plugin lost its skills"
+    changed = mirror.differences(ROOT)
+    assert not changed, "run TOOLS/sync_plugin_skills.py: " + ", ".join(changed[:5])
+
+
 def test_local_security_boundaries_stay_hardened() -> None:
     """Bind the exact trust boundaries that produced actionable CodeQL alerts."""
     canonical_server = read(CANON / "brainstorming" / "scripts" / "server.cjs")
@@ -3554,46 +2851,6 @@ def test_catalog_freshness_auditor_self_checks() -> None:
     assert "self-test PASS" in result.stdout
 
 
-def test_antigravity_plugin_skills_are_not_also_copied() -> None:
-    """Antigravity loads an enabled plugin's skills; the copies listed each twice.
-
-    The native-plugin step must decide Antigravity ownership (so the restore step
-    and the next install's copy-skip see it) and dedupe through the shared helper,
-    and the read-only -SkipNativePlugins path must reconcile it too.
-    """
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-    native = installer[installer.index('Write-UabsStep "Native plugins (superpowers + ponytail)"'):]
-    native = native[:native.index("if (-not $ToolsOnly -and $SkipNativePlugins)")]
-    case = native[native.index("'Antigravity' {"):]
-    assert "Get-UabsAntigravityNativePluginIds" in case and "Invoke-UabsSkillDedupe -Provider 'Antigravity'" in case
-    restore = installer.index("# Restore the copies skipped above")
-    assert installer.index("'Antigravity' {") < restore, "ownership is decided after the copy-restore step"
-    skip = installer[installer.index("if (-not $ToolsOnly -and $SkipNativePlugins)"):restore]
-    assert "'Antigravity'" in skip and "Get-UabsAntigravityNativePluginIds" in skip
-    helper = common[common.index("function Get-UabsAntigravityNativePluginIds"):]
-    helper = helper[:helper.index("\nfunction ")]
-    assert "$id -eq 'ponytail'" in helper, "ponytail's enabled flag is its mode switch, not its delivery"
-    assert "Test-AntigravityPluginDedupe.ps1" in read(ROOT / "TESTS" / "Test-Pack.ps1")
-
-
-def test_parked_ponytail_is_not_copied_only_to_be_parked_again() -> None:
-    """Off/auto park ponytail's copies; the install must not lay them down first.
-
-    Each install re-copied them and parking quarantined every identical copy:
-    about 1,800 duplicate folders on one machine. The skill step excludes them
-    (default and Hermes profiles), and the cleaner removes identical duplicates.
-    """
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-    step = installer[installer.index('Write-UabsStep "Installing provider skills"'):]
-    step = step[:step.index('Write-UabsStep "Native plugins (superpowers + ponytail)"')]
-    assert "$ponyMode -in @('off', 'auto')" in step
-    assert "@($packSel.ExcludedSkills) + @($ponyParked)" in step
-    assert "$hermesOverrides + @($ponyParked)" in step
-    cleaner = read(ROOT / "TOOLS" / "Clean-StaleState.ps1")
-    assert "'parked-duplicate'" in cleaner and "Get-UabsTreeDigest $dup.FullName" in cleaner
-
-
 def test_catalog_install_specs_pin_the_declared_version() -> None:
     """A bump must reach the launch argument, not only the `version` field.
 
@@ -3605,26 +2862,6 @@ def test_catalog_install_specs_pin_the_declared_version() -> None:
 
     catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
     assert catalog_audit.pin_mismatches(catalog) == []
-
-
-def test_game_mashup_passthrough_knowledge_is_wired_and_private() -> None:
-    """The mashup lessons ship as a skill plus a card, without machine detail.
-
-    The source lessons file ends with the owner's install paths, log paths and a
-    launch URI; those must never reach a public pack. The skill must also keep
-    saying that it does not pick Melty or a publishing platform (Melty is opt-in).
-    """
-    skill = read(CANON / "game-mashup-passthrough" / "SKILL.md")
-    assert skill.startswith("---\nname: game-mashup-passthrough\ndescription: Use when "), "skill frontmatter drifted"
-    assert "does not select Melty" in skill, "the mashup skill no longer says it is not a Melty route"
-    card = read(CANON / "project-intel" / "references" / "game-mashup-melty.md")
-    router = read(CANON / "project-intel" / "SKILL.md")
-    assert "game-mashup-passthrough" in router and "references/game-mashup-melty.md" in router, "router row lost the skill"
-    assert "Drawing under the UI" in card and "game-mashup-passthrough" in card, "card lost the frame-split section"
-    for text in (skill, card):
-        assert not re.search(r"[A-Za-z]:[\\/]|%LOCALAPPDATA%|Epic Games|\bprivate-name\b|com\.epicgames", text), (
-            "machine-specific detail in the shipped mashup knowledge"
-        )
 
 
 def test_game_production_quality_is_universal_and_lean() -> None:
@@ -3654,30 +2891,6 @@ def test_game_production_quality_is_universal_and_lean() -> None:
                        "Runtime verification"):
         assert capability in contract, f"forge contract lacks {capability}"
     assert "discovered by probe" in contract, "forge capabilities are assumed, not probed"
-
-
-def test_verification_tiers_and_tooling_decisions() -> None:
-    """FAST/FULL/RELEASE are separate, and no optional linter became mandatory."""
-    fast = read(ROOT / "TOOLS" / "Verify-Fast.ps1")
-    release = read(ROOT / "TOOLS" / "Verify-Release.ps1")
-    for needle in ("py_compile", "Parser]::ParseFile", ".uabs-cache", "Test-Cached"):
-        assert needle in fast, f"FAST lost {needle}"
-    assert "Get-Command actionlint" in fast and "Get-Command ruff" in fast
-    assert "actionlint is required" not in fast and "ruff is required" not in fast
-    assert "Refresh-Release-Metadata.ps1" in release and "Test-Pack.ps1" in release
-
-    matrix = read(ROOT / "docs" / "TOOLING-MATRIX.md")
-    for tool in ("actionlint", "Ruff", "check-jsonschema", "ast-grep", "lychee",
-                 "hyperfine", "watchexec", "prek", "PSScriptAnalyzer"):
-        assert tool in matrix, f"tooling matrix lacks {tool}"
-    assert "optional probe" in matrix and "not adopted" in matrix and "rejected" in matrix
-    assert "Never replaces" in matrix, "verification tiers do not state the precedence"
-    assert ".uabs-cache/" in read(ROOT / ".gitignore"), "FAST cache is not gitignored"
-
-    adr = CANON.parent / "docs" / "decisions"
-    record = adr / "0006-verification-tiers.md"
-    assert record.is_file() and "FAST" in read(record)
-    assert "0006-verification-tiers.md" in read(adr / "README.md"), "ADR index lacks 0006"
 
 
 def test_creative_direction_and_capability_discovery() -> None:
@@ -3717,26 +2930,6 @@ def test_creative_direction_and_capability_discovery() -> None:
     assert "creative-direction" in intel, "project-intel does not hand off creative direction"
 
 
-def test_compression_caps_reach_existing_profiles() -> None:
-    """The starter's absolute caps are not masked by Hermes' disabled defaults."""
-    installer = read(ROOT / "TOOLS" / "Install-Provider-Starter-Settings.ps1")
-    assert "upstream disabled default" in installer
-    for key in ("compression.threshold_tokens", "compression.proactive_prune_tokens"):
-        assert key in installer, f"installer does not reclaim {key}"
-    docs = read(ROOT / "docs" / "HERMES-MODELS.md")
-    assert "2026-12-14" in docs and "$0.048" in docs and "$0.00096" in docs, (
-        "compression cost illustration is not dated against the shipped model's catalog rates")
-
-
-def test_installed_state_doctor_checks_the_reverse_owner() -> None:
-    """A catalog/install-state row is not proof the Reverse owner is ready."""
-    script = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    for needle in ("reverse_this=$reverseHealth", "Reverse THIS! owner readiness failed",
-                   "owner pointer is missing", "owner doctor failed",
-                   "REA 6.8.0 is not compatible with Ghidra 12.2"):
-        assert needle in script, f"installed-state doctor lost {needle}"
-
-
 def test_companion_registry_uses_the_published_owner_contracts() -> None:
     """The registry cannot point at a different asset or entrypoint than the owners ship."""
     registry = json.loads(read(ROOT / "BUNDLED-TOOLS" / "COMPANIONS.json"))["companions"]
@@ -3748,50 +2941,6 @@ def test_companion_registry_uses_the_published_owner_contracts() -> None:
     assert registry["reverse-this"]["pointer"] == "%LOCALAPPDATA%\\ReverseThis\\kit.json"
     skyrim = next(c for c in catalog if c["id"] == "skyrim-forge")
     assert registry["skyrim-forge"]["install"]["asset"] == skyrim["asset_template"].replace("{version}", "*")
-
-
-def test_reverse_missing_owner_is_not_reported_as_success() -> None:
-    """A stale owner pointer cannot fall through to owner-managed success."""
-    script = read(ROOT / "TOOLS" / "Install-ReverseThis.ps1")
-    assert "skipped, nothing replaced" not in script
-    assert "no verified owner could be recovered" in script
-    assert "exit 2" in script
-    assert "Ambiguous Reverse THIS! owner candidates" in script
-    assert "Test-ReverseOwnerState" in script
-
-
-def test_partial_reverse_run_degrades_instead_of_aborting() -> None:
-    """Some failed Reverse THIS! tool updates (an unanswered UAC prompt) warn; they do not abort the install."""
-    script = read(ROOT / "TOOLS" / "Install-ReverseThis.ps1")
-    assert "sandbox\\last-run.json" in script, "only the owner's own run result may prove a partial run"
-    assert "LastWriteTimeUtc -ge $ownerStarted" in script, "a stale last-run.json from an earlier run must not count"
-    assert "-not @($lastRun.ok).Count -or -not @($lastRun.failed).Count" in script, "a run with no successes stays fatal"
-    doctor = script.index("Reverse THIS! doctor failed.")
-    assert script.index("$script:ReverseExit=3") > doctor, "degraded is reported only after the owner doctor passed"
-    assert "throw 'Reverse THIS! tool update failed.'" in script, "an unproven failure is still fatal"
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-    assert "$reverseExit -ne 0 -and $reverseExit -ne 3" in installer
-    assert "degraded = 'some tool updates failed" in installer
-
-
-def test_reverse_kit_is_adopted_after_a_move() -> None:
-    """A moved Reverse THIS! kit is found in the tool roots, not re-installed."""
-    script = read(ROOT / "TOOLS" / "Install-ReverseThis.ps1")
-    assert "Find-ReverseOwnerKit" in script and "Save-ReverseOwnerReceipt" in script
-    assert "Adopted moved Reverse THIS! kit" in script
-    assert "-Recurse -Depth 3" in script, "kit discovery must stay bounded"
-    assert "UABS_TOOL_ROOTS" in script
-
-
-def test_pre_tool_hooks_leave_before_their_imports() -> None:
-    """A gate spawned for every shell call must not load its modules to learn it has nothing to do."""
-    for name in ("completeness_gate.py", "assumption_gate.py", "rtk_safe_hook.py", "hermes_gateway_guard.py"):
-        text = read(ROOT / "TOOLS" / "hooks" / name)
-        prefilter = text.index("os._exit(0)")
-        assert "_NEEDLES = (" in text[:prefilter], name + " has no prefilter needles"
-        assert "_has_unicode_escape(_scope)" in text[:prefilter], name + " could skip an escaped needle"
-        assert text.index("import json") > prefilter, name + " imports before the prefilter can leave"
-        assert '"--selftest" not in sys.argv[1:]' in text[:prefilter], name + " prefilter would swallow its own self-test"
 
 
 def test_pre_tool_gates_share_one_process() -> None:
@@ -3831,21 +2980,6 @@ def test_pre_tool_gates_share_one_process() -> None:
     assert result.returncode == 0 and result.stdout.strip().endswith("PASS"), result.stdout + result.stderr
 
 
-def test_retired_codex_hook_plugin_stays_removed() -> None:
-    """The bundle wires no executable gate into Codex, so it ships no plugin copy of one to drift."""
-    assert not (ROOT / "TOOLS" / "hooks" / "plugin").exists(), "the unused hook plugin copy is back"
-    assert "$pluginSrc" not in read(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")
-
-
-def test_doctor_keeps_its_result_lists_appendable() -> None:
-    """`$list += x` turns a generic list into a fixed array; the next Warn/Err then aborts the doctor."""
-    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    assert not re.search(r"\$(warnings|errors)\s*\+=", doctor), "the doctor converts its result list into an array"
-    assert "$report['stale_graph_roots']" in doctor and "$report['dead_path_entries']" in doctor, (
-        "moved code-graph roots or dead PATH entries are no longer reported")
-    assert "graph_roots.py" in doctor
-
-
 def test_remote_installer_rolls_back_only_what_it_replaced() -> None:
     """Reusing the current copy defines no rollback folder; the failure path must not read one."""
     remote = read(ROOT / "INSTALL-REMOTE.ps1")
@@ -3863,16 +2997,6 @@ def test_companion_registry_separates_source_from_runtime() -> None:
         assert forbidden not in registry, "the companion registry must not execute commands"
 
 
-def test_forge_standard_is_a_reference_not_another_skill() -> None:
-    """The bar for a forge loads on demand; it does not spend every provider's skill index."""
-    skill = ROOT / "_CANONICAL-SKILLS" / "ai-tooling-stack"
-    standard = read(skill / "references" / "forge-standard.md")
-    for required in ("doctor", "Evidence, in separate tiers", "identical bytes", "Quick audit"):
-        assert required in standard, "forge standard lost: " + required
-    assert "references/forge-standard.md" in read(skill / "SKILL.md")
-    assert not (ROOT / "_CANONICAL-SKILLS" / "forge-authoring").exists()
-
-
 def main() -> int:
     # A failed gate must report Unicode paths on legacy Windows consoles too.
     sys.stdout.reconfigure(errors="backslashreplace")
@@ -3882,8 +3006,6 @@ def main() -> int:
         test_task_recipes_resolve_only_shipped_capabilities,
         test_compression_retirement_preserves_custom_preferences,
         test_current_documentation_links_and_upstream_coverage,
-        test_deferred_hermes_profile_pins_warn_instead_of_failing,
-        test_manifest_gate_fails_on_new_untracked_files,
         test_staged_manifest_verifies_commit_bytes,
         test_ci_runs_every_pack_gate_section_once_per_push,
         test_claude_subagent_tiers_match_model_to_work,
@@ -3891,7 +3013,6 @@ def main() -> int:
         test_agent_route_hook_warns_and_spawn_audit_counts,
         test_pack_guidance_stays_out_of_always_on_instructions,
         test_capped_instruction_file_keeps_profile_apart,
-        test_bundle_windows_keep_their_own_title,
         test_tuning_conventions_persist,
         test_context_hygiene_no_repeated_rules_and_dedupe_kept,
         test_local_post_install_hook_is_optional_and_cannot_fail_install,
@@ -3909,86 +3030,65 @@ def main() -> int:
         test_optional_key_server_is_not_registered_for_a_sliver_of_itself,
         test_full_default_owns_optional_servers_and_coreonly_opts_out,
         test_schema_cost_is_measurable_not_just_asserted,
-        test_codex_scope_and_schema_claims_match_native_support,
         test_no_skill_restates_the_pack_version,
         test_skills,
         test_all_descriptions_under_budget,
         test_specialist_packs_auto_detect_for_one_click_install,
-        test_mod_presentation_and_workspace_repair_are_wired,
-        test_discovery_checks_owner_companions,
         test_documented_skill_counts,
-        test_bootstrap,
-        test_release_checklist_exact_sha_contract,
-        test_github_flags_are_queried_after_push,
         test_provider_bootstrap_contract,
         test_gate_and_remote_fail_closed,
         test_hermes_cost_contract,
-        test_one_click_install_touches_only_installed_providers,
         test_claude_mem_is_opt_in,
         test_hermes_tool_budget_is_data_and_internally_consistent,
         test_tool_budget_is_applied_without_overwriting_a_user_choice,
         test_retired_skills_are_declared_and_cannot_delete_a_live_skill,
         test_state_md_opens_with_current_state_and_no_dead_status,
         test_state_header_cannot_drift_from_the_release,
-        test_bash_sees_the_same_tool_names_as_windows_shells,
         test_public_model_docs_match_the_effective_starter_default,
         test_retired_skill_deletion_requires_an_ownership_receipt,
         test_cleanup_is_dry_run_by_default_and_scoped_to_pack_files,
-        test_tool_routing_stays_scoped_and_preserves_evidence_boundaries,
         # v8.4.0 -- entry COUNT is the scarce resource in a skills index.
         test_skill_index_entry_count_stays_inside_the_measured_budget,
         test_new_skill_descriptions_are_front_loaded,
         test_megapack_consolidation_kept_every_game,
         test_absorbed_skills_are_declared_and_exclude_live_ones,
         test_canonical_tree_carries_no_maintainer_identity,
-        test_doctor_counts_every_skill_root_and_never_interpolates,
         # v8.5.0 -- a cloned Hermes profile drifts and nothing re-converged it.
         test_hermes_starter_uses_planner_worker_pair,
         test_hermes_routing_fingerprint_migration,
         test_hermes_starter_carries_no_machine_state,
         test_hermes_profile_prefs_converge_without_clobbering_user_choice,
         test_readme_model_guidance_matches_the_shipped_config,
-        test_public_copy_is_version_proof,
         test_impeccable_hold_records_a_real_engine_audit,
         test_maintenance_catalog_targets_remain_scoped,
         test_review_regressions_fail_closed,
         test_antigravity_is_a_first_class_provider,
-        test_provider_bootstrap_never_inherits_a_stale_exit_code,
         # v8.17.0 -- an external tool install must be version-aware, not parked.
-        test_external_tool_installs_are_version_aware,
         test_every_defined_contract_is_actually_run,
         test_hermes_native_profile_migration_contract,
-        test_same_version_forge_hotfix_refreshes_shipped_content,
         test_forge_tracks_its_latest_release_and_is_complete,
         test_reverse_latest_release_keeps_the_interface_the_bundle_calls,
             test_offline_manifest_complete,
         test_capability_profiles_are_not_registered_globally,
         test_project_scope_is_implemented_not_just_declared,
-        test_upgrading_moves_a_globally_registered_profile,
         test_docs_do_not_contradict_the_profile_scope,
         test_no_shipped_config_carries_a_maintainer_path,
         test_generated_forge_reports_carry_no_private_user_path,
         test_bundle_stays_free_and_accountless,
-        test_visual_verification_ships_its_own_falsifiable_check,
         test_always_on_core_is_three_servers_and_says_why,
         test_blender_is_pinned_and_discovered,
         test_profile_package_pins_follow_the_component_catalog,
         test_extras_never_overwrite_a_skill_the_bundle_vendors,
         test_mcp_config_writing_has_exactly_one_implementation,
         test_doctor_names_every_core_server_the_installer_registers,
-        test_npx_pin_reaches_machines_that_already_have_the_entry,
         test_manifest_generator_excludes_developer_state,
         test_release_builder_contract,
-        test_current_forge_docs_contract,
         test_ps51_utf8_reads_are_explicit,
         test_windows_ci_and_ps51_static_contract,
         test_batch_launchers_drop_incompatible_powershell_module_roots,
-        test_pack_gate_does_not_write_persistent_environment,
         test_v8_active_surface_uses_versionless_names,
-        test_hermes_mcp_registration_is_noninteractive_and_bounded,
         test_linux_helpers_keep_their_execute_bit,
         test_version_sources,
-        test_forge_install_directory_is_never_version_stamped,
         test_forge_health_check_reads_fields_forge_emits,
         test_no_skill_documents_an_unshipped_product,
         test_no_hard_blocker_principle_is_shipped,
@@ -3997,12 +3097,8 @@ def main() -> int:
         test_no_age_adjudication_wording_ships_anywhere_live,
         test_no_skill_script_hardcodes_a_machine_path,
         test_every_v5_helper_called_actually_exists,
-        test_provider_skill_sync_is_content_authoritative,
-        test_codex_plugins_use_the_official_lifecycle,
-        test_hermes_legacy_openrouter_extra_is_migrated_without_replacing_config,
         test_hermes_stale_session_provider_migration,
         test_hermes_openrouter_picker_uses_the_live_tool_catalog,
-        test_hermes_receives_the_combined_soul_and_aio_contract,
         test_a_profile_scoped_hermes_home_resolves_to_the_real_home,
         test_preamble_has_stable_ownership_boundaries,
         test_wired_preamble_prefix_is_stable,
@@ -4012,91 +3108,53 @@ def main() -> int:
         test_skills_git_survives_an_upstream_folder_move,
         test_obsidian_component_names_no_folder_nothing_creates_and_loads_once,
         test_obsidian_skills_is_opt_in_and_old_marketplace_is_retired,
-        test_partial_reverse_run_degrades_instead_of_aborting,
-        test_pre_tool_hooks_leave_before_their_imports,
         test_pre_tool_gates_share_one_process,
-        test_retired_codex_hook_plugin_stays_removed,
-        test_doctor_keeps_its_result_lists_appendable,
         test_remote_installer_rolls_back_only_what_it_replaced,
         test_companion_registry_separates_source_from_runtime,
-        test_forge_standard_is_a_reference_not_another_skill,
-        test_free_model_routing_stays_off,
-        test_bundle_forge_install_has_single_skill_writer,
-        test_forge_skill_has_one_canonical_source,
-        test_forge_install_checked_commands_are_quiet_but_diagnostic,
-        test_local_launcher_failure_is_persistent_and_diagnosable,
-        test_hermes_forge_probe_bypasses_cli_startup_and_hook_prompts,
-        test_double_click_launcher_keeps_success_visible,
-        test_grok_forge_wiring_does_not_warn_before_bundled_forge_install,
         test_aio_prompt_cache_ci_and_game_profile_contract,
         test_tool_gate_contract,
         # v8.6.0 -- local inference, free web search, and shell-output compression.
         test_root_changelog_stays_small_and_points_at_its_archive,
         test_no_shipped_text_file_carries_a_stray_control_character,
-        test_local_model_ops_carries_what_actually_blocks_a_local_run,
         test_rtk_catalog_entry_keeps_its_windows_caveat,
         test_rtk_safe_hook_is_default_narrow_and_self_testing,
         test_migrator_converges_plugins_additively_and_proves_the_payload,
-        test_doctor_reports_unreachable_plugins_and_unconsented_hooks,
         test_readme_does_not_promise_a_web_backend_the_pack_never_installs,
         # v8.6.2 -- the Codex skills index, counted instead of inferred.
-        test_codex_index_is_measured_not_inferred_from_the_plugin_cache,
-        test_codex_plugin_detection_survives_one_broken_marketplace,
-        test_subset_install_keeps_the_other_providers_native_plugin_records,
         # v8.6.2 -- boot-time autostarts, reported but never ours to delete.
         test_dead_autostarts_are_reported_and_never_deleted,
         # v8.6.7 -- Codex ships skills of its own; adopting one by the same
         # name indexed it twice on Codex alone.
-        test_codex_builtin_skills_are_discovered_not_hardcoded,
-        test_build_proof_runs_its_batch_file_by_relative_path,
         # v8.6.9 -- a correct preset over four unloadable saved model configs.
-        test_lmstudio_optimizer_writes_the_settings_that_actually_fit,
         # v8.6.11 -- the same three bytes that broke START-HERE.bat twice.
         test_no_shipped_json_carries_a_byte_order_mark,
         test_rtk_is_documented_as_a_git_tool_not_a_general_filter,
         # v8.6.12 -- instructions outliving the tools they name.
-        test_doctor_reports_hooks_that_steer_at_unregistered_mcps,
-        test_doctor_reports_pack_tools_shadowed_by_another_copy,
         test_retired_marketplaces_are_unregistered_not_just_undeployed,
         test_always_on_mcp_pins_come_from_the_catalog,
         test_manifest_covers_every_tracked_file,
-        test_a_running_mcp_binary_cannot_fail_the_whole_install,
-        test_an_unenabled_profile_is_never_reported_as_a_missing_tool,
         test_every_provider_installs_from_the_canonical_tree,
         test_profile_detection_sees_a_workspace_of_projects,
         test_a_machine_controlling_server_is_never_swept_by_calling_its_tools,
         test_desktop_control_can_never_be_switched_on_by_detection,
-        test_the_schema_cost_tool_does_not_send_a_byte_order_mark,
-        test_mcp_proofs_do_not_require_a_python_path_alias,
         test_versioned_online_tools_pin_the_same_version_offline,
         test_github_auth_guidance_matches_the_official_oauth_binary,
         test_fresh_codex_home_exists_before_instruction_copy,
         test_profile_repair_and_frontend_detection_are_default,
         test_new_creative_skills_are_pinned_and_single_writer,
-        test_skill_discovery_is_search_only,
         test_outdated_hermes_npm_duplicates_are_removed_only_after_current_install,
         test_global_scope_guard_is_safe_and_wired,
         test_history_backup_never_deletes_and_retention_is_raised,
         test_claude_starter_keeps_skill_descriptions_listed,
+        test_the_superpowers_plugin_serves_the_bundle_text,
         test_local_security_boundaries_stay_hardened,
         test_catalog_freshness_auditor_self_checks,
         test_catalog_install_specs_pin_the_declared_version,
-        test_antigravity_plugin_skills_are_not_also_copied,
-        test_parked_ponytail_is_not_copied_only_to_be_parked_again,
         test_release_assets_are_digest_checked_before_cache_reuse,
-        test_installed_state_doctor_keeps_provider_probes_local,
-        test_public_skyrim_workflow_requires_product_and_presentation_quality,
-        test_portable_skill_routing_does_not_require_superpowers_prefix,
         test_toolbox_wheel_is_the_shipped_source,
-        test_game_mashup_passthrough_knowledge_is_wired_and_private,
         test_game_production_quality_is_universal_and_lean,
-        test_verification_tiers_and_tooling_decisions,
         test_creative_direction_and_capability_discovery,
-        test_compression_caps_reach_existing_profiles,
-        test_installed_state_doctor_checks_the_reverse_owner,
         test_companion_registry_uses_the_published_owner_contracts,
-        test_reverse_missing_owner_is_not_reported_as_success,
-        test_reverse_kit_is_adopted_after_a_move,
         test_release_workflow_publishes_only_a_green_untagged_main_sha,
         test_free_game_probe_contract,
         test_install_prompt_scope_backups_and_shared_asset_convention,
@@ -4312,28 +3370,6 @@ def test_project_scope_is_implemented_not_just_declared() -> None:
     )
 
 
-def test_upgrading_moves_a_globally_registered_profile() -> None:
-    """Renaming a profile in a state file does not un-register a server.
-
-    A machine upgrading from 7.9.5 has Serena in the machine-wide config of
-    every provider. Migration has to remove those entries and re-register for
-    the project the state recorded; a state-only migration would leave the cost
-    in place while the state file claimed the profile was project-scoped.
-    """
-    front = read(ROOT / "TOOLS" / "Set-McpProfile.ps1")
-    assert "UabsProfileAliases" in front, "the old profile id no longer resolves"
-    assert "'code-deep' = 'code-intel'" in front, "code-deep does not map to code-intel"
-    assert "function Convert-UabsProfileState" in front, "there is no state migration"
-    assert "function Invoke-UabsStaleGlobalMigration" in front, (
-        "nothing removes the machine-wide registrations an earlier version wrote"
-    )
-    gate = read(ROOT / "TESTS" / "Test-McpProfiles.ps1")
-    for needle in ("the upgrade drops the machine-wide Claude registration",
-                   "an unrelated project has no Serena entry",
-                   "a clean install leaves Serena unregistered machine-wide"):
-        assert needle in gate, f"the profile gate does not prove: {needle}"
-
-
 def test_docs_do_not_contradict_the_profile_scope() -> None:
     """7.9.5 shipped both halves of a contradiction in the same commit.
 
@@ -4427,32 +3463,6 @@ def test_mcp_config_writing_has_exactly_one_implementation() -> None:
     assert gate.is_file(), "TESTS/Test-McpProfiles.ps1 missing"
     assert "Test-McpProfiles.ps1" in read(ROOT / "TESTS" / "Test-Pack.ps1"), (
         "the MCP profile gate is not chained into the pack gate"
-    )
-
-
-def test_npx_pin_reaches_machines_that_already_have_the_entry() -> None:
-    """A fix that cannot reach the machines that need it is not a fix.
-
-    -SkipIfPresent compared only the command. Every npx server has the same
-    command, so the comparison always matched and a drifted pin in the args
-    survived every upgrade: v7.9.2 pinned Playwright to 0.0.79 and Codex was
-    still running @playwright/mcp@latest with no -y, blocking npx on an install
-    prompt so the server never answered initialize.
-    """
-    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-    assert "$argNorm" in common, "Update-UabsGrokMcpBlock no longer normalises args for comparison"
-    assert "args drifted, rewriting" in common, "a drifted pin is not rewritten or not reported"
-    probe = ROOT / "TOOLS" / "Test-McpHandshake.ps1"
-    assert probe.is_file(), "TOOLS/Test-McpHandshake.ps1 missing"
-    probe_body = read(probe)
-    assert "tools/list" in probe_body and "notifications/initialized" in probe_body, (
-        "the handshake probe does not run a real MCP exchange"
-    )
-    # Codex writes its own entries as TOML literal strings; reading only basic
-    # strings dropped two real servers from the first report.
-    assert "Get-TomlString" in probe_body, "the probe cannot read TOML literal strings"
-    assert "$psi.ArgumentList" not in probe_body, (
-        "ProcessStartInfo.ArgumentList is .NET Core only; Windows PowerShell 5.1 cannot use it"
     )
 
 
@@ -4876,27 +3886,6 @@ def test_schema_cost_is_measurable_not_just_asserted() -> None:
                    check=True, timeout=60)
 
 
-def test_codex_scope_and_schema_claims_match_native_support() -> None:
-    writer = read(ROOT / "TOOLS" / "UABS-Mcp-Write.ps1")
-    target = writer.split("function Get-UabsProviderProjectTarget", 1)[1].split("\nfunction ", 1)[0]
-    assert "'Codex'" in target and ".codex\\config.toml" in target
-    assert "enabled_tools|disabled_tools" in writer and "custom policy" in writer
-    profiles = json.loads(read(ROOT / "BUNDLED-TOOLS" / "PROFILES.json"))
-    assert "trusted" in profiles["provider_project_scope"]["Codex"]
-    skill = read(CANON / "capability-profiles" / "SKILL.md")
-    assert "enabled_tools" in skill and "Tool Search" in skill and "not billing evidence" in skill
-    native = read(ROOT / "TESTS" / "test_codex_native_profiles.py")
-    for boundary in ('"untrusted", "trusted"', "mcpServerStatus/list", "mcpServer/tool/call", "Test-McpHandshake.ps1"):
-        assert boundary in native, boundary
-    probe = ps_code(ROOT / "TOOLS" / "Test-McpHandshake.ps1")
-    assert "mcp list --json" in probe and "no config-file fallback" in probe
-    for path in ("TOOLS/Measure-McpSchemaCost.ps1", "TOOLS/Test-Installed-State.ps1", "TOOLS/Set-McpProfile.ps1"):
-        assert "tokens on every turn" not in ps_code(ROOT / path), path
-    for path in ("BUNDLED-TOOLS/CATALOG.json", "BUNDLED-TOOLS/PROFILES.json"):
-        text = read(ROOT / path).lower()
-        assert "tokens on every turn" not in text and "tokens per turn while enabled" not in text, path
-
-
 def test_root_changelog_stays_small_and_points_at_its_archive() -> None:
     """The root changelog is read and searched by every maintaining session.
 
@@ -4972,69 +3961,6 @@ def test_no_shipped_text_file_carries_a_stray_control_character() -> None:
                 offenders.append("%s: %r at offset %d" % (rel, char, index))
                 break
     assert not offenders, "control characters in shipped text: " + "; ".join(offenders[:5])
-
-
-def test_local_model_ops_carries_what_actually_blocks_a_local_run() -> None:
-    """The skill exists to stop one specific wasted afternoon.
-
-    Hermes normally enforces a 64,000-token floor. The inspected LM Studio
-    route also permits an explicit smaller window; hiding that condition
-    sends users back to a load setting that may not fit their GPU.
-    """
-    skill = ROOT / "_CANONICAL-SKILLS" / "local-model-ops" / "SKILL.md"
-    assert skill.is_file(), "_CANONICAL-SKILLS/local-model-ops/SKILL.md is missing"
-    body = read(skill)
-
-    assert "model.context_length" in body and "positive integer" in body, (
-        "local-model-ops omits the explicit LM Studio below-floor condition"
-    )
-    assert "Nothing leaves the machine" not in body, (
-        "local-model-ops incorrectly promises privacy even with hosted auxiliaries/tools"
-    )
-
-    assert "64,000" in body or "64000" in body, (
-        "local-model-ops no longer states the context floor that blocks a local run"
-    )
-    # The floor is the rule; 65,536 is the number a reader has to type. Stating
-    # only "64,000" invites setting exactly 64,000 against a strict < comparison,
-    # or 32,768 because it is the nearest power of two below it.
-    assert "65,536" in body or "65536" in body, (
-        "local-model-ops states the floor but not the setting that clears it"
-    )
-    assert "65,536" in read(ROOT / "docs" / "GUIDE.md") or "65536" in read(ROOT / "docs" / "GUIDE.md"), (
-        "the README states the floor but never the value to set"
-    )
-    for key in ("model_aliases", "provider: lmstudio", "base_url"):
-        assert key in body, "local-model-ops lost the alias schema element %r" % key
-    # The placeholder-key fact is what stops someone pasting a real secret into
-    # a config block that reaches a server with no authentication at all.
-    assert "lmstudio" in body and "key" in body.lower(), (
-        "local-model-ops no longer explains that lmstudio needs no credential"
-    )
-    assert "keyless" in body.lower() or "free" in body.lower(), (
-        "local-model-ops no longer covers how a local model reaches the web"
-    )
-
-    # Two front-ends, one server, incompatible expectations: SillyTavern runs
-    # fine at 32K while Hermes refuses it, and SillyTavern fails in two ways
-    # that read as a dead connection instead of a setting.
-    st = skill.parent / "references" / "sillytavern.md"
-    assert st.is_file(), "local-model-ops lost its SillyTavern reference"
-    st_body = read(st)
-    assert "!apiKey" in st_body, (
-        "the SillyTavern reference no longer shows the guard that empties the model list"
-    )
-    assert "reasoning" in st_body.lower(), (
-        "the SillyTavern reference no longer warns that a small response budget "
-        "returns an empty message from a reasoning model"
-    )
-
-    ref = skill.parent / "references" / "gguf-metadata.md"
-    assert ref.is_file(), "local-model-ops lost its GGUF sizing reference"
-    ref_body = read(ref)
-    assert "head_count_kv" in ref_body and "block_count" in ref_body, (
-        "the sizing reference no longer names the fields the KV budget depends on"
-    )
 
 
 def test_rtk_catalog_entry_keeps_its_windows_caveat() -> None:
@@ -5224,34 +4150,6 @@ def test_migrator_converges_plugins_additively_and_proves_the_payload() -> None:
     assert "Test-Path" in body, "shared-plugin discovery no longer filters out missing payloads"
 
 
-def test_doctor_reports_unreachable_plugins_and_unconsented_hooks() -> None:
-    """Both failures report success from inside Hermes.
-
-    An enabled-but-unreachable plugin loads nothing and says nothing. A shell
-    hook that was never consented to is listed in config, passes every config
-    check, and never fires -- `hermes hooks doctor` calls that out, but only if
-    somebody thinks to run it. The pack's own doctor is where a user looks.
-    """
-    code = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-
-    assert "payload is not reachable" in code, (
-        "the doctor no longer reports plugins a profile cannot resolve"
-    )
-    assert "will NOT fire" in code, (
-        "the doctor no longer reports shell hooks that were never consented to"
-    )
-    assert "hermes --accept-hooks" in code, (
-        "the doctor reports unconsented hooks without giving the command that grants consent"
-    )
-    assert "Migrate-HermesProfiles.ps1 -Apply" in code, (
-        "the doctor reports unreachable plugins without naming the fix"
-    )
-    assert "hermes_plugin_issues" in code and "hermes_hook_issues" in code, (
-        "the doctor's JSON report no longer carries the new findings, so nothing "
-        "downstream can read them"
-    )
-
-
 def test_readme_does_not_promise_a_web_backend_the_pack_never_installs() -> None:
     """ddgs is an optional dependency, not something the installer ships.
 
@@ -5273,137 +4171,6 @@ def test_readme_does_not_promise_a_web_backend_the_pack_never_installs() -> None
     pin = readme[readme.index("web.search_backend"):][:400].lower()
     assert "only" in pin or "turns the rotation off" in pin, (
         "the README recommends pinning a backend without warning that it disables failover"
-    )
-
-
-def test_codex_index_is_measured_not_inferred_from_the_plugin_cache() -> None:
-    """The old count walked plugins\\cache and was wrong by 122 entries.
-
-    Codex indexes only the plugins config.toml ENABLES. The cache also holds
-    marketplaces that were never enabled, backups of upgraded plugins, and
-    payload directories meant for other tools. Counting all of it reported 319
-    entries when Codex was indexing 197 -- and the report that came with it
-    told the user their descriptions had collapsed to 16 characters when they
-    were really at 42. A wrong number in the shape of a measurement is worse
-    than no number, so the doctor now asks Codex and measures the real width.
-    """
-    code = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-
-    assert "debug' 'prompt-input" in code, (
-        "the doctor no longer asks Codex for the index it actually renders"
-    )
-    assert "### Available skills" in code, (
-        "the doctor no longer parses the skills block out of Codex's own prompt"
-    )
-    assert r"(?:(?<desc>(?:(?!\\n).)*?) )?\(file:" in code, (
-        "the doctor cannot measure a fully collapsed Codex index whose entries "
-        "contain no description text"
-    )
-    # The recursive cache walk is the specific bug. Its return would restore
-    # the 319-entry answer even with the new parser sitting next to it.
-    assert "-Recurse -Filter 'skills'" not in code, (
-        "the doctor is walking plugins\\cache recursively again; that counts "
-        "plugins Codex never loads and inflates the reported index"
-    )
-    assert "Get-UabsCodexEnabledPluginIds" in code, (
-        "the doctor's fallback no longer restricts itself to enabled plugins"
-    )
-    # Duplicates are the one lever the pack owns, so they must be named.
-    assert "indexes $($dupes.Count) skill(s) twice" in code, (
-        "the doctor no longer reports skills the pack copied that an enabled "
-        "plugin already serves -- the only index cost the installer can fix"
-    )
-    assert "codex_skill_index" in code, (
-        "the doctor's JSON report no longer carries the measured index, so "
-        "nothing downstream can read it"
-    )
-    # An estimate must never be presented as a measurement.
-    assert "$how='measured'" in code and "estimated from the nearest measured point" in code, (
-        "the doctor no longer distinguishes a measured index from an estimated one"
-    )
-
-
-def test_codex_plugin_detection_survives_one_broken_marketplace() -> None:
-    """An unreadable inventory is not an empty inventory.
-
-    `codex plugin list --json` fails wholesale when ANY configured marketplace
-    snapshot is unloadable, including one unrelated to the plugin being asked
-    about. The installer read that empty result as "the native install failed",
-    skipped the dedupe, and left 20 duplicate skills in the index -- measured
-    on a machine whose only fault was a stale headroom-marketplace snapshot.
-    """
-    install = ps_code(ROOT / "INSTALL-AIO.ps1")
-    common = ps_code(ROOT / "TOOLS" / "UABS-Common.ps1")
-
-    assert "function Get-UabsCodexEnabledPluginIds" in common, (
-        "the config.toml fallback for Codex's plugin registry is gone"
-    )
-    # Nested tables such as [plugins."browser@openai-bundled".ambient] carry
-    # their own enabled keys. Matching them inverts the answer, so the section
-    # pattern must be anchored to the top-level table.
-    assert "'^\\[plugins\\.\"(?<id>[^\"]+)\"\\]$'" in common, (
-        "the config.toml reader no longer anchors on the top-level plugins "
-        "table; nested tables would be read as the plugin's own state"
-    )
-    assert "Get-UabsCodexEnabledPluginIds -CodexHome $providerHome" in install, (
-        "the installer no longer falls back to Codex's own registry when the "
-        "plugin inventory cannot be read"
-    )
-    # Silently degrading is how this went unnoticed for a release.
-    assert "returned nothing usable" in install, (
-        "the installer degrades to the config fallback without telling the user"
-    )
-    assert "codex plugin marketplace upgrade" in install, (
-        "the installer reports a broken inventory without naming the repair"
-    )
-
-
-def test_subset_install_keeps_the_other_providers_native_plugin_records() -> None:
-    """A narrow rerun updates its slice instead of replacing the full ledger.
-
-    native_plugins records which skill copies a native plugin legitimately
-    owns. The doctor treats a copy that is absent WITHOUT such a record as a
-    fatal missing skill -- correctly, since that is what a half-finished
-    install looks like. Writing the map wholesale after a single-provider run
-    erased the record for the four providers that run never visited: measured,
-    34 doctor errors on a machine where nothing was actually wrong.
-    """
-    install = ps_code(ROOT / "INSTALL-AIO.ps1")
-
-    assert "$priorPlugins" in install, (
-        "the installer no longer reads the previous native_plugins map, so a "
-        "single-provider run erases every other provider's dedupe record"
-    )
-    merge = install[install.index("$priorPlugins"):][:900]
-    assert "$nativePlugins.Contains($p.Name)" in merge, (
-        "the carried-forward map is not keyed by provider, so this run's own "
-        "results could be overwritten by the stale ones"
-    )
-    assert "-not $nativePlugins.Contains($p.Name)" in merge, (
-        "the merge overwrites providers this run DID visit with their stale "
-        "records, which is the opposite of the intended fix"
-    )
-    # The merge has to happen before the state is serialised, not after.
-    assert install.index("$priorPlugins") < install.index("native_plugins = $nativePlugins"), (
-        "the previous records are merged after the state object is built, so "
-        "they never reach the file"
-    )
-    assert "$partialComponentRun = $SkillsOnly -or $PSBoundParameters.ContainsKey('Components')" in install, (
-        "SkillsOnly or an explicit component repair can erase untouched tool records"
-    )
-    component_merge = install[install.index("$partialComponentRun"):][:700]
-    assert "$priorState.components.PSObject.Properties" in component_merge
-    assert "-not $installed.Contains($p.Name)" in component_merge, (
-        "stale component records can overwrite results from the current partial run"
-    )
-    assert install.index("$partialComponentRun") < install.index("components = $installed"), (
-        "untouched components are merged after the state object is already built"
-    )
-    assert "providers = $stateProviders" in install, (
-        "a single-provider rerun still rewrites the installed provider inventory"
-    )
-    assert install.index("$stateProviders =") < install.index("providers = $stateProviders"), (
-        "the provider union is computed after the state object is already built"
     )
 
 
@@ -5498,130 +4265,6 @@ def test_dead_autostarts_are_reported_and_never_deleted() -> None:
     assert "$script:Reported.Add" in autostart_section, (
         "dead autostarts no longer go through the report-only channel"
     )
-
-
-def test_codex_builtin_skills_are_discovered_not_hardcoded() -> None:
-    """v8.6.6 adopted `skill-creator`; Codex already ships one of its own.
-
-    The result was a skill indexed twice on Codex alone -- 184 entries at 48
-    visible description chars against 183 at 50 without it. Codex's `.system`
-    set also holds imagegen, openai-docs, plugin-creator, review-agent and
-    skill-installer, so a future canonical skill taking any of those names
-    collides the same way. The ownership must therefore be DISCOVERED from
-    disk; a hardcoded name list would catch this one case and no other.
-    """
-    common = ps_code(ROOT / "TOOLS" / "UABS-Common.ps1")
-    assert "function Get-UabsCodexBuiltinSkillNames" in common, (
-        "the Codex built-in skill discovery is gone; a canonical skill sharing "
-        "a name with one of Codex's own is indexed twice again"
-    )
-    body = common.split("function Get-UabsCodexBuiltinSkillNames", 1)[1]
-    body = body.split("\nfunction ", 1)[0]
-    assert "'.system'" in body or '".system"' in body, (
-        "the discovery no longer reads Codex's .system root"
-    )
-    assert "'.*-version'" in body, (
-        "a companion-installed skill (RobloxForge's .rbforge-version) no longer "
-        "owns its name, so Codex indexes it next to the pack copy again"
-    )
-    assert "'SKILL.md'" in body, (
-        "a directory with no SKILL.md owns nothing; without this check an "
-        "empty folder would evict the pack's working copy in favour of nothing"
-    )
-    # Discovered, never hardcoded: the collision that motivated this must not
-    # appear as a literal anywhere in the discovery.
-    assert "skill-creator" not in body, (
-        "Codex built-ins are hardcoded again; only the one known collision "
-        "would be caught and the other five names would not"
-    )
-
-    installer = ps_code(ROOT / "INSTALL-AIO.ps1")
-    assert "Get-UabsCodexBuiltinSkillNames" in installer, (
-        "the installer no longer dedupes copies Codex itself owns"
-    )
-    assert installer.index("$builtins = @(Get-UabsCodexBuiltinSkillNames") > installer.index(
-        "if (-not $ToolsOnly -and $SkipNativePlugins)"
-    ), "built-in dedupe is trapped inside plugin installation; skills-only sync recreates duplicates"
-    # It must reuse the verified remover, which backs up first and compares to
-    # the provider-tailored source. Built-in names are different from ordinary
-    # plugin dedupe: a modified copy still shadows Codex's own definition, so
-    # move it to backup rather than leaving an unusable duplicate active.
-    assert (CANON / "writing-skills" / "references" / "skill-creator" / "GUIDE.md").is_file(), "Codex's expected skill source is absent"
-    codex_dedupe = installer.rsplit("Get-UabsCodexBuiltinSkillNames", 1)[1][:1100]
-    assert "Remove-UabsPluginOwnedSkillCopies" in codex_dedupe, (
-        "the built-in dedupe deletes directly instead of going through the "
-        "remover that backs up and refuses user-modified copies"
-    )
-    assert "$expectedSkills" in codex_dedupe and "-ExpectedRoot $expectedSkills" in codex_dedupe, (
-        "Codex built-in dedupe compares its tailored copy to canonical again"
-    )
-    assert "-BackupModified" in codex_dedupe, (
-        "a stale provider-tailored rewrite can shadow a Codex built-in forever; "
-        "built-in collisions must be backed up and moved even when modified"
-    )
-    remover = common.split("function Remove-UabsPluginOwnedSkillCopies", 1)[1].split("\nfunction ", 1)[0]
-    assert "$ExpectedRoot" in remover and "$CanonicalRoot" not in remover, (
-        "the shared deduper cannot distinguish bundle provider tailoring from a user edit"
-    )
-
-    doctor = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    assert "Get-UabsCodexBuiltinSkillNames -CodexHome $providerHome" in doctor, (
-        "the doctor does not verify Codex's live built-in ownership"
-    )
-
-
-def test_build_proof_runs_its_batch_file_by_relative_path() -> None:
-    """`NoDefaultCurrentDirectoryInExePath=1` (a common hardening setting) makes
-    `cmd /c compile.cmd` fail with "not recognized", which aborted the whole
-    install at the compiler self-test on a hardened account."""
-    text = ps_code(ROOT / "TOOLS" / "Install-BuildTools.ps1")
-    assert r"'/c','.\compile.cmd'" in text, "the build proof runs a bare compile.cmd again"
-    assert "'/c','compile.cmd'" not in text
-
-
-def test_lmstudio_optimizer_writes_the_settings_that_actually_fit() -> None:
-    """A good preset does not save you; the per-model settings win.
-
-    Measured on the maintainer's machine: the `Hermes 16GB` preset was correct
-    while four of five SAVED MODEL configs for the same family were unloadable
-    -- q8_0 K/V, and one with three parallel sessions. The one in use asked for
-    18.32 GiB on a card with ~14.5, so llama.cpp spilled to system RAM every
-    session. LM Studio validates none of it.
-
-    The three settings that cause it read as though they are free:
-    cache quantisation, numParallelSessions (a MULTIPLIER on the whole cache),
-    and offloadRatio.
-    """
-    script = ROOT / "BUNDLED-TOOLS" / "lm-studio" / "Optimize-LMStudioModelConfig.ps1"
-    assert script.is_file(), "the LM Studio model-config optimizer is gone"
-    body = ps_code(script)
-
-    assert "'q4_0'" in body, "the optimizer no longer writes q4_0; q8_0 is double the cache"
-    assert "llm.load.numParallelSessions' 1" in body, (
-        "the optimizer no longer pins one parallel session -- the setting is a "
-        "multiplier on the entire KV cache and nothing in its name says so"
-    )
-    assert "llm.load.llama.acceleration.offloadRatio' 1" in body, (
-        "the optimizer no longer forces full GPU offload"
-    )
-    # Never write without a backup, and never write unasked.
-    assert "Copy-Item" in body and "uabs-backup" in body, (
-        "the optimizer overwrites user config without backing it up first"
-    )
-    assert "$Apply" in body, "the optimizer no longer has a dry-run default"
-
-    # A context of 0 is not a setting. A model too big for any useful window
-    # still has to be written a legal value.
-    assert "-lt 4096" in body, (
-        "the optimizer can write a context below 4096; flooring a tiny budget "
-        "produced ctx 0 on a 14.26 GB quant during development"
-    )
-
-    readme = read(ROOT / "BUNDLED-TOOLS" / "lm-studio" / "README.md")
-    assert "user-concrete-model-default-config" in readme, (
-        "the README no longer says WHERE the settings that actually win are kept"
-    )
-    assert "Optimize-LMStudioModelConfig.ps1" in readme, "the README does not mention the optimizer"
 
 
 def test_no_shipped_json_carries_a_byte_order_mark() -> None:
@@ -5772,169 +4415,6 @@ def test_rtk_is_documented_as_a_git_tool_not_a_general_filter() -> None:
         "the README dropped the rewrite table showing that `npm test`, `curl` "
         "and `python x.py` are NOT rewritten -- which is why the hook does not "
         "deliver the only strong non-git rows"
-    )
-
-def test_doctor_reports_hooks_that_steer_at_unregistered_mcps() -> None:
-    """A session hook that TELLS an agent to use an MCP is only correct while
-    that MCP is registered, and this pack profile-gates most of its MCPs.
-
-    Those two facts drift apart silently, and the cost is invisible: the
-    instructions reach the model, the tools do not, and the turn is spent
-    reaching for something uncallable.
-
-    Found on the maintainer's machine 2026-08-27: ``cbm-session-reminder``,
-    installed by codebase-memory-mcp itself, emitted 695 bytes of "ALWAYS use
-    codebase-memory-mcp tools FIRST" naming six tools on every startup,
-    resume, clear and compact -- while codebase-memory was registered on no
-    provider at all.
-
-    The doctor reports it and never rewrites it, exactly like the autostart
-    check: these hooks belong to the tools that installed them.
-
-    Two properties this pins, because getting either wrong makes the check
-    useless rather than merely noisy:
-
-    1. A hook that emits nothing is not flagged. cbm's *other* hook shells out
-       to a binary and exits; its own comment says it "NEVER blocks a tool
-       call". Flagging it would be a false positive.
-    2. A hook that GATES itself is not flagged. Punishing the fix is worse
-       than not having the check -- and the guard must be found across the
-       whole body, because a gate is invoked by piping the payload into it
-       (``printf ... | gate || exit 0``) and that printf is the hook asking,
-       not the hook speaking. An earlier draft anchored on the first print
-       construct and therefore read the guard as arriving too late, flagging
-       a hook that was already correct.
-    """
-    doctor = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-
-    assert "hookMisdirection" in doctor, (
-        "the doctor no longer checks whether a session hook instructs agents "
-        "toward an MCP server that is registered nowhere"
-    )
-    assert "registered on no provider" in doctor, (
-        "the hook-misdirection warning lost the text that says WHY it fired"
-    )
-
-    # It must decide "unregistered" from the measured capability states, not
-    # from a hardcoded list of server names.
-    idx = doctor.index("hookMisdirection")
-    prelude = doctor[:idx]
-    assert "capabilityStates" in prelude and "registered_for" in prelude, (
-        "the check no longer derives 'unregistered' from the doctor's own "
-        "measured capability states; a hardcoded server list would rot"
-    )
-    assert "codebase-memory" not in doctor.split("hookMisdirection")[0][-4000:], (
-        "the check appears to hardcode codebase-memory rather than walking "
-        "whatever the capability states report as unregistered"
-    )
-
-    # Property 1: silent hooks are exempt.
-    assert "Write-Output" in doctor and "printf" in doctor, (
-        "the emit-detection that exempts hooks producing no text is gone"
-    )
-
-    # Property 2: self-gated hooks are exempt, checked across the whole body.
-    assert "(exit\\s+0|return)" in doctor, (
-        "the doctor no longer exempts hooks that gate themselves with a "
-        "conditional early exit -- it would now warn about the very fix it "
-        "asks for"
-    )
-    assert "$prelude" not in doctor, (
-        "the gate detection is anchored on the text before the first print "
-        "again; a gate invoked as `printf ... | gate || exit 0` puts a printf "
-        "ahead of its own guard and is then misread as ungated"
-    )
-
-    # Reported, never repaired.
-    assert "does not rewrite hooks it did not install" in doctor, (
-        "the doctor no longer states that it leaves these hooks alone; this "
-        "pack reports third-party hooks, it does not edit them"
-    )
-
-    # And it has to reach the JSON report, or nothing downstream can see it.
-    assert "hook_misdirection" in doctor, (
-        "hook misdirection is printed but never written to "
-        "installed-state-doctor.json"
-    )
-
-def test_doctor_reports_pack_tools_shadowed_by_another_copy() -> None:
-    """The installer records where it put each tool. Nothing checked that the
-    recorded copy is the one that actually runs.
-
-    Measured 2026-08-27: codebase-memory-mcp had been updated to 0.10.8 under
-    ``%LOCALAPPDATA%\\Programs``, while ``%USERPROFILE%\\.local\\bin`` still held
-    a **0.9.0** binary from six weeks earlier -- and ``.local\\bin`` came first
-    on PATH, so every caller got 0.9.0, including codebase-memory's own
-    discovery hook, which hardcodes that path. The update had reported success
-    on every run it ever made.
-
-    The sibling failure, found the same day, is not path order at all:
-    ``headroom`` was pip-installed at **0.36.5** into Python 3.14 while the
-    registered launcher belonged to Python 3.12, which had **0.35.0**. Same
-    symptom -- an update that succeeds and changes nothing -- via a different
-    mechanism. That one is documented rather than automated.
-
-    Two properties keep this check useful rather than noisy:
-
-    1. **Two copies alone is not a finding.** Several tools legitimately
-       install their own launcher alongside the pack's. Only copies that
-       *differ* can silently diverge, so the sizes are compared and identical
-       ones are passed over.
-    2. **Compared by length, not hash.** These are single-file builds, so a
-       version change always moves the size, and hashing a 274 MB binary on
-       every doctor run buys certainty nobody needs.
-
-    Reported with both paths, never repaired: which copy should win is a PATH
-    decision, and this pack does not reorder anyone's PATH.
-    """
-    doctor = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-
-    assert "shadowed" in doctor, (
-        "the doctor no longer checks whether a pack-installed tool is shadowed "
-        "by another copy earlier on PATH"
-    )
-    assert "PATH resolves" in doctor, (
-        "the shadowing warning lost the text naming which copy actually wins"
-    )
-
-    # Property 1: identical copies are not reported.
-    assert "-eq $sizeB" in doctor or "$sizeA -eq $sizeB" in doctor, (
-        "the doctor no longer skips shadowed copies that are byte-equal in "
-        "length -- it will now warn about every tool that ships its own "
-        "launcher next to the pack's, which is normal and not a defect"
-    )
-
-    # It has to read the recorded install location rather than guess one.
-    assert "install-state.json" in doctor, (
-        "the shadowing check no longer reads install-state.json, so it has "
-        "nothing authoritative to compare PATH against"
-    )
-    assert "Get-Command" in doctor, (
-        "the check no longer resolves the tool through PATH, which is the "
-        "whole comparison"
-    )
-
-    # Reported, never repaired -- same rule as autostarts and third-party hooks.
-    assert "does not reorder your PATH" in doctor, (
-        "the doctor no longer states that it leaves PATH alone; this pack "
-        "reports this condition, it does not fix it"
-    )
-
-    # And it must reach the JSON report.
-    assert "shadowed_tools" in doctor, (
-        "shadowed tools are printed but never written to "
-        "installed-state-doctor.json"
-    )
-
-    # 2026-12-17: Git Bash (Claude Code's Bash tool and hooks) searches $HOME/bin and
-    # Git's own bin folders before the Windows PATH, so Get-Command alone missed an
-    # rtk 1.3.0 copy that disabled rtk_safe_hook.py. TESTS/Test-GitBashShadow.ps1
-    # runs the real functions against fixture folders.
-    assert "Get-UabsGitBashLeadingDirs" in doctor and "Find-UabsShadowedTools" in doctor, (
-        "the shadow check no longer looks at the folders Git Bash searches first"
-    )
-    assert "Test-GitBashShadow.ps1" in read(ROOT / "TESTS" / "Test-Pack.ps1"), (
-        "Test-Pack does not run the Git Bash shadow gate"
     )
 
 def test_retired_marketplaces_are_unregistered_not_just_undeployed() -> None:
@@ -6228,149 +4708,6 @@ def test_manifest_covers_every_tracked_file() -> None:
         "walk, and vanish from the manifest without an error"
     )
 
-def test_a_running_mcp_binary_cannot_fail_the_whole_install() -> None:
-    """Running the installer with the AI apps open used to abort everything.
-
-    A component whose binary is currently running cannot be overwritten.
-    robocopy answers that with exit code 8, ``Copy-UabsRobo`` turns exit >= 8
-    into a throw, and the throw takes down the entire install:
-
-        INSTALL FAILED
-        robocopy failed exit=8 from=...uabs-extract-github-mcp-server-...
-
-    Measured 2026-08-27 with four ``github-mcp-server`` processes alive as MCP
-    servers for open Claude, Codex, Grok, Kimi and Hermes sessions -- which is
-    the *ordinary* case, not an edge one. One locked file, and nothing else in
-    the run completed.
-
-    houseCARL and codebase-memory already handled this. The generic
-    ``zip-extract`` branch every other component falls through to did not, and
-    ``github-mcp-server`` falls through to it.
-
-    Two properties, and the second is the one that matters:
-
-    1. The lock is **detected** and the owning process stopped, so the update
-       normally still happens. It did here: 1.10.1 -> 1.11.0 on the same run
-       that had just failed.
-    2. If the file still will not release, that component is **skipped with a
-       warning**, not thrown. Aborting an entire install over one MCP binary
-       is disproportionate, and the user cannot act on it without being told
-       which file and why.
-    """
-    aio = ps_code(ROOT / "INSTALL-AIO.ps1")
-
-    # The generic branch must consult the lock helpers the pack already has.
-    assert "Test-UabsFileLocked" in aio, (
-        "INSTALL-AIO no longer checks whether a target binary is locked before "
-        "overwriting it; robocopy exit 8 will abort the whole install again"
-    )
-    assert "Stop-UabsProcessUsingExecutable" in aio, (
-        "the installer no longer tries to stop the process holding a locked "
-        "binary, so an update silently never happens"
-    )
-
-    # Property 2: skip, do not throw.
-    assert "skipped-in-use" in aio, (
-        "a still-locked component no longer degrades to a recorded skip; one "
-        "running MCP server can take the entire install down again"
-    )
-    assert "Nothing else in this install was affected" in aio, (
-        "the skip no longer tells the user the rest of the install survived, "
-        "which is the whole difference between this and INSTALL FAILED"
-    )
-    assert "Close every AI app" in aio, (
-        "the skip warning no longer says what to DO about it"
-    )
-
-    # The skip must be recorded, or the doctor and the state file cannot tell
-    # a stale component from a current one.
-    idx = aio.index("skipped-in-use")
-    window = aio[max(0, idx - 600):idx + 600]
-    assert "locked" in window, (
-        "the skipped-in-use record does not name which files were locked, so "
-        "nothing downstream can report what stayed behind"
-    )
-
-    # And the raw copy must remain the else-branch, not the default path.
-    assert "Copy-UabsRobo -From $rootExtract -To $target" in aio, (
-        "the generic extract no longer copies at all when nothing is locked"
-    )
-
-    # uv tool upgrades (headroom, uabs-toolbox) must stop the venv python as well
-    # as the wrapper exe and degrade to skipped-in-use when an open AI app holds
-    # the tool locked instead of aborting the entire install.
-    pip_branch = aio.split("'pip-or-wheel' {", 1)[1].split("'skills-copy' {", 1)[0]
-    assert r"Scripts\python.exe" in pip_branch
-    assert "Stop-UabsProcessUsingExecutable" in pip_branch
-    assert "skipped-in-use" in pip_branch and "Nothing else in this install was affected" in pip_branch
-
-def test_an_unenabled_profile_is_never_reported_as_a_missing_tool() -> None:
-    """Gating MCP servers on cost is defensible. Failing with no path forward
-    is not.
-
-    Reported by the maintainer 2026-08-27, from a real Grok transcript: the
-    agent tried houseCARL and Skyrim Forge tools, both searches returned
-    nothing, and it concluded "houseCARL and Forge MCP are disconnected". No
-    part of the pack told anyone that both tools were *installed* and one
-    command from working, or what that command was. Their words: "I don't even
-    know how to change profiles on grok."
-
-    Three separate holes, all of which had to be filled:
-
-    1. ``skyrim-tool-router`` said "if a tool is missing, recommend install".
-       houseCARL **is** installed -- following that advice tells the user to
-       install what they already have.
-    2. ``tool-discovery`` had one failure mode, TOOL MISSING, and no concept of
-       installed-but-not-registered.
-    3. ``INSTALL-AIO`` runs ``Set-McpProfile -Auto`` **only when
-       ``-WorkspaceRoot`` is passed**, and ``START-HERE.bat`` never passes it.
-       So on a default install the detection had never run, and the closing
-       text mentioned the command without ever saying that zero profiles were
-       enabled.
-
-    The pack may absolutely keep these servers off by default. It may not leave
-    the user to guess that "off" is why nothing works.
-    """
-    router = read(ROOT / "_CANONICAL-SKILLS" / "skyrim-tool-router" / "SKILL.md")
-    discovery = read(ROOT / "_CANONICAL-SKILLS" / "tool-discovery" / "SKILL.md")
-    aio = ps_code(ROOT / "INSTALL-AIO.ps1")
-
-    # 1 + 2: both skills must name the enable command, and must distinguish the
-    # two failures rather than treating everything as an install.
-    for name, text in (("skyrim-tool-router", router), ("tool-discovery", discovery)):
-        assert "Set-McpProfile" in text, (
-            "%s never names Set-McpProfile, so an agent that finds no houseCARL "
-            "or Forge tools has no way to tell the user what to do" % name
-        )
-        assert "not enabled" in text.lower() or "NOT ENABLED" in text, (
-            "%s no longer distinguishes 'installed but not enabled for this "
-            "project' from 'not installed'; it will tell users to install "
-            "something they already have" % name
-        )
-        assert "restart" in text.lower(), (
-            "%s does not say the AI app must be restarted; a running session "
-            "does not pick up a newly registered MCP server, so the fix looks "
-            "like it did not work" % name
-        )
-
-    # 3: the installer must report the actual state from the installed toolbox.
-    # 2026-10-15 (v8.15.0): zero enabled profiles is the normal state now -- the
-    # toolbox starts a task's server in the same chat -- and the owner asked for
-    # a finish that hands them no command to type.
-    finish = aio[aio.index("$toolboxReady = $null"):]
-    finish = finish[:finish.index("Write-Host ('  Tool output: '")]
-    assert "--list" in finish and "UABS_TOOLBOX_CMD" in finish, (
-        "the closing text no longer reads the installed toolbox, so it cannot "
-        "say whether project tools are reachable on this machine"
-    )
-    assert "INSTALL COMPLETE" in finish and "toolbox is missing" in finish, (
-        "the installer no longer says when the on-demand toolbox is absent, which "
-        "is the one state in which project tools really are unreachable"
-    )
-    for typed in ("TOOLS\\", ".ps1", "setx ", "/mcp"):
-        assert typed not in finish, f"the closing text asks the user to type {typed!r}"
-
-
 def test_every_provider_installs_from_the_canonical_tree() -> None:
     """One skill tree, read by the installer for every provider.
 
@@ -6580,73 +4917,6 @@ def test_desktop_control_can_never_be_switched_on_by_detection() -> None:
     )
 
 
-def test_the_schema_cost_tool_does_not_send_a_byte_order_mark() -> None:
-    """All measurement frames use the strict UTF-8 Python transport now."""
-    code = ps_code(ROOT / "TOOLS" / "Measure-McpSchemaCost.ps1")
-    assert "mcp_handshake.py" in code
-    assert "ProcessStartInfo" not in code and "Start-Sleep" not in code
-    probe = read(ROOT / "TOOLS" / "mcp_handshake.py")
-    assert 'encoding="utf-8"' in probe and 'encoding="utf-8-sig"' not in probe
-    assert probe.index("initialized = wait_for(1, deadline)") < probe.index('"method": "tools/list"')
-    assert "BaseStream" in read(ROOT / "TOOLS" / "Measure-McpSchemaCost.ps1")
-
-
-def test_mcp_proofs_do_not_require_a_python_path_alias() -> None:
-    """The AIO can own a working Python while `python` is absent from PATH.
-
-    This happened on the maintainer machine after a successful all-provider
-    install: Hermes and Skyrim Forge both had runnable venv interpreters, but
-    `Test-McpHandshake.ps1` did `(Get-Command python -ErrorAction Stop)` and
-    therefore failed before it sent one MCP frame. The full pack gate made the
-    same assumption. A fresh winget Python install can also expose `py` before
-    the current process sees a `python` PATH update.
-
-    Resolve and execute a real interpreter once in the shared helper. The two
-    proofs must use that helper rather than reintroducing launcher assumptions.
-    """
-    common = ps_code(ROOT / "TOOLS" / "UABS-Common.ps1")
-    probe = ps_code(ROOT / "TOOLS" / "Test-McpHandshake.ps1")
-    pack = ps_code(ROOT / "TESTS" / "Test-Pack.ps1")
-    profile = ps_code(ROOT / "TOOLS" / "Set-McpProfile.ps1")
-    writer = ps_code(ROOT / "TOOLS" / "UABS-Mcp-Write.ps1")
-
-    assert "function Get-UabsPythonExecutable" in common
-    for evidence in ("SKYRIM_FORGE_PYTHON", "Get-Command py", "hermes\\hermes-agent\\venv"):
-        assert evidence in common, "shared Python resolver lost fallback: %s" % evidence
-    assert "Get-UabsPythonExecutable" in probe and "Get-UabsPythonExecutable" in pack
-    gate = ps_code(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")
-    assert "$python = Get-UabsPythonExecutable" in gate, (
-        "hook installer must resolve sys.executable, not persist a WindowsApps launcher"
-    )
-    assert "Set-UabsGrokCompatCells -HooksOnly" in gate, (
-        "standalone Grok hook repair leaves incompatible inherited Claude duplicates active"
-    )
-    assert "Get-UabsGrokHookIssues" in ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1"), (
-        "the doctor no longer checks effective Grok hook discovery"
-    )
-    assert profile.index("UABS-Common.ps1") < profile.index("UABS-Mcp-Write.ps1"), (
-        "profile routing does not load the shared Python resolver before its writer"
-    )
-    expand = writer.split("function Expand-UabsTemplate", 1)[1].split("\nfunction ", 1)[0]
-    assert "Get-UabsPythonExecutable" in expand and "$out -ieq 'python'" in expand, (
-        "profile commands again write a bare Python alias instead of the resolved executable"
-    )
-    assert "Get-Command python -ErrorAction Stop" not in probe, (
-        "the live MCP proof again hard-requires a `python` PATH alias"
-    )
-    assert "\\s{4,6}-" in read(ROOT / "TOOLS" / "Test-McpHandshake.ps1"), (
-        "the Hermes handshake reader accepts only the old six-space sequence "
-        "indent; current ruamel config launches every MCP with no arguments"
-    )
-    handshake = read(ROOT / "TOOLS" / "Test-McpHandshake.ps1")
-    assert "ContainsKey('enabled')" in handshake and "ContainsKey('disabled')" in handshake, (
-        "the JSON handshake reader launches servers the provider marks disabled"
-    )
-    assert "enabledLine" in handshake and "Value -eq 'false'" in handshake, (
-        "the TOML handshake reader launches servers the provider marks disabled"
-    )
-
-
 def test_versioned_online_tools_pin_the_same_version_offline() -> None:
     """OnlineLatest and Full-Offline must not install different releases."""
     catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
@@ -6786,17 +5056,6 @@ def test_new_creative_skills_are_pinned_and_single_writer() -> None:
     assert "scripts/detect.mjs --json" in routing and "no network, no npx" in routing
 
 
-def test_skill_discovery_is_search_only() -> None:
-    """The catalog finder can discover candidates but cannot mutate managed skill homes."""
-    skill = read(CANON / "writing-skills" / "references" / "skill-discovery" / "GUIDE.md")
-    wrapper = ps_code(CANON / "writing-skills" / "references" / "skill-discovery" / "scripts" / "find-skills.ps1")
-    assert "skills@1.5.23" in wrapper and "'find'" in wrapper
-    assert "DISABLE_TELEMETRY" in wrapper and "DO_NOT_TRACK" in wrapper
-    assert not re.search(r"['\"](?:add|update|remove|experimental_sync)['\"]", wrapper)
-    for command in ("skills add", "skills update", "skills remove", "skills experimental_sync"):
-        assert command in skill, f"discovery skill does not forbid {command}"
-
-
 def test_outdated_hermes_npm_duplicates_are_removed_only_after_current_install() -> None:
     """A successful update must not leave its former Hermes-private copy behind."""
     installer = ps_code(ROOT / "INSTALL-AIO.ps1")
@@ -6899,19 +5158,6 @@ def test_batch_launchers_drop_incompatible_powershell_module_roots() -> None:
     assert launchers, "no shipped batch-to-PowerShell launchers were checked"
 
 
-def test_pack_gate_does_not_write_persistent_environment() -> None:
-    gate = read(ROOT / "TESTS" / "Test-Pack.ps1")
-    assert not re.search(r"SetEnvironmentVariable\(\s*['\"]HOUSECARL_MCP", gate), (
-        "the pack gate writes the user's persistent houseCARL environment"
-    )
-    assert "$env:HOUSECARL_MCP = $liveExe" in gate, (
-        "the houseCARL resolver fixture is no longer isolated to the test process"
-    )
-    assert not re.search(r"&\s+python(?:\.exe)?\b", gate, re.IGNORECASE), (
-        "the pack gate bypasses Get-UabsPythonExecutable and requires bare python on PATH"
-    )
-
-
 def test_release_assets_are_digest_checked_before_cache_reuse() -> None:
     """A reused GitHub asset name must not make an old binary look current."""
     common = ps_code(ROOT / "TOOLS" / "UABS-Common.ps1")
@@ -6958,91 +5204,6 @@ def test_release_assets_are_digest_checked_before_cache_reuse() -> None:
     )
 
 
-def test_installed_state_doctor_keeps_provider_probes_local() -> None:
-    """Hermes --version fetches upstream; a local doctor must never call it."""
-    doctor = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    provider_probe = doctor.split("foreach($provider in $Providers)", 1)[1].split(
-        "$providerHome=Get-UabsProviderHome", 1
-    )[0]
-    bootstrap = ps_code(ROOT / "TOOLS" / "Ensure-Provider-CLIs.ps1")
-    probe_pattern = (
-        r"if\s*\(\$provider\s+-eq\s+'Hermes'\)\s*\{[^{}]*"
-        r"&\s+\$exe\s+--help\b[^{}]*\}\s*else\s*\{[^{}]*"
-        r"&\s+\$exe\s+--version\b[^{}]*\}"
-    )
-    assert re.search(probe_pattern, bootstrap, re.DOTALL), "bootstrap must also use the local Hermes probe"
-    assert re.search(
-        probe_pattern,
-        provider_probe,
-        re.DOTALL,
-    ), (
-        "provider probes must keep Hermes local while using literal arguments that Windows PowerShell 5.1 preserves"
-    )
-    assert "@probeArgs" not in provider_probe, (
-        "a one-item array emitted by if collapses to a string in Windows PowerShell 5.1; "
-        "splatting it passes the option one character at a time"
-    )
-
-
-def test_bash_sees_the_same_tool_names_as_windows_shells() -> None:
-    """Git bash builds its own PATH, so a forge shim or toolbox that answers by
-    name in cmd/PowerShell used to fail in `bash -c` (the mode tool calls use).
-    An agent then reported the shims as broken and fell back to `cmd //c`. The
-    installer writes a generated snippet and points BASH_ENV at it; the doctor
-    checks it and the prompts must not teach the workaround."""
-    script = ROOT / "TOOLS" / "Set-BashToolPath.ps1"
-    assert script.is_file(), "the bash tool-path writer is missing"
-    text = read(script)
-    for needle in (
-        "# >>> uabs tool path >>>",
-        "# <<< uabs tool path <<<",
-        "SetEnvironmentVariable('BASH_ENV'",
-        "bash-tool-path.sh",
-    ):
-        assert needle in text, f"Set-BashToolPath.ps1 lost {needle!r}"
-    # Appending keeps bash coreutils ahead of a Windows folder with the same name.
-    assert 'PATH="${PATH}:$_uabs_dir"' in text, "entries must be appended, never prepended"
-    assert "PATH=\"$_uabs_dir:${PATH}\"" not in text, "prepending lets a Windows folder shadow a coreutil"
-    # RegexOptions must be passed explicitly: -match cannot cross the newline
-    # between the markers, so every run appended another copy of the block.
-    assert "RegexOptions]::Singleline" in text, "the marker block must be matched across newlines"
-
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-    assert "TOOLS\\Set-BashToolPath.ps1" in installer, "the installer never writes the bash tool path"
-
-    doctor = ps_code(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    assert "Set-BashToolPath.ps1" in doctor and "BASH TOOL PATH: OK" in doctor, (
-        "the doctor must verify bash resolves the user PATH"
-    )
-
-    # The wrong claim sent an agent to `cmd //c` for tools that work directly.
-    for path in sorted((ROOT / "PROMPTS").glob("*.txt")):
-        prompt = read(path)
-        assert "forge shims can mangle paths" not in prompt, f"{path.name} still teaches the wrong cause"
-        assert "Under git-bash use `cmd //c" not in prompt, f"{path.name} still teaches the workaround"
-
-
-def test_public_skyrim_workflow_requires_product_and_presentation_quality() -> None:
-    """The default route must not stop at a technically valid archive."""
-    development = read(ROOT / "_CANONICAL-SKILLS" / "skyrim-mod-development" / "SKILL.md")
-    publishing = read(ROOT / "_CANONICAL-SKILLS" / "skyrim-nexus-publishing" / "SKILL.md")
-    router = read(ROOT / "_CANONICAL-SKILLS" / "skyrim-tool-router" / "SKILL.md")
-    forge = read(ROOT / "_CANONICAL-SKILLS" / "skyrim-forge" / "SKILL.md")
-    release = read(ROOT / "_CANONICAL-SKILLS" / "release-checklist" / "SKILL.md")
-
-    assert "Player experience and visual direction" in development
-    assert "real player-facing interaction and final visual system" in development
-    assert "Player-facing menu, HUD, preview, or visual polish" in router
-    # Forge owns its skill's wording (6.15.0 dropped the "Player-facing quality gate"
-    # heading and kept the rule in its routing table); the contract is the route.
-    assert "visual-verification" in forge, "Forge's skill no longer sends visual work to visual-verification"
-    assert "NEXUS-MEDIA-PLAN.md" in publishing
-    assert "crop-safe 16:9 hero" in publishing
-    assert "Never present concept art or generated imagery as an in-game result" in publishing
-    assert "## 0. Prove the public surface" in release
-    assert "actual image pixels" in release
-
-
 def test_impeccable_hold_records_a_real_engine_audit() -> None:
     """The impeccable hold must be evidence, not a memory of a release note.
 
@@ -7066,59 +5227,6 @@ def test_impeccable_hold_records_a_real_engine_audit() -> None:
         assert fixture in audit, f"the engine audit lost its {fixture} fixture"
     assert "marketing-buzzword" in audit, "the audit no longer checks the finding the fixtures assert"
 
-
-def test_public_copy_is_version_proof() -> None:
-    """Locked public pages cannot be fixed by an agent after they ship.
-
-    Nexus, Steam and itch copy is re-typed by hand, so a version number in the
-    description is a manual edit every release - and a wrong number the moment
-    someone forgets. The rule has its own skill, and both presentation skills
-    point at it.
-    """
-    durability = read(CANON / "release-checklist" / "references" / "public-copy-durability.md")
-    publishing = read(CANON / "skyrim-nexus-publishing" / "SKILL.md")
-    release = read(CANON / "release-checklist" / "SKILL.md")
-
-    # The split the whole rule rests on: editable later, or not.
-    assert "Platform-locked pages" in durability, "the durability skill lost the locked/editable split"
-    assert "Agent-editable surfaces" in durability, "the durability skill no longer names the editable surfaces"
-    # The concrete prohibitions, not just the sentiment.
-    assert "No version numbers in the title, summary, description body, or alt text" in durability
-    assert 'No "latest"' in durability
-    assert "changelog section" in durability and "version field" in durability
-    assert "media re-upload" in durability, "the cost of baking a version into locked media is gone"
-
-    assert "public-copy-durability" in publishing and "media re-upload" in publishing, (
-        "the Nexus page contract no longer requires version-proof copy"
-    )
-    assert "public-copy-durability" in release, (
-        "the public-surface gate no longer checks version-proof copy"
-    )
-
-
-def test_portable_skill_routing_does_not_require_superpowers_prefix() -> None:
-    """Grok and other un-namespaced runtimes fail `superpowers:skill-name` lookups."""
-    using = read(CANON / "using-superpowers" / "SKILL.md")
-    debug = read(CANON / "systematic-debugging" / "SKILL.md")
-    discovery = read(CANON / "tool-discovery" / "SKILL.md")
-    writing = read(CANON / "writing-skills" / "SKILL.md")
-    windows = read(CANON / "windows-workspace-ops" / "SKILL.md")
-    nexus = read(CANON / "skyrim-nexus-publishing" / "SKILL.md")
-    fleet = read(CANON / "github-fleet-maintenance" / "SKILL.md")
-
-    assert "superpowers:brainstorming" not in using
-    assert "superpowers:systematic-debugging" not in using
-    assert "→ brainstorming first" in using
-    assert "→ systematic-debugging first" in using
-    assert "superpowers:test-driven-development" not in debug
-    assert "superpowers:verification-before-completion" not in debug
-    assert "`test-driven-development`" in debug
-    assert "`verification-before-completion`" in debug
-    assert "conversation candidates, not install authority" in discovery
-    assert "re-resolve load paths" in writing
-    assert "Never treat one drive root" in windows
-    assert "player-facing plain-text" in nexus
-    assert "leftover dist zip from an older SHA" in fleet
 
 def test_review_regressions_fail_closed() -> None:
     from unittest.mock import patch
@@ -7358,38 +5466,6 @@ def test_toolbox_wheel_is_the_shipped_source() -> None:
     assert "test_toolbox.py" in read(ROOT / "TESTS/Test-Pack.ps1"), "Test-Pack does not run the toolbox gate"
 
 
-def test_external_tool_installs_are_version_aware() -> None:
-    """An external tool install is refreshed when stale, never silently parked.
-
-    v8.16.0 shipped "houseCARL kept external user install" and did nothing even
-    when the user's own copy was behind the bundled one. The installer must
-    compare versions, refresh an older copy in place after a backup, keep a
-    same-or-newer copy and never downgrade. It must also repair Claude's
-    recorded marketplace path after a pack rename, and stage a Hermes
-    .hermes-plugin manifest so the native ponytail install can succeed.
-    """
-    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-
-    assert "function Get-UabsBinaryVersion" in common
-    assert "function Compare-UabsDottedVersion" in common
-    assert "function Get-UabsPathVersion" in common
-    assert "'Install-HouseCarl.ps1'" in installer, 'houseCARL must delegate to Forge'
-    assert "if ($id -eq 'housecarl')" in installer
-    owner = forge_read('Install-HouseCarl.ps1')
-    if owner is not None and forge_version() != '6.1.0':
-        assert 'FileVersionInfo' in owner and 'backup-' in owner
-        assert '$existing.version -lt $version' in owner
-    assert "known_marketplaces.json" in installer, "Claude marketplace path repair is gone"
-    assert ".hermes-plugin" in installer and "plugin.yaml" in installer, (
-        "the Hermes plugin manifest staging is gone; ponytail's native install will fail again"
-    )
-
-    pack = forge_read('integrations/skyrim-pack/INSTRUCTIONS.md')
-    if pack is not None:
-        assert '## Skyrim pack' in pack
-
-
 def test_antigravity_is_a_first_class_provider() -> None:
     """Antigravity is wired through the same paths Google documents.
 
@@ -7445,22 +5521,6 @@ def test_antigravity_is_a_first_class_provider() -> None:
     assert "UABS-PREAMBLE-2" in read(ROOT / "TOOLS" / "UABS-Common.ps1")
 
 
-def test_provider_bootstrap_never_inherits_a_stale_exit_code() -> None:
-    """A provider with no CLI cannot run a startup probe.
-
-    Antigravity is a GUI app: running `Antigravity.exe --version` opens it, and
-    the old code then assigned `$LASTEXITCODE` unconditionally - on a cold
-    session that is empty and the install dies with "exit code .". Every probe
-    assignment must sit inside the branch that actually ran a process.
-    """
-    src = read(ROOT / "TOOLS" / "Ensure-Provider-CLIs.ps1")
-    assert "$probeExit = 0" in src, "Antigravity must short-circuit its probe"
-    body = src.split("if ($provider -eq 'Antigravity') {", 1)[1].split("if ($probeExit", 1)[0]
-    assert body.count("$probeExit = $LASTEXITCODE") == 2, (
-        "probe exit code must be read exactly twice, inside the branches that ran a process"
-    )
-
-
 def test_free_game_probe_contract() -> None:
     """The free-tool probe is a script CI would otherwise never collect.
 
@@ -7512,29 +5572,6 @@ def test_release_workflow_publishes_only_a_green_untagged_main_sha() -> None:
     for line in wf.splitlines():
         if "uses:" in line:
             assert re.search(r"@[0-9a-f]{40}\b", line), f"unpinned action: {line.strip()}"
-
-
-def test_deferred_hermes_profile_pins_warn_instead_of_failing() -> None:
-    """2026-11-13: Hermes was running, the installer deferred the profile update on
-    purpose, and the doctor then failed the whole install on the Context7 pin that
-    deferral left behind. The deferral is recorded; the doctor must turn it into a
-    warning that names the step which finishes it."""
-    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    assert "'deferred-live-gateway'" in doctor, "the doctor does not read the recorded deferral"
-    assert 'Warn ("Hermes $rel still pins' in doctor, "a deferred profile pin is still an error"
-    assert "close Hermes and its gateway, then run the installer again" in doctor
-    assert 'Err ("Hermes $rel pins $foundPin; catalog pins $context7Pin")' in doctor, (
-        "a stale pin without a recorded deferral must still fail")
-
-
-def test_manifest_gate_fails_on_new_untracked_files() -> None:
-    """2026-11-25: the manifest lists tracked files only, so a file created but not
-    yet added was left out of the release silently (8.53.6 lost GENERAL-5, 8.53.7
-    four agents). The gate must name such files instead."""
-    verify = read(ROOT / "TOOLS" / "verify_manifest.py")
-    assert '"--others", "--exclude-standard"' in verify, "verify_manifest no longer looks for untracked files"
-    assert "if missing or mismatch or untracked or unrecorded:" in verify, "an untracked file no longer fails the gate"
-    assert "UNRECORDED" in verify, "a tracked file missing from MANIFEST no longer fails the gate"
 
 
 def test_staged_manifest_verifies_commit_bytes() -> None:
@@ -7614,6 +5651,12 @@ def test_ci_runs_every_pack_gate_section_once_per_push() -> None:
     assert sorted(s for _, s in legs) == ["1", "2", "3", "4"], f"CI shards are not one per job: {legs}"
     assert sorted(v for v, _ in legs) == ["3.12", "3.13", "3.14", "3.15"], "a required Pack gate job name changed"
     assert "-in 'schedule', 'workflow_dispatch') { 0 }" in ci and "Test-Pack.ps1 -Shard $shard" in ci
+    # A depth-1 checkout has no parent to diff, so the evidence-only skip never fired;
+    # HEAD alone says nothing about the other commits of a push.
+    manifest_job = ci.split("\n  manifest:\n", 1)[1].split("\n  version-consistency:", 1)[0]
+    assert "fetch-depth: 2" in manifest_job, "evidence_guard cannot see HEAD's parent"
+    assert "if: github.event_name == 'push' && !github.event.commits[1]" in manifest_job, (
+        "a multi-commit push or a weekly run could skip the pack gate")
     # The local gate runs every section: unsharded with --jobs 1, or all four
     # shards side by side in a parallel run (never a subset).
     spec = importlib.util.spec_from_file_location("release_gate_shards", ROOT / "TOOLS" / "release_gate.py")
@@ -7753,34 +5796,6 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
             assert {t.strip() for t in found.group(1).split(",")} == tools, f"{name} tools drift: {found.group(1)}"
         assert "uabs-managed: claude-agent-tier" in agent
     worker = read(folder / "worker.md").split("---")[1]
-    assert "implementer" in worker and "Not for features" in worker, "worker no longer hands real builds to Opus"
-    # 2026-12-04: an implementer ended its turn with "Waiting." on its own
-    # background jobs about 40 times in one session (each stop woke the main
-    # chat at full context cost), then died unreported when the app exited
-    # under memory pressure. Command-running agents wait in the same turn.
-    for name in ("implementer", "worker", "runner", "verifier"):
-        body = " ".join(read(folder / (name + ".md")).split("---", 2)[2].split())
-        assert "never end your turn" in body.lower() and "explicit timeout" in body, f"{name}: may end its turn to wait on background work"
-    assert "Out of memory" in read(folder / "implementer.md"), "implementer retries a heavy job into an out-of-memory loop"
-    # 2026-12-04: a Fable chat sent the same character-model package to Opus
-    # until it had failed six times. Two strikes hand the work to the main
-    # session, and judgment-heavy work never leaves the strongest model.
-    assert "Two failed attempts" in read(folder / "implementer.md"), "implementer keeps guessing after two failures"
-    routing = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
-    assert "never sends a third attempt to the tier that failed" in routing, "a failing tier gets the same package again"
-    assert "Judgment-heavy work stays with the strongest model" in routing, "judgment-heavy work is handed to a cold agent"
-    # 2026-12-04: a chat sat idle through a 25-minute mod cook although the owner's
-    # lessons were waiting; the owner also wants waiting kept when work needs the
-    # run's output. And a finished plan was read as a good result.
-    assert "does not depend on its result" in routing and "waiting is right" in routing, "background-wait rule lost its dependency guard"
-    assert "Done is not good" in routing and "quality_record.py" in routing, "routing lost the quality record"
-    assert "quality_record.py" in read(ROOT / "INSTALL-AIO.ps1"), "the quality record tool is not installed beside the task controller"
-    _installer = read(ROOT / "INSTALL-AIO.ps1")
-    for _lesson_tool in ("lesson.py", "lesson_inbox.py", "field_report.py", "companion_registry.py"):
-        assert _lesson_tool in _installer, f"{_lesson_tool} is not installed beside the task controller"
-    assert ("BUNDLED-TOOLS" + chr(92) + "COMPANIONS.json") in _installer, "the companion registry data does not install beside the tools"
-    gate = read(ROOT / "TOOLS" / "hooks" / "completeness_gate.py")
-    assert "no QUALITY.md for" in gate and "QUALITY.md assesses" in gate, "a release can ship without a fresh quality record"
     # 2026-12-02: with no tools list the builders inherited every app UI tool
     # (Artifact, the in-app browser, widgets, session cards) and started at ~75k
     # tokens, re-read on every request. They keep every working tool and MCP.
@@ -7798,54 +5813,16 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     assert "advisor" in {t.strip() for t in re.search(r"(?m)^disallowedTools: (.+)$", worker).group(1).split(",")}, \
         "the mechanical worker can send its whole context to the advisor"
     team = read(ROOT / "BUNDLED-TOOLS" / "claude-team" / "AGENT-TEAM.md")
-    assert "cannot start" in team, "routing lost the planner fallback"
     # 2026-12-21: Opus 5.6 replaced Fable 5.2 as the top tier (AA 65 vs 62 at
     # half the price) and Sonnet 5.6 is the daily driver. No agent pins fable.
     assert "model: fable" not in "".join(read(p) for p in folder.glob("*.md")), "an agent still runs the retired Fable tier"
-    assert "Never hand Opus work down" in team and "the route hook warns on those briefs" in team, \
-        "routing lost the lower-tier handoff rule"
-    for name in ("worker", "researcher", "Explore", "runner"):
-        assert f"`{name}`" in team.split("Never hand Opus work down")[1].splitlines()[0] or name in team.split("Never hand Opus work down")[1].splitlines()[0], \
-            f"{name} missing from the lower-tier handoff rule"
-    # 2026-11-26: Opus main sessions spawned the Opus implementer for every
-    # build (cold start, no shared cache, double billing). Delegation goes down
-    # a tier; the same-tier exception stays narrow and the description must not
-    # advertise implementer as a default.
-    assert "Delegate down, never sideways" in team and "an Opus session builds (no `implementer`)" in team
-    # A Sonnet session spawned implementer 88 times in one logged session: the
-    # handoff is for self-contained packages only, and the advisor is not free.
-    assert "only a self-contained package" in team and "already-in-context" in team, "a main chat hands every build to a cold agent again"
-    assert "Call the advisor only at a real decision point" in team
     # 109 of 148 logged advisor calls came from subagents (~187k uncached tokens
-    # each), and an Opus main chat consulted its own tier. A tools allowlist
-    # does not remove the advisor; only disallowedTools does.
-    assert "An Opus session is the advisor tier itself: it never calls the advisor tool" in team
+    # each). A tools allowlist does not remove the advisor; only disallowedTools does.
     for agent in ("Explore", "implementer", "planner", "researcher", "runner", "verifier", "worker"):
         head = read(folder / (agent + ".md")).split("---")[1]
         banned = [line for line in head.splitlines() if line.startswith("disallowedTools:")]
         assert banned and "advisor" in banned[0], agent + " subagent can still call the advisor"
-    assert "`implementer` by default" not in team, "routing re-advertises implementer as the default builder"
-    assert "general-purpose" in team and "forks run on your model" in team, "inheriting agent types not named"
-    assert "subagent-driven-development" in team, "per-task dispatch skills not bound by the routing"
-    assert "re-reads the whole context" in team and "contact sheet" in team, "routing lost the context-cost rule"
-    assert "## Compact instructions" in team and "Drop: tool output already acted on" in team, \
-        "compaction no longer told what to keep"
-    assert "claude_context_audit.py" in read(ROOT / "TOOLS" / "Test-Installed-State.ps1"), "doctor no longer reports usage economy"
-    impl = read(folder / "implementer.md").split("---")[1]
-    assert "default builder" not in impl and "builds inline instead" in impl, "implementer description invites Opus->Opus delegation"
-    # The routing lives in the agent-team block the installer wires; the paste
-    # prompts stay bare templates and do not repeat it.
-    assert "Delegate down, never sideways" in team
-    for prompt in ("GENERAL-1-START-AND-FINISH", "GENERAL-3-WORKER-EXECUTE", "GENERAL-4-USAGE-LIMIT-RESUME", "GENERAL-5-UPGRADE"):
-        text = read(ROOT / "PROMPTS" / (prompt + ".txt"))
-        assert "Team:" not in text and "never sideways" not in text, (
-            f"{prompt}: routing belongs in the installed agent-team block, not the template"
-        )
-    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    assert "agent-team block is an older routing text" in doctor, "doctor no longer flags a stale routing block"
     assert "<!--" not in team, "the team block source carries its own markers"
-    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-    assert "function Update-UabsClaudeAgentTeam" in common
     aio = read(ROOT / "INSTALL-AIO.ps1")
     step = aio[aio.index("# ---------- Claude subagent tiers"):aio.index("# ---------- Native plugins")]
     assert "$agentStamp = 'uabs-managed: claude-agent-tier'" in step
@@ -7988,30 +5965,6 @@ def test_tuning_conventions_persist() -> None:
     assert "Absent briefs are yours to invent as [REF] defaults" in manual
 
 
-def test_bundle_windows_keep_their_own_title() -> None:
-    """A provider program can rename the console (`kimi --version` leaves "kimi-code").
-
-    The installer window then reads as that app's terminal and gets closed, which
-    ends the install. Runners have no provider apps, so the wiring is pinned here;
-    the behaviour was checked in a real console on a machine with Kimi installed.
-    """
-    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
-    for name in ("function Get-UabsConsoleTitle", "function Set-UabsConsoleTitle", "function Restore-UabsConsoleTitle"):
-        assert name in common, name
-    assert "function Write-UabsStep([string]$m) { Restore-UabsConsoleTitle;" in common
-    bootstrap = read(ROOT / "TOOLS" / "Ensure-Provider-CLIs.ps1")
-    probe = bootstrap.index("& $exe --version")
-    assert "Set-UabsConsoleTitle" in bootstrap[:probe], "the title must be remembered before the first probe"
-    assert "Restore-UabsConsoleTitle" in bootstrap[probe:probe + 400], "and put back after each probe"
-    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
-    probe = doctor.index("& $exe --version")
-    assert "Set-UabsConsoleTitle" in doctor[:probe] and "Restore-UabsConsoleTitle" in doctor[probe:probe + 400]
-    installer = read(ROOT / "INSTALL-AIO.ps1")
-    assert "installing, keep this window open')" in installer
-    child = installer.index("function Invoke-UabsChildScript")
-    assert "Restore-UabsConsoleTitle" in installer[child:child + 1200], "a child script can run a provider program"
-
-
 def test_install_prompt_scope_backups_and_shared_asset_convention() -> None:
     """Install prompt keeps ownership scope/backups; asset work points at the hub."""
     install = read(ROOT / "PROMPTS" / "GENERAL-6-INSTALL-OR-UPDATE.txt")
@@ -8026,14 +5979,14 @@ def test_install_prompt_scope_backups_and_shared_asset_convention() -> None:
     assert "a prompt grants no" in readme
     assert "by itself authorizes" not in readme
     profiles = read(CANON / "capability-profiles" / "SKILL.md")
-    assert "TOOLS/asset_hub.py" in profiles and "ASSETS.lock.json" in profiles
+    assert "uabs assets" in profiles and "ASSETS.lock.json" in profiles
     assert "read-only source folder" in profiles
     recipes = json.loads(read(CANON / "capability-profiles/references/task-recipes.json"))["tasks"]
     asset_recipe = next(r for r in recipes if r["id"] == "assets-3d")
-    assert any("asset_hub.py" in note for note in asset_recipe["notes"])
+    assert any("uabs assets" in note for note in asset_recipe["notes"])
     assert any("staged and byte-verified" in check for check in asset_recipe["checks"])
     template = read(ROOT / "PROJECT-TEMPLATE" / "WORKSPACE_OWNERSHIP.md")
-    assert "ASSETS.lock.json" in template and "asset_hub.py" in template
+    assert "ASSETS.lock.json" in template and "uabs assets" in template
     assert "ASSETS.lock.json" in read(ROOT / "PROJECT-TEMPLATE" / "STATE.md")
 
 

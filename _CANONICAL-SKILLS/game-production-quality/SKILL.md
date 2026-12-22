@@ -26,12 +26,12 @@ Engine commands belong to owning forges: RobloxForge for Roblox; `game-modding` 
 - Allocate detail by visibility, screen-space size, interaction and gameplay relevance.
 - Keep gameplay simulation alive when an object is not rendered; culling, streaming,
   simulation throttling and network replication are four different switches.
-- Prefer the engine's own capability over a custom reimplementation.
-- Design to the target device's budget, not the developer's machine.
-- A cheaper effect that looks the same wins; measure the difference before adding cost.
+- Prefer the engine's current capability over a custom one (list: `references/fidelity-and-performance.md`).
+- Spend the target device's whole frame budget; unused headroom is detail the player never got. Weaker devices get a
+  scalability preset, not a lower ceiling for everyone.
+- A cheaper effect wins only when `eyeproof compare` cannot tell them apart.
 - Never trade readable feedback (hit, damage, cooldown, danger) for frame rate.
 - Degrade gracefully when an asset is missing or streamed out; test that path.
-- Every optimization is measurable and reversible. Record the before and after.
 - Never impose an arbitrary polygon, part, draw-call or memory number. Budgets
   derive from target device and frame time, per project.
 
@@ -50,9 +50,8 @@ Engine commands belong to owning forges: RobloxForge for Roblox; `game-modding` 
 | What an engine forge must expose to be usable here | `references/forge-capability-contract.md` |
 | Regression-testing a single-file C game (`*_test.c` glob suites) | `references/c-game-regression-testing/GUIDE.md` |
 
-Load one reference, not all of them. A question that spans two areas is two passes:
-fix the cause, then verify the player-visible result.
+Load the references the question needs, then verify the player-visible result.
 
 ## Verification
 
-A quality claim needs evidence: frame-time capture, screenshots, playtest, or automated scenario. Pair visuals with `visual-verification`, perf with matching benchmarks, and run the critical journey. Mods run the forge conflict scan pre-package (`mrforge conflicts`).
+A quality claim needs evidence: frame-time capture, screenshots, playtest, or automated scenario. Stills hide motion: record the game (`eyeproof record`) and measure stutter, pop-in, glitches and foot slide (`eyeproof video`, `track`; `visual-verification`). Pair perf with matching benchmarks and run the critical journey. Mods run the forge conflict scan pre-package (`mrforge conflicts`).

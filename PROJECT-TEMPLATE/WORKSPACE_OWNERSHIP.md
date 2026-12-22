@@ -5,7 +5,7 @@
 - Versioning: preserve the project layout; use Git tags for Git projects.
 - Repository/publication: local/private by default; no remote or public upload merely because work reaches a release candidate. Preserve established repository visibility and authorized maintenance/release workflow.
 - Read-only inputs: installed products, game Data/staging/saves and supplied references.
-- Shared assets: keep one read-only asset hub outside the project; reference originals in `ASSETS.lock.json` (relative source, SHA-256, bytes) with `TOOLS/asset_hub.py`, verify before use, and stage an independent copy only for editing or delivery. Never ship the lockfile or hub copies in a mod ZIP.
+- Shared assets: keep one read-only asset hub outside the project; reference originals in `ASSETS.lock.json` (relative source, SHA-256, bytes) with `uabs assets`, verify before use, and stage an independent copy only for editing or delivery. Never ship the lockfile or hub copies in a mod ZIP.
 - Outputs: stage runtime payload separately; never ship this file, STATE/PLAN/changelog/validation, publication paperwork, logs or backups in a mod ZIP. Retain required licensing.
 - Recovery: keep STATE.md, build/run commands and the last known-good artifact current.
 

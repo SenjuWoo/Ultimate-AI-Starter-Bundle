@@ -9,7 +9,7 @@ New work is local/private by default. This skill does not turn a coding or moddi
 
 For one new repository, read [the repository completion contract](references/repository-completion.md) first. "Make a repo" includes a usable project, tested CI, applicable security coverage, documentation, and a concrete release handoff. Do not stop at `gh repo create` or a push. When the user says push/code/release/readme, finish that contract from current source: rebuild the real binary or release archive; do not ship a stale exe or leftover dist zip from an older SHA. Respect an explicitly requested empty repository or prototype.
 
-Open issues, pull requests and replies on one repository: `repo-inbox` (`TOOLS/repo_inbox.py`).
+Open issues, pull requests and replies on one repository: `repo-inbox` (`uabs inbox`).
 
 Use the fleet loop only when multiple repositories are in scope. Reuse authenticated `gh` or the GitHub MCP; determine permissions from actual responses, never request or print credentials.
 
@@ -63,7 +63,7 @@ Some of the user's repos (SkyrimForge, Ultimate-AI-Starter-Bundle) gate tracked 
 
 ## Security alerts cleanup
 
-On every repository you create or update, query the open alerts and fix the cause in the same turn. When `TOOLS/Get-GitHubFlags.ps1` is in the checkout, run it with `-Repo OWNER/REPO`. Otherwise `gh api` `repos/{o}/{r}/dependabot/alerts?state=open`, `/code-scanning/alerts?state=open`, and `/secret-scanning/alerts?state=open`, plus `GET /repos/{o}/{r}/code-quality/setup` and `code-quality/findings?state=open`. A secret row is number, `secret_type`, and url. `code_quality=unavailable` (403 or 404) is not an empty clean scan and is not a switch to turn on. A failed query is `flags=unknown`, not zero. Do not dismiss an alert. Do not PATCH code quality, validity checks, or non-provider patterns on. Validity checks and non-provider patterns need organization Secret Protection. Code Quality spends Actions minutes and needs a paid plan.
+On every repository you create or update, query the open alerts and fix the cause in the same turn. Run `uabs alerts -Repo OWNER/REPO`, or `gh api` `repos/{o}/{r}/dependabot/alerts?state=open`, `/code-scanning/alerts?state=open`, and `/secret-scanning/alerts?state=open`, plus `GET /repos/{o}/{r}/code-quality/setup` and `code-quality/findings?state=open`. A secret row is number, `secret_type`, and url. `code_quality=unavailable` (403 or 404) is not an empty clean scan and is not a switch to turn on. A failed query is `flags=unknown`, not zero. Do not dismiss an alert. Do not PATCH code quality, validity checks, or non-provider patterns on. Validity checks and non-provider patterns need organization Secret Protection. Code Quality spends Actions minutes and needs a paid plan.
 
 Fix a Dependabot alert by updating or replacing that dependency. Fix a code-scanning alert at the path and line it names. Remove a secret from the tree and rotate it. Push the fix and query again. Do not rewrite a vendored third-party tree just to silence a scanner.
 

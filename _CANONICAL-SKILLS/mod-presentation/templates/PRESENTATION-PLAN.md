@@ -20,4 +20,4 @@ Rules:
 - Disclose ENB/ReShade and composite title overlays.
 - Credit third-party assets when their licence asks.
 - Put files under `docs/presentation/` and reference them from `README.md`.
-- Run `python TOOLS/presentation_check.py <project> --kind <kind>` before upload.
+- Run `uabs page <project> --kind <kind>` before upload.

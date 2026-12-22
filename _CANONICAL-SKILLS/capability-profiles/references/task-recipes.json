@@ -72,7 +72,7 @@
       ],
       "hermes_profile": "web",
       "checks": [
-        "Build, browser interaction, console/network, inspect rendered pixels and accessibility"
+        "Build, browser interaction, console/network, inspect rendered pixels and accessibility; eyeproof compare/measure/count for layout claims"
       ],
       "notes": [
         "Prefer a sufficient native browser; shadcn only when components.json exists"
@@ -178,7 +178,7 @@
       ],
       "hermes_profile": "godot",
       "checks": [
-        "Discover GODOT_PATH (TOOLS/app_paths.py sets it from the detected console exe), exact version, parse/run project, inspect errors, gameplay and rendered capture",
+        "Discover GODOT_PATH (uabs paths sets it from the detected console exe), exact version, parse/run project, inspect errors, gameplay and rendered capture",
         "AssetForge `engine-check <file.glb> --engine godot` proves headless Godot 4 import only; rendered preview stays NOT_TESTED until a real capture exists",
         "Physics props: AssetForge `run mesh-collision` adds -convcolonly hulls and `run physics-check` drops the GLB under Jolt (PHYS-ENGINE/STABLE/TUNNEL/SETTLE); collision proof, not render proof",
         "Levels and terrain: AssetForge `run navmesh-check --input level.glb` bakes Recast in headless Godot (NAV-COVERAGE/CONNECTED/SPAWN: walkability for one agent size, not path quality); `run terrain-generate --set target=godot` (after `assetforge tool-setup terrain3d`) writes Terrain3D regions and a scene that TERRAIN-T3D reloads in a second Godot run",
@@ -372,7 +372,7 @@
       "notes": [
         "For Skyrim additionally load skyrim-assets-pbr/skyrim-nif. No paid fal calls or ComfyUI downloads by default",
         "AssetForge 0.26.1 is the asset-production route alongside engine-blender: `assetforge probe <path>` names recipes, `assetforge run <recipe>` builds meshes/textures/sprites/audio, `assetforge engines --json` and `--engine <id> --print-config --json` print engine MCP snippets, `assetforge engine-check <file.glb> --engine godot|unreal` and `assetforge export <asset> --target unity|unreal|godot` handle import/export; keep engine-blender for live Blender editor work",
-        "Reuse shared originals through TOOLS/asset_hub.py (ASSETS.lock.json: relative source, SHA-256, bytes); verify before use and stage an independent copy only for editing or delivery instead of copying sources into each mod"
+        "Reuse shared originals through uabs assets (ASSETS.lock.json: relative source, SHA-256, bytes); verify before use and stage an independent copy only for editing or delivery instead of copying sources into each mod"
       ]
     },
     {
@@ -494,7 +494,7 @@
       "cli": [],
       "hermes_profile": "default",
       "checks": [
-        "Probe duration, streams and time bases, decode the output, then sample cuts, endpoints, audio sync and levels against the brief."
+        "Probe duration, streams and time bases, decode the output, then sample cuts, endpoints, audio sync and levels against the brief; eyeproof video finds freezes, cuts, one-frame glitches and a bad loop seam."
       ],
       "notes": [
         "Use the installed media tools. Preserve originals, stream selection and intended color and audio settings. Report playback gaps."

@@ -183,7 +183,7 @@ responses two to three times and missed advisor calls.
 | Fresh main session baseline | ~100k tokens | About half is the desktop app's own tool schemas; the bundle's part (skill listing, CLAUDE.md, MCP names, agent listing, hooks) is ~20%. |
 | `implementer` / `worker` first request | ~75k tokens | With no tools list they inherited every app UI tool. They now carry `disallowedTools` for those; verifier and researcher already started at ~25k. |
 | Advisor calls | 101, ~209k uncached input each, two thirds from subagents | Worker can no longer call it; the routing text states the cost. |
-| Images in tool results | 1,449; ~115M tokens of re-reads until the next compaction | `visual-verification` sets an image budget: crop, downscale or one contact sheet. |
+| Images in tool results | 1,449; ~115M tokens of re-reads until the next compaction | `visual-verification` sets an image budget: crop, zoom or one contact sheet; `eyeproof` measures without sending an image. |
 | Domain skill descriptions | Obsidian family added to the name-only listing | Names stay; descriptions leave every request. |
 
 "load" is relative input-token units at API price ratios (cache read 0.1,

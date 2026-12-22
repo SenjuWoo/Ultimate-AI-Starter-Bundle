@@ -37,18 +37,19 @@ Ways to construct one, roughly in order:
 2. **Curl / HTTP script** against a running dev server.
 3. **CLI invocation** with fixture input, asserting on stdout.
 4. **Headless browser script** (Playwright/Puppeteer) asserting on DOM/console/network.
-5. **Replay a captured trace**: real request, payload, event log, or webdriver session, stripped to the failing case.
-6. **Throwaway harness**: minimal code path exercising the bug with the smallest possible call.
-7. **Property/fuzz loop**: generate many inputs, look for the failure class.
-8. **Bisection harness**: automate "boot at state X, check, repeat" for `git bisect run`.
-9. **Differential loop**: old vs new version, two configs, two environments; diff outputs.
-10. **Human-in-the-loop script**: drive the GUI manually (documented click path) when nothing automated exists; only then automate the captured sequence.
+5. **Picture, clip or game window**: `eyeproof compare|measure|video|track ... --expect "key op value"` exits 5 when the expectation fails, so a visual or motion bug gets a real red check.
+6. **Replay a captured trace**: real request, payload, event log, or webdriver session, stripped to the failing case.
+7. **Throwaway harness**: minimal code path exercising the bug with the smallest possible call.
+8. **Property/fuzz loop**: generate many inputs, look for the failure class.
+9. **Bisection harness**: automate "boot at state X, check, repeat" for `git bisect run`.
+10. **Differential loop**: old vs new version, two configs, two environments; diff outputs.
+11. **Human-in-the-loop script**: drive the GUI manually (documented click path) when nothing automated exists; only then automate the captured sequence.
 
 Then **tighten** it: faster (cache setup, narrow scope to one file/subsystem, skip unrelated boot), sharper signal (assert the specific error, not "didn't crash"), more deterministic (pin time, seed randomness, freeze network, isolate filesystem). A 30-second flaky loop is barely better than none; a 2-second deterministic one is a debugging superpower.
 
 For **non-deterministic** bugs, aim for a higher reproduction rate, not a binary red/green: run the loop 100×, parallelize, add stress, narrow timing windows, inject sleeps. A 50% flake is debuggable; 1% is not — keep raising the rate until it is.
 
-If you cannot build a loop, stop: list what you tried, and ask the user for (a) access to the environment that triggers it, (b) a captured artifact (HAR, core dump, screen recording, log bundle with timestamps), or (c) permission to add temporary production instrumentation. Do not proceed to Phase 2 without a loop.
+If no loop can be built, say what you tried and what would unlock it: (a) access to the environment that triggers it, (b) a captured artifact (HAR, core dump, screen recording, log bundle with timestamps), or (c) permission to add temporary production instrumentation. Keep going on the best evidence you have, and report any fix as unproven.
 
 **Done when:** one command/script that is already run at least once and meets all of:
 - [ ] **Red-capable**: it drives the actual bug path and asserts the *exact* symptom (error message, wrong output, slow timing), so it can go red/green on a fix, not merely "didn't crash"
@@ -77,7 +78,7 @@ Do not proceed until you have reproduced **and** minimized.
 
 ## Phase 3: Hypothesize
 
-Generate **3–5 ranked hypotheses** before testing any of them. Single-hypothesis generation anchors on the first plausible idea.
+Rank **several hypotheses** before testing any of them. Single-hypothesis generation anchors on the first plausible idea.
 
 Each hypothesis must be **falsifiable**: state the prediction it makes.
 
@@ -85,7 +86,7 @@ Each hypothesis must be **falsifiable**: state the prediction it makes.
 
 If you cannot state the prediction, the hypothesis is a vibe: discard or sharpen it.
 
-**Show the ranked list to the user before testing.** They often have domain knowledge that re-ranks instantly ("we just deployed a change to #3"), or know hypotheses they've already ruled out. Cheap checkpoint, big time saver. Don't block on it; proceed with your ranking if the user is AFK.
+If the user is around, name the ranking in your progress note: they may know what changed or what is already ruled out. Do not wait for an answer.
 
 ## Phase 4: Instrument
 
@@ -115,7 +116,7 @@ If a correct seam exists:
 4. Watch it pass.
 5. Re-run the Phase 1 feedback loop against the original (un-minimized) scenario.
 
-If 3+ fixes fail: each reveals new coupling or symptoms elsewhere — stop and question the architecture before a fourth attempt. That is a wrong-pattern signal, not a failed hypothesis; discuss with your human partner before more fixes.
+If 3+ fixes fail: each reveals new coupling or symptoms elsewhere — stop and question the architecture before a fourth attempt. That is a wrong-pattern signal, not a failed hypothesis.
 
 ## Phase 6: Cleanup
 
@@ -134,6 +135,5 @@ bundle's checkpoints and verification budget.
 
 These techniques are part of systematic debugging and available in this directory:
 
-- **`root-cause-tracing.md`** - Trace bugs backward through call stack to find original trigger
-- **`defense-in-depth.md`** - Add validation at multiple layers after finding root cause
-- **`condition-based-waiting.md`** - Replace arbitrary timeouts with condition polling
+- **`root-cause-tracing.md`** - Trace a bad value back to where it was made; `find-polluter.sh` finds the test that leaves files behind
+- Waiting for a condition instead of a sleep: `reliability-engineering` (`references/condition-based-waiting.md`)

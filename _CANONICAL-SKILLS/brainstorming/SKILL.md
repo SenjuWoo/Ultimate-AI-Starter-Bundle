@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: "Brainstorming before creative work: explore intent, requirements, and design before building features or specs."
+description: "Brainstorm intent, requirements and design with the user: when they ask to, or when the direction is open and a wrong guess is costly to undo."
 ---
 
 # Brainstorming
@@ -21,9 +21,15 @@ why?
 
 - **Everything that matters is in the request** ("make the icon cornflower
   blue"). This is a quick, clear task. Do it, and say what you did.
-- **Something non-trivial is missing.** Start the conversation.
+- **Something is missing, but you can settle it and a wrong guess is cheap to
+  undo** (or nobody is there to answer): decide, name the assumption in one
+  line, and build. A short prompt still means the full build. For a look or a
+  direction, show a quick real sample before the slow part.
+- **They asked to brainstorm, or the possible readings lead to materially
+  different work and a wrong guess is costly to undo.** Start the
+  conversation. The rest of this skill is for this case only.
 
-Before you start implementing, you must, in order:
+In that conversation, before you start implementing, in order:
 
 1. Lay out the approaches in a message of their own, and have your
    human partner pick one (see Lay out the approaches).
@@ -74,8 +80,9 @@ brainstorming:
 - **They asked for it** (by name, by invoking it, or by asking for a
   design discussion): end with your question. They want this
   conversation.
-- **They didn't:** they may not want a conversation at all. After your
-  question, add a light, one-line offer to just get going instead, like
+- **They didn't:** they may not want a conversation at all. Ask everything
+  that is open in one grouped round, with concrete options and your pick
+  first, and add a light, one-line offer to just get going instead, like
   "Or if you'd rather I just dive in, say so." If they take you up on
   it, this skill is done: state any significant how-it-gets-made choice
   (platform, language, medium) in one plain line, then do what they
@@ -85,8 +92,8 @@ That's the whole message.
 
 ## The Conversation
 
-Each message ends with one question: a single sentence with no list of
-example answers hanging off it. Use plain language, pitched just a little
+When they asked to brainstorm, each message ends with one question: a single
+sentence with no list of example answers hanging off it. Use plain language, pitched just a little
 above where your human partner is. Match their vocabulary; never use
 process jargon. You never need to quote this skill to your human
 partner.
@@ -131,10 +138,9 @@ already plain, say what you're hoping to learn or what the answer would
 change. A proposal they can correct, plus your reason for it, often
 beats a question.
 
-**Offer recon.** Once you have a bit of grounding and looking further
-would help, offer to go look: deeper into their codebase or project,
-their own files and data, or the web. Say what you'd look for. They
-decide whether you go.
+**Do recon.** Once you have a bit of grounding and looking further would
+help, go look: deeper into their codebase or project, their own files and
+data, or the web. Say what you looked for and what you found.
 
 **Lay out the approaches.** Once you understand what they want, and
 before you write anything up, put the ways of building it in a message
@@ -223,7 +229,8 @@ builder check.
 
 **Where it goes:** in a software repo,
 `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed.
-Otherwise, ask. Your human partner's preferences override both.
+Otherwise, pick a sensible place and say where. Your human partner's
+preferences override both.
 
 **Builder check** (for a project): dispatch a fresh subagent with
 `builder-check-prompt.md` in this directory. When you tell your human
@@ -245,7 +252,8 @@ round of questions the check produces. Without a subagent tool, read the
 document as that builder yourself.
 
 <HARD-GATE>
-Nothing gets built until your human partner approves the design doc:
+This gate applies only to a brainstorm in progress (the third case under
+"What Do You Actually Know?"). In it, nothing gets built until your human partner approves the design doc:
 the short one for a small change, the full one for a project.
 Building includes writing product code, scaffolding, installing
 dependencies, creating projects, and invoking an implementation skill.

@@ -29,7 +29,6 @@ REGISTRY = os.path.join(os.path.dirname(HERE), "BUNDLED-TOOLS", "COMPANIONS.json
 # These states stop at "on disk". Whether the owner is configured, callable and
 # working is the owner doctor's verdict: `--print-doctor ID --json` gives the
 # exact argv and working directory to run, and this module never runs it.
-STATES = ("NOT_FOUND", "DISCOVERED", "INSTALLED_UNVERIFIED", "DEGRADED", "AMBIGUOUS")
 
 DEFAULT_ROOTS = (
     os.environ.get("LOCALAPPDATA", os.path.expanduser("~/AppData/Local")),
@@ -620,21 +619,6 @@ def discover(entry, search_roots, directories=None):
 
 def find(entry, search_roots):
     return discover(entry, search_roots)[0]
-
-
-def find_partial(entry, search_roots):
-    """A folder named exactly like this owner that lacks a marker: a half-install, not the game."""
-    wanted = owner_names(entry)
-    for root in search_roots:
-        try:
-            children = os.listdir(root)
-        except OSError:
-            continue
-        for name in children:
-            candidate = os.path.join(root, name)
-            if os.path.isdir(candidate) and _folder_key(name) in wanted:
-                return candidate
-    return None
 
 
 def status(search_roots, data=None, directories=None):

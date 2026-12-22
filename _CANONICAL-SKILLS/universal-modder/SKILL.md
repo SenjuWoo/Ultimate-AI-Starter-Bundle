@@ -60,6 +60,8 @@ FFmpeg is needed for video; Blender is needed for 3D rendering. Discover their
 installed paths. `um win setup` downloads another FFmpeg; do not run it as
 routine bundle setup. Recording/input needs a real game window and explicit
 task scope. A CLI help/transport check is not an in-game verification.
+`um win record` also captures the game's own audio. `um video contact` picks moments for an edit; to judge motion,
+stutter, glitches or a before/after, measure the clip with `eyeproof video`, `frames`, `track` or `compare`.
 
 Game Data, mod-manager staging, installed tools, active saves and profiles
 remain read-only under the bundle's workspace rules. Use owned project/lab
@@ -76,6 +78,7 @@ the user's authorization.
 
 ## Optional cloud assets
 
+`um sprixen` and `um voidless` are hosted services with their own API key and credits; treat them like fal below.
 `um fal` and the upstream fal MCP require the user's fal account and paid API
 usage. The bundle installs the CLI without registering fal, reading credentials
 or making cloud calls. Use local art, installed ComfyUI/Blender or existing
@@ -83,4 +86,4 @@ image tools when they fit. Only use fal when the user requests that service and
 has arranged their own authentication and spending authorization.
 
 Credits/license: upstream MIT, commit
-`fe505d8918363671783df527d1ccf5dd1f99618f`; included fonts are SIL OFL.
+`a34eae75732d7fd5e7810abde188063e72829525`; included fonts are SIL OFL.

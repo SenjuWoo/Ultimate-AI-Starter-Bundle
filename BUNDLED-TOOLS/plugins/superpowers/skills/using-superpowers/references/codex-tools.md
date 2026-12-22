@@ -1,27 +1,20 @@
-## Subagent dispatch requires multi-agent support
+## Subagent dispatch
 
-Add to your Codex config (`~/.codex/config.toml`):
-
-```toml
-[features]
-multi_agent = true
-```
-
-This enables the multi-agent tools that skills like
-`dispatching-parallel-agents` and `subagent-driven-development` use.
-Which tools you get depends on the multi-agent version your model
-preset selects (current presets run V2; older ones run V1). Trust your
-actual tool list over any table — including this one — when they
-disagree.
+Multi-agent tools are on by default; no config entry is needed (Codex 0.179:
+`codex features list` shows `multi_agent` as deprecated and true,
+`multi_agent_v2` as stable and false). Which tools you get depends on the
+multi-agent version your model preset selects: `followup_task` means V2,
+`send_input` and `close_agent` mean V1. Trust your actual tool list over any
+table, including this one.
 
 - **Spawning:** give children a clean context with
   `spawn_agent {fork_turns: "none"}`; the default `"all"` copies your
   entire transcript into the child. On Codex 0.145+, role files under
   `~/.codex/agents/` attach to isolated forks via `agent_type`.
-  Full-history forks accept `model` and `reasoning_effort` overrides
-  (only `agent_type` is refused there) — isolated forks are the SDD
-  default for context hygiene, not because overrides require them.
-- **Fix rounds:** resume the implementer with `followup_task` — it
+  When you set `model` or `reasoning_effort`, set `fork_turns: "none"` too:
+  the 0.179 tool description requires it.
+- **Fix rounds:** resume the implementer with `followup_task` (V1:
+  `send_input`) — it
   delivers your message, triggers a turn, and transparently reloads a
   child the harness evicted. Never dispatch a fresh implementer on the
   theory that a spawned agent cannot be messaged again; on V2 it
@@ -64,19 +57,14 @@ two-thirds of all wait calls were short polls that timed out.
 Every `spawn_agent` you issue — including when you are yourself a
 spawned child running a fan-out — sets `model` AND `reasoning_effort`
 explicitly, per the Model Selection rules of the skill you are
-executing. Setting `model` alone is a trap: the child's effort
+executing. The bundle's named roles (`worker`, `verifier`, `researcher`,
+`explorer`, `runner`) already carry both. Setting `model` alone is a trap: the child's effort
 silently resets to that model's default, not to yours.
 
-Ask your human partner to add a machine-level backstop to
-`~/.codex/config.toml` so any spawn that slips through still routes to
-a deliberate tier instead of silently inheriting the session's most
-expensive model:
-
-```toml
-[agents]
-default_subagent_model = "<a mid-tier model from your spawn allowlist>"
-default_subagent_reasoning_effort = "medium"
-```
+Backstop for a spawn that slips through: the installer already fills
+`[agents] default_subagent_reasoning_effort = "medium"` when the key is absent
+(`uabs codex_config_defaults.py` reports it). `default_subagent_model` stays the
+user's own setting.
 
 ## Environment Detection
 

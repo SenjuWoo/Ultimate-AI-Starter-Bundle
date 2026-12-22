@@ -7,9 +7,9 @@
       "id": "GEN-001",
       "title": "Current version edited in place",
       "symptom": "Rollback and clean comparison are lost.",
-      "root_cause": "No version snapshot before editing.",
+      "root_cause": "No commit, tag or snapshot of the working version before editing.",
       "prevention": [
-        "Run version gate",
+        "Commit or tag the working version first (snapshot projects: run the version gate)",
         "Never overwrite parent"
       ],
       "evidence_status": "workflow-control"

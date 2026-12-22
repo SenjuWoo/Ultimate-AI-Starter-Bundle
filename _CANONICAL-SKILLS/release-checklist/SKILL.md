@@ -9,8 +9,8 @@ metadata:
 
 # Release checklist
 
-Run in order. Every item is mandatory — the ones that look redundant are the
-ones that previously shipped broken releases. Nothing below depends on memory:
+Run in order; skip only a step that does not apply to this repository, and say so.
+The ones that look redundant previously shipped broken releases. Nothing below depends on memory:
 each step reads the repo's actual files.
 
 ## Default flow
@@ -40,9 +40,9 @@ own evidence commit.
 
 ## 0. Prove the public surface
 
-- Edited the pack's own preamble or provider instruction templates (`2-PREAMBLES/SOUL.md`,
-  `0-NATIVE-REASONING/AIO-INSTRUCTION.md`, `2-PREAMBLES/SOUL.md`)? Run `python TOOLS/build_instruction_files.py` to regenerate `INSTRUCTION-FILES/`. Update the preamble hash in
-  `TESTS/test_release_contract.py` in the same change; installs replace the marked block.
+- Edited the pack's own preamble (`2-PREAMBLES/SOUL.md` or
+  `0-NATIVE-REASONING/AIO-INSTRUCTION.md`)? Run `python TOOLS/build_instruction_files.py` to regenerate `INSTRUCTION-FILES/`. Update the preamble hash in
+  `TESTS/test_release_contract.py` in the same change.
 
 For new repositories, also apply `github-fleet-maintenance`'s repository completion contract: real CI, applicable security settings, CodeQL/scanning and Dependabot must be verified separately from files merely existing. Resolve publication authorization from the current request and earlier approvals; prepare the release fully before asking if approval is still missing.
 
@@ -75,6 +75,9 @@ NOT — treat the workflow as the contract. Common CI-only traps:
   `MANIFEST.json` fails it.
 
 ## 2. Bump the version in EVERY place CI checks
+
+This bundle: `python .github/scripts/check_versions.py --set X.Y.Z` rewrites every
+declaration; then write the `## X.Y.Z` changelog section. Elsewhere:
 
     grep -rn '<old-version>' --include='*.md' --include='*.txt' \
       --include='*.ps1' --include='*.json' --include='*.toml' --include='*.py' .
@@ -128,7 +131,7 @@ Record the exact pushed SHA and keep it as the release identity:
 Do not use "latest on main" as a proxy. Query workflow/check state for that
 **exact pushed SHA**. GitHub CLI examples:
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Wait-External.ps1 -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA
+    uabs wait -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA
 
 `references/ci-convergence/GUIDE.md` owns the verdict truth table, branch policy and lifecycle.
 `Wait-External.ps1` prints explicit evidence for both green and red, reads
@@ -144,8 +147,8 @@ and restart this section from that new SHA. Never tag, build a release, or end
 the release task while the chosen SHA is pending or red.
 
 Then query open Dependabot, code-scanning, and secret-scanning alerts on that
-same repository. Use `TOOLS/Get-GitHubFlags.ps1` when the checkout contains it;
-otherwise `gh api` those open-alert endpoints. Required checks do not include
+same repository. Use `uabs alerts`, or `gh api` on those
+open-alert endpoints. Required checks do not include
 those alerts, and they can open after the workflow is green. `flags=open` or
 `flags=unknown` blocks the tag the same way a red check does. Fix the cause,
 push a new SHA, wait for that SHA's checks, and query again. Do not dismiss an

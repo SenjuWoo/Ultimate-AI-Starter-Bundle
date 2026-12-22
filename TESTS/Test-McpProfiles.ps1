@@ -1447,28 +1447,6 @@ try {
   foreach ($key in $savedMoaEnv.Keys) { [Environment]::SetEnvironmentVariable($key, $savedMoaEnv[$key], 'Process') }
 }
 
-# ------------------------------------------------------- vision canary ----
-Section 'the vision canary is falsifiable'
-
-# "Look at the screenshot" cannot be checked by reading a skill file: the honest
-# report and the fabricated one are the same sentence. The canary is the part
-# that can be checked.
-$canaryImg = Join-Path $PackRoot 'TOOLS\vision-canary\vision-canary.png'
-$canaryMeta = Join-Path $PackRoot 'TOOLS\vision-canary\canary.json'
-$canaryChk = Join-Path $PackRoot 'TOOLS\Test-VisionCanary.ps1'
-foreach ($p in @($canaryImg, $canaryMeta, $canaryChk)) {
-  if (Test-UabsPath -LiteralPath $p -PathType Leaf) { Good ("ships " + (Split-Path -Leaf $p)) } else { Bad ("missing " + $p) }
-}
-if (Test-UabsPath -LiteralPath $canaryChk -PathType Leaf) {
-  # A wrong answer must fail, or the check proves nothing.
-  $wrong = & (Get-Command powershell.exe -ErrorAction Stop).Source -NoProfile -ExecutionPolicy Bypass -File $canaryChk `
-             -Word 'definitely' -Shape 'not' -Color 'right' -CanaryRoot (Split-Path -Parent $canaryImg) 2>&1 | Out-String
-  if ($LASTEXITCODE -ne 0 -and $wrong -match 'FAIL') { Good 'a wrong answer fails the canary' }
-  else { Bad 'the canary passes an answer that cannot have come from the image' }
-  if ($wrong -match 'visual verification unavailable') { Good 'and it says what to do instead' }
-  else { Bad 'a canary failure does not tell the agent how to report honestly' }
-}
-
 } finally {
   Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
 }

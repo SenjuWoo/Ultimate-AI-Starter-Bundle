@@ -140,12 +140,11 @@ $dispatcher = @{
   Matcher = (@($gates | ForEach-Object { $_.Matcher -split '\|' } | Select-Object -Unique) -join '|')
 }
 # PostToolUse: say a Stop gate's finding at the call that caused it (a release
-# left inconsistent by a commit, a missing path in a shell-written file, a
-# MANIFEST-listed file written). Never blocks. Plain Edit is left out to save a
-# process start.
+# left inconsistent by a commit, a missing path in a shell-written file). Never
+# blocks. Shell tools only: PreToolUse already checked what a file tool writes.
 $postHook = @{
   Name    = 'post_tool_hook.py'
-  Matcher = 'Write|MultiEdit|NotebookEdit|write_file|create_file|str_replace.*|Bash|Shell|Terminal|PowerShell|run_command|execute_command'
+  Matcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command'
 }
 # Hooks an older release wired and this one no longer ships. Their provider
 # entries are recognised as the bundle's, so a merge removes them, and their
@@ -802,27 +801,19 @@ foreach ($p in $Providers) {
           })
         })
       }
-      $postEntry = [ordered]@{
-        PostToolUse = @([ordered]@{
-          matcher = 'write_file|edit_file'
-          hooks   = @([ordered]@{
-            type    = 'command'
-            command = ('"' + $python + '" "' + (Join-Path $installRoot $postHook.Name) + '" --post')
-            timeout = 10
-          })
-        })
-      }
       $doc | Add-Member -NotePropertyName 'uabs-pre-tool' -NotePropertyValue $preEntry -Force
-      $doc | Add-Member -NotePropertyName 'uabs-post-tool' -NotePropertyValue $postEntry -Force
-      # The retired line-ending hook's key (eol_guard.py) goes.
-      if ($null -ne $doc.PSObject.Properties['uabs-eol-guard']) { $doc.PSObject.Properties.Remove('uabs-eol-guard') }
+      # Older releases also wired a post-write hook whose reply here was always {},
+      # and the retired line-ending hook (eol_guard.py): both keys go.
+      foreach ($oldKey in @('uabs-post-tool', 'uabs-eol-guard')) {
+        if ($null -ne $doc.PSObject.Properties[$oldKey]) { $doc.PSObject.Properties.Remove($oldKey) }
+      }
       $hookText = $doc | ConvertTo-Json -Depth 32
       if ((Test-Path -LiteralPath $agHooks -PathType Leaf) -and $agBefore -ceq $hookText) {
         Write-Host 'Antigravity ~/.gemini/config/hooks.json already current'; break
       }
       if (Test-Path -LiteralPath $agHooks -PathType Leaf) { Backup-ProviderHookFile $agHooks }
       Set-Utf8NoBom -Path $agHooks -Text $hookText
-      Write-Host 'Antigravity wired ~/.gemini/config/hooks.json (uabs-pre-tool, uabs-post-tool)'
+      Write-Host 'Antigravity wired ~/.gemini/config/hooks.json (uabs-pre-tool)'
     }
   }
 }

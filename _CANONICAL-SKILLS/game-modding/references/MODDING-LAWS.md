@@ -1,40 +1,16 @@
 # Cross-game modding laws
 
-These applied to every skill in the source mega-pack. They had already
-drifted into two variants -- 20 of the 41 files had silently lost the
-Evidence ladder. This is the superset, stated once.
+Stated once here; every game page and workflow page in this skill points to this file.
 
 ## Mandatory ownership before the first write
 
-Create/read WORKSPACE_OWNERSHIP.md via workspace-organization before substantive edits. A new project is one source tree under Git (`git init` first, a tag per release); preserve Git source layouts and version them with commits/tags. The following copy workflow is for established snapshot-based projects only; it does not require moving or copying an existing Git project, and once a new snapshot is current, `python TOOLS/prune_backups.py <project>` keeps only the active and previous folders (older ones zipped).
+Create/read WORKSPACE_OWNERSHIP.md via workspace-organization before substantive edits. A new project is one source
+tree under Git (`git init` first, a tag per release); an existing Git project keeps its layout and uses commits and
+tags. An established snapshot-based project (`CURRENT.txt` plus version folders) follows
+`game-mod-versioned-workspace.md`; never start a new project that way.
 
-```text
-<OwnerRoot>\<Mod Name>\
-├── CHANGELOG.md
-├── CURRENT.txt
-├── WORKSPACE_OWNERSHIP.md
-├── <Mod Name> 1.0.0\
-│   └── VERSION.md
-├── <Mod Name> 1.0.1\
-│   └── VERSION.md
-└── <Mod Name> 1.1.0\
-    └── VERSION.md
-```
-
-Before editing:
-
-1. Read `CURRENT.txt`, `CHANGELOG.md`, and ownership.
-2. Choose patch, minor, or major.
-3. Fully copy the current snapshot into the new version folder.
-4. Update `CURRENT.txt`.
-5. Create the new `VERSION.md`.
-6. Start the changelog entry with AI application, model, reasoning mode, parent
-   version, goal, and intended files.
-7. Edit only the new snapshot.
-8. Record changed files, commands, validation, failed approaches, runtime status,
-   and unresolved risks.
-
-The parent remains immutable for rollback and binary comparison.
+Record changed files, commands, validation, failed approaches, runtime status and unresolved risks in the project's
+changelog and `STATE.md`.
 
 
 ## Evidence ladder
@@ -72,16 +48,16 @@ Preserve existing Git source layouts and use Git tags; the snapshot-copy rules a
 
 Before blind binary recon or a custom hook, shader or proxy:
 
-1. Query Context7 for `/senjuwoo/reverse-this` (max 3 calls per turn) when the
-   host has the library; if it returns "not found", read the local encyclopedia
-   at `%ENCYCLOPEDIA_ROOT%` (default `<reverse-this kit>\encyclopedia`).
+1. Read the local encyclopedia at `%ENCYCLOPEDIA_ROOT%` (default `<kit_root>\encyclopedia`, with `kit_root` from
+   `%LOCALAPPDATA%\ReverseThis\kit.json`). Without the kit, try Context7 `/senjuwoo/reverse-this` once; it
+   answered "not found" when last checked (2026-12-22).
 2. Read `ROUTING.md` and take the lowest route tier that can deliver the
    behavior. A higher tier is not more impressive; it is more expensive and
    harder to verify.
 3. Read the engine card for axes, units, depth convention and proxy DLL before
    writing a conversion or a hook.
 
-If neither the library nor the encyclopedia is present, say so and use the
+If neither is present, say so and use the
 target's own documentation. Never invent an offset, signature or route.
 
 ## Route ladder
@@ -108,41 +84,36 @@ D3D11 harness sources.
 
 ## Contract and first slice
 
-No live game executable until the project has:
+Every tier: before the first deployment, back up the saves and write a SHA256 recovery manifest of every file the mod
+replaces. Tier 1-3 can then be tested in a live single-player session.
+
+Tier 4-6: no live game executable until the project has:
 
 - `docs/CONTRACT.md` with the goal, non-goals, target build, loader version,
   route tier, downstream sink and rollback plan;
 - an offline harness that passes: `ipc_link_test` for shared memory and a
   fake D3D11 host for depth/pixel math (the encyclopedia's `blueprints/`
-  holds the harnesses it ships; use `fake_host_d3d11` when present);
-- a save backup and a SHA256 recovery manifest for every file the mod replaces.
+  holds `ipc_link_test.cpp`, `fake_host_d3d11.cpp` and `ipc_seqlock.h`).
 
 For Tier 6 the first slice is deliberately small: log one line from the host
 plugin, then pass one `float` (`player.x`) plus a synchronized frame counter
 across shared memory. Do not attempt framebuffer compositing until that slice
 passes with aligned frames and no torn reads.
 
-## Three-agent split
+## Separate the claim from the check
 
-Complex mods use three roles; one agent may hold two roles only when the task
-is small enough to keep the evidence in one place.
+One capable agent can plan, build and test a complex mod. When the work is split, use the role names
+`mod-orchestrator`, `mod-offline-worker` and `mod-game-worker`. Either way:
 
-- `mod-orchestrator` owns `docs/CONTRACT.md`, the route choice and the audit.
-  It checks worker claims against files on disk and log timestamps, never
-  against a worker's summary.
-- `mod-offline-worker` is air-gapped from the game: writes code, shaders and
-  harnesses, and runs only synthetic offline tests.
-- `mod-game-worker` backs up saves first, deploys the built artifacts, runs
-  windowed probes, polls the file/socket command bridge (for example a Z-floor
-  safety teleport) and captures the verification logs.
-
-Only the game worker touches a live game. The orchestrator never accepts
-"it works" without the sink log, frame numbers or a diff image.
+- Only one agent at a time touches the live game. It backs up saves first, deploys the built artifacts, runs windowed
+  probes, polls the file/socket command bridge (for example a Z-floor safety teleport) and captures the logs.
+- Offline work (code, shaders, harnesses) runs only synthetic tests and never needs the game.
+- "It works" is accepted from the sink log, frame numbers, file timestamps or a diff image, never from a summary.
 
 ## Workspace layout and public presentation
 
 - A mod project separates **source**, **package**, **release** and **state**.
-  Read `workspace-organization` (`references/mod-workspace-organization.md`); run `TOOLS/workspace_doctor.py <root>`
+  Read `workspace-organization` (`references/mod-workspace-organization.md`); run `uabs workspace <root>`
   before reorganizing a messy tree.
 - A FOMOD root is path-dependent. Never move or rename `fomod/`, `00 Core/`,
   `01 .../` or a game asset to "tidy" the folder; the installer will break.
@@ -155,7 +126,7 @@ Only the game worker touches a live game. The orchestrator never accepts
   stills, at least three local README images with alt text, and the
   kind-specific shot (face for characters, angles for armor, wide/detail for
   environments, motion for animation, installer/menu for tools). Run
-  `TOOLS/presentation_check.py <root> --kind <kind>`. A text-only page is a
+  `uabs page <root> --kind <kind>`. A text-only page is a
   release defect, not a style choice.
 
 ## Post-mortem encyclopedia sync
@@ -163,11 +134,11 @@ Only the game worker touches a live game. The orchestrator never accepts
 At `game-mod-ship-gate.md`, before the release is called done:
 
 1. Write or update the version-pinned field note under
-   `%ENCYCLOPEDIA_ROOT%\games\<game>.md` (build hash, loader version, route
+   `%ENCYCLOPEDIA_ROOT%\games\<game>.md` (start from `TEMPLATE.md` there: build hash, loader version, route
    tier, sink, evidence, unresolved risks).
 2. Add the error signature to `%ENCYCLOPEDIA_ROOT%\ERROR-REGISTRY.json` when the
    file exists, or record it in the project and drop it to the encyclopedia's owner as a lesson
-   (`lesson.py drop`).
+   (`uabs lesson drop`).
 3. If the encyclopedia is not present, keep the same content in the project's
    `STATE.md` and say the sync is pending. Never invent a hash or a registry
    entry.

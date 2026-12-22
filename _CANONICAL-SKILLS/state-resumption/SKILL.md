@@ -38,17 +38,18 @@ Keep these facts in the owner's `STATE.md`:
 Another model or a fresh session must be able to continue from this file plus `git status` alone. Never put secrets or personal data in it.
 
 ## Task controller (when the project has a task table)
-`PLAN.md` with an `ID | Status | Depends on | Verify | Evidence` table? Read the
-`Task controller` line in `MACHINE-MAP.md` and use that absolute path from any
-folder:
+`PLAN.md` with an `ID | Task | Status | Depends on | Verify | Evidence` table? From
+the project folder:
 
 ```
-python "<task controller>" next --root .        # dependencies already met
-python "<task controller>" resume --root .     # agrees with plan and git?
-python "<task controller>" resume --fix --root .
-python "<task controller>" handoff --root .
-python "<task controller>" handoff --json --root .
+uabs task next --root .            # dependencies already met
+uabs task resume --root .          # agrees with plan and git?
+uabs task resume --fix --root .
+uabs task handoff --root .
+uabs task handoff --json --root .
 ```
+
+`uabs` not on PATH: use the `Task controller` line in `MACHINE-MAP.md`.
 
 For a small context or worker, prefer the JSON form (4 KiB maximum). Read
 `verdict` before `next`. Check `diagnostics` on repair. If a field is listed in

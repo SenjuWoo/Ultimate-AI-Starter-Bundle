@@ -18,7 +18,7 @@ A green run proves only what it actually exercised.
 - Before pushing a tool that detects external providers, run the suite once with the providers hidden (`references/environment-parity.md`); CI runners have none of them.
 - When a check that passed starts failing, diff against the last green run (inputs, versions, outputs) before guessing at causes.
 - Noisy measurements (benchmarks, frame times, stability runs) get a repeat count and a pass threshold decided before the run. One sample is not a result; the full repeat set runs at milestones, not after every edit. When the same settings give different results run to run, the gate is the noisy part: stop retuning to single runs, aggregate across runs and pick settings from that data.
-- Visual or audible work is proven where the user can see or hear it: a real window, an openable artifact, a screenshot or a recording. A headless or log-only pass is evidence for the code path, not for what the user experiences.
+- Visual or audible work is proven where the user can see or hear it: a real window, an openable artifact, a screenshot or a recording. A headless or log-only pass is evidence for the code path, not for what the user experiences. Measure it with `eyeproof` (`compare`, `measure`, `video`, `track`, `record`); its `--expect "key op value"` makes the look a pass or fail.
 - Status wording matches the evidence: a milestone report with work left says "in progress" and names the open steps, so it cannot be read as finished and acted on (pushed, shipped).
 - The references below are for when the big check cannot settle a claim; read only the row you need.
 

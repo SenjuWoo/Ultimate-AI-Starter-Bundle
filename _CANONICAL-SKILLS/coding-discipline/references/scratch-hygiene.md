@@ -62,7 +62,7 @@ directories that restart from zero every time. Every verdict is "keep the
 newest (and a backup's original), remove the rest", reported with the count and
 the bytes reclaimed.
 
-`python TOOLS/prune_backups.py <project> [...]` reports exactly that for old
+`uabs prune <project> [...]` reports exactly that for old
 release archives, version snapshots, backup files and dated backup folders:
 it keeps the newest two releases and, of each backed-up file, the newest backup
 and the original; it never touches what Git tracks or anything changed in the

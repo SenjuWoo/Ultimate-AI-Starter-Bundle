@@ -38,7 +38,8 @@
 - **Source files and provenance.** Keep editable sources, record the licence and origin, and
   never ship an asset the operator cannot account for.
 - **Validation.** A pass/fail check per asset class: scale, pivot, material count, texture
-  size, collision, LOD chain. Fail the import, not the player.
+  size, collision, LOD chain. Fail the import, not the player. AssetForge has checks ready:
+  `probe`, `engine-check`, `run physics-check`, `run navmesh-check`, `run blender-qa`.
 - **Generated assets: quality before quantity.** Make 3-5 hero samples (voice lines, sound
   effects, textures, sprites, music cues), check them against the direction, get sign-off
   when the user is in the loop, then run the batch with the same settings. A batch from
@@ -54,14 +55,14 @@
 
 ## Playtesting and quality
 
-- **Real gameplay verification.** A screenshot is not a playtest. Play the critical journey:
+- **Real gameplay verification.** A screenshot is not a playtest; record it and run `eyeproof video` on the clip. Play the critical journey:
   start, first objective, first failure, recovery, save, reload, quit.
 - **Automated scenarios.** Script the repeatable parts: spawn, move, fight, die, respawn,
   load save. Assert state, not pixels, where possible.
 - **Performance benchmarks.** Same scene, same device, same settings, three runs; report the
   median and the worst frame, not the average alone.
-- **Device profiles.** Lowest supported device is the real target. Test a mid device and the
-  developer machine for comparison.
+- **Device profiles.** The lowest supported device sets the floor for the low preset, never the ceiling for the high
+  one. Test a low, a mid and the best machine available, each on its own preset.
 - **Stress tests.** Spawn caps, particle storms, network loss, full inventory, longest save.
 - **Regression checks.** Keep a short smoke list that runs after every change: boot, load,
   move, interact, save, quit.

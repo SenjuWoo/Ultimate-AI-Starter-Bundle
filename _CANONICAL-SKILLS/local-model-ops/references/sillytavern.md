@@ -57,9 +57,9 @@ actually went.
 
 ## Context: SillyTavern and an agent CLI disagree
 
-SillyTavern is happy at 32K. Hermes is not — it refuses anything under 64,000
-tokens and raises before the first turn, so a model saved at 32K serves
-SillyTavern perfectly and fails Hermes instantly.
+SillyTavern is happy at 32K. Hermes normally refuses anything under 64,000 tokens
+and raises before the first turn; only provider `lmstudio` with an explicit
+`model.context_length` permits less (SKILL.md, the context floor).
 
 Load at **65,536** if both are going to use the same model. Nothing in
 SillyTavern suffers from the larger window; the cost is KV cache, which is the

@@ -18,13 +18,19 @@ writing code.
 2. Read `<kit_root>\sandbox\installed.json`; call only the shims it names under
    `sandbox\bin`. Do not scan drives, reinstall a second Ghidra/.NET/Java stack,
    or run an upstream setup command.
-3. Run the chosen shim's help (or the kit's `Install-Modkit.ps1 -Doctor`)
+3. Let the kit route: `re-triage <file-or-folder>` (on PATH) names the format and the installed analyzers to run.
+   Under `sandbox\bin`, `rethis.cmd plan "<request>"` routes a request, `rethis.cmd tools "<job>"` searches the
+   catalog and `rethis.cmd run <id>` runs one tool with a bounded wait, all as JSON (kit 1.28.2). Call `.cmd` shims
+   from PowerShell: Git Bash breaks them when the kit path and an argument both contain spaces.
+4. Run the chosen shim's help (or the kit's `Install-Modkit.ps1 -Doctor`)
    before relying on it. `sandbox` is a folder, not process isolation.
 
 | Need | Shim under `sandbox\bin` |
 |---|---|
 | Native decompile | `ghidra.cmd` or `analyzeHeadless.cmd` |
 | .NET decompile / debug | `ilspycmd.cmd`, `dnspy.cmd` |
+| Unity IL2CPP | `cpp2il.cmd` (metadata v23 to v39, Unity 6); `il2cppdumper.cmd` stops at v31 |
+| Godot / GameMaker / Source 2 packages | `gdre.cmd`, `utmt-cli.cmd`, `source2viewer-cli.cmd` |
 | PE triage / hex / strings | `pe-bear.cmd`, `diec.cmd`, `imhex.cmd`, `floss.cmd` |
 | Dynamic trace | `frida.cmd` |
 | Scripted / rule analysis | `rizin.cmd`, `rz-bin.cmd`, `yara.cmd`, `capa.cmd` |
@@ -60,9 +66,8 @@ game and engine recon; Skyrim records belong to the Skyrim skills and Forge.
 
 ## Look up before you build
 
-Query Context7 for `/senjuwoo/reverse-this` (max 3 calls per turn) when the
-host has that library. If it returns "not found", read the local fallback at
-`%ENCYCLOPEDIA_ROOT%` (default `<kit_root>\encyclopedia`):
+Read the local encyclopedia at `%ENCYCLOPEDIA_ROOT%` (default `<kit_root>\encyclopedia`). Without the kit, try
+Context7 `/senjuwoo/reverse-this` once (it answered "not found" when last checked, 2026-12-22):
 
 - `ROUTING.md` - the 6-tier ladder, stop rules and downstream-sink protocol.
 - `CLAIMS.md` - scope every limit to the named tool, version and mechanism.

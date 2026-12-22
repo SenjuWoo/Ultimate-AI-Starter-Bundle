@@ -12,7 +12,7 @@ lower bill or unchanged answer quality.
 ## Where usage actually goes
 
 Claude Code, measured per request (2026-12-02, 30 days, 18k requests; run
-`python TOOLS/claude_context_audit.py` for your own): cache re-reads were 68%
+`uabs claude_context_audit.py` for your own): cache re-reads were 68%
 of load, cache writes 17%, output 12%, advisor calls 3.5%. Every request
 re-reads the whole context, so the levers are, in order:
 
@@ -36,7 +36,7 @@ re-reads the whole context, so the levers are, in order:
   costs a retake and a wrong answer, more than the pixels saved.
 
 Earlier cross-app sample from one heavy user's local logs (2026-10-10, ~1,100 sessions across
-Codex, Claude Code, Hermes and Grok). Run `python TOOLS/usage_report.py` for
+Codex, Claude Code, Hermes and Grok). Run `uabs usage` for
 your own numbers before changing anything.
 
 - Requests can include substantial prior context. In one historical Codex log
@@ -64,7 +64,7 @@ Time spent waiting in a process does not itself generate model tokens, though
 tool notifications, hosted execution and later model calls may have costs.
 
 For GitHub releases, record the exact pushed SHA, discover its required runs,
-and wait with `TOOLS/Wait-External.ps1 -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA`.
+and wait with `uabs wait -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA`.
 It reports the explicit verdict for that SHA with bounded polling and failure
 tails; `release-checklist` (`references/ci-convergence/GUIDE.md`) owns the truth table. Verify every required check
 succeeded on that SHA before publishing.
@@ -121,7 +121,7 @@ check-ins: stop what you started.
 
 ## Never run the same long check twice
 
-- A check that passed on the identical tree is reused: `python TOOLS/verify_cache.py
+- A check that passed on the identical tree is reused: `uabs reuse
   run -- <command>` (key = tree + command; `--key` adds tool versions or ignored
   inputs; `--fresh` forces). Gates with their own reuse use it (`release_gate.py
   --reuse`).
@@ -143,7 +143,7 @@ check-ins: stop what you started.
 - Keep skill names/descriptions compact; load bodies only when relevant.
 - Domain families that matter for one kind of work list by name only in Claude
   (`skillOverrides: name-only`) and are disabled in Hermes profiles that are not
-  theirs; `python TOOLS/skill_scope.py` reports the listing size, `--fix`
+  theirs; `uabs skill_scope.py` reports the listing size, `--fix`
   applies `BUNDLED-TOOLS/SKILL-SCOPE.json`, `--undo` turns it off. A name-only
   skill is still callable by name: when a task matches one, load it.
 - Prefer a sufficient native tool or CLI already available. A dormant CLI adds
@@ -191,10 +191,6 @@ Sources checked 2026-09-13:
 
 | When | Read |
 |---|---|
-| Work is expensive, long-context, retry-prone, irreversible, or billed heavily for repeated input/output | `references/reasoning-economy.md` |
-| A task can exhaust context, tokens, API spend, memory, disk, file descriptors, processes, retries, time, concurrency, or rate limits | `references/resource-budgeting.md` |
-| Repeated model calls share large instructions, tools, context, or prefixes and cache efficiency materially affects cost or latency | `references/prompt-cache-discipline.md` |
-| Long-running work requires summarization, compaction, handoff, or context reduction without losing requirements or state | `references/context-compaction-fidelity.md` |
 | Measuring local AI token/cost spend or waste via CodeBurn CLI (`npx codeburn`) | `references/codeburn/GUIDE.md` |
 | Shaping what an agent sees: rules files, per-task context packs, trust levels, ordering, trimming a drifting session | `references/context-engineering.md` |
 | Designing or auditing memory across sessions (STATE.md, lessons, auto memory, memory MCPs, wikis): what to store, verify, delete | `references/agent-memory.md` |

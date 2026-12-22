@@ -7,9 +7,9 @@ description: "Finish a development branch after tests pass: verify integration, 
 
 ## Overview
 
-**Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
+**Core principle:** Verify tests → Detect environment → Settle the choice → Execute it → Clean up.
 
-**Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
+**An instruction already given is the choice.** When the user, the plan or the project's rules say merge, push, open a pull request or keep the branch, do that and skip the menu. The menu is for work nobody has decided about.
 
 ## Step 1: Verify Tests
 
@@ -47,10 +47,10 @@ This determines which menu to show and how cleanup works:
 
 The base branch is whatever this work forked from — usually named in the
 plan, the conversation, or the branch's upstream. If it is not already
-known, ask: "This branch split from <your best guess> - is that correct?"
-Confirm before merging: merging into the wrong base is expensive to undo.
+known, find it with `git merge-base` and `git log --graph`. Ask only when two
+bases stay plausible: merging into the wrong one is expensive to undo.
 
-## Step 4: Present Options
+## Step 4: Present Options (only when undecided)
 
 **Normal repo and named-branch worktree — present exactly these 3 options:**
 
@@ -75,11 +75,9 @@ Implementation complete. You're on a detached HEAD (externally managed workspace
 Which option?
 ```
 
-Present the menu exactly as written — concise, with every option coming
-from the list above. Discarding the work happens only in response to your
-human partner explicitly asking for it (see "If your human partner asks to
-discard the work" below). Wait for their answer; the integration decision
-is theirs.
+Discarding the work is not on the menu; it happens only when your human partner
+asks for it (see below). An unattended run with no instruction keeps the branch
+(option 3) and reports it.
 
 ## Step 5: Execute Choice
 
@@ -214,12 +212,12 @@ place. If your platform provides a workspace-exit tool, use it.
 | Excuse | Reality |
 |--------|---------|
 | "Tests passed earlier this session" | Run the suite on the tree you are about to integrate. A green run only proves the tree it ran on. |
-| "They obviously want it merged" | Integration is your human partner's decision. Present the menu and wait. |
-| "They seem done with this feature — I'll offer to discard it" | The menu is complete as written. Discard happens only when your human partner asks for it in so many words. |
+| "They obviously want it merged" | An instruction decides it, a guess does not. With no instruction, show the menu. |
+| "They seem done with this feature — I'll offer to discard it" | Discard happens only when your human partner asks for it in so many words. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
 | "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "Removal refused — `--force` is just finishing the cleanup" | The refusal means files exist only in that worktree. `--force` destroys them permanently. Show your human partner and ask. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
-| "The base branch is obviously main" | Confirm the fork point or ask. Merging into the wrong base is expensive to undo. |
+| "The base branch is obviously main" | Check the fork point. Merging into the wrong base is expensive to undo. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate; force-push only on your human partner's explicit request. |

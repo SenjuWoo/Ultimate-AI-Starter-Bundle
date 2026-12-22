@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.6.0 -->
-# Ultimate AI Starter Bundle v9.6.0
+<!-- Ultimate AI Starter Bundle v9.7.0 -->
+# Ultimate AI Starter Bundle v9.7.0
 
 <div align="center">
 
@@ -114,7 +114,7 @@ the bundle pins no version and never reimplements an owner's tools.
 
 - `TOOLS/Initialize-Workspace.ps1` seeds a project with `PLAN.md` (task table with IDs,
   dependencies, verification, evidence), `STATE.md` (goal, current task, next
-  action, blockers), `MEMORY/`, `VISION.md` and `WORKSPACE_OWNERSHIP.md`.
+  action, blockers), `VISION.md` and `WORKSPACE_OWNERSHIP.md`.
 - With a task table present, a small controller answers "what next" without a
   model call: `next`, `status`, `resume [--fix]`, `handoff`. Its absolute path is
   recorded in `MACHINE-MAP.md`, so it works from any project folder.
@@ -130,7 +130,7 @@ the bundle pins no version and never reimplements an owner's tools.
 
 The starter ships **`deepseek/deepseek-v4.1-flash-1214`** at high
 reasoning effort for the main and advisor routes, with bulk execution on
-the free Muse model; the MoA presets are defined but disabled. Routing sorts
+`openrouter/free`; the MoA presets are defined but disabled. Routing sorts
 by price with `require_parameters: true` and hardcodes no provider list.
 
 ```
@@ -189,12 +189,12 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `universal-modder` | [Universal Modder](https://github.com/rehan-remade/universal-modder) | Vendored CLI/source and routed guides; default install |
 | `uabs-toolbox` | [UABS Toolbox](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle) | Bundle-owned; always-on find/describe/call, starts project tools on demand |
 | `housecarl` | [houseCARL](https://github.com/Avick3110/houseCARL) | Offline payload; game/profile scope |
-| `codebase-memory` | [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | Offline payload; code profile |
+| `codebase-memory` | [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | Offline payload; opt-in (`-Components codebase-memory`), `code-graph` profile |
 | `headroom` | [Headroom](https://github.com/headroomlabs-ai/headroom) | Wheel/source; core MCP |
 | `superpowers` | [Superpowers](https://github.com/obra/superpowers) | Vendored skills and native plugins |
-| `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | Vendored skills and native plugins |
+| `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | Vendored skills and native plugins; off by default (`python TOOLS/ponytail_mode.py <mode> --apply`), `/ponytail` stays available |
 | `codeburn` | [CodeBurn](https://github.com/getagentseal/codeburn) | Default on-demand CLI |
-| `cli-anything-hub` | [CLI-Anything Hub](https://github.com/HKUDS/CLI-Anything) | On-demand agent-native app CLIs (pinned wheel 0.4.1) |
+| `cli-anything-hub` | [CLI-Anything Hub](https://github.com/HKUDS/CLI-Anything) | On-demand hub of per-app agent CLIs (FreeCAD, Audacity, LibreOffice, Blender, GIMP, Godot, ComfyUI, browsers...); wheel 0.4.1 shipped, not installed by default; install only the harnesses you need |
 | `impeccable` | [Impeccable](https://github.com/pbakaus/impeccable) | Vendored skill/detector; separately pinned CLI |
 | `code-review-skill` | [Code Review Skill](https://github.com/awesome-skills/code-review-skill) | Vendored canonical skill |
 | `obsidian-skills` | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | Five skills vendored as canonical skills; explicit `-WithObsidianSkills` only adds the rest (unpinned upstream clone); the plugin is not enabled, so nothing loads twice |
@@ -203,7 +203,7 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `firecrawl-mcp` | [Firecrawl MCP](https://github.com/firecrawl/firecrawl-mcp-server) | Security-held; not installed/registered |
 | `perplexity-mcp` | [Perplexity MCP](https://github.com/perplexityai/modelcontextprotocol) | Credential-gated MCP |
 | `context7` | [Context7](https://github.com/upstash/context7) | Core documentation MCP |
-| `github-mcp-server` | [GitHub MCP Server](https://github.com/github/github-mcp-server) | Official offline binary; core MCP |
+| `github-mcp-server` | [GitHub MCP Server](https://github.com/github/github-mcp-server) | Official offline binary; registered only where `gh` is not signed in |
 | `serena` | [Serena](https://github.com/oraios/serena) | Code-intel / Hermes code profile; LSP navigation and symbol edits |
 | `chrome-devtools-mcp` | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Scoped browser inspection |
 | `shadcn-mcp` | [shadcn MCP](https://github.com/shadcn-ui/ui) | Matching project registry profile |
@@ -218,9 +218,8 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `comfy-cli` | [ComfyUI CLI](https://github.com/Comfy-Org/comfy-cli) | Optional user-managed tool; not installed by default |
 | `rea` | [REA](https://github.com/morluto/rea) | Optional pinned CLI; no global MCP or setup writes |
 | `reverse-this` | [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) | Optional standalone analysis workbench; reuses an existing discovered tool bench, no duplicate installation; source MIT, individual payload licenses apply |
-| CLI-Anything | [HKUDS/CLI-Anything](https://github.com/HKUDS/CLI-Anything) | Companion hub of per-app agent CLIs (Blender, FreeCAD, GIMP, Audacity, Godot, ComfyUI, browsers...). `pip install cli-anything-hub`, install the harnesses you need. Apache-2.0; v0.4.0 checked 2026-10-16. Not redistributed or installed by the pack. |
-| anti-slop | [miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop) | MIT rules filter against generic AI UI, filler copy and AI-shaped code (`rules/antislop.md` plus a CLI). Overlaps the bundled `impeccable` and `humanizer` skills; use it as an extra filter. v3.2.21 checked 2026-10-16. |
-| jevgrep | [dzhng/jevgrep](https://github.com/dzhng/jevgrep) | Hosted code-search CLI (`jg`) that answers repo questions through Jev and returns files plus verbatim excerpts; needs its own account. The bundled `codebase-memory-mcp` already answers that class of question locally. 0.8.0 checked 2026-10-16. |
+| anti-slop | [miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop) | MIT rules filter against generic AI UI, filler copy and AI-shaped code (`rules/antislop.md` plus a CLI). Overlaps the bundled `impeccable` skill; use it as an extra filter. v3.2.21 checked 2026-10-16. |
+| jevgrep | [dzhng/jevgrep](https://github.com/dzhng/jevgrep) | Hosted code-search CLI (`jg`) that answers repo questions through Jev and returns files plus verbatim excerpts; needs its own account. Serena plus grep, or the opt-in `codebase-memory-mcp`, answers that class of question locally. 0.8.0 checked 2026-10-16. |
 | Caveman | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Voice/input compression with its own multi-agent installer and an optional routing layer. **Conflicts with this bundle's wiring**: its installer writes the same `SOUL.md` / `AGENTS.md` / skills / hooks / `settings.json` files this pack owns, and its routing layers repoint `ANTHROPIC_BASE_URL`. Evaluated 4.0.1 (Apache-2.0) 2026-10-16 — documented, not installed; see [evaluations](docs/TOOL-EVALUATIONS.md). |
 | OmniRoute | [diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute) | Local free-tier gateway for CLI agents (`localhost:20128/v1`, 13 `setup-*` commands, RTK + Caveman compression inside). **Conflicts with this bundle's invariants**: it takes over provider endpoints and depends on stacked third-party free tiers, which the bundled `token-efficiency` skill rules out as a default. Evaluated 3.8.51 (MIT) 2026-10-16 — documented, not installed. |
 
@@ -230,7 +229,6 @@ Additional canonical payloads without separate tool-catalog entries:
 |---|---|---|
 | `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Installed by its own CLI (`npx img2threejs install`); owned by AssetForge, not shipped in this bundle |
 | AssetForge | [SenjuWoo/AssetForge](https://github.com/SenjuWoo/AssetForge) | Owns 2D/3D asset production, validation and engine export (MIT). Detected by the companion registry; optional providers (Blender, glTF-Transform, comfy-forge) are discovered, never installed by the bundle |
-| Ponytail | off by default through its own `defaultMode`; `python TOOLS/ponytail_mode.py lite|full|ultra|auto|off --apply` | no minimalism imposed on creative work; plugin and `/ponytail` stay available |
 | `mattpocock/skills`, `addyosmani/agent-skills` | [mattpocock/skills](https://github.com/mattpocock/skills), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Built in: twelve engineering guides adapted as references of `software-design`, `reliability-engineering` and `token-efficiency` (MIT, pinned; [notices](_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md)). Nothing to install; the install cleanup removes copies the old opt-in installer left |
 | `awesome-gamedev-agent-skills` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Optional engine pack (Apache-2.0, pinned `38c4a02`, 2026-12-07). Not vendored and never installed by the bundle: the detector reports it, routing picks the engine, and [the review](docs/RECOMMENDED-GAME-DEV-SKILLS.md) covers install, precedence and removal |
 | `skill-creator`, `build-mcp-server`, `build-mcpb`, `build-mcp-app` (folded into `writing-skills` and `build-mcp-server`) | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Selected cross-provider skills, not the entire marketplace |
@@ -255,5 +253,5 @@ Original code and docs are [MIT](LICENSE); third-party payloads keep their own
 terms — see the [notices](BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md).
 
 Starting a chat, planning a big job for another model to build, resuming after a
-break or a usage limit, or handing a project to a newer model for a full audit? Copy one of the seven
+break or a usage limit, or handing a project to a newer model for a full audit? Copy one of the
 [short cross-provider prompts](PROMPTS/README.md) and add your task.

@@ -55,9 +55,7 @@ opened vs opened-but-never-committed vs projectile-spawned-but-never-landed).
 Project-specific details (paths, existing helper inventory, save-layout assertions,
 release gates): see `references/native-c-game-harness-notes.md`.
 
-## Discipline
+## Before adding a feature
 
-User runs this work under ponytail/full: grep the token census and existing helpers
-BEFORE writing anything new — twice this session a planned feature turned out to
-already ship (accessibility sliders, results screen). Shortest diff through existing
-patterns wins.
+Grep the token census and the existing helpers first: two planned features (accessibility sliders, results screen)
+turned out to ship already.

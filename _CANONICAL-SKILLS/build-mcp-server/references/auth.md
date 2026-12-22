@@ -87,7 +87,7 @@ If OAuth is required, lean hard toward remote HTTP. If you *must* ship local + O
 |---|---|
 | Remote, stateless | Nowhere — host sends bearer each request |
 | Remote, stateful | Store keyed by the token's user/subject (Redis, etc.). Spec 2026-07-28 has no MCP sessions; only 2025-era sessionful servers can key by `Mcp-Session-Id`. |
-| MCPB / local | OS keychain (`keytar` on Node, `keyring` on Python). **Never plaintext on disk.** |
+| MCPB / local | OS keychain (`@napi-rs/keyring` on Node, `keyring` on Python; `keytar` is archived). **Never plaintext on disk.** |
 
 ---
 

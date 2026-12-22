@@ -1044,11 +1044,13 @@ try {
   $codebaseMemory = [Environment]::GetEnvironmentVariable('CODEBASE_MEMORY_MCP', 'Process')
   if (-not $codebaseMemory) { $codebaseMemory = [Environment]::GetEnvironmentVariable('CODEBASE_MEMORY_MCP', 'User') }
   if (-not $codebaseMemory) { $codebaseMemory = Join-Path $env:LOCALAPPDATA 'Programs\codebase-memory-mcp\codebase-memory-mcp.exe' }
-  $codeAvailable = Test-Path -LiteralPath $codebaseMemory -PathType Leaf
+  $cbmAvailable = Test-Path -LiteralPath $codebaseMemory -PathType Leaf
   # Serena is the LSP half of code-intel. It is 3 advertised tools / ~1,056
   # schema tokens on 2.1.0; add it beside CBM when the owner installed it.
   $serena = Join-Path $env:USERPROFILE '.local\bin\serena.exe'
   $serenaAvailable = Test-Path -LiteralPath $serena -PathType Leaf
+  # codebase-memory is opt-in: either code tool is enough for the code profile.
+  $codeAvailable = $cbmAvailable -or $serenaAvailable
   $robloxBat = Join-Path $env:LOCALAPPDATA 'Roblox\mcp.bat'
   $robloxAvailable = Test-Path -LiteralPath $robloxBat -PathType Leaf
   $houseCarl = [Environment]::GetEnvironmentVariable('HOUSECARL_MCP', 'Process')
@@ -1337,8 +1339,10 @@ try {
   }
 
   if ($codeAvailable) {
-    Ensure-UabsServer 'code' $maps['code'] 'codebase-memory-mcp' $codebaseSpec 'codebase-memory'
-    Normalize-UabsAliases 'code' $maps['code'] 'codebase-memory-mcp' @('codebase-memory') 'codebase-memory'
+    if ($cbmAvailable) {
+      Ensure-UabsServer 'code' $maps['code'] 'codebase-memory-mcp' $codebaseSpec 'codebase-memory'
+      Normalize-UabsAliases 'code' $maps['code'] 'codebase-memory-mcp' @('codebase-memory') 'codebase-memory'
+    }
     if ($serenaAvailable) {
       Ensure-UabsServer 'code' $maps['code'] 'serena' $serenaSpec 'serena'
     }

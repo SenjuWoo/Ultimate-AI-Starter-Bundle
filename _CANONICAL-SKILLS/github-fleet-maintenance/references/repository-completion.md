@@ -49,14 +49,14 @@ gh api repos/OWNER/REPO/private-vulnerability-reporting
 gh api repos/OWNER/REPO/code-scanning/default-setup
 gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/OWNER/REPO/code-quality/setup
 gh api -H "X-GitHub-Api-Version: 2026-03-10" "repos/OWNER/REPO/code-quality/findings?state=open"
-powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Get-GitHubFlags.ps1 -Repo OWNER/REPO
+uabs alerts -Repo OWNER/REPO
 gh run list --repo OWNER/REPO --commit SHA --json headSha,status,conclusion,workflowName
 gh api repos/OWNER/REPO/commits/SHA/check-runs --paginate
 ```
 
 Check the exit status. The alerts-enable endpoint returns 204 on success, not a JSON boolean. Paginate when counting open alerts; select counts/status only, never raw secret content. For advanced CodeQL setup, inspect its workflow and analysis results instead of interpreting an unconfigured default as no scanning.
 
-After you create or update that repository, fix the cause of each open Dependabot, code-scanning, and secret-scanning alert, push the fix, and query again. `TOOLS/Get-GitHubFlags.ps1` is the probe when that file is in the checkout. On any other checkout, the `gh api` lines above are the query. Do not dismiss an alert. Do not print a secret. A 403 or 404 on code quality is unavailable for that repository; leave it off.
+After you create or update that repository, fix the cause of each open Dependabot, code-scanning, and secret-scanning alert, push the fix, and query again. `uabs alerts` is the probe; without it, the `gh api` lines above are the query. Do not dismiss an alert. Do not print a secret. A 403 or 404 on code quality is unavailable for that repository; leave it off.
 
 ## Final handoff
 

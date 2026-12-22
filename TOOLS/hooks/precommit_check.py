@@ -31,23 +31,6 @@ def _run(cmd, cwd=ROOT, timeout=180, env=None):
 
 # --- pure helpers (selftest targets) ---------------------------------------
 
-def manifest_ok(manifest: dict, read_bytes) -> bool:
-    """Every recorded file hashes to the recorded bytes via read_bytes(rel)->bytes|None."""
-    files = manifest.get("files") or manifest.get("entries") or {}
-    if isinstance(files, list):
-        files = {e.get("path"): e for e in files if isinstance(e, dict)}
-    for rel, entry in files.items():
-        if not rel or not isinstance(entry, dict):
-            continue
-        want = entry.get("sha256")
-        if not want:
-            continue
-        data = read_bytes(rel)
-        if data is None or hashlib.sha256(data).hexdigest() != want:
-            return False
-    return True
-
-
 def wired_digest(soul_text: str, aio_text: str) -> str:
     """Mirror of the contract test's assembly (dedupe by normalized paragraph)."""
     def _norm(para: str) -> str:
@@ -152,10 +135,6 @@ def selftest() -> int:
         nonlocal ok
         print(("PASS " if cond else "FAIL ") + label)
         ok = ok and cond
-    good = {"files": {"x.txt": {"sha256": hashlib.sha256(b"hi").hexdigest()}}}
-    expect(manifest_ok(good, lambda rel: b"hi"), "manifest: matching hash passes")
-    expect(not manifest_ok(good, lambda rel: b"bye"), "manifest: stale hash detected (stale-manifest sim)")
-    expect(not manifest_ok(good, lambda rel: None), "manifest: missing file detected")
     d = wired_digest("Para one.\n", "Para one.\n\nPara two.\n")
     manual = hashlib.sha256("Para one.\r\n\r\nPara two.".encode("utf-8")).hexdigest()
     expect(d == manual, "wired digest: assembly matches manual computation")

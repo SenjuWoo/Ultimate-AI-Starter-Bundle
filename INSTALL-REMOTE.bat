@@ -14,6 +14,8 @@ echo.
 echo  Press Ctrl+C to cancel.
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/SenjuWoo/Ultimate-AI-Starter-Bundle/main/INSTALL-REMOTE.ps1 | iex"
+set "EXITCODE=%ERRORLEVEL%"
 echo.
-echo Exit code: %ERRORLEVEL%
-pause
+echo Exit code: %EXITCODE%
+if /I not "%UABS_NO_PAUSE%"=="1" pause
+exit /b %EXITCODE%

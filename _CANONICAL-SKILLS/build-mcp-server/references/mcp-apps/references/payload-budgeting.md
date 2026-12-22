@@ -1,8 +1,10 @@
 # Payload budgeting
 
 Hosts cap tool-result text. claude.ai and Claude Desktop truncate at roughly
-**150,000 characters**; Claude Code at ~25k tokens. When a tool result exceeds
-the cap, the host substitutes a file-pointer string in place of your JSON. The
+**150,000 characters**. Claude Code stops at 25,000 tokens (the user can raise it with
+`MAX_MCP_OUTPUT_TOKENS`) and saves a text result over 50,000 characters to a file
+unless the tool sets `_meta["anthropic/maxResultSizeChars"]` (up to 500,000), which
+also replaces the token limit for its text. When a tool result exceeds the cap, the host substitutes a file-pointer string in place of your JSON. The
 widget then receives non-JSON in `ontoolresult`, `JSON.parse` throws, and the
 user sees something like *"Bad payload: SyntaxError: Unexpected token 'E'"* —
 with no hint that size was the cause.

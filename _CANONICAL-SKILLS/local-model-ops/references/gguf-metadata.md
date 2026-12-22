@@ -96,9 +96,9 @@ the budget and is far less damaging than halving the context.
 ## Two traps
 
 **Do not size from the loader's estimator.** LM Studio's `--estimate-only`
-reports the same figure at 32K, 64K and 128K and labels itself
-`Confidence: LOW` — it models weights, not the cache. Load the model and read
-actual VRAM instead.
+labels itself `Confidence: LOW`; older builds report the same figure at 32K, 64K and
+128K (weights only), newer ones count the context. Load the model and read actual
+VRAM instead.
 
 **Measure VRAM while generating, not at idle.** A freshly loaded model can
 report a couple of gigabytes below its working peak because cache pages are

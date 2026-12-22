@@ -15,7 +15,7 @@ dependency adapters, and packaging. Do not add a DLL merely because one can be w
 
 ## Implement
 
-Build a minimal vertical slice, pin dependencies, keep generated output
+Prove one end-to-end slice in the game first, then build the whole feature set. Pin dependencies, keep generated output
 reproducible, preserve source/symbols/manifests, and validate each layer.
 
 ## Integrate
@@ -23,13 +23,3 @@ reproducible, preserve source/symbols/manifests, and validate each layer.
 Test dependency absent/present, clean install, upgrade, uninstall, save
 compatibility, multiplayer symmetry, and game-update sensitivity as applicable.
 
-
-## Non-negotiable laws
-
-- Never edit a deployed game directory, active mod-manager staging folder, save, profile, or framework installation as the project source.
-- Resolve the exact game build, storefront, runtime, loader, framework versions, dependency graph, and packaging format before implementation.
-- Never invent API names, hook signatures, offsets, asset identifiers, manifest keys, paths, serialization fields, or compiler syntax.
-- Prefer official documentation, upstream source, exact installed files, generated SDKs, and known-good local examples.
-- A build or parser pass is not runtime proof.
-- Preserve the previous working version and make the new version reproducible.
-- Record every command, changed file, validation result, unresolved risk, and runtime status.

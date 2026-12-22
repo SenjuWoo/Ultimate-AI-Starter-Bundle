@@ -3,8 +3,7 @@ Regenerate and verify every generated release artifact in one step.
 
 A stale MANIFEST.json is the most common red CI gate in this repo: it is
 generated from the working tree, and a local install or test run can add an
-archive after it was written. This script is the one command to run before a
-commit; the pre-push hook calls it.
+archive after it was written. Run this before a commit.
 #>
 [CmdletBinding()]
 param([string]$PackRoot)
@@ -33,6 +32,7 @@ try {
 
   # Archives first: a generator or install run writes them, and the manifest
   # must hash the tree that exists after that run.
+  Invoke-MetadataStep 'Plugin skills' @('TOOLS\sync_plugin_skills.py')
   Invoke-MetadataStep 'MANIFEST' @('TOOLS\generate_manifest.py', '.')
   Invoke-MetadataStep 'MANIFEST verify' @('.github\scripts\verify_manifest.py')
   Invoke-MetadataStep 'Version strings' @('.github\scripts\check_versions.py')

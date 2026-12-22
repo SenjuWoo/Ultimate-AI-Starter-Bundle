@@ -23,7 +23,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|MultiEdit|NotebookEdit|write_file|create_file|str_replace.*|Bash|Shell|Terminal|PowerShell|run_command|execute_command",
+        "matcher": "Bash|Shell|Terminal|PowerShell|run_command|execute_command",
         "hooks": [
           {
             "type": "command",

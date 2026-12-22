@@ -53,8 +53,8 @@ ledger, and this skill keeps the settled evidence those decisions rest on.
 
 The operator's local-only map lives at
 `%USERPROFILE%\.uabs\profile\MACHINE-MAP.md` (roots and tool paths) and
-`%USERPROFILE%\.uabs\profile\PROFILE.md` (project table and codebase-memory
-status). The nearest `WORKSPACE.md` maps a multi-project folder. Read those
+`%USERPROFILE%\.uabs\profile\PROFILE.md` (the operator's own preferences);
+`PROJECTS.md` beside them, when present, is the project table. The nearest `WORKSPACE.md` maps a multi-project folder. Read those
 first; they are cheaper than re-discovering the tree and they are never
 published. Codebase-memory is per owner project, not per drive: use the graph
 for structural questions when that project is indexed, and index on demand

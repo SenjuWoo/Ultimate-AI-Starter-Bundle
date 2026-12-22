@@ -105,7 +105,7 @@ Each line: workflow -> tried -> result -> cause -> what worked -> evidence -> re
   2026-10-13)** -> relying on the app's history -> older Claude transcripts were
   gone; the Codex thread (which had imported Claude summaries) and exported
   claude.ai chats survived -> keep `STATE.md` in each project, copy transcripts
-  to a folder cleaners never touch (`TOOLS/Backup-AiHistory.ps1`), and rebuild
+  to a folder cleaners never touch (`uabs Backup-AiHistory.ps1`), and rebuild
   context from a thread's user messages first (about 65 KB from a 212 MB
   rollout). Claude Code also deletes transcripts after `cleanupPeriodDays`
   (default 30; never set 0). Recheck if the cleaner's rules change.

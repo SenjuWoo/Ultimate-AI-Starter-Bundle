@@ -279,7 +279,7 @@
       "version": "7.0.2",
       "evaluation": "2026-12-15: 7.1.0 not adopted (publisher changed: obra -> arittr).",
       "release_tag": "v7.0.2",
-      "bundle_patch_note": "2026-11-05: v7.0.2 (commit 22f0b463e7a5e579904dd6211a520321035526f7) merged. Six local delta files re-applied over upstream: Hermes compaction re-injection in .hermes-plugin/__init__.py (now also skips platform=subagent, matching the 7.0.2 delegate_task fix), HttpOnly cookie hardening in skills/brainstorming/scripts/server.cjs and helper.js, and the three matching test files (tests/brainstorm-server/auth.test.js, helper.test.js, tests/hermes/test_plugin.py). Upstream 7.0.2 tests pass against the patched tree with ws installed (7 files, 0 failures). 2026-12-12: reviewed v7.1.0 compare (touches hooks/session-start, helper.js and .hermes-plugin/plugin.yaml over UABS security/compaction delta surfaces); retained audited patched v7.0.2 pin."
+      "bundle_patch_note": "2026-11-05: v7.0.2 (commit 22f0b463e7a5e579904dd6211a520321035526f7) merged. Six local delta files re-applied over upstream: Hermes compaction re-injection in .hermes-plugin/__init__.py (now also skips platform=subagent, matching the 7.0.2 delegate_task fix), HttpOnly cookie hardening in skills/brainstorming/scripts/server.cjs and helper.js, and the three matching test files (tests/brainstorm-server/auth.test.js, helper.test.js, tests/hermes/test_plugin.py). Upstream 7.0.2 tests pass against the patched tree with ws installed (7 files, 0 failures). 2026-12-22: skills/ mirrors _CANONICAL-SKILLS (TOOLS/sync_plugin_skills.py); upstream docs, release notes, CI files and all tests except brainstorm-server removed. 2026-12-12: reviewed v7.1.0 compare (touches hooks/session-start, helper.js and .hermes-plugin/plugin.yaml over UABS security/compaction delta surfaces); retained audited patched v7.0.2 pin."
     },
     {
       "install": "skills-copy",
@@ -1020,7 +1020,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "9.6.0",
+  "pack_version": "9.7.0",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1104,7 +1104,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "9.6.0",
+  "catalog_version": "9.7.0",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

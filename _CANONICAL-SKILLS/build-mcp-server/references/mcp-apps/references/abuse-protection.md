@@ -19,9 +19,11 @@ user arrives from the same small set of IPs (Anthropic's outbound ranges):
 the smaller IPv4 blocks on that page are Anthropic's *inbound* addresses, not
 the source of MCP tool calls.)
 
-Claude Desktop, Claude Code, and other hosts connect **directly from the
-user's machine**, so those *do* have distinct per-user IPs. Per-IP limiting
-therefore works for direct-connect clients; for claude.ai you can only limit
+Claude Code and other local hosts (including `mcp-remote` in a desktop config)
+connect **directly from the user's machine**, so those *do* have distinct
+per-user IPs. A connector added by URL in Claude Desktop or the mobile apps does
+not: it comes from Anthropic's addresses like claude.ai. Per-IP limiting
+therefore works for direct-connect clients; for those apps you can only limit
 the aggregate Anthropic pool. If true per-user limits matter, that's the
 trigger to add OAuth.
 
@@ -50,8 +52,8 @@ Cloudflare → origin LB) and **never `true` in production**.
 
 ## Hard-allowlisting Anthropic IPs is a product decision
 
-Blocking everything outside Anthropic's outbound ranges locks out Desktop, Claude Code,
-and every other MCP host. Use the CIDRs to **tier** rate limits, not to gate
+Blocking everything outside Anthropic's outbound ranges locks out Claude Code
+and every other MCP host that runs on the user's machine. Use the CIDRs to **tier** rate limits, not to gate
 access, unless claude.ai-only is an explicit goal.
 
 ## Cache upstream responses

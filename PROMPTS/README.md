@@ -47,7 +47,7 @@ The full cost model and measurements live in `docs/USAGE-ECONOMY.md`.
 `active`, `complete`, `failed`, `blocked` or `superseded`; Verify is
 `cmd:<command>` or `file:<path>`; Evidence for a command is
 `cmd:<the Verify command> @ <short SHA> exit=0`. That is what the task
-controller (`task_state.py`) parses; any other column name, status word or
+controller (`uabs task`) parses; any other column name, status word or
 prose evidence reads as unverified.
 
 ## Skip-permission launchers (opt-in, per launch)

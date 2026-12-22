@@ -63,9 +63,10 @@ guessing.
   on saturated fills often fails 4.5:1, so check it.
 - Mermaid: see `mermaid.md` for styling that survives both themes.
 
-## Size limits: when to split
+## Signs that it should be split
 
-Split, or move to an overview plus detail diagrams, when any of these holds:
+Warning signs, not limits: a larger diagram is fine when every label is readable at its display size and every edge
+can be traced. Otherwise split, or move to an overview plus detail diagrams:
 
 - more than about 15-20 nodes, or about 25-30 edges;
 - more than about 7 participants in a sequence diagram, or more than about 25

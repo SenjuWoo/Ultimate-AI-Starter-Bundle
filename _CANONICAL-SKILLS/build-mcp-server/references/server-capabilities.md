@@ -19,7 +19,7 @@ const server = new McpServer(
 mcp = FastMCP("my-server", instructions="Always call search_items before get_item — IDs aren't guessable.")
 ```
 
-This is the highest-leverage one-liner in the spec. If Claude keeps misusing your tools, put the fix here.
+This is the highest-leverage one-liner in the spec. If Claude keeps misusing your tools, put the fix here. In Claude Code it also decides whether your tools are found at all: with tool search, only names and `instructions` load at the start. Say what tasks the server covers, first things first; text past 4,096 characters is cut.
 
 ---
 
@@ -35,7 +35,7 @@ SEP-2577 deprecated all three. They keep working through the deprecation window 
 
 Logging on 2026-07-28: `logging/setLevel` is removed; the client sets the level per request with `io.modelcontextprotocol/logLevel` in `_meta`, and a server MUST NOT emit `notifications/message` for a request without it. Levels follow syslog: `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert`, `emergency`.
 
-Roots matter most for MCPB local servers — see `build-mcpb/references/local-security.md`.
+Roots matter most for MCPB local servers — see `references/mcpb/references/local-security.md`.
 
 ---
 

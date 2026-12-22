@@ -58,9 +58,10 @@ try {
     $env:HERMES_HOME = Join-Path $fixture 'custom Hermes'
     $env:PATH = $gitDirectory + ';' + $env:SystemRoot + '\System32;' + $env:SystemRoot
     $env:UABS_HOOK_TEST_PYTHON = $python
-    # With the profile faked, a child PowerShell cannot resolve its cache folder and
-    # writes Microsoft/Windows/PowerShell/ModuleAnalysisCache into the working folder.
-    $env:PSModuleAnalysisCachePath = Join-Path $fixture 'ModuleAnalysisCache'
+    # With the profile faked, a child PowerShell cannot resolve its module cache and
+    # analyses every installed module again: 30 s per start on a hosted runner, ten
+    # starts here. Point it at the real cache of the account running the test.
+    $env:PSModuleAnalysisCachePath = Join-Path $saved['LOCALAPPDATA'] 'Microsoft\Windows\PowerShell\ModuleAnalysisCache'
     # Cold PATH must still find Hermes' modern launcher without starting it.
     $modernHermes = Join-Path $env:LOCALAPPDATA 'hermes\bin\hermes.exe'
     Put $modernHermes ''

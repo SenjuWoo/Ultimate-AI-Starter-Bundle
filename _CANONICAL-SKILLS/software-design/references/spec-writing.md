@@ -14,7 +14,8 @@ it into steps.
 2. **Choose the test seams.** Prefer existing seams to new ones, and the highest
    seam that can observe the behaviour; the fewer seams, the better (ideally
    one). Propose any new seam at the highest point possible
-   (`module-design.md`). Confirm the seams with the user before writing on.
+   (`module-design.md`). Name the chosen seams in the spec; ask only when two
+   choices would lead to different work.
 3. **Write the spec** with the template below. Save it where the repo keeps
    specs; when it has no convention, ask once. When the project works from an
    issue tracker, publish the spec there as well and mark it ready for an agent

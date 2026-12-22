@@ -19,7 +19,7 @@ The UI layer is **additive**. Under the hood it's still tools, resources, and th
 | `resourceUri` | tool | Which `ui://` resource the host renders for this tool's results. |
 | `visibility: ["app"]` | tool | Hide a widget-only helper tool (e.g. geometry/image fetcher called via `callServerTool`) from Claude's tool list. |
 | `prefersBorder: false` | resource | Drop the host's outer card border (mobile). |
-| `csp.{connectDomains, resourceDomains, baseUriDomains}` | resource | Declare external origins; default is block-all. `frameDomains` is currently restricted in Claude. |
+| `csp.{connectDomains, resourceDomains, baseUriDomains}` | resource | Declare external origins; default is block-all. `frameDomains` (embedding a website) works for directory connectors whose Verified listing allows the origin, and for custom connectors only in a limited set of organizations. |
 
 - `hostContext.safeAreaInsets: {top, right, bottom, left}` (px) — honor these for notches and the composer overlay.
 - Directory submission requires OAuth or **authless** (`none`) — a static request-header credential (`static_headers`) works for custom connectors only and can't be listed — plus tool `annotations` and 3–5 PNG screenshots; see `references/directory-checklist.md`.
@@ -56,7 +56,7 @@ Before building a widget, check if **elicitation** covers it. Elicitation is spe
 | Chart / map / diff view | ❌ | ✅ |
 | Live-updating progress | ❌ | ✅ |
 
-If elicitation covers it, use it. See `../build-mcp-server/references/elicitation.md`.
+If elicitation covers it, use it. See `references/elicitation.md`.
 
 ---
 
@@ -179,8 +179,8 @@ The `/*__EXT_APPS_BUNDLE__*/` placeholder gets replaced by the server at startup
 | `app.callServerTool({name, arguments})` | Widget → server | Call another tool on your server |
 | `app.openLink({url})` | Widget → host | Open a URL in a new tab (sandbox blocks `window.open`) |
 | `app.getHostContext()` / `app.onhostcontextchanged` | Host → widget | Theme, host CSS vars, `containerDimensions`, `displayMode`, `deviceCapabilities` |
-| `app.requestDisplayMode({mode})` | Widget → host | Ask for `inline` / `pip` / `fullscreen` |
-| `app.downloadFile({name, mimeType, content})` | Widget → host | Host-mediated download (base64 content) |
+| `app.requestDisplayMode({mode})` | Widget → host | Ask for `inline` or `fullscreen` (Claude offers no `pip`); declare them first in `availableDisplayModes` |
+| `app.downloadFile({contents: [...]})` | Widget → host | Host-mediated download; check `getHostCapabilities()?.downloadFile` first |
 | `new App(info, caps, {autoResize: true})` | — | Iframe height tracks rendered content |
 
 `sendMessage` is the typical "user picked something, tell Claude" path. `updateModelContext` is for state that Claude should know about but shouldn't clutter the chat. `openLink` is **required** for any outbound navigation — `window.open` and `<a target="_blank">` are blocked by the sandbox attribute.
@@ -191,7 +191,7 @@ The `/*__EXT_APPS_BUNDLE__*/` placeholder gets replaced by the server at startup
 - Open popups or navigate directly — use `app.openLink({url})`
 - Load remote images reliably — inline as `data:` URLs server-side
 
-Keep widgets **small and single-purpose**. A picker picks. A chart displays. Don't build a whole sub-app inside the iframe — split it into multiple tools with focused widgets.
+Match the size to the surface. An inline card holds one job, no menus, no nested scrolling and at most two actions. An editor, dashboard, board or map belongs in `fullscreen`, which Claude opens as a side panel beside the chat where it can: declare `{ availableDisplayModes: ["inline", "fullscreen"] }` in the `App` constructor's second argument and build it as fully as the task needs.
 
 ---
 
@@ -275,7 +275,7 @@ For local-only widget apps (driving a desktop app, reading local files), serve t
 <meta charset="utf-8" />
 <style>
   body { font: 14px system-ui; margin: 0; }
-  ul { list-style: none; padding: 0; margin: 0; max-height: 300px; overflow-y: auto; }
+  ul { list-style: none; padding: 0; margin: 0; }
   li { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #eee; }
   li:hover { background: #f5f5f5; }
   .sub { color: #666; font-size: 12px; }
@@ -293,7 +293,13 @@ const { App } = globalThis.ExtApps;
     ul.innerHTML = "";
     for (const c of contacts) {
       const li = document.createElement("li");
-      li.innerHTML = `<div>${c.name}</div><div class="sub">${c.email}</div>`;
+      // textContent, never innerHTML: names and emails are data someone else wrote
+      const name = document.createElement("div");
+      name.textContent = c.name;
+      const sub = document.createElement("div");
+      sub.className = "sub";
+      sub.textContent = c.email;
+      li.append(name, sub);
       li.addEventListener("click", () => {
         app.sendMessage({
           role: "user",
@@ -315,7 +321,7 @@ See `references/widget-templates.md` for more widget shapes.
 
 ## Design notes that save you a rewrite
 
-**One widget per tool.** Resist the urge to build one mega-widget that does everything. One tool → one focused widget → one clear result shape. Claude reasons about these far better.
+**One result shape per tool.** Tools can share a rich widget, but each tool returns one clear shape, so Claude can reason about the result without the UI.
 
 **Tool description must mention the widget.** Claude only sees the tool description when deciding what to call. "Opens an interactive picker" in the description is what makes Claude reach for it instead of guessing an ID.
 
@@ -351,7 +357,7 @@ See `references/widget-templates.md` for more widget shapes.
 
 Desktop caches UI resources aggressively. After editing widget HTML, **fully quit** (⌘Q / Alt+F4, not window-close) and relaunch to force a cold resource re-fetch.
 
-**Headless JSON-RPC loop** — fast iteration without clicking through Desktop. This speaks the 2025-era handshake (`initialize`); for a spec 2026-07-28 probe, POST `server/discover` with `MCP-Protocol-Version` and `Mcp-Method` headers and matching `_meta` (curl example in `../build-mcp-server/references/remote-http-scaffold.md`):
+**Headless JSON-RPC loop** — fast iteration without clicking through Desktop. This speaks the 2025-era handshake (`initialize`); for a spec 2026-07-28 probe, POST `server/discover` with `MCP-Protocol-Version` and `Mcp-Method` headers and matching `_meta` (curl example in `references/remote-http-scaffold.md`):
 
 ```bash
 # test.jsonl — one JSON-RPC message per line

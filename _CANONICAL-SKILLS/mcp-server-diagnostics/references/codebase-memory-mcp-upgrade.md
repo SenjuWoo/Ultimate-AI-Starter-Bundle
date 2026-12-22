@@ -48,6 +48,4 @@ curl -s -X POST http://127.0.0.1:9749/rpc -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_projects","arguments":{"include_details":true,"limit":100}}}'
 ```
 
-Same for PowerShell: `Invoke-RestMethod` with the same body. This ALSO means the
-user-owned `codebase-memory` skill's old dashboard-honesty snippet (no
-`include_details`) is stale on 0.10.8+.
+Same for PowerShell: `Invoke-RestMethod` with the same body. Older snippets without `include_details` break on 0.10.8+.

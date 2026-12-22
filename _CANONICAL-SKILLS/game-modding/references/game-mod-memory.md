@@ -7,12 +7,6 @@ entries.
 
 Ownership, versioning (Git with a tag per release; snapshot folders only for existing snapshot projects) and the never-invent laws: `game-modding` -> `references/MODDING-LAWS.md`.
 
-## Evidence ladder
-
-1. `user-confirmed-runtime`
-2. `runtime-evidenced`
-3. `tool-validated`
-4. `assistant-claimed`
-5. `contradicted`
+Label each lesson with a rung of the evidence ladder in `MODDING-LAWS.md`.
 
 Write candidate lessons to the active project's `PLAN.md` Assumptions section; move them to `STATE.md` Known good or Dead ends once evidenced. What holds beyond this project goes to the owner of the guidance or tool it concerns as a lesson (`lesson.py drop`).

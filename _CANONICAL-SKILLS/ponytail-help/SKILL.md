@@ -46,7 +46,11 @@ Say "stop ponytail" or "normal mode". Resume anytime with `/ponytail`.
 
 ## Configure Default Mode
 
-Default mode = `full`, auto-active every session. Change it:
+In this bundle the mode is `off` until chosen, and `uabs ponytail_mode.py` owns it:
+`status`, or `off|lite|full|ultra|auto --apply` (without `--apply` it only prints the
+plan).
+
+With the upstream plugin alone the default is `full`, active every session. Change it:
 
 **Environment variable** (highest priority):
 ```bash

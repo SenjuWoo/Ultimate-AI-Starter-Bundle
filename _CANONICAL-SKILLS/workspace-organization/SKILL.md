@@ -82,14 +82,14 @@ propose one path, label it as a proposal, and keep it easy to move.
   and the rollback, offline included, and GitHub is added only when publishing.
   Never copy the source into version folders. A project that already lives in
   snapshot folders keeps its active and previous folder; older ones are zipped by
-  `python TOOLS/prune_backups.py <project> --apply` (after the user agrees).
+  `uabs prune <project> --apply` (after the user agrees).
 - `artifacts\` / `dist\` hold the current release and the previous one, nothing
   older.
 - Paths with `!`, junctions and MSYS quoting are covered by
   `windows-workspace-ops`.
 - Temporary work never lands in the workspace at all - see `coding-discipline` (`references/scratch-hygiene.md`).
 - Game mods add a package/release layer and path-dependent FOMOD folders: use
-  [mod-workspace-organization](references/mod-workspace-organization.md) and `TOOLS/workspace_doctor.py <root>` before
+  [mod-workspace-organization](references/mod-workspace-organization.md) and `uabs workspace <root>` before
   reorganizing one.
 
 ## The workspace memory file

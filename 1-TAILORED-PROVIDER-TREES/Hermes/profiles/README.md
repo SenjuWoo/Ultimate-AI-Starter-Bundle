@@ -7,8 +7,8 @@ Existing models, reasoning, memory limits and tool filters are preserved.
 
 | Profile | Availability | MCP scope |
 | --- | --- | --- |
-| default | Hermes installed | Context7, GitHub, Headroom |
-| code | codebase-memory installed | Core plus codebase-memory |
+| default | Hermes installed | Context7, Headroom, toolbox (starts the rest on demand) |
+| code | Serena or codebase-memory installed | Core plus the installed one(s) |
 | roblox | Official Studio MCP installed | Core plus Studio |
 | skyrim | houseCARL and MO2 configured | Core plus houseCARL, user's filter retained |
 | creative | uvx installed | Core plus Blender MCP and MCP for Unity; both editors connect when open |
@@ -25,15 +25,8 @@ description; only the `sillytavern` template ships here. Migration runs with Her
 to write while it is open. RimWorldForge is a separate installation:
 the bundle does not download it or guess its location.
 
-Reviewed October 2, 2026: main DeepSeek V4.1 Flash with max reasoning,
-20% compression target, free Inkling summarizer with max reasoning
-and 600-second timeout, auto-routed vision whose ordered chain is the Flash
-vision model, response cache disabled, one-hour prompt cache
-retained, bounded delegation. The installed provider advertises these
-models/efforts; this is compatibility evidence, not a quality or
-token-saving benchmark. The 160k compression cap, material-result pruning,
-summary-failure abort and disabled automatic multi-model fan-out remain
-safeguards, and the alias ladder carries the free Nemotron Ultra pair.
+Models, effort, compression and caching defaults, and why each was picked:
+[current model guidance](../../../docs/HERMES-MODELS.md).
 
 Personal local-model aliases, command approvals, absolute hooks/MCP paths,
 generated tool inventories and update-backup disabling are not portable
@@ -44,5 +37,4 @@ web-extraction model block; the starter no longer includes it.
 Deliberate per-profile memory limits, models and filters are retained, not
 redistributed as defaults. Only the exact delisted free Ling compression endpoint
 is repaired; its paid sibling and custom alternatives stay unchanged.
-See [current model guidance](../../../docs/HERMES-MODELS.md). Original exports
-are backed up locally, not redistributed.
+Original exports are backed up locally, not redistributed.

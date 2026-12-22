@@ -104,15 +104,13 @@ the local version folder is the source of truth for a release. Verified flow:
   `ensurepip` + `PyYAML==6.0.3` to every `installs/*/environments/*/venv`.
 - A fresh Windows clone is LF on disk: do not judge "modified" files by
   `git status` alone; always diff before staging.
-- Multi-line scripts: write them to a file with the editor tool and run the
-  file. Long heredocs break on quoting and backslashes, and a lost `EOF` hangs
-  the shell until it times out. A Windows path in a Python heredoc string
-  silently turns `\b`, `\r`, `\t` into control characters; use the Edit tool,
-  a raw string or `chr(92)`.
-- In the agent's Git Bash tool a doubled backslash in a heredoc can land
-  single even under a quoted `'EOF'` (a regex `\b` became byte 0x08). Write
-  any file with backslashes (regexes, Windows paths) with the Write or Edit
-  tool, never a heredoc.
+- Multi-line scripts and any text with backslashes (regexes, Windows paths, `\n`):
+  write the file with the Write/Edit tool, then run it. The agent's Bash tool
+  collapses one level of backslashes in a heredoc even under a quoted `'EOF'`: a
+  regex `\b` became byte 0x08, `\x1f` a control byte, `\n` a real newline, and a
+  null byte broke two hook files. Long heredocs also break on quoting, and a lost
+  `EOF` hangs the shell until it times out. If a heredoc is unavoidable, build the
+  bytes with `chr(92)`/`bytes((...))` and re-read the line.
 - From Python on Windows `subprocess.run(['bash', ...])` resolves to the
   System32 `bash.exe` (WSL), not Git Bash. Port the helper to Python or
   resolve Git Bash from git's install folder.
@@ -126,8 +124,7 @@ the local version folder is the source of truth for a release. Verified flow:
   sibling module fail with ModuleNotFoundError; run those without it.
 - Shared machine resources: before a GPU stress test, benchmark or tune, a
   visible game client, or a live window capture, take the machine lock -
-  `python TOOLS/machine_lock.py acquire gpu|screen --holder "<project> <task>"`
+  `uabs lock acquire gpu|screen --holder "<project> <task>"`
   (exit 3 means busy: add `--wait 600` or do other work first) - and
   `release` it when the run ends. Two agents loading one GPU have crashed the
   PC, and two game clients fight over the mouse and spoil both runs.
-- Claude Code's Bash tool on Windows collapses one level of backslashes inside heredocs: a regex `\b`, an `\x1f` escape or a `\n` in a Python heredoc becomes a control byte or real newline in the file (reproduced in several sessions, including a null byte that broke two hook files). Write any text with backslashes through the Edit/Write tool, or build bytes with `chr()`/`bytes((...))`; keep heredocs backslash-free, then re-read the line.

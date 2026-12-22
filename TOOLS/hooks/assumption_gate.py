@@ -429,7 +429,8 @@ def run(args: list[str], cwd: Path) -> str:
         # stdin=DEVNULL, never inherited: read_input's reader thread may still
         # be parked on fd 0 when the host left the pipe open, and a child that
         # inherits that handle deadlocks on Windows instead of returning.
-        done = subprocess.run(args, cwd=str(cwd), capture_output=True, text=True,
+        done = subprocess.run(args, cwd=str(cwd), capture_output=True,
+                              encoding="utf-8", errors="replace",
                               timeout=TIMEOUT, shell=False,
                               stdin=subprocess.DEVNULL)
     except Exception:

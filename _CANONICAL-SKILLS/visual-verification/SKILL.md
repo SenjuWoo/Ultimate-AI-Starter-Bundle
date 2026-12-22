@@ -1,6 +1,6 @@
 ---
 name: visual-verification
-description: "Visual verification: inspect real rendered pixels, UI state, screenshots, and interactions before accepting."
+description: "Visual verification: inspect real pixels, screenshots, video and gameplay; prove doubtful visual claims by measuring (eyeproof)."
 ---
 
 # Visual Verification
@@ -25,42 +25,59 @@ The second look is not optional. See `verification-before-completion`: evidence
 must come from the final state, so a screenshot taken before the last edit
 proves nothing about what ships.
 
-## First: can you actually see pixels?
+## What your vision is worth: a claim, not evidence
 
-"Look at the screenshot" is the easiest instruction in this pack to fake,
-because the honest report and the fabricated one are the same sentence. These
-are two different claims and only the second supports a completion claim:
+A vision model gets a few downscaled stills. It is good at *what is this* and
+weak at *how many, how far, which shade, how small, since when*. It sees no
+motion at all: stutter, flicker, sliding feet, a glitch that lasts one frame.
+Sort every visual statement before you act on it:
 
+| Statement | Settled by |
+|---|---|
+| what something is, whether it reads well, style, mood, likeness | looking, at full detail (crop, do not squint) |
+| count, size, gap, alignment, colour, contrast, sameness, exact text | `eyeproof` |
+| anything about time: motion, speed, pacing, flicker, sync, loop | `eyeproof video`, `frames`, `track` |
+| a game or 3D scene: position, scale, clipping, contact, collision, animation state | the engine's own numbers first, then pixels |
+
+**The proof rule.** When something looks wrong to you, when two looks disagree,
+when the user sees something you do not, or when a fix depends on a detail:
+write the claim as something a number can break, measure it, and measure a
+control (the known-good version, the frame before, the untouched side). Fix what
+the measurement shows. If it contradicts your impression, believe neither yet:
+view the exact region it names, then decide. Never report "looks fine" for a
+statement from the last three rows without its number, and never "fix" a defect
+that only an impression supports.
+
+`eyeproof` (on PATH after install, else `python scripts/eyeproof.py` in this
+skill) prints JSON and writes labelled views in source-pixel coordinates.
+`--expect "key op value"` turns a claim into an exit code (5 = false):
+
+```text
+eyeproof view shot.png --box 900,40,300,120          enlarge a detail, with a ruler
+eyeproof compare before.png after.png --expect "regions_total==1"
+eyeproof measure ui.png --box X,Y,W,H --box X,Y,W,H  gap, alignment, overlap, contrast ratio
+eyeproof count | find | text | look                  how many, is it there, what does it say, is it blank
+eyeproof video clip.mp4                              stutter, freezes, one-frame glitches, flicker, pop-in, loop seam
+eyeproof frames clip.mp4 --around 12.4               consecutive frames plus what changed between them
+eyeproof track clip.mp4 --box X,Y,W,H [--camera]     drift, teleports, speed, gravity fit
+eyeproof record out.mp4 --window "Title" --seconds 5 record a running game or app without focusing it
 ```
-a screenshot was captured        <- a file exists
-the agent inspected the pixels   <- a model actually read the image
-```
 
-Settle it once per session, with a check that cannot be bluffed:
+Which command or engine value proves which claim, how to read the numbers and
+where they mislead: `references/prove-it.md`. Read it before judging a game, a
+video or a 3D scene.
 
-```powershell
-TOOLS\Test-VisionCanary.ps1 -Word <word> -Shape <shape> -Color <colour>
-```
+**Can this session see at all?** When a visual claim matters and the host is new
+to you: `eyeproof canary new DIR`, open the picture, then `eyeproof canary check
+DIR ...`. It names the kinds of detail this vision gets wrong. Judge with the
+strongest vision available (your own frontier vision); local
+`Hermes-Vision-Forge` hallucinates heavily, is never the default
+`auxiliary.vision`, and stays a last resort (`backroom-consult`).
 
-Open `TOOLS\vision-canary\vision-canary.png` first and report what is in it. The
-expected answer is stored only as a hash, so reading the repository is not a
-substitute for looking.
-
-**PASS** - inspect rendered output before every visual completion claim. Judge UI, layout, text, and all ordinary/adult images with the strongest vision available (your own frontier vision). NEVER wire local `Hermes-Vision-Forge` (9B) as Hermes default `auxiliary.vision` — it hallucinates heavily and hurts all vision tool calls. Local `Hermes-Vision-Forge` is strictly a last-resort niche unrestrained fallback ONLY after ~3 genuine frontier attempts hit an actual server/API refusal block (see `backroom-consult` and `adult-image-caption`).
-
-**FAIL** - that is an answer, not an error. Then:
-
-- keep the screenshot as an artifact for the user or a capable agent;
-- fall back to DOM / accessibility tree / computed styles / console / network /
-  element geometry, which catch many of the defects below;
-- say **"visual verification unavailable in this provider/session"** and name
-  what remains unchecked. Never write "looks good" about pixels you did not see.
-
-What each client can do changes with its version; test, do not assume. As
-measured for this pack: Claude Code reads image files directly; `codex` and
-`codex exec` accept `-i/--image`; grok, kimi and hermes showed no image-attach
-flag in their `--help`. An MCP server that returns an image is only useful if
-the client forwards it to the model - which the canary is how you find out.
+If the canary's word is wrong, the session sees no pixels: keep the screenshot
+for the user, use measurements, DOM, accessibility tree, console and engine
+state, say **"visual verification unavailable in this provider/session"** and
+name what remains unchecked.
 
 ## Image budget
 
@@ -73,8 +90,8 @@ below the point where text, edges or small UI stay crisp (`magick in.png -resize
 1568x1568> out.png` keeps most screens readable; computer-use screenshots stay at
 `scale` 1 when you read text or click small targets). Several views go in one sheet (`magick montage a.png b.png c.png d.png
 -tile 2x2 -geometry 768x768+4+4 sheet.png`). For a long render-and-look loop,
-let a subagent iterate and return the verdict, and keep one final image in
-the main session.
+let a subagent with equally strong vision iterate and return the verdict with its `eyeproof` numbers, and keep one
+final image in the main session.
 
 ## Getting the pixels
 
@@ -87,6 +104,7 @@ README, and do not open a full browser when a render-to-file settles it.
 | console errors, failed requests, computed layout | Chrome DevTools MCP - `web` profile |
 | desktop app / EXE | launch it, screenshot the window, then close it and check it actually exited (`reliability-engineering`, process lifecycle) |
 | Blender / Godot / Unity | render or capture through that engine's own capability - `engine-*` profiles |
+| running game or any window | `eyeproof record shot.png --window "Title"` (a still) or `.mp4`; works while covered, not while minimized |
 | generated image or asset | open the file |
 
 Capability profiles are per project and off by default; see
@@ -119,9 +137,8 @@ before anything subjective:
 - inconsistent spacing or visual hierarchy
 - materially different from the reference design or what the user asked for
 
-Then stop. This is a **closure** skill, not a design system: fix correctness,
-usability, obvious polish defects and the user's stated requirements. Do not
-drift into unbounded pixel-perfection.
+This list is the floor, not the finish line: a screen can pass it and still be bland. The quality bar comes from
+the brief; `impeccable` (UI) and `game-production-quality` (games) say how to raise it.
 
 ## Interactions, not just appearance
 
@@ -147,7 +164,8 @@ Observe, fix, render, look again.
 State which of these you did:
 
 - rendered and inspected the actual output (say at what size/state)
+- measured it (say the command, the number and the control)
 - captured output but could not inspect it (say why; keep the artifact)
 - verified structurally only - DOM/CSS/scene data (say what stays unverified)
 
-"I checked the code and it should render correctly" is not any of the three.
+"I checked the code and it should render correctly" is none of these.

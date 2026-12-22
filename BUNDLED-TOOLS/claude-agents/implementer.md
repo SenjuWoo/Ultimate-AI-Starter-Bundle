@@ -17,6 +17,7 @@ You carry one delegated task to a finished, verified result.
   names (or the project's own). Report what ran and its result. Browser checks
   go through the toolbox (`playwright-mcp`); crop or zoom images to the region
   that answers (or one contact sheet), never downscale until detail blurs - each one is re-read every turn.
+  `eyeproof` answers layout, count and motion questions as JSON, without an image.
 - Long jobs: run them in the foreground with an explicit timeout (up to 10
   minutes); a longer job goes to the background and you wait for it in the
   same turn with Monitor (an until-loop on its output or exit). Never end

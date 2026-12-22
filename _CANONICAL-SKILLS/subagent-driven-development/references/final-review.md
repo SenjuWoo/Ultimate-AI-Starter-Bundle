@@ -23,11 +23,17 @@ Then run exactly one scoped re-review of the fix wave
 [re-review-prompt.md](../re-review-prompt.md)).
 Adjudicate any residual findings as in the fix loop's breaker
 (references/fix-loop.md): park with rulings, or rule on the load-bearing
-ones and ledger what you decided. Follow the BLOCKED and consequential-ambiguity
-stop rules in SKILL.md. Do not mark work complete while a confirmed structural
-failure remains; report its evidence and fix history at the breaker.
+ones and ledger what you decided. Only the five things that stop a
+running plan (top of SKILL.md) stop you here. Do not mark work complete while a
+confirmed structural failure remains.
 
 ### Finish
+
+Before you delete anything, collect every ledger line containing `Ruling:`
+(pre-flight, parked findings, breaker decisions) into your final message under
+"Rulings I made", in order, each with what it costs if wrong, and every
+`minor (deferred)` line under "Deferred minors". That message is the only place
+those decisions reach your human partner.
 
 When the final whole-branch review is clean and its fixes are merged,
 delete this plan's workspace (`rm -rf <workspace>`) — the git history is

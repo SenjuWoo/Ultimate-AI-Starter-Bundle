@@ -2,7 +2,9 @@
 
 ## Gameplay feel
 
-Feel is latency and feedback, not animation quality.
+Feel is latency and feedback, not animation quality. Measure it: log the time of each input, record the game at its
+real frame rate, then `eyeproof frames clip.mp4 --around T --count 8` shows the first frame that answers;
+`eyeproof track` gives jump arcs, speed and foot slide (`visual-verification`, `references/prove-it.md`).
 
 - **Input latency.** Measure press-to-visible-response. Avoid buffering that delays the
   first frame; input buffering is for combos, not for basic movement.

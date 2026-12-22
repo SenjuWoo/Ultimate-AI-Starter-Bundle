@@ -20,7 +20,7 @@ This skill verifies completed work. It does not replace implementation planning 
 5. Verify the built artifact rather than assuming source success implies release success.
 6. Compare public interfaces, paths, record IDs, configuration names, and archive layout against the prior version.
 7. Check negative cases only where the change handles input, installs or state: missing dependency, malformed input, empty result, duplicate entry, unsupported runtime, interrupted execution. Do not add tests the gate already covers.
-8. Write results to `VALIDATION.md` with exact commands and exit codes.
+8. Write results to `STATE.md`, or to the project's `VALIDATION.md` when it keeps one, with exact commands and exit codes.
 
 ## Independent review
 

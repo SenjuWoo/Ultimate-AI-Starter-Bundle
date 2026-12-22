@@ -50,7 +50,7 @@ see docs/TOOL-EVALUATIONS.md (2026-12-06) for the evidence and tradeoff.
 4. `get_code_snippet(qualified_name="project.path.FuncName")` — read source
 
 A moved, stale (commits newer than the index) or unindexed owner graph: run
-`python TOOLS/graph_roots.py --refresh [--stale]` in the bundle (`--dry-run`
+`uabs graph_roots.py --refresh [--stale]` (`--dry-run`
 first). It backs up the store, re-indexes under the same name and checks the
 root; then run a source query. Do not delete the old graph first. Keep
 one backup: once the re-index is verified, delete older store copies (the
@@ -87,7 +87,7 @@ fixed surface is ~6,260. Use Claude/Grok/trusted Codex project scope or Hermes' 
 
 `list_projects` returns each project's `root_path`. A moved or renamed repo
 leaves a healthy-looking graph pointing at the old path — every query then
-answers about a tree that no longer exists. `python TOOLS/graph_roots.py` reports
+answers about a tree that no longer exists. `uabs graph_roots.py` reports
 moved, stale and unindexed graphs; `--refresh` repairs them under the same name.
 Check the returned identity, root and source query; node counts alone prove little.
 An installed binary package with JSON/XML documentation is not a source checkout.
@@ -143,7 +143,7 @@ covers `bin/`, `src/SKSE/`, `SKSEMenuFramework.h`, `zAssets/`, `zOlder/` in
 addition to vendored deps and Skyrim assets.
 
 **Auto-routing per provider:** agents enable the graph per project with
-`TOOLS\Set-McpProfile.ps1 -Task code -Path <project>` (profile `code-intel`:
+`uabs mcp -Task code -Path <project>` (profile `code-intel`:
 `coding-discipline` + `codebase-memory` + `test-driven-development` + `verification-discipline` (`references/check-work.md`);
 Hermes uses its native `code` profile). Claude/Grok/Codex are project-scoped by
 design; Kimi needs explicit global opt-in. Never global-register it just because

@@ -161,5 +161,16 @@ if ($script:Fixture.model['default'] -ne 'deepseek/deepseek-v4-pro-0813') {
 }
 $script:Checked++
 
+# ---- The code profile needs one code tool, not the opt-in codebase-memory ----
+$codeRule = $ast.Find({ param($node)
+  $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$codeAvailable'
+}, $true)
+foreach ($case in @(@($true,$false,$true), @($false,$true,$true), @($false,$false,$false))) {
+  $cbmAvailable, $serenaAvailable, $expected = $case
+  . ([scriptblock]::Create($codeRule.Extent.Text))
+  if ([bool]$codeAvailable -ne $expected) { $script:Failures.Add("code profile: codebase-memory=$cbmAvailable serena=$serenaAvailable gave $codeAvailable") }
+  $script:Checked++
+}
+
 if ($script:Failures.Count) { throw ($script:Failures -join "`n") }
 Write-Host "HERMES PROFILE PLANNING: PASS ($script:Checked cases)"

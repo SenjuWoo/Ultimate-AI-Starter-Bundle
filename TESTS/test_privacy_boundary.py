@@ -20,18 +20,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # Markers of the maintainer's private environment. Test files that define
-# these as regex guards are exempt; nothing else is.
+# these as regex guards are exempt; nothing else is. The last field is lower-case
+# text every match contains: a pattern runs only on a file that has one, which took
+# the scan from 45 s to a few seconds on a CI runner.
 MARKERS = [
-    (re.compile(r"\bprivate-name\b", re.I), "maintainer account name"),
-    (re.compile(r"[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}private-name", re.I), "machine home path"),
-    (re.compile(r"[\w.+-]+@(?:gmail|outlook|hotmail|yahoo|icloud)\.[a-z]{2,}", re.I), "personal e-mail address"),
-    (re.compile(r"\bprivate-town\b", re.I), "maintainer locality"),
-    (re.compile(r"\bZ:[\\/]{1,2}Backup[\\/]{1,2}(?:Ai[ _-]+(?:Documentation|Games)|!Skyrim AE)", re.I), "maintainer workspace path"),
+    (re.compile(r"\bprivate-name\b", re.I), "maintainer account name", ("owner",)),
+    (re.compile(r"[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}private-name", re.I), "machine home path", ("owner",)),
+    (re.compile(r"[\w.+-]+@(?:gmail|outlook|hotmail|yahoo|icloud)\.[a-z]{2,}", re.I), "personal e-mail address", ("@gmail.", "@outlook.", "@hotmail.", "@yahoo.", "@icloud.")),
+    (re.compile(r"\bprivate-town\b", re.I), "maintainer locality", ("example",)),
+    (re.compile(r"\bZ:[\\/]{1,2}Backup[\\/]{1,2}(?:Ai[ _-]+(?:Documentation|Games)|!Skyrim AE)", re.I), "maintainer workspace path", ("backup",)),
     # A drive-letter Steam library is one machine's layout; skills say <Steam library>.
-    (re.compile(r"\b[A-Za-z]:[\\/]{1,2}SteamLibrary\b", re.I), "machine Steam library path"),
-    (re.compile(r"SkyrimAEaiWorkspace", re.I), "maintainer workspace name"),
+    (re.compile(r"\b[A-Za-z]:[\\/]{1,2}SteamLibrary\b", re.I), "machine Steam library path", ("steamlibrary",)),
+    (re.compile(r"SkyrimAEaiWorkspace", re.I), "maintainer workspace name", ("skyrimaeaiworkspace",)),
     # The maintainer's drive root; public text uses a <drive>:\\<folder> placeholder.
-    (re.compile(r"\bZ:[\\/]{1,2}Backup\b", re.I), "maintainer drive root"),
+    (re.compile(r"\bZ:[\\/]{1,2}Backup\b", re.I), "maintainer drive root", ("backup",)),
 ]
 ALLOW_FILES = {
     "TESTS/test_privacy_boundary.py",   # this file defines the markers
@@ -80,7 +82,10 @@ def main() -> int:
             text = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        for rx, label in MARKERS:
+        lower = text.lower()
+        for rx, label, needles in MARKERS:
+            if not any(needle in lower for needle in needles):
+                continue
             m = rx.search(text)
             if m:
                 line = text.count("\n", 0, m.start()) + 1

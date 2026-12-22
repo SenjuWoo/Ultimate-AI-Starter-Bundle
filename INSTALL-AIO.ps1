@@ -2576,6 +2576,27 @@ if (-not $ToolsOnly) {
   } catch { Write-UabsWarn ('creative tools: ' + $_.Exception.Message) }
 }
 
+# ---------- State tools ----------
+# The task controller, the lesson loop, the repository inbox reader, the
+# evidence-reuse runner and `eyeproof` must answer from any project and outlive
+# the checkout, so they are copied into the state folder. This runs before the
+# launcher step: `uabs` and `eyeproof` on PATH point at these copies.
+# upstream_watch.py runs from here too: the prompt hook reads its cache, and its
+# scan reuses companion_registry, lesson.py and (through the pack root in
+# install-state.json) the catalog auditor.
+try {
+  $stateDir = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
+  $taskDir = Join-Path $stateDir 'tools'
+  New-Item -ItemType Directory -Force -Path $taskDir | Out-Null
+  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py', 'machine_lock.py', 'prune_backups.py')) {
+    Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
+  }
+  Copy-Item -LiteralPath (Join-Path $PackRoot '_CANONICAL-SKILLS\visual-verification\scripts\eyeproof.py') -Destination (Join-Path $taskDir 'eyeproof.py') -Force
+  # companion_registry resolves its registry beside the installed tools folder.
+  New-Item -ItemType Directory -Force -Path (Join-Path $stateDir 'BUNDLED-TOOLS') | Out-Null
+  Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\COMPANIONS.json') -Destination (Join-Path $stateDir 'BUNDLED-TOOLS\COMPANIONS.json') -Force
+} catch { Write-UabsWarn ('State tools copy failed: ' + $_.Exception.Message) }
+
 if (-not $ToolsOnly -and -not $SkipAppPaths) {
   Enter-UabsTimedStep 'Apps and forges by name, bash tool path'
   Ensure-UabsUserPathDirs -Dirs @(
@@ -3890,25 +3911,6 @@ New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
 try {
   Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\PROFILES.json') -Destination (Join-Path $stateDir 'toolbox-profiles.json') -Force
 } catch { Write-UabsWarn ('Toolbox catalog copy failed: ' + $_.Exception.Message) }
-# Same reason as the catalog: the task controller must outlive the checkout, so
-# an agent in any project can run it by the path MACHINE-MAP.md records.
-try {
-  $taskDir = Join-Path $stateDir 'tools'
-  New-Item -ItemType Directory -Force -Path $taskDir | Out-Null
-  # The same holds for the repository inbox reader and the evidence-reuse runner:
-  # the preamble names them, so they must answer from any project. The lesson
-  # loop (lesson.py + its inbox/registry modules) installs beside them for the
-  # same reason: a fresh-context agent drops lessons by the installed path.
-  # upstream_watch.py runs from here too: the prompt hook reads its cache, and its
-  # scan reuses companion_registry, lesson.py and (through the pack root in
-  # install-state.json) the catalog auditor.
-  foreach ($taskTool in @('task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py')) {
-    Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
-  }
-  # companion_registry resolves its registry beside the installed tools folder.
-  New-Item -ItemType Directory -Force -Path (Join-Path $stateDir 'BUNDLED-TOOLS') | Out-Null
-  Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\COMPANIONS.json') -Destination (Join-Path $stateDir 'BUNDLED-TOOLS\COMPANIONS.json') -Force
-} catch { Write-UabsWarn ('Task controller copy failed: ' + $_.Exception.Message) }
 # Upstream watch: one scan now, in the background with no window and not awaited,
 # so the first prompt after an install already has an answer. A failure here is
 # ignored; the prompt hook starts the next scan when the cache is a day old.

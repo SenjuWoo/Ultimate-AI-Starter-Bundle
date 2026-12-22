@@ -12,7 +12,7 @@ metadata:
 
 1. Read the nearest task, state, environment, and agent instruction files.
 2. Establish the writable root and treat all deployed inputs as read-only.
-3. Inspect the smallest relevant file set before proposing architecture.
+3. Read what the change touches, its callers included, before proposing architecture.
 4. Write a plan first when the change is broad, risky, cross-file, or poorly specified.
 5. Define a measurable completion condition and the commands that will prove it.
 6. Read a file before editing it, and before changing a function, signature or
@@ -31,7 +31,7 @@ metadata:
 - Prefer typed parsers, structured libraries, and tested transforms over regex or byte surgery.
 - Keep generated output separate from source.
 - Redirect large command output to a report file and summarize it.
-- Stop when a required fact cannot be verified. Do not hide uncertainty behind confident prose.
+- When a required fact cannot be verified, say so, mark what depends on it and continue with the rest. Do not hide uncertainty behind confident prose.
 - Checkpoint after each phase so a failed attempt can be reverted cleanly.
 
 ## Comment what you write
@@ -75,7 +75,7 @@ or route the author did not foresee must still be able to finish the job.
 - Exercise failure paths and boundary cases.
 - Never claim a command ran unless its output was observed.
 - Report remaining risks explicitly.
-- After you create a repository, push, or update a dependency, fix the cause of that repository's open Dependabot, code-scanning, and secret-scanning alerts before calling the push done. Read `release-checklist` (`references/ci-convergence/GUIDE.md`). Use `TOOLS/Get-GitHubFlags.ps1` when the checkout has it; otherwise `gh api` those open-alert endpoints on the repository you just wrote. `flags=unknown` is not a clean repository. Do not dismiss an alert. Do not print a secret. A 403 or 404 on code quality is unavailable; leave it off.
+- After you create a repository, push, or update a dependency, fix the cause of that repository's open Dependabot, code-scanning, and secret-scanning alerts before calling the push done. Read `release-checklist` (`references/ci-convergence/GUIDE.md`). Use `uabs alerts`, or `gh api` those open-alert endpoints on the repository you just wrote. `flags=unknown` is not a clean repository. Do not dismiss an alert. Do not print a secret. A 403 or 404 on code quality is unavailable; leave it off.
 
 ## Context efficiency
 
@@ -93,7 +93,7 @@ Use this hierarchy for version-sensitive facts:
 3. Known-good files from the user's installed mod library, read-only.
 4. Direct inspection of the relevant ESM, ESP, DLL, script, log, or archive.
 
-Do not substitute memory, an old example, or a plausible token. Record the evidence path or URL in `VALIDATION.md`.
+Do not substitute memory, an old example, or a plausible token. Record the evidence path or URL in `STATE.md`, or in the project's own validation file when it keeps one.
 
 ## Claude Code execution adapter
 
@@ -109,7 +109,7 @@ Keep each change set narrow, reversible, and linked to an explicit requirement o
 
 ## Usage and milestone discipline
 
-Create the smallest buildable artifact early. Compile and checkpoint after each coherent milestone. Stop spawning subagents once the evidence is sufficient. Keep `STATE.md` current with exact paths, uncommitted changes, the last successful command, failures, and the next command.
+Get a real build running early, then build the full brief on it: the early build is a check, not the target. Compile and checkpoint after each coherent milestone. Stop spawning subagents once the evidence is sufficient. Keep `STATE.md` current with exact paths, uncommitted changes, the last successful command, failures, and the next command.
 
 ## Deeper checklists (load the one that matches)
 

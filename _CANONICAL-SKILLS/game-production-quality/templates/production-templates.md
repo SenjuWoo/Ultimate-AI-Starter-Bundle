@@ -1,6 +1,6 @@
 # Production templates
 
-Copy the block, fill it, keep it short. Templates are checklists, not documentation.
+Copy a block when the project has no better form. Every number and box is a floor.
 
 ## Game design and core-loop brief
 
@@ -31,6 +31,8 @@ Gameplay  5-20%         2-3    near      full      __
 Background <5%          1-2    no        half      __
 Dressing  any           billboard no    slow      __
 ```
+
+LOD counts are for hand-made chains. With Nanite, Unity Mesh LOD or Godot's import LOD, write that instead.
 
 ## Gameplay experience checklist
 

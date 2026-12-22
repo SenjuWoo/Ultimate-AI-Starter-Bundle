@@ -19,7 +19,7 @@ An agent that has never seen the forge must be able to use it from a cold start.
 | How do I start a task? | A `plan` or `recommend` command that takes the request and returns the route, the documents that matter and what to avoid. Route before writing. |
 | What did it do? | Machine-readable output (JSON) on every command, plus a stable exit code. Prose is for people; an agent parses. JSON goes to stdout and stderr stays empty unless the command failed: Windows PowerShell treats any stderr line as an error. |
 | Why did it fail? | Every error names what was wrong and shows a working example of the right call; a path error lists the roots it accepts. A `verify` that runs many checks ends with a `failures` list (check, file, one-line cause), so nobody reads the whole log to find what broke. |
-| Can it run beside other work? | A command that launches a game client, captures a window or loads the GPU runs hidden or offscreen when the engine allows, never takes focus or the mouse, and takes the bundle's machine lock (`TOOLS/machine_lock.py`, resource `gpu` or `screen`) for the run. |
+| Can it run beside other work? | A command that launches a game client, captures a window or loads the GPU runs hidden or offscreen when the engine allows, never takes focus or the mouse, and takes the bundle's machine lock (`uabs lock`, resource `gpu` or `screen`) for the run. |
 | How long will it take? | A long run (stress, tuning, full verify) offers a quick mode or a time budget and says what it skipped; the quick mode is what an agent runs while iterating. |
 | Where am I? | `STATE.md` (version, done, gaps, evidence) and `WORKSPACE_OWNERSHIP.md` at the root. |
 
@@ -121,7 +121,7 @@ builds the wheel and diffs its file list against the tracked package files.
 - One `bump` command updates every version field of a project together and keeps
   the previous release as the one rollback. `bump` and `package` delete older
   release archives, version snapshots and their own backups (keep current plus
-  one, never anything Git tracks), the rule the bundle's `TOOLS/prune_backups.py`
+  one, never anything Git tracks), the rule the bundle's `uabs prune`
   applies, and report what they removed.
 - `package` produces the runtime payload only: no changelogs, state files, tests,
   logs, backups or reference binaries. Required licences stay in.
@@ -159,7 +159,7 @@ which runs outside the container, then write inside it; if a redirected copy
 already shadows it, stop with one line naming the copy. Only the calling shell's
 own package (the one whose cache got the probe) can shadow; another app's
 `LocalCache` copy is invisible to it and never blocks. The bundle's
-`TOOLS\msix_redirect.py` (`ensure_real_dir`, `--json`) and `Initialize-UabsRealAppDataDir`
+`uabs msix_redirect.py` (`ensure_real_dir`, `--json`) and `Initialize-UabsRealAppDataDir`
 implement this, and its doctor reports any PATH entry stranded in a redirect.
 
 ## Repository hygiene
@@ -177,8 +177,8 @@ Ship `uabs-companion.json` in the forge's root: `{"schema": 1, "id": "<id>",
 entrypoint, launchers, capabilities and platforms. The bundle reads it wherever
 the forge is installed, so a new forge, or a new doctor or launcher in an old one,
 needs no bundle release, and the forge's copy wins over the bundle's row for the
-same repository. `python TOOLS/companion_registry.py --print-manifest <id>` in the
-bundle prints an existing row in that shape. A row in the bundle's registry and in
+same repository. `uabs owners --print-manifest <id>`
+prints an existing row in that shape. A row in the bundle's registry and in
 the `ai-tooling-stack` table is still worth adding: it is how an agent learns the
 forge exists on a machine where it is not installed yet. The bundle detects and
 routes; the forge installs, updates and heals itself. No forge skill or tool is
@@ -187,8 +187,8 @@ copied into the bundle.
 ## Lesson inbox
 
 Agents using the forge from another project drop one lesson file per finding the next
-agent should not have to rediscover into `lesson-inbox/` at the forge's root (the bundle's `TOOLS/lesson.py
-drop` and `TOOLS/field_report.py` write it and keep it out of commits; never write
+agent should not have to rediscover into `lesson-inbox/` at the forge's root (the bundle's `uabs lesson
+drop` and `uabs report` write it and keep it out of commits; never write
 there by hand). A maintainer session reads it before anything else
 (`lesson.py inbox <owner-id>`): reproduce, fix with a test where the change needs
 one, note the fix in the changelog, then `lesson.py done <file>`. Release staging

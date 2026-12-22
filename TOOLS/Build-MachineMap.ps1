@@ -108,18 +108,15 @@ foreach ($h in @(
 )) { if (Test-Path -LiteralPath $h[1]) { $homes += ($h[0] + ' ' + (Short $h[1])) } }
 Add 'AI app homes' $homes
 Add 'This bundle' @((Short $PackRoot))
-# The task controller is a plain script: an agent in any project runs it by
-# this absolute path instead of guessing where the bundle lives.
-$taskCopy = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\tools\task_state.py'
-$taskPath = if (Test-Path -LiteralPath $taskCopy -PathType Leaf) { $taskCopy } else { Join-Path $PackRoot 'TOOLS\task_state.py' }
-# The repository inbox reader and the evidence-reuse runner are installed beside
-# it; one line names them all, because this text rides on every request.
-Add 'Task controller' @('python ' + (Short $taskPath) + ' next|status|resume|handoff --root <project> (handoff --json); beside it: task_route.py --brief --provider <app> --stdin, repo_inbox.py --json, verify_cache.py run -- <command>, quality_record.py init|check')
-# Workspace upkeep runs from the bundle checkout: one rollback kept, lessons to their owner.
-Add 'Workspace upkeep' @(
-  ('python ' + (Short (Join-Path $PackRoot 'TOOLS\prune_backups.py')) + ' <project> [--apply] (keeps current + one rollback, zips old version folders)'),
-  ('python ' + (Short (Join-Path $PackRoot 'TOOLS\lesson.py')) + ' drop <owner|project> --title ... (anything the next agent should not have to rediscover)')
+# Two commands reach every bundle tool from any project; the full path is given
+# once, for a shell that does not have the command folder on PATH.
+$uabsCopy = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\tools\uabs.py'
+$uabsPath = if (Test-Path -LiteralPath $uabsCopy -PathType Leaf) { $uabsCopy } else { Join-Path $PackRoot 'TOOLS\uabs.py' }
+Add ('Bundle tools (`uabs` lists them; without PATH: python ' + (Short $uabsPath) + ')') @(
+  'uabs task next|status|resume|handoff --root <project>', 'uabs inbox', 'uabs reuse run -- <command>', 'uabs quality init|check',
+  'uabs lesson drop <owner|project> --title ...', 'uabs prune <project>', 'uabs wait -Sha <commit>'
 )
+Add 'Measure a picture, video or game window (never trust a look alone)' @('eyeproof --help')
 
 $gh = Get-Command gh -ErrorAction SilentlyContinue
 if ($gh) {
@@ -171,14 +168,14 @@ if ($python -and (Test-Path -LiteralPath $appScript -PathType Leaf)) {
     # version is written (the owner's tag is the source). Action verbs such as
     # start-vision load a model or start a server on any argument, so they are
     # listed apart from the CLIs that `--help` is safe on.
-    $forgeRows = @($appReport.forges | Where-Object { $_.status -eq 'ok' -or $_.status -eq 'provided' })
+    $forgeRows = @($appReport.forges | Where-Object { $_.id -ne 'bundle' } | Where-Object { $_.status -eq 'ok' -or $_.status -eq 'provided' })
     $actionRx = '^(start|stop|run|launch|open|kill)-'
     $forgeNames = @($forgeRows | Where-Object { $_.name -notmatch $actionRx } | ForEach-Object { $_.name })
     $forgeActions = @($forgeRows | Where-Object { $_.name -match $actionRx } | ForEach-Object { $_.name })
     # One short suffix, not a second line: this text rides on every request.
     if ($forgeActions.Count) { $forgeNames += ('actions, no --help: ' + ($forgeActions -join ', ')) }
     if ($forgeNames.Count) { Add 'Owner forge commands on PATH (`<name> --help` first)' $forgeNames }
-    Add 'Repair a name or PATH' @('python ' + (Short $appScript) + ' --fix')
+    Add 'Repair a name or PATH' @('uabs paths --fix')
   }
 }
 

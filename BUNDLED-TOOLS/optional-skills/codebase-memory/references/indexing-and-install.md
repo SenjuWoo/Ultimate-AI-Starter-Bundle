@@ -108,7 +108,7 @@ index_repository(repo_path=<owner project root>, mode=moderate, name=<stable-slu
 
 Indexing/querying is MCP or `cli` only — never `Start-Process` the exe for those,
 and never pass `--ui` in MCP `args`. The one exception is the standalone
-dashboard host in `TOOLS/Start-CodebaseMemory-UI.ps1`; it exists only to keep
+dashboard host in `uabs Start-CodebaseMemory-UI.ps1`; it exists only to keep
 port 9749 alive.
 Re-indexing is idempotent; run it again after large structural changes.
 
@@ -186,7 +186,7 @@ Verify: `codebase-memory-mcp.exe --version`
 - It is not a global/default MCP entry and must not be added to the default
   profile just because the exe exists.
 - If it is installed but absent from the code profile, run
-  `TOOLS\Migrate-HermesProfiles.ps1 -Apply`; the installer now continues profile
+  `uabs Migrate-HermesProfiles.ps1 -Apply`; the installer now continues profile
   migration even when a live gateway cannot be stopped, then Hermes needs a
   restart to load the entry.
 
@@ -236,7 +236,7 @@ app restarts. This is why the dashboard seems to work and then vanish for no rea
 For a dashboard that stays up, run one standalone keep-alive host, which holds stdin open:
 
 ```powershell
-& ".\TOOLS\Start-CodebaseMemory-UI.ps1"
+uabs Start-CodebaseMemory-UI.ps1
 ```
 
 Run it from the pack root. The bundle ships that helper; it is idempotent and starts the hidden console
@@ -265,7 +265,7 @@ startup_timeout_sec = 90
 tool_timeout_sec = 6000
 ```
 
-Pack helper: `TOOLS/Fix-Grok-Codebase-Memory-Direct.ps1` (finds the exe from `CODEBASE_MEMORY_MCP` or the default install; `-ExePath` overrides)
+Pack helper: `uabs Fix-Grok-Codebase-Memory-Direct.ps1` (finds the exe from `CODEBASE_MEMORY_MCP` or the default install; `-ExePath` overrides)
 
 ### If MCP tools are missing
 

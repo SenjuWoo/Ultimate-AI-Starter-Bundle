@@ -172,6 +172,11 @@ class InboxTests(unittest.TestCase):
             self.assertIn("seen-again", out)
             self.assertEqual(len(self.files(d)), 1)
             self.assertIn("- Seen again:", lesson.read_text(encoding="utf-8"))
+            # A daily scan repeats itself: one line with a counter, not a line a day.
+            self.drop(d, title="Cache key misses the shader version!")
+            text = lesson.read_text(encoding="utf-8")
+            self.assertEqual(text.count("- Seen again:"), 1, text)
+            self.assertIn("(2 times)", text)
             self.drop(d, title="texture import ignores the srgb flag")
             self.assertEqual(len(self.files(d)), 2)
             code, out = run(d, "inbox", d)

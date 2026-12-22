@@ -574,7 +574,24 @@ def forge_launchers(machine, data=None, statuses=None):
     return out
 
 
-def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, statuses=None):
+def bundle_commands(shim_dir):
+    """The bundle's own two commands, `uabs` and `eyeproof`, as launcher rows.
+
+    The installed copy beside the command folder is preferred: it stays when the
+    folder the bundle was unpacked in is moved or deleted."""
+    installed = os.path.join(os.path.dirname(shim_dir), "tools")
+    rows = []
+    for name, source in (("uabs", os.path.join(HERE, "uabs.py")),
+                         ("eyeproof", os.path.join(os.path.dirname(HERE), "_CANONICAL-SKILLS",
+                                                   "visual-verification", "scripts", "eyeproof.py"))):
+        copy = os.path.join(installed, os.path.basename(source))
+        path = copy if os.path.isfile(copy) else source
+        rows.append({"name": name, "id": "bundle", "path": os.path.normpath(path), "root": os.path.dirname(path),
+                     "exists": os.path.isfile(path)})
+    return rows
+
+
+def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, statuses=None, bundle=()):
     dirs = path_dirs(store)
     report = {"schema": 1, "shim_dir": shim_dir, "apps": [], "forges": [], "actions": [],
               "path": {"dead": [], "duplicates": []}}
@@ -636,7 +653,7 @@ def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, st
             if not current or not os.path.isfile(current):
                 actions.append({"kind": "env-set", "name": env_name, "value": real})
 
-    for forge in forge_launchers(machine, registry, statuses):
+    for forge in list(bundle) + forge_launchers(machine, registry, statuses):
         row = dict(forge, status="ok")
         report["forges"].append(row)
         if not forge["exists"]:
@@ -1000,7 +1017,8 @@ def main(argv=None):
     store = open_store(args.path_store)
     shim_dir = args.shim_dir or os.path.join(state_root(), "bin")
     machine = Machine(isolated=args.isolated, search_roots=args.search_root)
-    report = survey(store, machine, shim_dir, versions=not args.no_version)
+    bundle = () if machine.isolated else bundle_commands(shim_dir)
+    report = survey(store, machine, shim_dir, versions=not args.no_version, bundle=bundle)
     if args.owner:
         report = scope_to_owner(report, args.owner, shim_dir)
     if args.prune_dead and not args.owner:
@@ -1012,7 +1030,7 @@ def main(argv=None):
         applied = apply(report, store, shim_dir, backup_dir, prune_dead=args.prune_dead and not args.owner,
                         hermes=hermes)
         store = open_store(args.path_store)
-        report = survey(store, machine, shim_dir, versions=not args.no_version)
+        report = survey(store, machine, shim_dir, versions=not args.no_version, bundle=bundle)
         if args.owner:
             report = scope_to_owner(report, args.owner, shim_dir)
     report["applied"] = applied

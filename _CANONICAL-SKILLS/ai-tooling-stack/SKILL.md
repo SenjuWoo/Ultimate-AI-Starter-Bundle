@@ -7,7 +7,7 @@ metadata:
 
 # AI tooling stack
 
-Pick the smallest tool set that does the job. Resolve real paths with `tool-discovery`; a table entry is not
+Pick the tools that do the job best and load only those. Resolve real paths with `tool-discovery`; a table entry is not
 proof that a tool is installed, enabled or healthy. Preserve models, reasoning, trust, credentials and settings.
 
 ## General work (owned by this bundle)
@@ -17,6 +17,7 @@ proof that a tool is installed, enabled or healthy. Preserve models, reasoning, 
 | AI setup, workspace hygiene, settled project results | `project-intel`, `capability-profiles`, `tool-discovery` |
 | Source navigation and impact | Serena + text search by default; codebase-memory only via the opt-in `code-graph` profile; index source, never asset or dependency trees |
 | Current library/API documentation | Context7, else the vendor's primary docs |
+| Judging a picture, UI, video, gameplay or 3D result | `visual-verification` with `eyeproof` (measures colour, gaps, counts, text, stutter, glitches, motion; records a game window) |
 | Context and token management | `headroom`, `token-efficiency`; measure real usage, not schema bytes as billed tokens |
 | Coding, tests, releases | `coding-discipline`, `verification-discipline`, `release-checklist`, authenticated `gh` |
 | Specs, interfaces, deprecation, triage; diagrams | `software-design`; `diagram-design` (Mermaid, SVG or HTML, checked by its script) |
@@ -35,7 +36,7 @@ the bundle keeps no second copy. If the forge is absent, say which repository ow
 | Skyrim SE/AE records, Papyrus, assets, load order | `SkyrimForge` (+ houseCARL) | bundle `START-HERE.bat -Packs skyrim`, or the Forge's `START-HERE.bat`; GUI launcher, MCP `skyrim-forge`; skills `skyrim-memory`, `skyrim-tooling-stack` (Forge vs houseCARL vs MCP), `skyrim-tool-router` | `SKYRIM_FORGE_ROOT`, `HOUSECARL_MCP` |
 | Skyrim RaceMenu face from a photo / follower without the Creation Kit | `FaceForge` / `FollowerForge` | release download | the user's install |
 | Risk of Rain 2 survivors, items, Thunderstore packages | `Risk-Of-Rain-2-Forge` | `forge.cmd doctor`, `forge guide`; skill `ror2-forge`; builds need no game | `ROR2_FORGE_ROOT` if set, else `UABS_TOOL_ROOTS` |
-| Cyberpunk 2077 mods: redscript, CET Lua, TweakXL, ArchiveXL, RED4ext, Input Loader, Mod Settings, Audioware, REDmod, WolvenKit archives, new drivable cars and bikes, conflicts, patch API diffs, Nexus releases | `Cyberpunk-Forge` | `cpforge doctor`, then `cpforge plan "<task>"`; cars and bikes start at `cpforge knowledge vehicles`; skill `cyberpunk-forge`; needs your Cyberpunk 2077 install (REDmod DLC recommended); archive builds use the WolvenKit CLI from the Reverse THIS kit through `WOLVENKIT_CLI` (`app_paths.py --fix` sets it) | `CYBERPUNK_FORGE_ROOT` if set, else `UABS_TOOL_ROOTS` |
+| Cyberpunk 2077 mods: redscript, CET Lua, TweakXL, ArchiveXL, RED4ext, Input Loader, Mod Settings, Audioware, REDmod, WolvenKit archives, new drivable cars and bikes, conflicts, patch API diffs, Nexus releases | `Cyberpunk-Forge` | `cpforge doctor`, then `cpforge plan "<task>"`; cars and bikes start at `cpforge knowledge vehicles`; skill `cyberpunk-forge`; needs your Cyberpunk 2077 install (REDmod DLC recommended); archive builds use the WolvenKit CLI from the Reverse THIS kit through `WOLVENKIT_CLI` (`uabs paths --fix` sets it) | `CYBERPUNK_FORGE_ROOT` if set, else `UABS_TOOL_ROOTS` |
 | GTA V mods: ScriptHookV asi, SHVDN, Lua/FiveM, Menyoo XML, RPF archives, models, maps/MLO, anims; GTA VI PC readiness | `Gta-Forge` | `gtaforge doctor`, then `gtaforge plan "<task>"`; skill `gta-forge` (its `Install.ps1`); needs your GTA V install | `UABS_TOOL_ROOTS` |
 | Marvel Rivals skin mods: recolors, retextures, material tints and glow, mesh edits (Blender + UE 5.3.2) | `MarvelRivals-Forge` | `mrforge doctor`, then `mrforge plan "<task>"`; skill `marvelrivals-forge` (`Install.ps1 -Skills`); needs your Marvel Rivals install with the ASI loader | `UABS_TOOL_ROOTS` |
 | Fallout 4 mods: plugins and records, FO4Edit cleaning, Papyrus, F4SE plugins, BA2 archives, textures, NIF meshes, FOMOD, Nexus pages, crash logs | `Fallout4-Forge` | `f4forge` (every command prints JSON; `--json` accepted); skill `fallout4-forge`; needs your Fallout 4 install | `UABS_TOOL_ROOTS` |
@@ -67,11 +68,11 @@ and `game-modding`'s laws. A game with no forge uses `game-modding`.
 
 A row can lag its forge. The installed forge is current: its own skill, `doctor`, `capabilities` and `guide`
 win over this table, and a forge that ships `uabs-companion.json` is detected, launchable and doctored with no
-row here at all (`python TOOLS\companion_registry.py --verify` lists every owner on this PC).
+row here at all (`uabs owners --verify` lists every owner on this PC).
 
 A defect in a forge you are only using is its owner's to fix. Record it and carry on with a workaround:
-`python TOOLS\field_report.py <owner-id> --title "<what failed>" --command "<cmd>" --expected ... --actual ...`
-writes one lesson file into that forge's `lesson-inbox/` folder (`python TOOLS\lesson.py drop <owner-id> --title ...`
+`uabs report <owner-id> --title "<what failed>" --command "<cmd>" --expected ... --actual ...`
+writes one lesson file into that forge's `lesson-inbox/` folder (`uabs lesson drop <owner-id> --title ...`
 for anything else learned that the next agent using the forge should not have to rediscover). Working as the forge's own maintainer, run `lesson.py inbox <owner-id>`
 first and `lesson.py done <file>` for each one you fold in.
 
@@ -81,7 +82,7 @@ folders through the guard in `references/forge-standard.md` or install from a St
 
 An installed forge answers by name from any folder (`assetforge`, `skyrim-forge`, `ror2-forge`, `re-triage`,
 `comfy-dataset`, ...): the `Owner forge commands` line of `MACHINE-MAP.md` lists the ones on this PC, and
-`python TOOLS\app_paths.py --fix` in the bundle rewrites them after a forge is installed or moved.
+`uabs paths --fix` rewrites them after a forge is installed or moved.
 
 ## Rules
 

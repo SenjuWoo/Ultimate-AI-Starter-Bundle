@@ -57,8 +57,10 @@ Kind-specific proof:
   title overlay.
 - Never present generated art as an in-game result. If you add an AI-made
   promotional image, label it and keep the platform's AI-media tag.
-- A screenshot is evidence, not decoration: if the feature is a rout, show the
-  rout; if it is a face, show the face.
+- Capture and check without guessing: `eyeproof record shot.png --window "Title"` (or `.mp4`; `um win record` adds
+  the game's audio), `eyeproof look` on every still (blank, black bars, clipping), `eyeproof compare` to prove a
+  before/after pair shares one camera, `eyeproof video` on every clip (stutter, frozen or black parts, one-frame
+  glitches, loop seam).
 
 ## Page order
 
@@ -113,9 +115,9 @@ Templates live in this skill's `templates/`: `MOD-README.md`,
 ## Check before publishing
 
 ```text
-python TOOLS/presentation_check.py <project> --kind character
-python TOOLS/presentation_check.py <project> --kind armor
-python TOOLS/presentation_check.py <project> --kind animation
+uabs page <project> --kind character
+uabs page <project> --kind armor
+uabs page <project> --kind animation
 ```
 
 It fails when the cover is missing, the gallery has fewer than three stills,
@@ -128,10 +130,6 @@ Before an UPDATE publish (not a first publish), also read the open issues and co
 
 ## Done means
 
-- the hero and at least three gallery images are real, current and captioned;
-- the README renders with images and alt text on GitHub;
-- the kind-specific proof exists (face, angles, wide/detail, motion, menu);
+- `uabs page` passes and the mod ship gate records `PRESENTATION: PASS`;
 - third-party assets and overlays are credited or disclosed;
-- `presentation_check.py` passes and the mod ship gate records
-  `PRESENTATION: PASS`;
 - no image claims a feature that was not seen in the final build.

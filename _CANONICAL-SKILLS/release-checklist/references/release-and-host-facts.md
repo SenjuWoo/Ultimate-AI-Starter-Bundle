@@ -31,7 +31,7 @@ is in play.
 - **Packaged Claude host redirects AppData writes.** Under the packaged (MSIX)
   Claude app, writes to `%LOCALAPPDATA%\<app>` land in the package cache, so an
   agent there cannot fix an unpackaged app's per-user settings; say so and give
-  the user the command for a normal terminal (`TOOLS/msix_redirect.py` reports it).
+  the user the command for a normal terminal (`uabs msix_redirect.py` reports it).
 - **Run a batch file by path.** `cmd /c X.bat` by bare name fails when
   `NoDefaultCurrentDirectoryInExePath` is set; use `.\X.bat` or the full path.
 - **Example paths in comment help trip the path hook.** The `Unverified path`

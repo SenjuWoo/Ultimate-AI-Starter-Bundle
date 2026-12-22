@@ -4,7 +4,7 @@
 #>
 [CmdletBinding()]
 param(
-  [string[]]$Components = @('housecarl','codebase-memory','headroom','superpowers','ponytail'),
+  [string[]]$Components = @('housecarl','headroom','superpowers','ponytail'),
   [string[]]$Providers = @(),
   [switch]$ComponentsOnly,
   [switch]$InstallAfter,

@@ -25,9 +25,6 @@ if ($DiscoverOnly) { return }
 
 # Decide what to fix
 $need = New-Object System.Collections.Generic.List[string]
-$cm = [Environment]::GetEnvironmentVariable('CODEBASE_MEMORY_MCP','User')
-if (-not $cm) { $cm = $env:CODEBASE_MEMORY_MCP }
-if (-not $cm -or -not (Test-Path $cm)) { [void]$need.Add('codebase-memory') }
 if (-not (Get-Command headroom -EA SilentlyContinue) -and -not $env:HEADROOM_CMD) { [void]$need.Add('headroom') }
 
 if ($Components.Count -gt 0) { $need = [System.Collections.Generic.List[string]]$Components }

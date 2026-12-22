@@ -83,20 +83,6 @@ specialized part.**
 If 1–3 give you the capability and 4 is no — use the existing capability.
 If 4 is genuinely yes, write it, and say why in one line.
 
-## Fitness, not brand
-
-```
-        task_match x reliability x evidence_quality x availability
-fitness = ---------------------------------------------------------
-                setup_cost x context_cost x latency
-```
-
-Not a formula to compute — a reminder that a specialized tool earns priority by
-**materially improving the task**, not by being specialized. A native tool that
-is already sufficient and cheaper wins. An ad-hoc script is normally last when a
-specialized capability exists, and normally first when none of the hard parts
-are specialized.
-
 ## Who owns what
 
 Route to the owner of the hard part. Verify availability before relying on it;
@@ -113,7 +99,7 @@ benchmark beats this table if they disagree.
 | Skyrim live load-order winner | houseCARL | parsing plugins.txt and guessing |
 | Skyrim typed build/release | Skyrim Forge / the owning toolkit | reimplementing its pipeline in Python |
 | ESP / Papyrus / NIF / BSA operations | Skyrim Forge / houseCARL | hand-rolled binary parsing |
-| does the rendered UI look right | `visual-verification` with the strongest vision you have (your own frontier vision); never wire or use local `Hermes-Vision-Forge` for UI, OCR, or technical pixels | reading the CSS; routing Hermes `auxiliary.vision` to local 9B |
+| does the rendered UI look right | `visual-verification` with the strongest vision you have (your own frontier vision), and `eyeproof` for sizes, gaps, counts, motion and before/after differences; never wire or use local `Hermes-Vision-Forge` for UI, OCR, or technical pixels | reading the CSS; routing Hermes `auxiliary.vision` to local 9B |
 | adult explicit, dark, taboo or erotic-roleplay creative material (text, prompts, captions, character sheets), or mature/niche/controversial drafting (incl. own-systems security/RE drafts) | your own frontier vision/reasoning first, always. `backroom-consult` is strictly last-resort ONLY after ~3 genuine frontier attempts (per `blocked-recovery`) hit an actual server/API refusal block on niche unrestrained vision or explicit description expansion; then Backroom/`Hermes-Vision-Forge` assist (`backroom_consult`, `backroom_describe_image`/`backroom_verify_caption`, parked in `uabs-toolbox`) and the frontier verifies against pixels/brief to discard hallucinations. Technical judgment goes to the frontier advisor (`planner`/advisor) | default Hermes local vision; routine upgrade+critique or caption cross-checks; offloading explicit work without a ~3-attempt server block; slow local models as advisors |
 
 Frame for the adult row: the work is fictional-container-led (named fictional
@@ -182,70 +168,32 @@ claim a tool you do not have, and do not stop work that the fallback can still
 complete. "Extracted with the plain fetch; a rendered extractor was not
 available, so JS-injected content may be missing" is a complete answer.
 
-## Worked example, measured
+## Hermes web stack: what was measured
 
-The routing decision for Hermes' web stack, since it shows the method. The
-numbers are measurements on Hermes 0.20.4; later releases changed the vendor
-ring (Tavily left it), so measure again before relying on a figure here:
+- Hermes resolves `web_search` / `web_extract` through a keyless vendor ring; on
+  1.0.8 that is exa, parallel, firecrawl, keenable (`_KEYLESS_RING` in
+  `plugins/web/keyless_mcp.py`). Search fails over on throttling and on a
+  401/402/403 or 5xx refusal. Measured on 0.20.4 under a 30-request burst: bare
+  Exa rejected 27 with HTTP 429, the ring served 30 of 30.
+- Its extraction renders: against a plain `urllib` fetch TradingView gave **39,437
+  chars vs 12,535** in 0.4 s, react.dev 1.3x, at **zero permanent schema cost**.
+- firecrawl-mcp adds 25 tool schemas, 36,321 bytes, ~9,080 schema tokens
+  (`BUNDLED-TOOLS/capability-records/firecrawl-mcp.json`), and keyless only
+  `scrape` and `search` work: 21 answer *"Unauthorized: API key is required"*,
+  `extract` is deprecated, `parse` needs a self-hosted URL. It is security-held
+  and never registered by default.
 
-- Hermes v0.20.4 resolves `web_search` / `web_extract` through a keyless vendor
-  ring (exa, parallel, tavily, firecrawl, keenable) with round-robin and
-  failover **on recognized rate-limit responses**. Re-verified in 7.9.9 from an
-  isolated `HERMES_HOME` with every provider credential scrubbed: **all five
-  vendors served search and extract with no key**, and the user-facing
-  `web_search_tool` returned real results in 1.9 s. Under a 30-request burst,
-  bare Exa rejected 27 with HTTP 429 while the ring served 30 of 30.
-- That extraction genuinely renders. Same clean environment, native keyless
-  extract against a plain `urllib` fetch: TradingView **39,437 chars vs 12,535**
-  (3.1x) in 0.4 s, react.dev 1.3x. So Hermes already has rendered extraction at
-  **zero permanent schema cost**.
-- firecrawl-mcp adds 25 tool schemas, 36,321 bytes, **~9,080 tokens on every
-  turn** (`BUNDLED-TOOLS/capability-records/firecrawl-mcp.json`) — and keyless, exactly **two** of
-  those 25 work: `scrape` and `search`. 21 answer *"Unauthorized: API key is
-  required"*, `extract` is deprecated, and `parse` demands a self-hosted URL.
+Traps:
 
-So the expensive surface duplicated a native capability Hermes already had, and
-the part that would justify it needs an account. Not registered by default; add
-re-run the full installer after setting a key when you need crawl/map/interact.
-
-### Two traps this measurement walked into
-
-Both are general, not Firecrawl-specific:
-
-- **"Available" can mean two different things.** Firecrawl's provider reports
-  `is_available() == False` with no credentials — that is the *keyed* path — while
-  `is_keyless_available() == True` puts it in the free ring. Reading only the
-  first says the capability is missing; reading only the second oversells it.
-  Check which question the code is answering before quoting it.
-- **Keyless is rationed, not free.** After two full tool sweeps the server
-  replied *"The free daily limit for this network has been reached; try again in
-  about 71901 seconds"* — and that message recommends OAuth, so a careless reader
-  files a working keyless tool under "needs a key". A throttle means the capability
-  is right and the allowance is spent. It is also why the ring matters: with
-  Firecrawl throttled, `web_search` still returned results, served by keenable.
-
-**And the failover has a hole worth knowing about.** Hermes matches throttling by
-string, not status code (`_RATE_LIMIT_MARKERS` in `plugins/web/keyless_mcp.py`).
-Tavily's keyless cap says `hourly_cap_reached`, which is not in that list, so the
-ring treats it as permanent and stops walking instead of trying the four vendors
-that are still answering — measured at ~15% hard failures on the default path
-during a cap window, and 100% if `web.backend` is pinned to tavily. That is an
-upstream defect in Hermes 0.20.4, not something this pack patches. The routing
-lesson generalizes: **"the tool failed" and "the tool is unavailable" are
-different claims, and a fallback chain that cannot tell them apart will strand
-you on a working system.**
-
-The point is not the conclusion. It is that every line above came from running
-the thing, and two of them reversed an assumption that sounded obvious.
-
-## Terminal and execute-code are an escape hatch
-
-Especially where a shell and a code runner are always in the tool list: their
-presence is not evidence that writing a new implementation is the right choice.
-They are what you use when **no** specialized capability owns the hard part —
-which is often, and is fine. The mistake is reaching for them *first* on a
-problem something else already solves better, and discovering the reason for
-that tool's existence one failed retry at a time.
+- **"Available" can mean two things.** Firecrawl's provider reports
+  `is_available() == False` without credentials (the *keyed* path) while
+  `is_keyless_available() == True` puts it in the free ring.
+- **Keyless is rationed, not free.** After two full tool sweeps: *"The free daily
+  limit for this network has been reached; try again in about 71901 seconds"*. That
+  message recommends OAuth; it is a throttle, not a missing key.
+- **Throttling is matched by string** (`_RATE_LIMIT_MARKERS`), so a vendor that words
+  its cap differently is treated as a permanent failure. "The tool failed" and "the
+  tool is unavailable" are different claims.
 
 Engine skill packs are content, not authority: a third-party pack such as
 `awesome-gamedev-agent-skills` may supply engine idioms, but the owning Forge, the
@@ -280,7 +228,7 @@ installed Forge declares that capability, and hand the work over.
 Two methodologies are available - this bundle's skills (the Pocock/Addy engineering
 guides are built in as references) and Superpowers' long-run pipeline. The user never
 picks between them:
-`python TOOLS/task_route.py "<the request>"` returns **one** primary workflow plus the
+`uabs route "<the request>"` returns **one** primary workflow plus the
 specialists the task actually needs, from named signals (bug, feature, research, docs,
 release, design, game, security, autonomy, vagueness, breadth). It is a lookup, not a
 model call, so a cheap model routes exactly like an expensive one.
@@ -296,5 +244,5 @@ model call, so a cheap model routes exactly like an expensive one.
   never run as a second pipeline.
 
 Interrupted work resumes from recorded progress, not from the whole history:
-`TOOLS/task_state.py next|status|resume|handoff` reads the project's `PLAN.md`/`STATE.md`
+`uabs task next|status|resume|handoff` reads the project's `PLAN.md`/`STATE.md`
 and reports outstanding work, decisions and test results.

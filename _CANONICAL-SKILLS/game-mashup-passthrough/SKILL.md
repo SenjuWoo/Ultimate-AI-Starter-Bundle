@@ -45,7 +45,9 @@ any publishing platform (publishing is a separate, explicit request).
    stay separable.
 5. Build the add-on command file (screenshot, dump, reload, test-pose) before
    the first feature. Prove one trivial native call and one screenshot first.
-6. Every phase ends with an in-game shot plus a log line, committed locally.
+6. Every phase ends with an in-game shot plus a log line, committed locally. Prove alignment with numbers:
+   `eyeproof compare` host-only against passthrough from the same camera, and a short clip through `eyeproof video`
+   and `track` for dropped frames, flicker and drift against the host skeleton.
    Never push or publish until the owner says they are satisfied.
 7. Keep `STATE.md` and a mod log current; pack with `git archive` + `git bundle`.
 

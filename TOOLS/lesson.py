@@ -420,7 +420,7 @@ def main() -> int:
     p.add_argument("--confidence", default="medium", choices=("high", "medium", "low"))
     p.add_argument("--why", default="", help="why you are that confident")
     p.add_argument("--evidence", default="", help="command and result, or a file; required for high")
-    p.add_argument("--found-in", default="", help="the task you were doing")
+    p.add_argument("--found-in", "--found-while", default="", help="the task you were doing")
     p.add_argument("--agent", default="", help="app and model, e.g. 'Claude Code Opus 5.5'")
     p.add_argument("--force", action="store_true", help="write a new file even if a matching lesson is open")
     p.set_defaults(fn=cmd_drop)

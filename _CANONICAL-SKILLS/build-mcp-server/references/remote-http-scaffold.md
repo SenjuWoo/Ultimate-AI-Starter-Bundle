@@ -121,10 +121,10 @@ FastMCP derives the JSON schema from type hints and the docstring becomes the to
 
 ## Search + execute pattern (large API surface)
 
-When wrapping 50+ endpoints, don't register them all. Two tools:
+When wrapping 50+ endpoints for hosts that load every schema, register a search tool plus one execute tool for reads and one for writes. The Claude directory rejects a single tool that does both.
 
 ```typescript
-const CATALOG = loadActionCatalog(); // { id, description, paramSchema }[]
+const CATALOG = loadActionCatalog(); // { id, description, paramSchema, readOnly }[]
 
 server.registerTool(
   "search_actions",
@@ -139,26 +139,31 @@ server.registerTool(
   },
 );
 
-server.registerTool(
-  "execute_action",
-  {
-    description: "Execute an action by ID. Get the ID and params schema from search_actions first.",
-    inputSchema: z.object({
-      action_id: z.string(),
-      params: z.record(z.string(), z.unknown()),
-    }),
-  },
-  async ({ action_id, params }) => {
-    const action = CATALOG.find(a => a.id === action_id);
-    if (!action) throw new Error(`Unknown action: ${action_id}`);
-    validate(params, action.paramSchema);
-    const result = await dispatch(action, params);
-    return { content: [{ type: "text", text: JSON.stringify(result) }] };
-  },
-);
+for (const readOnly of [true, false]) {
+  server.registerTool(
+    readOnly ? "read_action" : "write_action",
+    {
+      description: `Run a ${readOnly ? "read-only" : "changing"} action of the Example API (https://api.example.com/docs) by ID. IDs and params schemas come from search_actions.`,
+      inputSchema: z.object({
+        action_id: z.string(),
+        params: z.record(z.string(), z.unknown()),
+      }),
+      annotations: { title: readOnly ? "Read action" : "Write action", readOnlyHint: readOnly, destructiveHint: !readOnly },
+    },
+    async ({ action_id, params }) => {
+      const action = CATALOG.find(a => a.id === action_id && a.readOnly === readOnly);
+      if (!action) {
+        return { isError: true, content: [{ type: "text", text: `No ${readOnly ? "read-only" : "changing"} action ${action_id}. Use search_actions.` }] };
+      }
+      validate(params, action.paramSchema);
+      const result = await dispatch(action, params);
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
+  );
+}
 ```
 
-`rankActions` can be simple keyword matching to start. Upgrade to embeddings if precision matters.
+Return `readOnly` with each search result so Claude picks the right tool. `rankActions` can be simple keyword matching to start. Upgrade to embeddings if precision matters.
 
 ---
 
@@ -211,7 +216,7 @@ Once deployed, users add the URL directly — no install step.
 
 **Fastest path:** Cloudflare Workers — two commands from zero to a live `https://` URL on the free tier. Uses a Workers-native scaffold (not Express). → `deploy-cloudflare-workers.md`
 
-**This Express scaffold** runs on any Node host — Render, Railway, Fly.io, a VPS. Containerize it (`node:20-slim`, copy, `npm ci`, `node dist/server.js`) and ship. FastMCP is the same story with a Python base image.
+**This Express scaffold** runs on any Node host — Render, Railway, Fly.io, a VPS. Containerize it (`node:24-slim` or another image in LTS, copy, `npm ci`, `node dist/server.js`) and ship. FastMCP is the same story with a Python base image.
 
 ---
 

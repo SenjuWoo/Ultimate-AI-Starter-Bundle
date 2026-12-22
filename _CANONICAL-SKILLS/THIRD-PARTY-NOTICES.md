@@ -108,7 +108,7 @@ Pinned revisions: `mattpocock/skills` at `f72828b1963140a33111a18bb3c4c64ebac305
 `addyosmani/agent-skills` at `301b02b12bff98e4688e6984af6556802322bbde`.
 
 Earlier adaptations from `mattpocock/skills` (8.56.9) carry the same notice:
-`test-driven-development` (with `references/mocking.md`, `references/tests.md`),
+`test-driven-development`,
 `systematic-debugging`, `research-verification`, `prototype` (with
 `references/LOGIC.md`, `references/UI.md`), `code-review-skill`, `grilling` and
 `improve-codebase-architecture` (with `references/HTML-REPORT.md`).

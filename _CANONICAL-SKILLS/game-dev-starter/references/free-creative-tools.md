@@ -32,7 +32,7 @@ accept; never accept on their behalf.
 | Terrain heightmaps (any engine) | AssetForge `terrain-generate` (Godot FastNoiseLite + numpy; Terrain3D 1.1.0 for Godot) | MIT | `assetforge run terrain-generate --set target=unreal\|unity\|godot\|generic --set preset=mountains\|hills\|plains\|islands --set seed=7`: 16-bit PNG/RAW, splat weights, normal map, preview, IMPORT.md (Unreal Landscape scale and weightmaps, a Unity editor importer, Terrain3D regions + scene reloaded in Godot); `--input heightmap=` finishes your own; `assetforge tool-setup terrain3d` first for Godot |
 | Navigation meshes | Recast (`recastnavigation/recastnavigation`), built into Godot 4 as `NavigationServer3D` | Zlib | AssetForge `run navmesh-check --input level.glb --set "spawns=x,y,z;..."` bakes in headless Godot and reports walkable coverage, disconnected islands and unreachable spawns (island map SVG); walkability for one agent size, not path quality |
 | Web GLB delivery | gltfpack (`zeux/meshoptimizer`, npm `gltfpack`) | MIT | AssetForge `run glb-web --input in.glb` (after `assetforge tool-setup gltfpack`): meshopt + quantization, KTX2 or WebP textures, decode checked by glTF-Transform, LOADER.md with three.js/Babylon code; raw: `gltfpack -i in.glb -o out.glb -cc -tc`. Web only: Godot 4.8 refuses `EXT_meshopt_compression` |
-| Physics | Jolt (`jrouwe/JoltPhysics`) | MIT | built into Godot 4.4+ (Project Settings > Physics); do not install the old `godot-jolt` extension. Asset proof: AssetForge `run mesh-collision` (convex hulls Godot imports as collision) and `run physics-check` (headless Jolt drop test: stable, no tunnelling, comes to rest) |
+| Physics | Jolt (`jrouwe/JoltPhysics`) | MIT | built into Godot 4.4+, default for new 3D projects since 4.6 (older projects: Project Settings > Physics); do not install the old `godot-jolt` extension. Asset proof: AssetForge `run mesh-collision` (convex hulls Godot imports as collision) and `run physics-check` (headless Jolt drop test: stable, no tunnelling, comes to rest) |
 | Pixel art, sprites, tiles | Pixelorama (`Orama-Interactive/Pixelorama`) | MIT | |
 | Images (AI), local UI and API | ComfyUI (`Comfy-Org/ComfyUI`), `comfy-cli` | GPL-3.0 | workflows as JSON; see `tool-discovery` -> `references/comfy-cli.md` |
 | Images (AI), commercial-friendly weights | FLUX.1-schnell, Qwen-Image, Z-Image-Turbo | Apache-2.0 weights (FLUX.1-schnell is gated) | |
@@ -61,7 +61,7 @@ knowledge is reusable (`writing-skills`, `references/skill-creator/GUIDE.md`). P
 
 ## Probe
 
-`python TOOLS/free_game_tools.py` (or `--json`) lists which of the desktop tools above are installed, what each is
+`uabs creative` (or `--json`) lists which of the desktop tools above are installed, what each is
 for and the official page for each missing one. It installs nothing unless you name a tool: after the user agrees,
-`python TOOLS/free_game_tools.py --install ffmpeg` (or `--install core` for Blender, FFmpeg, ImageMagick and Godot)
+`uabs creative --install ffmpeg` (or `--install core` for Blender, FFmpeg, ImageMagick and Godot)
 installs that program from its publisher's winget package and makes its name work.

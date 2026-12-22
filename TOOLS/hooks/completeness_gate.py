@@ -198,8 +198,11 @@ CODE_SUFFIXES = {
     ".psc", ".pas", ".lua", ".sql",
 }
 
+# git's own options between `git` and the subcommand: `git -C dir push`, `git -c a=b commit`.
+_GIT_OPTS = r"""(?:\s+(?:-[cC]\s+(?:[^\s"']+|"[^"]*"|'[^']*')+|--?[\w-]+(?:=\S+)?))*\s+"""
+GIT_PUSH = re.compile(r"\bgit" + _GIT_OPTS + r"push\b")
 PUSH_PATTERNS = (
-    re.compile(r"\bgit\s+push\b"),
+    GIT_PUSH,
     re.compile(r"\bgh\s+release\s+create\b"),
     re.compile(r"\bnpm\s+publish\b"),
     re.compile(r"\btwine\s+upload\b"),
@@ -212,7 +215,8 @@ def run(args: list[str], cwd: Path) -> str:
         # stdin=DEVNULL, never inherited: read_input's reader thread may still
         # be parked on fd 0 when the host left the pipe open, and a child that
         # inherits that handle deadlocks on Windows instead of returning.
-        done = subprocess.run(args, cwd=str(cwd), capture_output=True, text=True,
+        done = subprocess.run(args, cwd=str(cwd), capture_output=True,
+                              encoding="utf-8", errors="replace",
                               timeout=TIMEOUT, shell=False,
                               stdin=subprocess.DEVNULL)
     except Exception:
@@ -274,7 +278,8 @@ def manifest_problem(root: Path) -> list[str]:
         return []
     try:
         r = subprocess.run([sys.executable, str(script)], cwd=str(root),
-                           capture_output=True, text=True, timeout=25)  # under the host's 30 s hook limit
+                           capture_output=True, encoding="utf-8", errors="replace",
+                           timeout=25)  # under the host's 30 s hook limit
     except Exception:
         return []
     if r.returncode != 0:
@@ -288,7 +293,8 @@ def manifest_problem(root: Path) -> list[str]:
 VERSION_TOKEN = r"(?<![0-9.])([0-9]+\.[0-9]+\.[0-9]+)(?![0-9]|\.[0-9])"
 _CD_PREFIX = re.compile(
     r"""\s*(?:cd|pushd|Set-Location)\s+(?:/d\s+)?(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))\s*(?:&&|;)""")
-_GIT_C = re.compile(r"""\bgit\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))\s+push\b""")
+_GIT_C = re.compile(r"""\bgit\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""" + _GIT_OPTS
+                    + r"(?:push|commit|tag|merge|cherry-pick|revert|am|rebase)\b")
 
 
 def previous_version(root: Path, source: str) -> str | None:
@@ -516,7 +522,7 @@ ATTRIBUTION = re.compile(
     r"(?im)^[ \t'\"]*(?:" + COAUTHOR
     + r"|(?:\U0001F916\s*)?generated\s+(?:with|by)\s+\[?" + _AI + r"\b"
     r"|https://claude\.ai/code/\S+\s*$)")
-ATTRIBUTION_CMD = re.compile(r"\b(?:git\s+(?:commit|tag|merge)|gh\s+(?:pr|release|issue)\s+(?:create|edit|comment))\b")
+ATTRIBUTION_CMD = re.compile(r"\b(?:git" + _GIT_OPTS + r"(?:commit|tag|merge)|gh\s+(?:pr|release|issue)\s+(?:create|edit|comment))\b")
 # A message handed over as a file never shows its text in the command.
 _MESSAGE_FILE = re.compile(
     r"""(?:\s-F\s+|\s--(?:file|body-file|notes-file)(?:\s+|=))(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))""")
@@ -548,6 +554,18 @@ def _deny(reason: str) -> dict:
     }}
 
 
+def executed_text(text: str) -> str:
+    """The command without heredoc bodies, messages and search patterns: text about a push is not a push."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        from assumption_gate import command_paths_text
+        return command_paths_text(text)
+    except Exception:
+        return text
+
+
 def attribution_decision(text: str, cwd: Path) -> dict | None:
     if ATTRIBUTION_CMD.search(text):
         if ATTRIBUTION.search(text):
@@ -557,7 +575,7 @@ def attribution_decision(text: str, cwd: Path) -> dict | None:
             return _deny("The message file this command passes carries an AI attribution line the operator does "
                          "not want. Remove the Co-Authored-By / 'Generated with' / session-link line from that "
                          "file and run the command again.")
-    if not re.search(r"\bgit\s+push\b", text):
+    if not GIT_PUSH.search(text) or not GIT_PUSH.search(executed_text(text)):
         return None
     root = repo_root(command_dir(text, cwd))
     if root is None:
@@ -573,25 +591,11 @@ def attribution_decision(text: str, cwd: Path) -> dict | None:
             bad.append(sha[:8])
     if not bad:
         return None
-    me = Path(__file__).resolve().as_posix()
+    me = Path(__file__).resolve().with_name("attribution_guard.py").as_posix()
     fix = (f'git rebase {upstream} -x "python \\"{me}\\" --strip-head"' if upstream else
            f'python "{me}" --strip-head   (amends HEAD; repeat per commit)')
     return _deny("Unpushed commit(s) " + ", ".join(bad) + " carry an AI attribution trailer the operator does "
                  "not want. Strip it before pushing: " + fix + " - then push again.")
-
-
-def strip_head() -> int:
-    """Amend HEAD's message without its AI attribution lines (rebase -x helper)."""
-    body = run(["git", "log", "-1", "--format=%B"], Path.cwd())
-    kept = [line for line in body.splitlines() if not ATTRIBUTION.search(line)]
-    if len(kept) == len(body.splitlines()):
-        return 0
-    message = "\n".join(kept).rstrip() + "\n"
-    result = subprocess.run(["git", "commit", "--amend", "--allow-empty", "-F", "-"],
-                            input=message.encode("utf-8"), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-    if result.returncode:
-        sys.stderr.write(result.stderr.decode("utf-8", "replace"))
-    return result.returncode
 
 
 def pre_decision(payload: dict, cwd: Path) -> dict | None:
@@ -603,6 +607,8 @@ def pre_decision(payload: dict, cwd: Path) -> dict | None:
     if attributed:
         return attributed
     if not any(pattern.search(text) for pattern in PUSH_PATTERNS):
+        return None
+    if not any(pattern.search(executed_text(text)) for pattern in PUSH_PATTERNS):
         return None
     root = repo_root(command_dir(text, cwd))
     if root is None:
@@ -795,8 +801,6 @@ def main() -> int:
     args = set(sys.argv[1:])
     if "--selftest" in args:
         return selftest()
-    if "--strip-head" in args:
-        return strip_head()
     if "--pre" in args:
         answer = answer_pre(_RAW if _RAW is not None else _read_stdin())
         if answer:

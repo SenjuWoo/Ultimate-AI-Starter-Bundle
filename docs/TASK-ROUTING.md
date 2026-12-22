@@ -111,20 +111,6 @@ The helper waits for its own child and reports cleanup failures. Run
 `node _CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs --selftest`
 to exercise both capture sizes and a forced exit in a disposable process.
 
-### What to remove, avoid and test next
-
-Remove redundant skill scans and repeated cache pruning from the hot path.
-Keep provider-specific behavior in the existing adapters. Avoid copying
-private host prompts, emulating privileged service APIs, scanning entire
-drives or storing raw prompts in a routing cache. These increase disclosure
-or stale-state risk without proving the next action.
-
-The next experiment should replay the same fixed task set with full and
-compact handoffs on each chosen model. Freeze the checkout and tool list,
-score correct first action and reproducible acceptance separately, then
-compare median elapsed time, input tokens and retries. Keep the current
-model choices unless quality holds and the measured savings justify a change.
-
 ## The executable route
 
 Usually the agent handles this. For inspection or recovery, run from the pack:

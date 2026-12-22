@@ -94,8 +94,19 @@ jobs:
       - name: Toolbox gate dependency (the MCP SDK version the wheel pins)
         shell: powershell
         run: |
-          python -m pip install --disable-pip-version-check mcp==1.30.0 PyYAML==6.0.3 ruamel.yaml==0.18.16
+          python -m pip install --disable-pip-version-check mcp==1.30.0 PyYAML==6.0.3 ruamel.yaml==0.18.16 numpy opencv-python-headless
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # eyeproof's picture tests run on every Python; its video tests need FFmpeg,
+      # so one Python installs it and must not skip them.
+      - name: FFmpeg for the measured-vision video tests
+        if: matrix.shard == 1
+        shell: powershell
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+          ffmpeg -version | Select-Object -First 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "EYEPROOF_NEEDS_FFMPEG=1`n", (New-Object System.Text.UTF8Encoding($false)))
 
       - name: Fetch the latest companion releases
         shell: powershell
@@ -133,7 +144,10 @@ jobs:
           python TOOLS/release_gate.py --ci-contracts
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # The archive does not depend on the Python that runs the gate, so one leg
+      # builds it on a push; the weekly run builds it on every Python.
       - name: Deterministic Core artifact and extracted pack gate
+        if: matrix.shard == 1 || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         shell: powershell
         run: |
           python TOOLS/build_release.py --root . --outdir artifacts --core-only
@@ -162,6 +176,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2   # evidence_guard diffs HEAD against its parent
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -170,8 +185,11 @@ jobs:
       # Evidence-only pushes (Aftermath T19): `evidence:` subject + only
       # STATE.md/QUALITY.md/MANIFEST.json changed. The detector hosts on
       # this always-on cheap job; pack-gate and companions skip when true.
+      # Only for a push of one commit: the detector reads HEAD alone, and the
+      # weekly and manual runs always run everything.
       - id: evidence
         name: Evidence-only commit? (skips heavy jobs when true)
+        if: github.event_name == 'push' && !github.event.commits[1]
         shell: bash
         run: python TOOLS/hooks/evidence_guard.py >> "$GITHUB_OUTPUT"
 
@@ -181,6 +199,16 @@ jobs:
       - name: Verify every recorded hash
         shell: powershell
         run: python .github/scripts/verify_manifest.py
+
+      # The skipped jobs hold the two gates that read STATE.md and QUALITY.md.
+      - name: Privacy and docs gates on an evidence-only push
+        if: steps.evidence.outputs.evidence_only == 'true'
+        shell: powershell
+        run: |
+          python TESTS/test_privacy_boundary.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python TOOLS/verify_docs.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   version-consistency:
     name: Version strings agree
@@ -292,8 +320,8 @@ jobs:
   # into the runner's own homes, the installed-state doctor passes, and then
   # UNINSTALL.ps1 -Apply -RemoveState must leave no bundle marker, hook path or
   # ledger skill behind; a second -Apply must change nothing.
-  # TESTS/Test-Uninstall.ps1 adds the byte-level sandbox proof (user text kept
-  # exactly, edited skills and junctions kept, backups, report).
+  # The byte-level sandbox proof (user text kept exactly, edited skills and
+  # junctions kept, backups, report) is TESTS/Test-Uninstall.ps1 in the pack gate.
   uninstall:
     name: Install then uninstall on a clean machine (Windows PowerShell 5.1)
     needs: manifest
@@ -385,12 +413,6 @@ jobs:
           $again = ([IO.File]::ReadAllText($second) | ConvertFrom-Json).summary
           if ($again.actions -ne 0) { throw "A second -Apply changed something: $($again | ConvertTo-Json -Compress)" }
           Write-Host 'second -Apply: no changes'
-
-      - name: Uninstall sandbox gate
-        shell: powershell
-        run: |
-          & powershell -NoProfile -ExecutionPolicy Bypass -File .\TESTS\Test-Uninstall.ps1
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Collect install and uninstall logs
         if: failure()

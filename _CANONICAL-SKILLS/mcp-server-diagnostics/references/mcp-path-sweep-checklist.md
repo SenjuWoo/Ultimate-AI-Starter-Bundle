@@ -39,7 +39,7 @@ schema-aware rewrite, verify `grep -c` returns 0 after).
 
 ## Bundle's auto-repair tool
 
-`TOOLS/Repair-McpPaths.ps1` (Ultimate-AI-Starter-Bundle) now:
+`uabs Repair-McpPaths.ps1` (Ultimate-AI-Starter-Bundle) now:
 - scans **6** configs incl. the Claude Desktop Store config (globbed, not
   hardcoded — package folder is hash-suffixed);
 - `Resolve-LivePath` falls back to a **bare-stem sibling** when no

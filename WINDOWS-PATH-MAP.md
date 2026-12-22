@@ -11,6 +11,7 @@ This package does not assume a workspace name, drive letter, or username.
 | Grok Build | `%GROK_HOME%`, default `%USERPROFILE%\.grok` | `%GROK_HOME%\skills` | `%GROK_HOME%\AGENTS.md` |
 | Kimi Code | `%KIMI_CODE_HOME%`, default `%USERPROFILE%\.kimi-code` | `%KIMI_CODE_HOME%\skills` | `%KIMI_CODE_HOME%\AGENTS.md` |
 | Hermes Agent | `%HERMES_HOME%`, default `%LOCALAPPDATA%\hermes` | `%HERMES_HOME%\skills` | `%HERMES_HOME%\SOUL.md` (and each profile) |
+| Google Antigravity | `%USERPROFILE%\.gemini\config` | `%USERPROFILE%\.gemini\config\skills` | `%USERPROFILE%\.gemini\config\AGENTS.md` (24,000-byte cap; MCP in `mcp_config.json` beside it) |
 
 Every provider gets its own copy of `_CANONICAL-SKILLS`; the bundle never uses a
 cross-tool shared skill directory.
@@ -50,7 +51,7 @@ that can go stale.
 
 ## Workspace
 
-The workspace is whichever directory the user chooses for Skyrim AI work. It can
+The workspace is whichever directory the user chooses for AI work. It can
 be on any drive and can be shared by every supported application.
 
 Files installed in a selected workspace:

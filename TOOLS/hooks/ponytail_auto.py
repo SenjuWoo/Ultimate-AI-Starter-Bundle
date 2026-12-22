@@ -38,7 +38,6 @@ import time
 from pathlib import Path
 
 LEVELS = ("off", "lite", "full", "ultra")
-AUTO_LEVELS = ("off", "lite", "full")
 STATE_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Ultimate-AI-Starter-Bundle"
 STATE = STATE_DIR / "ponytail-auto.json"
 SESSION_TTL = 12 * 60 * 60
@@ -359,11 +358,6 @@ def status() -> dict:
 
 def _quote(path: str) -> str:
     return '"' + str(path).replace('"', '') + '"'
-
-
-def _hook_command(python_exe: str, fmt: str) -> str:
-    script = Path(__file__).resolve()
-    return f"{_quote(python_exe)} {_quote(str(script))} hook --event pre_llm_call --format {fmt}"
 
 
 def _hermes_config() -> Path | None:
