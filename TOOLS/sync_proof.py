@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Installed helper -> the source file it is a copy of.
-INSTALLED_FROM = {"hooks": ("TOOLS/hooks", "TOOLS"), "tools": ("TOOLS",)}
+INSTALLED_FROM = {"hooks": ("TOOLS/hooks", "TOOLS"), "tools": ("TOOLS", "_CANONICAL-SKILLS/visual-verification/scripts")}
 DOCTOR_MAX_AGE_HOURS = 24
 
 
