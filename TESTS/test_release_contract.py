@@ -1077,7 +1077,6 @@ def test_canonical_tree_carries_no_maintainer_identity() -> None:
         (re.compile(r"[A-Za-z0-9_.+-]+@(?!example\.(?:com|org|net)\b)"
                     r"(?!\w*\.?(?:test|invalid|localhost)\b)[A-Za-z0-9-]+\.[A-Za-z]{2,}"),
          "a real email address"),
-        (re.compile(r"\bprivate-name\b", re.I), "the maintainer's account name"),
     ]
     leaks = []
     for p in CANON.rglob("*"):
@@ -1305,7 +1304,6 @@ def test_hermes_starter_carries_no_machine_state() -> None:
             (r"localhost:\d+", "a local endpoint"),
             (r"huggingface\.co/", "a personally downloaded model"),
             (r"lm-studio", "a local LM Studio provider"),
-            (r"\bprivate-name\b", "the maintainer account name"),
         ):
             assert not re.search(pattern, text, re.I), "%s contains %s" % (rel, what)
         assert re.search(r"(?m)^mcp_servers:\s*\{\}\s*$", text), (
@@ -6135,7 +6133,7 @@ def test_local_post_install_hook_is_optional_and_cannot_fail_install() -> None:
     start = read(ROOT / "START-HERE.txt")
     assert "post-install.bat" in start, "START-HERE.txt does not mention the local hook"
     joined = ps + start
-    for leak in ("Ai private", "Z:\\Backup", "PRIVATE-"):
+    for leak in ("Ai private", "PRIVATE-"):
         assert leak not in joined, f"public installer/docs mention a private path: {leak}"
 
 

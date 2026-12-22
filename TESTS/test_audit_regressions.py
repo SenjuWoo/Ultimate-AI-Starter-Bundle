@@ -168,14 +168,17 @@ class PrivacyCoverage(unittest.TestCase):
         guard = load_tool("workspace_privacy_guard", ROOT / "TESTS/test_privacy_boundary.py")
         with tempfile.TemporaryDirectory(prefix="uabs path privacy ") as tmp:
             guard.ROOT = Path(tmp)
+            guard.PRIVATE_WORDS = Path(tmp) / "words.txt"
+            guard.PRIVATE_WORDS.write_text("# mine\nQ:\\Vault\\Ai Documentation\nOldtown\n", encoding="utf-8")  # assumption-gate: ok
             subprocess.run(["git", "init", "-q", tmp], check=True)
             (guard.ROOT / ".gitignore").write_text("\n".join(guard.REQUIRED_IGNORES), encoding="utf-8")
             page = guard.ROOT / "skill.md"
             page.write_text("0-NATIVE-REASONING/README.md", encoding="utf-8")
             subprocess.run(["git", "-C", tmp, "add", ".gitignore", "skill.md"], check=True)
             cases = [("portable relative path", "0-NATIVE-REASONING/README.md", 0),
-                     ("private workspace", "Z:" + "\\Backup\\Ai Documentation\\bundle", 1),
-                     ("private workspace forward slashes", "Z:" + "/Backup/Ai Documentation/bundle", 1)]
+                     ("private workspace", "q:\\vault\\Ai Documentation\\bundle", 1),  # assumption-gate: ok (made up)
+                     ("private place", "written in oldtown.", 1), ("part of another word", "Oldtowners", 0),
+                     ("private workspace forward slashes", "Q:/Vault/Ai Documentation/bundle", 1)]  # assumption-gate: ok (made up)
             for label, content, expected in cases:
                 with self.subTest(label=label):
                     page.write_text(content, encoding="utf-8")

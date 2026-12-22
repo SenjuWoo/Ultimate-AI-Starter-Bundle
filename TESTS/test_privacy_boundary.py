@@ -19,25 +19,36 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Markers of the maintainer's private environment. Test files that define
-# these as regex guards are exempt; nothing else is. The last field is lower-case
-# text every match contains: a pattern runs only on a file that has one, which took
-# the scan from 45 s to a few seconds on a CI runner.
+# Classes of private text any maintainer can leak. Test files that define these as
+# regex guards are exempt; nothing else is. The last field is lower-case text every
+# match contains: a pattern runs only on a file that has one, which took the scan
+# from 45 s to a few seconds on a CI runner.
 MARKERS = [
-    (re.compile(r"\bprivate-name\b", re.I), "maintainer account name", ("owner",)),
-    (re.compile(r"[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}private-name", re.I), "machine home path", ("owner",)),
     (re.compile(r"[\w.+-]+@(?:gmail|outlook|hotmail|yahoo|icloud)\.[a-z]{2,}", re.I), "personal e-mail address", ("@gmail.", "@outlook.", "@hotmail.", "@yahoo.", "@icloud.")),
-    (re.compile(r"\bprivate-town\b", re.I), "maintainer locality", ("example",)),
-    (re.compile(r"\bZ:[\\/]{1,2}Backup[\\/]{1,2}(?:Ai[ _-]+(?:Documentation|Games)|!Skyrim AE)", re.I), "maintainer workspace path", ("backup",)),
     # A drive-letter Steam library is one machine's layout; skills say <Steam library>.
     (re.compile(r"\b[A-Za-z]:[\\/]{1,2}SteamLibrary\b", re.I), "machine Steam library path", ("steamlibrary",)),
-    (re.compile(r"SkyrimAEaiWorkspace", re.I), "maintainer workspace name", ("skyrimaeaiworkspace",)),
-    # The maintainer's drive root; public text uses a <drive>:\\<folder> placeholder.
-    (re.compile(r"\bZ:[\\/]{1,2}Backup\b", re.I), "maintainer drive root", ("backup",)),
 ]
+# Names, places and drive roots of one maintainer are not written here: a public
+# list of what to hide publishes it. They are read on the maintainer's own machine.
+PRIVATE_WORDS = Path.home() / ".uabs" / "profile" / "PRIVATE-WORDS.txt"
+SHARED_ACCOUNTS = {"runneradmin", "runner", "administrator", "admin", "user", "users", "root", "public", "default", "owner", "home"}
+
+
+def private_markers() -> list[tuple[re.Pattern[str], str, tuple[str, ...]]]:
+    """The account name, and each line of PRIVATE-WORDS.txt (either slash matches both)."""
+    account = Path.home().name
+    words = [account] if len(account) > 3 and account.lower() not in SHARED_ACCOUNTS else []
+    if PRIVATE_WORDS.is_file():
+        words += [w.strip() for w in PRIVATE_WORDS.read_text(encoding="utf-8-sig").splitlines() if w.strip() and not w.startswith("#")]
+    found = []
+    for word in words:
+        parts = [part for part in re.split(r"[\\/]+", word) if part]
+        found.append((re.compile(r"(?<!\w)" + r"[\\/]{1,2}".join(map(re.escape, parts)) + r"(?!\w)", re.I), "private word", (parts[-1].lower(),)))
+    return found
+
+
 ALLOW_FILES = {
     "TESTS/test_privacy_boundary.py",   # this file defines the markers
-    "TESTS/test_release_contract.py",   # pre-existing guards use the same literals
 }
 
 # Paths that mark an export / private stash, whatever their content.
@@ -65,6 +76,7 @@ def main() -> int:
         if pat not in gi:
             fails.append(f".gitignore no longer blocks {pat!r}")
 
+    markers = MARKERS + private_markers()
     for rel in tracked_files():
         posix = rel.replace("\\", "/")
         if posix in ALLOW_FILES:
@@ -83,7 +95,7 @@ def main() -> int:
         except OSError:
             continue
         lower = text.lower()
-        for rx, label, needles in MARKERS:
+        for rx, label, needles in markers:
             if not any(needle in lower for needle in needles):
                 continue
             m = rx.search(text)

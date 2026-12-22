@@ -4386,8 +4386,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 99030,
-  "sha256": "c3a3a39271eabc3a5b958bb231b6df9e97b756af766386676366312d5d43f727"
+  "size": 99215,
+  "sha256": "f919394886c4cb9c0141ecca8f7fae3a0bb7ca19af9f4b587522b14f1dcb54ec"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4396,8 +4396,8 @@
  },
  {
   "path": "CONTRIBUTING.md",
-  "size": 2168,
-  "sha256": "9090f1ac5e03b1cfcfbf49d71228191ecdad5725ff1a9e9026ca0fbc15f46f7f"
+  "size": 2335,
+  "sha256": "600ff2061cdfea536d2e0a52593292b331d4e1218ff1a4c8f7d5c0bda5fb13ed"
  },
  {
   "path": "GROK-MCP-TROUBLESHOOTING.md",
@@ -5031,8 +5031,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 67494,
-  "sha256": "28cf46316776d0d31263dbfa0169de08f2beb2af7afb242e3ed022c65fa569af"
+  "size": 67849,
+  "sha256": "947fcf0dd8cf4dfa2492731ba396007141c5648be8e1e5d500ff0572e60a64e0"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -5196,8 +5196,8 @@
  },
  {
   "path": "TESTS/test_privacy_boundary.py",
-  "size": 4643,
-  "sha256": "bcac340a3cf1233b5863b31b87c282244123b0785330f361525f6da74f4cbdee"
+  "size": 5027,
+  "sha256": "cf8dec2e846220cd06651277a37e55cd107970f4a4b1d37ee0dc9733eaf9a806"
  },
  {
   "path": "TESTS/test_product_delivery.py",
@@ -5226,8 +5226,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 349553,
-  "sha256": "3e07d71f56696aa174a21e0e6fa08cad72bbb658295cfbd55104e3bfb66bfddf"
+  "size": 349405,
+  "sha256": "a38d7a6cd0d4112dd2da25b3350f8b29c1edba389b251523ca6642c615cc3610"
  },
  {
   "path": "TESTS/test_release_provenance.py",

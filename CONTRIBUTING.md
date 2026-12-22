@@ -37,7 +37,8 @@ This repository is public. Never commit AI chat exports or history, account
 records, anything under `LOCAL-ONLY/` or named `*.local.md` / `*.local.json`, real
 names, personal e-mail addresses, credentials, or a home path with a real account
 name. `.gitignore` blocks these classes and `TESTS/test_privacy_boundary.py`
-enforces it in CI. If something personal lands: remove it, purge it from history
+enforces it in CI. Put your own names, places and paths, one per line, in
+`%USERPROFILE%\.uabs\profile\PRIVATE-WORDS.txt`: the local gate blocks those too, and they are never published. If something personal lands: remove it, purge it from history
 and rotate anything secret.
 
 By contributing, you agree that your contributions are licensed under the same license as this project.
