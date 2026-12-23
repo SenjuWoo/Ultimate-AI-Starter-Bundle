@@ -6,7 +6,7 @@ every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
 Version: 9.8.0
-Commit: 565dccf8
+Commit: 796f7841e2b1
 Date: 2026-12-23
 Assessor: Local Windows verification and one independent review of the change, then the release and an install. Rows this version did not touch keep their 9.7.x evidence and say so.
 Verdict: usable-with-gaps
