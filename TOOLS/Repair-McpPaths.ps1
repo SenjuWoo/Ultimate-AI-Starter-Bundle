@@ -83,7 +83,7 @@ function Get-NormalPath([string]$p) { return (($p -replace '/', '\') -replace '\
 # backslash into JSON produces an invalid escape and an unparseable config.
 # String.Replace, not -replace: the latter is regex on BOTH sides, and getting
 # the replacement-side backslash count right is a coin flip (one pass produced
-# "S:\.venv\\Scripts", the next "S:\\\\Apps"). Plain string replacement has no
+# "S:\.venv\\Scripts", the next "S:\\\\x"). Plain string replacement has no
 # escape semantics, so what is written is what is meant.
 function ConvertTo-ConfigLiteral([string]$LivePath, [string]$DeadLiteral) {
   $single = $LivePath.Replace('/', '\')

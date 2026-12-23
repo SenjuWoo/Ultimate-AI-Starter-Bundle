@@ -11,10 +11,10 @@ For a process-local, pinned invocation:
 ```powershell
 $env:COMFY_NO_TELEMETRY = '1'
 $env:PYTHONUTF8 = '1' # Windows redirected help contains Unicode; cp1252 raises an error.
-uvx --from comfy-cli==1.32.0 comfy --where local --version
-uvx --from comfy-cli==1.32.0 comfy --where local workflow ls-nodes .\workflow.json
-uvx --from comfy-cli==1.32.0 comfy --where local workflow validate --help
-uvx --from comfy-cli==1.32.0 comfy --where local run --help
+uvx --from comfy-cli==1.33.0 comfy --where local --version
+uvx --from comfy-cli==1.33.0 comfy --where local workflow ls-nodes .\workflow.json
+uvx --from comfy-cli==1.33.0 comfy --where local workflow validate --help
+uvx --from comfy-cli==1.33.0 comfy --where local run --help
 ```
 
 Inspect only the relevant subcommand's help. `--help-json` describes the entire
@@ -45,3 +45,8 @@ redirected default-codepage failure was reproduced before adding PYTHONUTF8.
 2026-11-13: 1.26.0 runs on the shared Python runtime (`uvx` uses it; there is no need for a
 separate 3.13). Same commands as 1.23.0 plus `workflow check`; `workflow validate --workflow <file>`
 needs a running ComfyUI to read node definitions.
+
+2026-12-22: 1.33.0 keeps the same local commands as 1.32.0. `workflow models <file>` lists the model
+files a workflow needs that the local ComfyUI lacks, with folder and download link where known
+(a link appears only when the workflow's own notes give one). It asks the running server, or reads a
+saved `object_info.json` passed with `--input`.

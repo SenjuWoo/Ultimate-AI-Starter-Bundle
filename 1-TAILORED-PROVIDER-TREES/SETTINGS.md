@@ -13,7 +13,7 @@ provider home. They are not a dump of any one machine.
 
 ## What is intentionally absent
 
-- Any `C:\Users\...` or `S:\Apps\...` path
+- Any `C:\Users\...` path or path on another drive
 - Live MCP command lines (AIO discovers houseCARL / Forge / Headroom)
 - Preamble / SOUL / AIO prose — that stays in `0-NATIVE-REASONING` and in
   `CLAUDE.md` / `AGENTS.md` / Hermes `SOUL.md`

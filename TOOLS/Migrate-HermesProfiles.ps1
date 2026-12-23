@@ -1484,7 +1484,8 @@ try {
 
   $expected = @{
     default = @($coreIds)
-    code = @($coreIds) + @('codebase-memory-mcp')
+    # Only what the plan above writes: each code tool is optional on its own.
+    code = @($coreIds) + @(if ($cbmAvailable) { 'codebase-memory-mcp' }) + @(if ($serenaAvailable) { 'serena' })
     roblox = @($coreIds) + @('Roblox_Studio')
     skyrim = @($coreIds) + @('housecarl')
     creative = @($coreIds) + @('blender', 'unity')
@@ -1497,7 +1498,7 @@ try {
   if ($forgeCompatSkyrim) { $expected.skyrim += 'skyrim-forge' }
   $expectedFamilies = @{
     context7 = 'context7'; github = 'github'; headroom = 'headroom'; toolbox = 'toolbox'
-    'codebase-memory-mcp' = 'codebase-memory'
+    'codebase-memory-mcp' = 'codebase-memory'; serena = 'serena'
     Roblox_Studio = 'roblox'; housecarl = 'housecarl'
     robloxforge = 'robloxforge'; 'skyrim-forge' = 'skyrim-forge'
     blender = 'blender'; unity = 'unity'
@@ -1608,7 +1609,9 @@ try {
         $entry = if ($actual.ContainsKey($id)) { $actual[$id] } else { $null }
         $enabled = $entry -and $entry.ContainsKey('enabled') -and ($entry['enabled'] -eq $true) -and
           (Test-UabsServerFamily $entry $expectedFamilies[$id])
-        Write-Verbose ("verify $profile/${id}: present={0} enabled={1} type={2}" -f ($null -ne $entry), $entry['enabled'], $(if ($null -ne $entry['enabled']) { $entry['enabled'].GetType().FullName } else { 'null' }))
+        # Indexing a missing entry throws and would hide which server is missing.
+        $flag = if ($null -ne $entry) { $entry['enabled'] } else { $null }
+        Write-Verbose ("verify $profile/${id}: present={0} enabled={1} type={2}" -f ($null -ne $entry), $flag, $(if ($null -ne $flag) { $flag.GetType().FullName } else { 'null' }))
         if (-not $enabled) {
           throw "Verification failed: $profile is missing enabled MCP '$id'."
         }

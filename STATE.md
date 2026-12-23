@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.7.1, tag at `214edb12` (machine map lists Antigravity, `sync_proof` fix; gate 70 steps PASS, CI 51194207416, installed from the tree, doctor PASS). (assets 9/9; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
+| Released | v9.7.2 in preparation (four tool updates, Firecrawl held, starter guard covers every other drive); last published: v9.7.1, tag at `214edb12` (machine map lists Antigravity, `sync_proof` fix; gate 70 steps PASS, CI 51194207416, installed from the tree, doctor PASS). (assets 9/9; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.

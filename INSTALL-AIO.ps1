@@ -81,7 +81,7 @@ param(
   [string[]]$Components = @('housecarl','headroom','superpowers','ponytail','codeburn','impeccable','playwright-cli','github-mcp-server','rtk','universal-modder','uabs-toolbox'),
   [string]$WorkspaceRoot = '',
   # The directory Skyrim Forge is installed INTO, not the folder that
-  # contains it: -ForgeRoot 'S:\Apps\Skyrim Tools\Skyrim-Forge' keeps Forge
+  # contains it: -ForgeRoot 'D:\Modding\Skyrim Tools\Skyrim-Forge' keeps Forge
   # next to xEdit and friends. Defaults to
   # %LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge, which needs no admin rights and
   # assumes no drive letter. An existing install or a set

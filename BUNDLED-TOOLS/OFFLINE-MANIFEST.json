@@ -1,6 +1,6 @@
 {
   "generated": "2026-10-28",
-  "pack_version": "9.7.1",
+  "pack_version": "9.7.2",
   "assets": [
     {
       "file": "codebase-memory-mcp-windows-amd64.zip",
@@ -8,9 +8,9 @@
       "sha256": "8b73424bf60e94f74ab8a87476d69f999c6285400ef9e3e42cf391e7ad5f5f1e"
     },
     {
-      "file": "github-mcp-server-2.4.1-windows-x86_64.zip",
-      "size": 10046136,
-      "sha256": "afd67ae06e307298d63335ff9621d2294e50bcdd05acf96f2437686593c87c99"
+      "file": "github-mcp-server-2.4.2-windows-x86_64.zip",
+      "size": 10060420,
+      "sha256": "56b1fdcaa3a1cb6b596a8ca22a37e5d597846553ad9b7f551eada6651ad63aa0"
     },
     {
       "file": "headroom_ai-0.46.0-cp310-abi3-win_amd64.whl",

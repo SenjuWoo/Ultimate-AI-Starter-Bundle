@@ -88,7 +88,7 @@ INSTALL-AIO.ps1 copies config.yaml only if %LOCALAPPDATA%\hermes\config.yaml
 does not exist. An existing Hermes config is left alone.
 
 Do not paste a live config.yaml from one PC into this folder. The pack gate
-fails any starter file that contains C:\Users\<name> or S:\Apps.
+fails any starter file that contains C:\Users\<name> or a path on another drive.
 
 Unrestraint / SOUL prose is not in config.yaml. It is wired into SOUL.md by
 the AIO preamble pass from 2-PREAMBLES and 0-NATIVE-REASONING.

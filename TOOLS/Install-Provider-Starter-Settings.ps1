@@ -12,7 +12,7 @@
   - Grok: copy if absent; if present, only ensure mcp-search is disabled.
 
   Templates live in 1-TAILORED-PROVIDER-TREES\<Provider>\COPY-TO-PROVIDER-HOME\.
-  A template containing a user-profile path or S:\Apps is refused.
+  A template containing a user-profile path or another drive's path is refused.
 #>
 [CmdletBinding()]
 param(
@@ -30,8 +30,8 @@ $tailored = Join-Path $PackRoot '1-TAILORED-PROVIDER-TREES'
 function Test-UabsPortableTemplate {
   param([string]$Path)
   $raw = [IO.File]::ReadAllText($Path)
-  if ($raw -match '(?i)C:\\Users\\[^\\\s"]+' -or $raw -match '(?i)/Users/[^/\s"]+' -or $raw -match '(?i)S:\\Apps\\') {
-    throw ("Refusing machine-local template (contains a user or Apps path): " + $Path)
+  if ($raw -match '(?i)C:\\Users\\[^\\\s"]+' -or $raw -match '(?i)/Users/[^/\s"]+' -or $raw -match '(?i)(?<![a-z])[d-z]:[\\/]') {
+    throw ("Refusing machine-local template (contains a user path or a path on another drive): " + $Path)
   }
 
   # A starter template carries portable PREFERENCES. MCP registration belongs to

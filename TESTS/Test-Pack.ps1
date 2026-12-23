@@ -768,7 +768,7 @@ foreach ($rel in $starterFiles) {
     $p = Join-Path $PackRoot $rel
     if (-not (Test-Path -LiteralPath $p)) { Bad "missing $rel"; continue }
     $raw = [IO.File]::ReadAllText($p)
-    if ($raw -match '(?i)C:\\Users\\[^\\\s"]+' -or $raw -match '(?i)S:\\Apps\\') {
+    if ($raw -match '(?i)C:\\Users\\[^\\\s"]+' -or $raw -match '(?i)(?<![a-z])[d-z]:[\\/]') {
         Bad "$rel contains a machine path"
     } else { Good $rel }
 }
@@ -1053,6 +1053,12 @@ if (-not (Test-UabsPackPath $starterPs)) {
                 'live-toml.toml' = @{ refuse = $true;  body = "model = 'x'`n[mcp_servers.github]`ncommand = 'npx'`n" }
                 'live-json.json' = @{ refuse = $true;  body = '{"mcpServers":{"github":{"command":"npx"}}}' }
                 'unpinned.yaml'  = @{ refuse = $true;  body = "mcp_servers: {}`na: '@playwright/mcp@latest'`n" }
+                # Any drive but C:, plain or JSON-escaped; a URL's "s:/" is not a drive.
+                'drive.toml'     = @{ refuse = $true;  body = "tools = '" + 'Q' + ":\Tools\x'`n" }
+                'drive.json'     = @{ refuse = $true;  body = '{"tools":"' + 'q' + ':\\Tools\\x"}' }
+                'drive-dot.yaml' = @{ refuse = $true;  body = 'python: ' + 'Q' + ":\.venv\Scripts\python.exe`n" }
+                'drive-root.yaml' = @{ refuse = $true;  body = 'root: ' + 'Q' + ":/`n" }
+                'url.yaml'       = @{ refuse = $false; body = "base: https://example.com/v1`nlocal: http://127.0.0.1:8000/mcp`n" }
                 'clean.yaml'     = @{ refuse = $false; body = "# mcp_servers: only a comment, and @latest in prose`nmcp_servers: {}`nmodel:`n  a: b`n" }
             }
             $wrong = @()
@@ -1066,7 +1072,7 @@ if (-not (Test-UabsPackPath $starterPs)) {
                 }
             }
             if ($wrong.Count) { Bad ('starter guard verdicts wrong for: ' + ($wrong -join ', ')) }
-            else { Good 'starter guard refuses live MCP entries and @latest, and tolerates comments' }
+            else { Good 'starter guard refuses live MCP entries, @latest and drive paths, and tolerates comments and URLs' }
         } finally {
             Remove-Item -LiteralPath $fx -Recurse -Force -ErrorAction SilentlyContinue
         }

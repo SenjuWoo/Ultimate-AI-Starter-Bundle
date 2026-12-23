@@ -38,7 +38,7 @@
 param(
   [string]$PackRoot,
   # The directory Forge is installed INTO -- the same thing
-  # SKYRIM_FORGE_ROOT names, e.g. 'S:\Apps\Skyrim Tools\Skyrim-Forge', not
+  # SKYRIM_FORGE_ROOT names, e.g. 'D:\Modding\Skyrim Tools\Skyrim-Forge', not
   # the tools folder that contains it. Highest precedence: a caller that
   # names a root means it, even if nothing is there yet. Without it, an
   # existing install or SKYRIM_FORGE_ROOT wins, and failing all of that it
@@ -168,7 +168,7 @@ $default = Join-Path (Join-Path $env:LOCALAPPDATA 'Skyrim-Tools') 'Skyrim-Forge'
 # rather than skipped. The other candidates must already exist to be considered.
 if ($ForgeRoot) {
   $explicit = Get-VersionlessRoot $ForgeRoot
-  # The natural mistake is to pass the tools FOLDER ('S:\Apps\Skyrim Tools')
+  # The natural mistake is to pass the tools FOLDER ('D:\Modding\Skyrim Tools')
   # instead of the install directory inside it. That is a directory full of
   # someone else's tools, and this installer replaces the directory it is
   # given. Say so instead of scattering Forge across xEdit.

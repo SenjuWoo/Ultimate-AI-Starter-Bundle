@@ -3696,7 +3696,7 @@ content, not the skill inventory.
   wording and stops banning SSEEdit/xEdit/Creation Kit outright (prefer the
   CLI/MCP route, GUI on request). A new "Ownership of Skyrim tooling" section
   states that houseCARL, Spooky, xEdit/SSEEdit, LOOT, the Creation Kit and the
-  user's own tool root (`S:\Apps\Skyrim Tools` on this machine) belong to this
+  user's own tool root (any folder they chose) belong to this
   pack and to Skyrim Forge, not to the general bundle; README gets a matching
   "Who owns what" paragraph.
 - The SPID validator's slash-style trait rows (`F/-T`, `M/-T`) remain the
@@ -5537,7 +5537,7 @@ MCP core got *smaller*, not larger.
   build if any profile server requires an API key.
 - **Blender pinned and discovered.** `uvx blender-mcp` was the one unpinned
   invocation; 1.8.3 verified against PyPI and by running it. The maintainer's own
-  `S:\Steam\...` path is replaced by what `blender-mcp addon-paths` actually
+  `D:\Steam\...` path is replaced by what `blender-mcp addon-paths` actually
   reports, and a new contract fails the build on any drive letter or user
   directory in a shipped config. Telemetry was read from the wheel:
   consent-gated inside the addon, no telemetry endpoint, unreachable from
@@ -5721,7 +5721,7 @@ One repository. Skyrim Forge is developed here now, at
 canonical skills, mirrored across all five provider trees.
 
 - **Windows PowerShell 5.1 final-doctor repair.** A hotfix accidentally wrote literal `\n` edit debris into `Test-Installed-State.ps1`, which commented out the `$providerHome` assignment and made `Join-Path` receive `$null`. The doctor now uses real lines, validates the resolved provider home before joining it, and the release contract proves the assignment is executable rather than commented out.
-- **Same-version Forge hotfixes now actually deploy.** The merged bundle may fix Forge scripts without changing the embedded product version from 6.0.0. The wrapper used to refresh the live Forge tree only when `VERSION.txt` changed, so a corrected archive could still execute an older `S:\Apps\Skyrim Tools\Skyrim-Forge\Register-MCP.ps1`. The wrapper now compares the live tree against the bundled Forge `MANIFEST.json` and verifies every shipped file SHA-256; any drift forces a staged refresh while preserving `.venv`, `Workspaces`, `REPORTS`, and local `config.toml`.
+- **Same-version Forge hotfixes now actually deploy.** The merged bundle may fix Forge scripts without changing the embedded product version from 6.0.0. The wrapper used to refresh the live Forge tree only when `VERSION.txt` changed, so a corrected archive could still execute an older `D:\Modding\Skyrim Tools\Skyrim-Forge\Register-MCP.ps1`. The wrapper now compares the live tree against the bundled Forge `MANIFEST.json` and verifies every shipped file SHA-256; any drift forces a staged refresh while preserving `.venv`, `Workspaces`, `REPORTS`, and local `config.toml`.
 - **Hermes Forge registration is noninteractive and bounded.** The old path hid Hermes' interactive post-discovery prompt behind `Out-Null` and attempted to feed it through a PS5.1 pipeline, which could look frozen until a key was pressed. Forge now writes the entry through Hermes' own config API, shows progress, and bounds the connection test to 45 seconds. Optional reasoning-MCP wiring uses the same noninteractive config path.
 - **7.9.1 version lock.** Release contracts reject the accidentally chosen next-major label anywhere in shipped text or filenames. Historical notes were rewritten so the archive has no such version contamination.
 
@@ -5745,7 +5745,7 @@ canonical skills, mirrored across all five provider trees.
   `<install root>\Workspaces`, and the old installer replaced the install
   directory wholesale -- so every version change deleted it. `Workspaces`,
   `.venv`, `REPORTS` and a local `config.toml` now survive the swap.
-- **`-ForgeRoot`.** `INSTALL-V7-AIO.ps1 -ForgeRoot 'S:\Apps\Skyrim Tools'` puts
+- **`-ForgeRoot`.** `INSTALL-V7-AIO.ps1 -ForgeRoot 'D:\Modding\Skyrim Tools'` puts
   Forge next to xEdit instead of under `%LOCALAPPDATA%`. The LOCALAPPDATA
   default stays: no admin rights, no drive-letter assumption.
 - **Skyrim Forge 6.0.0 removes `forge bundle-contract`.** One repository cannot
@@ -6057,7 +6057,7 @@ Portable provider starter settings, and Forge lives in the Skyrim tools folder.
 - **Forge 5.1.5+** is required for Claude Code `resultType`. Live install is
   `Skyrim-Forge-<version>` under the Skyrim tools folder, not Documents.
 - Pack gate section 8 fails any starter file that contains a user profile
-  path or `S:\Apps`.
+  path or a private tool folder.
 
 ## 7.7.2
 

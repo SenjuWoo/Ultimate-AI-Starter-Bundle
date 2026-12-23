@@ -1,3 +1,12 @@
+## 9.7.2 (2026-12-22)
+
+- **Tool updates, each checked against the version it replaces.** Context7 4.9.19 (same 2 tools), GitHub MCP server 2.4.2 (one more tool, `get_file_blame`; the offline copy is updated too), Super MCP Router 2.9.7 (same 12 tools) and comfy-cli 1.33.0 (same local commands).
+- **Firecrawl MCP stays at 3.40.0.** 3.47.0 removes `firecrawl_agent` and `firecrawl_agent_status`, its multi-source research tools, and no longer lists `firecrawl_find_tools`.
+- The `tool-discovery` skill's comfy-cli page describes `workflow models`, which lists the model files a workflow needs and the local ComfyUI lacks, with the folder and link where they are known.
+- **Starter settings refuse any path on another drive.** The check that keeps machine paths out of the shipped starter files knew one folder name; it now rejects every drive path outside `C:`. Example paths in the help and docs are neutral.
+- **Hermes profiles migrate again without codebase-memory.** That tool is opt-in, but the final check still demanded it in the `code` profile, so every install without it undid the profile changes and reported "Cannot index into a null array". The check now expects only the code tools that are installed, and a missing server is named.
+- 66 canonical skills total shipped.
+
 ## 9.7.1 (2026-12-22)
 
 - **The machine map lists Google Antigravity.** The map every AI app reads at the start of a chat named the home folders of the other apps and left Antigravity out, so an agent looked for a `gemini` command and reported Gemini as not installed. It now names the app, its folder and its command, `agy`. A test holds the map to every app the installer supports.

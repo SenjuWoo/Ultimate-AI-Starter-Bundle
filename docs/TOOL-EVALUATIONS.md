@@ -1,5 +1,17 @@
 # Tool evaluations
 
+## 2026-12-22 — Catalog pins (v9.7.2)
+
+Judged with `python TOOLS/audit_catalog_versions.py --verify`; every row keeps its publisher, licence and integrity data.
+
+| Tool | Version | Verdict | Evidence |
+|---|---|---|---|
+| Context7 | 4.9.15 -> 4.9.19 | Adopted | 2 -> 2 tools, 5,895 schema bytes unchanged |
+| GitHub MCP server | 2.4.1 -> 2.4.2 | Adopted | 48 -> 49 tools (`get_file_blame`), schema 133,430 -> 136,358 bytes; asset matches the upstream digest |
+| Super MCP Router | 2.9.6 -> 2.9.7 | Adopted | 12 -> 12 tools, 12,772 schema bytes unchanged |
+| comfy-cli | 1.32.0 -> 1.33.0 | Adopted | top-level, `workflow`, `workflow models` and `run` help compared: only the `storage` description differs |
+| Firecrawl MCP | 3.40.0 -> 3.47.0 | **Hold** | 28 -> 26 listed tools: `firecrawl_agent` and `firecrawl_agent_status` removed (the 3.47.0 package has no code for them), `firecrawl_find_tools` still answers but is no longer listed, `firecrawl_research_lookup_protein` added. Lifts if upstream brings back an equivalent or nothing needs multi-source research from it |
+
 ## 2026-12-22 — Superpowers plugin text: mirror the canonical skills
 
 The T123/T124 ruling ("keep both, canonical-led") did not hold where the plugin is native: the installer removes the copied skills there, so Claude Code listed `superpowers:*` only and served the upstream text. Measured on the reference machine: 15 skills installed, all 15 different from canonical, no copies left. Ruling: the plugin's `skills/` is now a mirror of `_CANONICAL-SKILLS`, written by `TOOLS/sync_plugin_skills.py` and pinned by the contract suite. On an upstream update, merge changes into the canonical skill, then run the mirror.

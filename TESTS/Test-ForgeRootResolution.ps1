@@ -12,9 +12,9 @@
 
   Live state found while auditing 7.8.0, all three disagreeing:
 
-      SKYRIM_FORGE_ROOT      S:\Apps\Skyrim Tools\Skyrim-Forge-5.1.6   (deleted)
-      all 5 provider configs S:\Apps\Skyrim Tools\Skyrim-Forge         (absent)
-      actually on disk       S:\Apps\Skyrim Tools\Skyrim-Forge-5.2.0   (no venv)
+      SKYRIM_FORGE_ROOT      D:\Modding\Skyrim Tools\Skyrim-Forge-5.1.6   (deleted)
+      all 5 provider configs D:\Modding\Skyrim Tools\Skyrim-Forge         (absent)
+      actually on disk       D:\Modding\Skyrim Tools\Skyrim-Forge-5.2.0   (no venv)
 
   Repair-McpPaths.ps1 exists to clean up after exactly this, which is treating
   a symptom. The cure is that the install directory never carries a version at

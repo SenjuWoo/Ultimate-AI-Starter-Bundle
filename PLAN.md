@@ -1,9 +1,7 @@
 goal: live work only - completed rows leave the table at their release's evidence step (CHANGELOG + git are the archive); STATE.md holds current truth.
 
-## Active request (2026-12-22, owner)
-Upgrade, fix, update, optimize and de-bloat every owned tool, forge, template and this bundle. Main addition: agents with weak game/video vision must prove visual claims with measurement instead of trusting (or distrusting) one still image. Fewer, more meaningful tests; slow low-value ones go. Guidance must never lower a newer model's native bar: keep facts a model cannot know, drop generic advice. Then install everywhere on this PC (new chats ready, PATH complete), push, CI, release.
-Must not change: the core brief, any explicit/adult content or scope wording, personal settings, model choices; no toning down.
-Assumptions: every owner repo under `Tools\Ai tools` plus Skyrim-Forge, Fallout4-Forge, Story-Forge, FaceForge and FollowerForge is in scope; parked no-Git folders are not; no game launch, GPU job, multi-GB download or UAC prompt; a repo is released only when its product files changed.
+## Active request
+None. Standing constraints: scope wording, personal settings and model choices change only on the owner's word; a companion repository is released only when its product files changed.
 
 ## Decisions (9.5.0)
 - D26: Claude tiers move to Opus 5.6 (top: planner/advisor/implementer; AA 65 at $4/$20) and Sonnet 5.6 (daily driver; AA 59 at $2/$10); Fable 5.2 (AA 62 at $8/$40) retired from the routing. Agents stay on family aliases, which resolve to 5.6 on Claude Code 2.1.354+; the doctor warns below 2.1.354.

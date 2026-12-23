@@ -36,7 +36,7 @@ try {
     "toolbox": { "command": "uabs-toolbox", "args": [], "env": { "ROBLOX_FORGE_ROOT": "S:/RobloxForge/mcp_server", "command": "RobloxForge" } },
     "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.9.9"] },
     "github": { "command": "C:\\x\\github-mcp-server.exe", "args": ["stdio", "--toolsets", "repos"] },
-    "rimworldforge": { "type": "stdio", "command": "S:\\Apps\\RimWorld Tools\\RimWorldForge\\.venv\\Scripts\\python.exe", "args": ["S:\\Apps\\RimWorld Tools\\RimWorldForge\\mcp_server\\server.py"], "env": {} },
+    "rimworldforge": { "type": "stdio", "command": "D:\\Modding\\RimWorld Tools\\RimWorldForge\\.venv\\Scripts\\python.exe", "args": ["D:\\Modding\\RimWorld Tools\\RimWorldForge\\mcp_server\\server.py"], "env": {} },
     "avatarforge": { "command": "Z:\\Apps\\AvatarForge\\python.exe", "args": ["Z:\\Apps\\AvatarForge\\run.py", "mcp"], "env": { "AVATARFORGE_MANAGED": "1" }, "type": "stdio" },
     "melty": { "type": "http", "url": "https://melty.gg/api/mcp", "headers": { "Authorization": "Bearer FAKE-SECRET-TOKEN-123" } },
     "my-docs": { "command": "node", "args": ["C:\\tools\\my-docs\\server.js"] }
@@ -66,7 +66,7 @@ env = { "AVATARFORGE_MANAGED" = "1" }
 
 [mcp_servers.robloxforge]
 command = "python"
-args = ["S:\\Apps\\Roblox Tools\\RobloxForge\\mcp_server\\server.py"]
+args = ["D:\\Modding\\Roblox Tools\\RobloxForge\\mcp_server\\server.py"]
 enabled = false
 '@)
   $before = @{ claude = (Bytes $claudeJson); codex = (Bytes $codexToml) }

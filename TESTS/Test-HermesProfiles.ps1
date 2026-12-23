@@ -172,5 +172,20 @@ foreach ($case in @(@($true,$false,$true), @($false,$true,$true), @($false,$fals
   $script:Checked++
 }
 
+# ---- Verification expects only the code tools that are installed ----
+# It demanded codebase-memory everywhere, so each install without it rolled back.
+$expectedRule = $ast.Find({ param($node)
+  $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$expected' -and
+  $node.Extent.Text -match 'coreIds'
+}, $true)
+$coreIds = @('context7', 'headroom', 'toolbox')
+foreach ($case in @(@($true,$false,'codebase-memory-mcp'), @($false,$true,'serena'), @($true,$true,'codebase-memory-mcp,serena'))) {
+  $cbmAvailable, $serenaAvailable, $want = $case
+  . ([scriptblock]::Create($expectedRule.Extent.Text))
+  $got = @($expected['code'] | Where-Object { $coreIds -notcontains $_ }) -join ','
+  if ($got -cne $want) { $script:Failures.Add("code profile verification: codebase-memory=$cbmAvailable serena=$serenaAvailable expects '$got', not '$want'") }
+  $script:Checked++
+}
+
 if ($script:Failures.Count) { throw ($script:Failures -join "`n") }
 Write-Host "HERMES PROFILE PLANNING: PASS ($script:Checked cases)"

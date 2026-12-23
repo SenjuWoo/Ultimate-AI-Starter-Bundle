@@ -542,7 +542,10 @@ def test_hermes_native_profile_migration_contract() -> None:
     assert "$githubInCore = -not (Test-UabsGithubMcpParked)" in body
     assert "@{ Id = 'toolbox'; Spec = $toolbox" in body
     assert "default = @($coreIds)" in body
-    assert "code = @($coreIds) + @('codebase-memory-mcp')" in body
+    # Which code tools are expected is run as behaviour in Test-HermesProfiles.ps1.
+    assert "code = @($coreIds) + @('codebase-memory-mcp')" not in body, (
+        "the migration check demands the opt-in codebase-memory server again; installs without it roll back"
+    )
     assert "roblox = @($coreIds) + @('Roblox_Studio')" in body
     assert "skyrim = @($coreIds) + @('housecarl')" in body
     assert "creative = @($coreIds) + @('blender', 'unity')" in body
@@ -2605,7 +2608,7 @@ def test_tool_gate_contract() -> None:
 def test_no_shipped_config_carries_a_maintainer_path() -> None:
     """7.9.6 shipped this maintainer's own Steam drive in a profile requirement.
 
-    `S:\\Steam\\steamapps\\common\\Blender\\blender.exe` cannot match on anybody
+    `D:\\Steam\\steamapps\\common\\Blender\\blender.exe` cannot match on anybody
     else's machine, in a pack whose own rule is that a drive letter is never
     assumed. There was already a check for skill scripts; the data files it did
     not cover are exactly where it happened.
