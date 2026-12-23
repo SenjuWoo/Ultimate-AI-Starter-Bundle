@@ -199,6 +199,7 @@ def checks(root=ROOT):
         T("stop hook recursion guard", "test_stop_hook_guard.py"),
         T("pre-tool dispatch parity", "test_pre_tool_dispatch.py", ("TOOLS/hooks/**",)),
         T("field reports", "test_field_report.py"),
+        T("recent signal", "test_recent_signal.py"),
         T("machine locks", "test_machine_lock.py"),
         T("backup pruning", "test_prune_backups.py"),
         T("verify cache", "test_verify_cache.py"),

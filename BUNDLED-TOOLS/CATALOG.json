@@ -330,6 +330,36 @@
       ]
     },
     {
+      "install": "zip-extract",
+      "id": "last30days",
+      "kind": "cli-optional",
+      "mcp": false,
+      "auto_register": false,
+      "runtimes": [
+        "python3"
+      ],
+      "note": "Engine behind `uabs recent \"<topic>\"`. Only the engine is used: the upstream skill, Stop hook, setup wizard and native binary are never registered or run.",
+      "github": {
+        "repo": "last30days-skill",
+        "owner": "mvanhorn"
+      },
+      "name": "last30days (recent community signal)",
+      "version": "5.1.2",
+      "release_tag": "v5.1.2",
+      "evaluation": "2026-12-23: 5.1.2 adopted (published 2026-12-21, not a prerelease; last30days.skill sha256 matches the upstream digest; MIT; no published advisories; standard library only). Keyless runs on one Windows PC returned YouTube videos with transcripts, Hacker News, GitHub and dev.to items in 25 to 151 s and named every source that was blocked; Reddit was refused on that network.",
+      "offline_asset": "last30days-5.1.2.zip",
+      "asset_match": [
+        "last30days.skill"
+      ],
+      "target_dir": "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\last30days",
+      "exe_rel": "scripts\\last30days.py",
+      "license": "MIT",
+      "required_for": [
+        "recent-community-signal"
+      ],
+      "scope_note": "No standing tokens. TOOLS/recent_signal.py starts the engine with a short list of system variables, a private home folder, browser cookies off and the native download off, so a model key in the environment never reaches it; the GitHub CLI login is the one exception, and YouTube needs yt-dlp on PATH; `--pass NAME` hands one named variable through."
+    },
+    {
       "install": "npx-or-npm",
       "id": "impeccable",
       "kind": "cli-optional",
@@ -1020,7 +1050,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "9.7.2",
+  "pack_version": "9.8.0",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1104,7 +1134,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "9.7.2",
+  "catalog_version": "9.8.0",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

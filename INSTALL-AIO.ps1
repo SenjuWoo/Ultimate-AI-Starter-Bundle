@@ -78,7 +78,7 @@ param(
   [switch]$AllProviders,
   [ValidateSet('BundledFirst','OnlineLatest','BundledOnly')]
   [string]$Mode = 'OnlineLatest',
-  [string[]]$Components = @('housecarl','headroom','superpowers','ponytail','codeburn','impeccable','playwright-cli','github-mcp-server','rtk','universal-modder','uabs-toolbox'),
+  [string[]]$Components = @('housecarl','headroom','superpowers','ponytail','codeburn','impeccable','playwright-cli','github-mcp-server','rtk','last30days','universal-modder','uabs-toolbox'),
   [string]$WorkspaceRoot = '',
   # The directory Skyrim Forge is installed INTO, not the folder that
   # contains it: -ForgeRoot 'D:\Modding\Skyrim Tools\Skyrim-Forge' keeps Forge
@@ -2604,7 +2604,7 @@ try {
   $stateDir = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
   $taskDir = Join-Path $stateDir 'tools'
   New-Item -ItemType Directory -Force -Path $taskDir | Out-Null
-  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py', 'machine_lock.py', 'prune_backups.py')) {
+  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py', 'machine_lock.py', 'prune_backups.py', 'recent_signal.py')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
   }
   Copy-Item -LiteralPath (Join-Path $PackRoot '_CANONICAL-SKILLS\visual-verification\scripts\eyeproof.py') -Destination (Join-Path $taskDir 'eyeproof.py') -Force

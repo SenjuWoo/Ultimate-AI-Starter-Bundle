@@ -1,5 +1,29 @@
 # Tool evaluations
 
+## 2026-12-23 — last30days adopted as `uabs recent` (v9.8.0)
+
+Re-check of the 2026-12-15 ruling ("capability built in, tool not shipped") against `mvanhorn/last30days-skill` 5.1.2 (MIT).
+
+| Objection then | Now |
+|---|---|
+| Sends the topic to whichever model key is in the environment | True of the upstream skill. `TOOLS/recent_signal.py` starts the engine with a list of system variables and a private home folder, so no model key reaches it; a test plants six variables and finds none. The GitHub CLI login is the one exception, for its higher search limit |
+| Stop hook, setup wizard, browser cookies, star prompt | Never registered or run (the files are in the archive); cookies and prompt are off |
+| Downloads and runs a native binary | `LAST30DAYS_ENGINE=python` keeps it on the shipped source |
+| Python 3.12+, Node, yt-dlp | The engine is standard library only. Node is for optional signed-in sources; `yt-dlp` adds YouTube when present, and the command says when it is missing |
+
+Compared on real topics, keyless, one Windows PC, 2026-12-23:
+
+| Topic | Sweep by hand can reach | `uabs recent` returned |
+|---|---|---|
+| "Godot 4.8" | Hacker News, GitHub | 8 YouTube, 9 GitHub, 9 dev.to, 5 Hacker News |
+| "Skyrim modding" | Hacker News, GitHub | 4 YouTube, 1 GitHub, 1 Hacker News |
+
+- Left to itself the engine never searches dev.to and often skips Polymarket, and its `--quick` drops named sources without reporting it. The command names six sources on every run and does not offer `--quick`.
+- Reddit was refused on that network (all of the engine's keyless routes), and the report says so. The page of the skill tells agents to say it too.
+- Ranking matches words: "Godot engine" returned several GitHub issues that only mention Godot. The page tells agents to drop them by title.
+- The upstream `SKILL.md` (32 KB, with 18 reference files) is not registered as a skill: it asks for a branded report format, a first-run wizard and paid sources. The bundle's page is the route instead, so nothing is added to the default context.
+- The MCP packages upstream publishes cover macOS and Linux only; a command serves every agent.
+
 ## 2026-12-22 — Catalog pins (v9.7.2)
 
 Judged with `python TOOLS/audit_catalog_versions.py --verify`; every row keeps its publisher, licence and integrity data.
@@ -85,7 +109,7 @@ agent-skills); their rows stand. The 13 new names:
 | UI UX Pro Max | `nextlevelbuilder/ui-ux-pro-max-skill` (MIT) | not added | A style/palette/font lookup table; same job as Impeccable, which ships with a detector. |
 | archify | `tt-a1i/archify` (Apache-2.0) | not added | Architecture diagrams from JSON; the narrower of two diagram tools, and its update check phones a fixed manifest unless disabled. |
 | PPT master | `hugohe3/ppt-master` (MIT, attribution; optional AGPL PDF converter) | not added | PPTX from documents: ~23 MB plus a pip tree for a job outside this bundle's work; Claude already has a PPTX skill. |
-| last30days | `mvanhorn/last30days-skill` (MIT) | capability built in, tool not shipped | The gap was real (what a community said in a recent window, ranked by engagement). `research-verification/references/recent-community-signal.md` now covers it with keyless public search endpoints. The tool itself stays out: Python 3.12+, Node and yt-dlp, a Stop hook, and in `auto` mode it sends the topic to whichever model key is in the environment. |
+| last30days | `mvanhorn/last30days-skill` (MIT) | superseded 2026-12-23: engine shipped as `uabs recent` (see that section) | The gap was real (what a community said in a recent window, ranked by engagement). `research-verification/references/recent-community-signal.md` now covers it with keyless public search endpoints. Held out then for its Python 3.12+, Node and yt-dlp needs, a Stop hook, and an `auto` mode that sends the topic to whichever model key is in the environment. |
 | hyperframes | `heygen-com/hyperframes` (Apache-2.0 per its page) | not added | HTML to MP4 (headless Chrome + FFmpeg). Up to 10 skill descriptions and Node 22.19+ for a job no shipped route asks for. |
 | diagram design | `cathrynlavery/diagram-design` (MIT) | gap filled with an original skill | Nothing here drew diagrams. The upstream tree (36 MB, an MCP server, web fonts) was too heavy to adapt, so `diagram-design` ships as original text with its own `diagram_check.py`; see the next section. |
 

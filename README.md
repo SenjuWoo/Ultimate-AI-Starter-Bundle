@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.7.2 -->
-# Ultimate AI Starter Bundle v9.7.2
+<!-- Ultimate AI Starter Bundle v9.8.0 -->
+# Ultimate AI Starter Bundle v9.8.0
 
 <div align="center">
 
@@ -196,6 +196,7 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `superpowers` | [Superpowers](https://github.com/obra/superpowers) | Vendored skills and native plugins |
 | `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | Vendored skills and native plugins; off by default (`python TOOLS/ponytail_mode.py <mode> --apply`), `/ponytail` stays available |
 | `codeburn` | [CodeBurn](https://github.com/getagentseal/codeburn) | Default on-demand CLI |
+| `last30days` | [last30days](https://github.com/mvanhorn/last30days-skill) | Engine behind `uabs recent "<topic>"`: what people said lately on Hacker News, GitHub, YouTube (with `yt-dlp`), Reddit and more; no key, cookies or hook; default install |
 | `cli-anything-hub` | [CLI-Anything Hub](https://github.com/HKUDS/CLI-Anything) | On-demand hub of per-app agent CLIs (FreeCAD, Audacity, LibreOffice, Blender, GIMP, Godot, ComfyUI, browsers...); wheel 0.4.1 shipped, not installed by default; install only the harnesses you need |
 | `impeccable` | [Impeccable](https://github.com/pbakaus/impeccable) | Vendored skill/detector; separately pinned CLI |
 | `code-review-skill` | [Code Review Skill](https://github.com/awesome-skills/code-review-skill) | Vendored canonical skill |

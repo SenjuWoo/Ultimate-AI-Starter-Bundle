@@ -1347,7 +1347,7 @@ try {
   Add-Left 'runtimes' 'Node.js, Python, Git, compilers' 'never removed' 'Uninstall them from Windows Settings > Apps or winget.'
   if ($InstallState -and $InstallState.components) {
     foreach ($prop in @($InstallState.components.PSObject.Properties)) {
-      if ($prop.Name -eq 'github-mcp-server') { continue }   # lives in the state folder
+      if ($prop.Name -in 'github-mcp-server', 'last30days') { continue }   # lives in the state folder
       $c = $prop.Value
       # Only records of something installed: an exe, a root, a package spec or a pointer.
       if (-not ($c.exe -or $c.root -or $c.spec -or $c.pointer)) { continue }

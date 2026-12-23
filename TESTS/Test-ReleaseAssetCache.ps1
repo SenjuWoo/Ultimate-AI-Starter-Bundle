@@ -188,6 +188,16 @@ try {
   try { [void](Install-UabsRtkExecutable -Source $newExe -Destination $installedExe -ExpectedVersion $expectedRtkVersion) } catch { $rejected = $true } finally { Set-Item Function:Get-UabsRtkVersion $versionCheck }
   if (-not $rejected -or -not $script:postReplacementSeen -or (Get-FileHash -LiteralPath $installedExe).Hash -ne $oldHash) { throw 'failed post-check did not roll back RTK' }
   if (@(Get-ChildItem -LiteralPath (Split-Path $installedExe) -Filter 'rtk.part-*').Count) { throw 'RTK transaction left staged executables behind' }
+  # Upstream may publish a zip under another extension; Expand-Archive refuses those by name.
+  $inner = Join-Path $scratch 'pkg'
+  New-Item -ItemType Directory -Path $inner | Out-Null
+  [IO.File]::WriteAllText((Join-Path $inner 'a.txt'), 'x')
+  $odd = Join-Path $scratch 'pkg.skill'
+  Compress-Archive -LiteralPath $inner -DestinationPath (Join-Path $scratch 'pkg.zip')
+  Move-Item -LiteralPath (Join-Path $scratch 'pkg.zip') -Destination $odd
+  Expand-UabsZip -Zip $odd -Dest (Join-Path $scratch 'out')
+  if (-not (Test-Path -LiteralPath (Join-Path $scratch 'out\pkg\a.txt') -PathType Leaf) -or -not (Test-Path -LiteralPath $odd)) { throw 'a zip under another extension was not unpacked' }
+
   Write-Output 'RELEASE ASSET CACHE GATE: PASS (tag pin, offline trust, prevalidation, backup, fresh install, lock, rollback)'
 } finally {
   if ((Test-UabsPathWithin -Path $scratch -Root ([IO.Path]::GetTempPath())) -and (Split-Path $scratch -Leaf) -like 'uabs-release-cache-*') {

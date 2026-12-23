@@ -1,6 +1,6 @@
 {
   "generated": "2026-10-28",
-  "pack_version": "9.7.2",
+  "pack_version": "9.8.0",
   "assets": [
     {
       "file": "codebase-memory-mcp-windows-amd64.zip",
@@ -41,6 +41,11 @@
       "file": "cli_anything_hub-0.4.1-py3-none-any.whl",
       "size": 126588,
       "sha256": "95c46b6121c4b784fdf71f5524003b0fa063291397d6b2614995215138b2534b"
+    },
+    {
+      "file": "last30days-5.1.2.zip",
+      "size": 1570332,
+      "sha256": "ff4002eaf57ed8d6d5c1822abd95792cc71b52ef6bfba28e9e772d372f435ba3"
     }
   ],
   "updated": "2026-10-26"

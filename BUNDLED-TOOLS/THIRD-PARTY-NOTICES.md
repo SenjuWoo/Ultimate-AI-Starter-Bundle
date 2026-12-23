@@ -19,6 +19,7 @@ of every dependency. Preserve all included licences and attribution.
 | `superpowers` | [Superpowers](https://github.com/obra/superpowers) | MIT |
 | `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | MIT |
 | `codeburn` | [CodeBurn](https://github.com/getagentseal/codeburn) | MIT |
+| `last30days` | [last30days](https://github.com/mvanhorn/last30days-skill) | MIT, Copyright (c) 2026 Matt Van Horn; bundled X client MIT (its LICENSE is in the archive) |
 | `cli-anything-hub` | [CLI-Anything Hub](https://github.com/HKUDS/CLI-Anything) | MIT (wheel); Apache-2.0 (repo) |
 | `impeccable` | [Impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 |
 | `code-review-skill` | [Code Review Skill](https://github.com/awesome-skills/code-review-skill) | MIT |
@@ -45,6 +46,28 @@ of every dependency. Preserve all included licences and attribution.
 | `rea` | [REA](https://github.com/morluto/rea) | MIT; optional CLI, not a bundled tool suite |
 | `reverse-this` | [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) | Optional standalone analysis workbench; source MIT, individual payload licenses apply |
 | Reverse THIS! integration | [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) | MIT kit; each discovered tool retains its licence |
+
+The last30days archive carries no licence file of its own, so its notice is here:
+
+> MIT License. Copyright (c) 2026 Matt Van Horn.
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
 
 Skyrim Forge is maintained by the bundle author at
 [SenjuWoo/SkyrimForge](https://github.com/SenjuWoo/SkyrimForge); its release

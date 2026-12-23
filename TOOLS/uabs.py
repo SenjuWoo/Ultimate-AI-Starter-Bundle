@@ -40,6 +40,7 @@ TOOLS = {
     "assets": ("asset_hub.py", "share one original asset between projects, checked by hash"),
     "workspace": ("workspace_doctor.py", "<project>: stale folders, duplicates and ownership"),
     "page": ("presentation_check.py", "<project> --kind <kind>: check a mod page before upload"),
+    "recent": ("recent_signal.py", "\"<topic>\": what people said lately on Hacker News, GitHub, YouTube, Reddit; no key"),
     "usage": ("usage_report.py", "where the tokens went, per app"),
     "wait": ("Wait-External.ps1", "wait for a process or for the CI of one commit"),
     "alerts": ("Get-GitHubFlags.ps1", "open security alerts of a repository"),

@@ -5,17 +5,18 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
-Version: 9.7.2
-Commit: b60b90c2c660
-Date: 2026-12-22
-Assessor: Local Windows verification and one independent review of the change, then the release and an install. Rows this version did not touch keep their 9.7.0/9.7.1 evidence and say so.
+Version: 9.8.0
+Commit: 565dccf8
+Date: 2026-12-23
+Assessor: Local Windows verification and one independent review of the change, then the release and an install. Rows this version did not touch keep their 9.7.x evidence and say so.
 Verdict: usable-with-gaps
 Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Release gate | 4 | cmd: `python TOOLS/release_gate.py --jobs 3` PASS in a clean clone of this commit, 70 run, 0 skipped, no failures. CI and CodeQL green. |
-| Tool updates (9.7.2) | 4 | cmd: `python TOOLS/audit_catalog_versions.py --verify` 4 PASS, 1 HOLD with old and new servers started and their tool lists compared; Context7 4.9.19 answered a live call without a key; comfy-cli 1.32.0 and 1.33.0 help compared. Not checked: calls that need a key. |
+| Release gate | 3 | cmd: contract suite 145 of 146 passed before the manifest refresh, which fixed the one failure; release-asset, uabs, task-route, skill-routing and product-delivery suites PASS. The full gate on this commit is still running, so it is not claimed here. |
+| `uabs recent` (9.8.0) | 3 | run: four keyless topics on one PC returned YouTube, GitHub, Hacker News and dev.to items with a coverage list; cmd: `python TESTS/test_recent_signal.py` 6 OK (six planted variables do not reach the engine, a topic cannot become an option, timeout and exit codes). Limits: Reddit refused every keyless route on that network, and word-match ranking lets off-topic items through. Not checked: Polymarket hits, `--pass` with a real key, another PC. |
+| Tool updates (9.7.2) | 4 | cmd (9.7.2; the 2026-12-23 check finds 0 stale pins): `python TOOLS/audit_catalog_versions.py --verify` 4 PASS, 1 HOLD with old and new servers started and their tool lists compared; Context7 4.9.19 answered a live call without a key; comfy-cli 1.32.0 and 1.33.0 help compared. Not checked: calls that need a key. |
 | Starter path guard (9.7.2) | 4 | cmd: pack gate section 9 PASS with four drive-path cases refused and web addresses accepted; compare: the review found the first version let dot folders and drive roots through, now cases of their own. |
 | Hermes profile migration (9.7.2) | 4 | compare: `TESTS/Test-HermesProfiles.ps1` fails on the old script and passes on the new one (50 cases); seen: the live migration applied, all expected servers verified, a second run plans no change. Not checked: a chat opened in the `code` profile. |
 | Measured vision (`eyeproof`) | 4 | cmd: `TESTS/test_eyeproof.py` 35 OK on generated pictures and clips with known answers; compare: twelve real gameplay excerpts with planted defects, 12/12 bad frames, 10/12 flickers, 9/12 repeated frames, one flicker claim in the untouched ones. Limits: strong camera shake still gives single-frame candidates; not checked: an agent choosing the tool unprompted. Evidence from 9.7.0; unchanged since. |
@@ -24,10 +25,11 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Plugin serves bundle text | 4 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match; compare: after an install the skill files read by Claude, Codex, Grok, Kimi, Hermes and Antigravity equal the bundle, the Claude, Grok and Kimi plugins included. Not checked: Codex with `-WithCodexNativePlugins`. Evidence from 9.7.0; unchanged since. |
 | Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS, its wrapped-push, folder-change and 50 KB timing cases fail on the older hooks. Limit: a push inside a script reached through an unusual wrapper is not seen. Evidence from 9.7.0; unchanged since. |
 | Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. Evidence from 9.7.0; unchanged since. |
-| Live deployment | 4 | seen: 9.7.2 installed from the tree on one PC, installed-state doctor PASS, every provider config on Context7 4.9.19. Release workflow published 9/9 files, all digests match. 9.7.1 for comparison: Release workflow published 9/9 files, downloaded zip hashes match; installed from the tree on one PC, installed-state doctor PASS with 0 errors. Not a 5: no install from the published zip on a second PC. |
+| Live deployment | 3 | seen (9.7.2): installed from the tree on one PC, installed-state doctor PASS, 9/9 release files with matching digests. 9.8.0 is not installed or published yet. |
 
 ## Weakest points
 
+- `uabs recent` depends on public services that throttle keyless clients: its coverage changes from hour to hour, and Reddit is the least reliable source.
 - No replayed task set compares answers before and after a contract or skill change; quality claims rest on vendor guidance and measurements of size, time and correctness.
 - The always-loaded contract is about 24 KB, above current guidance for an always-loaded instruction file; shortening it is owner wording work.
 - The shadow check covers the Windows PATH and Git for Windows' bash; WSL, standalone MSYS2 and Cygwin shells are not searched.

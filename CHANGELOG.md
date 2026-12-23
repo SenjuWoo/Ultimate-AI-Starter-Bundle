@@ -1,3 +1,12 @@
+## 9.8.0 (2026-12-23)
+
+- **New command: `uabs recent "<topic>"`.** It shows what people said about something lately on Hacker News, GitHub, YouTube (with transcripts, when `yt-dlp` is installed), Reddit, dev.to and Polymarket, ranked by engagement, with links and top comments. Any AI app can run it, and no key or account is needed. It uses the [last30days](https://github.com/mvanhorn/last30days-skill) 5.1.2 engine (MIT), which now installs by default and ships in the offline package.
+- The command keeps the engine away from your model keys, browser cookies and home folder, and never runs the upstream hook, setup wizard or native download. If the GitHub CLI is signed in, GitHub is searched with that login. `--pass BRAVE_API_KEY` hands over one named key when you want a full web search. Sources that refuse the request are named in the report; Reddit often does.
+- The `research-verification` skill sends "what are people saying about X" to the new command and keeps the manual sweep for machines without it.
+- The installer unpacks release archives whose file name does not end in `.zip`.
+- The `token-efficiency` skill names the current Claude models that keep their prompt cache when the effort level changes.
+- 66 canonical skills total shipped.
+
 ## 9.7.2 (2026-12-22)
 
 - **Tool updates, each checked against the version it replaces.** Context7 4.9.19 (same 2 tools), GitHub MCP server 2.4.2 (one more tool, `get_file_blame`; the offline copy is updated too), Super MCP Router 2.9.7 (same 12 tools) and comfy-cli 1.33.0 (same local commands).

@@ -1346,7 +1346,13 @@ function Expand-UabsZip {
   param([string]$Zip, [string]$Dest, [switch]$WipeDest)
   if ($WipeDest -and (Test-Path $Dest)) { Remove-Item -LiteralPath $Dest -Recurse -Force }
   New-Item -ItemType Directory -Force -Path $Dest | Out-Null
-  Expand-Archive -LiteralPath $Zip -DestinationPath $Dest -Force
+  # Expand-Archive refuses a zip under another extension (upstream ships *.skill).
+  if ([IO.Path]::GetExtension($Zip) -ieq '.zip') { Expand-Archive -LiteralPath $Zip -DestinationPath $Dest -Force; return }
+  $named = Join-Path ([IO.Path]::GetTempPath()) ('uabs-' + [guid]::NewGuid().ToString('N') + '.zip')
+  try {
+    Copy-Item -LiteralPath $Zip -Destination $named
+    Expand-Archive -LiteralPath $named -DestinationPath $Dest -Force
+  } finally { Remove-Item -LiteralPath $named -Force -ErrorAction SilentlyContinue }
 }
 
 function Resolve-UabsSingleRoot {
