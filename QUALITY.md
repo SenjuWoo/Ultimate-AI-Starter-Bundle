@@ -14,7 +14,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Release gate | 3 | cmd: 9.8.1 is one changed condition on top of 9.8.0; its full run is CI on a temporary branch, listed under post-release checks once it is done. For 9.8.0 the one-piece local gate did not pass: on an overloaded PC two steps reached their time limits, and GitHub ran the same checks green on Python 3.12 to 3.15. |
+| Release gate | 3 | cmd: CI `51441222922` on `bf1fea1e`, all nine jobs green (contract checks and pack gate on Python 3.12 to 3.15, companion install, clean-machine install and uninstall), and again on `main`. The one-piece local gate was not run for 9.8.1; for 9.8.0 it did not pass on an overloaded PC, where two steps reached their time limits. |
 | Post-install script (9.8.1) | 4 | cmd: the contract test runs the installer's own block in Windows PowerShell 5.1 for a full, a skills-only, a tools-only and a failing run; it fails on 9.8.0 (skills-only skipped) and passes now, and a failing script still cannot fail the install. |
 | `uabs recent` (9.8.0) | 3 | run: the installed command answered a real topic with exit 0 and 29 items from YouTube, GitHub, Hacker News and dev.to, plus a coverage list; cmd: `python TESTS/test_recent_signal.py` 8 OK (six planted variables do not reach the engine, a topic cannot become an option, all six named sources are requested, a failed run keeps an earlier report, exit codes). An independent review found 8 defects in the first version; all were fixed and re-tested, and the review was not repeated. Limits: Reddit refused every keyless route on that network, and word-match ranking lets off-topic items through. Not checked: Polymarket hits, `--pass` with a real key, another PC. |
 | Tool updates (9.7.2) | 4 | cmd (9.7.2; the 2026-12-23 check finds 0 stale pins): `python TOOLS/audit_catalog_versions.py --verify` 4 PASS, 1 HOLD with old and new servers started and their tool lists compared; Context7 4.9.19 answered a live call without a key; comfy-cli 1.32.0 and 1.33.0 help compared. Not checked: calls that need a key. |
@@ -26,7 +26,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Plugin serves bundle text | 4 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match; compare: after an install the skill files read by Claude, Codex, Grok, Kimi, Hermes and Antigravity equal the bundle, the Claude, Grok and Kimi plugins included. Not checked: Codex with `-WithCodexNativePlugins`. Evidence from 9.7.0; unchanged since. |
 | Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS, its wrapped-push, folder-change and 50 KB timing cases fail on the older hooks. Limit: a push inside a script reached through an unusual wrapper is not seen. Evidence from 9.7.0; unchanged since. |
 | Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. Evidence from 9.7.0; unchanged since. |
-| Live deployment | 3 | seen (9.8.0): installed from the tree on one PC, installed-state doctor PASS, `sync_proof.py` PASS (26 hook and tool files byte-equal), 9/9 release files with matching digests. 9.8.1 is not installed or published yet. |
+| Live deployment | 3 | seen (9.8.0): installed from the tree on one PC, installed-state doctor PASS, `sync_proof.py` PASS (26 hook and tool files byte-equal), 9/9 release files with matching digests. 9.8.1: a skills-only install from the tree ended with the local script, doctor and `sync_proof.py` PASS, 9/9 release files with matching digests. |
 
 ## Weakest points
 
@@ -46,6 +46,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.8.1: CI `51444650805`, CodeQL `51444651004`, Release `51446238106` green first attempt; tag on `bf1fea1e`, 9/9 release assets, Latest.
 - 9.8.0: CI `51396414939`, CodeQL `51396414882`, Release `51397692798` green; the CI run before it (`51393717671`) failed on a locked video file, fixed in `d6b985b0`; tag on `c59a1d36`, 9/9 release assets, Latest.
 - 9.7.2: CI `51229562808`, CodeQL `51229588954`, Release `51231138025` green first attempt; tag on `b60b90c2`, 9/9 release assets, Latest.
 - 9.7.0: CI `51170705579`, CodeQL `51170705535`, Release `51172388197` green first attempt; 9/9 release assets, Latest.

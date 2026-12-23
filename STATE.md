@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.8.0, tag at `c59a1d36` (`uabs recent` on the last30days 5.1.2 engine, `eyeproof` releases a clip behind an FFmpeg launcher, `web_capture` tolerates a loaded PC; CI 51396414939, CodeQL 51396414882, Release 51397692798, installed from the tree, doctor PASS; the one-piece local gate did not pass on an overloaded PC, see `QUALITY.md`). (assets 9/9, digests match; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
+| Released | v9.8.1, tag at `bf1fea1e` (a `-SkillsOnly` install runs the local post-install script; full CI on the commit before `main` 51441222922, CI 51444650805, CodeQL 51444651004, Release 51446238106, skills installed from the tree, doctor PASS). (assets 9/9, digests match; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: B01
-NEXT ACTION: 9.8.1 is committed: CI on the temporary branch `check-9.8.1`, a skills-only install here as the live proof, push `main`, Release, evidence, delete the branch. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: c59a1d36
+CURRENT TASK:
+NEXT ACTION: none in flight. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+SHA: bf1fea1e
 INBOX: Bundle `lesson-inbox/` empty. No open issues or PRs; one Dependabot alert (Pillow) waits for an upstream fix.
 
 ## Map
