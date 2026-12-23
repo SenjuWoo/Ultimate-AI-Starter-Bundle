@@ -6,15 +6,15 @@ every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
 Version: 9.7.2
-Commit: 4e4187e88b94
+Commit: b60b90c2c660
 Date: 2026-12-22
-Assessor: Local Windows verification and one independent review of the change, before the release. Rows this version did not touch keep their 9.7.0/9.7.1 evidence and say so.
+Assessor: Local Windows verification and one independent review of the change, then the release and an install. Rows this version did not touch keep their 9.7.0/9.7.1 evidence and say so.
 Verdict: usable-with-gaps
 Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Release gate | 4 | cmd: `python TOOLS/release_gate.py --jobs 3` PASS in a clean clone of this commit, 70 run, 0 skipped, no failures. Hosted CI runs after the push. |
+| Release gate | 4 | cmd: `python TOOLS/release_gate.py --jobs 3` PASS in a clean clone of this commit, 70 run, 0 skipped, no failures. CI and CodeQL green. |
 | Tool updates (9.7.2) | 4 | cmd: `python TOOLS/audit_catalog_versions.py --verify` 4 PASS, 1 HOLD with old and new servers started and their tool lists compared; Context7 4.9.19 answered a live call without a key; comfy-cli 1.32.0 and 1.33.0 help compared. Not checked: calls that need a key. |
 | Starter path guard (9.7.2) | 4 | cmd: pack gate section 9 PASS with four drive-path cases refused and web addresses accepted; compare: the review found the first version let dot folders and drive roots through, now cases of their own. |
 | Hermes profile migration (9.7.2) | 4 | compare: `TESTS/Test-HermesProfiles.ps1` fails on the old script and passes on the new one (50 cases); seen: the live migration applied, all expected servers verified, a second run plans no change. Not checked: a chat opened in the `code` profile. |
@@ -24,7 +24,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Plugin serves bundle text | 4 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match; compare: after an install the skill files read by Claude, Codex, Grok, Kimi, Hermes and Antigravity equal the bundle, the Claude, Grok and Kimi plugins included. Not checked: Codex with `-WithCodexNativePlugins`. Evidence from 9.7.0; unchanged since. |
 | Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS, its wrapped-push, folder-change and 50 KB timing cases fail on the older hooks. Limit: a push inside a script reached through an unusual wrapper is not seen. Evidence from 9.7.0; unchanged since. |
 | Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. Evidence from 9.7.0; unchanged since. |
-| Live deployment | 4 | seen: 9.7.2 installed from the tree on one PC, installed-state doctor PASS, every provider config on Context7 4.9.19. Publishing follows this record; 9.7.1 for comparison: Release workflow published 9/9 files, downloaded zip hashes match; installed from the tree on one PC, installed-state doctor PASS with 0 errors. Not a 5: no install from the published zip on a second PC. |
+| Live deployment | 4 | seen: 9.7.2 installed from the tree on one PC, installed-state doctor PASS, every provider config on Context7 4.9.19. Release workflow published 9/9 files, all digests match. 9.7.1 for comparison: Release workflow published 9/9 files, downloaded zip hashes match; installed from the tree on one PC, installed-state doctor PASS with 0 errors. Not a 5: no install from the published zip on a second PC. |
 
 ## Weakest points
 
@@ -43,6 +43,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.7.2: CI `51229562808`, CodeQL `51229588954`, Release `51231138025` green first attempt; tag on `b60b90c2`, 9/9 release assets, Latest.
 - 9.7.0: CI `51170705579`, CodeQL `51170705535`, Release `51172388197` green first attempt; 9/9 release assets, Latest.
 - 9.6.0: product commit `f8139f2c` CI `50945467280`, CodeQL `50945467283`, Release `50946873829` green first attempt; tag `v9.6.0` on `f8139f2c`, 9/9 release assets, Latest; GitHub security alerts 0/0/0 (`flags=clean`).
 - 9.5.0: product commit `2a761db0` CI `50918666852`, CodeQL `50918666805`, Release `50920467283` green first attempt; tag `v9.5.0` on `2a761db0`, 9/9 release assets, Latest; GitHub security alerts 0/0/0 (`flags=clean`).

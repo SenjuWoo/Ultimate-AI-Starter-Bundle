@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.7.2 in preparation (four tool updates, Firecrawl held, starter guard covers every other drive); last published: v9.7.1, tag at `214edb12` (machine map lists Antigravity, `sync_proof` fix; gate 70 steps PASS, CI 51194207416, installed from the tree, doctor PASS). (assets 9/9; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
+| Released | v9.7.2, tag at `b60b90c2` (four tool updates, Firecrawl held at 3.40.0, starter guard covers every other drive, Hermes migration fix; gate 70 steps PASS in a clean clone, CI 51229562808, CodeQL 51229588954, Release 51231138025, installed from the tree, doctor PASS). (assets 9/9, digests match; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK:
 NEXT ACTION: none in flight. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: d2f02cff
+SHA: b60b90c2
 INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
 
 ## Map
@@ -59,6 +59,7 @@ release tag.
 
 ## Dead ends
 
+- Installing while a private prompt is hand-edited: the machine's post-install hook syncs over it (previous copy in its `_prev-sync.zip`). Run `python TOOLS/check_prompt_mirrors.py` first and carry the edit over.
 - Graph-only code navigation as the default: lower answer quality than grep/read
   (arXiv 2603.27277); kept opt-in (`-Components codebase-memory`).
 - Release-age soak for catalog pins: removed in 8.56.15; adoption gates on integrity,
