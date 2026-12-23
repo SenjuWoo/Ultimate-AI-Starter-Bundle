@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "_CANONICAL-SKILLS" / "visual-verification" / "scripts" / "eyeproof.py"
@@ -329,6 +330,19 @@ class Clips(unittest.TestCase):
         got = self.video("zfight", frames, "--expect", "flicker_found==true")
         x, y, w, h = got["flicker"]["box"]
         self.assertTrue(400 <= x <= 445 and 215 <= y <= 245 and x + w <= 585 and y + h <= 325, got["flicker"])
+
+    @unittest.skipUnless(os.name == "nt", "launchers are how Chocolatey and Scoop put FFmpeg on a Windows PATH")
+    def test_stopping_early_lets_go_of_the_clip_behind_a_launcher(self):
+        launcher = self.root / "ffmpeg.cmd"
+        launcher.write_text('@"%s" %%*\n' % shutil.which("ffmpeg"), encoding="ascii")
+        clip = encode(self.root / "held.mp4", self.clean)
+        with mock.patch.dict(os.environ, FFMPEG_EXE=str(launcher)):
+            for _ in range(5):
+                frames = eyeproof.Clip(clip).frames()
+                next(frames)
+                frames.close()
+                clip.rename(clip.with_suffix(".moved"))  # Windows refuses while the real ffmpeg has the file open
+                clip.with_suffix(".moved").rename(clip)
 
     def test_rates_and_black_time_have_known_answers(self):
         frames = [np.zeros_like(f) if 30 <= i < 45 else f for i, f in enumerate(self.clean)]

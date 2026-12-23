@@ -700,9 +700,14 @@ class Clip:
                 said = errors.read().decode("utf-8", "replace").splitlines()
                 self.decode_errors = "\n".join(line for line in said if "non monotonically increasing dts" not in line and "Last message repeated" not in line).strip()[-300:]
             finally:
+                # With its pipe closed ffmpeg ends by itself. A kill first would end only the launcher that Chocolatey
+                # and Scoop put on PATH, and the real ffmpeg would keep the clip open.
                 proc.stdout.close()
-                proc.kill()
-                proc.wait()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
             if not seen:
                 errors.seek(0)
                 raise Problem(3, "ffmpeg decoded no frame: " + errors.read().decode("utf-8", "replace")[-300:])

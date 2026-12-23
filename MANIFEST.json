@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 102454,
-  "sha256": "7b461964056579786710ebf8ec9f9084b7e51728b47edc89fac0295ac1e29fdd"
+  "size": 102620,
+  "sha256": "b043ab54811934762f406e85126226dd6a2aca2e9a0b0e1b57552b37ac24f4b1"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5081,8 +5081,8 @@
  },
  {
   "path": "TESTS/test_eyeproof.py",
-  "size": 29084,
-  "sha256": "73db6d1de60277c9dff16ead644de28b4f2c6f1851f20c5f16c720c349719966"
+  "size": 29869,
+  "sha256": "b621d0a6c8b169985af8518acd93a7cd88f992cda61bf96b56d5c18c83d0d534"
  },
  {
   "path": "TESTS/test_field_report.py",
@@ -10816,8 +10816,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/eyeproof.py",
-  "size": 78778,
-  "sha256": "5c9d8210f0f747d0f3370340c14b4739ef388f7da02fb9260b27226ad1504134"
+  "size": 79104,
+  "sha256": "38762fb957b8201a12ac8b5907b4f9386b6a6819c3bdaeb522a092a2fcdc69b1"
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs",

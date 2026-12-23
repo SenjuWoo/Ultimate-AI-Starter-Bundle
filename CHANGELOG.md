@@ -5,6 +5,7 @@
 - The `research-verification` skill sends "what are people saying about X" to the new command and keeps the manual sweep for machines without it.
 - The installer unpacks release archives whose file name does not end in `.zip`.
 - `web_capture.mjs` waits longer for its browser to exit. On a fully loaded PC it reported a failed shutdown and left its temporary profile behind.
+- `eyeproof` lets go of a video as soon as it is done with it. With FFmpeg from Chocolatey or Scoop, the file could stay locked for a moment after the command ended.
 - The `token-efficiency` skill names the current Claude models that keep their prompt cache when the effort level changes.
 - 66 canonical skills total shipped.
 
