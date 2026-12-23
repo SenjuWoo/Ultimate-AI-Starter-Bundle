@@ -6,7 +6,7 @@ every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
 Version: 9.7.2
-Commit: c59035a68d42
+Commit: 4e4187e88b94
 Date: 2026-12-22
 Assessor: Local Windows verification and one independent review of the change, before the release. Rows this version did not touch keep their 9.7.0/9.7.1 evidence and say so.
 Verdict: usable-with-gaps
@@ -14,16 +14,17 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Release gate | 3 | seen: the four pack-gate shards and the Core artifact passed on the tree before the review fixes; full run on this commit still open. |
+| Release gate | 4 | cmd: `python TOOLS/release_gate.py --jobs 3` PASS in a clean clone of this commit, 70 run, 0 skipped, no failures. Hosted CI runs after the push. |
 | Tool updates (9.7.2) | 4 | cmd: `python TOOLS/audit_catalog_versions.py --verify` 4 PASS, 1 HOLD with old and new servers started and their tool lists compared; Context7 4.9.19 answered a live call without a key; comfy-cli 1.32.0 and 1.33.0 help compared. Not checked: calls that need a key. |
-| Starter path guard (9.7.2) | 3 | compare: the review found the first version accepted folders starting with a dot or bracket and bare drive roots; widened, with regression cases in the pack gate, not yet rerun. |
+| Starter path guard (9.7.2) | 4 | cmd: pack gate section 9 PASS with four drive-path cases refused and web addresses accepted; compare: the review found the first version let dot folders and drive roots through, now cases of their own. |
+| Hermes profile migration (9.7.2) | 4 | compare: `TESTS/Test-HermesProfiles.ps1` fails on the old script and passes on the new one (50 cases); seen: the live migration applied, all expected servers verified, a second run plans no change. Not checked: a chat opened in the `code` profile. |
 | Measured vision (`eyeproof`) | 4 | cmd: `TESTS/test_eyeproof.py` 35 OK on generated pictures and clips with known answers; compare: twelve real gameplay excerpts with planted defects, 12/12 bad frames, 10/12 flickers, 9/12 repeated frames, one flicker claim in the untouched ones. Limits: strong camera shake still gives single-frame candidates; not checked: an agent choosing the tool unprompted. Evidence from 9.7.0; unchanged since. |
 | `uabs` command | 4 | cmd: `python TESTS/test_uabs.py` 9 OK; seen: `uabs` and `eyeproof` run after an install from cmd, PowerShell 5.1, PowerShell 7 and Git Bash, with `ssim>=0.98` passed whole. Evidence from 9.7.0; unchanged since. |
 | Skill text | 3 | compare: 421 audited edits in 160 files, `_CANONICAL-SKILLS` 10,254,120 -> 9,407,213 bytes; contract word diff against 9.6.0 shows only command names and the new vision rule. Not measured: a replayed task set before and after, so "better answers" is a judgement. Evidence from 9.7.0; unchanged since. |
 | Plugin serves bundle text | 4 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match; compare: after an install the skill files read by Claude, Codex, Grok, Kimi, Hermes and Antigravity equal the bundle, the Claude, Grok and Kimi plugins included. Not checked: Codex with `-WithCodexNativePlugins`. Evidence from 9.7.0; unchanged since. |
 | Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS, its wrapped-push, folder-change and 50 KB timing cases fail on the older hooks. Limit: a push inside a script reached through an unusual wrapper is not seen. Evidence from 9.7.0; unchanged since. |
 | Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. Evidence from 9.7.0; unchanged since. |
-| Live deployment | 3 | seen (9.7.1; 9.7.2 not installed or published yet): Release workflow published 9/9 files, downloaded zip hashes match; installed from the tree on one PC, installed-state doctor PASS with 0 errors. Not a 5: no install from the published zip on a second PC. |
+| Live deployment | 4 | seen: 9.7.2 installed from the tree on one PC, installed-state doctor PASS, every provider config on Context7 4.9.19. Publishing follows this record; 9.7.1 for comparison: Release workflow published 9/9 files, downloaded zip hashes match; installed from the tree on one PC, installed-state doctor PASS with 0 errors. Not a 5: no install from the published zip on a second PC. |
 
 ## Weakest points
 
