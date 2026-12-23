@@ -7,14 +7,14 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.7.2, tag at `b60b90c2` (four tool updates, Firecrawl held at 3.40.0, starter guard covers every other drive, Hermes migration fix; gate 70 steps PASS in a clean clone, CI 51229562808, CodeQL 51229588954, Release 51231138025, installed from the tree, doctor PASS). (assets 9/9, digests match; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
+| Released | v9.8.0, tag at `c59a1d36` (`uabs recent` on the last30days 5.1.2 engine, `eyeproof` releases a clip behind an FFmpeg launcher, `web_capture` tolerates a loaded PC; CI 51396414939, CodeQL 51396414882, Release 51397692798, installed from the tree, doctor PASS; the one-piece local gate did not pass on an overloaded PC, see `QUALITY.md`). (assets 9/9, digests match; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: release 9.8.0 (`uabs recent`, evaluated in `docs/TOOL-EVALUATIONS.md`). Installed from the tree, doctor PASS; CI `51321853859` green on `79120efb`. Not tagged yet.
-NEXT ACTION: push `main`, CI on that commit, Release workflow, verify the assets, evidence commit, then delete the temporary branch `check-9.8.0`. Run the full gate on GitHub, not on a busy desktop. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: b60b90c2
-INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
+CURRENT TASK:
+NEXT ACTION: `B01` in `PLAN.md` with the next version. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+SHA: c59a1d36
+INBOX: Bundle `lesson-inbox/` empty. No open issues or PRs; one Dependabot alert (Pillow) waits for an upstream fix.
 
 ## Map
 
@@ -54,6 +54,7 @@ release tag.
 
 - Timings are measured, not remembered: `python TOOLS/release_gate.py --json` for the gate, the install log for each installer step, `gh run list` for CI.
 - Run the gate with `--jobs 3` on a desktop in use: the default 8 jobs froze it once (2026-12-18).
+- On a desktop that other work keeps busy, do not run the gate at all: push the commit to a temporary branch, start CI on it by hand (it also runs the companion install that a push skips), run the four steps CI leaves out one by one, and delete the branch after the release.
 - Tool decisions with evidence: `docs/TOOL-EVALUATIONS.md` (codebase-memory opt-in,
   Serena + grep/read default, Headroom kept, RTK scoped, Ponytail off by default).
 

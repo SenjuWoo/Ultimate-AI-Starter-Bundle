@@ -25,7 +25,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Plugin serves bundle text | 4 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match; compare: after an install the skill files read by Claude, Codex, Grok, Kimi, Hermes and Antigravity equal the bundle, the Claude, Grok and Kimi plugins included. Not checked: Codex with `-WithCodexNativePlugins`. Evidence from 9.7.0; unchanged since. |
 | Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS, its wrapped-push, folder-change and 50 KB timing cases fail on the older hooks. Limit: a push inside a script reached through an unusual wrapper is not seen. Evidence from 9.7.0; unchanged since. |
 | Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. Evidence from 9.7.0; unchanged since. |
-| Live deployment | 3 | seen: 9.8.0 installed from the tree on one PC, installed-state doctor PASS, `sync_proof.py` PASS (26 hook and tool files byte-equal). Two companion servers missed the 25 s limit during the install on an overloaded PC and answered in the doctor run after a restart. 9.8.0 is not published yet; the release row below is added after it is. |
+| Live deployment | 3 | seen: 9.8.0 installed from the tree on one PC, installed-state doctor PASS, `sync_proof.py` PASS (26 hook and tool files byte-equal). Two companion servers missed the 25 s limit during the install on an overloaded PC and answered in the doctor run after a restart. After the `eyeproof` fix the skills were installed again: doctor and `sync_proof.py` PASS. 9/9 release files with matching digests. |
 
 ## Weakest points
 
@@ -34,6 +34,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 - The always-loaded contract is about 24 KB, above current guidance for an always-loaded instruction file; shortening it is owner wording work.
 - The shadow check covers the Windows PATH and Git for Windows' bash; WSL, standalone MSYS2 and Cygwin shells are not searched.
 - Unattended detection covers `-Unattended`, `UABS_UNATTENDED` and Claude Code child processes; other agent hosts must pass `-Unattended`.
+- An install with `-SkillsOnly` rewrites the provider instruction files but skips the local post-install hook, so private wording has to be put back by hand (PLAN.md, B01).
 
 ## Not checked
 
@@ -45,6 +46,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.8.0: CI `51396414939`, CodeQL `51396414882`, Release `51397692798` green; the CI run before it (`51393717671`) failed on a locked video file, fixed in `d6b985b0`; tag on `c59a1d36`, 9/9 release assets, Latest.
 - 9.7.2: CI `51229562808`, CodeQL `51229588954`, Release `51231138025` green first attempt; tag on `b60b90c2`, 9/9 release assets, Latest.
 - 9.7.0: CI `51170705579`, CodeQL `51170705535`, Release `51172388197` green first attempt; 9/9 release assets, Latest.
 - 9.6.0: product commit `f8139f2c` CI `50945467280`, CodeQL `50945467283`, Release `50946873829` green first attempt; tag `v9.6.0` on `f8139f2c`, 9/9 release assets, Latest; GitHub security alerts 0/0/0 (`flags=clean`).
