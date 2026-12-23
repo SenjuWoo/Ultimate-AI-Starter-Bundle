@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 102306,
-  "sha256": "fcf7af97ae75abd921b8ce94fa2ed349288a20b68faa2defcbb73cb0c16459f2"
+  "size": 102454,
+  "sha256": "7b461964056579786710ebf8ec9f9084b7e51728b47edc89fac0295ac1e29fdd"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -10821,8 +10821,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs",
-  "size": 26825,
-  "sha256": "47fd0b378db0d64018ff12d60f09cbbe950124de6eb0128510ee30f75c7ff914"
+  "size": 26995,
+  "sha256": "db53b1c71aeecbbcd8d6422d9cb32ff7e87ea345f4c195ab03dda5fbb35c2e77"
  },
  {
   "path": "_CANONICAL-SKILLS/win64-native-builds/SKILL.md",

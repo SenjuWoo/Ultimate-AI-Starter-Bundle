@@ -4,6 +4,7 @@
 - The command keeps the engine away from your model keys, browser cookies and home folder, and never runs the upstream hook, setup wizard or native download. If the GitHub CLI is signed in, GitHub is searched with that login. `--pass BRAVE_API_KEY` hands over one named key when you want a full web search. Sources that refuse the request are named in the report; Reddit often does.
 - The `research-verification` skill sends "what are people saying about X" to the new command and keeps the manual sweep for machines without it.
 - The installer unpacks release archives whose file name does not end in `.zip`.
+- `web_capture.mjs` waits longer for its browser to exit. On a fully loaded PC it reported a failed shutdown and left its temporary profile behind.
 - The `token-efficiency` skill names the current Claude models that keep their prompt cache when the effort level changes.
 - 66 canonical skills total shipped.
 

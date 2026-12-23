@@ -130,7 +130,9 @@ function removeFolder(folder) {
   return false;
 }
 
-function browserProcess(child, profile, graceSeconds = 5) {
+// Every wait ends as soon as the browser is gone. The one after the kill is long because
+// Windows took 20 to 66 s to tear a closed browser down on a PC at 100% CPU.
+function browserProcess(child, profile, graceSeconds = 15) {
   let processError;
   child.on('error', (error) => { processError = error; });
   // The child emits close after an exit or spawn error. Register before any
@@ -152,7 +154,7 @@ function browserProcess(child, profile, graceSeconds = 5) {
         // not evidence the process has stopped.
         try { forced = child.kill('SIGKILL'); } catch (error) { processError = error; }
       }
-      exit ??= await wait(5);
+      exit ??= await wait(90);
       if (!exit) child.unref();
       const exited = exit !== null && child.pid !== undefined;
       const profileRemoved = exit !== null && removeFolder(profile);
