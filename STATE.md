@@ -11,8 +11,8 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK:
-NEXT ACTION: `B01` in `PLAN.md` with the next version. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+CURRENT TASK: B01
+NEXT ACTION: 9.8.1 is committed: CI on the temporary branch `check-9.8.1`, a skills-only install here as the live proof, push `main`, Release, evidence, delete the branch. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
 SHA: c59a1d36
 INBOX: Bundle `lesson-inbox/` empty. No open issues or PRs; one Dependabot alert (Pillow) waits for an upstream fix.
 

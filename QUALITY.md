@@ -5,8 +5,8 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
-Version: 9.8.0
-Commit: d6b985b01140
+Version: 9.8.1
+Commit: 62da66722a03
 Date: 2026-12-23
 Assessor: Local Windows verification and one independent review of the change, then the release and an install. Rows this version did not touch keep their 9.7.x evidence and say so.
 Verdict: usable-with-gaps
@@ -14,7 +14,8 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Release gate | 3 | cmd: CI `51321853859` on `79120efb`, all nine jobs green: 62 contract checks and every pack gate section on Python 3.12 to 3.15, a clean-machine install and uninstall, and the packaged Core build. The four steps CI leaves out (manifest, docs gate, version strings, hook self-tests) passed one by one in a clean clone of that commit. The one-piece local gate did not pass: on an overloaded PC the release contracts failed on a 5 s server start and pack gate shard 1 reached its 1200 s limit; those two were not repeated locally. The next CI run (`51393717671`) failed once on a locked video file, which led to the `eyeproof` fix; the release run is listed under post-release checks. |
+| Release gate | 3 | cmd: 9.8.1 is one changed condition on top of 9.8.0; its full run is CI on a temporary branch, listed under post-release checks once it is done. For 9.8.0 the one-piece local gate did not pass: on an overloaded PC two steps reached their time limits, and GitHub ran the same checks green on Python 3.12 to 3.15. |
+| Post-install script (9.8.1) | 4 | cmd: the contract test runs the installer's own block in Windows PowerShell 5.1 for a full, a skills-only, a tools-only and a failing run; it fails on 9.8.0 (skills-only skipped) and passes now, and a failing script still cannot fail the install. |
 | `uabs recent` (9.8.0) | 3 | run: the installed command answered a real topic with exit 0 and 29 items from YouTube, GitHub, Hacker News and dev.to, plus a coverage list; cmd: `python TESTS/test_recent_signal.py` 8 OK (six planted variables do not reach the engine, a topic cannot become an option, all six named sources are requested, a failed run keeps an earlier report, exit codes). An independent review found 8 defects in the first version; all were fixed and re-tested, and the review was not repeated. Limits: Reddit refused every keyless route on that network, and word-match ranking lets off-topic items through. Not checked: Polymarket hits, `--pass` with a real key, another PC. |
 | Tool updates (9.7.2) | 4 | cmd (9.7.2; the 2026-12-23 check finds 0 stale pins): `python TOOLS/audit_catalog_versions.py --verify` 4 PASS, 1 HOLD with old and new servers started and their tool lists compared; Context7 4.9.19 answered a live call without a key; comfy-cli 1.32.0 and 1.33.0 help compared. Not checked: calls that need a key. |
 | Starter path guard (9.7.2) | 4 | cmd: pack gate section 9 PASS with four drive-path cases refused and web addresses accepted; compare: the review found the first version let dot folders and drive roots through, now cases of their own. |
@@ -25,7 +26,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | Plugin serves bundle text | 4 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match; compare: after an install the skill files read by Claude, Codex, Grok, Kimi, Hermes and Antigravity equal the bundle, the Claude, Grok and Kimi plugins included. Not checked: Codex with `-WithCodexNativePlugins`. Evidence from 9.7.0; unchanged since. |
 | Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS, its wrapped-push, folder-change and 50 KB timing cases fail on the older hooks. Limit: a push inside a script reached through an unusual wrapper is not seen. Evidence from 9.7.0; unchanged since. |
 | Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. Evidence from 9.7.0; unchanged since. |
-| Live deployment | 3 | seen: 9.8.0 installed from the tree on one PC, installed-state doctor PASS, `sync_proof.py` PASS (26 hook and tool files byte-equal). Two companion servers missed the 25 s limit during the install on an overloaded PC and answered in the doctor run after a restart. After the `eyeproof` fix the skills were installed again: doctor and `sync_proof.py` PASS. 9/9 release files with matching digests. |
+| Live deployment | 3 | seen (9.8.0): installed from the tree on one PC, installed-state doctor PASS, `sync_proof.py` PASS (26 hook and tool files byte-equal), 9/9 release files with matching digests. 9.8.1 is not installed or published yet. |
 
 ## Weakest points
 
@@ -34,7 +35,6 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 - The always-loaded contract is about 24 KB, above current guidance for an always-loaded instruction file; shortening it is owner wording work.
 - The shadow check covers the Windows PATH and Git for Windows' bash; WSL, standalone MSYS2 and Cygwin shells are not searched.
 - Unattended detection covers `-Unattended`, `UABS_UNATTENDED` and Claude Code child processes; other agent hosts must pass `-Unattended`.
-- An install with `-SkillsOnly` rewrites the provider instruction files but skips the local post-install hook, so private wording has to be put back by hand (PLAN.md, B01).
 
 ## Not checked
 
