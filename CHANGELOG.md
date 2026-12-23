@@ -1,3 +1,8 @@
+## 9.8.1 (2026-12-23)
+
+- **A `-SkillsOnly` install runs your post-install script.** It rewrote the instruction files of every AI app like a full install does, but skipped `%USERPROFILE%\.uabs\profile\post-install.bat`, so local wording that the script puts back was lost until the next full install. Only `-ToolsOnly`, which leaves those files alone, skips the script now.
+- 66 canonical skills total shipped.
+
 ## 9.8.0 (2026-12-23)
 
 - **New command: `uabs recent "<topic>"`.** It shows what people said about something lately on Hacker News, GitHub, YouTube (with transcripts, when `yt-dlp` is installed), Reddit, dev.to and Polymarket, ranked by engagement, with links and top comments. Any AI app can run it, and no key or account is needed. It uses the [last30days](https://github.com/mvanhorn/last30days-skill) 5.1.2 engine (MIT), which now installs by default and ships in the offline package.

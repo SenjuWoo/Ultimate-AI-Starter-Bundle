@@ -6138,6 +6138,34 @@ def test_local_post_install_hook_is_optional_and_cannot_fail_install() -> None:
     joined = ps + start
     for leak in ("Ai private", "PRIVATE-"):
         assert leak not in joined, f"public installer/docs mention a private path: {leak}"
+    if os.name != "nt":
+        return
+    # The block itself, run once per kind of install. Every run that writes the instruction files must end with the hook.
+    block = ps[ps.index("# Optional machine-local hook"):ps.index("# One click, nothing to type")]
+    with tempfile.TemporaryDirectory(prefix="uabs hook ") as tmp:
+        profile = Path(tmp) / ".uabs" / "profile"
+        profile.mkdir(parents=True)
+        (profile / "post-install.bat").write_text("@echo hook ran for %KIND%\r\n@exit /b %HOOK_EXIT%\r\n", encoding="ascii", newline="")
+        script = Path(tmp) / "run.ps1"
+        script.write_text("""$ErrorActionPreference = 'Stop'
+function Write-UabsStep($t) {}
+function Add-UabsDetails($Title, $Lines) {}
+function Write-UabsOk($t) { Write-Output "ok $env:KIND" }
+function Write-UabsWarn($t) { Write-Output "warn ${env:KIND}: $t" }
+foreach ($env:KIND in 'full', 'skills', 'tools', 'failing') {
+  $SkillsOnly = $env:KIND -eq 'skills'; $ToolsOnly = $env:KIND -eq 'tools'
+  $env:HOOK_EXIT = if ($env:KIND -eq 'failing') { '3' } else { '0' }
+""" + block + """
+}
+Write-Output 'install went on'
+""", encoding="ascii")
+        done = subprocess.run(["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
+                              capture_output=True, text=True, env=dict(os.environ, USERPROFILE=tmp), timeout=120)
+    said = done.stdout.splitlines()
+    assert done.returncode == 0 and said[-1:] == ["install went on"], done.stdout + done.stderr
+    ran = [line.rsplit(" ", 1)[-1] for line in said if "hook ran for" in line]
+    assert ran == ["full", "skills", "failing"], f"the local hook ran for {ran}"
+    assert any(line.startswith("warn failing") and "3" in line for line in said), done.stdout
 
 
 if __name__ == "__main__":

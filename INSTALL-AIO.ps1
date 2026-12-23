@@ -4488,8 +4488,9 @@ try { Complete-UabsStepMemo -Doctor 'PASS' } catch { Clear-UabsStepMemo }
 # Optional machine-local hook: a script at %USERPROFILE%\.uabs\profile\post-install.bat
 # runs after a successful install (for example to re-apply local private wording
 # after an update). It prints to the console and the details log, and it can
-# never fail the install.
-if (-not $SkillsOnly -and -not $ToolsOnly) {
+# never fail the install. -SkillsOnly rewrites the instruction files too, so it
+# runs there as well; only -ToolsOnly leaves them alone.
+if (-not $ToolsOnly) {
   $postInstall = Join-Path (Join-Path $env:USERPROFILE '.uabs\profile') 'post-install.bat'
   if (Test-Path -LiteralPath $postInstall -PathType Leaf) {
     Write-UabsStep 'Local post-install hook'

@@ -1,4 +1,4 @@
-Ultimate AI Starter Bundle V9.8.0 - START HERE
+Ultimate AI Starter Bundle V9.8.1 - START HERE
 ================================================
 
 WHAT THIS IS
@@ -60,7 +60,8 @@ Check the install .... run START-HERE.bat again; its last step checks
 See the pack's tools . open a new terminal and type: uabs
 Local post-install .... an optional script at
                        %USERPROFILE%\.uabs\profile\post-install.bat runs after
-                       every successful install (for local wording syncs etc.)
+                       every successful install (for local wording syncs etc.),
+                       -SkillsOnly included; -ToolsOnly does not run it
 
 Pack choices are remembered for the next run.
 
