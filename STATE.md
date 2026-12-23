@@ -11,8 +11,8 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: release 9.8.0 (`uabs recent`, evaluated in `docs/TOOL-EVALUATIONS.md`). Committed locally, not pushed, installed or tagged.
-NEXT ACTION: full gate in a clean clone on a quiet PC (two runs at 100% CPU stopped on time limits, and both checks pass alone), then install, doctor, push, CI, Release, evidence. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+CURRENT TASK: release 9.8.0 (`uabs recent`, evaluated in `docs/TOOL-EVALUATIONS.md`). Installed from the tree, doctor PASS; CI `51321853859` green on `79120efb`. Not tagged yet.
+NEXT ACTION: push `main`, CI on that commit, Release workflow, verify the assets, evidence commit, then delete the temporary branch `check-9.8.0`. Run the full gate on GitHub, not on a busy desktop. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
 SHA: b60b90c2
 INBOX: Bundle `lesson-inbox/` empty. No open issues, PRs or security alerts.
 
