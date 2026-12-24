@@ -542,6 +542,12 @@ try {
           Assert ([IO.File]::ReadAllText($path) -ceq $was) ('the block writer, ' + $id + ': ' + [IO.File]::ReadAllText($path))
         }
       }
+      foreach ($writer in 'first', 'block') {
+        $path = New-Fixture "[`"mcp_servers`".docs]`ncommand = `"npx`"`nargs = [`"-y`", `"docs-mcp@1.0.0`"]`nnote = `"mine`"`n`n[mine]`nx = 1`n"
+        if ($writer -eq 'first') { [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null) }
+        else { Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -EnvMap @{ N = 'n' } -SkipIfPresent -ConfigPath $path 6>$null }
+        Assert ((Read-Toml $path).docs.note -ceq 'mine' -and [regex]::Matches([IO.File]::ReadAllText($path), 'mcp_servers["'']?\.docs\]').Count -eq 1) ($writer + ': ' + [IO.File]::ReadAllText($path))
+      }
       $path = New-Fixture "[mcp_servers]`nDocs = { command = `"mine`" }`n"
       Assert (@(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState) -ccontains 'docs') "${provider}: the row of another server kept docs out"
       Assert ([IO.File]::ReadAllText($path) -cmatch '(?m)^\[mcp_servers\.docs\]' -and [IO.File]::ReadAllText($path) -cmatch '(?m)^Docs = ') ([IO.File]::ReadAllText($path))

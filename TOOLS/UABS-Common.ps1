@@ -1556,7 +1556,8 @@ function Protect-UabsTomlText([string]$Text) {
   <# The text with every string that runs over several lines as a one-line stand-in.
      Lines of such a string can look like a comment, a row or a table, and the writers
      read line by line. Restore-UabsTomlText puts the strings back. A header with
-     blanks in it, [ a . b ], loses them: it is the same table as [a.b]. #>
+     blanks in it, [ a . b ], loses them: it is the same table as [a.b]. So does
+     ["mcp_servers".b] its quotes. #>
   $parts = New-Object 'Collections.Generic.List[string]'
   $mark = 'uabs-lines-' + [guid]::NewGuid().ToString('N') + '-'
   if ($Text -match '"""|''{3}') {
@@ -1578,6 +1579,7 @@ function Protect-UabsTomlText([string]$Text) {
       $head.Groups[1].Value + [regex]::Replace($head.Groups[2].Value, '(' + $string + ')|[ \t]+', '$1') + $m.Value.Substring($head.Length)
     })
   }
+  $Text = $Text -creplace '(?m)^([ \t]*\[\[?)(["''])mcp_servers\2(?=[.\]])', '$1mcp_servers'
   return [pscustomobject]@{ Text = $Text; Mark = $mark; Parts = $parts }
 }
 

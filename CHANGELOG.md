@@ -3,9 +3,8 @@
 Fixes for the push check of 9.9.2, found by a last review after it went out.
 
 - In an app that does not name its shell, `@'file'` in a Bash command (`curl -d @'body.json'`) counted as a sign of PowerShell, and the push check could then judge the wrong folder. Only PowerShell's text over several lines counts now.
-- `$( )` is no longer taken as a sign of Bash; PowerShell has it too. Where the two shells would push from different folders, the check stays silent.
-- A server written as a row below a quoted `["mcp_servers"]` header in a Grok or Codex config is left as it is, too.
-- `TESTS/Test-HarnessRealization.ps1` recognizes a Superpowers plugin that is switched off in Claude.
+- `$( )` and words such as `done` in the middle of a command are no longer taken as signs of Bash. With no other sign, the check answers only when Bash and PowerShell would push from the same folder.
+- A quoted table name in a Grok or Codex config, `["mcp_servers"]` or `["mcp_servers".docs]`, is the same table as without the quotes. A second one was added beside it, and the file no longer loaded.
 - 66 canonical skills total shipped.
 
 ## 9.9.2 (2026-12-24)

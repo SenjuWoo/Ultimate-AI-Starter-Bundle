@@ -507,6 +507,12 @@ class ShellWalk(unittest.TestCase):
         for line, folder in (("F=@A; cd $F && echo hi & wait; git push", "S"), ("cd @A && ls >/dev/null &\ncd @B && git push", "B"), ("(cd @A && ls) & cd @B; git push", "B"), ("{ cd @A && ls; } & git push", "S")):
             self.assertEqual(self.ask(line.replace("@A", a.as_posix()).replace("@B", b.as_posix()), "Bash"), self.base / folder, line)
         self.assertEqual(self.ask(f"git commit -m @'\nfix\n'@\n(cd {a.as_posix()})\ngit push", "run_command"), a)  # only PowerShell has this text
+        for message in ("-m \"$(cat <<'EOF'\nfix: it reads $env:TEMP\nEOF\n)\"", '-m "fix: read $env:TEMP"', "-m \"$(cat <<'EOF'\nfix \"$env:PATH\" lookup\nEOF\n)\""):
+            self.assertEqual(self.ask(f"(cd {a.as_posix()} && ls >/dev/null) && git commit {message} && git push", "run_command"), self.base / "S", message)
+            self.assertEqual(self.ask(f"cd /c/Windows && git commit {message} && git push", "run_command"), Path("C:/Windows"), message)
+        self.assertIn(self.ask(f"git commit -m \"$(cat <<'EOF'\nuse @'\nx\n'@\nEOF\n)\" && (cd {a.as_posix()} && ls) && git push", "run_command"), (self.base / "S", None))
+        self.assertIn(self.ask(f"git commit -m \"use @'\nx\n'@\" && (cd {a.as_posix()} && ls) && git push", "run_command"), (self.base / "S", None))
+        self.assertIn(self.ask(f"echo done; (cd {a}); git push", "run_command"), (a, None))
         self.assertEqual(self.ask(f"F=1\n(cd {a.as_posix()} && ls)\ngit push", "run_command"), self.base / "S")
         start = time.monotonic()
         for big in ('\\"' * 50000, "`'" * 50000, "$'" * 50000, "^\"" * 50000, "(" * 90000):  # quotes that never end
