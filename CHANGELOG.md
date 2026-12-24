@@ -1,11 +1,11 @@
 ## 9.9.1 (2026-12-24)
 
-9.9.0 went out before its last review was finished. This version has the fixes from that review.
+9.9.0 went out before its last reviews were finished. This version has the fixes from those reviews.
 
-- **The push check knows which folder a command pushes from.** It reads a command the way Bash, PowerShell or cmd does: folders kept in variables, quotes, subshells, here-documents, `bash -c "..."`, steps that a failed step skips, and branches that end in `exit` or `throw`. Before, it could judge the folder of the chat instead, and block or pass the wrong repository. A push over `ssh` or inside a container is no longer checked against a repository on this PC, also behind `sudo` or `timeout`. Where a command does not show the folder, the check stays silent, and it gives up after one second.
+- **The push check knows which folder a command pushes from.** It reads a command the way Bash, PowerShell or cmd does: folders kept in variables, quotes, subshells, here-documents, `bash -c "..."`, steps that a failed step skips, guards such as `[ -f x ] && { ...; exit 1; }`, `try`/`catch`/`finally`, and branches that end in `exit` or `throw`. Before, it could judge the folder of the chat instead, and block or pass the wrong repository. A push over `ssh` or inside a container is no longer checked against a repository on this PC, also behind `sudo` or `timeout`. Where a command does not show the folder, the check stays silent, and it gives up after one second.
 - When a part of the push check is missing, it says so instead of skipping the check without a word.
 - A Superpowers plugin you switched off in Claude stays off also when its update fails halfway or it is not installed at all.
-- **The Grok MCP writer changes only its own server.** Rewriting an entry deleted your comments above the next server, dropped the server's own variables, and could break the file or switch the server back on when a setting held a nested list. Comments above a server now move with it, in every tool that moves servers.
+- **The Grok and Codex MCP writer changes only the rows it has to, where they stand.** It used to write a server's entry anew: your comments, its variables and other settings such as your own time limits could go, a nested list in the entry could break the file, and a server you switched off could come back on. A refresh of the core servers keeps the comments you wrote above them, and tools that move a server take those comments along.
 - A changed helper text no longer puts a Codex helper back on the packaged model.
 - Claude's exclude list: a code block in your `CLAUDE.md` no longer hides an import that follows it, and an unusual entry in the list no longer stops the check.
 - The installer and the connection test agree on which Hermes servers are switched off.

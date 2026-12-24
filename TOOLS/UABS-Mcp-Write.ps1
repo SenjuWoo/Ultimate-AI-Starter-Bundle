@@ -1069,10 +1069,17 @@ function Add-UabsMcpToml {
     $declared = Test-UabsTomlTableDeclared -Text $text -Section $Section -Id $s['id']
     if ($declared -and -not $Refresh) { continue }
     $argv = @()
+    $says = "# $($s['note'])`r`n"
+    if ($declared) {
+      $family = [regex]::Escape($Section) + '\.' + (Get-UabsTomlNamePattern $s['id'])
+      $existing = [regex]::Match($text, '(?ms)' + (Get-UabsTomlNotePattern).Replace('?<note>', '?<own>') + '^[ \t]*\[' + $family + '\].*?(?=' + (Get-UabsTomlNotePattern) + '^(?![ \t]*\[' + $family + '\.)' + (Get-UabsTomlHeaderPattern) + '|\z)')
+      # Comments someone wrote above the server stay with it.
+      if ($existing.Groups['own'].Value) { $says = $existing.Groups['own'].Value }
+    }
     if ($s.Contains('url') -and $s['url']) {
       # HTTP MCP endpoint (Codex and Grok TOML): no command, no args.
       $urlToml = ConvertTo-UabsTomlString (Expand-UabsTemplate -Text ([string]$s['url']) -ProjectPath $ProjectPath)
-      $block = "`r`n# $($s['note'])`r`n$header`r`nurl = $urlToml`r`n"
+      $block = "`r`n$says$header`r`nurl = $urlToml`r`n"
     } else {
       $cmd = Expand-UabsTemplate -Text $s['command'] -ProjectPath $ProjectPath
       $argv = Resolve-UabsServerArgs -Server $s -Provider $Provider -ProjectPath $ProjectPath -Scope $Scope
@@ -1080,7 +1087,7 @@ function Add-UabsMcpToml {
       # separator and a command that does not exist.
       $cmdToml = ConvertTo-UabsTomlString $cmd
       $argList = ($argv | ForEach-Object { ConvertTo-UabsTomlString ([string]$_) }) -join ', '
-      $block = "`r`n# $($s['note'])`r`n$header`r`ncommand = $cmdToml`r`nargs = [$argList]`r`n"
+      $block = "`r`n$says$header`r`ncommand = $cmdToml`r`nargs = [$argList]`r`n"
     }
     if ($GrokTimeout) { $block += "startup_timeout_sec = 90`r`n" }
     # A server that passes long calls through (the toolbox) declares its own limit;
@@ -1089,8 +1096,6 @@ function Add-UabsMcpToml {
     # What the user set on an existing table is not a template target.
     $policy = [pscustomobject]@{ Head = @(); Tools = '' }
     if ($declared) {
-      $family = [regex]::Escape($Section) + '\.' + (Get-UabsTomlNamePattern $s['id'])
-      $existing = [regex]::Match($text, '(?ms)' + (Get-UabsTomlNotePattern) + '^[ \t]*\[' + $family + '\].*?(?=' + (Get-UabsTomlNotePattern) + '^(?![ \t]*\[' + $family + '\.)' + (Get-UabsTomlHeaderPattern) + '|\z)')
       $policy = Get-UabsTomlServerPolicy -Table $existing.Value -ToolTimeout $toolTimeout -KeepUserState:$KeepUserState
     }
     if ($toolTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*tool_timeout_sec\b' }).Count) { $block += "tool_timeout_sec = $toolTimeout`r`n" }

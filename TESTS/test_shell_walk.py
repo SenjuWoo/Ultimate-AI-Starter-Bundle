@@ -132,6 +132,27 @@ B  cd @A; cd @B; cd "$OLDPWD"; cd "$OLDPWD"; git push
 ?  sudo docker exec c git push
 ?  docker-compose exec app git push
 A  cd @A && timeout 60 git push
+S  [ -z "$X" ] && { echo usage; exit 1; }; git push
+A  [ ! -d @A ] && {\n  echo no\n  exit 1\n}\ncd @A\ngit push
+A  cd @A && git diff --quiet && { echo nothing; exit 0; }; git push
+A  cd @A; [ -n "$(git status --porcelain)" ] && { echo dirty; exit 1; }\ngit push
+A  chk() { [ -f x ] && { echo n; exit 1; }; return 0; }\nchk\ncd @A\ngit push
+A  bash <<'EOF'\n[ -z "$X" ] && { echo usage; exit 1; }\ncd @A\ngit push\nEOF
+A  [ -d @A ] && { cd @A; ls; } || { echo no; exit 1; }; git push
+A  [ -z "$X" ] && if true; then echo x; exit 1; fi; cd @A; git push
+A  [ -z "$X" ] && for d in 1; do echo x; exit 1; done; cd @A; git push
+A  [ -z "$X" ] && case x in x) echo x; exit 1;; esac; cd @A; git push
+A  true && { cd @A; X=1; }; git push
+S  npm test && { git add -A; git push; }
+?  [ -n "$X" ] && { echo hi; cd @A; }; git push
+?  (git -C @P/not-there push && cd @A) || cd @A; X=1; git push
+?  bash -c 'false && cd @A' || cd @A; git push
+?  eval "false && cd @B" || cd @A; git push
+?  [ -n "$X" ] && { git push; exit 0; }; cd @B; git push
+?  [ -n "$X" ] && { echo hi; { cd @A; X=1; }; }; git push
+A  cd @A; env GIT_SSH=/usr/bin/ssh git push
+A  cd @A; sudo -u docker git push
+?  cd @A; env GIT_DIR=@B/.git git push
 '''
 
 POWERSHELL = r'''
@@ -180,6 +201,25 @@ S  Invoke-Command -ScriptBlock { git push }
 ?  Invoke-Command -ComputerName h -ScriptBlock { git push }
 ?  Invoke-Command -ComputerName h { cd '@A'; git push }
 ?  Start-Job { git push } | Wait-Job
+?  try { npm test; if ($LASTEXITCODE -eq 0) { Set-Location '@A' } else { throw 'tests failed' } } catch { Write-Host "warn: $_" }\ngit push
+?  try { npm test; if ($LASTEXITCODE) { throw 't' }; cd '@A' } catch { Write-Host failed }; git push
+?  function Fail($m) { throw $m }; try { if ($ok) { cd '@A' } else { Fail 'n' } } catch { Write-Host $_ }; git push
+?  function Check { if ($LASTEXITCODE) { throw 'n' } }; try { npm test; Check; cd '@A' } catch { Write-Host $_ }; git push
+?  try { if ($x) { cd '@B'; throw 'bad' } } catch { Write-Host $_ }; git push
+?  try { Get-Item nosuch -ErrorAction Stop; cd '@A' } catch { Write-Host $_ }; git push
+?  $ErrorActionPreference = 'Stop'; try { Get-Item nosuch; cd '@A' } catch { Write-Host $_ }; git push
+A  try { cd '@A'; npm test; if ($LASTEXITCODE) { throw 't' } } catch { Write-Host failed }; git push
+A  try { npm test; if ($LASTEXITCODE) { throw 't' }; cd '@A' } catch { Write-Host failed; exit 1 }; git push
+A  try { try { throw 'x' } catch { throw } } catch { cd '@A' }; git push
+A  try { cd '@A'; exit 0 } finally { git push }
+A  try { cd '@A'; throw 'x' } finally { git push }
+?  try { if ($x) { exit 1 }; cd '@A' } finally { git push }
+?  if ($x) { try { throw 'n' } finally { git -C '@B' push } }; git push
+?  try { try { if ($x) { cd '@A' } else { throw 'n' } } finally { git push } } catch { X }
+?  try { cd '@A'; if ($x) { throw 'n' }; git push } catch { cd '@B'; git push }
+?  try { cd '@A'; if ($x) { cd '@B'; throw 'n' }; git push } catch { $y = 1 } finally { git push }
+A  try { cd '@A'; if ($x) { throw 'n' }; git push } catch { exit 1 }
+A  $ErrorActionPreference = 'Stop'; try { cd '@A'; Get-Item x; git push } catch { exit 1 }
 '''
 
 
@@ -239,6 +279,8 @@ class ShellWalk(unittest.TestCase):
         for tool in ("PowerShell", "", "run_command"):
             self.assertEqual(self.ask(command, tool), self.base / "A")
         self.assertEqual(self.ask('cd /d "' + str(self.base / "A") + '" && git push', "run_command"), self.base / "A")
+        for bash in ("cd /d/projects/app && git push", "cd /d && git push"):  # drive D in Git Bash, not cmd's switch
+            self.assertIsNone(walk._CMD.search(bash))
 
     def test_odd_input_is_quick_and_quiet(self):
         """The hook runs on every shell call."""
@@ -248,7 +290,7 @@ class ShellWalk(unittest.TestCase):
                         "git push\n" + "std::cout << value << std::endl;\n" * 3000, "if true; then " * 3000 + "git push", "`" * 9999 + "git push",
                         twice, "git push " + "<<<a " * 28_800, "git push; " + "$a[" * 24_000, "git push\n" + "{}\n" * 48_000,
                         "".join(f"v{k}=1; " for k in range(3600)) + "x && y; " * 4000 + "git push",
-                        "bash -c \"" * 200 + "git push", "x" * 400_000 + "; git push", "cd \\", "$", "@'", "", "\0", ")" * 3000, "<<", "case x in"):
+                        "bash -c \"" * 200 + "git push", "x" * 400_000 + "; git push", "a=1 " * 72_000 + "git push", "cd \\", "$", "@'", "", "\0", ")" * 3000, "<<", "case x in"):
             for tool in ("Bash", "PowerShell", ""):
                 started = time.perf_counter()
                 walk.act_folder(command, self.base / "S", walk.PUSH, tool)

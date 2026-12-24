@@ -60,8 +60,15 @@ def without_code_blocks(markdown: str) -> str:
     while k < len(lines):
         fence = FENCE.match(lines[k])
         if fence:
-            closing = re.compile(r"[ \t>]*" + re.escape(fence.group(1)[0]) + "{%d,}[ \\t]*" % len(fence.group(1)))
-            end = next((j for j in range(k + 1, len(lines)) if closing.fullmatch(lines[j])), None)
+            quoted = ">" in fence.group()
+            closing = re.compile((r"[ \t>]*" if quoted else r"[ \t]*") + re.escape(fence.group(1)[0]) + "{%d,}[ \\t]*" % len(fence.group(1)))
+            end = None
+            for j in range(k + 1, len(lines)):
+                if quoted and not lines[j].lstrip().startswith(">"):
+                    break  # the quote is over, and the block in it
+                if closing.fullmatch(lines[j]):
+                    end = j
+                    break
             if end is not None:
                 k = end + 1
                 continue

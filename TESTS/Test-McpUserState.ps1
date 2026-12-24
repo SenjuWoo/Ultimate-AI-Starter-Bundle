@@ -116,6 +116,58 @@ try {
       Assert ($flat.Contains("# about docs`n[mcp_servers.docs]")) 'its own comment stayed behind'
     }
   }
+  Case 'The Grok block writer changes its own rows where they stand' {
+    foreach ($nl in "`n", "`r`n") {
+      $text = "# top`n[mcp_servers.docs] # mine`n# why this one`ncommand = `"old`" # was npx`nargs = [`n  `"mcp`", # first`n  `"a]b`",`n]`nstartup_timeout_sec = 300`nenabled_tools = [`"read`"]`n`n`n`n[mcp_servers.other]`ncommand = `"x`"`n".Replace("`n", $nl)
+      $path = New-Fixture $text
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'C:\new\docs.exe' -ArgList @('mcp', 'serve') -SkipIfPresent -ConfigPath $path 6>$null
+      $want = $text.Replace('"old"', '"C:/new/docs.exe"').Replace("[$nl  `"mcp`", # first$nl  `"a]b`",$nl]", '["mcp", "serve"]').Replace("[`"read`"]$nl", "[`"read`"]${nl}enabled = true${nl}tool_timeout_sec = 6000$nl")
+      Assert ([IO.File]::ReadAllText($path) -ceq $want) ('the file is now: ' + [IO.File]::ReadAllText($path))
+      Assert ((Read-Toml $path).docs.args[1] -eq 'serve') 'the arguments are wrong'
+      $backups = Count-Backups $path
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'C:\new\docs.exe' -ArgList @('mcp', 'serve') -SkipIfPresent -ConfigPath $path 6>$null
+      Assert ([IO.File]::ReadAllText($path) -ceq $want -and (Count-Backups $path) -eq $backups) 'a second run changed the file'
+    }
+    foreach ($text in '', "[ui]`ntheme = `"x`"`n") {
+      $path = New-Fixture $text
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -EnvMap @{ KEY = 'k' } -SkipIfPresent -ConfigPath $path 6>$null
+      $now = Read-Toml $path
+      Assert ($now.docs.command -eq 'npx' -and $now.docs.args[1] -eq 'docs-mcp@2.0.0' -and $now.docs.enabled -and $now.docs.env.KEY -eq 'k') 'a new server is not complete'
+      Assert ([IO.File]::ReadAllText($path).StartsWith($text)) 'the text before it changed'
+    }
+    $path = New-Fixture "[mcp_servers.`"docs`"]`ncommand = `"old`"`nenabled = false`n`n[mcp_servers.docs]`ncommand = `"old`"`n`n[mcp_servers.other]`ncommand = `"x`"`n"
+    Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -SkipIfPresent -ConfigPath $path 6>$null
+    $now = Read-Toml $path
+    Assert ($now.docs.command -eq 'npx' -and $now.docs.enabled -eq $false -and $now.other.command -eq 'x') 'a table written twice was not repaired'
+  }
+  Case 'The Grok block writer keeps variables, however they are written' {
+    $rows = @{ table = "`n# slow line, keep`n[mcp_servers.docs.env]`nKEY = `"old`" # paid`nWAIT = `"600`"`n"; inline = "env = { KEY = `"old`", WAIT = '600' }`n"; dotted = "env.KEY = `"old`"`nenv.WAIT = `"600`"`n" }
+    foreach ($form in $rows.Keys) {
+      foreach ($vars in $null, @{ KEY = 'new' }) {
+        $path = New-Fixture ("[mcp_servers.docs]`ncommand = `"old`"`nargs = []`n" + $rows[$form] + "`n[mcp_servers.other]`ncommand = `"x`"`n")
+        Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -EnvMap $vars -SkipIfPresent -ConfigPath $path 6>$null
+        $now = Read-Toml $path
+        Assert ($now.docs.command -eq 'npx' -and $now.other.command -eq 'x') "${form}: the servers are wrong"
+        Assert ($now.docs.env.WAIT -eq '600') "${form}: a variable of the user was dropped"
+        Assert ($now.docs.env.KEY -ceq $(if ($vars) { 'new' } else { 'old' })) ("${form}: the key is " + $now.docs.env.KEY)
+        if ($form -eq 'table') { Assert ([IO.File]::ReadAllText($path).Contains("# slow line, keep`n[mcp_servers.docs.env]") -and [IO.File]::ReadAllText($path).Contains('" # paid')) 'a comment was lost' }
+      }
+    }
+  }
+  Case 'A refresh keeps the comments above a server' {
+    foreach ($provider in 'Codex', 'Grok') {
+      $write = @{ Section = 'mcp_servers'; Servers = @($docs); Provider = $provider; Refresh = $true; KeepUserState = $true; GrokTimeout = ($provider -eq 'Grok') }
+      foreach ($own in "# needed for work`n# second line`n", "# fixture`n", '') {
+        $path = New-Fixture ($own + "[mcp_servers.docs]`n" + $oldDocs + "`n# about other`n[mcp_servers.other]`ncommand = `"x`"`n")
+        Assert (@(Add-UabsMcpToml -Path $path @write) -contains 'docs') 'the old pin was not refreshed'
+        $flat = [IO.File]::ReadAllText($path).Replace("`r`n", "`n")
+        $above = if ($own) { $own } else { "# fixture`n" }
+        Assert ($flat.Contains("`n" + $above + '[mcp_servers.docs]')) ("${provider}: above it stands now: " + $flat)
+        Assert ($flat.Contains("# about other`n[mcp_servers.other]")) 'the comment of the next server was lost'
+        Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) 'a second run reported a change'
+      }
+    }
+  }
   Case 'Long comment blocks are read once' {
     $path = New-Fixture ("[mcp_servers.docs]`ncommand = `"x`"`n" + (('# ' + ('note ' * 80) + "`n") * 1000) + "`n[mcp_servers.other]`ncommand = `"y`"`n")
     $clock = [Diagnostics.Stopwatch]::StartNew()

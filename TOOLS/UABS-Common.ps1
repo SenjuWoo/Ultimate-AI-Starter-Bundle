@@ -1530,6 +1530,20 @@ function Get-UabsTomlServerPattern([string]$Section) {
   return '(?ms)' + $note + '^[ \t]*\[' + [regex]::Escape($Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
 }
 
+function Set-UabsTomlRow([string]$Body, [string]$Key, [string]$Value, [string]$NewLine, [switch]$IfMissing) {
+  <# The rows of one table with key = value in them. The value changes where the
+     key stands, a comment behind it stays; a key that is not there comes last. #>
+  $string = '"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*'''
+  $row = [regex]::Match($Body, '(?m)^[ \t]*' + (Get-UabsTomlNamePattern $Key) + '[ \t]*=[ \t]*(?<v>\[(?>(?:' + $string + '|#[^\r\n]*|[^\]"''#])*)\]|' + $string + '|[^\s#]+)')
+  if (-not $row.Success) {
+    $rows = $Body.TrimEnd()
+    return $(if ($rows) { $rows + $NewLine }) + $Key + ' = ' + $Value + $(if ($Body.Length -gt $rows.Length) { $Body.Substring($rows.Length) } else { $NewLine })
+  }
+  if ($IfMissing) { return $Body }
+  $v = $row.Groups['v']
+  return $Body.Substring(0, $v.Index) + $Value + $Body.Substring($v.Index + $v.Length)
+}
+
 function Update-UabsGrokMcpBlock {
   param(
     [string]$Name,
@@ -1559,12 +1573,9 @@ function Update-UabsGrokMcpBlock {
   $cmdNorm = ($Command -replace '\\', '/').Trim()
   $argNorm = (@($ArgList | ForEach-Object { ($_ -replace '\\', '/').Trim() }) -join ([char]31))
   $note = Get-UabsTomlNotePattern
-  $tablePattern = '(?ms)' + $note.Replace('?<note>', '?<own>') + '^[ \t]*\[mcp_servers\.' + (Get-UabsTomlNamePattern $Name)
-  $tableEnd = '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
-  $block = [regex]::Match([string]$content, $tablePattern + $tableEnd)
-  $comments = if ($block.Success) { $block.Groups['own'].Value } else { '' }
-  # A server the user switched off stays off when its block is rewritten.
-  $enabled = if ($block.Success -and $block.Groups['body'].Value -match '(?m)^[ \t]*enabled[ \t]*=[ \t]*false\b') { 'false' } else { 'true' }
+  $tableHead = '(?ms)^[ \t]*\[mcp_servers\.' + (Get-UabsTomlNamePattern $Name)
+  $tableEnd = '\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|\z)(?<body>.*?)(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
+  $block = [regex]::Match([string]$content, $tableHead + $tableEnd)
   if ($SkipIfPresent -and $content) {
     if ($block.Success) {
       $body = $block.Groups['body'].Value
@@ -1598,28 +1609,8 @@ function Update-UabsGrokMcpBlock {
     Copy-Item -LiteralPath $configPath -Destination $bak -Force
   }
 
-  # The variables of the server are only replaced where this call brings some.
-  $subTable = if ($EnvMap -and $EnvMap.Count) { '(?:\.env)?' } else { '' }
-  $content = [regex]::Replace([string]$content, $tablePattern + $subTable + $tableEnd, '')
-  $content = [regex]::Replace([string]$content, '(\r?\n){3,}', "`r`n`r`n").Trim()
-
-  $cmd = $Command.Replace('\', '/')
-  $argsToml = ''
-  if ($ArgList -and $ArgList.Count -gt 0) {
-    $parts = foreach ($a in $ArgList) { '"' + ($a -replace '\\', '/') + '"' }
-    $argsToml = ($parts -join ', ')
-  }
-
-  $nl = "`r`n"
-  $block = $comments + '[mcp_servers.' + $Name + ']' + $nl
-  $block += 'command = "' + $cmd + '"' + $nl
-  $block += 'args = [' + $argsToml + ']' + $nl
-  $block += 'enabled = ' + $enabled + $nl
-  $block += 'startup_timeout_sec = ' + $Startup + $nl
-  $block += 'tool_timeout_sec = ' + $Tool + $nl
-
-  if ($EnvMap -and $EnvMap.Count -gt 0) {
-    $block += $nl + '[mcp_servers.' + $Name + '.env]' + $nl
+  $vars = [ordered]@{}
+  if ($EnvMap) {
     foreach ($k in $EnvMap.Keys) {
       $v = [string]$EnvMap[$k]
       if ($v -match '^%(.+)%$') {
@@ -1628,14 +1619,48 @@ function Update-UabsGrokMcpBlock {
         if (-not $ev) { $ev = [Environment]::GetEnvironmentVariable($en, 'Process') }
         if ($ev) { $v = $ev }
       }
-      $block += $k + ' = "' + ($v.Replace('\', '/')) + '"' + $nl
+      $vars[$k] = '"' + $v.Replace('\', '/') + '"'
     }
   }
 
-  if ($content.Length -gt 0) {
-    $new = $content.TrimEnd() + $nl + $nl + $block.Trim() + $nl
-  } else {
-    $new = $block.Trim() + $nl
+  # Only the rows below change, where they stand. Comments, variables, the switch
+  # and every other setting are the user's, and so is the rest of the file.
+  $nl = if ($content -and -not $content.Contains("`r`n")) { "`n" } else { "`r`n" }
+  if (-not $block.Success) {
+    $content = ([string]$content).TrimEnd()
+    $content += $(if ($content) { $nl + $nl }) + '[mcp_servers.' + $Name + ']' + $nl
+    $block = [regex]::Match($content, $tableHead + $tableEnd)
+  }
+  # A file two writers left with the table twice does not load: the first one stays.
+  for ($again = $block.NextMatch(); $again.Success; $again = $block.NextMatch()) { $content = $content.Remove($again.Index, $again.Length); $block = [regex]::Match($content, $tableHead + $tableEnd) }
+  $body = $block.Groups['body'].Value
+  $body = [regex]::Replace($body, '(?m)^[ \t]*url[ \t]*=[^\r\n]*(?:\r?\n|\z)', '')
+  $body = Set-UabsTomlRow $body 'command' ('"' + $Command.Replace('\', '/') + '"') $nl
+  $body = Set-UabsTomlRow $body 'args' ('[' + (@($ArgList | ForEach-Object { '"' + ($_ -replace '\\', '/') + '"' }) -join ', ') + ']') $nl
+  $body = Set-UabsTomlRow $body 'enabled' 'true' $nl -IfMissing
+  $body = Set-UabsTomlRow $body 'startup_timeout_sec' ([string]$Startup) $nl -IfMissing
+  $body = Set-UabsTomlRow $body 'tool_timeout_sec' ([string]$Tool) $nl -IfMissing
+  $envHead = '(?ms)^[ \t]*\[mcp_servers\.' + (Get-UabsTomlNamePattern $Name) + '\.env'
+  if ($vars.Count -and -not [regex]::IsMatch($content, $envHead + $tableEnd)) {
+    # env = { A = "1" } and env.A = "1" become rows of the table that holds the new ones.
+    $string = '"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*'''
+    $rows = ''
+    $inline = [regex]::Match($body, '(?m)^[ \t]*env[ \t]*=[ \t]*\{(?<v>(?>(?:' + $string + '|[^}"''])*))\}[^\r\n]*(?:\r?\n|\z)')
+    foreach ($pair in [regex]::Matches($inline.Groups['v'].Value, '(?<k>"[^"]*"|''[^'']*''|[\w-]+)[ \t]*=[ \t]*(?<v>' + $string + '|[^\s,]+)')) { $rows += $pair.Groups['k'].Value + ' = ' + $pair.Groups['v'].Value + $nl }
+    if ($inline.Success) { $body = $body.Remove($inline.Index, $inline.Length) }
+    $dotted = '(?m)^[ \t]*env[ \t]*\.[ \t]*(?<row>[^\r\n]*)(?:\r?\n|\z)'
+    foreach ($row in [regex]::Matches($body, $dotted)) { $rows += $row.Groups['row'].Value + $nl }
+    $body = [regex]::Replace($body, $dotted, '')
+    $kept = $body.TrimEnd()
+    $body = $kept + $nl + $nl + '[mcp_servers.' + $Name + '.env]' + $nl + $rows + $body.Substring($kept.Length)
+  }
+  $g = $block.Groups['body']
+  $new = $content.Substring(0, $g.Index) + $body + $content.Substring($g.Index + $g.Length)
+  if ($vars.Count) {
+    $g = [regex]::Match($new, $envHead + $tableEnd).Groups['body']
+    $body = $g.Value
+    foreach ($k in $vars.Keys) { $body = Set-UabsTomlRow $body $k $vars[$k] $nl }
+    $new = $new.Substring(0, $g.Index) + $body + $new.Substring($g.Index + $g.Length)
   }
   $enc = New-Object System.Text.UTF8Encoding($false)
   [IO.File]::WriteAllText($configPath, $new, $enc)

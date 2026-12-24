@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 109905,
-  "sha256": "451155da8edba712ac8f715262bbd12153bf1717e8b67c9413ac4400288cedad"
+  "size": 110101,
+  "sha256": "27b15ed243101a5dd371fe879802cfb5ff210694a5f77dddbdb93e86989b5eca"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 20725,
-  "sha256": "c5c17e0391d1453e5ceaca3716681e90461ba0310c308ad5bb566b3baf6a8f17"
+  "size": 25271,
+  "sha256": "bcfe911693545cc790d3734b40360d01e3724245dc6a83eb8f0722706bb327da"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5031,8 +5031,8 @@
  },
  {
   "path": "TESTS/test_ai_attribution.py",
-  "size": 19501,
-  "sha256": "cbd7a01d9127856b9fc3f0c176bfe348a10d1c1bf2a857f4152be08d75839ce0"
+  "size": 19616,
+  "sha256": "9e6e4e813a33a772240c92bc4c399b36aa17f077c8563299b7d81547544f60a6"
  },
  {
   "path": "TESTS/test_app_paths.py",
@@ -5286,8 +5286,8 @@
  },
  {
   "path": "TESTS/test_shell_walk.py",
-  "size": 11706,
-  "sha256": "38e5710c01d5f69ebe853ee7ee5b605eb5820513e638cc10a5882da7574be669"
+  "size": 14806,
+  "sha256": "cb37a0d4a130b2f2a687955988d58569378d0f7dca902c9629d8f3d1538e4d9f"
  },
  {
   "path": "TESTS/test_skill_creator_eval.py",
@@ -5591,8 +5591,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 261905,
-  "sha256": "4ce9ef782bc1e3d466682d35a84f32b87229018c4c8d8cb7cbe60dd82a01ba49"
+  "size": 264235,
+  "sha256": "3f5708ad0d1e9a2af39ef73fa61e1fab84fecbe8a9180c964a1b10b3a902a5fb"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -5601,8 +5601,8 @@
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 69596,
-  "sha256": "1c3a1846e5802ec03d2502ded1b2e42c76187f071b390adc6f172141d4aeb9d8"
+  "size": 69803,
+  "sha256": "4016968658eb97bd66f73c3330c52abd6d440e4d01bf45667b223dc5b5b1a19f"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",
@@ -5701,8 +5701,8 @@
  },
  {
   "path": "TOOLS/claude_settings_defaults.py",
-  "size": 10498,
-  "sha256": "a9746930a0da16ceaaf132d816ad844c9d98827cd27a119767a32a044efe05d5"
+  "size": 10777,
+  "sha256": "c3294f3dda5d029b0226851d6e0c41a89cc8ce959b1c83b55f05b8d2188727c2"
  },
  {
   "path": "TOOLS/codex_config_defaults.py",
@@ -5831,8 +5831,8 @@
  },
  {
   "path": "TOOLS/hooks/shell_walk.py",
-  "size": 52357,
-  "sha256": "d899ab534668caa742ca403ef3472a1ae89bd987e4d130599146f7b385598ffa"
+  "size": 56741,
+  "sha256": "f4839df48303c752fb7750dfbdca724032da916134866185189d7aba497e3580"
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",
