@@ -97,6 +97,9 @@ Run: `powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1`
 
 ## 7. Tag + release for an existing source-only repo
 
+Only in a repository without a release workflow, and only after `release-checklist`
+steps 5-6 are green for the pushed SHA.
+
 ```bash
 git tag -a vX.Y.Z -m "msg" && git push origin vX.Y.Z
 git archive --format=zip -o <REPO>-vX.Y.Z-source.zip vX.Y.Z

@@ -42,6 +42,7 @@ TOOLS = {
     "page": ("presentation_check.py", "<project> --kind <kind>: check a mod page before upload"),
     "recent": ("recent_signal.py", "\"<topic>\": what people said lately on Hacker News, GitHub, YouTube, Reddit; no key"),
     "usage": ("usage_report.py", "where the tokens went, per app"),
+    "codex-models": ("codex_models.py", "which model each Codex agent runs; --apply uses new GPT-6.3+ models"),
     "wait": ("Wait-External.ps1", "wait for a process or for the CI of one commit"),
     "alerts": ("Get-GitHubFlags.ps1", "open security alerts of a repository"),
     "install": ("Ensure-Tools.ps1", "find or install the bundle's command-line tools"),
@@ -106,7 +107,7 @@ def usage():
     lines = ["uabs <tool> [arguments]   (uabs <tool> --help for its options)", ""]
     for name, (_, text) in TOOLS.items():
         lines.append("  %-*s  %s%s" % (width, name, text, "" if locate(name) else "  [not installed here]"))
-    lines += ["", "Any other script in the bundle's TOOLS folder runs by its file name: uabs <name>.py|.ps1", "Also on PATH: eyeproof (measure a picture, video or window instead of trusting a look)"]
+    lines += ["", "Any other script in the bundle's TOOLS folder runs by its file name: uabs <name>.py|.ps1", "Also on PATH: eyeproof (measure a picture, video, 3D model or window instead of trusting a look)"]
     return "\n".join(lines)
 
 

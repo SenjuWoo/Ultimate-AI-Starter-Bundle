@@ -300,6 +300,11 @@ _CD = re.compile(
     r"""(?im)(?:^|[;&|({]|\b(?:then|do|else)\b)[ \t]*(?:(popd|Pop-Location|cd[ \t]+-(?=[\s;&|]|$))"""
     r"""|(?:cd|chdir|pushd|sl|Set-Location|Push-Location)[ \t]+(?:(?:/d|--|-(?:Literal)?Path)[ \t]+)?"""
     r"""(?:"([^"\n]+)"|'([^'\n]+)'|((?:\\ |[^\s;&|)"'])+)))""")
+# `F="path"` (sh) or `$F = 'path'` (PowerShell) earlier in the same command.
+_ASSIGN = re.compile(
+    r"""(?m)(?:^|[;&|({]|\bexport[ \t])[ \t]*\$?([A-Za-z_]\w*)[ \t]*=[ \t]*"""
+    r"""(?:"([^"\n]+)"|'([^'\n]+)'|((?:\\ |[^\s;&|)"'])+))""")
+_VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
 # `( ... )` that closed before the command: a cd in it is over. Quoted text is kept.
 _CLOSED_GROUP = re.compile(r"""("[^"]*"|'[^']*')|\((?:[^()"']|"[^"]*"|'[^']*')*\)""")
 _GIT_ACT = re.compile(r"\bgit(" + _GIT_OPTS + r")(?:push|commit|tag|merge|cherry-pick|revert|am|rebase)\b")
@@ -319,7 +324,7 @@ def previous_version(root: Path, source: str) -> str | None:
 
 
 def _enter(folder: Path, target: str) -> Path:
-    """`folder` after a cd to `target`; unchanged when that is no folder here (a variable, a typo)."""
+    """`folder` after a cd to `target`; unchanged when that is no folder here (a typo, a value the command does not show)."""
     # Git Bash spells a drive path as /z/folder.
     drive = re.match(r"^/([A-Za-z])/(.*)$", target)
     if os.name == "nt" and drive:
@@ -337,15 +342,23 @@ def command_dir(text: str, cwd: Path, push: bool = False) -> Path:
     text = executed_text(text)
     act = (_GIT_PUSH_ACT if push else _GIT_ACT).search(text)
     before = _CLOSED_GROUP.sub(lambda m: m.group(1) or " ", text[:act.start()] if act else text)
+    values = dict(os.environ)
+
+    def resolved(groups) -> str:
+        target = next(group for group in groups if group)
+        return _VARIABLE.sub(lambda m: values.get(m.group(1) or m.group(2), m.group(0)), target)
+
+    for found in _ASSIGN.finditer(before):
+        values[found.group(1)] = resolved(found.groups()[1:])
     trail = [cwd]
     for found in _CD.finditer(before):
         if not found.group(1):
-            trail.append(_enter(trail[-1], next(group for group in found.groups()[1:] if group)))
+            trail.append(_enter(trail[-1], resolved(found.groups()[1:])))
         elif len(trail) > 1:
             trail.pop()
     folder = trail[-1]
     for found in _GIT_DIR_ARG.finditer(act.group(1) if act else ""):
-        folder = _enter(folder, next(group for group in found.groups() if group))
+        folder = _enter(folder, resolved(found.groups()))
     return folder
 
 

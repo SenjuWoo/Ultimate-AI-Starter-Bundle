@@ -7,6 +7,10 @@ if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 function Assert($Condition, $Message) { if (-not $Condition) { throw $Message } }
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('uabs-hook-shell-' + [guid]::NewGuid().ToString('N'))
 $savedPath = $env:PATH
+$savedState = $env:LOCALAPPDATA
+$testKey = 'Software\uabs-path-test-' + [guid]::NewGuid().ToString('N')
+$savedProbe = $env:UABS_PATH_PROBE
+$savedNoReg = $env:UABS_TEST_NO_REG_PATH
 try {
   $gitRoot = Join-Path $fixture ('Git space [x] ' + [char]0xE9)
   $git = Join-Path $gitRoot 'cmd\git.exe'
@@ -30,7 +34,7 @@ try {
   $env:PATH = (Split-Path -Parent $git) + ';' + $second + ';' + $savedPath
   Assert ((Get-UabsGitShellDirectory) -ceq $shell) 'Multiple Git commands were concatenated instead of resolving one shell directory.'
 
-  # No registry writes in tests. CheckOnly must neither change PATH nor create
+  # The real user PATH is never written in tests. CheckOnly must neither change PATH nor create
   # a backup, even when the prerequisite is absent from the current process.
   $env:PATH = $env:SystemRoot + '\System32'
   $before = $env:PATH
@@ -51,6 +55,62 @@ try {
   $env:PATH = $wsl + ';' + $shell + ';' + $env:SystemRoot + '\System32'
   Assert (@(Repair-UabsHookShellPath -GitExecutable $git -CheckOnly).Count -eq 0) 'A WSL bash.exe ahead of Git hid the Git shell hooks actually run.'
   $env:PATH = $savedPath
+
+  # The stored user PATH keeps its %VARIABLES% and its registry type when a folder
+  # is added. A key of the test's own stands in for the user environment, and it
+  # is volatile: Windows drops it at sign-out even if this run is cut short.
+  # A writer that goes past the test key would change the real PATH: look first.
+  $buildText = [IO.File]::ReadAllText((Join-Path $PackRoot 'TOOLS\Install-BuildTools.ps1'))
+  foreach ($writer in @([string](Get-Command Ensure-UabsUserPathDirs).Definition, [string](Get-Command Repair-UabsHookShellPath).Definition, $buildText)) {
+    Assert ($writer -match 'Set-UabsUserPathText' -and $writer -notmatch "SetEnvironmentVariable\(\s*'Path'") 'A user PATH writer stores the expanded text.'
+  }
+  $options = [Microsoft.Win32.RegistryOptions]::Volatile
+  $check = [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree
+  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($testKey, $check, $options)
+  try {
+    $script:UabsUserEnvironmentKey = $testKey
+    $env:LOCALAPPDATA = Join-Path $fixture 'state'
+    $env:UABS_PATH_PROBE = Join-Path $fixture 'kept as a name'
+    $env:UABS_TEST_NO_REG_PATH = $null
+    $toolDir = Join-Path $fixture 'tool bin'
+    New-Item -ItemType Directory -Path $toolDir,$env:UABS_PATH_PROBE,$env:LOCALAPPDATA -Force | Out-Null
+    $stored = '%UABS_PATH_PROBE%;C:\plain'
+    $raw = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
+    $names = [Microsoft.Win32.RegistryValueKind]::ExpandString
+    $key.SetValue('Path', $stored, $names)
+    Ensure-UabsUserPathDirs -Dirs @($env:UABS_PATH_PROBE)
+    Assert ($key.GetValue('Path', $null, $raw) -ceq $stored) 'A folder already on the user PATH through a variable was added again.'
+    Ensure-UabsUserPathDirs -Dirs @($toolDir)
+    Assert ($key.GetValue('Path', $null, $raw) -ceq ($stored + ';' + $toolDir)) ('Adding a tool folder replaced the variables in the user PATH: ' + $key.GetValue('Path', $null, $raw))
+    Assert ($key.GetValueKind('Path') -eq $names) 'Adding a tool folder changed the registry type of the user PATH.'
+    $records = @(Get-ChildItem -LiteralPath (Join-Path (Get-UabsStateRoot) 'backups') -Filter 'user-path-*.json')
+    Assert ($records.Count -eq 1 -and ([IO.File]::ReadAllText($records[0].FullName) | ConvertFrom-Json).user_path -ceq $stored) 'The PATH backup does not hold the stored text.'
+
+    $key.SetValue('Path', $stored, $names)
+    $env:PATH = $env:SystemRoot + '\System32'
+    Repair-UabsHookShellPath -GitExecutable $git
+    Assert ($key.GetValue('Path', $null, $raw) -ceq ($stored + ';' + $shell) -and $key.GetValueKind('Path') -eq $names) 'The hook shell repair replaced the variables or the type of the user PATH.'
+
+    $build = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PackRoot 'TOOLS\Install-BuildTools.ps1'), [ref]$null, [ref]$null)
+    $addBuildPath = $build.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Add-BuildPath' }, $true)
+    . ([scriptblock]::Create($addBuildPath.Extent.Text))
+    $CheckOnly = $false; $stateRoot = $env:LOCALAPPDATA
+    $key.SetValue('Path', $stored, $names)
+    Add-BuildPath $env:UABS_PATH_PROBE
+    Assert ($key.GetValue('Path', $null, $raw) -ceq $stored) 'The compiler suite added a folder that is already on the user PATH through a variable.'
+    Add-BuildPath $toolDir
+    Assert ($key.GetValue('Path', $null, $raw) -ceq ($stored + ';' + $toolDir) -and $key.GetValueKind('Path') -eq $names) 'The compiler suite replaced the variables or the type of the user PATH.'
+
+    # Without a stored PATH the first folder creates one.
+    $key.DeleteValue('Path')
+    Ensure-UabsUserPathDirs -Dirs @($toolDir)
+    Assert ($key.GetValue('Path', $null, $raw) -ceq $toolDir) 'A user without a PATH value did not get the folder.'
+  } finally {
+    $script:UabsUserEnvironmentKey = 'Environment'
+    $env:LOCALAPPDATA = $savedState; $env:UABS_PATH_PROBE = $savedProbe; $env:UABS_TEST_NO_REG_PATH = $savedNoReg; $env:PATH = $savedPath
+    $key.Close()
+    [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($testKey, $false)
+  }
 
   # Hooks must not be wired to an AI app's private Python (inherited first on
   # PATH when the installer runs inside Codex); it moves on every app update.

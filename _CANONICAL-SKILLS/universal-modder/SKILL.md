@@ -73,7 +73,7 @@ The bundled knowledge base is a pinned read-only snapshot. Treat its versions,
 paths, APIs and worked examples as leads to verify against the current game.
 Write new notes into an owned project knowledge directory, using the command's
 root option; do not update the installed package. What the snapshot gets wrong or
-lacks goes to its owner as a lesson (`lesson.py drop bundle`). Public PRs/publications need
+lacks goes to its owner as a lesson (`uabs lesson drop bundle`). Public PRs/publications need
 the user's authorization.
 
 ## Optional cloud assets

@@ -6,7 +6,7 @@ different owners. Improving one must not leak or overwrite the other.
 | Content | Authoritative location | Sent on every request? |
 |---|---|---|
 | Shared operating rules | Bundle SOUL/AIO sources and task skills | Managed instruction layer; skills load as needed |
-| Stable personal preferences and chosen roots | Your profile root's `PROFILE.md` | Yes, in one marked private block |
+| Stable personal preferences and chosen roots | Your profile root's `PROFILE.md` | Yes, as one private block in the Claude, Codex, Grok and Kimi instruction files; Antigravity loads it as an on-demand skill |
 | Discovered game/tool paths | Generated `MACHINE-MAP.md`; detailed `GAMES.md` | Compact map only; games list on demand |
 | Project-specific successes, failures, versions and next step | Project `STATE.md` and dated evidence | Read when that project needs it |
 
@@ -32,17 +32,20 @@ contain the assembled private profile and machine map.
 
 `-ProfileTemplate autonomous-builder` seeds a missing profile; it deliberately
 does not overwrite an existing one. Edit your private `PROFILE.md` directly for
-personal preferences. Re-run the ownership-aware installer to refresh the marked
+personal preferences. Re-run the ownership-aware installer to refresh the private
 block; a skills-only refresh can leave tools and native settings alone:
 
 ```powershell
 .\INSTALL-AIO.ps1 -SkillsOnly -SkipNativePlugins -SkipStarterSettings -SkipSelfUpdate
 ```
 
-Use the installer's `-Providers` option when targeting a subset. Bundle-managed
-Hermes profiles receive the same private preferences; custom roleplay profiles
+Use the installer's `-Providers` option when targeting a subset. The installer
+never writes the profile or machine map into a Hermes `SOUL.md`: a soul file is
+the persona and goes into every request; custom roleplay profiles
 retain their own persona. `-SkipProfile` leaves installed profile blocks unchanged.
 An empty combined profile/map removes the block; deleting `PROFILE.md` alone
-still leaves the generated machine map. Unreadable or oversized input preserves
-the last installed block with a warning. The combined cap is 6,000 characters,
+still leaves the generated machine map. When profile and map together exceed the
+cap, the map stays on disk and one line pointing to it takes its place.
+Unreadable input, or input still over the cap, preserves the last installed
+block with a warning. The combined cap is 6,000 characters,
 not a measured token count.

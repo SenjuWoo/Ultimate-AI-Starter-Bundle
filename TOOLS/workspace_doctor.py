@@ -45,7 +45,7 @@ SOURCE_NAMES = {"src", "source", "code", "native", "include", "tests", "test",
                 "cmake", "scripts_src"}
 PACKAGE_NAMES = {"fomod", "meshes", "textures", "materials", "sound", "music",
                  "scripts", "skse", "seq", "mcm", "interface", "shaders",
-                 "lodsettings", "video", "vis", "facegen", "meshes"}
+                 "lodsettings", "video", "vis", "facegen"}
 DOC_NAMES = {"docs", "doc", "documentation", "readme.md", "readme.txt",
              "changelog.md", "changelog.txt", "license", "license.md",
              "license.txt", "credits.md", "credits.txt", "contributing.md"}

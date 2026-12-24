@@ -11,7 +11,7 @@ $gitDirectory = Split-Path -Parent (Get-Command git.exe -ErrorAction Stop).Sourc
 $installer = Join-Path $PackRoot 'TOOLS\Install-Completeness-Gate.ps1'
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('uabs-hook-scope-' + [guid]::NewGuid().ToString('N'))
 $saved = @{}
-foreach ($key in @('USERPROFILE','LOCALAPPDATA','APPDATA','CLAUDE_CONFIG_DIR','GROK_HOME','CODEX_HOME','KIMI_CODE_HOME','HERMES_HOME','PATH','UABS_HOOK_TEST_PYTHON','PSModuleAnalysisCachePath')) {
+foreach ($key in @('USERPROFILE','LOCALAPPDATA','APPDATA','CLAUDE_CONFIG_DIR','GROK_HOME','CODEX_HOME','KIMI_CODE_HOME','HERMES_HOME','ANTIGRAVITY_HOME','PATH','UABS_HOOK_TEST_PYTHON','PSModuleAnalysisCachePath')) {
     $saved[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
 }
 function Assert($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
@@ -33,6 +33,28 @@ function Read-Commands($Document) {
             foreach ($handler in @($group.hooks)) { if ($handler.command) { [string]$handler.command } }
         }
     }
+}
+# Another program saves the same hooks with the keys of every object sorted. That
+# is no change: the next install must leave the file and its backups alone.
+function ConvertTo-SortedKeys($Value) {
+    if ($Value -is [Management.Automation.PSCustomObject]) {
+        $sorted = [ordered]@{}
+        foreach ($name in @($Value.PSObject.Properties.Name | Sort-Object)) { $sorted[$name] = ConvertTo-SortedKeys $Value.$name }
+        return [pscustomobject]$sorted
+    }
+    if ($Value -is [array]) { return ,@($Value | ForEach-Object { ConvertTo-SortedKeys $_ }) }
+    return $Value
+}
+function Assert-KeyOrderIsNoChange([string]$Provider, [string]$Path) {
+    $document = [IO.File]::ReadAllText($Path) | ConvertFrom-Json
+    $sorted = (ConvertTo-SortedKeys $document) | ConvertTo-Json -Depth 32
+    Assert ($sorted -cne ($document | ConvertTo-Json -Depth 32)) 'Fixture error: the key order did not change.'
+    Put $Path $sorted
+    $folder = Split-Path -Parent $Path
+    $backupsBefore = @(Get-ChildItem -LiteralPath $folder -Filter '*.before-retired-*.bak').Count
+    Run-Gate $Provider
+    Assert ([IO.File]::ReadAllText($Path) -ceq $sorted) ($Provider + ' hooks were rewritten although only the key order differed.')
+    Assert (@(Get-ChildItem -LiteralPath $folder -Filter '*.before-retired-*.bak').Count -eq $backupsBefore) ($Provider + ' hooks were backed up although only the key order differed.')
 }
 try {
     $testPack = Join-Path $fixture 'pack'
@@ -56,6 +78,7 @@ try {
     $env:CODEX_HOME = Join-Path $fixture 'custom Codex'
     $env:KIMI_CODE_HOME = Join-Path $fixture 'custom Kimi'
     $env:HERMES_HOME = Join-Path $fixture 'custom Hermes'
+    $env:ANTIGRAVITY_HOME = Join-Path $fixture 'custom Antigravity'
     $env:PATH = $gitDirectory + ';' + $env:SystemRoot + '\System32;' + $env:SystemRoot
     $env:UABS_HOOK_TEST_PYTHON = $python
     # With the profile faked, a child PowerShell cannot resolve its module cache and
@@ -117,6 +140,7 @@ try {
     # (here no mode is chosen, so OFF); the task router is the one prompt hook.
     Assert ($doc.hooks.UserPromptSubmit.Count -eq 1) 'The selected Claude profile lacks its prompt hook (task router) or wired Ponytail outside AUTO.'
     foreach ($path in $untouched.Keys) { Assert ([IO.File]::ReadAllText($path) -ceq $untouched[$path]) ('An unselected provider file changed: ' + $path) }
+    Assert-KeyOrderIsNoChange Claude $claude
     $beforeCheck = [IO.File]::ReadAllText($claude)
     Run-Gate Claude -CheckOnly
     Assert ([IO.File]::ReadAllText($claude) -ceq $beforeCheck) 'CheckOnly modified selected settings.'
@@ -147,9 +171,16 @@ try {
     Run-Gate Grok
     $doc = [IO.File]::ReadAllText($grok) | ConvertFrom-Json
     Assert (@(Read-Commands $doc) -contains $personal -and $doc.personal -eq 'keep') 'Grok install overwrote personal hook content.'
+    Assert-KeyOrderIsNoChange Grok $grok
     Run-Gate Grok -Uninstall
     $doc = [IO.File]::ReadAllText($grok) | ConvertFrom-Json
     Assert (@(Read-Commands $doc).Count -eq 2 -and @(Read-Commands $doc) -contains $personal) 'Grok uninstall deleted personal hook content.'
+
+    $antigravity = Join-Path $env:ANTIGRAVITY_HOME 'hooks.json'
+    Put $antigravity '{"personal":{"PreToolUse":[]}}'
+    Run-Gate Antigravity
+    Assert ([IO.File]::ReadAllText($antigravity) -like '*pre_tool_hook.py*') 'Antigravity did not receive the bundle hook.'
+    Assert-KeyOrderIsNoChange Antigravity $antigravity
 
     # Hermes must remove hooks through its own dependency runtime, as installation
     # already does. The user base Python may have no PyYAML installed.

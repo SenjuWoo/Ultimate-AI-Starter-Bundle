@@ -34,8 +34,6 @@ move the branch in one step, then push:
 ```bash
 git checkout -B main <rebase-result-sha>
 git push origin main
-git tag -a v<ver> -m "..."
-git push origin main --tags
 ```
 
 ## Tag-matching source zip without a clone

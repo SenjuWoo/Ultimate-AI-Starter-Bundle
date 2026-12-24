@@ -1,9 +1,6 @@
 ---
 name: coding-discipline
 description: "Coding contract for edits, scripts, builds, one-shot completion, and scratch hygiene. Use before implementation."
-metadata:
-  version: 4.3.0
-  updated: '2026-07-22'
 ---
 
 # Coding discipline
@@ -81,7 +78,7 @@ or route the author did not foresee must still be able to finish the job.
 
 - Use targeted search instead of recursive reading of unrelated folders.
 - Do not repeatedly reload unchanged large files.
-- Persist decisions in project files, then compact or start a fresh session at a milestone.
+- Persist decisions in project files at a milestone and keep working in this session (`token-efficiency`).
 - Use subagents only for independent exploration, audit, or testing. One owner edits a tightly coupled system.
 
 ## Evidence standard
@@ -99,7 +96,7 @@ Do not substitute memory, an old example, or a plausible token. Record the evide
 
 - Keep `CLAUDE.md` concise and use this skill for procedural detail.
 - Load only the skills needed for the current milestone because invoked skill content remains in context.
-- Use high or xhigh effort for risky architecture, plugins, DLLs, and hostile review.
+- Effort and model follow the installed instruction file; do not change them mid-task.
 - Before compaction or a usage boundary, persist exact state, commands, uncommitted changes, and remaining validation.
 - Treat auto memory as candidate learning, not verified truth, until it passes the memory-promotion protocol (`token-efficiency` skill, `references/agent-memory.md`).
 

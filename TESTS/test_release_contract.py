@@ -650,8 +650,8 @@ def test_every_defined_contract_is_actually_run() -> None:
 def test_hermes_tool_budget_is_data_and_internally_consistent() -> None:
     """houseCARL is the most expensive server in the pack; its budget is data.
 
-    45 tools, 167,072 bytes, ~41,768 tokens on EVERY turn -- about 21% of a 200k
-    window before the first user message, and billed on a BYOK provider. Hermes
+    Its whole tool list rides on EVERY turn (sizes: CATALOG.json
+    mcp_tool_budget), and is billed on a BYOK provider. Hermes
     can filter at the individual-tool level, so the skyrim profile registers a
     subset. The subsets live in CATALOG.json so the numbers can be re-measured
     and checked, and so the next oversized server is a data change.
@@ -761,13 +761,13 @@ def test_tool_budget_is_applied_without_overwriting_a_user_choice() -> None:
         "run sets ForceToolset and replaces the user's own filter each install"
     )
 
-    # A doctor that estimates is worse than one that says nothing: three of
-    # houseCARL's 45 tools are a quarter of its bytes, so a per-tool average is
+    # A doctor that estimates is worse than one that says nothing: a few of
+    # houseCARL's tools carry much of its bytes, so a per-tool average is
     # not an approximation, it is a wrong number in a confident format.
     assert "hermes_tool_budgets" in doctor, "the doctor no longer reports what a profile costs"
     assert "$budget.all_schema_bytes / $allTools" not in doctor, (
-        "the doctor is averaging schema bytes across tools again; it reported "
-        "~38,983 tok/turn for a set that measures 31,369"
+        "the doctor is averaging schema bytes across tools again; an average "
+        "is not a measurement of a selected set"
     )
     assert "cost unmeasured" in doctor, (
         "the doctor no longer refuses to price a hand-picked selection"
@@ -3654,6 +3654,19 @@ def test_hermes_readme_matches_the_shipped_starter() -> None:
             "a README that describes executable config has to track it"
         )
 
+    default = re.search(r"(?m)^  default: (\S+)$", cfg).group(1)
+    main_line = next((line for line in readme.splitlines() if line.startswith("- Main model:")), "")
+    assert default in main_line, f"Hermes README does not name the shipped main model {default}"
+    aux = re.search(r"(?ms)^auxiliary:\n(.*?)(?=^[a-z_]+:|\Z)", cfg).group(1)
+    pinned = [role for role, model in re.findall(r"(?m)^  (\w+):\n    provider: \S+\n    model: (\S+)$", aux)
+              if model == default]
+    claim = re.search(r"(?ms)^- Auxiliary tasks:(.*?)pin the main model", readme)
+    assert pinned and claim and all(role in claim.group(1) for role in pinned), (
+        f"Hermes README does not list the auxiliary roles pinned to the main model: {pinned}")
+    profiles = re.search(r"(?ms)^- Profiles:(.*?)(?=^- )", readme).group(1)
+    assert "mcp_tool_budget" in profiles and not re.search(r"\d+ (?:of \d+ )?tools|~\d", profiles), (
+        "Hermes README restates houseCARL counts; point at CATALOG.json mcp_tool_budget")
+
 
 def test_hermes_starter_declares_the_catalog_schema() -> None:
     """The one shipped Hermes starter carries the schema version CATALOG.json pins."""
@@ -5420,13 +5433,16 @@ def test_task_recipes_resolve_only_shipped_capabilities() -> None:
     recipes = json.loads(read(CANON / 'capability-profiles/references/task-recipes.json'))['tasks']
     profiles = {p['id'] for p in json.loads(read(ROOT / 'BUNDLED-TOOLS/PROFILES.json'))['profiles']}
     components = {c['id'] for c in json.loads(read(ROOT / 'BUNDLED-TOOLS/CATALOG.json'))['components']}
+    # A forge's own skill counts when its registry entry names it: it exists once that forge is installed.
+    forges = json.loads(read(ROOT / 'BUNDLED-TOOLS/COMPANIONS.json'))['companions'].values()
+    owned = {s for f in forges for s in re.findall(r"[`']([a-z0-9-]+)[`']", str(f['capabilities'].get('skills')))}
     assert len({r['id'] for r in recipes}) == len(recipes), 'Ambiguous task id'
     for recipe in recipes:
         assert recipe['checks'], f"No verification phase: {recipe['id']}"
         assert set(recipe['profiles']) <= profiles, recipe['id']
         assert set(recipe['cli']) <= components, recipe['id']
         for skill in recipe['skills']:
-            assert (CANON / skill / 'SKILL.md').is_file() or skill in json.loads(read(ROOT / 'BUNDLED-TOOLS/PACKS.json'))['packs']['skyrim']['skills'], (recipe['id'], skill)
+            assert (CANON / skill / 'SKILL.md').is_file() or skill in owned or skill in json.loads(read(ROOT / 'BUNDLED-TOOLS/PACKS.json'))['packs']['skyrim']['skills'], (recipe['id'], skill)
     # Real command behavior is exercised by Test-TaskRecipes.ps1 in Test-Pack.
 
 
@@ -5712,9 +5728,9 @@ def test_ci_runs_every_pack_gate_section_once_per_push() -> None:
 
 def test_provider_helper_agents_use_documented_fields_only() -> None:
     """Codex, Grok and Antigravity helper agents stay aligned with their host schemas.
-    Codex pins every agent to gpt-6.3-astra (its one model: fast and cheap, and
-    the other models Codex offers are not good enough) with low verbosity and
-    overrides built-in worker & explorer; Grok and Antigravity omit model ids so
+    Codex ships every agent on gpt-6.3-astra (fast and cheap; the older models
+    Codex offers are not good enough) with low verbosity and overrides built-in
+    worker & explorer; codex_models.py moves installed agents to newer siblings; Grok and Antigravity omit model ids so
     they inherit or accept caller-supplied tiers. A user's same-named agent is kept."""
     gen = subprocess.run([sys.executable, str(ROOT / "TOOLS" / "build_provider_agents.py"), "--check"],
                          capture_output=True, text=True)
@@ -5775,12 +5791,13 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
     assert "if ($tierOurs) { Remove-Item" in step, "-SkipProviderAgents can delete a user's file"
     assert (ROOT / "BUNDLED-TOOLS" / "codex-team" / "AGENT-TEAM.md").is_file()
     codex_team = read(ROOT / "BUNDLED-TOOLS" / "codex-team" / "AGENT-TEAM.md")
-    assert "gpt-6.3-astra only" in codex_team and "never switch the main session or an agent to another model" in codex_team, \
-        "Codex routing no longer keeps Codex on gpt-6.3-astra only"
+    assert "The main session runs `gpt-6.3-astra`; never switch it" in codex_team and "never put an agent on anything below 6.3" in codex_team, \
+        "Codex routing no longer keeps the main session on gpt-6.3-astra and its agents on 6.3 or newer"
+    assert "uabs codex-models" in codex_team and "eyeproof model" in codex_team and "**Every side.**" in codex_team
     for old_model in ("gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"):
         assert old_model not in codex_team and old_model not in read(ROOT / "INSTRUCTION-FILES" / "Codex-AGENTS.md"), \
             f"Codex routing still names {old_model}"
-    assert "gpt-6.3-astra only" in read(ROOT / "INSTRUCTION-FILES" / "Codex-AGENTS.md")
+    assert codex_team.strip() in read(ROOT / "INSTRUCTION-FILES" / "Codex-AGENTS.md")
     assert "Update-UabsCodexAgentTeam" in step and "Update-UabsCodexAgentTeam" in read(ROOT / "TOOLS" / "UABS-Common.ps1")
     assert "codex-agent-team" in read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
     codex_cfg = tomllib.loads(read(ROOT / "1-TAILORED-PROVIDER-TREES" / "Codex" / "COPY-TO-PROVIDER-HOME" / "config.toml"))

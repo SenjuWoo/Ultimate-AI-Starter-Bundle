@@ -147,13 +147,15 @@ Is $droppedHttp.Count 1 'removes an HTTP server by id'
 # ------------------------------------------------------------------- TOML ----
 Section 'TOML providers'
 
-# Refresh must never erase a user's tool selection or approval policy.
+# Refresh must never erase a user's tool selection or approval policy. A server the
+# user switched off stays off only for a caller that asks for it (the installer);
+# an explicit enable turns it on (TESTS\Test-McpUserState.ps1).
 $policyPath = Join-Path $sandbox 'policy.toml'
 foreach ($policy in @('enabled_tools = ["read"]', 'disabled_tools = ["write"]', 'enabled = false', 'default_tools_approval_mode = "prompt"', "[mcp_servers.serena.tools.read]`nenabled = false")) {
   Set-Utf8NoBom -Path $policyPath -Text ("[mcp_servers.serena]`ncommand = 'user-command'`nargs = []`n" + $policy + "`n")
   $before = (Get-FileHash -LiteralPath $policyPath -Algorithm SHA256).Hash
   $replacement = @{ id = 'serena'; command = 'replacement'; args = @(); note = 'fixture'; key = $null }
-  [void](Add-UabsMcpToml -Path $policyPath -Section 'mcp_servers' -Servers @($replacement) -Provider 'Codex' -Refresh)
+  [void](Add-UabsMcpToml -Path $policyPath -Section 'mcp_servers' -Servers @($replacement) -Provider 'Codex' -Refresh -KeepUserState:($policy -eq 'enabled = false'))
   Is (Get-FileHash -LiteralPath $policyPath -Algorithm SHA256).Hash $before ('Codex custom policy survives refresh: ' + $policy)
 }
 
@@ -1171,6 +1173,15 @@ $out = Invoke-UabsProfile -Box $rbox -Arguments @('-Enable', 'reasoning', '-Glob
 $rClaude = Get-UabsBoxClaude $rbox
 if ($rClaude.mcpServers.PSObject.Properties.Name -contains 'sequential-thinking') { Good 'an explicit -Enable reasoning -Global does register it' }
 else { Bad ("-Enable reasoning -Global registered nothing: " + $out) }
+# A server the user switched off stays off when the installer refreshes the profile,
+# and is on again after the user enables the profile.
+$rClaude.mcpServers.'sequential-thinking' | Add-Member -NotePropertyName disabled -NotePropertyValue $true
+Set-Utf8NoBom -Path (Join-Path $rbox.Home '.claude.json') -Text ($rClaude | ConvertTo-Json -Depth 12)
+[void](Invoke-UabsProfile -Box $rbox -Arguments @('-Enable', 'reasoning', '-Global', '-KeepUserState') -ProviderList 'Claude')
+Is (Get-UabsBoxClaude $rbox).mcpServers.'sequential-thinking'.disabled $true '-Enable -KeepUserState leaves a switched-off server off'
+[void](Invoke-UabsProfile -Box $rbox -Arguments @('-Enable', 'reasoning', '-Global') -ProviderList 'Claude')
+if (-not (Get-UabsBoxClaude $rbox).mcpServers.'sequential-thinking'.disabled) { Good 'an explicit -Enable switches the server back on' }
+else { Bad 'an explicit -Enable left the server switched off' }
 $out = Invoke-UabsProfile -Box $rbox -Arguments @('-Disable', 'reasoning')
 $rClaude = Get-UabsBoxClaude $rbox
 if ($rClaude.mcpServers.PSObject.Properties.Name -notcontains 'sequential-thinking') { Good '-Disable reasoning gives the context back' }

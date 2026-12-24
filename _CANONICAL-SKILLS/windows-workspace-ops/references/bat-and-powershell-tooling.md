@@ -62,13 +62,16 @@ not just the working source tree.
 
 - Extract a release archive and exercise its real entry point. Verify its
   dependencies and data files are present in that archive.
-- Native Windows programs do not translate MSYS paths from Git Bash: pass
-  `C:/...` (or relative names from the intended working directory), never
-  `/c/...` or `/z/...`, to gh, git, node or python. A leading-slash path is
-  rooted on the current drive, so `--dir /c/Users/x/out` on a native exe
-  silently creates `C:\c\Users\x\out` and reports success (hit 2026-12-06
-  with `gh release download`). Bash builtins and GNU tools take MSYS paths
-  fine; only native exes need the conversion.
+- Arguments from Git Bash to a native Windows program (gh, git, node, python,
+  taskkill): pass `C:/...` or a relative path, and write switches with a dash
+  (`taskkill -PID N -F`, `tasklist -FI "PID eq 4"`). Both work whether path
+  conversion is on or off. Normal Git Bash rewrites an argument that starts
+  with `/`: `/c/x` becomes `C:/x`, but `/PID` becomes a folder path. The Hermes
+  terminal turns that off, and nothing converts a path inside a script, a
+  heredoc or inline code: there `/c/Users/x/out` is rooted on the current
+  drive, so a native exe silently creates `C:\c\Users\x\out` and reports
+  success (hit 2026-12-06 with `gh release download`). Bash builtins and GNU
+  tools take `/c/...` paths fine.
 - If a stray `<drive>:\c\...` mirror appears, list it first: delete it only
   when it holds solely the misdirected outputs (compare against the intended
   target), never on sight.

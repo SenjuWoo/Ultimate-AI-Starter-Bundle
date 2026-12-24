@@ -1,0 +1,226 @@
+<# An MCP refresh brings the launcher, arguments, pin and environment up to date
+   and leaves what the user set alone: a server switched off stays off, tool
+   filters stay. Only an explicit enable switches it back on. Every provider
+   writer is held to both halves, on fixture files only. #>
+[CmdletBinding()]
+param([string]$PackRoot)
+$ErrorActionPreference = 'Stop'
+if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
+. (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+. (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('uabs-mcp-state-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $fixture | Out-Null
+$python = Get-UabsPythonExecutable
+$savedPythonPath = $env:PYTHONPATH
+$script:failed = 0
+function Assert($Condition, $Message) { if (-not $Condition) { throw $Message } }
+function Case([string]$Title, [scriptblock]$Body) {
+  try { & $Body; Write-Host ('[PASS] ' + $Title) -ForegroundColor Green }
+  catch { $script:failed++; Write-Host ('[FAIL] ' + $Title + ': ' + $_.Exception.Message) -ForegroundColor Red }
+}
+function New-Fixture([string]$Text) {
+  $path = Join-Path $fixture ([guid]::NewGuid().ToString('N') + '.cfg')
+  Set-Utf8NoBom -Path $path -Text $Text
+  return $path
+}
+# A real TOML parser: two spellings of one table are an error, not two servers.
+$tomlReader = Join-Path $fixture 'read_toml.py'
+Set-Utf8NoBom -Path $tomlReader -Text "import json, sys, tomllib`ntry:`n    print(json.dumps(tomllib.load(open(sys.argv[1], 'rb'))))`nexcept tomllib.TOMLDecodeError as error:`n    print('not valid TOML: %s' % error)`n    sys.exit(1)`n"
+function Read-Toml([string]$Path) {
+  $json = & $python $tomlReader $Path | Out-String
+  if ($LASTEXITCODE -ne 0) { throw $json.Trim() }
+  return ($json | ConvertFrom-Json).mcp_servers
+}
+function Count-Backups([string]$Path) { return @([IO.Directory]::GetFiles($fixture) | Where-Object { $_ -like ($Path + '.*') }).Count }
+
+$docs = @{ id = 'docs'; command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); note = 'fixture'; key = $null }
+$oldDocs = "command = `"npx`"`nargs = [`"-y`", `"docs-mcp@1.0.0`"]`n"
+
+try {
+  foreach ($provider in @('Codex', 'Grok')) {
+    $write = @{ Section = 'mcp_servers'; Servers = @($docs); Provider = $provider; Refresh = $true; GrokTimeout = ($provider -eq 'Grok') }
+    Case "$provider keeps a switched-off server off and still moves its pin" {
+      $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "enabled = false`nenabled_tools = [`"read`"]`n`n[mcp_servers.docs.tools.read]`napproval_mode = `"prompt`"`n`n[mcp_servers.other]`ncommand = `"x`"`n")
+      $changed = @(Add-UabsMcpToml -Path $path @write -KeepUserState)
+      $now = Read-Toml $path
+      Assert ($changed -contains 'docs') 'the old pin was not refreshed'
+      Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0') ('pin is ' + $now.docs.args[1])
+      Assert ($now.docs.enabled -eq $false) 'the server was switched back on'
+      Assert (@($now.docs.enabled_tools) -contains 'read') 'the tool filter was dropped'
+      Assert ($now.docs.tools.read.approval_mode -eq 'prompt') 'the per-tool approval was dropped'
+      Assert ($now.other.command -eq 'x') 'another server was touched'
+      $backups = Count-Backups $path
+      Assert (-not @(Add-UabsMcpToml -Path $path @write -KeepUserState).Count) 'a second run reported a change'
+      Assert ((Count-Backups $path) -eq $backups) 'a second run left another backup'
+    }
+    Case "$provider switches the server on for an explicit enable" {
+      foreach ($extra in @('', "enabled_tools = [`"read`"]`n")) {
+        $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "enabled = false`n" + $extra)
+        Assert (@(Add-UabsMcpToml -Path $path @write) -contains 'docs') 'no change reported'
+        $now = Read-Toml $path
+        Assert ($now.docs.enabled -ne $false) 'the server is still switched off'
+        Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0') 'the old pin was kept'
+        if ($extra) { Assert (@($now.docs.enabled_tools) -contains 'read') 'the tool filter was dropped' }
+      }
+    }
+    foreach ($name in @('docs', '"docs"', "'docs'")) {
+      Case "$provider refreshes [mcp_servers.$name] instead of adding a second table" {
+        $path = New-Fixture ("[mcp_servers.$name]`n" + $oldDocs + "`n[mcp_servers.$name.env]`nA = `"1`"`n")
+        [void](Add-UabsMcpToml -Path $path @write)
+        $now = Read-Toml $path
+        Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0') 'the old pin was kept'
+        Set-Utf8NoBom -Path $path -Text ("[mcp_servers.$name]`n" + $oldDocs + "`n[mcp_servers.$name.env]`nA = `"1`"`n")
+        Assert (@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs')) -contains 'docs') 'the table was not removed by name'
+        Assert (-not (Read-Toml $path).docs) 'part of the table survived removal'
+        # Parking passes the name the way the file spells it.
+        Set-Utf8NoBom -Path $path -Text ("[mcp_servers.$name]`n" + $oldDocs)
+        Assert (@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @($name)) -contains 'docs') 'the table was not removed by its written name'
+        Assert (-not (Read-Toml $path).docs) 'a parked server is still registered'
+      }
+    }
+  }
+
+  foreach ($name in @('docs', '"docs"', "'docs'")) {
+    Case "The Grok block writer rewrites [mcp_servers.$name] once and keeps it off" {
+      $path = New-Fixture ("[mcp_servers.$name]`n" + $oldDocs + "enabled = false`n`n[mcp_servers.$name.env]`nA = `"1`"`n")
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -SkipIfPresent -ConfigPath $path 6>$null
+      $now = Read-Toml $path
+      Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0') 'the old pin was kept'
+      Assert ($now.docs.enabled -eq $false) 'the server was switched back on'
+      # Already right, whatever way its name is quoted: nothing to write.
+      $path = New-Fixture ("[mcp_servers.$name]`n" + $oldDocs)
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@1.0.0') -SkipIfPresent -ConfigPath $path 6>$null
+      Assert ((Count-Backups $path) -eq 0) 'an unchanged block was rewritten'
+    }
+  }
+
+  # Codex saves its config in its own spelling. The bundle's own limit written as
+  # 600.0 is not a user policy, and reading it as one froze the environment.
+  $toolbox = @{ id = 'toolbox'; command = 'C:\tools\toolbox.exe'; args = @(); note = 'fixture'; key = $null; tool_timeout_sec = 600; env_static = @{ FORGE_A = 'C:\forge\new'; FORGE_B = 'C:\forge\b' } }
+  $asCodex = "[mcp_servers.toolbox]`ncommand = 'C:\tools\toolbox.exe'`ntool_timeout_sec = 600.0`n"
+  $writeBox = @{ Section = 'mcp_servers'; Servers = @($toolbox); Provider = 'Codex'; Refresh = $true }
+  Case 'Codex gets the same toolbox environment as the other providers' {
+    $path = New-Fixture ($asCodex + "`n[mcp_servers.toolbox.env]`nFORGE_A = 'C:\forge\old'`n")
+    Assert (@(Add-UabsMcpToml -Path $path @writeBox) -contains 'toolbox') 'the stale environment was left alone'
+    $now = Read-Toml $path
+    Assert ($now.toolbox.env.FORGE_A -eq 'C:\forge\new') ('FORGE_A is ' + $now.toolbox.env.FORGE_A)
+    Assert ($now.toolbox.env.FORGE_B -eq 'C:\forge\b') 'FORGE_B is missing'
+  }
+  Case 'A table Codex saved in its own spelling is not a change' {
+    $path = New-Fixture ($asCodex + "enabled = true`n`n[mcp_servers.toolbox.env]`nFORGE_B = 'C:\forge\b'`nFORGE_A = 'C:\forge\new'`n")
+    Assert (-not @(Add-UabsMcpToml -Path $path @writeBox).Count) 'an equivalent table was rewritten'
+    Assert ((Count-Backups $path) -eq 0) 'an equivalent table was backed up'
+  }
+  Case 'A tuned Codex toolbox keeps its settings and gets the environment' {
+    $path = New-Fixture ("# mine`n[mcp_servers.toolbox]`ncommand = 'C:\tools\toolbox.exe'`ntool_timeout_sec = 1200`ndisabled_tools = [`"call`"]`n`n[mcp_servers.toolbox.env]`nFORGE_A = 'C:\forge\old'`nMINE = 'kept'`n`n[other]`nx = 1`n")
+    [void](Add-UabsMcpToml -Path $path @writeBox)
+    $now = Read-Toml $path
+    Assert ($now.toolbox.tool_timeout_sec -eq 1200) 'the limit was reset'
+    Assert (@($now.toolbox.disabled_tools) -contains 'call') 'the tool filter was dropped'
+    Assert ($now.toolbox.env.FORGE_A -eq 'C:\forge\new' -and $now.toolbox.env.FORGE_B -eq 'C:\forge\b') 'the environment is still stale'
+    Assert ($now.toolbox.env.MINE -eq 'kept') 'a variable of the user was dropped'
+    Assert ([IO.File]::ReadAllText($path).StartsWith('# mine')) 'the comment was dropped'
+    Assert (-not @(Add-UabsMcpToml -Path $path @writeBox).Count) 'a second run reported a change'
+  }
+
+  # Kimi writes enabled:false, Antigravity disabled:true.
+  foreach ($off in @(@{ Provider = 'Kimi'; Text = '"enabled":false' }, @{ Provider = 'Antigravity'; Text = '"disabled":true' })) {
+    $json = '{"mcpServers":{"docs":{"command":"npx","args":["-y","docs-mcp@1.0.0"],' + $off.Text + ',"disabledTools":["write"]},"other":{"command":"x"}}}'
+    $key = $off.Text.Split(':')[0].Trim('"')
+    $writeJson = @{ Section = 'mcpServers'; Servers = @($docs); Provider = $off.Provider; Refresh = $true }
+    Case "$($off.Provider) keeps a switched-off server off and still moves its pin" {
+      $path = New-Fixture $json
+      Assert (@(Add-UabsMcpJson -Path $path @writeJson -KeepUserState) -contains 'docs') 'the old pin was not refreshed'
+      $now = ([IO.File]::ReadAllText($path) | ConvertFrom-Json).mcpServers
+      Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0') ('pin is ' + $now.docs.args[1])
+      Assert ($now.docs.$key -eq ($key -eq 'disabled')) 'the server was switched back on'
+      Assert (@($now.docs.disabledTools) -contains 'write') 'the tool filter was dropped'
+      Assert (-not @(Add-UabsMcpJson -Path $path @writeJson -KeepUserState).Count) 'a second run reported a change'
+    }
+    Case "$($off.Provider) switches the server on for an explicit enable" {
+      $path = New-Fixture $json
+      Assert (@(Add-UabsMcpJson -Path $path @writeJson) -contains 'docs') 'no change reported'
+      $now = ([IO.File]::ReadAllText($path) | ConvertFrom-Json).mcpServers
+      Assert ($null -eq $now.docs.$key) 'the server is still switched off'
+      Assert (@($now.docs.disabledTools) -contains 'write') 'the tool filter was dropped'
+    }
+  }
+
+  # Hermes goes through its own config API; this one keeps the config as JSON.
+  $package = Join-Path $fixture 'hermes_cli'
+  New-Item -ItemType Directory -Force -Path $package | Out-Null
+  Set-Utf8NoBom -Path (Join-Path $package '__init__.py') -Text ''
+  Set-Utf8NoBom -Path (Join-Path $package 'config.py') -Text @'
+import json, os
+def load_config():
+    with open(os.environ["UABS_TEST_HERMES_CONFIG"], encoding="utf-8") as handle:
+        return json.load(handle)
+def save_config(cfg):
+    with open(os.environ["UABS_TEST_HERMES_CONFIG"], "w", encoding="utf-8") as handle:
+        json.dump(cfg, handle, indent=2)
+'@
+  function Get-UabsHermesPaths { return @{ Home = $fixture; Config = $env:UABS_TEST_HERMES_CONFIG; Exe = 'hermes' } }
+  function Invoke-UabsHermesPython([string]$HermesExe, [string[]]$PythonArgs) {
+    $env:PYTHONPATH = $fixture
+    try { & $python @PythonArgs } finally { $env:PYTHONPATH = $savedPythonPath }
+  }
+  function Read-HermesDocs { return ([IO.File]::ReadAllText($env:UABS_TEST_HERMES_CONFIG) | ConvertFrom-Json).mcp_servers.docs }
+  $hermesJson = '{"mcp_servers":{"docs":{"command":"npx","args":["-y","docs-mcp@1.0.0"],"enabled":false,"tools":{"include":["read"]}}}}'
+  Case 'Hermes keeps a switched-off server off and still moves its pin' {
+    $env:UABS_TEST_HERMES_CONFIG = New-Fixture $hermesJson
+    Assert (@(Add-UabsMcpHermes -Servers @($docs) -Refresh -KeepUserState) -contains 'docs') 'the old pin was not refreshed'
+    $now = Read-HermesDocs
+    Assert ($now.args[1] -eq 'docs-mcp@2.0.0') ('pin is ' + $now.args[1])
+    Assert ($now.enabled -eq $false) 'the server was switched back on'
+    Assert (@($now.tools.include) -contains 'read') 'the tool filter was dropped'
+    Assert (-not @(Add-UabsMcpHermes -Servers @($docs) -Refresh -KeepUserState).Count) 'a second run reported a change'
+  }
+  # The profile migration runs after that writer in every full install. Its functions are loaded without running it.
+  $migrator = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PackRoot 'TOOLS\Migrate-HermesProfiles.ps1'), [ref]$null, [ref]$null)
+  foreach ($name in @('ConvertTo-UabsPlain', 'Copy-UabsValue', 'Test-UabsValueEqual', 'Ensure-UabsServer', 'Test-UabsServerWired')) {
+    $definition = $migrator.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
+    if (-not $definition) { throw "Missing migrator function: $name" }
+    . ([scriptblock]::Create($definition.Extent.Text))
+  }
+  function Add-UabsPlan { }
+  function Add-UabsLedger { }
+  function Test-UabsServerFamily($Entry, [string]$Family) { return ([string]$Entry['command'] -eq $Family) }
+  Case 'The Hermes profile migration keeps a switched-off server off and still moves its pin' {
+    $wanted = @{ command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); enabled = $true }
+    $map = @{ docs = @{ command = 'npx'; args = @('-y', 'docs-mcp@1.0.0'); enabled = $false } }
+    Ensure-UabsServer 'default' $map 'docs' $wanted 'npx'
+    Assert ($map.docs.args[1] -eq 'docs-mcp@2.0.0') ('pin is ' + $map.docs.args[1])
+    Assert ($map.docs.enabled -eq $false) 'the server was switched back on'
+    Assert (Test-UabsServerWired @{ command = 'npx'; enabled = $false } $map.docs 'npx') 'the check rejects the server it left off'
+    $map = @{}
+    Ensure-UabsServer 'default' $map 'docs' $wanted 'npx'
+    Assert ($map.docs.enabled -eq $true) 'a new server is not switched on'
+    Assert (-not (Test-UabsServerWired @{ command = 'npx'; enabled = $false } $map.docs 'npx')) 'a server that should be on passes while off'
+    Assert (-not (Test-UabsServerWired $null $map.docs 'npx')) 'a missing server passes'
+    Assert (Test-UabsServerWired @{ command = 'npx'; enabled = $true } $map.docs 'npx') 'a server that is on fails'
+  }
+  Case 'Kimi keeps a plugin that was switched off' {
+    $kimi = Join-Path $fixture 'kimi'
+    $source = Join-Path $fixture 'plugin'
+    New-Item -ItemType Directory -Force -Path $source | Out-Null
+    Set-Utf8NoBom -Path (Join-Path $source 'plugin.json') -Text '{"name":"p"}'
+    $store = Join-Path $kimi 'plugins\installed.json'
+    foreach ($want in @($true, $false, $false)) {
+      Assert ((Install-UabsKimiPlugin -KimiHome $kimi -PluginId 'p' -SourceRoot $source).ok) 'the plugin was not installed'
+      $entry = @(([IO.File]::ReadAllText($store) | ConvertFrom-Json).plugins)[0]
+      Assert ($entry.enabled -eq $want) ('enabled is ' + $entry.enabled + ', expected ' + $want)
+      Set-Utf8NoBom -Path $store -Text ([IO.File]::ReadAllText($store) -replace '"enabled":\s*true', '"enabled": false')
+    }
+  }
+  Case 'Hermes switches the server on for an explicit enable' {
+    $env:UABS_TEST_HERMES_CONFIG = New-Fixture $hermesJson
+    Assert (@(Add-UabsMcpHermes -Servers @($docs) -Refresh) -contains 'docs') 'no change reported'
+    Assert ((Read-HermesDocs).enabled -eq $true) 'the server is still switched off'
+  }
+} finally {
+  Remove-Item Env:\UABS_TEST_HERMES_CONFIG -ErrorAction SilentlyContinue
+  if (-not (Test-UabsPathWithin -Path $fixture -Root ([IO.Path]::GetTempPath()))) { throw 'Fixture cleanup escaped its temporary root.' }
+  Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+}
+if ($script:failed) { throw "MCP USER STATE GATE: FAIL ($script:failed)" }
+Write-Host 'MCP USER STATE GATE: PASS' -ForegroundColor Green

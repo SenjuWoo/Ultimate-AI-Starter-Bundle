@@ -76,9 +76,9 @@ Each line: workflow -> tried -> result -> cause -> what worked -> evidence -> re
 - **One Claude Code thread for a ~27 h cross-engine mod build** -> kept going
   through 4 compactions and ~2,500 assistant messages -> 28.8M effective input
   tokens for 0.78M output (CodeBurn, measured, one machine) -> every turn re-reads
-  the cached history, so cost follows thread length, not tool choice -> finish a
-  phase, update `STATE.md`, start a fresh session that reads only `STATE.md` and
-  the git status. Recheck if cache pricing or compaction behaviour changes.
+  the cached history, so cost follows thread length, not tool choice -> at the end of a
+  phase bring `STATE.md` up to date and let the host compact; a session the user
+  opens later reads only `STATE.md` and the git status. Recheck if cache pricing or compaction behaviour changes.
 - **CodeBurn "edits more than reads" (153 reads / 139 edits)** -> read as "blind
   edits" -> in the one transcript checked, Edit failed 1 of 81 times and never for
   edit-before-read (the tool enforces it), while 914 PowerShell/Bash calls did the
@@ -94,7 +94,7 @@ Each line: workflow -> tried -> result -> cause -> what worked -> evidence -> re
   automation; the app's own session/sidebar tools), one a desktop extension, one
   this pack's GitHub server, one a tool's own installer entry -> only the last two
   are the pack's to move -> park task-specific servers per project
-  (`Set-McpProfile.ps1 -Park`, `-Auto`), leave host-owned ones, skip the GitHub
+  (`uabs mcp -Park`, `-Auto`), leave host-owned ones, skip the GitHub
   server where `gh` is signed in. Size it honestly: unused tool names cost ~$0.02
   over six sessions in the same report; the long-thread line above cost $4.70.
 - **Claude Code has no global off switch for a user-scope MCP server** (only a

@@ -32,7 +32,7 @@
       "capabilities": {
         "cli": "rbforge",
         "mcp": "robloxforge",
-        "skills": "owned by RobloxForge: one router skill per agent carrying 24 specialists on demand (`--full-set` lists all 25); query `rbforge skills status`",
+        "skills": "owned by RobloxForge: one router skill per agent (`roblox-game-development`) carrying 24 specialists on demand (`--full-set` lists all 25); query `rbforge skills status`",
         "gui": false
       },
       "requires": [],
@@ -1033,6 +1033,216 @@
           "launcher": "ddforge-cli.py"
         }
       ]
+    },
+    "video-forge": {
+      "title": "Video-Forge",
+      "repo": "https://github.com/SenjuWoo/Video-Forge",
+      "install": {
+        "kind": "release_zip",
+        "asset": "Video-Forge-*.zip",
+        "checksums": "SHA256SUMS",
+        "entrypoint": "Install.ps1"
+      },
+      "update": {
+        "entrypoint": "Install.ps1",
+        "note": "Rebuilds the repo-local .venv from the checkout."
+      },
+      "uninstall": {
+        "entrypoint": [
+          "Install.ps1",
+          "-Uninstall"
+        ]
+      },
+      "doctor": {
+        "entrypoint": [
+          "videoforge",
+          "doctor",
+          "--json"
+        ]
+      },
+      "verify": {
+        "entrypoint": [
+          "videoforge",
+          "providers",
+          "--json"
+        ]
+      },
+      "markers": [
+        "VERSION",
+        "src/videoforge/__init__.py",
+        "Install.ps1"
+      ],
+      "capabilities": {
+        "cli": "videoforge",
+        "list": [
+          "videoforge",
+          "capabilities",
+          "--json"
+        ],
+        "route": [
+          "videoforge",
+          "plan",
+          "<request>",
+          "--json"
+        ],
+        "mcp": "opt-in stdio bridge `python forge_mcp.py`; never started automatically",
+        "skills": [],
+        "gui": false
+      },
+      "requires": [
+        "Python 3.11+",
+        "FFmpeg + ffprobe (libass for caption burn-in)",
+        "optional: yt-dlp (fetch)",
+        "optional: Node.js + HyperFrames (check, snapshot, render)",
+        "optional: AssetForge speech runtime (captions)"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "notes": "Editorial video finishing: reframe, loudness, platform exports, captions and burn-in, thumbnails, HTML titles and motion graphics, and `inspect` for freezes, black, stutter, cuts and silence. Sibling of AssetForge, which owns asset video. Install.ps1 is Windows; elsewhere pip install the checkout.",
+      "launch": [
+        {
+          "name": "videoforge",
+          "launcher": "videoforge.cmd"
+        }
+      ]
+    },
+    "story-forge": {
+      "title": "Story Forge (stories, roleplay, visual novels, manga, living worlds)",
+      "repo": "https://github.com/SenjuWoo/Story-Forge",
+      "install": {
+        "kind": "source_only",
+        "entrypoint": "StoryForge.cmd",
+        "note": "Clone and run StoryForge.cmd, or `python server/storyforge.py serve`. Each release also carries StoryForge-<version>.zip with SHA256SUMS; the zip is the whole product."
+      },
+      "update": {
+        "entrypoint": null,
+        "note": "git pull --ff-only in the checkout, or unpack the new release zip over the folder; library/ is kept."
+      },
+      "doctor": {
+        "entrypoint": [
+          "python",
+          "server/storyforge.py",
+          "doctor",
+          "--json"
+        ]
+      },
+      "verify": {
+        "entrypoint": [
+          "python",
+          "server/storyforge.py",
+          "verify",
+          "--quick",
+          "--json"
+        ]
+      },
+      "markers": [
+        "VERSION",
+        "server/storyforge.py"
+      ],
+      "capabilities": {
+        "cli": "server/storyforge.py",
+        "list": [
+          "python",
+          "server/storyforge.py",
+          "capabilities",
+          "--json"
+        ],
+        "route": [
+          "python",
+          "server/storyforge.py",
+          "route",
+          "<request>",
+          "--json"
+        ],
+        "mcp": "none",
+        "skills": [],
+        "gui": true
+      },
+      "requires": [
+        "Python 3.10+ (standard library only)",
+        "a current browser (Edge, Chrome or Firefox)",
+        "optional: Node.js 20+ (engine tests)",
+        "optional: a local text server (LM Studio, Ollama, KoboldCpp, llama.cpp, text-generation-webui, TabbyAPI)",
+        "optional: a local image server (SwarmUI, AUTOMATIC1111 / Forge)"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "notes": "Local-first story engine in the browser: prose, roleplay, visual novels, manga and a living-world simulation from one line or one picture. Static app plus a Python standard-library server on 127.0.0.1:7707.",
+      "launch": [
+        {
+          "name": "storyforge",
+          "launcher": "StoryForge.cmd"
+        }
+      ]
+    },
+    "obs-forge": {
+      "title": "OBS-Forge",
+      "repo": "https://github.com/SenjuWoo/OBS-Forge",
+      "install": {
+        "kind": "release_zip",
+        "asset": "OBS-Forge-*.zip",
+        "entrypoint": "Install.ps1",
+        "note": "runs from its folder; writes OBS profiles and scene collections after a backup"
+      },
+      "update": {
+        "entrypoint": "Install.ps1",
+        "note": "re-run from the new version; accounts, hotkeys and own settings stay"
+      },
+      "uninstall": {
+        "entrypoint": [
+          "Uninstall.ps1",
+          "-Force"
+        ]
+      },
+      "doctor": {
+        "entrypoint": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "Verify.ps1",
+          "-Json",
+          "-NoProbe"
+        ],
+        "note": "read-only; never starts OBS. Without -NoProbe it also runs OBS's own encoder tests."
+      },
+      "markers": [
+        "Install.ps1",
+        "Verify.ps1",
+        "lib/OBSForge.psm1",
+        "presets/presets.psd1"
+      ],
+      "capabilities": {
+        "cli": null,
+        "list": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "Install.ps1",
+          "-List",
+          "-Json"
+        ],
+        "mcp": false,
+        "skills": [],
+        "gui": false
+      },
+      "requires": [
+        "OBS Studio 31+",
+        "Windows PowerShell 5.1 or PowerShell 7"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "notes": "OBS Studio profiles and scene collections for the encoder the PC has: Twitch, Kick, Rumble, YouTube, recording and vertical. The .cmd launchers pause for people; agents call the .ps1 files. An install needs OBS closed and a terminal that no packaged (MSIX) app started."
     }
   },
   "recommended": {

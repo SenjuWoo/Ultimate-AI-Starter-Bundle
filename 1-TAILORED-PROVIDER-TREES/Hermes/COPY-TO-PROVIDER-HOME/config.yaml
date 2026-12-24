@@ -3,9 +3,9 @@
 # OpenRouter catalog 2026-12-21; revisit when it rotates). Utility work
 # (delegation execute/fallback, unused skills_hub slot, MoA reference) runs on
 # openrouter/free; see docs/HERMES-MODELS.md for the full routing and rationale.
-# provider_routing.only keeps the cheapest cache-read providers; change it if a
-# provider is slow for you. OpenRouter's quantization filter (e.g. excluding
-# fp4) is not a Hermes routing key - set it on the OpenRouter side if needed.
+# provider_routing sorts by price with require_parameters: true and hardcodes no
+# provider list. OpenRouter's quantization filter (e.g. excluding fp4) is not a
+# Hermes routing key - set it on the OpenRouter side if needed.
 # MCP servers and hooks are wired per-machine by INSTALL-AIO.ps1.
 model:
   default: deepseek/deepseek-v4.1-flash-1214

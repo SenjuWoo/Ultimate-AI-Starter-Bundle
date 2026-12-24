@@ -34,9 +34,11 @@ missing file in the release, not a cosmetic diff.
 ## Order of operations
 
 1. Edit content. Skills are edited only in `_CANONICAL-SKILLS`; every provider installs from it.
-2. Regenerate `MANIFEST.json` **last** — a local install or a test run can create
-   a new archive after you generated it.
-3. Run `TOOLS\Refresh-Release-Metadata.ps1`, then `TESTS\Test-Pack.ps1`.
+2. Finish every other edit, local install and test run: an install or a test can
+   create a new archive.
+3. **Last**, run `TOOLS\Refresh-Release-Metadata.ps1`: it regenerates and verifies
+   `MANIFEST.json`, then checks the version strings and the docs. After any later
+   edit, run it again. The gate (`release-checklist` step 4) checks that tree.
 
 ## Red CI on the manifest
 

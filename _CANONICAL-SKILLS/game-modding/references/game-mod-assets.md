@@ -10,4 +10,6 @@ the recipe to run. Prove the in-game result with numbers, not a look: `eyeproof 
 from the same camera for a mesh or texture, `eyeproof video` and `eyeproof track` for animation, and the rows in
 `visual-verification` -> `references/prove-it.md`.
 
+Judge a model from every side, not from one preview: `eyeproof model FILE --reference PICTURE` (`visual-verification`, "A 3D asset is judged from every side").
+
 Ownership, versioning, the evidence ladder and the never-invent laws: `MODDING-LAWS.md` in this folder.

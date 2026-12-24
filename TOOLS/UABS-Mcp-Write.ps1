@@ -833,47 +833,79 @@ function Remove-UabsMcpJson {
   return $dropped
 }
 
-function Remove-UabsMcpToml {
-  param([string]$Path, [string]$Section, [string[]]$Ids = @(), [string[]]$MatchLiterals = @(), [switch]$CheckOnly)
-  if (-not (Test-UabsPath -LiteralPath $Path -PathType Leaf)) { return @() }
-  $text = [IO.File]::ReadAllText($Path)
+function Remove-UabsTomlServerText {
+  <# The text without the named server tables, and the names it dropped. Names
+     compare unquoted: TOML reads [s.x], [s."x"] and [s.'x'] as one table. #>
+  param([string]$Text, [string]$Section, [string[]]$Ids = @(), [string[]]$MatchLiterals = @())
   # A table ends at the next line that STARTS a header, not at the next '['.
   # `args = ["-y", "..."]` contains a bracket, and matching to it truncated the
   # block before the package literal -- which is exactly what was being hunted.
   # The optional leading comment is the one-line note written above each
   # entry. Leaving it behind accumulates an orphan per enable/disable cycle.
-  $pattern = '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^\[' + [regex]::Escape($Section) + '\.(?<name>[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*\[|\z)'
+  $pattern = '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^[ \t]*\[' + [regex]::Escape($Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*[ \t]*\[|\z)'
   $blocks = [regex]::Matches($text, $pattern)
   # Sub-tables belong to their parent: dropping [x.github] but keeping
   # [x.github.env] leaves an orphan the TOML parser will reject or misread.
   $names = @()
+  # A caller may pass the name as the file spells it, quotes included.
+  $bareIds = @($Ids | ForEach-Object { ([string]$_).Trim([char[]]@('"', "'")) })
   foreach ($m in $blocks) {
-    $name = $m.Groups['name'].Value
-    $hit = ($Ids -contains $name)
+    $name = $m.Groups['name'].Value.Trim([char[]]@('"', "'"))
+    $hit = ($bareIds -contains $name)
     if (-not $hit -and $MatchLiterals.Count) {
       $hit = Test-UabsTextMatchesAny -Text $m.Value -Literals $MatchLiterals
     }
     if ($hit) { $names += $name }
   }
   $names = @($names | Select-Object -Unique)
-  if (-not $names.Count -or $CheckOnly) { return $names }
-  foreach ($m in $blocks) {
-    if ($names -contains $m.Groups['name'].Value) { $text = $text.Replace($m.Value, '') }
+  if ($names.Count) {
+    foreach ($m in $blocks) {
+      if ($names -contains $m.Groups['name'].Value.Trim([char[]]@('"', "'"))) { $Text = $Text.Replace($m.Value, '') }
+    }
+    # Otherwise every enable/disable cycle leaves another run of blank lines.
+    $Text = [regex]::Replace($Text, '(\r?\n){3,}', "`r`n`r`n")
   }
-  # Otherwise every enable/disable cycle leaves another run of blank lines.
-  $text = [regex]::Replace($text, '(\r?\n){3,}', "`r`n`r`n")
+  return [pscustomobject]@{ Text = $Text; Names = $names }
+}
+
+function Remove-UabsMcpToml {
+  param([string]$Path, [string]$Section, [string[]]$Ids = @(), [string[]]$MatchLiterals = @(), [switch]$CheckOnly)
+  if (-not (Test-UabsPath -LiteralPath $Path -PathType Leaf)) { return @() }
+  $r = Remove-UabsTomlServerText -Text ([IO.File]::ReadAllText($Path)) -Section $Section -Ids $Ids -MatchLiterals $MatchLiterals
+  if (-not $r.Names.Count -or $CheckOnly) { return $r.Names }
   [void](Backup-UabsMcpFile -Path $Path)
-  Set-Utf8NoBom -Path $Path -Text $text
-  return $names
+  Set-Utf8NoBom -Path $Path -Text $r.Text
+  return $r.Names
 }
 
 # ---- addition --------------------------------------------------------------
+# -Refresh brings an entry's transport (command, arguments, environment, pin) up
+# to date; the user's tool filters and approvals are never a template target.
+# Whether the server is on is the caller's question: with -KeepUserState (the
+# installer and every other automatic run) a server the user switched off stays
+# off, without it (Set-McpProfile -Enable) it is on afterwards.
+
+function Merge-UabsJsonServerEntry {
+  <# The wanted entry plus the existing entry's other keys, in the existing
+     order: a key the app moved is not a change. #>
+  param([System.Collections.IDictionary]$Existing, [System.Collections.IDictionary]$Entry, [switch]$KeepUserState)
+  $merged = New-Object 'System.Collections.Generic.Dictionary[string,object]'
+  foreach ($key in @($Existing.Keys)) {
+    if ($Entry.Contains($key)) { $merged[$key] = $Entry[$key]; continue }
+    if (@('type', 'url', 'command', 'args', 'env') -ccontains $key) { continue }
+    $switchedOff = ($key -ceq 'enabled' -and $Existing[$key] -eq $false) -or ($key -ceq 'disabled' -and $Existing[$key] -eq $true)
+    if ($switchedOff -and -not $KeepUserState) { continue }
+    $merged[$key] = $Existing[$key]
+  }
+  foreach ($key in @($Entry.Keys)) { if (-not $merged.ContainsKey($key)) { $merged[$key] = $Entry[$key] } }
+  return $merged
+}
 
 function Add-UabsMcpJson {
   param(
     [string]$Path, [string]$Section, [object[]]$Servers, [string]$Provider,
     [switch]$Refresh, [switch]$CheckOnly, [string]$ProjectPath,
-    [string]$ProjectKey, [string]$Scope = 'global'
+    [string]$ProjectKey, [string]$Scope = 'global', [switch]$KeepUserState
   )
   $doc = Read-UabsJsonDocument -Path $Path
   $sectionMap = Get-UabsJsonSection -Container (Get-UabsJsonScopeContainer -Json $doc -ProjectKey $ProjectKey -Create) -Section $Section -Create
@@ -898,6 +930,9 @@ function Add-UabsMcpJson {
     }
     if ($sectionMap.ContainsKey($s['id'])) {
       if (-not $Refresh) { continue }
+      if ($sectionMap[$s['id']] -is [System.Collections.IDictionary]) {
+        $entry = Merge-UabsJsonServerEntry -Existing $sectionMap[$s['id']] -Entry $entry -KeepUserState:$KeepUserState
+      }
       # Rewriting a byte-identical entry is not a change. Reporting it as one is
       # noise; taking a timestamped backup for it is litter.
       $before = ConvertTo-UabsJsonText $sectionMap[$s['id']] -Compress
@@ -912,19 +947,95 @@ function Add-UabsMcpJson {
 }
 
 function Get-UabsTomlTableFingerprint([string]$Text) {
-  <# Comments, whitespace, `enabled = true` and literal-vs-basic string quoting
-     do not change what a table means. #>
-  $t = $Text -replace '(?m)^[ \t]*#.*$', '' -replace '(?m)^[ \t]*enabled\s*=\s*true[ \t]*\r?$', ''
-  # Whitespace inside quoted paths/arguments is data, not TOML formatting.
-  $strings = @([regex]::Matches($t, '"(?:\\.|[^"\\])*"|''[^'']*''') | ForEach-Object {
-    $value = $_.Value
-    if ($value.StartsWith("'")) { $value = $value.Substring(1, $value.Length - 2) }
-    else { try { $value = $value | ConvertFrom-Json } catch { } }
-    ConvertTo-Json -InputObject ([string]$value) -Compress
+  <# What a server table means, however it is written. Codex saves the file again
+     in its own spelling (sorted keys, 'literal' strings, 600 as 600.0, no empty
+     args, its own `enabled = true`); none of that is a change, and neither are
+     comments, whitespace or a quoted table name. #>
+  $rows = New-Object System.Collections.Generic.List[string]
+  $table = ''
+  foreach ($line in ($Text -split '\r?\n')) {
+    if ($line -match '^[ \t]*(#.*)?$') { continue }
+    if ($line -match '^[ \t]*\[(?<h>[^\[\]]+)\][ \t]*(#.*)?$') {
+      $table = $Matches['h'] -replace '(^|\.)(["''])([\w-]+)\2', '$1$3'
+    } elseif ($line -match '^[ \t]*(?<k>[\w-]+|"[^"]*"|''[^'']*'')[ \t]*=(?<v>.*)$') {
+      $rows.Add($table + '|' + $Matches['k'].Trim([char[]]@('"', "'")) + '=' + $Matches['v'])
+    } elseif ($rows.Count) { $rows[$rows.Count - 1] += "`n" + $line }   # a value over several lines
+  }
+  $quoted = '"(?:\\.|[^"\\])*"|''[^'']*'''
+  $meaning = @(foreach ($row in $rows) {
+    # Whitespace inside quoted paths/arguments is data, not TOML formatting.
+    $strings = @([regex]::Matches($row, $quoted) | ForEach-Object {
+      $value = $_.Value
+      if ($value.StartsWith("'")) { $value = $value.Substring(1, $value.Length - 2) }
+      else { try { $value = $value | ConvertFrom-Json } catch { } }
+      ConvertTo-Json -InputObject ([string]$value) -Compress
+    })
+    # Compare syntax separately from string data; TOML arrays allow a trailing comma.
+    $shape = [regex]::Replace($row, $quoted, 'STRING') -replace '\s+', '' -replace ',\]', ']' -replace '=(-?\d+)\.0+$', '=$1'
+    if ($shape -match '\|(enabled=true|args=\[\])$') { continue }
+    $shape + '|' + ($strings -join '|')
   })
-  # Compare syntax separately from string data; TOML arrays allow a trailing comma.
-  $shape = [regex]::Replace($t, '"(?:\\.|[^"\\])*"|''[^'']*''', 'STRING') -replace '\s+', ''
-  return (($shape -replace ',\]', ']') + '|' + ($strings -join '|'))
+  [Array]::Sort($meaning, [StringComparer]::Ordinal)
+  return ($meaning -join "`n")
+}
+
+function Get-UabsTomlServerPolicy {
+  <# The part of a server's table family that is the user's: Head holds the lines
+     of its own table (switched off, tool filters, approvals, limits), Tools its
+     tools.* sub-tables. `enabled = true` is what an app writes by itself, not a
+     policy; treating it as one froze context7 at 4.0.4 for months. Neither is a
+     limit equal to the bundle's own: Codex saves 600 as 600.0, and reading that
+     as the user's froze the toolbox's environment. #>
+  param([string]$Table, [string]$ToolTimeout, [switch]$KeepUserState)
+  $keys = @('enabled', 'enabled_tools', 'disabled_tools', 'default_tools_approval_mode', 'required', 'tool_timeout_sec', 'tool_timeouts')
+  $head = @(); $tools = @(); $where = ''; $take = $false
+  foreach ($line in ($Table -split '\r?\n')) {
+    if ($line -match '^[ \t]*\[(?<h>[^\[\]]+)\][ \t]*(#.*)?$') {
+      # The first header is the server itself.
+      $where = if (-not $where) { 'head' } elseif ($Matches['h'] -match '\.tools\.') { 'tools' } else { 'other' }
+      $take = $false
+      if ($where -eq 'tools') { $tools += $line }
+      continue
+    }
+    if ($where -eq 'tools') { $tools += $line; continue }
+    if ($where -ne 'head' -or $line -match '^[ \t]*(#.*)?$') { continue }
+    if ($line -match '^[ \t]*(?<k>[\w-]+)[ \t]*=[ \t]*(?<v>.*)$') {
+      $key = $Matches['k']
+      $value = ($Matches['v'] -replace '#.*$', '').Trim()
+      $take = $keys -ccontains $key
+      if ($key -ceq 'enabled' -and ($value -ceq 'true' -or -not $KeepUserState)) { $take = $false }
+      if ($key -ceq 'tool_timeout_sec' -and $ToolTimeout -and ($value -replace '\.0+$', '') -eq $ToolTimeout) { $take = $false }
+    }
+    if ($take) { $head += $line }
+  }
+  return [pscustomobject]@{ Head = @($head); Tools = (($tools -join "`r`n").TrimEnd()) }
+}
+
+function Set-UabsTomlServerEnvText {
+  <# One server's table family with the wanted variables set in its env table and
+     everything else as it was. An inline env = { ... } is left alone: a second
+     env table beside it would be invalid TOML. #>
+  param([string]$Table, [string]$Family, [string]$Header, [System.Collections.IDictionary]$Wanted)
+  if (-not $Wanted.Count -or $Table -match '(?m)^[ \t]*env[ \t]*=') { return $Table }
+  $nl = if ($Table.Contains("`r`n")) { "`r`n" } else { "`n" }
+  $names = @($Wanted.Keys | Sort-Object)
+  $m = [regex]::Match($Table, '(?ms)^[ \t]*\[' + $Family + '\.env\][^\r\n]*(?<body>.*?)(?=^[ \t]*\[|\z)')
+  if (-not $m.Success) {
+    $lines = @("[$Header.env]") + @($names | ForEach-Object { $_ + ' = ' + (ConvertTo-UabsTomlString ([string]$Wanted[$_])) })
+    return ($Table.TrimEnd() + $nl + $nl + ($lines -join $nl) + $nl + $nl)
+  }
+  $body = $m.Groups['body'].Value
+  foreach ($name in $names) {
+    $want = ConvertTo-UabsTomlString ([string]$Wanted[$name])
+    $row = [regex]::Match($body, '(?m)^[ \t]*' + (Get-UabsTomlNamePattern $name) + '[ \t]*=[ \t]*(?<v>[^\r\n]*)')
+    if (-not $row.Success) { $kept = $body.TrimEnd(); $body = $kept + $nl + $name + ' = ' + $want + $(if ($body.Length -gt $kept.Length) { $body.Substring($kept.Length) } else { $nl }); continue }
+    $v = $row.Groups['v']
+    if ((Get-UabsTomlTableFingerprint ('v = ' + $v.Value)) -cne (Get-UabsTomlTableFingerprint ('v = ' + $want))) {
+      $body = $body.Substring(0, $v.Index) + $want + $body.Substring($v.Index + $v.Length)
+    }
+  }
+  $g = $m.Groups['body']
+  return ($Table.Substring(0, $g.Index) + $body + $Table.Substring($g.Index + $g.Length))
 }
 
 function ConvertTo-UabsTomlString {
@@ -943,13 +1054,14 @@ function Add-UabsMcpToml {
   param(
     [string]$Path, [string]$Section, [object[]]$Servers, [string]$Provider,
     [switch]$Refresh, [switch]$CheckOnly, [string]$ProjectPath, [switch]$GrokTimeout,
-    [string]$Scope = 'global'
+    [string]$Scope = 'global', [switch]$KeepUserState
   )
   $text = if (Test-UabsPath -LiteralPath $Path) { [IO.File]::ReadAllText($Path) } else { '' }
   $append = ''
   $added = @()
   foreach ($s in $Servers) {
     $header = "[$Section.$($s['id'])]"
+    $cmdToml = ''
     $declared = Test-UabsTomlTableDeclared -Text $text -Section $Section -Id $s['id']
     if ($declared -and -not $Refresh) { continue }
     $argv = @()
@@ -970,7 +1082,15 @@ function Add-UabsMcpToml {
     # A server that passes long calls through (the toolbox) declares its own limit;
     # Codex and Grok read the same key.
     $toolTimeout = if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { [string][int]$s['tool_timeout_sec'] } else { '' }
-    if ($toolTimeout) { $block += "tool_timeout_sec = $toolTimeout`r`n" }
+    # What the user set on an existing table is not a template target.
+    $policy = [pscustomobject]@{ Head = @(); Tools = '' }
+    if ($declared) {
+      $family = [regex]::Escape($Section) + '\.' + (Get-UabsTomlNamePattern $s['id'])
+      $existing = [regex]::Match($text, '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^[ \t]*\[' + $family + '\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*[ \t]*\[(?!' + $family + '\.)|\z)')
+      $policy = Get-UabsTomlServerPolicy -Table $existing.Value -ToolTimeout $toolTimeout -KeepUserState:$KeepUserState
+    }
+    if ($toolTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*tool_timeout_sec\b' }).Count) { $block += "tool_timeout_sec = $toolTimeout`r`n" }
+    foreach ($line in $policy.Head) { $block += $line + "`r`n" }
     $envBlock = Resolve-UabsServerEnv -Server $s
     if ($envBlock.Count) {
       $block += "[$Section.$($s['id']).env]`r`n"
@@ -978,42 +1098,42 @@ function Add-UabsMcpToml {
         $block += ("{0} = {1}`r`n" -f $k, (ConvertTo-UabsTomlString ([string]$envBlock[$k])))
       }
     }
+    if ($policy.Tools) { $block += $policy.Tools + "`r`n" }
     if ($declared) {
       # Same rule as JSON: an identical rewrite is not a change, and taking a
       # backup for it drops a .bak file into the user's project every run.
-      $family = [regex]::Escape("$Section.$($s['id'])")
-      $existing = [regex]::Match($text, '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^\[' + $family + '\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*\[(?!' + $family + '\.)|\z)')
-      # Codex re-serializes its config (spacing, literal 'strings', its own
-      # `enabled = true`), so compare meaning, not bytes: a byte compare
-      # rewrote and backed up the same three tables on every install.
       if ($existing.Success -and (Get-UabsTomlTableFingerprint $existing.Value) -ceq (Get-UabsTomlTableFingerprint $block)) { continue }
-      if ($Provider -eq 'Codex' -and $existing.Success) {
-        # User policy is not a template target: keep filters and approvals.
-        # `enabled = true` is Codex's own default (its app writes it), not a
-        # policy; treating it as one froze context7 at 4.0.4 for months.
-        $policy = @([regex]::Matches($existing.Value, '(?m)^[ \t]*(enabled_tools|disabled_tools|enabled|default_tools_approval_mode|required|tool_timeout_sec)\s*=\s*(.*?)\s*$|^\[mcp_servers\.[^.\]]+\.tools\.') |
-          Where-Object { -not ($_.Groups[1].Value -eq 'enabled' -and $_.Groups[2].Value -eq 'true') } |
-          Where-Object { -not ($toolTimeout -and $_.Groups[1].Value -eq 'tool_timeout_sec' -and $_.Groups[2].Value -eq $toolTimeout) })
-        if ($policy.Count) {
-          # Still move a pinned npm package to the catalog version, in place.
-          $updated = $existing.Value
-          foreach ($a in @($argv)) {
-            $pin = [regex]::Match([string]$a, '^(@?[^@\s"'']+)@(\d[^\s"'']*)$')
-            if (-not $pin.Success) { continue }
-            $updated = [regex]::Replace($updated, '(["''])' + [regex]::Escape($pin.Groups[1].Value) + '@[^"'']+(["''])', { param($m) $m.Groups[1].Value + $a + $m.Groups[2].Value })
-          }
-          if ($updated -cne $existing.Value) {
-            $text = $text.Substring(0, $existing.Index) + $updated + $text.Substring($existing.Index + $existing.Length)
-            $added += $s['id']
-            Write-Host ("Codex   custom policy for {0} preserved; package pin refreshed" -f $s['id']) -ForegroundColor Yellow
-          } else {
-            Write-Host ("Codex   custom policy for {0} preserved; automatic transport refresh skipped" -f $s['id']) -ForegroundColor Yellow
-          }
-          continue
+      if ($Provider -eq 'Codex' -and $existing.Success -and ($policy.Head.Count -or $policy.Tools)) {
+        # A table the user tuned keeps its launcher and arguments; only a pinned
+        # npm package moves to the catalog version, in place.
+        $updated = $existing.Value
+        foreach ($a in @($argv)) {
+          $pin = [regex]::Match([string]$a, '^(@?[^@\s"'']+)@(\d[^\s"'']*)$')
+          if (-not $pin.Success) { continue }
+          $updated = [regex]::Replace($updated, '(["''])' + [regex]::Escape($pin.Groups[1].Value) + '@[^"'']+(["''])', { param($m) $m.Groups[1].Value + $a + $m.Groups[2].Value })
         }
+        # The bundle's own program also gets the variables it needs, so every
+        # provider starts it with the same ones.
+        $current = [regex]::Match($updated, '(?m)^[ \t]*command[ \t]*=[ \t]*(?<v>[^\r\n]*)').Groups['v'].Value
+        if ($cmdToml -and (Get-UabsTomlTableFingerprint ('v = ' + $current)) -ceq (Get-UabsTomlTableFingerprint ('v = ' + $cmdToml))) {
+          $updated = Set-UabsTomlServerEnvText -Table $updated -Family $family -Header "$Section.$($s['id'])" -Wanted $envBlock
+        }
+        if (-not $KeepUserState) {
+          # Only the server's own table: a tools.* sub-table has its own switch.
+          $own = [regex]::Match($updated, '(?ms)\A(?:[ \t]*#[^\r\n]*\r?\n)*[ \t]*\[[^\r\n]*.*?(?=^[ \t]*\[|\z)').Value
+          $on = [regex]::Replace($own, '(?m)^([ \t]*enabled[ \t]*=[ \t]*)false\b', '${1}true')
+          $updated = $on + $updated.Substring($own.Length)
+        }
+        if ($updated -cne $existing.Value) {
+          $text = $text.Substring(0, $existing.Index) + $updated + $text.Substring($existing.Index + $existing.Length)
+          $added += $s['id']
+          Write-Host ("Codex   custom policy for {0} preserved; refreshed in place" -f $s['id']) -ForegroundColor Yellow
+        } else {
+          Write-Host ("Codex   custom policy for {0} preserved; automatic transport refresh skipped" -f $s['id']) -ForegroundColor Yellow
+        }
+        continue
       }
-      $dropped = Remove-UabsMcpToml -Path $Path -Section $Section -Ids @($s['id']) -CheckOnly:$CheckOnly
-      if ($dropped.Count -and -not $CheckOnly) { $text = [IO.File]::ReadAllText($Path) }
+      $text = (Remove-UabsTomlServerText -Text $text -Section $Section -Ids @($s['id'])).Text
     }
     $append += $block
     $added += $s['id']
@@ -1039,7 +1159,7 @@ function Add-UabsMcpToml {
 
 function Test-UabsTomlTableDeclared {
   param([string]$Text, [string]$Section, [string]$Id)
-  $header = [regex]::Escape("[$Section.$Id]")
+  $header = '\[' + [regex]::Escape($Section) + '\.' + (Get-UabsTomlNamePattern $Id) + '\]'
   return [bool]($Text -match ('(?m)^[ \t]*' + $header + '[ \t]*(?:#[^\r\n]*)?\r?$'))
 }
 
@@ -1148,6 +1268,7 @@ def plain(value):
     return value
 wanted = json.loads(os.environ["UABS_HERMES_MCP_ENTRIES_JSON"])
 check_only = os.environ.get("UABS_HERMES_MCP_CHECK_ONLY") == "1"
+keep_state = os.environ.get("UABS_HERMES_MCP_KEEP_STATE") == "1"
 cfg = load_config()
 servers = cfg.get("mcp_servers")
 if not isinstance(servers, dict):
@@ -1157,6 +1278,8 @@ for sid, entry in wanted:
     current = servers.get(sid)
     desired = {k: v for k, v in current.items() if k not in OWNED} if isinstance(current, dict) else {}
     desired.update(entry)
+    if keep_state and isinstance(current, dict) and "enabled" in current:
+        desired["enabled"] = current["enabled"]
     if isinstance(current, dict) and plain(current) == plain(desired):
         continue
     servers[sid] = desired
@@ -1178,7 +1301,7 @@ save_config(cfg)
 '@
 
 function Add-UabsMcpHermes {
-  param([object[]]$Servers, [switch]$Refresh, [switch]$CheckOnly, [string]$ProjectPath, [string]$Scope = 'global')
+  param([object[]]$Servers, [switch]$Refresh, [switch]$CheckOnly, [string]$ProjectPath, [string]$Scope = 'global', [switch]$KeepUserState)
   $paths = Get-UabsHermesPaths
   $existing = ''
   if (Test-UabsPath -LiteralPath $paths.Config -PathType Leaf) { $existing = [IO.File]::ReadAllText($paths.Config) }
@@ -1210,6 +1333,7 @@ function Add-UabsMcpHermes {
   $lines = @(Invoke-UabsHermesConfig -Script $script:UabsHermesAddManyScript -EnvVars @{
     UABS_HERMES_MCP_ENTRIES_JSON = (ConvertTo-Json -InputObject @($pairs) -Depth 12 -Compress)
     UABS_HERMES_MCP_CHECK_ONLY   = $(if ($CheckOnly) { '1' } else { '' })
+    UABS_HERMES_MCP_KEEP_STATE   = $(if ($KeepUserState) { '1' } else { '' })
   })
   $marker = @($lines | Where-Object { ([string]$_).StartsWith('UABS_HERMES_MCP_CHANGED=') }) | Select-Object -Last 1
   if (-not $marker) { throw 'Hermes MCP config update returned no result line.' }

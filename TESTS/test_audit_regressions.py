@@ -425,6 +425,23 @@ class SkillAudit(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("RESULT: PASS", result.stdout)
 
+    def test_a_script_with_a_uabs_command_is_not_named_bare(self):
+        cases = {"run `lesson.py drop`": 1, "let `Wait-External.ps1` poll": 1,
+                 "run `uabs lesson drop`": 0, "`uabs lesson.py drop`": 0, "`python TOOLS/lesson.py drop`": 0,
+                 "`python TOOLS/generate_manifest.py .`": 0, "`generate_manifest.py` writes it": 0,
+                 "`test_lesson.py` covers it": 0}
+        with tempfile.TemporaryDirectory(prefix="uabs skill audit ") as tmp:
+            for tree in ("_CANONICAL-SKILLS", "skills"):
+                skill = Path(tmp) / tree / "sample"
+                skill.mkdir(parents=True)
+                for text, bad in cases.items():
+                    with self.subTest(tree=tree, text=text):
+                        (skill / "SKILL.md").write_text(
+                            "---\nname: sample\ndescription: Inspect a sample\n---\n" + text + "\n", encoding="utf-8")
+                        result = self.run_audit(skill.parent)
+                        # Other trees (a provider home) hold skills the bundle does not own.
+                        self.assertEqual(result.returncode, bad if tree == "_CANONICAL-SKILLS" else 0, result.stdout)
+
 
 class AtomicReplace(unittest.TestCase):
     """A scanner briefly holding a just-written file must not fail a state write."""
@@ -639,6 +656,13 @@ class ReleaseGateScope(unittest.TestCase):
         self.assertEqual(resolve(f"git -C '{clean}' push", dirty), clean)
         self.assertEqual(resolve("git push origin main", dirty), dirty)
         self.assertEqual(resolve('cd "Z:/no such folder here" && git push', dirty), dirty)
+        # A folder kept in a variable by the same command, sh and PowerShell; `git -C` too.
+        for command in (f'F="{clean}"; cd "$F" && git push', f"export F='{clean}'\ncd ${{F}}\ngit push",
+                        f"$repo = '{clean}'; Set-Location $repo; git push",
+                        f'B="{clean.parent}" && F="$B/{clean.name}" && git -C "$F" push'):
+            self.assertEqual(resolve(command, dirty), clean, command)
+        self.assertEqual(resolve('cd "$NOT_SET_ANYWHERE" && git push', dirty), dirty)
+        self.assertEqual(resolve(f"cd '{clean}'; git push; F='{dirty}'; cd $F", dirty), clean)
         posix = "/" + clean.as_posix().replace(":", "", 1)
         if os.name == "nt":
             self.assertEqual(resolve(f'cd "{posix[0] + posix[1].lower() + posix[2:]}" && git push', dirty), clean)
@@ -739,6 +763,8 @@ class HookPayloadRobustness(unittest.TestCase):
         self.assertEqual(target, "x.ps1")
         self.assertIn("first", content)
         self.assertIn("Q:", content)
+        # Grok's Cursor-style Write tool names the same field "contents".
+        self.assertEqual(gate.written_content({"path": "x.ps1", "contents": "first"}), ("first", "x.ps1"))
 
     def test_profile_equals_form_is_caught(self):
         """T16: `--profile=code` is the same footgun as `--profile code`."""

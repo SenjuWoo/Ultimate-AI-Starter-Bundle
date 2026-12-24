@@ -1,6 +1,6 @@
 ---
 name: visual-verification
-description: "Visual verification: inspect real pixels, screenshots, video and gameplay; prove doubtful visual claims by measuring (eyeproof)."
+description: "Visual verification: inspect real pixels, screenshots, video, gameplay and 3D assets from every side; prove doubtful visual claims by measuring (eyeproof)."
 ---
 
 # Visual Verification
@@ -38,6 +38,7 @@ Sort every visual statement before you act on it:
 | count, size, gap, alignment, colour, contrast, sameness, exact text | `eyeproof` |
 | anything about time: motion, speed, pacing, flicker, sync, loop | `eyeproof video`, `frames`, `track` |
 | a game or 3D scene: position, scale, clipping, contact, collision, animation state | the engine's own numbers first, then pixels |
+| a 3D asset: any side, seam, pose or distance you have not opened | `eyeproof model`, then those views |
 
 **The proof rule.** When something looks wrong to you, when two looks disagree,
 when the user sees something you do not, or when a fix depends on a detail:
@@ -45,7 +46,7 @@ write the claim as something a number can break, measure it, and measure a
 control (the known-good version, the frame before, the untouched side). Fix what
 the measurement shows. If it contradicts your impression, believe neither yet:
 view the exact region it names, then decide. Never report "looks fine" for a
-statement from the last three rows without its number, and never "fix" a defect
+statement from the last four rows without its number, and never "fix" a defect
 that only an impression supports.
 
 `eyeproof` (on PATH after install, else `python scripts/eyeproof.py` in this
@@ -61,6 +62,7 @@ eyeproof count | find | text | look                  how many, is it there, what
 eyeproof video clip.mp4                              stutter, freezes, one-frame glitches, flicker, pop-in, loop seam
 eyeproof frames clip.mp4 --around 12.4               consecutive frames plus what changed between them
 eyeproof track clip.mp4 --box X,Y,W,H [--camera]     drift, teleports, speed, gravity fit
+eyeproof model hero.glb --reference art.png          twelve sides: pasted picture, smears, holes, clipping, warped poses
 eyeproof record out.mp4 --window "Title" --seconds 5 record a running game or app without focusing it
 ```
 
@@ -79,6 +81,36 @@ If the canary's word is wrong, the session sees no pixels: keep the screenshot
 for the user, use measurements, DOM, accessibility tree, console and engine
 state, say **"visual verification unavailable in this provider/session"** and
 name what remains unchecked.
+
+## A 3D asset is judged from every side
+
+One good render proves one camera. The usual shortcut is to lay the reference
+picture over simple geometry: the front matches, and every other side is
+smeared, mirrored, flat or open. A picture is evidence only for the faces its
+camera saw. Model and paint the rest: what the picture hides is yours to design
+in its style, and you say which parts you designed.
+
+Before an asset, character, prop or scene piece is called done:
+
+1. `eyeproof model FILE --reference PICTURE` (more pictures as `back=B.png`,
+   `yaw90=S.png`; `--height METRES`; `--compare OLD.glb` for a LOD or an edit).
+   It reads GLB/glTF directly and .blend, .fbx, .obj, .usd and others through
+   Blender. Each suspect is fixed, or explained by what the sheet shows there.
+2. Open the sheet at full size and name what you see in the front, back, both
+   sides, above and below; then a close-up of the face, hands, seams and every
+   place parts meet. A side you did not open is unchecked, not fine.
+3. Look for smeared or stretched paint, the front mirrored onto the back, holes
+   and inside-out faces, parts cutting into each other, gaps, visible seams,
+   light painted into the colour, melted or repeated detail, wrong scale.
+4. Move it: every clip, and the extreme bends of a rig without clips. Skin that
+   tears or cloth that sinks into the body shows only there.
+5. See it in its target engine, at the distance and in the light it will be used
+   in, and while the camera goes around it. Flicker and LOD pops exist only in motion.
+
+The same goes for a level, a room or a set: walk it, look behind, up and down.
+Fix the model or its texture, never the camera, crop or light that shows the
+defect. Projection painting, billboards and flat cards are fine techniques where
+the camera cannot reach the other sides: then say so and name the angles that hold.
 
 ## Image budget
 

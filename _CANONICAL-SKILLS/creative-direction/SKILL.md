@@ -47,7 +47,8 @@ is preserved until the operator changes it.
 Critique on separate axes: function, art direction, feel, performance,
 maintainability, accessibility, contract fit. Fix the highest-impact mismatch first. Use
 `game-production-quality` for those axes and `visual-verification` for pixels; a compile
-is not a look, an export is not an in-engine result, and a still shows no motion (measure clips with `eyeproof video`).
+is not a look, an export is not an in-engine result, a still shows no motion (measure clips with `eyeproof video`),
+and a 3D asset has other sides (`eyeproof model`).
 
 ## Vertical slice first
 

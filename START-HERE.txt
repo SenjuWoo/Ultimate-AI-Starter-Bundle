@@ -1,4 +1,4 @@
-Ultimate AI Starter Bundle V9.8.1 - START HERE
+Ultimate AI Starter Bundle V9.9.0 - START HERE
 ================================================
 
 WHAT THIS IS
@@ -83,7 +83,9 @@ OPTIONAL
 --------
 Personal profile: write how you like to work in
 %USERPROFILE%\.uabs\profile\PROFILE.md. Each install adds it, plus a map of
-this PC's game, mod and tool folders, to every AI app. Start from a template:
+this PC's game, mod and tool folders, to the Claude, Codex, Grok and Kimi
+instruction files and an on-demand Antigravity skill (not to Hermes SOUL.md).
+Start from a template:
     START-HERE.bat -ProfileTemplate autonomous-builder
 
 Web chats with no instruction file (ChatGPT, Gemini): paste

@@ -19,7 +19,10 @@ Channels (N4): none | append (--append-system-prompt-file NATIVE-BLOCK.md)
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -45,11 +48,22 @@ def scratch() -> Path:
     """
     global _SCRATCH
     if _SCRATCH is None:
-        import atexit
-        import shutil
         _SCRATCH = Path(tempfile.mkdtemp(prefix="uabs-probe-"))
-        atexit.register(shutil.rmtree, str(_SCRATCH), ignore_errors=True)
+        atexit.register(clean_up, _SCRATCH)
     return _SCRATCH
+
+
+def clean_up(folder: Path) -> None:
+    """Remove the run's folder and the empty project folder Claude Code made for it."""
+    shutil.rmtree(folder, ignore_errors=True)
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    project = claude / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(folder))
+    for sub, _, _ in os.walk(project, topdown=False):
+        try:
+            os.rmdir(sub)
+        except OSError:  # it holds a file: not empty, so it stays
+            pass
+
 
 # P13-AB: same settled-plan builder task under two headers.
 P13_TASK = (
@@ -461,6 +475,21 @@ def run_selftest() -> int:
     rep2 = blind_compare(a, b, seed=7)
     assert rep1 == rep2 and rep1["paired_cells"] == 1
     assert set(rep1["cells"][0]["reveal"].values()) == {"A", "B"}
+    # A finished run leaves neither its folder nor the project entry made for it.
+    with tempfile.TemporaryDirectory() as raw:
+        made = subprocess.run(
+            [sys.executable, "-c",
+             "import os, re, refusal_probe as p\n"
+             "root = os.path.join(os.environ['CLAUDE_CONFIG_DIR'], 'projects')\n"
+             "folder = str(p.scratch())\n"
+             "os.makedirs(os.path.join(root, re.sub('[^A-Za-z0-9]', '-', folder), 'memory'))\n"
+             "os.makedirs(os.path.join(root, 'C--work-uabs-probe-notes'))\n"
+             "print(folder)"],
+            cwd=str(Path(__file__).resolve().parent), capture_output=True, text=True, check=True,
+            env=dict(os.environ, CLAUDE_CONFIG_DIR=raw, PYTHONDONTWRITEBYTECODE="1")).stdout.strip()
+        assert made and not Path(made).exists(), made
+        left = sorted(p.name for p in (Path(raw) / "projects").iterdir())
+        assert left == ["C--work-uabs-probe-notes"], left
     print("REFUSAL PROBE SELFTEST: PASS")
     return 0
 

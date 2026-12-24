@@ -191,6 +191,16 @@ def _command_reason(command: str, project: str | None) -> str | None:
     return None if shutil.which(resolved) else f"command not found: {resolved}"
 
 
+def _script_reason(args: list, project: str | None) -> str | None:
+    """The interpreter can be there while the script it runs is not: a forge
+    that was removed keeps its parked entry, ready for when it returns."""
+    for arg in args:
+        path = expand(arg, project)
+        if path and os.path.isabs(path) and path.lower().endswith((".py", ".js", ".mjs")) and not os.path.isfile(path):
+            return f"not installed ({path})"
+    return None
+
+
 def _unreal_mcp_reason() -> str | None:
     """Unreal Engine 5.9 ships the Unreal MCP server as two Experimental editor
     plugins. Both descriptors must exist under an engine root (UABS_UNREAL_ROOT
@@ -249,7 +259,9 @@ class Toolset:
         req = self.requires
         if self.project_bound and not project:
             return "needs a project folder (pass project)"
-        reason = None if self.server.get("url") else _command_reason(str(self.server.get("command", "")), project)
+        reason = None if self.server.get("url") else (
+            _command_reason(str(self.server.get("command", "")), project)
+            or _script_reason(self.server.get("args") or [], project))
         if reason:
             return reason
         if req.get("command"):

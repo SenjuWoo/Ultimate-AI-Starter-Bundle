@@ -1092,8 +1092,8 @@ if ($Providers -contains 'Hermes' -and (Test-Path -LiteralPath (Join-Path $herme
 
       # Match the live filter against the DECLARED sets and report that set's
       # recorded measurement. Never compute one from a per-tool average: the
-      # sets exist precisely because schema size is wildly uneven (three of
-      # houseCARL's 45 tools are a quarter of its bytes), so an average is not
+      # sets exist precisely because schema size is wildly uneven (a handful of
+      # houseCARL's tools carry a large share of its bytes), so an average is not
       # an approximation, it is a wrong answer with a confident format.
       $setName = $null; $tokens = $null; $activeTools = $null
       if ($mode -eq 'Full') {
@@ -1816,7 +1816,13 @@ foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
       $live = Join-Path $tierDir $src.Name
       if (-not (Test-Path -LiteralPath $live -PathType Leaf)) { continue }
       $liveText = [IO.File]::ReadAllText($live)
-      if ($liveText.Contains('uabs-managed: agent-tier') -and $liveText -cne [IO.File]::ReadAllText($src.FullName)) { $tierIssues += ($tierProvider + ' ' + $src.BaseName) }
+      $srcText = [IO.File]::ReadAllText($src.FullName)
+      # Which model a Codex agent runs is decided on this machine (codex_models.py), not by the pack's copy.
+      if ($tierProvider -eq 'Codex') {
+        $liveText = $liveText -replace '(?m)^(model|model_reasoning_effort) = "[^"\r\n]*"', '$1 = ""'
+        $srcText = $srcText -replace '(?m)^(model|model_reasoning_effort) = "[^"\r\n]*"', '$1 = ""'
+      }
+      if ($liveText.Contains('uabs-managed: agent-tier') -and $liveText -cne $srcText) { $tierIssues += ($tierProvider + ' ' + $src.BaseName) }
     }
     if ($tierProvider -eq 'Codex') {
       $codexHome = Get-UabsProviderHome -Provider 'Codex' -Catalog $catalog
@@ -1829,7 +1835,7 @@ foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
           if ($knownModels.Count) {
             foreach ($tierToml in @(Get-ChildItem -LiteralPath $tierDir -Filter '*.toml' -File -ErrorAction SilentlyContinue)) {
               $pinned = [regex]::Match([IO.File]::ReadAllText($tierToml.FullName), '(?m)^model\s*=\s*"([^"]+)"')
-              if ($pinned.Success -and $knownModels -notcontains $pinned.Groups[1].Value) { Warn ('Codex agent ' + $tierToml.BaseName + ' pins model ' + $pinned.Groups[1].Value + ', which Codex no longer lists (models_cache.json): set a current model in TOOLS/build_provider_agents.py and reinstall.') }
+              if ($pinned.Success -and $knownModels -notcontains $pinned.Groups[1].Value) { Warn ('Codex agent ' + $tierToml.BaseName + ' pins model ' + $pinned.Groups[1].Value + ', which Codex no longer lists (models_cache.json). Run: uabs codex-models --apply') }
             }
           }
         } catch { }

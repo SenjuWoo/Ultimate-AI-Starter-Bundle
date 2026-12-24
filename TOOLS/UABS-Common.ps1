@@ -99,10 +99,40 @@ function Sync-UabsProcessPathFromRegistry {
   if ($merged.Count) { $env:Path = ($merged -join ';') }
 }
 
+# The user's stored PATH, read and written as it is stored. [Environment] returns it
+# with every %VARIABLE% already replaced and writes it back as plain text, which
+# would fix a %USERPROFILE% entry to one folder for good (UNINSTALL.ps1 and
+# TOOLS\app_paths.py keep the stored form too). The key sits under HKEY_CURRENT_USER;
+# a test points it at a key of its own.
+$script:UabsUserEnvironmentKey = 'Environment'
+
+function Get-UabsUserPathText {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($script:UabsUserEnvironmentKey, $false)
+  if (-not $key) { return $null }
+  try { return $key.GetValue('Path', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) }
+  finally { $key.Close() }
+}
+
+function Set-UabsUserPathText {
+  param($Text)
+  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($script:UabsUserEnvironmentKey)
+  try {
+    if ($null -eq $Text) { $key.DeleteValue('Path', $false) }
+    else {
+      $kind = [Microsoft.Win32.RegistryValueKind]::String
+      if ($null -ne $key.GetValue('Path')) { $kind = $key.GetValueKind('Path') }
+      $key.SetValue('Path', [string]$Text, $kind)
+    }
+  } finally { $key.Close() }
+  # A registry write alone tells nobody. .NET broadcasts the change after any user
+  # variable is set, and clearing one that does not exist changes nothing.
+  if ($script:UabsUserEnvironmentKey -eq 'Environment') { [Environment]::SetEnvironmentVariable('UABS_PATH_CHANGED', $null, 'User') }
+}
+
 function Ensure-UabsUserPathDirs {
   param([string[]]$Dirs)
   if ($env:UABS_TEST_NO_REG_PATH -eq '1') { return }
-  $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+  $userPath = Get-UabsUserPathText
   $entries = @($userPath -split ';' | Where-Object { $_ })
   $existing = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
   foreach ($e in $entries) {
@@ -127,9 +157,9 @@ function Ensure-UabsUserPathDirs {
     $roundTrip = [IO.File]::ReadAllText($backup) | ConvertFrom-Json
     if ($roundTrip.user_path -cne $userPath) { throw 'User PATH backup verification failed; PATH was not changed.' }
     $updated = (@($entries) + @($toAdd) | Where-Object { $_ }) -join ';'
-    [Environment]::SetEnvironmentVariable('Path', $updated, 'User')
-    if ([Environment]::GetEnvironmentVariable('Path', 'User') -cne $updated) {
-      [Environment]::SetEnvironmentVariable('Path', $userPath, 'User')
+    Set-UabsUserPathText $updated
+    if ((Get-UabsUserPathText) -cne $updated) {
+      Set-UabsUserPathText $userPath
       throw 'User PATH write verification failed; original restored.'
     }
     Write-UabsOk ('Added missing tool directory to User PATH: ' + ($toAdd -join ', '))
@@ -184,7 +214,7 @@ function Repair-UabsHookShellPath {
     if ($missing.Count) { Write-UabsWarn 'Git POSIX shells not found. Install Git for Windows, then re-run the installer; plugin hooks need sh/bash.' }
     return
   }
-  $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+  $userPath = Get-UabsUserPathText
   $entries = @($userPath -split ';' | Where-Object { $_ })
   $present = @($entries | Where-Object { [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\') -ieq $directory.TrimEnd('\') }).Count -gt 0
   if (-not $present -and $missing.Count) {
@@ -196,9 +226,9 @@ function Repair-UabsHookShellPath {
     $roundTrip = [IO.File]::ReadAllText($backup) | ConvertFrom-Json
     if ($roundTrip.user_path -cne $userPath) { throw 'PATH backup verification failed; PATH was not changed.' }
     $updated = (@($userPath, $directory) | Where-Object { $_ }) -join ';'
-    [Environment]::SetEnvironmentVariable('Path', $updated, 'User')
-    if ([Environment]::GetEnvironmentVariable('Path', 'User') -cne $updated) {
-      [Environment]::SetEnvironmentVariable('Path', $userPath, 'User')
+    Set-UabsUserPathText $updated
+    if ((Get-UabsUserPathText) -cne $updated) {
+      Set-UabsUserPathText $userPath
       throw 'PATH repair verification failed; original restored.'
     }
     Write-UabsOk ('Git hook shells added to user PATH; original saved at ' + $backup)
@@ -828,6 +858,15 @@ function Get-UabsUserEnvironmentValue([string]$Name) {
   <# The persisted User-scope value. One seam, so a sandboxed test can answer
      for the registry without touching the real user environment. #>
   return [Environment]::GetEnvironmentVariable($Name, 'User')
+}
+
+function Test-UabsHouseCarlPin([string]$Zip, [string]$ForgeRoot) {
+  <# The Forge installs one houseCARL release and refuses any other archive, so
+     the bundled one is handed over only when it is that release. #>
+  try {
+    $pin = [IO.File]::ReadAllText([IO.Path]::Combine($ForgeRoot, 'integrations\skyrim-pack\housecarl-pin.json')) | ConvertFrom-Json
+    return ([string]$pin.sha256 -match '^[0-9a-fA-F]{64}$') -and ((Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash -ieq [string]$pin.sha256)
+  } catch { return $false }
 }
 
 function Get-UabsHeadroomCommand {
@@ -1462,6 +1501,13 @@ function Remove-UabsRetiredUserEnv {
   return $cleared
 }
 
+function Get-UabsTomlNamePattern([string]$Name) {
+  <# Matches one TOML key however it is quoted: x, "x" and 'x' are the same name,
+     and a file with two spellings of one table does not load. #>
+  $n = [regex]::Escape($Name)
+  return '(?:' + $n + '|"' + $n + '"|''' + $n + ''')'
+}
+
 function Update-UabsGrokMcpBlock {
   param(
     [string]$Name,
@@ -1490,9 +1536,11 @@ function Update-UabsGrokMcpBlock {
 
   $cmdNorm = ($Command -replace '\\', '/').Trim()
   $argNorm = (@($ArgList | ForEach-Object { ($_ -replace '\\', '/').Trim() }) -join ([char]31))
+  $tablePattern = '(?ms)^[ \t]*\[mcp_servers\.' + (Get-UabsTomlNamePattern $Name)
+  $block = [regex]::Match([string]$content, $tablePattern + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)(?=^[ \t]*\[|\z)')
+  # A server the user switched off stays off when its block is rewritten.
+  $enabled = if ($block.Success -and $block.Groups['body'].Value -match '(?m)^[ \t]*enabled[ \t]*=[ \t]*false\b') { 'false' } else { 'true' }
   if ($SkipIfPresent -and $content) {
-    $nameEsc = [regex]::Escape($Name)
-    $block = [regex]::Match($content, '(?ms)^[ \t]*\[mcp_servers\.' + $nameEsc + '\][ \t]*\r?\n(?<body>.*?)(?=^[ \t]*\[|\z)')
     if ($block.Success) {
       $body = $block.Groups['body'].Value
       $m = [regex]::Match($body, '(?m)^[ \t]*command[ \t]*=[ \t]*["'']([^"'']+)["'']')
@@ -1525,12 +1573,7 @@ function Update-UabsGrokMcpBlock {
     Copy-Item -LiteralPath $configPath -Destination $bak -Force
   }
 
-  $nameEsc = [regex]::Escape($Name)
-  $q = [char]39
-  $pat1 = '(?ms)^[ \t]*\[mcp_servers\.(?:' + $nameEsc + '|"' + $nameEsc + '|' + $q + $nameEsc + $q + ')\][ \t]*\r?\n.*?(?=^[ \t]*\[|\z)'
-  $pat2 = '(?ms)^[ \t]*\[mcp_servers\.' + $nameEsc + '\.env\][ \t]*\r?\n.*?(?=^[ \t]*\[|\z)'
-  $content = [regex]::Replace([string]$content, $pat1, '')
-  $content = [regex]::Replace([string]$content, $pat2, '')
+  $content = [regex]::Replace([string]$content, $tablePattern + '(?:\.env)?\][ \t]*(?:#[^\r\n]*)?\r?\n.*?(?=^[ \t]*\[|\z)', '')
   $content = [regex]::Replace([string]$content, '(\r?\n){3,}', "`r`n`r`n").Trim()
 
   $cmd = $Command.Replace('\', '/')
@@ -1544,7 +1587,7 @@ function Update-UabsGrokMcpBlock {
   $block = '[mcp_servers.' + $Name + ']' + $nl
   $block += 'command = "' + $cmd + '"' + $nl
   $block += 'args = [' + $argsToml + ']' + $nl
-  $block += 'enabled = true' + $nl
+  $block += 'enabled = ' + $enabled + $nl
   $block += 'startup_timeout_sec = ' + $Startup + $nl
   $block += 'tool_timeout_sec = ' + $Tool + $nl
 
@@ -1572,10 +1615,13 @@ function Update-UabsGrokMcpBlock {
   Write-UabsOk ('Grok MCP: ' + $Name)
 }
 
-function Copy-UabsRobo([string]$From, [string]$To) {
+function Copy-UabsRobo([string]$From, [string]$To, [switch]$MirrorExceptGit) {
+  # -MirrorExceptGit also removes what the source no longer has, but never the
+  # target's own .git folder.
   New-Item -ItemType Directory -Force -Path $To | Out-Null
+  $scope = if ($MirrorExceptGit) { @('/MIR', '/XD', '.git') } else { @('/E') }
   $clock = [Diagnostics.Stopwatch]::StartNew()
-  & robocopy $From $To /E /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /MT:16 | Out-Null
+  & robocopy $From $To $scope /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /MT:16 | Out-Null
   $code = $LASTEXITCODE
   Add-UabsCallTime -Exe 'robocopy' -CmdArgs @($From, $To) -Clock $clock
   if ($code -ge 8) {
@@ -2085,6 +2131,39 @@ function Get-UabsInstructionText([string]$Path, [string]$LedgerPath) {
   return (Read-UabsInstructionFile -Path $Path -LedgerPath $LedgerPath).Text
 }
 
+function Test-UabsInstructionBackedUp([string]$Path, [byte[]]$Bytes) {
+  <# The newest backup beside the file already holds exactly these bytes: a
+     second copy of them says nothing new. A local post-install hook that
+     rewrites the same line after every install used to leave one per run.
+     Only the newest counts: cleanup may remove an older one minutes later. #>
+  $newest = Get-ChildItem -LiteralPath (Split-Path -Parent ([IO.Path]::GetFullPath($Path))) -Filter ((Split-Path -Leaf $Path) + '.before-*.bak') -File -Force -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+  if (-not $newest -or $newest.Length -ne $Bytes.Length) { return $false }
+  return [Convert]::ToBase64String([IO.File]::ReadAllBytes($newest.FullName)) -ceq [Convert]::ToBase64String($Bytes)
+}
+
+function Get-UabsEditedInstructionFiles([string]$LedgerPath) {
+  <# The wired files whose recorded blocks differ from what is on disk now. #>
+  $map = Read-UabsInstructionLedger $LedgerPath
+  if ($null -eq $map) { return }
+  foreach ($entry in @($map.Values)) {
+    $file = Read-UabsInstructionFile -Path ([string]$entry.path) -LedgerPath $LedgerPath
+    if (-not $file.Markers -and -not $file.Missing.Count -and $file.Edited.Count) { $file }
+  }
+}
+
+function Sync-UabsInstructionLedger([string[]]$EditedBefore, [string]$LedgerPath) {
+  <# Record the blocks of every wired file as they are on disk now, after a step
+     that changes them on purpose (the local post-install hook), so the next
+     install does not take that for a hand edit. A file that was edited before
+     the step ($EditedBefore: a provider this install did not write), or whose
+     block cannot be found, keeps its old record: that is still reported. #>
+  foreach ($file in @(Get-UabsEditedInstructionFiles $LedgerPath)) {
+    if ($EditedBefore -contains $file.Path) { continue }
+    Set-UabsInstructionLedgerEntry -Path $file.Path -Blocks (ConvertTo-UabsStrippedInstruction -Text $file.Text).Blocks -LedgerPath $LedgerPath
+  }
+}
+
 function Write-UabsInstructionFile {
   <# Record the blocks of a marked text and write it without its marker lines.
      Writes (after a backup of the old bytes) only when the bytes on disk change;
@@ -2105,7 +2184,7 @@ function Write-UabsInstructionFile {
     $changed = ($old.Length -ne $bytes.Length) -or ([Convert]::ToBase64String($old) -cne [Convert]::ToBase64String($bytes))
   }
   if ($changed -or $Force) {
-    if ($exists -and $BackupTag) { Copy-Item -LiteralPath $Path -Destination ($Path + '.before-' + $BackupTag + '-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
+    if ($exists -and $BackupTag -and -not (Test-UabsInstructionBackedUp -Path $Path -Bytes $old)) { Copy-Item -LiteralPath $Path -Destination ($Path + '.before-' + $BackupTag + '-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.bak') -Force }
     $dir = Split-Path -Parent $Path
     if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     $linked = $exists -and ([bool]((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint))
@@ -2965,29 +3044,6 @@ function Get-UabsBinaryVersion([string]$Path) {
       if ($candidate -and ($candidate -match '^\s*(\d+(?:\.\d+){1,3})')) { return $Matches[1] }
     }
   } catch { }
-  return $null
-}
-
-function Get-UabsPathVersion([string]$Path) {
-  # Fallback for directory installs that stamp the version into a directory
-  # name, e.g. ...\spookys-automod-toolkit-v1.11.2\spookys-automod-toolkit.
-  # Walks a few levels up because the versioned folder is often the parent.
-  if (-not $Path) { return $null }
-  # An in-place update cannot rename the user's folder, so it stamps the new
-  # version here; without the stamp every run re-reads the old folder name and
-  # updates (and backs up) the toolkit again.
-  $stamp = Join-Path $Path '.uabs-version'
-  if (Test-Path -LiteralPath $stamp -PathType Leaf) {
-    $v = ([IO.File]::ReadAllText($stamp)).Trim()
-    if ($v -match '^\d+(\.\d+){1,3}$') { return $v }
-  }
-  $probe = $Path
-  for ($i = 0; $i -lt 3 -and $probe; $i++) {
-    $leaf = Split-Path $probe -Leaf
-    if ($leaf -and ($leaf -match '(?i)(?:^|[-_ ])v?(\d+\.\d+\.\d+)')) { return $Matches[1] }
-    $probe = Split-Path $probe -Parent
-    if (-not $probe) { break }
-  }
   return $null
 }
 
@@ -4443,6 +4499,7 @@ function Install-UabsKimiPlugin {
     # Merge into installed.json, preserving every other plugin's entry as-is.
     $store = Join-Path (Join-Path $KimiHome 'plugins') 'installed.json'
     $plugins = @()
+    $switchedOff = $false   # a plugin the user or the Ponytail mode turned off stays off
     if (Test-Path -LiteralPath $store -PathType Leaf) {
       $existing = $null
       try {
@@ -4453,7 +4510,7 @@ function Install-UabsKimiPlugin {
       }
       if ($existing -and $existing.plugins) {
         foreach ($p in @($existing.plugins)) {
-          if ($p.id -eq $PluginId) { continue }   # replaced below
+          if ($p.id -eq $PluginId) { $switchedOff = ($p.enabled -eq $false); continue }   # replaced below
           $keep = [ordered]@{}
           foreach ($prop in $p.PSObject.Properties) { $keep[$prop.Name] = $prop.Value }
           $plugins += ,$keep
@@ -4466,7 +4523,7 @@ function Install-UabsKimiPlugin {
       id          = $PluginId
       root        = $managedRoot
       source      = 'local-path'
-      enabled     = $true
+      enabled     = (-not $switchedOff)
       installedAt = $now
       updatedAt   = $now
     }
@@ -4525,6 +4582,7 @@ function Restore-UabsHermesPluginScan {
   decide - Hermes treats plugin loading as an explicit trust boundary. So the
   override is scoped to our own install window and removed here.
 
+  No backup here: the one taken before the override is the user's own text.
   This removes a single line rather than restoring a snapshot of the file: the
   Hermes gateway re-serializes config.yaml on its own schedule (observed ~13
   min after start), so a whole-file restore taken before the install would
@@ -4563,7 +4621,6 @@ function Restore-UabsHermesPluginScan {
       Write-UabsOk 'Hermes config: no scan_on_install override left to remove'
       return 'absent'
     }
-    Copy-Item -LiteralPath $ConfigPath -Destination ($ConfigPath + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) -Force
     $enc = New-Object System.Text.UTF8Encoding($false)
     [IO.File]::WriteAllText($ConfigPath, ($keep -join $nl), $enc)
     if ($State -eq 'changed-true') {

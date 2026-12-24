@@ -406,6 +406,53 @@ class InitTests(unittest.TestCase):
             self.assertTrue((pack / "lesson-inbox" / "README.md").is_file())
             self.assertFalse((state / "lesson-inbox").exists())
 
+    def test_init_and_inbox_read_the_registry_once(self):
+        """Every load and every full status walks all owners: once per owner made init take 43 s."""
+        import argparse
+        import contextlib
+        import io
+        from unittest.mock import patch
+        import companion_registry
+        import lesson
+        with tempfile.TemporaryDirectory() as d:
+            pack = Path(d) / "pack"
+            (pack / "BUNDLED-TOOLS").mkdir(parents=True)
+            (pack / "BUNDLED-TOOLS" / "CATALOG.json").write_text("{}", encoding="utf-8")
+            companions = {}
+            for name in ("One", "Two", "Absent"):
+                companions[name.lower() + "-forge"] = {
+                    "title": name + " Forge", "repo": "https://github.com/SenjuWoo/" + name + "-Forge",
+                    "install": {"kind": "source_only", "asset": None}, "markers": ["go.cmd"], "platforms": ["windows"]}
+                if name != "Absent":
+                    (Path(d) / "tools" / (name + "-Forge")).mkdir(parents=True)
+                    (Path(d) / "tools" / (name + "-Forge") / "go.cmd").write_text("", encoding="ascii")
+            asked = []
+            real = companion_registry.status
+
+            def status(roots, data=None, directories=None):
+                asked.append(sorted(data["companions"]))
+                return real(roots, data, directories)
+
+            def call(command):
+                asked.clear()
+                out = io.StringIO()
+                with patch.object(companion_registry, "load", return_value={"schema": 1, "companions": companions}) as load, \
+                        patch.object(companion_registry, "roots", return_value=[str(Path(d) / "tools")]), \
+                        patch.object(companion_registry, "status", status), contextlib.redirect_stdout(out):
+                    code = command(argparse.Namespace(root=str(pack), owner=None, quiet=False, json=False))
+                self.assertEqual(code, 0, out.getvalue())
+                self.assertEqual(load.call_count, 1, "the registry was loaded again per owner")
+                self.assertEqual(asked, [["absent-forge"], ["one-forge"], ["two-forge"]],
+                                 "an owner lookup evaluated every companion")
+                return out.getvalue()
+
+            out = call(lesson.cmd_init)
+            self.assertIn("1 owner(s) not on this machine: skipped", out)
+            for root in (pack, Path(d) / "tools" / "One-Forge", Path(d) / "tools" / "Two-Forge"):
+                self.assertTrue((root / "lesson-inbox" / "README.md").is_file(), root)
+            lesson_inbox.drop(str(Path(d) / "tools" / "Two-Forge"), "tokens", "a cheaper route")
+            self.assertIn("a cheaper route", call(lesson.cmd_inbox))
+
     def test_init_works_without_git_and_refuses_a_missing_folder(self):
         with tempfile.TemporaryDirectory() as d:
             plain = Path(d) / "plain"

@@ -1182,7 +1182,7 @@ if (-not (Test-UabsPackPath $detectGate)) {
     }
 }
 
-foreach ($freshGate in @('Test-ProviderBootstrap.ps1','Test-WorkspaceSeeding.ps1','Test-InstallerPreservation.ps1','Test-ProviderHookScope.ps1','Test-DoctorProviderScope.ps1','Test-McpLaunchPaths.ps1')) {
+foreach ($freshGate in @('Test-ProviderBootstrap.ps1','Test-WorkspaceSeeding.ps1','Test-InstallerPreservation.ps1','Test-ProviderHookScope.ps1','Test-DoctorProviderScope.ps1','Test-McpLaunchPaths.ps1','Test-McpUserState.ps1','Test-InstallerSteps.ps1')) {
     # PS5.1 wraps successful native stderr as ErrorRecords. Capture diagnostics
     # without treating them as process failure; require exit 0 AND a final proof.
     $freshEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'

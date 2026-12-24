@@ -91,7 +91,7 @@ benchmark beats this table if they disagree.
 | the hard part | owner | not |
 |---|---|---|
 | live web search / ordinary extraction | the host's native web tool | a hand-rolled HTTP client |
-| rendered / anti-bot / JS-only content | Firecrawl or a real browser backend | fetch + cheerio, more headers |
+| rendered / anti-bot / JS-only content | the host's extractor, then a real browser backend; Firecrawl when it has a key | fetch + cheerio, more headers |
 | clicking, scrolling, login, infinite scroll | browser automation / interact | guessing at the next URL |
 | current library API or version fact | installed `--help`/source, Context7, upstream | model recall |
 | GitHub repo, PR, CI, release state | the official GitHub MCP / `gh` | scraping github.com HTML |
@@ -177,11 +177,11 @@ available, so JS-injected content may be missing" is a complete answer.
   Exa rejected 27 with HTTP 429, the ring served 30 of 30.
 - Its extraction renders: against a plain `urllib` fetch TradingView gave **39,437
   chars vs 12,535** in 0.4 s, react.dev 1.3x, at **zero permanent schema cost**.
-- firecrawl-mcp adds 25 tool schemas, 36,321 bytes, ~9,080 schema tokens
-  (`BUNDLED-TOOLS/capability-records/firecrawl-mcp.json`), and keyless only
-  `scrape` and `search` work: 21 answer *"Unauthorized: API key is required"*,
-  `extract` is deprecated, `parse` needs a self-hosted URL. It is security-held
-  and never registered by default.
+- firecrawl-mcp 3.40.0 adds 28 tool schemas, 96,715 bytes (~24,180 schema
+  tokens), and no tool worked without a key in the last sweep
+  ([record](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/blob/main/BUNDLED-TOOLS/capability-records/firecrawl-mcp.json)).
+  It is started by the toolbox or registered for one project, never by default,
+  and needs `FIRECRAWL_API_KEY`.
 
 Traps:
 
@@ -198,7 +198,8 @@ Traps:
 Engine skill packs are content, not authority: a third-party pack such as
 `awesome-gamedev-agent-skills` may supply engine idioms, but the owning Forge, the
 installed engine version and the project's own files outrank it, and only the
-skills for the detected engine are read. See `docs/RECOMMENDED-GAME-DEV-SKILLS.md`.
+skills for the detected engine are read. See the bundle repository's
+[RECOMMENDED-GAME-DEV-SKILLS.md](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/blob/main/docs/RECOMMENDED-GAME-DEV-SKILLS.md).
 
 ## Specialized optimization belongs to the owner
 

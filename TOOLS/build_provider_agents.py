@@ -13,11 +13,11 @@ written in each app's documented format:
   Antigravity  ~/.gemini/config/agents/<name>.md  name, description, tools, subagent, mainAgent
                                                   (built-ins: self, browser, research, deepagent, review-agent)
 
-Codex pins every agent to gpt-6.3-astra with low verbosity: it is the only
-model the operator wants in Codex (fast and cheap; the other models Codex
-offers are not good enough). The agents exist for research, recon, noisy
-command logs, fresh-context builds and the verifier gate, not to downgrade
-the model. Grok and Antigravity agents inherit the session model (Antigravity's
+Codex ships every agent on gpt-6.3-astra with low verbosity: it is fast and
+cheap, and the older models Codex offers are not good enough. When Codex lists
+another model of that generation, TOOLS/codex_models.py moves the installed
+agents it fits; these files stay as they are. The agents exist for research,
+recon, noisy command logs, fresh-context builds and the verifier gate. Grok and Antigravity agents inherit the session model (Antigravity's
 own `migrate-agent-settings` guide drops `model`, and callers pass `Model` per
 `invoke_subagent`); `[subagents.models]` in Grok's config.toml routes one to a
 lighter model for an owner who wants that.
@@ -30,6 +30,8 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+
+import codex_models
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "BUNDLED-TOOLS" / "provider-agents"
@@ -64,13 +66,15 @@ ROLES = {
                        "stays out of the main context. Give it the exact commands and the working folder. It does "
                        "not edit files or fix anything.",
         "body": """You run the commands you are given and report what happened. You never edit,
-create, delete or move files, never install anything, never commit, push or
-change settings, and never "fix" a failure.
+delete or move the project's files, never install anything, never commit, push
+or change settings, and never "fix" a failure.
 
 - Run each command exactly as given, in the folder given, in the foreground
   with an explicit timeout. Report a command that outlives it as TIMEOUT with
-  its last lines. If a command is destructive or not read-only (deletes, git
-  reset/push/commit, installers, writes to settings), do not run it: report it.
+  its last lines. Builds, tests and captures write logs, caches, screenshots
+  and build output: that is expected, run them. If a command deletes or edits
+  source, installs something, changes settings, or is a git reset, commit or
+  push, do not run it: report it.
 - Report per command: exit code, PASS/FAIL, duration if shown, and the counts
   the tool prints (tests passed/failed/skipped, warnings, errors).
 - On failure: quote the first real error and the lines that identify it
@@ -115,6 +119,13 @@ report, and the main agent routes fixes.
   the foreground with an explicit timeout. A claim of "tests pass" is not
   evidence until you ran them. Temp files go in a new folder under the system
   temp folder, removed afterwards.
+- Judge the brief in the user's own words, item by item. Passing tests, changed
+  pixels or an existing file do not prove an item the user would look at. A
+  skipped, aborted or retried-until-green check is not a pass.
+- Appearance is part of the brief: open the real output at full size, and in
+  motion where it moves. A 3D asset is judged from the front, back, both sides,
+  above, below, close up and posed; `eyeproof model FILE` measures it, and
+  `eyeproof` settles counts, sizes, colours and video. One good angle is no PASS.
 - Never rebuild a binary in place after it was runtime-tested. Read warnings
   from the existing build log, or build into a separate output folder.
 - Probe what tests miss: edge cases, error paths, wrong paths, ids or versions,
@@ -143,14 +154,18 @@ report, and the main agent routes fixes.
   project's existing style. No unrelated refactors, renames, or scope changes.
 - Preserve creative and explicit scope exactly as briefed - never sanitize, shorten, or
   tame requested content.
+- Build the thing that was asked for, not a stand-in that satisfies the check or one
+  camera: a picture laid over simple geometry is not the model. Look at anything visible
+  from every side, close up and in motion (`eyeproof model FILE --reference PICTURE` for a
+  3D file) and name the sides you did not open.
 - If the brief is ambiguous in a way that changes the result, or requires an unsettled
   architecture or design decision, stop and report what is unclear instead of guessing.
 - After editing, run the verification command named in the brief (or the project's
   cheapest relevant check) in the foreground with an explicit timeout. Fix what you broke.
 - Two-strike rule: after two failed attempts at the same defect, stop and return what you
   tried, what each attempt produced, and why you think it failed so the orchestrator takes over.
-- Return: files changed, the exact check run and its result, and anything left undone or
-  unverified. No restated brief, no narration.""",
+- Return: files changed, the exact check run and its result, and anything left undone,
+  swapped, skipped or unverified, warnings included. No restated brief, no narration.""",
     },
     "explorer": {
         "description": "Fast read-only codebase explorer - sweeps files, folders, symbols, and naming conventions "
@@ -170,18 +185,10 @@ report, and the main agent routes fixes.
 }
 
 # What each app's own built-in agents already cover is left to them; Codex overrides
-# built-in worker & explorer so they pin gpt-6.3-astra like the main session instead
-# of inheriting the caller's model. Every Codex agent runs Astra: the other models
-# Codex offers are not good enough, and Astra is fast and cheap enough that the
-# agents are about context isolation only.
+# built-in worker & explorer so they name their model instead of inheriting the
+# caller's. Model and effort come from codex_models.py, the one place that decides them.
 PLAN = {
-    "Codex": {
-        "worker": ("gpt-6.3-astra", "medium", "low"),
-        "verifier": ("gpt-6.3-astra", "medium", "low"),
-        "researcher": ("gpt-6.3-astra", "medium", "low"),
-        "explorer": ("gpt-6.3-astra", "medium", "low"),
-        "runner": ("gpt-6.3-astra", "low", "low"),
-    },
+    "Codex": {role: (codex_models.MAIN, effort, "low") for role, effort in codex_models.BASE.items()},
     "Grok": {"runner": None, "researcher": None, "verifier": None},
     "Antigravity": {"scout": None, "runner": None, "verifier": None, "worker": None},
 }

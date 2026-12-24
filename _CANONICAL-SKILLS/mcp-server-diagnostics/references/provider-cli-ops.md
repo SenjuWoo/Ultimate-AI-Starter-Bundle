@@ -97,6 +97,6 @@ tool prep stall, NOT a model problem (model inference itself is ~2s).
 
 - `references/providers-windows.md` — per-provider MCP config files, test commands, stderr logs, the provider-runtime venv trap
 - `references/grok-mcp.md` — Grok's server cliff, the disabled list, config.toml behaviour
-- `references/codebase-memory-ops.md` and `references/codebase-memory-mcp-upgrade.md` — UI RPC lockdown (issue #1663), `/api/index` slots, re-registration, upgrades
+- `references/codebase-memory-ops.md` — opt-in codebase-memory: upgrade, dashboard host, UI RPC lockdown, `/api/index` slots, re-registration
 - Releasing the bundle itself: `release-checklist` (`references/bundle-release-metadata.md`) (`check_versions.py --set`, manifest last, `release.yml` publishes)
 - Timed standalone `initialize` + `tools/list` probe: `uabs handshake`

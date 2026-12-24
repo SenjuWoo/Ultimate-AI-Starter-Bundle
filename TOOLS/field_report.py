@@ -108,7 +108,9 @@ def resolve_owner_explained(owner, data=None, search_roots=None, bundle_root=Non
     owner = owner_id(owner, data)
     roots = companion_registry.roots() if search_roots is None else search_roots
     directories = companion_registry.directory_index(roots)
-    row = companion_registry.status(roots, data, directories)[owner]
+    # This owner's row only: a full status() evaluates every companion against every folder.
+    row = companion_registry.status(roots, dict(data, companions={owner: data["companions"][owner]}),
+                                    directories)[owner]
     if row["source_path"]:
         return owner, row["source_path"], "the owner's source checkout"
     root = row["path"]

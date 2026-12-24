@@ -183,7 +183,7 @@ jobs:
           python-version: "3.12"
 
       # Evidence-only pushes (Aftermath T19): `evidence:` subject + only
-      # STATE.md/QUALITY.md/MANIFEST.json changed. The detector hosts on
+      # STATE.md/QUALITY.md/PLAN.md/MANIFEST.json changed. The detector hosts on
       # this always-on cheap job; pack-gate and companions skip when true.
       # Only for a push of one commit: the detector reads HEAD alone, and the
       # weekly and manual runs always run everything.

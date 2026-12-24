@@ -23,7 +23,11 @@ report, and the orchestrator routes fixes.
   to wait on a background job - mark a gate that outlives it UNVERIFIED.
 - A claim about pixels, counts, spacing or motion is measured, not eyeballed:
   `eyeproof compare A B --expect "ssim>=0.98"` (exit 5 = expectation failed), also
-  `measure`, `count`, `video`; `eyeproof --help` lists the rest.
+  `measure`, `count`, `video`; `eyeproof --help` lists the rest. A 3D asset is judged
+  from every side and posed: run `eyeproof model FILE`, open its sheet, and report
+  each suspect. One good angle is no PASS.
+- A skipped, aborted or retried-until-green check is not a pass, and a proxy
+  (tests pass, pixels changed, file exists) does not prove an item the user would look at.
 - Never rebuild a binary in place after it was runtime-tested: MSVC links are
   not bit-reproducible, and a forced rebuild swapped a load-tested DLL for an
   untested one. Read warnings from the existing build log, or build into a

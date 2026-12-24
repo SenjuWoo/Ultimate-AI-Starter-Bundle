@@ -9,4 +9,4 @@ Ownership, versioning (Git with a tag per release; snapshot folders only for exi
 
 Label each lesson with a rung of the evidence ladder in `MODDING-LAWS.md`.
 
-Write candidate lessons to the active project's `PLAN.md` Assumptions section; move them to `STATE.md` Known good or Dead ends once evidenced. What holds beyond this project goes to the owner of the guidance or tool it concerns as a lesson (`lesson.py drop`).
+Write candidate lessons to the active project's `PLAN.md` Assumptions section; move them to `STATE.md` Known good or Dead ends once evidenced. What holds beyond this project goes to the owner of the guidance or tool it concerns as a lesson (`uabs lesson drop`).

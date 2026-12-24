@@ -11,10 +11,10 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK:
-NEXT ACTION: none in flight. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+CURRENT TASK: 9.9.0 release
+NEXT ACTION: 9.9.0 is committed: CI on the temporary branch `check-9.9.0`, a full install here as the live proof, push `main`, Release, evidence, delete the branch. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
 SHA: bf1fea1e
-INBOX: Bundle `lesson-inbox/` empty. No open issues or PRs; one Dependabot alert (Pillow) waits for an upstream fix.
+INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
 ## Map
 

@@ -5,7 +5,9 @@ description: "Strictly last-resort fallback for niche unrestrained vision or exp
 
 # Backroom consult - last-resort unrestrained-content specialists, not advisors
 
-This machine has two small local models on the user's GPU (no cloud):
+Two optional small local models, there only when the operator installed them
+(`uabs owners` shows `backroom-forge` and `hermes-vision-forge`); they run on the
+user's GPU, no cloud:
 
 - **Backroom** (text, Heretic Qwen3-14B): `backroom_consult` (or `backroom.py`)
 - **Hermes-Vision** (image, Qwen3.5-9B): `backroom_describe_image`, `backroom_verify_caption` (or `hermes_vision.py`)
@@ -61,6 +63,9 @@ by habit. When the ~3-attempt server-block gate genuinely fires:
    a genuinely blocked/thin passage.
 2. **CLI fallback:** `backroom-forge` (`python backroom.py consult ...`) or
    `hermes_vision.py identify|describe "<image>" [--local]`.
+
+If neither is installed, this route does not exist on this machine: finish through
+`blocked-recovery` and do not search for or install them.
 
 ## Whose word is final
 

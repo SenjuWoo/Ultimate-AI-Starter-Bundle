@@ -46,6 +46,5 @@ same ("the older 'grok rewrites them' note was wrong").
 Before killing a stale server process (e.g. an old Forge version still running
 under a gateway): prove the broker talks to the NEW server by calling the MCP
 tool yourself (e.g. `forge_version` returns the new version). Only then is the
-old one dead weight and safe to `taskkill /PID <pid> /F` (single slash — MSYS
-path conversion is off on this box; `//PID` is rejected). Windows lets you
-delete a running executable's folder, so kill first, then delete.
+old one dead weight and safe to `taskkill -PID <pid> -F` (dash switches work
+from every shell). Windows lets you delete a running executable's folder, so kill first, then delete.

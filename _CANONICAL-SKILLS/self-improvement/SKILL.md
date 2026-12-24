@@ -1,6 +1,6 @@
 ---
 name: self-improvement
-description: "Self-improvement: hand anything the next agent should not have to rediscover to its owner (lesson.py drop)."
+description: "Self-improvement: hand anything the next agent should not have to rediscover to its owner (uabs lesson drop)."
 ---
 
 # Self-improvement
@@ -86,7 +86,7 @@ Before working on a project, forge or skill you own:
 
 ## The bundle ledger
 
-`LESSONS.md` keeps the bundle's verified and rejected history (`lesson.py add`,
+`LESSONS.md` keeps the bundle's verified and rejected history (`uabs lesson add`,
 `verify`, `promote`, `reject`). A rejected row keeps its reason so a later chat does
 not re-propose it. New findings go through `drop`; promoted rows are removed once the
 skill or reference they name carries them.

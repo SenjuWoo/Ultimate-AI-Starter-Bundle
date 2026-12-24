@@ -41,4 +41,4 @@ description: "MCP server diagnostics: handshake checks, Windows CLI/launcher dif
 - An empty stderr log is itself evidence: nothing printed = died before first output (spawn failure), not slow output.
 - Verify with the client's own test command where it exists (`hermes mcp test <name>`, `grok mcp list --json`), and remember config changes need a client restart.
 - Per-provider config locations, precedence, and env knobs: `references/providers-windows.md`.
-- codebase-memory UI/HTTP API quirks (slot-status list, RPC allowlist, re-register recipe): `references/codebase-memory-ops.md`.
+- codebase-memory (opt-in) upgrade and UI/HTTP API quirks (slot-status list, RPC allowlist, re-register recipe): `references/codebase-memory-ops.md`.

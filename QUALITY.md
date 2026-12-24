@@ -5,16 +5,20 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
-Version: 9.8.1
-Commit: 62da66722a03
+Version: 9.9.0
+Commit: see the tag `v9.9.0`
 Date: 2026-12-23
-Assessor: Local Windows verification and one independent review of the change, then the release and an install. Rows this version did not touch keep their 9.7.x evidence and say so.
+Assessor: Local Windows verification and independent reviews of the installer, hook, skill and document changes; the faults they found were fixed and re-tested. Rows this version did not touch keep their earlier evidence and say so.
 Verdict: usable-with-gaps
 Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Release gate | 3 | cmd: CI `51441222922` on `bf1fea1e`, all nine jobs green (contract checks and pack gate on Python 3.12 to 3.15, companion install, clean-machine install and uninstall), and again on `main`. The one-piece local gate was not run for 9.8.1; for 9.8.0 it did not pass on an overloaded PC, where two steps reached their time limits. |
+| Release gate | 3 | cmd: the full run for 9.9.0 is CI on a temporary branch, listed under post-release checks once it is done. The one-piece local gate was not run: the PC was in use by other projects. |
+| 3D check (`eyeproof model`, 9.9.0) | 4 | cmd: `python TESTS/test_eyeproof_model.py` 15 OK, each fault built next to a sound control; run: nine generated test models, all seven faulty ones named, both sound ones quiet. Limits: it names suspects and saves the views, a person or model still looks; added glow or rim-light shells read as open edges, so leave them out of the export. Not checked: a large set of real game assets. |
+| GPT-6.3 rules and model table (9.9.0) | 3 | cmd: `python TESTS/test_codex_models.py` 10 OK with made-up model lists; run: the live table keeps every helper on Astra, the only 6.3 model listed today. The Astra rules answer documented complaints with sources in `docs/TOOL-EVALUATIONS.md`. Not measured: the same tasks with and without the rules. |
+| Switched-off servers and plugins (9.9.0) | 4 | compare: `TESTS/Test-McpUserState.ps1` holds every app's writer, the Hermes profile migration and the Kimi plugin step to "off stays off, the version still moves"; the first review caught the last two still switching things on. |
+| Installer upkeep (9.9.0) | 4 | cmd: `Test-InstallerSteps`, `Test-InstallLeftovers`, `Test-InstructionLedger` and `Test-HermesProfiles` PASS on throw-away folders. |
 | Post-install script (9.8.1) | 4 | cmd: the contract test runs the installer's own block in Windows PowerShell 5.1 for a full, a skills-only, a tools-only and a failing run; it fails on 9.8.0 (skills-only skipped) and passes now, and a failing script still cannot fail the install. |
 | `uabs recent` (9.8.0) | 3 | run: the installed command answered a real topic with exit 0 and 29 items from YouTube, GitHub, Hacker News and dev.to, plus a coverage list; cmd: `python TESTS/test_recent_signal.py` 8 OK (six planted variables do not reach the engine, a topic cannot become an option, all six named sources are requested, a failed run keeps an earlier report, exit codes). An independent review found 8 defects in the first version; all were fixed and re-tested, and the review was not repeated. Limits: Reddit refused every keyless route on that network, and word-match ranking lets off-topic items through. Not checked: Polymarket hits, `--pass` with a real key, another PC. |
 | Tool updates (9.7.2) | 4 | cmd (9.7.2; the 2026-12-23 check finds 0 stale pins): `python TOOLS/audit_catalog_versions.py --verify` 4 PASS, 1 HOLD with old and new servers started and their tool lists compared; Context7 4.9.19 answered a live call without a key; comfy-cli 1.32.0 and 1.33.0 help compared. Not checked: calls that need a key. |
@@ -24,7 +28,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 | `uabs` command | 4 | cmd: `python TESTS/test_uabs.py` 9 OK; seen: `uabs` and `eyeproof` run after an install from cmd, PowerShell 5.1, PowerShell 7 and Git Bash, with `ssim>=0.98` passed whole. Evidence from 9.7.0; unchanged since. |
 | Skill text | 3 | compare: 421 audited edits in 160 files, `_CANONICAL-SKILLS` 10,254,120 -> 9,407,213 bytes; contract word diff against 9.6.0 shows only command names and the new vision rule. Not measured: a replayed task set before and after, so "better answers" is a judgement. Evidence from 9.7.0; unchanged since. |
 | Plugin serves bundle text | 4 | cmd: `python TOOLS/sync_plugin_skills.py --check` 15 skills match; compare: after an install the skill files read by Claude, Codex, Grok, Kimi, Hermes and Antigravity equal the bundle, the Claude, Grok and Kimi plugins included. Not checked: Codex with `-WithCodexNativePlugins`. Evidence from 9.7.0; unchanged since. |
-| Hooks | 4 | cmd: hook self-tests PASS; `test_ai_attribution.py` PASS, its wrapped-push, folder-change and 50 KB timing cases fail on the older hooks. Limit: a push inside a script reached through an unusual wrapper is not seen. Evidence from 9.7.0; unchanged since. |
+| Hooks | 4 | cmd: `test_pre_tool_dispatch.py`, `test_ai_attribution.py` and the hook self-tests PASS; the Grok, Antigravity and folder-in-a-variable cases fail on the 9.8.1 hooks. Limits: a push inside a script reached through an unusual wrapper is not seen. Not checked: a live Grok or Antigravity chat hitting a block. |
 | Tests | 4 | compare: contract suite 8,154 -> about 6,100 lines, 145 passed; each removal reviewed as pinning wording rather than behaviour. Not checked yet: mutation of the code the removed tests touched. Evidence from 9.7.0; unchanged since. |
 | Live deployment | 3 | seen (9.8.0): installed from the tree on one PC, installed-state doctor PASS, `sync_proof.py` PASS (26 hook and tool files byte-equal), 9/9 release files with matching digests. 9.8.1: a skills-only install from the tree ended with the local script, doctor and `sync_proof.py` PASS, 9/9 release files with matching digests. |
 
@@ -39,6 +43,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 ## Not checked
 
 - A live Unity Editor handshake for `unity-mcp`; paid model probes.
+- Whether the Claude desktop app honours `claudeMdExcludes` for a folder added to a chat: needs a new chat after the install.
 
 ## Next to raise the score
 

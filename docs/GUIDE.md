@@ -11,13 +11,16 @@ Sections
 
 - [Install options](#install-options)
 - [Installed is not enabled](#installed-is-not-enabled)
-- [AI preamble](#ai-preamble)
+- [AI preamble](#ai-preamble-0-native-reasoningaio-instructionmd)
+- [Model routing](#model-routing-claude-tiers)
+- [Adult asset projects](#adult-asset-projects)
 - [SOUL + AIO for every agent](#soul--aio-for-every-agent)
 - [How each app is wired](#how-each-app-is-wired)
 - [What gets installed](#what-gets-installed)
 - [Update tools later](#update-tools-later)
 - [Troubleshooting](#troubleshooting)
 - [Layout](#layout)
+- [Docs](#docs)
 - [AI contract](#ai-contract)
 - [Third-party components](#third-party-components)
 - [Maintaining](#maintaining)
@@ -93,12 +96,22 @@ Skyrim off retires the unmodified Skyrim skills and keeps any you edited.
 `%USERPROFILE%\.uabs\profile\PROFILE.md` is yours: how you like to work, your
 folders, your release habits. Each install also writes `MACHINE-MAP.md` (game
 folders, mod-manager staging, game logs, tool roots, AI app homes) and adds
-both to every provider as one capped block, so agents stop rediscovering paths.
+both as one capped block to the Claude, Codex, Grok and Kimi instruction files
+(Antigravity gets an on-demand skill; the profile is never added to a Hermes
+`SOUL.md`), so agents stop rediscovering paths.
 Nothing there is ever part of a repository. Start from the shipped template with
 `-ProfileTemplate autonomous-builder`; turn it off with `-SkipProfile`. To see
 where your own usage goes, run `python TOOLS\usage_report.py`, and for Claude Code
 per request `python TOOLS\claude_context_audit.py` and priced per model
 `python TOOLS\claude_cost_model.py` ([what they found here](USAGE-ECONOMY.md)).
+
+### New Codex models
+
+Codex agents run `gpt-6.3-astra`. `uabs codex-models` shows what each one runs. The
+daily update check applies a new 6.3 or newer model to the roles it fits and the next
+prompt says so; the main session never changes. To decide yourself, write
+`%USERPROFILE%\.uabs\profile\codex-models.json`, for example
+`{"worker": "gpt-6.3-sol"}`, or `{"adopt": false}` to keep every agent on Astra.
 
 ### Apps and forges by name
 
@@ -311,7 +324,7 @@ file. It is intentionally stable so provider prompt caches can reuse the prefix.
 
 | Tier | Role |
 |---|---|
-| Opus | Top tier (Opus 5.6): plan-only (`planner`), adult-adjacent build + drafting; an Opus main session builds inline. |
+| Opus | Top tier (Opus 5.6): plan (`planner`), build for a weaker main (`implementer`), adult-adjacent build + drafting; an Opus main session builds inline. |
 | Sonnet | Daily driver (Sonnet 5.6): mechanical non-sensitive work (worker/verifier/researcher tiers). |
 | Haiku | Lookups (Explore/runner tiers). |
 
@@ -397,7 +410,7 @@ Workspace templates fill only missing files. Existing project instructions,
 templates and settings are preserved. A successful install applies the stale-state
 cleanup: retired skills whose ownership receipt still matches, older-version
 leftovers, retired or dead marketplace entries, and backups past the retention limit
-(newest three per family). `-SkipCleanup` keeps everything; run
+(the newest three and the oldest of each family, and the logs of the last five installs). `-SkipCleanup` keeps everything; run
 `TOOLS\Clean-StaleState.ps1` without `-Apply` to preview. See [Windows recovery](WINDOWS-RECOVERY.md)
 for diagnostics, validation scope and persistent GitHub setup.
 
@@ -538,7 +551,7 @@ Choose by the actual job: tool support, image input when required, sufficient
 context, then measured correctness, latency and total cost. Escalate after a
 reproducible failure; neither price nor a newer name is a quality benchmark.
 
-Shipped aliases: `v4.1-flash`, `flash`, `muse`, `v4-pro`,
+Shipped aliases: `v4.1-flash-1214`, `v4.1-flash`, `flash-1017`, `flash`, `muse`, `v4-pro`,
 `gemini-flash`, `glm`, `grok`, `sol`, `opus`, `nemotron-ultra` and
 `nemotron-ultra-nofree`. These retain their configured targets; `sol` and
 `opus` do not automatically select the newest generation.
@@ -809,8 +822,8 @@ tools appear -- three surprises for one double-click, so it moved behind a flag:
 Skyrim skill pack, a small MCP core and project-specific tools. See [published packages](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/releases/latest),
 [the changelog](../CHANGELOG.md) and [evaluated component pins](../BUNDLED-TOOLS/CATALOG.json).
 
-The current candidate separates general tooling, Skyrim tooling and reverse
-engineering into independent owners. Install the recommended stack with
+General tooling, Skyrim tooling and reverse engineering have independent
+owners. Install the recommended stack with
 `START-HERE.bat -Packs skyrim,reverse`; install only general AI tools with
 `-ExcludePacks skyrim,reverse`. Explicit pack choices are remembered. Existing
 registered companions are detected and reused; the owner updates its existing
@@ -837,7 +850,6 @@ Use [Skyrim Forge](https://github.com/SenjuWoo/SkyrimForge) for Skyrim-only tool
 - **RTK** CLI and narrow safe routing; not a blanket command rewriter
 - **Universal Modder** CLI, offline knowledge and one on-demand guide router
 - **Impeccable** — UI design router plus a pinned executable HTML/CSS detector; no second browser download
-- **img2threejs** — staged image-to-procedural-Three.js reconstruction with resumable evidence gates
 - **Safe skill discovery** — telemetry-free pinned catalog search; candidates still pass provenance and dedupe review before they enter `_CANONICAL-SKILLS`
 - Grok MCP wiring + portable tool discovery
 
@@ -1000,6 +1012,7 @@ START-HERE.txt                     short human guide
 - [LM Studio settings and VRAM budgeting](../BUNDLED-TOOLS/lm-studio/README.md)
 - Skyrim assistant/task selection and prompt packs: [Skyrim Forge docs](https://github.com/SenjuWoo/SkyrimForge/tree/main/docs)
 - [Tool notices](../BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md) and [skill notices](../_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md)
+- [Windows path map](../WINDOWS-PATH-MAP.md) and [tooling matrix](TOOLING-MATRIX.md)
 - [Changelog](../CHANGELOG.md) and [latest published package](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/releases/latest)
 
 Changelog entries describe their release, not the current installation policy.
@@ -1030,7 +1043,7 @@ An AI or editor may write either CRLF or LF; git reports no change, and the mani
 `.bat` and `.cmd` files are CRLF on disk.
 
 [ci-convergence](../_CANONICAL-SKILLS/release-checklist/references/ci-convergence/GUIDE.md) owns the lifecycle.
-The maintainer pushes to `main` after the local gate (`TESTS/Test-Pack.ps1`); CI
+The maintainer pushes to `main` after the local gate (`python TOOLS/release_gate.py`); CI
 runs on that exact SHA, and `release.yml` publishes when `VERSION.txt` names a
 version with no tag yet: it waits for every other check, builds twice, requires
 identical bytes, fetches and verifies the latest companions for Full-Offline,
@@ -1082,9 +1095,7 @@ back originals it had moved aside. Provenance and pins:
 
 Ponytail is installed but **off by default**: a fresh machine sets Ponytail's own
 `defaultMode` to `off`, so no "smallest change" philosophy is imposed on creative or
-architectural work. The plugin stays enabled, which keeps `/ponytail` and the
-statusline available the moment you want them - upstream skips activation entirely
-at `off`, so nothing reaches the model until you ask.
+architectural work. Nothing reaches the model until you ask.
 
 ```
 python TOOLS/ponytail_mode.py status              # read-only; exits 1 on a real leak
@@ -1106,7 +1117,8 @@ python TOOLS/ponytail_mode.py init   --apply       # install time: off only if n
   hash of its original path, and a collision is reported rather than resolved.
 - For the same reason `off` and `auto` switch the ponytail plugin off where the bundle
   owns the switch: Claude's `enabledPlugins` (Claude Code's `skillOverrides` does not
-  apply to plugin skills) and Antigravity's `config.json` `plugins.ponytail.enabled`.
+  apply to plugin skills), Codex's `config.toml` and Kimi's `plugins/installed.json`.
+  Antigravity's `config.json` belongs to its language server and is left alone.
   Each file is backed up first. `lite`/`full`/`ultra` switch it back on, which is also
   how `/ponytail` comes back in those apps.
 - `lite`/`full`/`ultra` restore the parked copies (original bytes first) and set the

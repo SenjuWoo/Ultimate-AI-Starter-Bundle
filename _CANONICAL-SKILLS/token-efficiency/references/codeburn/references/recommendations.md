@@ -11,7 +11,7 @@ not permission to run its apply/remove actions.
 | Lower Bash output cap | Use per-command limits, retained complete logs and focused summaries. The cap minus a proposed cap is not measured output or saving. Don't silently truncate compiler errors, diffs or machine-readable data. |
 | Unused custom agents | Check ownership, purpose and dependencies; keep specialists on demand. A short observation window is not proof of redundancy. |
 | Expensive sessions without edits | Research, reviews and planning can be valid deliverables. Check the requested outcome, retries and actual delivery rather than equating no edit with waste. |
-| High input/output ratio | Aggregate effective input includes cache; it is not a measured request size or stale-context diagnosis. Preserve verified handoff/state and start a focused chat at a useful milestone. |
+| High input/output ratio | Aggregate effective input includes cache; it is not a measured request size or stale-context diagnosis. Keep verified state in STATE.md at each milestone so compaction or a later session loses nothing. |
 | Cost outlier | Compare like workloads and applicable pricing/quota. Estimated API-equivalent dollars are not a subscription bill. Don't stop after a first patch when the user requested finished work. |
 | Repeated reads | Reuse evidence tied to unchanged inputs/SHA. Re-read when files, environment or scope changed; cross-session reads can be necessary. |
 
@@ -24,7 +24,7 @@ fields and successful task results when evaluating efficiency or quality.
 History is a candidate evidence source, not another always-loaded prompt. Keep
 dated failure, fix, proof and recheck condition in the owning project's STATE.md
 or evidence file. Stable personal choices stay in the private operator profile;
-portable verified lessons go to their owner through `lesson.py drop` (the bundle
+portable verified lessons go to their owner through `uabs lesson drop` (the bundle
 folds them into `project-intel`). No bulk history import,
 automatic agent deletion or global Bash cap is needed.
 

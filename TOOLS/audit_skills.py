@@ -10,6 +10,8 @@ FAIL conditions (these break the agent, silently):
   * mojibake in a description
   * canonical tree only: markdown naming a retired skill (BUNDLED-TOOLS/RETIRED-SKILLS.json)
     in backticks as if it were still a skill
+  * canonical tree only: markdown naming a script by its bare file name when `uabs`
+    has a command for it (readers have `uabs lesson` on PATH, not lesson.py)
 
 WARN conditions (these cost context, not correctness):
   * SKILL.md body over the Agent Skills tier-2 budget (~5k tokens / 500 lines)
@@ -76,32 +78,60 @@ RETIRED_REF_EXEMPT = {'img2threejs', 'roblox-game-development', 'obsidian-cli',
 RETIRED_REF_SKIP_FILES = {'THIRD-PARTY-NOTICES.md', 'RETIRED-SKILLS.json'}
 
 
-def retired_reference_fails(root):
-    """FAIL for each canonical markdown that backticks a retired skill name."""
-    import json
-    here = os.path.dirname(os.path.abspath(__file__))
-    reg = os.path.join(here, '..', 'BUNDLED-TOOLS', 'RETIRED-SKILLS.json')
-    if os.path.basename(os.path.normpath(root)) != '_CANONICAL-SKILLS' or not os.path.isfile(reg):
-        return []
-    with open(reg, encoding='utf-8') as fh:
-        names = {r['name'] for r in json.load(fh).get('retired', [])} - RETIRED_REF_EXEMPT
-    names -= {d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d))}
-    out = []
+def markdown_lines(root):
+    """(relative path, line number, line) for every canonical markdown the reference rules cover."""
     for dirpath, _, files in os.walk(root):
         for f in files:
             if not f.endswith('.md') or f in RETIRED_REF_SKIP_FILES or 'CHANGELOG' in f.upper():
                 continue
             path = os.path.join(dirpath, f)
             try:
-                lines = open(path, encoding='utf-8').read().split('\n')
+                with open(path, encoding='utf-8') as fh:
+                    lines = fh.read().split('\n')
             except (OSError, UnicodeDecodeError):
                 continue
+            rel = os.path.relpath(path, root).replace(os.sep, '/')
             for i, line in enumerate(lines, 1):
-                for n in names:
-                    if '`%s`' % n in line:
-                        out.append('%s:%d: names retired skill `%s` as a skill; point at its current home'
-                                   % (os.path.relpath(path, root).replace(os.sep, '/'), i, n))
-    return out
+                yield rel, i, line
+
+
+def is_canonical(root):
+    return os.path.basename(os.path.normpath(root)) == '_CANONICAL-SKILLS'
+
+
+def retired_reference_fails(root):
+    """FAIL for each canonical markdown that backticks a retired skill name."""
+    import json
+    here = os.path.dirname(os.path.abspath(__file__))
+    reg = os.path.join(here, '..', 'BUNDLED-TOOLS', 'RETIRED-SKILLS.json')
+    if not is_canonical(root) or not os.path.isfile(reg):
+        return []
+    with open(reg, encoding='utf-8') as fh:
+        names = {r['name'] for r in json.load(fh).get('retired', [])} - RETIRED_REF_EXEMPT
+    names -= {d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d))}
+    return ['%s:%d: names retired skill `%s` as a skill; point at its current home' % (rel, i, n)
+            for rel, i, line in markdown_lines(root) for n in names if '`%s`' % n in line]
+
+
+def bare_script_fails(root):
+    """FAIL for a script named without `uabs` or a folder although uabs has a command for it.
+
+    Only the scripts in uabs.py's command table: a maintainer command such as
+    `python TOOLS/generate_manifest.py .` names its folder and stays legitimate.
+    """
+    if not is_canonical(root):
+        return []
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    try:
+        import uabs
+    except ImportError:      # the audit copied out on its own has no command table
+        return []
+    finally:
+        sys.path.pop(0)
+    alias = {script: name for name, (script, _) in uabs.TOOLS.items()}
+    bare = re.compile(r'(?<![\w./\\-])(?<!uabs )(%s)(?![\w-])' % '|'.join(map(re.escape, sorted(alias))))
+    return ['%s:%d: names %s, which is not on PATH; write `uabs %s`' % (rel, i, m.group(1), alias[m.group(1)])
+            for rel, i, line in markdown_lines(root) for m in bare.finditer(line)]
 
 
 def audit(root):
@@ -149,6 +179,7 @@ def audit(root):
             warns.append('%s: description ~%.0f token-equivalents -- large discovery entry' % (sk, dt))
         rows.append((sk, dt, bt, bl))
     fails.extend(retired_reference_fails(root))
+    fails.extend(bare_script_fails(root))
     if not rows and not fails:
         fails.append('no SKILL.md files found; nothing was audited')
     return fails, warns, rows

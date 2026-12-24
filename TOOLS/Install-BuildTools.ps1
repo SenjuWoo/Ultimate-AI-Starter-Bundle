@@ -21,12 +21,12 @@ function Find-BuildCommand([string]$Name, [string[]]$Candidates = @()) {
 function Add-BuildPath([string]$Directory) {
   if (($env:PATH -split ';') -notcontains $Directory) { $env:PATH = $Directory + ';' + $env:PATH }
   if ($CheckOnly) { return }
-  $userPath = [Environment]::GetEnvironmentVariable('PATH','User')
-  if ($null -eq $userPath) { $userPath = '' }
-  if (($userPath -split ';') -notcontains $Directory) {
+  $userPath = [string](Get-UabsUserPathText)
+  # Entries are compared expanded, and the stored text keeps its %VARIABLES%.
+  if (([Environment]::ExpandEnvironmentVariables($userPath) -split ';') -notcontains $Directory) {
     $backup = Join-Path $stateRoot ('build-path.before-' + (Get-Date -Format 'yyyyMMdd-HHmmss-ffff') + '.json')
     @{path=$userPath} | ConvertTo-Json | Set-Content -LiteralPath $backup -Encoding UTF8
-    [Environment]::SetEnvironmentVariable('PATH', ($userPath.TrimEnd(';') + ';' + $Directory).TrimStart(';'), 'User')
+    Set-UabsUserPathText ($userPath.TrimEnd(';') + ';' + $Directory).TrimStart(';')
   }
 }
 function Require-BuildCommand([string]$Name, [string]$Package, [string[]]$Candidates = @()) {

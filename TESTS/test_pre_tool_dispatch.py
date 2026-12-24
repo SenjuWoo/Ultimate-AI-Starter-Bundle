@@ -57,6 +57,35 @@ def hermes(command: str, cwd=None) -> bytes:
                        "cwd": str(cwd or ROOT)}).encode("utf-8")
 
 
+def grok(command: str, cwd=None, post: bool = False) -> bytes:
+    """The sample payload of Grok's hook guide (10-hooks.md, "Input") carrying this command."""
+    return json.dumps({
+        "hookEventName": "post_tool_use" if post else "pre_tool_use",
+        "hook_event_name": "PostToolUse" if post else "PreToolUse",
+        "sessionId": "abc-123",
+        "cwd": str(cwd or ROOT),
+        "workspaceRoot": str(cwd or ROOT),
+        "permissionMode": "default",
+        "toolName": "run_terminal_command",
+        "toolInput": {"command": command, "description": "check"},
+        "timestamp": "2026-04-14T12:00:00Z",
+        "toolUseId": "call-1",
+        "toolInputTruncated": False,
+    }).encode("utf-8")
+
+
+def missing_drive_line() -> str | None:
+    """A script line naming a drive this machine lacks; None when no drive can be told apart."""
+    sys.path.insert(0, str(HOOKS))
+    try:
+        import assumption_gate
+    finally:
+        sys.path.remove(str(HOOKS))
+    drives = assumption_gate.existing_drives()
+    missing = next((c for c in "QJKXYZBHIMNOPRSTUVW" if c not in drives), None)
+    return "copy " + missing + ":" + BS + "tools" + BS + "x.exe ." if drives and missing else None
+
+
 def deny_reason(answer, hermes_host: bool):
     """The reason when the host honours this answer as a deny, else None."""
     if not isinstance(answer, dict):
@@ -265,6 +294,111 @@ class DispatchParity(unittest.TestCase):
         }).encode("utf-8"))
         self.assertEqual(code, 0, err)
         self.assertEqual(answer.get("decision"), "allow")
+
+    def antigravity_write(self, tool: str, **args):
+        code, answer, err = run("pre_tool_hook.py", json.dumps({
+            "hookEventName": "PreToolUse",
+            "cwd": str(ROOT),
+            "toolCall": {"id": "6", "name": tool, "args": dict(args, Path=str(ROOT / "x.ps1"))},
+        }).encode("utf-8"))
+        self.assertEqual(code, 0, err)
+        return answer
+
+    def test_antigravity_writes_reach_the_assumption_gate(self):
+        # Its file tools name the written text Content, Replacement or, per entry
+        # of Edits, Target (the old text) and Replacement (the new text).
+        bad = missing_drive_line()
+        if bad is None:
+            self.skipTest("no drive letter is known to be missing here")
+        for tool, args in (
+            ("write_file", {"Content": bad, "Overwrite": True}),
+            ("edit_file", {"Target": "old", "Replacement": bad}),
+            ("edit_file", {"Edits": [{"Target": "a", "Replacement": "Write-Host ok"},
+                                     {"Target": "b", "Replacement": bad}]}),
+        ):
+            answer = self.antigravity_write(tool, **args)
+            self.assertEqual(answer.get("decision"), "deny", args)
+            self.assertIn("Unverified path in x.ps1", answer.get("reason", ""), args)
+
+    def test_antigravity_clean_writes_are_allowed(self):
+        bad = missing_drive_line() or "old"
+        for tool, args in (
+            ("write_file", {"Content": "Write-Host ok", "Overwrite": True}),
+            # The old text is what the edit removes: only the new text is judged.
+            ("edit_file", {"Target": bad, "Replacement": "Write-Host ok"}),
+            ("edit_file", {"Edits": [{"Target": bad, "Replacement": "Write-Host ok"}]}),
+            ("edit_file", {"Edits": "C:" + BS + "not-a-list"}),
+        ):
+            self.assertEqual(self.antigravity_write(tool, **args), {"decision": "allow"}, args)
+
+
+class GrokPayload(unittest.TestCase):
+    """Grok sends hookEventName as Antigravity does, but no toolCall, and calls its shell run_terminal_command."""
+
+    def test_deny_matches_the_claude_payload(self):
+        code, answer, err = run("pre_tool_hook.py", grok(PIPE_TO_SHELL))
+        self.assertEqual(code, 0, err)
+        self.assertIn("pipes remote content", deny_reason(answer, False) or "", answer)
+        self.assertEqual(answer, run("pre_tool_hook.py", claude(PIPE_TO_SHELL))[1])
+
+    def test_shell_only_gates_run_for_its_shell_tool(self):
+        self.assertIn("storage_unavailable",
+                      deny_reason(run("pre_tool_hook.py", grok(NAMED_REPLACE))[1], False) or "")
+
+    def test_attribution_deny(self):
+        command = 'git commit -m "fix' + "\n\n" + "Co-Authored-" + 'By: Claude <noreply@anthropic.com>"'
+        code, answer, err = run("pre_tool_hook.py", grok(command))
+        self.assertEqual(code, 0, err)
+        self.assertTrue(deny_reason(answer, False), answer)
+
+    def test_status_is_rewritten_through_rtk(self):
+        sys.path.insert(0, str(HOOKS))
+        try:
+            import rtk_safe_hook
+        finally:
+            sys.path.remove(str(HOOKS))
+        with tempfile.TemporaryDirectory(prefix="uabs rtk ") as tmp:
+            # A stand-in for the pinned rtk: the test must not depend on an installed one.
+            if os.name == "nt":
+                (Path(tmp) / "rtk.cmd").write_bytes((
+                    '@if "%1"=="--version" (echo rtk ' + rtk_safe_hook.EXPECTED_RTK_VERSION
+                    + "& exit /b 0)\r\n@echo rtk git status\r\n@exit /b 3\r\n").encode())
+            else:
+                fake = Path(tmp) / "rtk"
+                fake.write_text('#!/bin/sh\n[ "$1" = --version ] && { echo rtk ' + rtk_safe_hook.EXPECTED_RTK_VERSION
+                                + "; exit 0; }\necho rtk git status\nexit 3\n", encoding="utf-8")
+                fake.chmod(0o755)
+            env = dict(ENV, PATH=tmp + os.pathsep + os.environ.get("PATH", ""))
+            done = subprocess.run([sys.executable, str(HOOKS / "pre_tool_hook.py"), "--pre"],
+                                  input=grok("git status"), capture_output=True, timeout=60, env=env)
+        answer = json.loads(done.stdout.decode("utf-8") or "{}")
+        self.assertEqual((answer.get("hookSpecificOutput") or {}).get("updatedInput"),
+                         {"command": "rtk git status", "description": "check"}, answer)
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_post_tool_note(self):
+        with tempfile.TemporaryDirectory(prefix="uabs grok post ", ignore_cleanup_errors=True) as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                "-c", "commit.gpgsign=false", *args], cwd=repo, check=True, capture_output=True)
+
+            git("init", "-q")
+            (repo / "VERSION").write_text("1.0.0\n", encoding="utf-8")
+            (repo / "CHANGELOG.md").write_text("## 1.0.0\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "first")
+            (repo / "VERSION").write_text("1.0.1\n", encoding="utf-8")
+            git("commit", "-q", "-am", "bump")
+            # Each note is said once per state folder, so the fixture brings its own.
+            env = dict(ENV, LOCALAPPDATA=str(Path(tmp) / "state"))
+            done = subprocess.run([sys.executable, str(HOOKS / "post_tool_hook.py"), "--post"],
+                                  input=grok("git commit -am bump", cwd=repo, post=True),
+                                  capture_output=True, timeout=60, env=env)
+        answer = json.loads(done.stdout.decode("utf-8") or "{}")
+        self.assertIn("CHANGELOG.md", (answer.get("hookSpecificOutput") or {}).get("additionalContext", ""), answer)
 
 
 class DispatchInProcess(unittest.TestCase):

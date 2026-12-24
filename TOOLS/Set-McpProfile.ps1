@@ -77,10 +77,16 @@ param(
   [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Kimi', 'Hermes', 'Antigravity'),
   [string]$PackRoot,
   [int]$GrokMcpBudget = 6,
-  [switch]$CheckOnly
+  [switch]$CheckOnly,
+  # With -Enable: bring the entries up to date but leave a server the user
+  # switched off switched off. -Repair passes it; -Auto and -Task always do so.
+  [switch]$KeepUserState
 )
 
 $ErrorActionPreference = 'Stop'
+# Only the profiles named by an explicit -Enable are switched on (set right
+# before they are written); repair, detection and migrations keep the user's choice.
+$script:keepSwitchedOff = $true
 
 if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 # Load the shared runtime resolver before the MCP writer. The writer deliberately
@@ -422,7 +428,7 @@ function Invoke-UabsProfileWrite {
           (-not $owned -or @($owned['providers']) -notcontains 'Hermes' -or @($owned['servers']) -notcontains $_)
         }).Count) { Write-Skip 'Hermes: personal/unowned entry left intact'; continue }
       }
-      $done = @(Add-UabsMcpHermes -Servers $providerServers -Refresh:($null -eq $taskPlan) -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -Scope 'global')
+      $done = @(Add-UabsMcpHermes -Servers $providerServers -Refresh:($null -eq $taskPlan) -KeepUserState:$script:keepSwitchedOff -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -Scope 'global')
       if ($done.Count) { Write-Ok ("Hermes  {0}  (machine-wide)" -f ($done -join ', ')); $touched += 'Hermes' }
       elseif (@($providerServers | Where-Object { -not (Test-UabsHermesServerDeclared -Id $_['id']) }).Count -eq 0) {
         Write-Skip 'Hermes  already registered'; $touched += 'Hermes'
@@ -536,12 +542,12 @@ function Invoke-UabsProfileWrite {
       $keys = if ($target.ProjectKey) { @(Get-UabsClaudeProjectKeys -ProjectPath $target.ProjectKey -ConfigPath $target.Path) } else { @('') }
       foreach ($k in $keys) {
         $done += @(Add-UabsMcpJson -Path $target.Path -Section $target.Section -Servers $write -Provider $prov `
-                     -Refresh:($null -eq $taskPlan) -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -ProjectKey $k -Scope $scope)
+                     -Refresh:($null -eq $taskPlan) -KeepUserState:$script:keepSwitchedOff -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -ProjectKey $k -Scope $scope)
       }
       $done = @($done | Select-Object -Unique)
     } else {
       $done = @(Add-UabsMcpToml -Path $target.Path -Section $target.Section -Servers $write -Provider $prov `
-                  -Refresh:($null -eq $taskPlan) -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -GrokTimeout:($prov -eq 'Grok') -Scope $scope)
+                  -Refresh:($null -eq $taskPlan) -KeepUserState:$script:keepSwitchedOff -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -GrokTimeout:($prov -eq 'Grok') -Scope $scope)
     }
     if ($done.Count) {
       $where = if ($Machine) { 'machine-wide' } else { 'this project only' }
@@ -579,7 +585,7 @@ function Invoke-UabsProfileWrite {
           if ($gr -and @($gr['providers']) -contains $prov -and @($gr['servers']) -contains $server['id']) { $globalOwned = $true }
         }
         if (-not $projectOwned -or $globalOwned) { continue }
-        $name = [regex]::Escape([string]$server['id'])
+        $name = Get-UabsTomlNamePattern ([string]$server['id'])
         $globalText = [IO.File]::ReadAllText($machineTarget.Path)
         if ($globalText -match ('(?m)^\[mcp_servers\.' + $name + '\.')) { continue }
         $pattern = '(?ms)^\[mcp_servers\.' + $name + '\].*?(?=^\[|\z)'
@@ -606,7 +612,7 @@ function Invoke-UabsProfileWrite {
       $desktop = Get-ClaudeDesktopConfigPath
       if ($desktop) {
         [void](Add-UabsMcpJson -Path $desktop -Section 'mcpServers' -Servers $write -Provider $prov `
-                 -Refresh -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -Scope 'global')
+                 -Refresh -KeepUserState:$script:keepSwitchedOff -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -Scope 'global')
       }
     }
   }
@@ -951,7 +957,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Repair') {
     }
     $invoke = @{
       Enable = @($job.Id); Providers = @($job.Providers); PackRoot = $PackRoot
-      GrokMcpBudget = $GrokMcpBudget; CheckOnly = $CheckOnly.IsPresent
+      GrokMcpBudget = $GrokMcpBudget; CheckOnly = $CheckOnly.IsPresent; KeepUserState = $true
     }
     if ($job.Global) { $invoke['Global'] = $true } else { $invoke['Path'] = $job.Path }
     & $PSCommandPath @invoke
@@ -1036,6 +1042,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Task') {
 
 if (-not $Path -and -not $Global) { throw 'Pass -Path <project directory>, or -Global to register machine-wide.' }
 
+if ($PSCmdlet.ParameterSetName -eq 'Enable') { $script:keepSwitchedOff = $KeepUserState.IsPresent }
 foreach ($id in $wanted) {
   $p = Get-UabsProfile $id
   Write-Head ("Enabling {0} -- {1}" -f $id, $p['title'])

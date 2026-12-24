@@ -89,7 +89,12 @@ What follows from it:
   requests).** Three calls cost 30% more than the whole job and see the
   conversation once, without investigating. Keep the advisor (Opus 5.6 on a
   Sonnet main) for a real fork mid-build; plan on Opus when the job is known
-  to be hard.
+  to be hard. Claude Code's advisor is deprecated: it turns off on 2027-01-05
+  for Claude subscriptions and Console accounts (2027-01-20 for Enterprise billed
+  through AWS Marketplace) unless
+  `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` is set (Claude Code 2.1.353 or
+  later; [advisor docs](https://code.claude.com/docs/en/advisor), checked
+  2026-12-23).
 - **An Opus chat should build inline.** An `implementer` request costs the
   same as an Opus main-chat request, so a second Opus saves nothing and
   re-reads the files. A Sonnet chat hands hard or large packages to
@@ -147,11 +152,13 @@ finished sooner" is a judgment the numbers bound, not a measurement.
 ### The other apps
 
 Each app's own documentation names a different lever. The bundle sets the
-ones that cannot break an account, and never names a model id for you:
+ones that cannot break an account. Its Codex, Kimi and Hermes starters name a
+default model, Grok's sets only `fork_secondary_model`, and a model you already
+chose is kept:
 
 | App | Helper agents | Cost lever its docs give | What the bundle does |
 | --- | --- | --- | --- |
-| Codex | overrides built-in `worker`, `explorer`; custom TOML files in `~/.codex/agents/` | `model`, `model_reasoning_effort`, `model_verbosity` per agent; `[agents] max_depth`, `max_threads` | Pins every agent (`worker`, `verifier`, `researcher`, `explorer` read-only, `runner`) to `gpt-6.3-astra` with `model_verbosity = "low"` — the only model wanted in Codex (fast and cheap; the other models are not good enough) — plus `[agents]` caps (`max_depth=1`, `max_threads=6`) and `codex-agent-team` routing |
+| Codex | overrides built-in `worker`, `explorer`; custom TOML files in `~/.codex/agents/` | `model`, `model_reasoning_effort`, `model_verbosity` per agent; `[agents] max_depth`, `max_threads` | Pins every agent (`worker`, `verifier`, `researcher`, `explorer` read-only, `runner`) to `gpt-6.3-astra` with `model_verbosity = "low"` (fast and cheap; the older models are not good enough). `uabs codex-models` moves the roles that fit to another 6.3 or newer model once Codex lists one: Sol builds, Terra researches, Luna explores and runs commands; the main session and `verifier` stay on Astra. Plus `[agents]` caps (`max_depth=1`, `max_threads=6`) and `codex-agent-team` routing |
 | Grok | built-in `general-purpose`, `explore`, `plan`; files in `~/.grok/agents/` | `[subagents.models]` routes a type to a lighter model | Adds `runner`, `researcher`, `verifier` (no edit tool, no nested spawns); stops Grok loading Claude's instruction file and agents |
 | Antigravity | built-in `self`, `browser`, `research`, `deepagent`, `review-agent`; files in `~/.gemini/config/agents/` | `Model` parameter on `invoke_subagent` (`inherit`, `flash_lite`, `flash`, `pro`) | Adds `scout`, `runner`, `worker`, and `verifier` (omitting `model:` per `migrate-agent-settings` so they inherit unless the caller passes `Model="flash_lite"` for `scout`/`runner` or `Model="flash"` for `worker`/`verifier`/`browser`) |
 | Kimi Code | built-in `coder`, `explore`, `plan` | none in config; the `Agent` tool takes a model per call | Routing text only |
@@ -281,9 +288,10 @@ not a bill. Plans and providers price these differently.
   the highest setting for hard debugging, not as the default for routine edits.
 - **Subagents.** Spawn them for independent work with a narrow brief; a full
   fork costs a full re-read.
-- **A lighter model for helpers.** The bundle never picks a model id for
-  another app: plans differ. Where you have a fast model, name it yourself:
-  `agents.default_subagent_model` in Codex's `config.toml`, a
-  `[subagents.models]` entry in Grok's, `delegation.model` in Hermes.
-- **Session length.** End a phase by updating STATE.md and start a fresh
-  session for the next one instead of one marathon thread.
+- **A lighter model for helpers.** Codex agents are already pinned. The Hermes
+  starter ships its routes under `delegation.backends.model_map.options`
+  (`delegation.model` is only the fallback when a child misses the map). The
+  bundle sets no `[subagents.models]` entry for Grok: where your plan has a fast
+  model, name it there.
+- **Session length.** Bring STATE.md up to date at the end of a phase and let the
+  host compact; a later session then starts from STATE.md and `git status`.

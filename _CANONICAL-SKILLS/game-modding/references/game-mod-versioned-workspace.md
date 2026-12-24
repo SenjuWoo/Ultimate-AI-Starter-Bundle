@@ -26,7 +26,7 @@ Before changing a file:
 3. Fully duplicate the current snapshot into the new version folder.
 4. Update `CURRENT.txt`.
 5. Create or update the new snapshot's `VERSION.md`.
-6. Start the new changelog entry with the AI application, model, reasoning mode, task, parent version, and intended files.
+6. Start the new changelog entry with the version, the parent version and what changes for the player. Agent, model and intended files go in `STATE.md` or `QUALITY.md`, never in the changelog.
 7. Edit only the new version.
 8. Never mark a partial or failed copy as current.
 9. Once the new version is current and verified, run `uabs prune <project>`: it keeps the active and previous folders and zips older ones to `<folder>.snapshot.zip` (`--apply`; ask the user first only on the first cleanup of a legacy project).

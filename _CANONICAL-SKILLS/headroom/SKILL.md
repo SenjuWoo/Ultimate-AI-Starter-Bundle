@@ -57,7 +57,7 @@ wrapping such an account produces:
 
 ```text
 model catalog: all retries exhausted  ("model catalog fetch returned no models")
-  -> the model selector shows "unknown"; grok-4.5 becomes unselectable
+  -> the model selector shows "unknown"; the account's normal Grok models become unselectable
 Unauthorized (401) from http://127.0.0.1:8787/p/<project>/v1/chat/completions
   -> every turn fails
 ```
@@ -90,7 +90,7 @@ that plainly rather than promising auto-compress.
 ### Symptom → cause
 
 If a user reports Grok showing an **"unknown" model**, or losing access to
-grok-4.5, check in this order:
+the account's normal models, check in this order:
 
 1. `GROK_MODELS_BASE_URL` / `GROK_MODEL_GROK_BUILD_BASE_URL` set to `127.0.0.1` → wrap is active, remove it
 2. A `function grok` in the PowerShell profile calling `headroom wrap grok` → rename/remove it

@@ -12,6 +12,8 @@
     changed bundle text replaces its block in place; user text before, between
     and after the blocks is kept;
     a hand-edited block is found by its first and last lines and replaced;
+    what the local post-install hook writes into a block is recorded, not
+    reported as a hand edit, and never backed up twice; a real one still is;
     a block that cannot be found is reported, its remnant stays as user text and
     one fresh block is written (no silent second copy of the bundle's text);
     a file with markers from an older release migrates (also with a stale ledger);
@@ -132,6 +134,39 @@ try {
   [void](Update-UabsClaudeAgentTeam -Path $md -Text $team2)
   Check 'hand-edited block: located by its first and last lines and replaced with the bundle text' ([IO.File]::ReadAllText($md) -ceq $updated) ($script:warned -join ' | ')
   Check 'hand-edited block: one warning names the edited block before it is rewritten' (($script:warned.Count -eq 1) -and ($script:warned[0] -like '*agent-team:start block was edited by hand*')) ($script:warned -join ' | ')
+
+  # ---- 4b. the local post-install hook is not a hand edit ------------------------
+  # The hook rewrites a line inside a block after every successful install.
+  $hooked = $updated.Replace($middle, 'A LINE THE LOCAL HOOK WRITES')
+  function HookedInstall { [void](Wire $md $team2 $profile2); [IO.File]::WriteAllText($md, $hooked, (New-Object Text.UTF8Encoding $false)); Sync-UabsInstructionLedger }
+  HookedInstall
+  $script:warned.Clear()
+  HookedInstall
+  Check 'post-install hook: its edit is recorded, the next install does not report a hand edit' ($script:warned.Count -eq 0) ($script:warned -join ' | ')
+  $baksHook = Baks $claude
+  HookedInstall
+  Check 'post-install hook: an identical backup is not taken again' (((Baks $claude) -eq $baksHook) -and ($script:warned.Count -eq 0)) ('{0} -> {1}' -f $baksHook, (Baks $claude))
+  [IO.File]::WriteAllText($md, $hooked.Replace('A LINE THE LOCAL HOOK WRITES', 'A LINE THE USER WROTE LATER'), (New-Object Text.UTF8Encoding $false))
+  [void](Wire $md $team2 $profile2)
+  $handBaks = @(Get-ChildItem -LiteralPath $claude -Filter '*.bak' -File | Where-Object { [IO.File]::ReadAllText($_.FullName).Contains('A LINE THE USER WROTE LATER') }).Count
+  Check 'post-install hook: a real hand edit is still reported and backed up' ((@($script:warned | Where-Object { $_ -like '*was edited by hand*' }).Count -eq 1) -and $handBaks -eq 1 -and ([IO.File]::ReadAllText($md) -ceq $updated)) (($script:warned -join ' | ') + ' backups: ' + $handBaks)
+
+  # Cleanup may remove an older backup right after the install, so only the newest one counts as "already saved".
+  $spare = Join-Path $claude 'SPARE.md'
+  $versions = @('first', 'second') | ForEach-Object { , (New-Object Text.UTF8Encoding $false).GetBytes($_) }
+  foreach ($i in 0, 1) {
+    $bak = $spare + ".before-test-$i.bak"
+    [IO.File]::WriteAllBytes($bak, $versions[$i]); (Get-Item -LiteralPath $bak).LastWriteTimeUtc = [datetime]::UtcNow.AddMinutes($i - 5)
+  }
+  Check 'backups: only the newest copy makes a new one unnecessary' ((Test-UabsInstructionBackedUp $spare $versions[1]) -and -not (Test-UabsInstructionBackedUp $spare $versions[0]))
+  foreach ($i in 0, 1) { Remove-Item -LiteralPath ($spare + ".before-test-$i.bak") -Force }
+
+  # A provider the install did not write: its hand edit is there before the hook runs.
+  [IO.File]::WriteAllText($md, $updated.Replace($middle, 'AN EDIT FROM BEFORE THE HOOK'), (New-Object Text.UTF8Encoding $false))
+  Sync-UabsInstructionLedger -EditedBefore @(Get-UabsEditedInstructionFiles | ForEach-Object { $_.Path })
+  $script:warned.Clear()
+  [void](Wire $md $team2 $profile2)
+  Check 'post-install hook: an edit from before the hook is still reported' (@($script:warned | Where-Object { $_ -like '*was edited by hand*' }).Count -eq 1) ($script:warned -join ' | ')
 
   # ---- 5. block that cannot be found ---------------------------------------------
   [IO.File]::WriteAllText($md, $updated.Replace($teamFirst, '## My own agent notes'), (New-Object Text.UTF8Encoding $false))

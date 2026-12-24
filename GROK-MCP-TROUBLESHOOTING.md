@@ -63,6 +63,9 @@ Measured: the two `Stop` hooks at `timeout: 30` cost **60.037s** per turn.
 hooks = false
 mcps = false
 skills = false
+# Without the next two, Grok also loads Claude's instruction file and agents.
+rules = false
+agents = false
 ```
 
 Claude Code keeps every hook. Only Grok stops running them.
@@ -165,6 +168,9 @@ pushing you over the limit) while your chosen servers still work:
 hooks = false
 mcps = false
 skills = false
+# Without the next two, Grok also loads Claude's instruction file and agents.
+rules = false
+agents = false
 
 [mcp_servers.housecarl]
 command = "C:/.../housecarl-mcp.exe"

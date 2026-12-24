@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""eyeproof: turn "it looks like..." into a number, for images, video and games.
+"""eyeproof: turn "it looks like..." into a number, for images, video, 3D models and games.
 
 A vision model sees a few downscaled stills. It miscounts, misjudges small gaps
 and offsets, and cannot see time. This tool measures the pixels instead, prints
@@ -15,6 +15,7 @@ JSON, and writes labelled views in SOURCE pixel coordinates for a second look.
   eyeproof video CLIP                  pacing, freezes, cuts, one-frame glitches, flicker, pops, loop seam
   eyeproof frames CLIP --around T      consecutive frames with timestamps and what changed between them
   eyeproof track CLIP --box X,Y,W,H    path of one object: drift, jumps, speed, gravity fit
+  eyeproof model FILE.glb              twelve sides of a 3D asset: projected picture, smears, holes, clipping, warped poses
   eyeproof windows | record OUT        list windows; record one (or a still) without focusing it
   eyeproof canary new|check DIR        what can this session's vision really read?
 
@@ -25,6 +26,7 @@ missing, 5 an expectation failed. The source file is never written to.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -36,7 +38,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PACKAGES = ("numpy", "opencv-python-headless")
 EDGE = 1568  # longest edge that current vision models read without downscaling on the standard tier
 FONT = 0     # cv2.FONT_HERSHEY_SIMPLEX
@@ -128,7 +130,9 @@ def out_path(args, source, suffix):
         folder.mkdir(parents=True, exist_ok=True)
         asked = [os.path.abspath(str(source))] + sorted((k, str(v)) for k, v in vars(args).items() if k != "fn")
         target = folder / ("%s-%s-%s.png" % (Path(source).stem[:60], suffix, hashlib.sha256(repr(asked).encode()).hexdigest()[:8]))
-    for src in (getattr(args, "image", None), getattr(args, "other", None), getattr(args, "clip", None)):
+    sources = [getattr(args, name, None) for name in ("image", "other", "clip", "model", "compare")]
+    sources += [s.partition("=")[2] or s for s in getattr(args, "reference", None) or []] + (getattr(args, "reference", None) or [])
+    for src in sources:
         if src and Path(src).exists() and target.exists() and os.path.samefile(src, target):
             raise Problem(2, "--out is the source file", "name another output")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -1281,6 +1285,16 @@ def cmd_canary(args):
             "measure_instead_of_judging": advice, "note": "time (motion, stutter, flicker) is never visible in a still: use video, frames and track"}
 
 
+def cmd_model(args):
+    """a 3D asset from twelve sides: projected picture, smears, holes, clipping, warped poses"""
+    spec = importlib.util.spec_from_file_location("eyeproof_model", Path(__file__).resolve().with_name("eyeproof_model.py"))
+    if not Path(spec.origin).is_file():
+        raise Problem(4, "eyeproof_model.py is not beside eyeproof.py", "run the bundle installer again")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.run(args, sys.modules[__name__])
+
+
 # ------------------------------------------------------------------ expectations and entry
 
 def lookup(result, key):
@@ -1388,6 +1402,15 @@ def build_parser():
     p.add_argument("--reach", type=float, help="how far it can move per frame, source pixels")
     p.add_argument("--score", type=float, default=0.55, help="match below this is lost")
     p.add_argument("--csv", help="write every position")
+    p = add("model", cmd_model, "model", view=True)
+    p.add_argument("--reference", action="append", metavar="[VIEW=]PICTURE",
+                   help="the picture the model was made from: is it pasted in, does the outline fit; repeat as back=B.png, yaw90=S.png")
+    p.add_argument("--front", type=float, default=0.0, help="degrees to turn when the model does not face +Z")
+    p.add_argument("--height", type=float, metavar="METRES", help="how tall it should be")
+    p.add_argument("--compare", metavar="FILE", help="another version (a LOD, the model before an edit): outline and colour per side")
+    p.add_argument("--allow", action="append", metavar="A:B", help="these two parts are meant to touch; names may use *")
+    p.add_argument("--poses", type=int, default=12, help="moments (or bent joints, when it has no clips) to test for warping and clipping (0 = none)")
+    p.add_argument("--no-crossings", action="store_true", help="skip the surfaces-through-surfaces test")
     p = add("windows", cmd_windows, measures=False)
     p.add_argument("match", nargs="?")
     p = add("record", cmd_record, "output")

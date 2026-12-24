@@ -9,8 +9,16 @@ it reminds the model of that in every session. The settings key is the lever
 
     "attribution": {"commit": "", "pr": "", "sessionUrl": false}
 
-Only keys listed in DEFAULTS are touched. A key the operator set to their own
-non-AI value is kept; an AI attribution value is blanked. Model, advisor,
+It can also load another app's home AGENTS.md (Codex, Kimi, Grok, Antigravity)
+as project instructions when that folder is added to the session, on top of the
+same contract in CLAUDE.md. `claudeMdExcludes` skips those files for Claude only
+(https://code.claude.com/docs/en/memory#exclude-specific-claude-md-files:
+globs matched against absolute paths; `**/` patterns checked on Windows with
+Claude Code 2.1.354).
+
+Only these keys are touched. An attribution value the operator set to their own
+non-AI text is kept; an AI attribution value is blanked. Exclude entries are
+added after the operator's own list and none is ever removed. Model, advisor,
 effort and every other personal setting are never written here.
 
     claude_settings_defaults.py --apply [--settings <path>]
@@ -28,6 +36,8 @@ from pathlib import Path
 
 AI = re.compile(r"claude|anthropic|openai|codex|gemini|copilot|grok|generated with", re.I)
 ATTRIBUTION = {"commit": "", "pr": "", "sessionUrl": False}
+# The instruction files the other apps keep in their own home folders.
+EXCLUDES = ("**/.codex/AGENTS.md", "**/.kimi-code/AGENTS.md", "**/.grok/AGENTS.md", "**/.gemini/config/AGENTS.md")
 
 
 def settings_path(args: list[str]) -> Path:
@@ -36,9 +46,16 @@ def settings_path(args: list[str]) -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")) / "settings.json"
 
 
-def desired(current: dict) -> dict:
+def desired(current: dict, claude_md: str = "") -> dict:
     """The settings object with the bundle defaults applied."""
     out = dict(current)
+    have = current.get("claudeMdExcludes", [])
+    if isinstance(have, list):
+        # An exclude also drops an @import, so a file CLAUDE.md imports on purpose gets none.
+        text = claude_md.replace("\\", "/")
+        wanted = [p for p in EXCLUDES if p not in have and not re.search(r"@\S*" + re.escape(p[2:]), text)]
+        if wanted:
+            out["claudeMdExcludes"] = have + wanted
     attr = current.get("attribution")
     if attr is False:
         return out  # Claude Code >= 2.1.281 shorthand for all three off
@@ -58,6 +75,25 @@ def desired(current: dict) -> dict:
     return out
 
 
+def imports(path: Path) -> str:
+    """The CLAUDE.md beside these settings, which may import another app's file."""
+    try:
+        return path.with_name("CLAUDE.md").read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return ""
+
+
+def excludes_note(data: dict) -> str:
+    """Why the excludes could not be added, or ''."""
+    if isinstance(data.get("claudeMdExcludes", []), list):
+        return ""
+    return "Claude instructions: claudeMdExcludes is not a list, so it was left alone; other apps' AGENTS.md files can still load"
+
+
+def attribution_differs(new: dict, old: dict) -> bool:
+    return any(new.get(key) != old.get(key) for key in ("attribution", "includeCoAuthoredBy"))
+
+
 def load(path: Path) -> tuple[dict, bytes]:
     if not path.is_file():
         return {}, b""
@@ -74,14 +110,23 @@ def apply(path: Path) -> int:
     except (OSError, ValueError) as exc:
         print(f"SKIP: {exc}; settings left alone")
         return 1
-    new = desired(data)
+    new = desired(data, imports(path))
+    note = excludes_note(data)
     if new == data:
-        print("Claude attribution: already off")
+        print("Claude attribution: already off; " + (note or "other apps' AGENTS.md files: already excluded"))
         return 0
+    done = [note] if note else []
+    turned_off = attribution_differs(new, data)
+    if turned_off:
+        done.append("Claude attribution: turned off (commit trailer, PR footer, session URL)")
+    if new.get("claudeMdExcludes") != data.get("claudeMdExcludes"):
+        done.append("Claude instructions: other apps' AGENTS.md files excluded (claudeMdExcludes)")
     path.parent.mkdir(parents=True, exist_ok=True)
-    if raw:
-        # One rolling recovery copy (one last-known-good rollback).
-        for old in path.parent.glob(path.name + ".before-uabs-attribution*.bak"):
+    saved = list(path.parent.glob(path.name + ".before-uabs-attribution*.bak"))
+    if raw and (turned_off or not saved):
+        # One recovery copy, of the settings before attribution was last turned off:
+        # another change must not replace the earlier value the uninstaller points to.
+        for old in saved:
             try:
                 old.unlink()
             except OSError:
@@ -99,7 +144,7 @@ def apply(path: Path) -> int:
         except OSError:
             pass
         raise
-    print("Claude attribution: turned off (commit trailer, PR footer, session URL)")
+    print("; ".join(done))
     return 0
 
 
@@ -109,23 +154,33 @@ def check(path: Path) -> int:
     except (OSError, ValueError) as exc:
         print(f"UNKNOWN: {exc}")
         return 1
-    if desired(data) == data:
-        print("Claude attribution: off")
+    new = desired(data, imports(path))
+    note = excludes_note(data)
+    if new == data and not note:
+        print("Claude attribution: off; other apps' AGENTS.md files: excluded")
         return 0
-    print("Claude attribution: ON (commit trailer / PR footer still added)")
+    if note:
+        print(note)
+    if attribution_differs(new, data):
+        print("Claude attribution: ON (commit trailer / PR footer still added)")
+    if new.get("claudeMdExcludes") != data.get("claudeMdExcludes"):
+        print("Claude instructions: another app's AGENTS.md can still load into a session (claudeMdExcludes)")
     return 1
 
 
 def selftest() -> int:
+    skip = {"claudeMdExcludes": list(EXCLUDES)}
     cases = [
-        ({}, {"attribution": ATTRIBUTION}),
-        ({"model": "sonnet"}, {"model": "sonnet", "attribution": ATTRIBUTION}),
+        ({}, {"attribution": ATTRIBUTION, **skip}),
+        ({"model": "sonnet"}, {"model": "sonnet", "attribution": ATTRIBUTION, **skip}),
         ({"attribution": {"commit": "Co-Authored-By: Claude <noreply@anthropic.com>"}},
-         {"attribution": ATTRIBUTION}),
+         {"attribution": ATTRIBUTION, **skip}),
         ({"attribution": {"commit": "Signed-off-by: me", "pr": "", "sessionUrl": False}},
-         {"attribution": {"commit": "Signed-off-by: me", "pr": "", "sessionUrl": False}}),
-        ({"attribution": False}, {"attribution": False}),
-        ({"includeCoAuthoredBy": True}, {"includeCoAuthoredBy": False, "attribution": ATTRIBUTION}),
+         {"attribution": {"commit": "Signed-off-by: me", "pr": "", "sessionUrl": False}, **skip}),
+        ({"attribution": False}, {"attribution": False, **skip}),
+        ({"includeCoAuthoredBy": True}, {"includeCoAuthoredBy": False, "attribution": ATTRIBUTION, **skip}),
+        ({"attribution": False, "claudeMdExcludes": ["mine"]},
+         {"attribution": False, "claudeMdExcludes": ["mine", *EXCLUDES]}),
     ]
     for given, want in cases:
         if desired(given) != want:

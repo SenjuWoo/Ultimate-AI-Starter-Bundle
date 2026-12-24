@@ -1,4 +1,4 @@
-Must not change: my settings.json model, advisor and effort choices; agents of my own outside the bundle's seven; my CLAUDE.md text outside the bundle's marked blocks.
+Must not change: my settings.json model, advisor and effort choices; agents of my own outside the bundle's seven; my CLAUDE.md text outside the sections the bundle's instruction ledger (instruction-blocks.json) lists.
 
 Maintain this machine's Claude Code agent team (`~/.claude/agents/`) installed by Ultimate AI Starter Bundle: verify and fix so projects need no manual setup.
 

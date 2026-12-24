@@ -43,6 +43,33 @@ Pixels show the symptom; these name the cause, and any model can read them.
 Something you cannot instrument (closed game, someone else's clip): record it
 with `eyeproof record`, then use the rows below.
 
+## A 3D asset file
+
+`eyeproof model FILE [--reference PICTURE] [--front DEG] --out SHEET.png` prints
+`suspects_total`, `suspects[]` (kind, value, why, and where: view, parts or clip)
+and draws twelve views. `--front` turns a model that does not face +Z.
+
+| It could be | Suspect kind | Settle it by |
+|---|---|---|
+| one picture projected over the whole model | `projected-picture`: one flat or camera projection explains the UVs | the sides and the back in the sheet; `projection.from` is the direction it came from |
+| the same, baked into a clean unwrap | `smeared-paint`: on the sides the colour hardly changes along one axis | streaks along `paint_smear.axis`; wood grain and stripes are the honest case |
+| the reference pasted as texture | `reference-pasted`: a texture holds that share of the picture as one copy | the texture itself; right for a poster, a label or a screen |
+| stretched texture | `smeared`; `stretched_share` counts it on flat colour too | a checker texture in Blender |
+| the front copied to the back | `mirrored-back` | right for a symmetric object, wrong for anything with a face |
+| sides left plain | `bare-side`, `side_detail_to_front` | what belongs there |
+| holes, one-sided or inside-out surfaces | `open`, `inside-out` | magenta in the sheet; the engine with back faces culled |
+| a flat card | `flat` | fine for foliage and far billboards |
+| parts cutting into each other at rest | `parts-cross` with the two names and a view | intended contact: `--allow "Belt:Body"`; otherwise move or trim |
+| one surface folded through itself | `folds-through-itself` | yellow marks; common after generation and decimation |
+| tearing or clipping in motion | `warps-in-motion`, `clips-in-motion` with the clip and time | that frame in the engine; a rig without clips is bent 45 degrees at its main joints |
+| wrong outline | `outline`, `other-view`, `references[].outline_overlap` | the picture's own perspective costs some overlap; `views_without_reference` lists the sides no picture covers |
+| wrong size | `wrong-size` with `--height` | a known object beside it in the engine |
+| a LOD or an edit that changed the shape | `shape-changed` with `--compare` | `compared_with.views` |
+
+It does not see seams in normals or shading, likeness, taste, or anything the
+engine adds (cloth, morphs driven by code, materials): those stay a look, from
+every side, in the engine.
+
 ## Pictures
 
 | Claim | Command | Read |

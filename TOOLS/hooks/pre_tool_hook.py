@@ -129,9 +129,10 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = tuple(HOOK_NEEDLES)
 # The shell names the installer's matcher used for the three shell-only gates,
-# plus Hermes's `terminal` (hermes_wire.py wired those gates with that matcher).
+# plus Hermes's `terminal` (hermes_wire.py wired those gates with that matcher)
+# and Grok's `run_terminal_command` (its matcher maps `Bash` to that name).
 SHELL_TOOLS = frozenset({"Bash", "Shell", "Terminal", "PowerShell", "run_command",
-                         "execute_command", "terminal"})
+                         "execute_command", "terminal", "run_terminal_command"})
 # The only gate the file-write tools ever reached.
 OTHER_TOOL_HOOKS = ("assumption_gate",)
 # Gates run side by side; whatever has not answered by then is skipped (fail
@@ -222,7 +223,8 @@ def _hermes_host(payload: dict) -> bool:
 
 
 def _antigravity_host(payload: dict) -> bool:
-    return isinstance(payload.get("toolCall"), dict) or "hookEventName" in payload
+    # Only `toolCall` tells: Grok sends `hookEventName` too, with toolName/toolInput.
+    return isinstance(payload.get("toolCall"), dict)
 
 
 def _normalize_antigravity(raw: bytes, payload: dict):
@@ -237,6 +239,15 @@ def _normalize_antigravity(raw: bytes, payload: dict):
         ti["file_path"] = args["Path"]
     if "TargetFile" in args and "file_path" not in ti:
         ti["file_path"] = args["TargetFile"]
+    # The written text, under the names the assumption gate reads. An entry of
+    # Edits is {Target, Replacement}; Target is the text the edit removes.
+    if "Content" in args and "content" not in ti:
+        ti["content"] = args["Content"]
+    if "Replacement" in args and "new_string" not in ti:
+        ti["new_string"] = args["Replacement"]
+    if isinstance(args.get("Edits"), list) and "edits" not in ti:
+        ti["edits"] = [{"new_string": edit["Replacement"]} for edit in args["Edits"]
+                       if isinstance(edit, dict) and "Replacement" in edit]
     norm = {
         "cwd": payload.get("cwd") or "",
         "hook_event_name": str(payload.get("hookEventName") or "PreToolUse"),

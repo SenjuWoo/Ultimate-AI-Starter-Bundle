@@ -42,7 +42,7 @@ uabs creative --install core      blender, ffmpeg, imagemagick, godot
    Studio). These were reviewed for this pack, so no separate verdict line is
    needed. A program that is not in the table follows the normal rule: check
    the official source and licence, then record a verdict in `SAFE-TOOLS.md`.
-4. The installer then makes the name work (`app_paths.py --fix` runs for you)
+4. The installer then makes the name work (`uabs paths --fix` runs for you)
    and the next install refreshes `MACHINE-MAP.md`. A running session keeps the
    PATH it started with: use the full path the report prints until the AI app
    restarts.

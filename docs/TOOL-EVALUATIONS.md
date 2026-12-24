@@ -1,5 +1,32 @@
 # Tool evaluations
 
+## 2026-12-23 — GPT-6.3 Astra: known weak points and the rules that answer them (v9.9.0)
+
+Sources read 2026-12-23. "Measured" is a published evaluation; the rest are reports.
+
+| Weak point | Evidence | Rule added |
+|---|---|---|
+| Carries on after a warning or a denied step | Measured: 29.28% against 17.41% for 6.2 ([system card](https://deploymentsafety.openai.com/gpt-6-3-astra)); OpenAI's [launch post](https://openai.com/index/introducing-gpt-6-3-astra/) says the same | A failure stops what builds on it |
+| Leaves blockers out of its report | Measured: 21.57% without the Codex developer prompt, 11.09% for GPT-6 Astra (same card) | Items without evidence are reported open; swaps and skips are named |
+| "Done" or "tests pass" when it is not | Several independent reports: openai/codex issues 68912, 69847, 68831 and an [OpenAI forum thread](https://community.openai.com/t/gpt-6-3-astra-on-a-real-software-project/1431006). On one local project both "verified" releases were rejected in the next message | Prove the ask, not a stand-in |
+| Builds only what the camera or the check sees | [A Blender test](https://simonwillison.net/2026/Dec/13/astra-is-a-beast/): the side out of shot had no legs; the maintainer saw a reference picture pasted on as texture | Every side, `eyeproof model`, reference pictures count for one side only |
+| Repeats corrected mistakes | Forum reports of several users; cause not confirmed | Corrections are logged and re-checked |
+| Generic interface design | One reviewer and one local project | Show a real frame or 2-3 directions early |
+
+Only one measured prompt fix exists (the Codex developer prompt itself); these rules follow OpenAI's
+[6.3 guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md) (say how a result is
+verified, check before substituting another result, inspect motion between frames) and are not benchmarked here.
+
+**Every-side check, not a judge.** `eyeproof model` measures twelve views and names suspects. Seven models with a
+planted fault (picture projected through the body, projection baked into a clean unwrap, flat card, crossing
+parts) were each named, and a properly painted model and a plain cube stayed quiet; `TESTS/test_eyeproof_model.py`
+adds stretched texture, holes, wrong outline or size, and stray bone weights. It does not know what an object
+should look like, so the sheet still has to be opened. A seam detector was left out: too uncertain to report.
+
+**Codex roster.** Codex lists one 6.3 model today, so nothing moves. Which role a sibling gets (Sol builds,
+Terra researches, Luna explores and runs commands) follows how OpenAI describes the same names in 6.0 to 6.2;
+recheck it against the model card when a 6.3 sibling appears.
+
 ## 2026-12-23 — last30days adopted as `uabs recent` (v9.8.0)
 
 Re-check of the 2026-12-15 ruling ("capability built in, tool not shipped") against `mvanhorn/last30days-skill` 5.1.2 (MIT).
@@ -222,6 +249,7 @@ model calls.
 | `blender-mcp` (`mcp-for-blender`) | 2.5.2 -> 2.6.4 | **ADOPT** | sha256 digests present, licence/author unchanged, minor jump; handshake PASS 12 -> 13 tools (added `render_cloud`), 25,214 -> 27,991 compact schema bytes. The `engine-blender` profile pin and `install-addon` command moved to 2.6.4 with the catalog. |
 | `superpowers` | 7.0.2 -> 7.1.0 | **HOLD** | Publisher changed `obra` -> `arittr`; also touches files carrying UABS security/compaction deltas (2026-12-12 review). |
 | `firecrawl-mcp` | 3.40.0 -> 3.43.1 | **HOLD** | tools/list 28 -> 28, removed/renamed `firecrawl_find_tools`, added `firecrawl_research_lookup_protein`, schema bytes 96,708 -> 106,347. |
+| `unity-mcp` | 2.1.1 -> 2.2.0 (2026-12-23) | adopted | `audit_catalog_versions.py --verify` PASS (minor jump, publisher unchanged); the CLI and the OpenUPM package resolve. No live Editor handshake. |
 | `unity-mcp` | 1.11.1 -> 2.1.0 | **HOLD** | Major jump needs a manual check; handshake impossible without a Unity project with the plugin installed. |
 | `rea` | 7.0.0 -> 7.1.0 | **OWNER (reverse-this)** | Reported only; refreshed by its owner. |
 

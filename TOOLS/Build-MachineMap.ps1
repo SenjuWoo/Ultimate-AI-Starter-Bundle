@@ -117,7 +117,7 @@ Add ('Bundle tools (`uabs` lists them; without PATH: python ' + (Short $uabsPath
   'uabs task next|status|resume|handoff --root <project>', 'uabs inbox', 'uabs reuse run -- <command>', 'uabs quality init|check',
   'uabs lesson drop <owner|project> --title ...', 'uabs prune <project>', 'uabs wait -Sha <commit>'
 )
-Add 'Measure a picture, video or game window (never trust a look alone)' @('eyeproof --help')
+Add 'Measure a picture, video, 3D model or game window (never trust a look alone)' @('eyeproof --help')
 
 $gh = Get-Command gh -ErrorAction SilentlyContinue
 if ($gh) {

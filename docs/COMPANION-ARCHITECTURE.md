@@ -46,12 +46,10 @@ Counts describe this review baseline, not permanent release assertions.
 | Shared dependencies | Python, Node and .NET support more than one product; Java supports several Reverse tools | Reuse compatible base runtimes; keep application dependencies isolated |
 | General game workflow | The bundle already installs Universal Modder | Reverse discovers that installation instead of installing another workflow stack |
 
-The skill collision is being resolved by retaining a general bundle-owned
+The skill collision was resolved by keeping a general bundle-owned
 `ai-tooling-stack` and renaming Forge's Skyrim-specific index to
-`skyrim-tooling-stack`. With the directory counts otherwise unchanged, the
-expected number of distinct names rises from 173 to 174. Installation and
-reference migration still require explicit verification; a rename alone is
-not proof of a successful live migration.
+`skyrim-tooling-stack`; only digest-proven managed legacy copies migrate
+automatically, and edited copies are preserved.
 
 The current boundaries already support most of this design:
 

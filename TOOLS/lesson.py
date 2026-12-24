@@ -260,21 +260,21 @@ def cmd_drop(a) -> int:
     return 0
 
 
-def _all_owners(root: Path) -> list[str]:
-    owners = ["bundle"]
+def _all_owners() -> tuple[list[str], dict | None]:
+    """(every owner id, the registry they came from): one load serves every owner's lookup."""
     try:
         import companion_registry
-        owners += sorted(companion_registry.load()["companions"])
+        data = companion_registry.load()
+        return ["bundle", *sorted(data["companions"])], data
     except Exception:  # noqa: BLE001 - a broken registry must not hide the bundle's own inbox
-        pass
-    return owners
+        return ["bundle"], None
 
 
 def cmd_init(a) -> int:
     """Create lesson-inbox/ (README + local git exclude) for one owner or every owner found."""
     import lesson_inbox
     root = _root(a.root)
-    owners = [a.owner] if a.owner else _all_owners(root)
+    owners, data = ([a.owner], None) if a.owner else _all_owners()
     # An installed copy of this tool sits in the state folder, not in the pack:
     # the bundle's inbox belongs in the checkout the install record names.
     pack = root
@@ -291,7 +291,7 @@ def cmd_init(a) -> int:
         try:
             if owner == "bundle" and pack is None:
                 raise LessonError("no bundle checkout on this machine")
-            label, where = lesson_inbox.resolve_root(owner, bundle_root=str(pack) if owner == "bundle" else None)
+            label, where = lesson_inbox.resolve_root(owner, data, bundle_root=str(pack) if owner == "bundle" else None)
             state = lesson_inbox.ensure(where)
         except Exception as exc:  # noqa: BLE001 - an owner not on this machine is skipped, not fatal
             if a.owner:
@@ -309,11 +309,11 @@ def cmd_inbox(a) -> int:
     import json
     import lesson_inbox
     root = _root(a.root)
-    owners = [a.owner] if a.owner else _all_owners(root)
+    owners, data = ([a.owner], None) if a.owner else _all_owners()
     rows = []
     for owner in owners:
         try:
-            rows += lesson_inbox.inbox(owner, bundle_root=str(root) if owner == "bundle" else None)
+            rows += lesson_inbox.inbox(owner, data, bundle_root=str(root) if owner == "bundle" else None)
         except Exception as exc:  # noqa: BLE001 - an owner not on this machine is skipped, not fatal
             if a.owner:
                 raise LessonError(str(exc))

@@ -20,8 +20,9 @@ writing code.
    or run an upstream setup command.
 3. Let the kit route: `re-triage <file-or-folder>` (on PATH) names the format and the installed analyzers to run.
    Under `sandbox\bin`, `rethis.cmd plan "<request>"` routes a request, `rethis.cmd tools "<job>"` searches the
-   catalog and `rethis.cmd run <id>` runs one tool with a bounded wait, all as JSON (kit 1.28.2). Call `.cmd` shims
-   from PowerShell: Git Bash breaks them when the kit path and an argument both contain spaces.
+   catalog and `rethis.cmd run <id>` runs one tool with a bounded wait, all as JSON. Call `.cmd` shims
+   from PowerShell: Git Bash breaks them when the kit path and an argument both contain spaces. From Git Bash call
+   `sandbox/bin/rethis` without an extension.
 4. Run the chosen shim's help (or the kit's `Install-Modkit.ps1 -Doctor`)
    before relying on it. `sandbox` is a folder, not process isolation.
 
@@ -59,7 +60,7 @@ does not register an MCP server or start a browser at install time. It is a
 different capability from REA and from game-binary analysis; do not force it
 onto a game merely because the game has an online service.
 
-`AGENTS.md` carries the full catalog (Source, REDengine, FromSoftware,
+`<kit_root>\docs\tools.md` carries the full catalog (Source, REDengine, FromSoftware,
 GameMaker, Total War and the rest). `installed.json` decides which of these are
 actually present; call only what it names. Universal Modder (`um scan`) owns
 game and engine recon; Skyrim records belong to the Skyrim skills and Forge.

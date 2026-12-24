@@ -148,6 +148,16 @@ def main():
         check(Path(given["path"]).parent == installed.resolve() / "lesson-inbox" and given["root_note"] == "",
               "a directory path is used as given")
 
+    # An owner lookup evaluates that owner alone; its row is the one the full report gives.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = owner(tmp)
+        full = fr.companion_registry.status([tmp], DATA)
+        check(all(fr.companion_registry.status([tmp], dict(DATA, companions={cid: DATA["companions"][cid]}))[cid] == row
+                  for cid, row in full.items()), "a one-companion status differs from the full report's row")
+        check(fr.resolve_owner_explained("demo-forge", DATA, [tmp]) ==
+              ("demo-forge", full["demo-forge"]["source_path"], "the owner's source checkout")
+              and full["demo-forge"]["source_path"] == str(root), "the lookup and the full report name one root")
+
     # The bundle is an owner too, and the CLI prints one JSON object.
     with tempfile.TemporaryDirectory() as tmp:
         import contextlib

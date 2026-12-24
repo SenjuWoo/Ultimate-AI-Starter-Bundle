@@ -236,6 +236,31 @@ def malformed_state_gate(tmp: Path) -> None:
     check("not a JSON object" in err.getvalue(), "malformed state was not reported: " + err.getvalue())
 
 
+def missing_script_gate(tmp: Path) -> None:
+    """A set whose interpreter exists but whose script is gone (an uninstalled forge) was offered as startable."""
+    sys.path.insert(0, str(PKG))
+    from uabs_toolbox.catalog import Toolset, ToolboxError
+    present = tmp / "present server.py"
+    present.write_text("", encoding="utf-8")
+
+    def status(*args: str, project: str | None = None) -> str | None:
+        return Toolset("forge", "Forge", "", {"command": sys.executable, "args": list(args)}, "parked:Codex").status(project)
+
+    for name in ("server.py", "server.js", "Server.MJS"):
+        gone = str(tmp / "removed forge" / name)
+        check(status("-u", gone, "--stdio") == f"not installed ({gone})", f"a missing {name} was not reported: {status(gone)}")
+    check(status("{project}/gone.py", project=str(tmp)) is not None, "a missing project script was not reported")
+    try:
+        Toolset("forge", "Forge", "", {"command": sys.executable, "args": [str(tmp / "gone.py")]}, "fixture").launch(None)
+        raise AssertionError("a set without its script was launched")
+    except ToolboxError as exc:
+        check("not installed" in str(exc), str(exc))
+    # Only an absolute script path can be judged; anything else is the server's own business.
+    for args in ((str(present),), ("-m", "package.server"), ("relative.py",), ("%UABS_FIXTURE_UNSET%/server.py",),
+                 (str(tmp / "removed forge"),), ("--config=" + str(tmp / "gone.py"),), ()):
+        check(status(*args) is None, f"{args} was refused: {status(*args)}")
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="uabs toolbox gate "))
     saved_state_dir = os.environ.get("UABS_TOOLBOX_STATE_DIR")
@@ -251,6 +276,7 @@ def main() -> int:
         anyio.run(run_gate, state, project)
         anyio.run(lifecycle_gate)
         malformed_state_gate(tmp)
+        missing_script_gate(tmp)
         check((state / "logs" / "toolbox-hung.log").is_file(),
               "parent lifecycle fixture stderr log escaped the temporary state folder")
         from uabs_toolbox import catalog

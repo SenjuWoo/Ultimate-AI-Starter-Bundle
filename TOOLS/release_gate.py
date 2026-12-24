@@ -158,6 +158,8 @@ def checks(root=ROOT):
         T("apps and forges by name", "test_app_paths.py"),
         T("one command for the bundle tools", "test_uabs.py"),
         T("measured vision", "test_eyeproof.py", slow=True),
+        T("3D assets from every side", "test_eyeproof_model.py", slow=True),
+        T("Codex model roster", "test_codex_models.py"),
         T("Hermes memory", "test_hermes_memory.py"),
         T("skill listing scope", "test_skill_scope.py"),
         T("Hermes config no-op", "test_hermes_config_noop.py"),

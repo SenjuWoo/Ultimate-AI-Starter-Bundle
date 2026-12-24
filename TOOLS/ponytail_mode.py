@@ -13,12 +13,13 @@ and a collision is reported instead of resolved by destruction.
 
 An enabled plugin is the same path in another form: it lists its skills,
 descriptions included, in every session, and Claude Code's skillOverrides does
-not apply to plugin skills. So "off" and "auto" also switch the plugin off where
-the bundle owns the switch - Claude's settings.json enabledPlugins[ponytail@...] -
-backed up first with every other key kept; lite/full/ultra switch it back on.
-Antigravity's config.json is left untouched (owned by Antigravity's language
-server; copied ponytail* skills are still parked). While off, /ponytail is not
-available in Claude; `ponytail_mode.py lite --apply` brings it back.
+not apply to plugin skills. Kimi goes further: an enabled plugin's AGENTS.md is
+part of the system prompt. So "off" and "auto" also switch the plugin off where
+the bundle owns the switch (PLUGIN_SWITCHES below) - backed up first with every
+other key kept; lite/full/ultra switch it back on. Antigravity's config.json is
+left untouched (owned by Antigravity's language server; copied ponytail* skills
+are still parked). While off, /ponytail is not available in Claude, Codex and
+Kimi; `ponytail_mode.py lite --apply` brings it back.
 
 `auto` is the third state: a deterministic classifier in TOOLS/hooks/ponytail_auto.py
 reads each prompt and decides off/lite/full (never ultra; creative work stays off).
@@ -112,13 +113,23 @@ def installed_skill_dirs(home_dir):
 
 
 # Where each provider records whether the ponytail plugin is enabled. Claude uses
-# settings.json (enabledPlugins); Codex uses ~/.codex/config.toml ([plugins."ponytail@ponytail"]).
+# settings.json (enabledPlugins); Codex uses ~/.codex/config.toml ([plugins."ponytail@ponytail"]);
+# Kimi uses plugins/installed.json, where "plugins" is a list of {id, enabled, ...}.
 # Antigravity's config.json is owned by its language server and must not be hand-edited.
-PLUGIN_SWITCHES = {"Claude": "settings.json", "Codex": "config.toml"}
+PLUGIN_SWITCHES = {"Claude": "settings.json", "Codex": "config.toml", "Kimi": "plugins/installed.json"}
 
 
 def _codex_config_path(home_dir):
     return home_dir.parent / ".codex" / "config.toml"
+
+
+def _kimi_entry(data):
+    """Ponytail's own entry in Kimi's plugin list, or None."""
+    plugins = data.get("plugins") if isinstance(data, dict) else None
+    for entry in plugins if isinstance(plugins, list) else ():
+        if isinstance(entry, dict) and entry.get("id") == SKILL_PREFIX and "enabled" in entry:
+            return entry
+    return None
 
 
 def plugin_switch(provider, home_dir):
@@ -151,10 +162,8 @@ def plugin_switch(provider, home_dir):
             if key.lower().split("@")[0] == SKILL_PREFIX:
                 return path, key, bool(value)
         return None
-    entry = (data.get("plugins") or {}).get(SKILL_PREFIX)
-    if isinstance(entry, dict) and "enabled" in entry:
-        return path, SKILL_PREFIX, bool(entry["enabled"])
-    return None
+    entry = _kimi_entry(data)
+    return None if entry is None else (path, SKILL_PREFIX, bool(entry["enabled"]))
 
 
 def read_state():
@@ -346,15 +355,15 @@ def execute(actions, stamp=None):
                 results.append(dict(action, ok=True))
                 continue
             data, err = read_json(path)
-            table = "enabledPlugins" if action["provider"] == "Claude" else "plugins"
-            if err or not isinstance(data, dict) or not isinstance(data.get(table), dict):
+            if action["provider"] == "Claude":
+                table, key = (data.get("enabledPlugins") if isinstance(data, dict) else None), action["key"]
+            else:
+                table, key = _kimi_entry(data), "enabled"
+            if err or not isinstance(table, dict):
                 results.append(dict(action, ok=False, message="%s unreadable; left untouched" % path.name))
                 continue
             shutil.copy2(path, path.with_suffix(".json.bak-ponytail-%s" % stamp))
-            if action["provider"] == "Claude":
-                data[table][action["key"]] = action["to"]
-            else:
-                data[table][action["key"]]["enabled"] = action["to"]
+            table[key] = action["to"]
             temp = path.with_suffix(".json.ponytail.tmp")
             temp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             os.replace(temp, path)

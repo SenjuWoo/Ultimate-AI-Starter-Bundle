@@ -35,7 +35,8 @@ missing, stale or unknown checks.
 
 ## Branch policy
 
-`main` is the only long-lived branch. On a repository you maintain, pull main,
+`main` is the only long-lived branch, except `prototype/*`
+branches. On a repository you maintain, pull main,
 run the full local gate and push to main; a red main is fixed forward with a new
 SHA, never force-pushed. Use one `type/short-slug` branch only where pull
 requests are required (repositories you do not own, shared policy) or for work
@@ -61,7 +62,7 @@ compare. Manual fallback: `TOOLS/Build-Release.ps1`.
 
 Run `uabs alerts -Repo OWNER/REPO`, otherwise `gh api` per
 [alert-query details](references/github-alerts.md). Dependabot, code-scanning
-and secret-scanning must be clean. `flags=unknown` is not zero; fix the cause,
-push, reconverge and query again. Do not dismiss alerts. Do not print secrets.
-`code_quality=unavailable` stays off. Do not add OSV-Scanner, Gitleaks, or zizmor.
+and secret-scanning must be clean (that file names the one exception).
+`flags=unknown` is not zero; fix the cause, push, reconverge and query again. Do
+not dismiss alerts. Do not print secrets. `code_quality=unavailable` stays off.
 Learned lessons: [references/learned.md](references/learned.md).

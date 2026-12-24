@@ -266,7 +266,7 @@ foreach ($p in $Providers) {
         Write-Host ("{0,-7} retired {1} (upstream package withdrawn, rewriting the core)" -f $p, ($retired -join ', ')) -ForegroundColor Yellow
       }
     }
-    $addedH = @(Add-UabsMcpHermes -Servers $servers -Refresh:$Refresh -CheckOnly:$CheckOnly)
+    $addedH = @(Add-UabsMcpHermes -Servers $servers -Refresh:$Refresh -KeepUserState -CheckOnly:$CheckOnly)
     if ($addedH.Count) { Write-Host ("{0,-7} {1} -> Hermes config (noninteractive)" -f $p, ($addedH -join ', ')) }
     else { Write-Host ("{0,-7} nothing to add" -f $p) }
     continue
@@ -280,7 +280,7 @@ foreach ($p in $Providers) {
   if ($t.Style -eq 'json') {
     $retired = @(Remove-UabsMcpJson -Path $t.Path -Section $t.Section -MatchLiterals $retiredLiterals -CheckOnly:$CheckOnly)
     if ($retired.Count) { Write-Host ("{0,-7} retired {1} (upstream package withdrawn)" -f $p, ($retired -join ', ')) -ForegroundColor Yellow }
-    $added = @(Add-UabsMcpJson -Path $t.Path -Section $t.Section -Servers $servers -Provider $p -Refresh:$Refresh -CheckOnly:$CheckOnly)
+    $added = @(Add-UabsMcpJson -Path $t.Path -Section $t.Section -Servers $servers -Provider $p -Refresh:$Refresh -KeepUserState -CheckOnly:$CheckOnly)
     if ($added.Count) { Write-Host ("{0,-7} {1} -> {2}" -f $p, ($added -join ', '), $t.Path) }
     else { Write-Host ("{0,-7} nothing to add" -f $p) }
 
@@ -290,7 +290,7 @@ foreach ($p in $Providers) {
       $desktopCfg = Get-ClaudeDesktopConfigPath
       if ($desktopCfg) {
         [void](Remove-UabsMcpJson -Path $desktopCfg -Section 'mcpServers' -MatchLiterals $retiredLiterals -CheckOnly:$CheckOnly)
-        $addedD = @(Add-UabsMcpJson -Path $desktopCfg -Section 'mcpServers' -Servers $servers -Provider $p -Refresh:$Refresh -CheckOnly:$CheckOnly)
+        $addedD = @(Add-UabsMcpJson -Path $desktopCfg -Section 'mcpServers' -Servers $servers -Provider $p -Refresh:$Refresh -KeepUserState -CheckOnly:$CheckOnly)
         if ($addedD.Count) { Write-Host ("{0,-7} {1} -> {2} (Claude Desktop app)" -f $p, ($addedD -join ', '), $desktopCfg) }
       }
     }
@@ -325,19 +325,19 @@ foreach ($p in $Providers) {
     }
     # Only the ones not already declared count against the budget.
     $grokText = if (Test-Path -LiteralPath $t.Path) { [IO.File]::ReadAllText($t.Path) } else { '' }
-    $newOnes = @($tomlServers | Where-Object { $grokText -notmatch [regex]::Escape("[$($t.Section).$($_['id'])]") })
+    $newOnes = @($tomlServers | Where-Object { -not (Test-UabsTomlTableDeclared -Text $grokText -Section $t.Section -Id $_['id']) })
     if ($newOnes.Count) {
       $allowed = @(Select-UabsWithinGrokBudget -Servers $newOnes)
       $allowedIds = @($allowed | ForEach-Object { $_['id'] })
       $tomlServers = @($tomlServers | Where-Object {
-        ($grokText -match [regex]::Escape("[$($t.Section).$($_['id'])]")) -or ($allowedIds -contains $_['id'])
+        (Test-UabsTomlTableDeclared -Text $grokText -Section $t.Section -Id $_['id']) -or ($allowedIds -contains $_['id'])
       })
     }
   }
 
   $added = @()
   if ($tomlServers.Count) {
-    $added = @(Add-UabsMcpToml -Path $t.Path -Section $t.Section -Servers $tomlServers -Provider $p -Refresh:$Refresh -CheckOnly:$CheckOnly -GrokTimeout:($p -eq 'Grok'))
+    $added = @(Add-UabsMcpToml -Path $t.Path -Section $t.Section -Servers $tomlServers -Provider $p -Refresh:$Refresh -KeepUserState -CheckOnly:$CheckOnly -GrokTimeout:($p -eq 'Grok'))
   }
   if ($added.Count) { Write-Host ("{0,-7} {1} -> {2}" -f $p, ($added -join ', '), $t.Path) }
   else { Write-Host ("{0,-7} nothing to add" -f $p) }

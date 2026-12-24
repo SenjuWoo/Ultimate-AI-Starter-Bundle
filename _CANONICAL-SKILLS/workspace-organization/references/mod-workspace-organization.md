@@ -95,7 +95,7 @@ force the tool to "fix" a path-dependent package.
 
 1. Read `WORKSPACE_OWNERSHIP.md` and `CURRENT.txt`/`VERSION` first. The owner
    record wins over folder names.
-2. Run `workspace_doctor.py` and read the warnings. A stale root FOMOD is a
+2. Run `uabs workspace` and read the warnings. A stale root FOMOD is a
    release blocker, not cosmetic.
 3. Pick the current package: the one whose FOMOD version matches `CURRENT.txt`.
    If none matches, stop and reconcile the version before moving anything.
@@ -116,7 +116,7 @@ force the tool to "fix" a path-dependent package.
 - one current package root and at most one previous version; nothing older;
 - source, package, release and state are separate;
 - caches are ignored or outside the package;
-- `workspace_doctor.py` shows no stale-root warning and no unreviewed
+- `uabs workspace` shows no stale-root warning and no unreviewed
   path-dependent move;
 - `WORKSPACE_OWNERSHIP.md` and `STATE.md` name the owner, current version and
   next step.

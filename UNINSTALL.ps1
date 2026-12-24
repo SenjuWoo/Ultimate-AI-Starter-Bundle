@@ -1357,7 +1357,7 @@ try {
   if ($InstallState -and $InstallState.native_plugins) {
     Add-Left 'native-plugins' ('superpowers and ponytail plugins: ' + (@($InstallState.native_plugins) -join ', ')) 'registered through each app''s own plugin system' 'Remove them in each app''s plugin manager.'
   }
-  Add-Left 'settings' 'starter settings and Claude attribution off' 'merged into keys you may since rely on; the installer keeps no record that tells them apart' 'Edit settings.json / config.toml by hand; settings.json.before-uabs-attribution.bak (now in the uninstall backup) holds the earlier attribution value.'
+  Add-Left 'settings' 'starter settings, Claude attribution off, claudeMdExcludes entries for other apps'' AGENTS.md files' 'merged into keys you may since rely on; the installer keeps no record that tells them apart' 'Edit settings.json / config.toml by hand; settings.json.before-uabs-attribution.bak (now in the uninstall backup) holds the earlier attribution value.'
   $profileRoot = Join-Path $env:USERPROFILE '.uabs\profile'
   if (Test-Path -LiteralPath $profileRoot) { Add-Left 'profile' $profileRoot 'your private profile; never removed' 'Delete it by hand if you want it gone.' }
   Add-Left 'projects' 'project folders' 'never touched' ''

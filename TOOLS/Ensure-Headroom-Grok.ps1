@@ -15,7 +15,7 @@
 # Headroom has no code path for that endpoint, so the wrap produces:
 #     "model catalog fetch returned no models"  -> model displays as "unknown"
 #     "Unauthorized (401) from http://127.0.0.1:8787/.../v1/chat/completions"
-# and grok-4.5 becomes unselectable.
+# and the Grok model becomes unselectable.
 #
 # WHAT THIS SCRIPT DOES NOW
 #   session/OIDC login (no XAI_API_KEY)  -> MCP registration ONLY (safe, default)
@@ -419,7 +419,7 @@ Write-Host 'EXPECTED STATE (Grok subscription / OIDC login):' -ForegroundColor C
 Write-Host '  1. NO GROK_MODELS_BASE_URL / GROK_MODEL_GROK_BUILD_BASE_URL env var'
 Write-Host '  2. NO `function grok` that calls `headroom wrap grok`'
 Write-Host '  3. [mcp_servers.headroom] present in ~/.grok/config.toml'
-Write-Host '  4. `grok` shows grok-4.5, not "unknown"'
+Write-Host '  4. `grok` shows the name of its model, not "unknown"'
 Write-Host ''
 Write-Host 'EXPECTED STATE (XAI_API_KEY account, opt in):' -ForegroundColor Cyan
 Write-Host '  .\Ensure-Headroom-Grok.ps1 -Wrap    (adds the proxy routing back)'

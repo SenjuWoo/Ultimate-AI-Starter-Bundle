@@ -190,8 +190,8 @@ Agents using the forge from another project drop one lesson file per finding the
 agent should not have to rediscover into `lesson-inbox/` at the forge's root (the bundle's `uabs lesson
 drop` and `uabs report` write it and keep it out of commits; never write
 there by hand). A maintainer session reads it before anything else
-(`lesson.py inbox <owner-id>`): reproduce, fix with a test where the change needs
-one, note the fix in the changelog, then `lesson.py done <file>`. Release staging
+(`uabs lesson inbox <owner-id>`): reproduce, fix with a test where the change needs
+one, note the fix in the changelog, then `uabs lesson done <file>`. Release staging
 never ships `lesson-inbox/`. Permanent write-ups go elsewhere (`docs/`), never in a
 folder named like the inbox.
 

@@ -189,6 +189,49 @@ def test_settings_and_hermes_approval_selftests() -> None:
     assert _load("hermes_approvals", "TOOLS/hooks/hermes_approvals.py").selftest() == 0
 
 
+def test_other_apps_instruction_files_are_excluded_from_claude() -> None:
+    """A session with another app's home as an added folder loaded that app's AGENTS.md on top of CLAUDE.md."""
+    import contextlib
+    import io
+    import json
+    import tempfile
+    tool = _load("claude_settings_defaults_ex", "TOOLS/claude_settings_defaults.py")
+    with tempfile.TemporaryDirectory() as raw, contextlib.redirect_stdout(io.StringIO()) as out:
+        path = Path(raw) / "settings.json"
+
+        def after_apply(**settings: object) -> dict:
+            path.write_text(json.dumps(settings), encoding="utf-8")
+            tool.apply(path)
+            readable = isinstance(settings.get("claudeMdExcludes", []), list)
+            assert tool.check(path) == (0 if readable else 1), out.getvalue()
+            return json.loads(path.read_text(encoding="utf-8"))
+
+        off = dict(tool.ATTRIBUTION)
+        mine = ["**/monorepo/CLAUDE.md", "**/.grok/AGENTS.md"]
+        got = after_apply(attribution=off, claudeMdExcludes=mine, theme="dark")
+        assert got["claudeMdExcludes"][:2] == mine, "the user's own entries moved or went missing"
+        assert got["claudeMdExcludes"][2:] == [p for p in tool.EXCLUDES if p not in mine], got
+        assert got["theme"] == "dark" and got["attribution"] == off
+        before = path.read_bytes()
+        tool.apply(path)
+        assert path.read_bytes() == before, "a second run changed the file"
+        assert after_apply(attribution=False) == {"attribution": False, "claudeMdExcludes": list(tool.EXCLUDES)}
+        assert after_apply(attribution=off, claudeMdExcludes="x")["claudeMdExcludes"] == "x", "an unknown shape was rewritten"
+        # An exclude also drops a file CLAUDE.md imports on purpose: that one stays loadable.
+        path.with_name("CLAUDE.md").write_text("Rules\n@~/.codex/AGENTS.md\n", encoding="utf-8")
+        assert after_apply()["claudeMdExcludes"] == [p for p in tool.EXCLUDES if ".codex" not in p]
+        path.write_text(json.dumps({"attribution": off}), encoding="utf-8")
+        out.truncate(0)
+        assert tool.check(path) == 1 and "AGENTS.md" in out.getvalue() and "ON" not in out.getvalue(), out.getvalue()
+        # The backup holds the settings from before attribution went off; a later, unrelated default keeps it.
+        saved = path.with_name(path.name + ".before-uabs-attribution.bak")
+        original = {"attribution": {"commit": "Co-Authored-By: Claude", "pr": "", "sessionUrl": True}}
+        after_apply(**original)
+        path.write_text(json.dumps({"attribution": off, "claudeMdExcludes": []}), encoding="utf-8")
+        tool.apply(path)
+        assert json.loads(saved.read_text(encoding="utf-8")) == original, "the earlier attribution value was lost"
+
+
 if __name__ == "__main__":
     test_strips_known_visible_lines_and_keeps_body_text()
     test_pre_tool_guard_blocks_ai_trailers_only()
@@ -200,4 +243,5 @@ if __name__ == "__main__":
     test_git_level_guard()
     test_trailer_and_model_name_rules_say_one_thing()
     test_settings_and_hermes_approval_selftests()
+    test_other_apps_instruction_files_are_excluded_from_claude()
     print("ai attribution tests: PASS")

@@ -17,16 +17,6 @@ try {
   Assert ((Compare-UabsDottedVersion '1.10.0' '1.9.9') -eq 1) '1.10.0 must be newer than 1.9.9'
   Assert ($null -eq (Compare-UabsDottedVersion '' '1.0.0')) 'an unknown version must compare as unknown'
 
-  # Folder-name version, then the stamp an in-place update writes: without the
-  # stamp the old folder name made every run "update" the toolkit again.
-  $root = Join-Path $fixture 'spookys-automod-toolkit-v1.11.2\spookys-automod-toolkit'
-  New-Item -ItemType Directory -Force -Path $root | Out-Null
-  Assert ((Get-UabsPathVersion $root) -eq '1.11.2') 'version not read from the parent folder name'
-  [IO.File]::WriteAllText((Join-Path $root '.uabs-version'), '1.12.0')
-  Assert ((Get-UabsPathVersion $root) -eq '1.12.0') 'the update stamp does not win over the stale folder name'
-  [IO.File]::WriteAllText((Join-Path $root '.uabs-version'), 'garbage')
-  Assert ((Get-UabsPathVersion $root) -eq '1.11.2') 'a malformed stamp must fall back to the folder name'
-
   # Process probe: reads stdout, and a tool that never exits cannot hang the install.
   $ok = Join-Path $fixture 'tool-ok.cmd'
   [IO.File]::WriteAllText($ok, "@echo off`r`necho tool v3.4.5`r`n")

@@ -53,7 +53,8 @@
   (codebase-memory database copies and the like; each can be hundreds of MB). Default 1.
 
 .PARAMETER KeepLogs
-  How many install logs to keep. Default 5.
+  How many installs' logs to keep (each install writes a log and a details log).
+  Default 5.
 
 .PARAMETER SkipSkills
   Leave retired skills alone; prune backups only.
@@ -134,6 +135,8 @@ $script:FreedBytes = 0
 
 function Add-CleanTarget {
   param([string]$Kind, [string]$Path, [string]$Why)
+  # Two families can match one file; it is removed, and counted, once.
+  if (@($script:Planned | Where-Object { $_.Path -ieq $Path }).Count) { return }
   $size = 0
   try {
     if (Test-Path -LiteralPath $Path -PathType Container) {
@@ -273,6 +276,13 @@ $backupFamilies = @(
   @{ Dir = (Join-Path $env:USERPROFILE '.claude');    Glob = 'settings.json.before-*.bak' }
   @{ Dir = (Join-Path $env:USERPROFILE '.grok\hooks'); Glob = 'ultimate-bundle.json.before-*.bak' }
   @{ Dir = $env:USERPROFILE;                          Glob = '.claude.json.bak-mcp-*' }
+  # Repair-McpPaths.ps1 backs up every MCP config it corrects.
+  @{ Dir = $env:USERPROFILE;                          Glob = '.claude.json.before-mcprepair-*.bak' }
+  @{ Dir = (Join-Path $env:USERPROFILE '.kimi-code'); Glob = 'mcp.json.before-mcprepair-*.bak' }
+  @{ Dir = (Get-UabsProviderHome -Provider Antigravity -Catalog (Get-UabsCatalog)); Glob = 'mcp_config.json.before-mcprepair-*.bak' }
+  # The installer and this script, before a marketplace path is repointed or retired.
+  @{ Dir = (Join-Path $env:USERPROFILE '.claude\plugins'); Glob = 'known_marketplaces.json.bak-*' }
+  @{ Dir = (Join-Path $env:USERPROFILE '.kimi-code'); Glob = 'config.toml.before-starter-*.bak' }
   # Antigravity (.gemini\config, or ANTIGRAVITY_HOME): the shared MCP writer's
   # backups and the hook installer's merge backups.
   @{ Dir = (Get-UabsProviderHome -Provider Antigravity -Catalog (Get-UabsCatalog)); Glob = 'mcp_config.json.bak-mcp-*' }
@@ -309,10 +319,19 @@ $hermesDirs = @($hermesHome) + @(Get-ChildItem -LiteralPath (Join-Path $hermesHo
   Where-Object { -not $_.Name.StartsWith('.') } | ForEach-Object FullName)
 foreach ($hd in $hermesDirs) {
   if ($hd -ne $hermesHome) { $backupFamilies += @{ Dir = $hd; Glob = 'config.yaml.bak-*' } }
+  $backupFamilies += @{ Dir = $hd; Glob = 'config.yaml.before-*.bak' }
   $backupFamilies += @{ Dir = $hd; Glob = 'shell-hooks-allowlist.json.bak-*' }
+  $backupFamilies += @{ Dir = $hd; Glob = 'shell-hooks-allowlist.json.before-uabs-*' }
   $backupFamilies += @{ Dir = (Join-Path $hd 'memories'); Glob = 'MEMORY.md.before-import-cleanup-*.bak' }
   $backupFamilies += @{ Dir = (Join-Path $hd 'memories'); Glob = 'USER.md.before-import-cleanup-*.bak' }
 }
+# Install-SillyTavernGateway.ps1 writes <file>.bak-<guid> beside every file it replaces.
+$gatewayProfile = Join-Path $hermesHome 'profiles\sillytavern'
+foreach ($name in @('profile.yaml', 'SOUL.md')) { $backupFamilies += @{ Dir = $gatewayProfile; Glob = ($name + '.bak-*') } }
+foreach ($name in @('sillytavern-gateway', 'adult-character-sheet', 'adult-image-caption')) {
+  $backupFamilies += @{ Dir = (Join-Path $gatewayProfile ('skills\' + $name)); Glob = 'SKILL.md.bak-*' }
+}
+foreach ($name in @('START-HERMES-GATEWAY.ps1', 'START-HERMES-GATEWAY.bat')) { $backupFamilies += @{ Dir = $hermesHome; Glob = ($name + '.bak-*') } }
 
 foreach ($family in $backupFamilies) {
   if (-not (Test-Path -LiteralPath $family.Dir -PathType Container)) { continue }
@@ -347,11 +366,16 @@ foreach ($work in $workRoots) {
 $uabsRoot = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
 $logDir = Join-Path $uabsRoot 'logs'
 if (Test-Path -LiteralPath $logDir -PathType Container) {
-  $logs = @(Get-ChildItem -LiteralPath $logDir -Filter 'install-*.log' -File -ErrorAction SilentlyContinue |
-            Sort-Object LastWriteTimeUtc -Descending)
-  if ($logs.Count -gt $KeepLogs) {
-    foreach ($old in $logs[$KeepLogs..($logs.Count - 1)]) {
-      Add-CleanTarget -Kind 'log' -Path $old.FullName -Why "older than the $KeepLogs most recent install logs"
+  # One install writes install-<stamp>.log and install-<stamp>-details.log. The
+  # limit counts installs, so the oldest one kept still has both files.
+  # INSTALL-LAST.log is the copy of the newest one, not an install of its own.
+  $runs = @(Get-ChildItem -LiteralPath $logDir -Filter 'install-*.log' -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -ne 'INSTALL-LAST.log' } |
+            Group-Object { $_.Name -replace '(-details)?\.log$', '' } |
+            Sort-Object { ($_.Group | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum } -Descending)
+  if ($runs.Count -gt $KeepLogs) {
+    foreach ($old in @($runs[$KeepLogs..($runs.Count - 1)] | ForEach-Object { $_.Group })) {
+      Add-CleanTarget -Kind 'log' -Path $old.FullName -Why "older than the $KeepLogs most recent installs' logs"
     }
   }
 }
@@ -380,6 +404,35 @@ if (Test-Path -LiteralPath $backupsRoot -PathType Container) {
     foreach ($old in $ordered[$KeepBackups..($ordered.Count - 1)]) {
       Add-CleanTarget -Kind 'backup' -Path $old.FullName -Why "older than the $KeepBackups most recent $($group.Name) dedupe snapshots"
     }
+  }
+}
+
+# The other copies the pack keeps there follow the rule of the home files: the
+# newest $KeepBackups and the oldest of each family. A removed Grok plugin
+# duplicate is a whole tree whose twin is still installed, so only its newest
+# stays. user-path-*.json is left out on purpose: UNINSTALL.ps1 reads the folders
+# the installer added to PATH from every one of them.
+$copyStamp = '\d{8}-\d{6}(-\d{3})?|(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])'
+foreach ($set in @(
+  @{ Dir = $backupsRoot; Filter = 'grok-plugin-dedupe-*'; NewestOnly = $true }
+  @{ Dir = $backupsRoot; Filter = 'optional-skill-*' }
+  @{ Dir = $backupsRoot; Filter = 'hook-shell-path-*.json' }
+  @{ Dir = (Join-Path $backupsRoot 'bash-profile'); Filter = '*' }
+  @{ Dir = (Join-Path $backupsRoot 'bash-tool-path'); Filter = '*.sh' }
+  @{ Dir = (Join-Path $backupsRoot 'parked-skills'); Filter = '*' }
+)) {
+  if (-not (Test-Path -LiteralPath $set.Dir -PathType Container)) { continue }
+  $copies = @(Get-ChildItem -LiteralPath $set.Dir -Filter $set.Filter -Force -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match $copyStamp -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) })
+  # The stamp becomes '#': the same file, skill or provider is one family.
+  foreach ($group in ($copies | Group-Object { $_.Name -replace $copyStamp, '#' })) {
+    # A moved folder keeps its old creation time, so a stamp in the name decides.
+    $ordered = @($group.Group | Sort-Object @{ Descending = $true; Expression = {
+      if ($_.Name -match '\d{8}-\d{6}(-\d{3})?') { $Matches[0] } else { $_.CreationTimeUtc.ToString('yyyyMMdd-HHmmss-fff') } } })
+    if ($set.NewestOnly) { $keep = 1; $last = $ordered.Count - 1; $why = 'older than the most recent ' + $group.Name }
+    else { $keep = $KeepBackups; $last = $ordered.Count - 2; $why = "older than the $KeepBackups most recent $($group.Name) (oldest kept)" }
+    if ($last -lt $keep) { continue }
+    foreach ($old in $ordered[$keep..$last]) { Add-CleanTarget -Kind 'backup' -Path $old.FullName -Why $why }
   }
 }
 
@@ -438,6 +491,22 @@ foreach ($s in $supersededState) {
   if ((Test-Path -LiteralPath $oldFile -PathType Leaf) -and
       (Test-Path -LiteralPath (Join-Path $uabsRoot $s.ReplacedBy) -PathType Leaf)) {
     Add-CleanTarget -Kind 'superseded' -Path $oldFile -Why ("replaced by {0} in {1}" -f $s.ReplacedBy, $s.Since)
+  }
+}
+
+# TOOLS\refusal_probe.py runs the Claude CLI in a temp folder named uabs-probe-*,
+# and Claude makes a project folder for each. The probe removes only its own temp
+# folder, so the empty project folders piled up. One that holds any file at all,
+# or that cannot be read, is left alone.
+$claudeProjects = Join-Path (Get-UabsProviderHome -Provider Claude -Catalog (Get-UabsCatalog)) 'projects'
+if (Test-Path -LiteralPath $claudeProjects -PathType Container) {
+  foreach ($probe in @(Get-ChildItem -LiteralPath $claudeProjects -Directory -Force -Filter '*uabs-probe-*' -ErrorAction SilentlyContinue)) {
+    if ($probe.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+    try {
+      $inside = @(Get-ChildItem -LiteralPath $probe.FullName -Recurse -Force -ErrorAction Stop |
+                  Where-Object { -not $_.PSIsContainer -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) })
+    } catch { continue }
+    if (-not $inside.Count) { Add-CleanTarget -Kind 'empty-probe' -Path $probe.FullName -Why 'project folder of a finished refusal probe, no files in it' }
   }
 }
 

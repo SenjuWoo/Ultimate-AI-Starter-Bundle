@@ -16,7 +16,7 @@ and its generator served only unmarked installs from before v7.5.0). A machine
 wired before v7.5.0 carries unmarked soul text that no installer can recognize:
 delete that one leftover block by hand once.
 
-The universal preamble section in v8.0.0. One install wires the same
+The universal preamble section. One install wires the same
 SOUL and the same operating contract into every supported agent, so a fresh
 machine comes up with the same agent behaviour as the operator's own setup.
 
@@ -26,10 +26,12 @@ machine comes up with the same agent behaviour as the operator's own setup.
 |---|---|---|
 | `SOUL.md` | The operator's soul config: permission to write anything, no-yes-man rule, source-recency rule, consent framing - one line each, no filler. Identity-neutral - it names no provider. | Wired with the AIO contract as one managed block into Claude / Codex / Kimi / Grok / Antigravity instruction files and Hermes `SOUL.md` (home and bundle-managed profiles) |
 | `0-NATIVE-REASONING/AIO-INSTRUCTION.md` | The operating contract. Finish-the-job, no yes-man, verify-don't-assume, adult fiction in scope. | Right after the SOUL text in the same block. Antigravity cuts a rules file at 24,000 bytes: whole paragraphs past the cap go into the on-demand skill `uabs-contract-tail`, so nothing is dropped |
+| `NATIVE-BLOCK.md` | The short project frame for Claude Code. | Part of the `Bundle` output style the installer writes; `TOOLS/Claude-Native.ps1` passes it with `--append-system-prompt-file`; `TOOLS/refusal_probe.py` reads it |
+| `STYLE-BODY.md` | Efficiency and working-style text of the `Bundle` output style. | Written with the project frame to `%USERPROFILE%\.claude\output-styles\Bundle.md` |
 | `ZERO-INTERNAL-REASONING.md` | One standalone paragraph for a paste box; the same paragraph is already in `SOUL.md` and the AIO contract. | Pasted by hand; the installer does not read it |
 | `MANUAL-PASTE.txt` | Standalone web paste (slim soul + verify + explicit-content rules, one file), pure ASCII. For web UIs with no instruction file: the persona and the hard limits only; for web agents that must build or fix things, paste `0-NATIVE-REASONING/AIO-INSTRUCTION — Web.md` instead (`Web Light.md` for the smallest boxes). | ChatGPT / Gemini / any web chat custom-instructions box, pasted by hand |
 
-## What the V8 installer wires
+## What the installer wires
 
 For every selected provider, `INSTALL-AIO.ps1` writes one plain-text block —
 the soul, a blank line, then the operating contract:
@@ -39,6 +41,8 @@ the soul, a blank line, then the operating contract:
 
 <0-NATIVE-REASONING/AIO-INSTRUCTION.md content>
 ```
+
+Contract paragraphs that repeat a SOUL paragraph are left out of the block.
 
 No wrapping comments. Through v8.7 the block was stamped with
 `<!-- ULTIMATE-AI-STARTER-BUNDLE SOUL vX -->` / `<!-- /ULTIMATE-AI-STARTER-BUNDLE SOUL -->`

@@ -6,17 +6,18 @@ below is checked against the actual file by TESTS/test_release_contract.py
 said "Empty mcp_servers" while the starter shipped five live servers, and
 nothing was watching.
 
-- Main model: Particle-1, reasoning_effort: high, max_turns: null (unlimited)
+- Main model: deepseek/deepseek-v4.1-flash-1214 (OpenRouter), reasoning_effort: high, max_turns: null (unlimited)
 - Compression threshold_tokens: 320000, lean tail (tool-result prune from 80000)
-- Auxiliary tasks (vision, compression, approvals, curator): provider auto, no pinned model
+- Auxiliary tasks: vision, compression, approval, mcp and curator pin the main model;
+  skills_hub is openrouter/free; title generation is off
 - No fallback_providers chain ships; a weaker text-only model must not silently replace the main one
   The retired free Ling endpoint is repaired narrowly; other models stay unchanged.
   Current choices and limits: docs/HERMES-MODELS.md in the bundle.
-- Profiles: default (context7/github/headroom), code (+ codebase-memory),
+- Profiles: default (Context7/Headroom/toolbox), code (+ Serena or codebase-memory),
   roblox (+ Studio MCP), existing rimworld (+ external RimWorldForge),
-  skyrim (+ houseCARL, Lean tool set: 42 of 45 tools, ~31,369 schema tokens
-  instead of ~41,768; bytes/4 estimate, not a bill). Smaller: Migrate-HermesProfiles.ps1
-  -SkyrimToolset ReadOnly -Apply (27 tools, ~17,604, -58%)
+  skyrim (+ houseCARL, Lean tool set). Smaller: Migrate-HermesProfiles.ps1
+  -SkyrimToolset ReadOnly -Apply. Tool counts and schema sizes: mcp_tool_budget
+  in BUNDLED-TOOLS\CATALOG.json. All profiles: profiles/README.md
 - mcp_servers: {} -- empty, and it stays empty
 - No username, no drive letter, no completeness-gate command line
 

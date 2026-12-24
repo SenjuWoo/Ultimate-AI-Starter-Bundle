@@ -3,7 +3,7 @@
 
 An evidence commit is provenance bookkeeping only: subject starts with
 ``evidence:`` AND every changed file is one of STATE.md / QUALITY.md /
-MANIFEST.json (exactly what the last evidence commit touched). On such a
+PLAN.md / MANIFEST.json (the files the release evidence step edits). On such a
 push the expensive CI jobs (pack gate, companions) carry no signal, so
 ci.yml skips them; the cheap always-on jobs still run.
 
@@ -19,7 +19,7 @@ from __future__ import annotations
 import subprocess
 import sys
 
-ALLOWED = {"STATE.md", "QUALITY.md", "MANIFEST.json"}
+ALLOWED = {"STATE.md", "QUALITY.md", "PLAN.md", "MANIFEST.json"}
 
 
 def classify(subject: str, files: list[str]) -> bool:
@@ -46,11 +46,13 @@ def _selftest() -> int:
     cases = [
         ("evidence: 8.60.0 run ids + alerts", ["STATE.md", "QUALITY.md", "MANIFEST.json"], True),
         ("Evidence: provenance", ["STATE.md"], True),
+        ("evidence: 9.8.1 released", ["PLAN.md", "STATE.md", "QUALITY.md", "MANIFEST.json"], True),
         ("evidence: bump version", ["VERSION.txt", "STATE.md"], False),
         ("evidence: mislabeled code change", ["TOOLS/x.py"], False),
         ("feat: tidy state", ["STATE.md", "QUALITY.md", "MANIFEST.json"], False),
         ("evidence: nothing changed", [], False),
         ("evidence: nested state", ["docs/STATE.md"], False),
+        ("evidence: nested plan", ["docs/PLAN.md"], False),
     ]
     failed = 0
     for subject, files, want in cases:

@@ -301,6 +301,51 @@ class PonytailModeTests(unittest.TestCase):
         pm.execute(pm.plan("lite", home=self.home, source_tree=None))
         self.assertIn('[plugins."ponytail@ponytail"]\nenabled = true', codex_cfg.read_text(encoding="utf-8"))
 
+    def _kimi_store(self, plugins):
+        store = self.home / ".kimi-code" / "plugins" / "installed.json"
+        store.parent.mkdir(parents=True, exist_ok=True)
+        store.write_text(json.dumps({"version": 1, "plugins": plugins}), encoding="utf-8")
+        return store
+
+    def test_kimi_plugin_list_toggles_off_and_lite(self):
+        # Kimi keeps plugins as a list of {id, enabled}, and an enabled ponytail puts
+        # its AGENTS.md in the system prompt of every session.
+        other = {"id": "superpowers", "root": "r1", "source": "local-path", "enabled": True}
+        pony = {"id": "ponytail", "root": "r2", "source": "local-path", "enabled": True,
+                "installedAt": "2026-01-01T00:00:00.000Z"}
+        store = self._kimi_store([other, pony])
+        self.assertIs(pm.status(home=self.home)["providers"]["Kimi"]["plugin_enabled"], True)
+        results = pm.execute(pm.plan("off", home=self.home))
+        self.assertTrue(all(r["ok"] for r in results), results)
+        self.assertEqual(json.loads(store.read_text(encoding="utf-8")),
+                         {"version": 1, "plugins": [other, dict(pony, enabled=False)]})
+        self.assertEqual(len(list(store.parent.glob("installed.json.bak-ponytail-*"))), 1)
+        report = pm.status(home=self.home)
+        self.assertIs(report["providers"]["Kimi"]["plugin_enabled"], False)
+        self.assertFalse([leak for leak in report["leaks"] if leak.startswith("Kimi")])
+        self.assertFalse([a for a in pm.plan("off", home=self.home) if a["kind"] == "plugin_enable"],
+                         "a second pass has nothing left to switch")
+        pm.execute(pm.plan("lite", home=self.home, source_tree=ROOT / "_CANONICAL-SKILLS"))
+        self.assertEqual(json.loads(store.read_text(encoding="utf-8"))["plugins"], [other, pony])
+        self.assertFalse(pm.installed_skill_dirs(self.home / ".kimi-code"),
+                         "the plugin delivers the skills; a copy would list each twice")
+
+    def test_enabled_kimi_plugin_at_off_is_a_leak(self):
+        self._kimi_store([{"id": "ponytail", "enabled": True}])
+        cfg = Path(os.environ["APPDATA"]) / "ponytail"
+        cfg.mkdir(parents=True)
+        (cfg / "config.json").write_text('{"defaultMode": "off"}', encoding="utf-8")
+        self.assertIn("Kimi still has the ponytail plugin enabled, so its skills are listed",
+                      pm.status(home=self.home)["leaks"])
+
+    def test_kimi_store_without_a_ponytail_entry_is_left_alone(self):
+        for plugins in ([], [{"id": "superpowers", "enabled": True}], [None, "x"], {"ponytail": {"enabled": True}}):
+            store = self._kimi_store(plugins)
+            raw = store.read_bytes()
+            pm.execute(pm.plan("off", home=self.home))
+            self.assertEqual(store.read_bytes(), raw, plugins)
+            self.assertIsNone(pm.status(home=self.home)["providers"]["Kimi"]["plugin_enabled"], plugins)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

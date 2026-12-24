@@ -26,7 +26,7 @@ import subprocess
 import sys
 
 SHELL_TOOLS = frozenset({"Bash", "Shell", "Terminal", "PowerShell", "run_command",
-                         "execute_command", "terminal"})
+                         "execute_command", "terminal", "run_terminal_command"})
 # A shell command can only write a file if it carries one of these. Anything
 # else leaves before git is started.
 SHELL_WRITE_NEEDLES = (b"sed -i", b"perl -i", b">", b"tee ", b"set-content", b"out-file",
@@ -210,7 +210,7 @@ def main() -> int:
         return 0
     if not isinstance(payload, dict):
         return 0
-    ag_host = isinstance(payload.get("toolCall"), dict) or "hookEventName" in payload
+    ag_host = isinstance(payload.get("toolCall"), dict)  # Grok sends hookEventName too
     try:
         text = answer(cause_notes(payload))
     except Exception as exc:  # never fail the tool call

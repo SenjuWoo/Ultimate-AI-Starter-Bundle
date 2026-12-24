@@ -1,5 +1,5 @@
 Bundle folder: [paste the folder that contains START-HERE.bat]
-Must not change: my settings.json model, advisor and effort choices; my personal skills; my CLAUDE.md / AGENTS.md text outside the bundle's marked blocks; any project's files; my installed tools and trust decisions.
+Must not change: my settings.json model, advisor and effort choices; my personal skills; my CLAUDE.md / AGENTS.md text outside the sections the bundle's instruction ledger (instruction-blocks.json) lists; any project's files; my installed tools and trust decisions.
 
 Install or update the Ultimate AI Starter Bundle on this machine from the folder I gave you, leaving it installed, healthy, and ready to use (full job, not a plan).
 

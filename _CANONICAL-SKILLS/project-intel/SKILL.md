@@ -26,7 +26,7 @@ ledger, and this skill keeps the settled evidence those decisions rest on.
    price and tool facts rot fastest: verify live before advising on them.
 4. When new work proves or disproves something durable: in the bundle's own
    maintainer session, append a dated line to the matching card; from any other
-   project, drop it to the bundle (`lesson.py drop bundle --target <card>`). One line, with the date and the strength of evidence.
+   project, drop it to the bundle (`uabs lesson drop bundle --target <card>`). One line, with the date and the strength of evidence.
    **Write a workflow-scoped lesson, never a bare verdict:** workflow/build ->
    what was tried -> result -> cause -> what worked instead -> evidence (strength,
    scope) -> recheck when. "X does not work" is not a lesson; "in workflow W, X

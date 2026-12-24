@@ -480,7 +480,7 @@ def written_content(data: dict) -> tuple[str, str]:
         if isinstance(value, str):
             target = value
             break
-    for key in ("content", "new_string", "newString", "new_str", "text"):
+    for key in ("content", "contents", "new_string", "newString", "new_str", "text"):
         value = data.get(key)
         if isinstance(value, str):
             return value, target

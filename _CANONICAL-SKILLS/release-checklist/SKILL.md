@@ -98,7 +98,11 @@ verifier — a manifest that "looks fine" but was never verified is not proof.
 
 ## 4. Run the local gate
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File TESTS/Test-Pack.ps1
+    python TOOLS/release_gate.py --jobs 3   # this bundle; elsewhere the project's own gate
+
+On a PC that other work keeps busy, do not run it locally: push the commit to a
+temporary branch, start CI on that branch by hand, run the steps CI leaves out one
+by one, and delete the branch after the release.
 
 A local PASS is necessary but NOT sufficient — see step 5.
 
@@ -133,7 +137,7 @@ Do not use "latest on main" as a proxy. Query workflow/check state for that
     uabs wait -GitHubRun auto -Repo OWNER/REPO -Sha FULL_SHA
 
 `references/ci-convergence/GUIDE.md` owns the verdict truth table, branch policy and lifecycle.
-`Wait-External.ps1` prints explicit evidence for both green and red, reads
+`uabs wait` prints explicit evidence for both green and red, reads
 check-runs and external statuses, and bounds waiting and failure output.
 Proceed only on `verdict=pass` / exit 0. `none` (no CI) and `unknown` (query
 failure) block publication just like pending/failing evidence; a gh error is
@@ -149,7 +153,9 @@ Then query open Dependabot, code-scanning, and secret-scanning alerts on that
 same repository. Use `uabs alerts`, or `gh api` on those
 open-alert endpoints. Required checks do not include
 those alerts, and they can open after the workflow is green. `flags=open` or
-`flags=unknown` blocks the tag the same way a red check does. Fix the cause,
+`flags=unknown` blocks the tag the same way a red check does (one recorded
+exception, a Dependabot alert without a fixed version:
+`references/ci-convergence/references/github-alerts.md`). Fix the cause,
 push a new SHA, wait for that SHA's checks, and query again. Do not dismiss an
 alert. A failed query is not zero alerts. Do not print a secret. A 403 or 404
 on code quality is unavailable on that repository; leave it off.
@@ -209,7 +215,9 @@ After the GitHub release is proven, hand the user what they paste and upload:
 
 ## Why these exist (evidence)
 
-- v7.7.13/7.7.14 CI failed: version bump missed the dated changelog file that
+History; the steps above are the current rules.
+
+- v7.7.13/7.7.14 CI failed: the version bump missed the CHANGELOG.md section that
   `check_versions.py` requires. Local pack gate passed; CI did not.
 - The release zips were built from the red commit and had to be deleted and
   rebuilt after the tag was force-moved to green.

@@ -90,10 +90,10 @@
       "name": "UABS Toolbox (project tools on demand)",
       "kind": "mcp-python",
       "install": "pip-or-wheel",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "license": "MIT",
       "source_dir": "BUNDLED-TOOLS/uabs-toolbox",
-      "offline_asset": "uabs_toolbox-1.0.6-py3-none-any.whl",
+      "offline_asset": "uabs_toolbox-1.0.7-py3-none-any.whl",
       "cli": "uabs-toolbox",
       "cli_env": "UABS_TOOLBOX_CMD",
       "python": "3.14",
@@ -112,7 +112,7 @@
         "on-demand-project-tools"
       ],
       "scope_note": "Bundle-owned, always-on MCP server with three tools (find, describe, call). Task servers stay out of every chat; the toolbox starts the one a task needs on first use, in the same chat, from the bundle's own catalog (toolbox-profiles.json, a copy of PROFILES.json) and the exact entries Set-McpProfile.ps1 -Park saved (parked-mcp.json). Nothing is written to any provider config at call time. Credentials in a parked entry start its server and are never printed. Gate: TESTS/test_toolbox.py (fixture child server; find/describe/call, env pass-through without secret output, project-bound sets, crash restart, TOML parked entries, duplicate suppression).",
-      "sha256": "8280aad909e95c4ec096364cdf434eca498008aeec921648faa669da3438481c"
+      "sha256": "af9e6b80c26e2d8689db106c908e4d0cb3f5d967ef57bd90125a4f8fff5c62dd"
     },
     {
       "github": {
@@ -201,7 +201,7 @@
       },
       "version": "2.2.1",
       "release_tag": "v2.2.1",
-      "compatibility_hold": "Owned by Skyrim Forge: the bundle follows the Forge-shipped houseCARL and does not update it independently. Aligned 2026-11-13 to the Forge pin 2.1.2 (release zip SHA-256 matches the pin; the installed server reports 2.1.2 and 31 tools). Aligned 2026-12-07 to the Forge pin 2.2.1 (integrations/skyrim-pack/housecarl-pin.json; downloaded zip SHA-256 9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f verified against the pin; tool budget re-measured 2026-12-07 against the pin binary: 30 tools, 205,811 schema bytes). Upstream 2.2.2 is not adopted - the Forge pin governs. Note: the server installed in %LOCALAPPDATA%/houseCARL advertises 45 different tools (measured 2026-12-07; the historical 1.9.0 surface) and matches neither pin - filed to the Skyrim Forge owner; the budget numbers here describe the pin binary, not that install."
+      "compatibility_hold": "Owned by Skyrim Forge: the bundle follows the Forge-shipped houseCARL and does not update it independently. Aligned 2026-11-13 to the Forge pin 2.1.2 (release zip SHA-256 matches the pin; the installed server reports 2.1.2 and 31 tools). Aligned 2026-12-07 to the Forge pin 2.2.1 (integrations/skyrim-pack/housecarl-pin.json; downloaded zip SHA-256 9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f verified against the pin; tool budget re-measured 2026-12-07 against the pin binary: 30 tools, 205,811 schema bytes). Checked 2026-12-23: the Forge pin has moved to 2.2.3 (release zip SHA-256 9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9a6; an installed server reports 2.2.3). The bundled zip and the budget numbers here stay at 2.2.1 until the 2.2.3 zip is added and measured; every tool name the budget uses exists in the 2.2.3 tool list (30 tools), and the installer hands the bundled zip over only when the Forge pins it."
     },
     {
       "github": {
@@ -229,7 +229,7 @@
       "scope_note": "Installed globally but absent from global/default MCP sets. Claude, Grok and trusted Codex projects get it through code-graph; Hermes through its native code profile only when the component is explicitly installed (opt-in since 8.56.15). Kimi needs explicit global opt-in. NEVER enable --ui / install.ps1 --ui (Windows Codebase Discovery Open-With). auto_index=false auto_watch=false watcher_enabled=false. Recorded 0.12.1: 17 tools, 20,814 schema bytes, ~5,204 schema tokens (bytes/4), not a per-turn bill. The 9749 dashboard is served by a standalone keepalive host (TOOLS/Start-CodebaseMemory-UI.ps1); MCP clients keep args=[].",
       "server_id": "codebase-memory-mcp",
       "version": "0.13.0",
-      "evaluation": "2026-12-12: 0.13.0 adopted after audit_catalog_versions.py --verify (published 2026-12-09, 3.0 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; asset codebase-memory-mcp-windows-amd64.zip present; codebase-memory-mcp-windows-amd64.zip downloaded, 50,189,003 bytes, sha256 8b73424bf60e94f74ab8a87476d69f999c6285400ef9e3e42cf391e7ad5f5f1e (matches upstream digest); minor jump; tools/list 17 -> 17 tools; schema bytes 20,814 -> 21,892).",
+      "evaluation": "2026-12-06: demoted to OPT-IN ONLY (removed from installer default extras, the code-graph profile and default Hermes registration; new opt-in code-graph profile with no auto-detection). Evidence: arXiv:2603.27277 graph-only QA 83% vs 92%; silent-stale/dynamic-wiring failure class (upstream #2585/#1429/#1660; paired local test 2026-12-06). Operator quality-first rule: proven quality risk beats token savings; skill guardrails (source-read positives, grep-confirm negatives) remain mandatory when opted in. 2026-12-12: 0.13.0 adopted after audit_catalog_versions.py --verify (published 2026-12-09, 3.0 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; asset codebase-memory-mcp-windows-amd64.zip present; codebase-memory-mcp-windows-amd64.zip downloaded, 50,189,003 bytes, sha256 8b73424bf60e94f74ab8a87476d69f999c6285400ef9e3e42cf391e7ad5f5f1e (matches upstream digest); minor jump; tools/list 17 -> 17 tools; schema bytes 20,814 -> 21,892).",
       "release_tag": "v0.13.0"
     },
     {
@@ -258,7 +258,7 @@
         "headroom-ai-*.tgz"
       ],
       "scope_note": "Core MCP remains three tools. Windows initialize/tools-list measured 2026-09-28 at 0.39.1: 1,250 compact schema bytes (~313 bytes/4 estimate, not billing). No hosted inference or proxy traffic was used in this test. 2026-10-10: 0.40.0 Windows initialize/tools-list PASS; 3 advertised tools, 1,250 compact UTF-8 schema bytes (transport bytes, not billed tokens). No credentialed calls, GUI/editor actions or inference exercised.",
-      "evaluation": "2026-11-13: 0.44.0 (wheel matches the GitHub and PyPI SHA-256) advertises the same 3 MCP tools and 1,250 schema bytes as 0.41.0 after the 0.43 port to MCP SDK 2.x; compress, retrieve-by-hash and stats returned identical results on the same 8,006-token input. The 0.44 packaging change only drops PyTorch from the `all` extra; the bundle installs `[mcp]`. 2026-12-03:0.45.0 adopted after audit_catalog_versions.py --verify (published 2026-11-22, 12.0 days old (minimum 3); not yanked; sha256 digests present; licence unchanged; author unchanged; headroom_ai-0.45.0-cp310-abi3-win_amd64.whl downloaded, 15,895,937 bytes, sha256 9ddcf12e6a70c73525783a7db31b7261a612215e47dcedec2e94d72260aa2648 (matches upstream digest); minor jump; tools/list 3 -> 3 tools; schema bytes 1,250 -> 1,250). 2026-12-06: demoted to OPT-IN ONLY (removed from installer default extras, the code-graph profile and default Hermes registration; new opt-in code-graph profile with no auto-detection). Evidence: arXiv:2603.27277 graph-only QA 83% vs 92%; silent-stale/dynamic-wiring failure class (upstream #2585/#1429/#1660; paired local test 2026-12-06). Operator quality-first rule: proven quality risk beats token savings; skill guardrails (source-read positives, grep-confirm negatives) remain mandatory when opted in. 2026-12-12: 0.46.0 adopted after audit_catalog_versions.py --verify (published 2026-12-09, 3.0 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; headroom_ai-0.46.0-cp310-abi3-win_amd64.whl downloaded, 16,098,107 bytes, sha256 5cad61ca40308f413a8e576cd167ca1e47092cd78018efd9bad1e1276e186721 (matches upstream digest); minor jump; tools/list 3 -> 3 tools; schema bytes 1,250 -> 1,250)."
+      "evaluation": "2026-11-13: 0.44.0 (wheel matches the GitHub and PyPI SHA-256) advertises the same 3 MCP tools and 1,250 schema bytes as 0.41.0 after the 0.43 port to MCP SDK 2.x; compress, retrieve-by-hash and stats returned identical results on the same 8,006-token input. The 0.44 packaging change only drops PyTorch from the `all` extra; the bundle installs `[mcp]`. 2026-12-03:0.45.0 adopted after audit_catalog_versions.py --verify (published 2026-11-22, 12.0 days old (minimum 3); not yanked; sha256 digests present; licence unchanged; author unchanged; headroom_ai-0.45.0-cp310-abi3-win_amd64.whl downloaded, 15,895,937 bytes, sha256 9ddcf12e6a70c73525783a7db31b7261a612215e47dcedec2e94d72260aa2648 (matches upstream digest); minor jump; tools/list 3 -> 3 tools; schema bytes 1,250 -> 1,250). 2026-12-12: 0.46.0 adopted after audit_catalog_versions.py --verify (published 2026-12-09, 3.0 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; headroom_ai-0.46.0-cp310-abi3-win_amd64.whl downloaded, 16,098,107 bytes, sha256 5cad61ca40308f413a8e576cd167ca1e47092cd78018efd9bad1e1276e186721 (matches upstream digest); minor jump; tools/list 3 -> 3 tools; schema bytes 1,250 -> 1,250)."
     },
     {
       "install": "skills-copy",
@@ -834,13 +834,13 @@
       "kind": "mcp-project-binary",
       "mcp": true,
       "license": "Apache-2.0",
-      "version": "2.1.1",
+      "version": "2.2.0",
       "github": {
         "owner": "IvanMurzak",
         "repo": "Unity-MCP"
       },
       "install": "unity-package",
-      "install_command": "npx -y unity-mcp-cli@2.1.1 install-plugin \"<project>\" --plugin-version 2.1.1",
+      "install_command": "npx -y unity-mcp-cli@2.2.0 install-plugin \"<project>\" --plugin-version 2.2.0",
       "exe_rel": "Library\\mcp-server\\win-x64\\gamedev-mcp-server.exe",
       "profile": "engine-unity",
       "auto_register": false,
@@ -849,7 +849,7 @@
         "unity-editor-control"
       ],
       "scope_note": "There is no machine-wide Unity MCP server. The executable is generated inside the project's Library folder by the Unity package, so the entry is project-scoped by construction and its command is the resolved absolute path for that one project. Until the package is installed the exe does not exist, and the profile refuses rather than writing a path that is not there.",
-      "evaluation": "2026-11-13: checked live with Unity 6000.6.8f1 in a throwaway project. install-plugin 1.11.1 resolves the package from OpenUPM; the plugin downloads GameDev-MCP-Server 9.5.1 to Library/mcp-server/win-x64 on editor load. A new 1.x project defaults to connection Cloud (the editor talks to the vendor relay); set Custom and stdio in Window > AI Game Dev for a local entry. The stdio server needs the project's port: started with only client-transport=stdio it advertised 0 tools, with port, plugin-timeout and authorization=none it advertised 13 tools (38,627 schema bytes). The profile reads the port from UserSettings/AI-Game-Developer-Config.json. 2026-12-03:2.0.1 not adopted (published 2026-12-02, 1.9 days old (minimum 3); major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-07: re-verified with audit_catalog_versions.py --verify - still HOLD (major jump 1.11.1 -> 2.0.1 needs --allow-major and a manual check; handshake still impossible without a Unity project with the plugin installed). Not adopted. 2026-12-15: 2.1.0 not adopted (major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-21: 2.1.1 adopted per owner direction: GitHub release 2.1.1 published 2026-12-20 by github-actions[bot] (Apache-2.0 unchanged), npm unity-mcp-cli@2.1.1 --help exit 0, README at 2.1.1 confirms <project>/Library/mcp-server/win-x64/gamedev-mcp-server.exe with port=<port> and client-transport=stdio unchanged; live Unity Editor handshake NOT RUN in this session."
+      "evaluation": "2026-11-13: checked live with Unity 6000.6.8f1 in a throwaway project. install-plugin 1.11.1 resolves the package from OpenUPM; the plugin downloads GameDev-MCP-Server 9.5.1 to Library/mcp-server/win-x64 on editor load. A new 1.x project defaults to connection Cloud (the editor talks to the vendor relay); set Custom and stdio in Window > AI Game Dev for a local entry. The stdio server needs the project's port: started with only client-transport=stdio it advertised 0 tools, with port, plugin-timeout and authorization=none it advertised 13 tools (38,627 schema bytes). The profile reads the port from UserSettings/AI-Game-Developer-Config.json. 2026-12-03:2.0.1 not adopted (published 2026-12-02, 1.9 days old (minimum 3); major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-07: re-verified with audit_catalog_versions.py --verify - still HOLD (major jump 1.11.1 -> 2.0.1 needs --allow-major and a manual check; handshake still impossible without a Unity project with the plugin installed). Not adopted. 2026-12-15: 2.1.0 not adopted (major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-21: 2.1.1 adopted per owner direction: GitHub release 2.1.1 published 2026-12-20 by github-actions[bot] (Apache-2.0 unchanged), npm unity-mcp-cli@2.1.1 --help exit 0, README at 2.1.1 confirms <project>/Library/mcp-server/win-x64/gamedev-mcp-server.exe with port=<port> and client-transport=stdio unchanged; live Unity Editor handshake NOT RUN in this session. 2026-12-23: 2.2.0 adopted after audit_catalog_versions.py --verify (published 2026-12-23, 0.5 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; minor jump; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). npm unity-mcp-cli@2.2.0 (Apache-2.0) and the OpenUPM package 2.2.0 both resolve; the README at 2.2.0 keeps the same server path, port=<port> and client-transport=stdio as 2.1.1; live Unity Editor handshake NOT RUN."
     },
     {
       "id": "rtk",
@@ -1050,7 +1050,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "9.8.1",
+  "pack_version": "9.9.0",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1134,7 +1134,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "9.8.1",
+  "catalog_version": "9.9.0",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

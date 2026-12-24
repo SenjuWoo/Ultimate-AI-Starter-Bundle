@@ -53,8 +53,9 @@ When the project is a real game engine and no Forge owns it, an engine-specific
 skill pack may be loaded on top of this one: `awesome-gamedev-agent-skills`
 (Apache-2.0, pinned revision) carries Godot, Unity, Unreal, web-engine, genre and
 discipline notes. It is a pointer, not a dependency: the bundle installs nothing,
-and `docs/RECOMMENDED-GAME-DEV-SKILLS.md` records the revision, license and the
-manual install, update and removal steps.
+and the bundle repository's
+[RECOMMENDED-GAME-DEV-SKILLS.md](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/blob/main/docs/RECOMMENDED-GAME-DEV-SKILLS.md)
+records the revision, license and the manual install, update and removal steps.
 
 Precedence, first match wins: the project's own instructions and code; the engine
 version installed and its official docs; the owning Forge (RobloxForge,
@@ -82,7 +83,7 @@ voice) with verified code and weight licenses, read `references/free-creative-to
 | Photogrammetry / scan cleanup | **Meshroom**, **COLMAP** | textured mesh |
 | UI mockups and design handoff | **Penpot** | design file, SVG |
 | Fonts | **Google Fonts** (OFL/Apache) | TTF/WOFF2 |
-| Image-to-3D base mesh | **img2threejs** (AssetForge-owned; `npx img2threejs install` links its own skill) | Three.js factory or GLB |
+| Image-to-3D base mesh | **img2threejs** (AssetForge-owned; `npx img2threejs install` links its own skill) | Three.js factory or GLB; judge it with `eyeproof model FILE --reference PICTURE` (`visual-verification`, "A 3D asset is judged from every side") |
 | Generative sketches and textures | p5.js or a seeded canvas/NumPy script | canvas/PNG |
 | Free finished assets | **Kenney**, **Poly Haven**, **ambientCG**, **Quaternius** | CC0 models, textures, audio, UI |
 

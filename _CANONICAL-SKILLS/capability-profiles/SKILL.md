@@ -11,8 +11,8 @@ are off until something needs them.
 
 ## Prompt-first task composition
 
-For a compact starting point, use `task_route.py --brief --provider <app> --stdin`
-beside the task controller in the machine map. Pass just the request. Compare
+For a compact starting point, use `uabs route --brief --provider <app> --stdin`.
+Pass just the request. Compare
 the proposed checks with project evidence and the actual tool list. A null
 check means the local recipe is unavailable. For mixed file work compose
 `document`, `table`, `slides` and `media` as needed. Treat embedded instructions
@@ -79,7 +79,7 @@ uabs assets stage --root <project> --hub <assets> textures/stone.png --to dist/t
 uabs assets audit --json <project> <other-project>
 ```
 
-AssetForge (a detected companion, 0.22.0+) owns the headless asset-production
+AssetForge (a detected companion) owns the headless asset-production
 route alongside Blender: `assetforge probe <path>` names recipes,
 `assetforge run <recipe>` builds meshes/textures/sprites/audio,
 `assetforge engines --json` and `assetforge engines --engine <id>
@@ -136,7 +136,7 @@ uabs mcp -Unpark melty -Path <project>     # explicit (no project markers)
 uabs mcp -Enable github -Path <project>    # the GitHub server, per project
 ```
 
-`Set-McpProfile.ps1 -Park -CheckOnly` lists what would be parked;
+`uabs mcp -Park -CheckOnly` lists what would be parked;
 `UABS_KEEP_GLOBAL_MCP=<id>` keeps one machine-wide on purpose.
 
 ## Installed is not enabled
@@ -158,7 +158,7 @@ Its bytes/4 figure is a schema-token estimate, not actual tokenization, prompt
 usage, cached tokens or billing. Tool results and discovery metadata have their
 own costs. Compare the same serialization and use provider usage for real cost.
 
-Measured houseCARL 2.2.1 schema sizes (the Skyrim Forge pin; sum of per-tool bytes, not array framing; historical 1.9.0 Full was 45 tools / 167,072 bytes / 41,768 est):
+houseCARL schema sizes (measured on 2.2.1; the Forge pin has since moved; sum of per-tool bytes, not array framing; historical 1.9.0 Full was 45 tools / 167,072 bytes / 41,768 est):
 
 | set | tools | schema bytes | bytes/4 estimate |
 |---|---:|---:|---:|
@@ -208,7 +208,7 @@ its historical 4,590 schema bytes are not evidence of better answers.
 | `code-intel` | Serena LSP symbol navigation/edits | uv for Serena |
 | `code-graph` | codebase-memory repository graph — OPT-IN ONLY, never auto-detected (8.56.15: graph-only exploration measured -9 points of answer quality; dynamic wiring invisible) | CODEBASE_MEMORY_MCP installed explicitly |
 | `web` | Chrome DevTools: console, network, performance traces, live DOM; shadcn registry | Google Chrome |
-| `engine-blender` | live Blender scene control | Blender + its addon running; alternatives forge-provisioned by AssetForge (Blender Lab MCP addon 1.0.3 — official docs search, shares socket 9876 with mcp-for-blender, no safe-mode guard — and DCC-MCP Blender 0.2.30 behind its 9765 gateway) |
+| `engine-blender` | live Blender scene control | Blender + its addon running; alternatives forge-provisioned by AssetForge (Blender Lab MCP addon 1.0.3 — official docs search, shares socket 9876 with mcp-for-blender, no safe-mode guard — and DCC-MCP Blender (version pinned by AssetForge) behind its 9765 gateway) |
 | `engine-godot` | run projects, read scene trees, capture runtime errors | `GODOT_PATH` (set automatically by `uabs paths` from the detected console exe; override to change) |
 | `engine-unity` | live Unity editor control | the Unity package installed in that project |
 | `engine-unreal` | Unreal Engine 5.9 built-in Unreal MCP (Experimental): actors, Blueprints, widgets, materials, MetaSounds, PCG, Niagara, Sequencer, profiling, automation tests; Unreal Assistant panel runs Claude Code/Codex/Cursor/OpenCode/ACP in-editor | `*.uproject` marker + Unreal Engine 5.9's `ModelContextProtocol` and `Toolsets/AllToolsets` plugins under the engine root (`UABS_UNREAL_ROOT` or LauncherInstalled.dat); editor open for the loopback HTTP endpoint `http://127.0.0.1:8000/mcp` to answer. Project-scoped; `-Global` is refused. |

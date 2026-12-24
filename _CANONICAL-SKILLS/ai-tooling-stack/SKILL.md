@@ -1,6 +1,6 @@
 ---
 name: ai-tooling-stack
-description: "Tool & forge router: pick general AI tools, game forges (Skyrim, Cyberpunk, GTA V, Roblox, Minecraft, RimWorld), or RE."
+description: "Tool & forge router: pick general AI tools or the owner forge for a game, asset, video, story, wallpaper, streaming, GPU or reverse-engineering task."
 metadata:
   version: 7.7.0
 ---
@@ -53,6 +53,9 @@ the bundle keeps no second copy. If the forge is absent, say which repository ow
 | Binary/app reverse engineering, game hooks, website API reconstruction | `reverse-this` (Reverse THIS!) | start with `sandbox/bin/re-triage.cmd <file-or-folder>`: it names the format and the installed analyzers to run; `Install-Modkit.ps1 -Doctor`; skill `reverse-engineering`; `reverse-api-engineer.cmd` for private web APIs | installed kit manifest |
 | 2D/3D asset production, validation, game-ready meshes, voice lines and sound effects, engine export | `AssetForge` | start with `assetforge probe <file-or-folder>`: it reports triangles, textures, rig and budgets and prints the recipe to run; `mesh-convert` turns FBX/OBJ/USD/.blend into GLB; `assetforge engine-check <file.glb>` imports it into Godot headless; voice lines and sound effects: `run audio-voice` / `run audio-sfx` (after `audio-setup`), finish any audio with `run audio-process`, raster edits in GIMP with no window: `run gimp-cutout` / `run gimp-text` (the toolbox starts `gimp-mcp` for anything else), procedural PBR from Material Maker graphs: `run texture-procedural` (after `material-maker-setup`), collision proven in Godot's Jolt: `run mesh-collision` / `run physics-check`, level walkability: `run navmesh-check`, web GLBs: `run glb-web`, terrain heightmaps for Unreal/Unity/Godot: `run terrain-generate`, pinned helpers: `assetforge tool-setup gltfpack|terrain3d`, `export --target minecraft|godot|roblox`; release ZIP, `Install.ps1`; `assetforge doctor` | `UABS_TOOL_ROOTS` |
 | Anima images on ComfyUI/SwarmUI, music (ACE-Step 1.5), checkpoint merges, tagged image folder to training archive, image-to-3D | `comfy-forge` | `TOOLS\image-stack.ps1 status`, then `install` / `generate`; datasets: `python TOOLS/anima_dataset.py inspect --images <folder>`, then build and `validate` (existing tags are kept); finished `.glb` goes to AssetForge via `TOOLS\game-ready.ps1`; songs and instrumentals: `TOOLS\music.ps1 check`, then `generate` (ACE-Step 1.5; weights via `TOOLS\Install-MusicModels.ps1`), finished in AssetForge with `audio-process` | `UABS_TOOL_ROOTS` |
+| Finishing footage for viewers: reframe, loudness, captions and burn-in, platform exports, thumbnails, HTML titles to MP4, clip checks (freezes, stutter, cuts, silence) | `Video-Forge` | `videoforge doctor`, then `videoforge plan "<request>"`; `videoforge capabilities` lists commands; needs FFmpeg; asset video (loops, atlas frames) stays with AssetForge | `UABS_TOOL_ROOTS` |
+| Stories, roleplay, visual novels, manga and living-world simulation from one line or one picture | `Story-Forge` | `storyforge doctor`, then `storyforge route "<request>"`; `storyforge serve` (or `StoryForge.cmd`) opens the local web app | `UABS_TOOL_ROOTS` |
+| OBS Studio streaming and recording setups: profiles, scenes, encoder choice for the installed GPU | `OBS-Forge` | `Install.ps1 -List -Json` and `Verify.ps1 -Json -NoProbe` only read; needs OBS Studio 31+; the user runs `Install.cmd` from Explorer or a Start-menu terminal with OBS closed (an agent app's shell can write to a redirected AppData) | `UABS_TOOL_ROOTS` |
 | Koikatsu / Honey Select 2 character cards from a prompt | `illusion-forge` | `Install.ps1`, `forge.cmd doctor`; skill `illusion-forge`; MCP `illusionforge mcp` scoped to the task | `UABS_TOOL_ROOTS`; games via `ILLUSION_KK_ROOT` / `ILLUSION_HS2_ROOT` |
 | ReSkate (skate.) plugins, parks, maps, cosmetics | `reskate-forge` | `Forge.cmd doctor`, then `Forge.cmd plan "<task>"`; needs your own ReSkate Studio copy for compile steps | `UABS_TOOL_ROOTS` |
 | Castle Crashers custom character (Painter Boss Paradise DLC) from a text idea | `pbp-studio` (PBP Studio) | `pbp-studio` (its `START.bat`) opens the local web app; needs SwarmUI with an Anima model and Flux.2 Klein; offline tests `python -m pytest` in its folder | `UABS_TOOL_ROOTS` |
@@ -73,8 +76,8 @@ row here at all (`uabs owners --verify` lists every owner on this PC).
 A defect in a forge you are only using is its owner's to fix. Record it and carry on with a workaround:
 `uabs report <owner-id> --title "<what failed>" --command "<cmd>" --expected ... --actual ...`
 writes one lesson file into that forge's `lesson-inbox/` folder (`uabs lesson drop <owner-id> --title ...`
-for anything else learned that the next agent using the forge should not have to rediscover). Working as the forge's own maintainer, run `lesson.py inbox <owner-id>`
-first and `lesson.py done <file>` for each one you fold in.
+for anything else learned that the next agent using the forge should not have to rediscover). Working as the forge's own maintainer, run `uabs lesson inbox <owner-id>`
+first and `uabs lesson done <file>` for each one you fold in.
 
 A forge installer run from the Claude or Codex desktop app can land in that app's MSIX redirect
 (`%LOCALAPPDATA%\Packages\<pkg>\LocalCache`), invisible to every other terminal: create AppData

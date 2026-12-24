@@ -173,7 +173,9 @@ param(
   # it to Migrate-HermesProfiles.ps1's own default (Lean) AND do not override a
   # filter the user set by hand -- passing the switch through on every install
   # would replace their `hermes mcp configure housecarl` choice every time.
-  #   Full 45 tools ~41,768 schema tokens | Lean 42 ~31,369 (-25%) | ReadOnly 27 ~17,604 (-58%); bytes/4, not billing.
+  # Full is every tool, Lean leaves out a few authoring tools with very large
+  # schemas, ReadOnly keeps only tools that change nothing. The sets and their
+  # measured sizes live in BUNDLED-TOOLS\CATALOG.json.
   [ValidateSet('', 'Full', 'Lean', 'ReadOnly')]
   [string]$SkyrimToolset = '',
   # Self-maintenance: after a successful install, remove only what this pack
@@ -1493,6 +1495,8 @@ if ($Providers -contains 'Claude' -and -not $ToolsOnly) {
 # are replaced or removed: an agent of the user's with the same name is kept.
 if (-not $ToolsOnly) {
   $tierStamp = 'uabs-managed: agent-tier'
+  $tierModelLine = '(?m)^(model|model_reasoning_effort) = "[^"\r\n]*"'
+  $codexModels = Join-Path $PackRoot 'TOOLS\codex_models.py'
   foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
     if ($Providers -notcontains $tierProvider) { continue }
     try {
@@ -1506,7 +1510,15 @@ if (-not $ToolsOnly) {
           continue
         }
         if ($tierHere -and -not $tierOurs) { Write-UabsOk ($tierProvider + ': your own ' + $tierSrc.Name + ' agent is kept'); continue }
-        if ($tierOurs -and ([IO.File]::ReadAllText($tierDst) -ceq [IO.File]::ReadAllText($tierSrc.FullName))) { continue }
+        if ($tierOurs) {
+          $tierHave = [IO.File]::ReadAllText($tierDst); $tierWant = [IO.File]::ReadAllText($tierSrc.FullName)
+          # Which model a Codex agent runs is decided on this machine (the step
+          # below), not by the pack's copy: that alone is no reason to replace it.
+          if ($tierProvider -eq 'Codex' -and (Test-Path -LiteralPath $codexModels -PathType Leaf)) {
+            $tierHave = $tierHave -replace $tierModelLine, '$1 = ""'; $tierWant = $tierWant -replace $tierModelLine, '$1 = ""'
+          }
+          if ($tierHave -ceq $tierWant) { continue }
+        }
         New-Item -ItemType Directory -Force -Path $tierDir | Out-Null
         Copy-Item -LiteralPath $tierSrc.FullName -Destination $tierDst -Force
         Write-UabsOk ($tierProvider + ': helper agent ' + $tierSrc.BaseName + ' -> ' + $tierDst)
@@ -1522,6 +1534,23 @@ if (-not $ToolsOnly) {
         }
       }
     } catch { Write-UabsWarn ($tierProvider + ' agents: ' + $_.Exception.Message) }
+  }
+  # Which model each of those Codex agents runs is decided from the models this
+  # Codex lists. The copy in the state folder is written further down, so this
+  # run uses the same file from the pack. It never stops an install.
+  if (($Providers -contains 'Codex') -and -not $SkipProviderAgents -and (Test-Path -LiteralPath $codexModels -PathType Leaf)) {
+    $prevEapC = $ErrorActionPreference
+    try {
+      $codexPy = Get-UabsPythonExecutable
+      $ErrorActionPreference = 'Continue'
+      $codexClock = [Diagnostics.Stopwatch]::StartNew()
+      try { $codexLines = @(& $codexPy $codexModels '--apply' '--codex-home' (Get-UabsProviderHome -Provider 'Codex' -Catalog $catalog) 2>&1 | ForEach-Object { [string]$_ }); $codexCode = $LASTEXITCODE } finally { Add-UabsCallTime -Exe 'codex_models.py' -CmdArgs @('--apply') -Clock $codexClock }
+      Add-UabsDetails -Title 'Codex agent models' -Lines $codexLines
+      $codexMoved = @($codexLines | Where-Object { $_ -match '^changed\s+' } | ForEach-Object { $_ -replace '^changed\s+', '' })
+      if ($codexCode -ne 0) { Write-UabsWarn ('Codex agent models not checked: ' + ($codexLines | Select-Object -Last 1)) }
+      elseif ($codexMoved.Count) { Write-UabsOk ('Codex agent models: ' + ($codexMoved -join '; ')) }
+      else { Write-UabsOk 'Codex agent models are current' }
+    } catch { Write-UabsWarn ('Codex agent models not checked: ' + $_.Exception.Message) } finally { $ErrorActionPreference = $prevEapC }
   }
 }
 
@@ -1733,7 +1762,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
 
       'Hermes' {
         $hermesExe = Get-UabsHermesExecutable
-        if (-not (Test-Path -LiteralPath $hermesExe -PathType Leaf)) {
+        if (-not $hermesExe -or -not (Test-Path -LiteralPath $hermesExe -PathType Leaf)) {
           $hc = Get-Command hermes -EA SilentlyContinue
           if ($hc) { $hermesExe = $hc.Source } else { $hermesExe = $null }
         }
@@ -1780,9 +1809,13 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           break
         }
         # The scanner refuses both bundled plugins (false-positive 'traversal'
-        # findings; --force does not override) - disarm scan-at-install first.
-        $pstate.scan_on_install_fix = Set-UabsHermesPluginScanOff -ConfigPath (Join-Path $providerHome 'config.yaml')
-        if ($pstate.scan_on_install_fix -eq 'failed') { throw 'Hermes plugin scanner override failed' }
+        # findings; --force does not override), so it is paused right before the
+        # first install or update. When both are current the config is not touched.
+        $pauseHermesScan = {
+          if ($pstate.scan_on_install_fix) { return }
+          $pstate.scan_on_install_fix = Set-UabsHermesPluginScanOff -ConfigPath (Join-Path $providerHome 'config.yaml')
+          if ($pstate.scan_on_install_fix -eq 'failed') { throw 'Hermes plugin scanner override failed' }
+        }
         # Hermes loads the bundle's canonical-skills plugin instead of the
         # superpowers plugin twins (lesson 20261211-171000-quality-hermes-small):
         # the small default model loads plugin copies over the profile's own
@@ -1844,22 +1877,9 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           # Offline bridge: Hermes rejects plain local paths, so stage the
           # bundled tree as a local git repo and hand Hermes a file:/// URL.
           $pluginStage = Join-Path $env:LOCALAPPDATA ('Ultimate-AI-Starter-Bundle\hermes-plugin-src\' + $pluginId)
-          # Refresh the staged source when the bundle ships a newer version.
-          # Copying only when absent left the installed plugin pinned at 5.3.2
-          # while the bundle moved on.
-          $stageNeedsCopy = -not (Test-Path -LiteralPath (Join-Path $pluginStage 'skills') -PathType Container)
-          if (-not $stageNeedsCopy) {
-            $bundlePkg = Join-Path $plugins ($pluginId + '\package.json')
-            $stagePkg = Join-Path $pluginStage 'package.json'
-            if ((Test-Path -LiteralPath $bundlePkg -PathType Leaf) -and (Test-Path -LiteralPath $stagePkg -PathType Leaf)) {
-              try {
-                $bundleVer = [version](([IO.File]::ReadAllText($bundlePkg) | ConvertFrom-Json).version)
-                $stageVer = [version](([IO.File]::ReadAllText($stagePkg) | ConvertFrom-Json).version)
-                if ($bundleVer -gt $stageVer) { $stageNeedsCopy = $true }
-              } catch { }
-            }
-          }
-          if ($stageNeedsCopy) { Copy-UabsRobo -From (Join-Path $plugins $pluginId) -To $pluginStage }
+          # The stage is a copy of the bundled plugin, nothing else: a file an older
+          # release shipped must leave it, or the bridge keeps serving it to Hermes.
+          Copy-UabsRobo -From (Join-Path $plugins $pluginId) -To $pluginStage -MirrorExceptGit
           # Hermes loads a plugin from plugin.yaml or .hermes-plugin/plugin.yaml.
           # Only write a fallback .hermes-plugin/plugin.yaml when the plugin ships neither.
           $rootHermesManifest = Join-Path $pluginStage 'plugin.yaml'
@@ -1894,11 +1914,9 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
               continue
             }
           } else {
-            # Bridge exists: refresh files from the pack and commit if the
-            # bundle changed (safely corrective; a no-op when nothing changed).
-            # Robocopy puts the other harness manifests back; strip them before
-            # the dirty check so the deletion is part of the bridge commit.
-            Copy-UabsRobo -From (Join-Path $plugins $pluginId) -To $pluginStage
+            # Bridge exists: commit if the bundle changed (a no-op when nothing
+            # did). The copy above puts the other harness manifests back; strip
+            # them before the dirty check so the deletion is part of the commit.
             $bridgeStripped = @(Remove-UabsHermesForeignHarnessDirs -PluginRoot $pluginStage)
             if ($bridgeStripped.Count) {
               Write-UabsOk ('Hermes: ' + $pluginId + ' bridge dropped foreign manifests: ' + ($bridgeStripped -join ', '))
@@ -1942,6 +1960,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           } else {
             $listed = Get-UabsNativeOutput -Exe $hermesExe -CmdArgs @('plugins', 'list')
           }
+          if (-not $pluginCurrent) { & $pauseHermesScan }
           if ($pluginCurrent) {
           } elseif (& $matchPlugin $listed) {
             $updated = Invoke-UabsNative $hermesExe @('plugins','update',$pluginId)
@@ -2013,9 +2032,11 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         }
         } finally {
           # Restore the operator's scanner setting; running Hermes was deferred above.
-          $pstate.scan_on_install_restore = Restore-UabsHermesPluginScan `
-            -ConfigPath (Join-Path $providerHome 'config.yaml') `
-            -State $pstate.scan_on_install_fix
+          if ($pstate.scan_on_install_fix -and $pstate.scan_on_install_fix -ne 'failed') {
+            $pstate.scan_on_install_restore = Restore-UabsHermesPluginScan `
+              -ConfigPath (Join-Path $providerHome 'config.yaml') `
+              -State $pstate.scan_on_install_fix
+          }
         }
       }
 
@@ -2604,10 +2625,11 @@ try {
   $stateDir = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
   $taskDir = Join-Path $stateDir 'tools'
   New-Item -ItemType Directory -Force -Path $taskDir | Out-Null
-  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py', 'machine_lock.py', 'prune_backups.py', 'recent_signal.py')) {
+  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py', 'machine_lock.py', 'prune_backups.py', 'recent_signal.py', 'codex_models.py')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
   }
   Copy-Item -LiteralPath (Join-Path $PackRoot '_CANONICAL-SKILLS\visual-verification\scripts\eyeproof.py') -Destination (Join-Path $taskDir 'eyeproof.py') -Force
+  Copy-Item -LiteralPath (Join-Path $PackRoot '_CANONICAL-SKILLS\visual-verification\scripts\eyeproof_model.py') -Destination (Join-Path $taskDir 'eyeproof_model.py') -Force
   # companion_registry resolves its registry beside the installed tools folder.
   New-Item -ItemType Directory -Force -Path (Join-Path $stateDir 'BUNDLED-TOOLS') | Out-Null
   Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\COMPANIONS.json') -Destination (Join-Path $stateDir 'BUNDLED-TOOLS\COMPANIONS.json') -Force
@@ -2966,7 +2988,10 @@ if (-not $SkillsOnly) {
       }
       $hcAsset=[string](@($catalog.components | Where-Object { $_.id -eq 'housecarl' }) | Select-Object -First 1).offline_asset
       $ownerArgs=@(); $hcZip=if ($hcAsset) { Join-Path $offline $hcAsset } else { $null }
-      if ($hcZip -and (Test-Path -LiteralPath $hcZip)) { $ownerArgs+=@('-SourceZip',$hcZip) }
+      if ($hcZip -and (Test-Path -LiteralPath $hcZip)) {
+        if (Test-UabsHouseCarlPin -Zip $hcZip -ForgeRoot $forgeRoot) { $ownerArgs+=@('-SourceZip',$hcZip) }
+        else { Write-UabsInfo ('houseCARL: the bundled ' + $hcAsset + ' is not the release this Forge pins; the Forge fetches its own.') }
+      }
       if ($SkipHouseCarlSetup -or $ToolsOnly) { $ownerArgs+='-SkipSetup' }
       # houseCARL's installer belongs to Forge, so the memo wraps the call here:
       # the owner script, the Forge setup and skill scripts it runs, and the
@@ -3613,7 +3638,7 @@ if (-not $SkillsOnly) {
               # not, and walked Grok past it with no message.
               $grokCfg = Join-Path $env:USERPROFILE '.grok\config.toml'
               $grokDeclared = (Test-Path -LiteralPath $grokCfg) -and
-                ([IO.File]::ReadAllText($grokCfg) -match [regex]::Escape("[mcp_servers.$id]"))
+                (Test-UabsTomlTableDeclared -Text ([IO.File]::ReadAllText($grokCfg)) -Section 'mcp_servers' -Id $id)
               if (-not $grokDeclared -and (Get-UabsGrokMcpCount) -ge $GrokMcpBudget) {
                 Write-UabsWarn ("{0}: Grok already has {1} MCP server(s) (budget {2}); not added." -f $id, (Get-UabsGrokMcpCount), $GrokMcpBudget)
                 Write-UabsWarn ('  Remove one from ~/.grok/config.toml, or re-run with -GrokMcpBudget 7 if no plugin adds one.')
@@ -3650,7 +3675,7 @@ if (-not $SkillsOnly) {
                   Write-UabsWarn ("{0}: Kimi already runs this package as '{1}', not adding a second entry" -f $id, $dupe)
                 } else {
                   $spec = @{ id = $id; command = $comp.npx_command; args = $npxArgs; note = $id; key = $keyName }
-                  [void](Add-UabsMcpJson -Path $kimiCfg -Section 'mcpServers' -Servers @($spec) -Provider 'Kimi' -Refresh)
+                  [void](Add-UabsMcpJson -Path $kimiCfg -Section 'mcpServers' -Servers @($spec) -Provider 'Kimi' -Refresh -KeepUserState)
                   $regs += 'Kimi'
                 }
               } else {
@@ -3666,7 +3691,7 @@ if (-not $SkillsOnly) {
                   Write-UabsWarn ("{0}: Hermes already runs this package as '{1}', not adding a second entry" -f $id, $dupe)
                 } else {
                   $spec = @{ id = $id; command = $comp.npx_command; args = $npxArgs; note = $id; key = $keyName }
-                  [void](Add-UabsMcpHermes -Servers @($spec) -Refresh)
+                  [void](Add-UabsMcpHermes -Servers @($spec) -Refresh -KeepUserState)
                   $regs += 'Hermes'
                 }
               } else {
@@ -3941,7 +3966,8 @@ try {
   $lessonTool = Join-Path $stateDir 'tools\lesson.py'
   if ($watchPython -and (Test-Path -LiteralPath $lessonTool -PathType Leaf)) {
     $ErrorActionPreference = 'Continue'
-    & $watchPython $lessonTool 'init' '--quiet' 2>&1 | Out-Null
+    $lessonClock = [Diagnostics.Stopwatch]::StartNew()
+    try { & $watchPython $lessonTool 'init' '--quiet' 2>&1 | Out-Null } finally { Add-UabsCallTime -Exe 'lesson.py' -CmdArgs @('init') -Clock $lessonClock }
   }
   if ($watchPython -and (Test-Path -LiteralPath $watchTool -PathType Leaf)) {
     $ErrorActionPreference = 'Continue'
@@ -4494,6 +4520,8 @@ if (-not $ToolsOnly) {
   $postInstall = Join-Path (Join-Path $env:USERPROFILE '.uabs\profile') 'post-install.bat'
   if (Test-Path -LiteralPath $postInstall -PathType Leaf) {
     Write-UabsStep 'Local post-install hook'
+    # Edits made by hand to a file this install did not write are not the hook's.
+    try { $editedBefore = @(Get-UabsEditedInstructionFiles | ForEach-Object { $_.Path }) } catch { $editedBefore = $null }
     try {
       $prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
       $hookOutput = @(& cmd.exe /c ('"' + $postInstall + '"') 2>&1 | ForEach-Object { [string]$_ })
@@ -4501,7 +4529,11 @@ if (-not $ToolsOnly) {
       $ErrorActionPreference = $prevEap
       Add-UabsDetails -Title 'Local post-install hook' -Lines @($hookOutput)
       foreach ($hookLine in $hookOutput) { Write-Host ('  ' + $hookLine) }
-      if ($hookCode -eq 0) { Write-UabsOk 'Local post-install hook finished' }
+      if ($hookCode -eq 0) {
+        # What the hook wrote into the wired files is not a hand edit.
+        if ($null -ne $editedBefore) { Sync-UabsInstructionLedger -EditedBefore $editedBefore }
+        Write-UabsOk 'Local post-install hook finished'
+      }
       else { Write-UabsWarn ('Local post-install hook exited with code ' + $hookCode) }
     } catch {
       try { $ErrorActionPreference = $prevEap } catch { }

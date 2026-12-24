@@ -1,6 +1,6 @@
 ---
 name: token-efficiency
-description: "Token & CI efficiency: Wait-External.ps1, prompt caching, skill/MCP scoping, and CodeBurn cost analytics."
+description: "Token & CI efficiency: waiting on CI (uabs wait), prompt caching, skill/MCP scoping, and CodeBurn cost analytics."
 ---
 
 # Token efficiency
@@ -44,8 +44,9 @@ your own numbers before changing anything.
   measured median request size or an uncached charge. Stable instructions,
   skill indexes, MCP schemas and large outputs can affect subsequent requests;
   caching, deferred loading and compaction determine their actual cost.
-  Keep those small; end a phase by updating STATE.md and continue in a fresh
-  session instead of one marathon thread.
+  Keep those small. At a phase boundary bring STATE.md up to date and keep
+  working in this session, letting the host compact. When the user opens a new
+  session, read STATE.md and `git status` first.
 - Codex approval reviews were ~23% of Codex usage: each escalated command
   started a reviewer that re-read the transcript. Fewer escalations mean fewer
   reviews: work inside the writable roots, batch commands, and let the user
@@ -70,7 +71,7 @@ tails; `release-checklist` (`references/ci-convergence/GUIDE.md`) owns the truth
 succeeded on that SHA before publishing.
 Never use fixed `sleep` intervals (for example `sleep 300`) to check CI: they
 block the session and queue the user's messages behind them. Let
-`Wait-External.ps1` poll dynamically (2 seconds, backing off to 30) or run it in
+`uabs wait` poll dynamically (2 seconds, backing off to 30) or run it in
 the background; the waiter already reports pass and fail, not only failure.
 No runs, failed/cancelled runs, or a different SHA are not success.
 Respect the host's wait limits and keep the user informed without busy polling.
@@ -136,7 +137,7 @@ check-ins: stop what you started.
   check, install or test step costs over a minute and
   you meet it twice, time it, find the slow part, and fix it (cache, scope, run
   once) if you own it, or drop a lesson with the timing to its owner
-  (`lesson.py drop`). Record the measured number in STATE Known good.
+  (`uabs lesson drop`). Record the measured number in STATE Known good.
 
 ## Load relevant capabilities
 

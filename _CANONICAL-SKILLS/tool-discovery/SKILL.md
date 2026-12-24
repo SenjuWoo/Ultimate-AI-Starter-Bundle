@@ -51,10 +51,10 @@ Treat pasted roots as hints. When the user says a path is "just suggestions" and
    real handshake first. Most MCP servers here are registered per project, so
    "installed" and "enabled here" are different states. Recommending an install
    here tells the user to install something they already have.
-7. Only if the binary is genuinely absent from disk → **install it with the
-   pack's installer or the owning repository's installer** (a fake or assumed
-   install is still forbidden), then run it. Only when no supported install
-   exists, say so plainly.
+7. Only if the binary is genuinely absent from disk → show the TOOL GATE ask
+   below, and on OK **install it with the pack's installer or the owning
+   repository's installer** (a fake or assumed install is still forbidden),
+   verify it, then run it. Only when no supported install exists, say so plainly.
 
 ## Apps and owner forges by name
 
@@ -98,7 +98,7 @@ verified machine inventory; PATH and `Get-Command`/`where.exe`; package managers
 catalogs and upstream documentation.
 
 A working tool or route that the routing guidance does not know about is a lesson
-for that guidance's owner (`lesson.py drop`). Record what you find once, in the machine inventory: path, version, provenance,
+for that guidance's owner (`uabs lesson drop`). Record what you find once, in the machine inventory: path, version, provenance,
 installed/available/enabled/verified, operations, credentials/cost, and the last
 successful smoke test. Refresh it when the environment changes; do not rescan a
 drive for every question. Bounded discovery only — never recursive whole-drive
@@ -270,7 +270,7 @@ Tooling moves. If you know a better app, plugin, CLI or MCP for the task, use
 it when it is the right tool.
 
 1. Prefer a tool that is already installed.
-2. Then one this pack ships (`Ensure-Tools.ps1`, the catalog, or the owning installer) -
+2. Then one this pack ships (`uabs install`, the catalog, or the owning installer) -
 a genuinely absent tool only after the TOOL GATE one-OK ask (template above).
 3. Anything else: before you download it, clear the TOOL GATE one-OK ask, check the official source, the license,
    and what the installer executes. Append one line to

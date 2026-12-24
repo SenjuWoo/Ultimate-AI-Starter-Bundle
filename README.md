@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.8.1 -->
-# Ultimate AI Starter Bundle v9.8.1
+<!-- Ultimate AI Starter Bundle v9.9.0 -->
+# Ultimate AI Starter Bundle v9.9.0
 
 <div align="center">
 
@@ -75,6 +75,7 @@ Install by hand: copy the file for your app from `INSTRUCTION-FILES/` (see its R
 | **Compilers** | Go, Rust, GCC, .NET, CMake/Ninja, Xmake, MSVC and the Windows SDK |
 | **Verification** | pack gate, installed-state doctor, RTK routing, evidence rules |
 | **`eyeproof`** | measures a picture, video or game window (size, colour, differences, counts, stutter, motion) so the AI proves what it sees; video needs FFmpeg |
+| **`eyeproof model`** | checks a 3D asset from twelve sides: a picture pasted over simple geometry, smeared or stretched texture, holes, clipping, and skin that tears when it moves |
 | **`uabs`** | one command for the pack's own tools: `uabs` in a new terminal lists them, `uabs doctor` checks the install |
 | **Project state** | `PLAN.md`/`STATE.md` templates plus a deterministic task controller |
 | **Intent handling** | prompts read loose wording for the goal, flag a mistake or better way before building, and preview one real sample before slow or hard-to-undo steps |
@@ -106,7 +107,8 @@ to rediscover (a defect included) drops one lesson file into that forge's `lesso
 the forge's own maintainer session reads that folder first and deletes each file once
 folded in.
 
-The base packs are `automatic when Skyrim or Forge is found` and
+The base packs are automatic: the Skyrim pack is
+`automatic when Skyrim or Forge is found` and the Reverse THIS! pack is
 `automatic when its kit is found`; a missing owner is skipped. Nothing is installed twice,
 and turning the pack off leaves the owner intact. Skyrim Forge and Reverse THIS!
 install their own **latest release** through their own installers when detected;

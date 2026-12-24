@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "9.8.1",
-  "pack_version": "9.8.1",
+  "catalog_version": "9.9.0",
+  "pack_version": "9.9.0",
   "updated_utc": "2026-12-14",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
@@ -931,7 +931,7 @@
             "project_rel": "Library\\mcp-server\\win-x64\\gamedev-mcp-server.exe",
             "unity_local_stdio": true
           },
-          "editor_side": "npx -y unity-mcp-cli@2.1.1 install-plugin \"{project}\" --plugin-version 2.1.1, open the project in Unity once, then Window > AI Game Dev: Connection Custom, Transport stdio",
+          "editor_side": "npx -y unity-mcp-cli@2.2.0 install-plugin \"{project}\" --plugin-version 2.2.0, open the project in Unity once, then Window > AI Game Dev: Connection Custom, Transport stdio",
           "requires_note": "Unity-MCP does not ship a machine-wide server. The executable is generated inside the project's Library folder by the Unity package, so there is no global registration to write -- the entry is project-scoped by construction, and the command is the resolved absolute path for that one project. Until the package is installed the exe does not exist, and the profile refuses rather than writing a path that is not there.",
           "port_note": "Unity-MCP 1.x gives each project a port derived from its path and stores it in UserSettings/AI-Game-Developer-Config.json; the agent-started server must listen on it, or it advertises no tools. {unity_port} and {unity_timeout_ms} are read from that file when the entry is written. A new 1.x project defaults to the vendor's cloud relay; the entry is written only once the project is set to Custom and stdio."
         }

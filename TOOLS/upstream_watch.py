@@ -679,6 +679,9 @@ def read_cache(path=None):
                       if isinstance(x, dict)]
     if not isinstance(doc.get("lessons_dropped"), dict):
         doc["lessons_dropped"] = {}
+    moved = doc.get("codex_agents")
+    if not (isinstance(moved, dict) and isinstance(moved.get("changed"), list) and isinstance(moved.get("at"), (int, float))):
+        doc["codex_agents"] = None
     return doc
 
 
@@ -773,8 +776,20 @@ def scan(roots=(), offline=False, timeout=8, catalog=True, discover=True, now=No
            "catalog": catalog_note, "rows": rows, "undeclared": sorted(set(undeclared), key=str.lower),
            "invalid": invalid, "warnings": warnings,
            "lessons_dropped": previous.get("lessons_dropped") or {}}
+    # A full scan only: one forge's own check has no business with Codex.
+    doc["codex_agents"] = (_codex_agents(started) if catalog and discover and not offline else None) or previous.get("codex_agents")
     write_cache(doc, path)
     return doc
+
+
+def _codex_agents(now):
+    """Give new Codex models to the agents they fit (TOOLS/codex_models.py): {"at", "changed"}, or None when nothing moved."""
+    try:
+        import codex_models
+        changed = [str(line) for line in codex_models.apply()["changed"]]
+    except Exception:  # noqa: BLE001 - no Codex here, or a file it cannot write: never a failed scan
+        return None
+    return {"at": now, "changed": changed} if changed else None
 
 
 def _safe(task):
@@ -864,6 +879,9 @@ def report_text(doc, full=False, now=None, path=None):
     hidden = (len(invalid) - min(len(invalid), 5)) + (len(warnings) - min(len(warnings), 5))
     if hidden and not full:
         tail.append(f"... {hidden} more invalid manifest(s) or warning(s); report --full shows all")
+    moved = doc.get("codex_agents") or {}
+    if moved.get("changed"):
+        tail.append("CODEX AGENTS moved {}: {}".format(_iso(moved["at"]), "; ".join(map(str, moved["changed"]))))
     lines = [redact(x) for x in head + body + tail]
     text = "\n".join(lines)
     # Counted as printed on Windows: every line ends in two bytes there.
@@ -912,6 +930,14 @@ def format_hint(pending):
             if len(line) < HINT_CHARS:
                 return line
     return ""
+
+
+def codex_news(doc, now):
+    """One sentence for two days after Codex agents moved to other models, else ''."""
+    moved = (doc or {}).get("codex_agents")
+    if not moved or now - moved["at"] > 48 * 3600:
+        return ""
+    return redact(_short("Codex agents now run: " + "; ".join(map(str, moved["changed"])), HINT_CHARS - 40) + ". See: uabs codex-models.")
 
 
 def spawn_detached(argv):
@@ -972,7 +998,8 @@ def hint(max_age_hours=24.0, now=None, spawn=None, path=None, cwd=None):
     pending = [r for r in (doc or {}).get("rows", []) if r.get("status") == "pending"]
     if cwd:
         pending = [r for r in pending if r.get("owner_root") and _within(cwd, r["owner_root"])]
-    return {"line": format_hint(pending), "pending": len(pending), "stale": stale, "spawned": spawned}
+    line = " ".join(part for part in (codex_news(doc, now), format_hint(pending)) if part)
+    return {"line": line, "pending": len(pending), "stale": stale, "spawned": spawned}
 
 
 def hint_line(max_age_hours=24.0, now=None, spawn=None, path=None, cwd=None):

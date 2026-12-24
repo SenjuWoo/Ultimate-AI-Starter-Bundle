@@ -14,7 +14,8 @@ narrow fix or clearly requested simplification; everything else stays silent.
 |---|---|---|
 | Hermes | `pre_llm_call` shell hook, `{"context": ...}` appended to the user message | **Auto** |
 | Claude Code | `UserPromptSubmit` hook, `hookSpecificOutput.additionalContext` | **Auto** |
-| Codex, Grok, Kimi, Antigravity, Copilot, Cursor | no reliable prompt-time context injection | **OFF + manual** (`/ponytail lite\|full\|ultra`) |
+| Codex, Kimi | no reliable prompt-time context injection | **OFF**; the plugin is switched off with it. `python TOOLS/ponytail_mode.py lite --apply` (or `full`, `ultra`) brings back `/ponytail` |
+| Grok, Antigravity, Copilot, Cursor | no reliable prompt-time context injection | **OFF + manual** (`/ponytail lite\|full\|ultra` where the plugin is installed) |
 
 If a provider cannot inject context before the request, it gets no hook. A hook
 that silently never fires is worse than a documented manual command.

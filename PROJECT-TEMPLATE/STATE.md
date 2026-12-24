@@ -44,7 +44,7 @@ was proven (command, test, version, date). Evidence, not vibes.
 ## Dead ends
 
 What was tried and why it failed, so nobody retries it. A dead end caused by a
-tool or guidance this project does not own also goes to that owner (`lesson.py drop`). When a finding changes,
+tool or guidance this project does not own also goes to that owner (`uabs lesson drop`). When a finding changes,
 edit its entry (supersede, do not sprout); never keep two opposite live entries.
 
 ## Handoff

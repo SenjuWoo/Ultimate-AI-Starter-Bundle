@@ -4,7 +4,10 @@ param([string]$PackRoot)
 # writer backups (mcp_config.json.bak-mcp-*) and hook-merge backups
 # (hooks.json.before-retired-*.bak) keep the newest three plus the oldest, and
 # the replaced-<skill>-<stamp>-<hex6> folders earlier skill syncs left in each
-# provider home's .uabs-skill-work are pruned. A user's own plain .bak, a folder
+# provider home's .uabs-skill-work are pruned. The same limit holds for the MCP
+# repair, starter, marketplace, hook allowlist and gateway backups and for the
+# copies in the pack's own backups folder; logs are kept per install, not per
+# file; an empty project folder of a finished probe goes. A user's own plain .bak, a folder
 # that only resembles the bundle name, and a link are never touched. Every path
 # is a temp sandbox (USERPROFILE and LOCALAPPDATA redirected, provider-home
 # overrides cleared for the child and restored afterwards).
@@ -54,6 +57,52 @@ try {
   $link = Join-Path $claudeWork 'replaced-linked-20261206-101010-aaaaaa'
   cmd /c mklink /J "$link" "$linkTarget" | Out-Null
 
+  # Six copies of each: number 1 is the oldest.
+  $state = Join-Path $local 'Ultimate-AI-Starter-Bundle'
+  $hermes = Join-Path $local 'hermes'
+  $families = @(
+    @{ Dir = $userHome; Name = '.claude.json.before-mcprepair-{0}.bak' }
+    @{ Dir = (Join-Path $userHome '.kimi-code'); Name = 'mcp.json.before-mcprepair-{0}.bak' }
+    @{ Dir = (Join-Path $userHome '.kimi-code'); Name = 'config.toml.before-starter-{0}.bak' }
+    @{ Dir = (Join-Path $userHome '.claude\plugins'); Name = 'known_marketplaces.json.bak-{0}' }
+    @{ Dir = $hermes; Name = 'config.yaml.before-mcprepair-{0}.bak' }
+    @{ Dir = (Join-Path $hermes 'profiles\work'); Name = 'config.yaml.before-starter-{0}.bak' }
+    @{ Dir = (Join-Path $hermes 'profiles\work'); Name = 'shell-hooks-allowlist.json.before-uabs-{0}' }
+    @{ Dir = (Join-Path $hermes 'profiles\sillytavern'); Name = 'SOUL.md.bak-{1}' }
+    @{ Dir = (Join-Path $hermes 'profiles\sillytavern\skills\sillytavern-gateway'); Name = 'SKILL.md.bak-{1}' }
+    @{ Dir = $hermes; Name = 'START-HERMES-GATEWAY.bat.bak-{1}' }
+    @{ Dir = (Join-Path $state 'backups'); Name = 'hook-shell-path-{1}.json' }
+    @{ Dir = (Join-Path $state 'backups\bash-profile'); Name = '.bashrc-{0}-000' }
+    @{ Dir = (Join-Path $state 'backups\bash-profile'); Name = '.profile-{0}-000' }
+    @{ Dir = (Join-Path $state 'backups\bash-tool-path'); Name = '{0}-000.sh' }
+    @{ Dir = (Join-Path $state 'backups'); Name = 'optional-skill-Claude-alpha-{1}'; Folder = $true }
+    @{ Dir = (Join-Path $state 'backups\parked-skills'); Name = 'outside-skill-codex-{0}'; Folder = $true }
+    @{ Dir = (Join-Path $state 'backups'); Name = 'grok-plugin-dedupe-{1}'; Folder = $true; Kept = @(6) }
+    @{ Dir = (Join-Path $state 'backups'); Name = 'user-path-{1}.json'; Kept = @(1, 2, 3, 4, 5, 6) }
+  )
+  foreach ($f in $families) {
+    $f.Paths = @{}
+    foreach ($i in 1..6) {
+      # A leading letter: an id that is all digits would read as a date.
+      $path = Join-Path $f.Dir ($f.Name -f ('2026010{0}-000000' -f $i), ('a' + [guid]::NewGuid().ToString('N').Substring(1)))
+      $f.Paths[$i] = $path
+      if ($f.Folder) { Write-Fixture (Join-Path $path 'SKILL.md') "copy $i" $null; (Get-Item -LiteralPath $path).CreationTime = $day.AddDays($i) }
+      else { Write-Fixture $path "copy $i" $day.AddDays($i) }
+    }
+  }
+  foreach ($i in 1..7) {
+    foreach ($tail in @('', '-details')) {
+      $log = Join-Path $state ('logs\install-2026010{0}-000000{1}.log' -f $i, $tail)
+      Write-Fixture $log 'log' $null
+      (Get-Item -LiteralPath $log).LastWriteTime = $day.AddDays($i)
+    }
+  }
+  $lastLog = Join-Path $state 'logs\INSTALL-LAST.log'   # the copy of the newest install, not an install
+  Write-Fixture $lastLog 'log' $null
+  $projects = Join-Path $userHome '.claude\projects'
+  New-Item -ItemType Directory -Force -Path (Join-Path $projects 'C--Temp-uabs-probe-empty\memory'), (Join-Path $projects 'C--work-empty') | Out-Null
+  Write-Fixture (Join-Path $projects 'C--Temp-uabs-probe-used\memory\session.jsonl') '{}' $null
+
   $env:USERPROFILE = $userHome
   $env:LOCALAPPDATA = $local
   foreach ($n in @('ANTIGRAVITY_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'HERMES_HOME', 'GROK_HOME', 'KIMI_HOME')) { [Environment]::SetEnvironmentVariable($n, $null, 'Process') }
@@ -70,6 +119,17 @@ try {
   Assert ([IO.File]::ReadAllText((Join-Path $ag 'mcp_config.json')) -ceq '{}') 'the live Antigravity config is untouched'
   foreach ($d in $bundleCopies) { Assert (-not (Test-Path -LiteralPath $d)) ('bundle-named replaced copy pruned: ' + (Split-Path -Leaf (Split-Path -Parent $d)) + '\' + (Split-Path -Leaf $d)) }
   Assert (Test-Path -LiteralPath (Join-Path $lookalike 'SKILL.md')) 'a folder that only resembles the bundle name is kept'
+  foreach ($f in $families) {
+    $want = if ($f.Kept) { $f.Kept } else { @(1, 4, 5, 6) }
+    $left = @(1..6 | Where-Object { Test-Path -LiteralPath $f.Paths[$_] })
+    Assert (($left -join ',') -eq ($want -join ',')) ('copies kept of ' + $f.Name + ': ' + ($left -join ',') + ' (expected ' + ($want -join ',') + ')')
+  }
+  Assert (Test-Path -LiteralPath $lastLog) 'INSTALL-LAST.log is kept'
+  $logsLeft = @(Get-ChildItem -LiteralPath (Join-Path $state 'logs') -File | Where-Object { $_.Name -ne 'INSTALL-LAST.log' } | ForEach-Object { $_.Name -replace '(-details)?\.log$', '' } | Group-Object)
+  Assert ($logsLeft.Count -eq 5 -and @($logsLeft | Where-Object { $_.Count -ne 2 }).Count -eq 0) ('the newest five installs keep both of their logs (' + (($logsLeft | ForEach-Object { $_.Name + ' x' + $_.Count }) -join ', ') + ')')
+  Assert (-not (Test-Path -LiteralPath (Join-Path $projects 'C--Temp-uabs-probe-empty'))) 'an empty probe project folder is removed'
+  Assert (Test-Path -LiteralPath (Join-Path $projects 'C--Temp-uabs-probe-used\memory\session.jsonl')) 'a probe project folder that holds a file is kept'
+  Assert (Test-Path -LiteralPath (Join-Path $projects 'C--work-empty')) 'an empty project folder that is not a probe is kept'
   Assert ((Test-Path -LiteralPath $link) -and (Test-Path -LiteralPath (Join-Path $linkTarget 'SKILL.md'))) 'a linked replaced-* folder and its target are left alone'
 } finally {
   foreach ($n in $names) { [Environment]::SetEnvironmentVariable($n, $saved[$n], 'Process') }

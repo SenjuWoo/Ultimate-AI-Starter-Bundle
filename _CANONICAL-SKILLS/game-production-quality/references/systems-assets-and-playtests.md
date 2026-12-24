@@ -40,6 +40,7 @@
 - **Validation.** A pass/fail check per asset class: scale, pivot, material count, texture
   size, collision, LOD chain. Fail the import, not the player. AssetForge has checks ready:
   `probe`, `engine-check`, `run physics-check`, `run navmesh-check`, `run blender-qa`.
+- **Every side.** Open every side of a model with `eyeproof model FILE --reference PICTURE` (`visual-verification`, "A 3D asset is judged from every side"): a picture used as texture is evidence only for the side its camera saw.
 - **Generated assets: quality before quantity.** Make 3-5 hero samples (voice lines, sound
   effects, textures, sprites, music cues), check them against the direction, get sign-off
   when the user is in the loop, then run the batch with the same settings. A batch from

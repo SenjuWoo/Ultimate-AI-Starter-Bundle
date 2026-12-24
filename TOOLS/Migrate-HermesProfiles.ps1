@@ -29,14 +29,12 @@
 param(
   [switch]$Apply,
   [switch]$WithForgeCompatibility,
-  # How much of houseCARL to register in the skyrim profile. Measured 2026-12-07, 2.2.1 (the Forge pin):
-  # Historical schema estimates (bytes/4), not measured prompt usage or billing:
-  #   Full      30 tools  205,811 bytes  ~51,452 schema tokens
-  #   Lean      27 tools  167,889 bytes  ~41,972 schema tokens   -18%  (default)
-  #   ReadOnly  17 tools  109,060 bytes  ~27,265 schema tokens   -47%
+  # How much of houseCARL to register in the skyrim profile: Full is every tool,
+  # Lean (default) leaves out a few authoring tools with very large schemas,
+  # ReadOnly keeps only tools that change nothing.
   # Hermes enforces mcp_servers.<name>.tools.include/exclude at REGISTRATION,
-  # so a filtered tool's schema never reaches the model. The sets live in
-  # BUNDLED-TOOLS/CATALOG.json, not here.
+  # so a filtered tool's schema never reaches the model. The sets and their
+  # measured sizes live in BUNDLED-TOOLS/CATALOG.json, not here.
   [ValidateSet('Full', 'Lean', 'ReadOnly')]
   [string]$SkyrimToolset = 'Lean',
   [string]$HermesHome,
@@ -319,6 +317,8 @@ function Ensure-UabsServer([string]$Profile, [hashtable]$Map, [string]$Id, [hash
     # silently undo their choice on the next run. Fill it when absent, never
     # overwrite. -SkyrimToolset passed explicitly overrides (see $forceToolset).
     if ($field -eq 'tools' -and $entry.ContainsKey($field) -and -not $script:ForceToolset) { continue }
+    # A server the user switched off stays off, as in every other automatic writer.
+    if ($field -eq 'enabled' -and $entry.ContainsKey($field) -and $entry[$field] -eq $false) { continue }
     if (-not $entry.ContainsKey($field) -or -not (Test-UabsValueEqual $entry[$field] $Desired[$field])) {
       Add-UabsPlan -Kind 'SetLeaf' -Profile $Profile -Id $Id -Key "mcp_servers.$Id.$field" -Value $Desired[$field] -Detail "normalize $field"
       $entry[$field] = Copy-UabsValue $Desired[$field]
@@ -327,6 +327,13 @@ function Ensure-UabsServer([string]$Profile, [hashtable]$Map, [string]$Id, [hash
   }
   if ($changed) { Add-UabsLedger 'migrated' "$Profile MCP '$Id'" }
   else { Add-UabsLedger 'kept' "$Profile MCP '$Id'" }
+}
+
+function Test-UabsServerWired($Entry, $Planned, [string]$Family) {
+  <# The written entry is the expected server, and on unless the plan kept the user's "off". #>
+  if ($null -eq $Entry -or -not $Entry.ContainsKey('enabled') -or -not (Test-UabsServerFamily $Entry $Family)) { return $false }
+  $keptOff = $null -ne $Planned -and $Planned.ContainsKey('enabled') -and $Planned['enabled'] -eq $false
+  return [bool]$(if ($keptOff) { $Entry['enabled'] -eq $false } else { $Entry['enabled'] -eq $true })
 }
 
 function Remove-UabsServer([string]$Profile, [hashtable]$Map, [string]$Id, [string]$Family) {
@@ -1607,12 +1614,12 @@ try {
       $actual = Get-UabsMcpMap $profile
       foreach ($id in $expected[$profile]) {
         $entry = if ($actual.ContainsKey($id)) { $actual[$id] } else { $null }
-        $enabled = $entry -and $entry.ContainsKey('enabled') -and ($entry['enabled'] -eq $true) -and
-          (Test-UabsServerFamily $entry $expectedFamilies[$id])
+        $planned = if ($maps[$profile].ContainsKey($id)) { $maps[$profile][$id] } else { $null }
+        $wired = Test-UabsServerWired $entry $planned $expectedFamilies[$id]
         # Indexing a missing entry throws and would hide which server is missing.
         $flag = if ($null -ne $entry) { $entry['enabled'] } else { $null }
         Write-Verbose ("verify $profile/${id}: present={0} enabled={1} type={2}" -f ($null -ne $entry), $flag, $(if ($null -ne $flag) { $flag.GetType().FullName } else { 'null' }))
-        if (-not $enabled) {
+        if (-not $wired) {
           throw "Verification failed: $profile is missing enabled MCP '$id'."
         }
       }

@@ -226,6 +226,25 @@ function Backup-ProviderHookFile([string]$Path) {
   }
 }
 
+function ConvertTo-HookCompareText($Value) {
+  <# JSON text with sorted keys, for comparing only. Key order means nothing in
+     JSON, and other writers save a hook entry as command/type/timeout: compared
+     in file order, that alone was a change, with a backup, on every install.
+     The order of a list does matter and is kept. #>
+  if ($null -eq $Value) { return 'null' }
+  if ($Value -is [string]) { return (ConvertTo-Json -InputObject $Value -Compress) }
+  if ($Value -is [Collections.IDictionary] -or $Value -is [Management.Automation.PSCustomObject]) {
+    $map = @{}
+    if ($Value -is [Collections.IDictionary]) { foreach ($k in $Value.Keys) { $map[[string]$k] = $Value[$k] } }
+    else { foreach ($prop in $Value.PSObject.Properties) { $map[$prop.Name] = $prop.Value } }
+    $names = [string[]]@($map.Keys)
+    [Array]::Sort($names, [StringComparer]::Ordinal)
+    return '{' + (@($names | ForEach-Object { (ConvertTo-Json -InputObject $_ -Compress) + ':' + (ConvertTo-HookCompareText $map[$_]) }) -join ',') + '}'
+  }
+  if ($Value -is [Collections.IEnumerable]) { return '[' + (@(foreach ($item in $Value) { ConvertTo-HookCompareText $item }) -join ',') + ']' }
+  return (ConvertTo-Json -InputObject $Value -Compress)
+}
+
 function Test-EntireBundleHookDocument($Document) {
   if (@($Document.PSObject.Properties.Name | Where-Object { $_ -ne 'hooks' }).Count -or -not $Document.hooks) { return $false }
   $count = 0
@@ -633,11 +652,11 @@ foreach ($p in $Providers) {
       $json = if (Test-Path -LiteralPath $target) { [IO.File]::ReadAllText($target) | ConvertFrom-Json } else { [pscustomobject]@{} }
       # Compared as parsed JSON: Claude Code rewrites settings.json in its own
       # layout (plugin updates), and a byte compare rewrote it back every run.
-      $settingsBefore = $json | ConvertTo-Json -Depth 32
+      $settingsBefore = ConvertTo-HookCompareText $json
       Merge-ProviderHookDocument -Document $json -NewBlock $block
       $settingsText = $json | ConvertTo-Json -Depth 32
       # A repeat install with nothing to change writes nothing and leaves no backup.
-      if ((Test-Path -LiteralPath $target -PathType Leaf) -and $settingsBefore -ceq $settingsText) {
+      if ((Test-Path -LiteralPath $target -PathType Leaf) -and $settingsBefore -ceq (ConvertTo-HookCompareText $json)) {
         Write-Host "Claude  settings.json already carries the $($gates.Count) bundle controls"; break
       }
       if (Test-Path -LiteralPath $target -PathType Leaf) { Backup-ProviderHookFile $target }
@@ -657,10 +676,10 @@ foreach ($p in $Providers) {
       $grokBlock = New-HookBlock -Py $python -Root $installRoot -CallOperator
       $hookFile = Join-Path $dir 'ultimate-bundle.json'
       $json = if (Test-Path -LiteralPath $hookFile -PathType Leaf) { [IO.File]::ReadAllText($hookFile) | ConvertFrom-Json } else { [pscustomobject]@{} }
-      $hookBefore = $json | ConvertTo-Json -Depth 32
+      $hookBefore = ConvertTo-HookCompareText $json
       Merge-ProviderHookDocument -Document $json -NewBlock $grokBlock
       $hookText = $json | ConvertTo-Json -Depth 32
-      if ((Test-Path -LiteralPath $hookFile -PathType Leaf) -and $hookBefore -ceq $hookText) {
+      if ((Test-Path -LiteralPath $hookFile -PathType Leaf) -and $hookBefore -ceq (ConvertTo-HookCompareText $json)) {
         Write-Host 'Grok    ~/.grok/hooks/ultimate-bundle.json already current'; break
       }
       if (Test-Path -LiteralPath $hookFile -PathType Leaf) { Backup-ProviderHookFile $hookFile }
@@ -787,7 +806,7 @@ foreach ($p in $Providers) {
         try { [IO.File]::ReadAllText($agHooks) | ConvertFrom-Json } catch { [pscustomobject]@{} }
       } else { [pscustomobject]@{} }
       if ($null -eq $doc -or ($doc -is [string])) { $doc = [pscustomobject]@{} }
-      $agBefore = $doc | ConvertTo-Json -Depth 32
+      $agBefore = ConvertTo-HookCompareText $doc
       $preEntry = [ordered]@{
         PreToolUse = @([ordered]@{
           matcher = 'run_command|write_file|edit_file'
@@ -808,7 +827,7 @@ foreach ($p in $Providers) {
         if ($null -ne $doc.PSObject.Properties[$oldKey]) { $doc.PSObject.Properties.Remove($oldKey) }
       }
       $hookText = $doc | ConvertTo-Json -Depth 32
-      if ((Test-Path -LiteralPath $agHooks -PathType Leaf) -and $agBefore -ceq $hookText) {
+      if ((Test-Path -LiteralPath $agHooks -PathType Leaf) -and $agBefore -ceq (ConvertTo-HookCompareText $doc)) {
         Write-Host 'Antigravity ~/.gemini/config/hooks.json already current'; break
       }
       if (Test-Path -LiteralPath $agHooks -PathType Leaf) { Backup-ProviderHookFile $agHooks }
