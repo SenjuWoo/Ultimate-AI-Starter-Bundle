@@ -35,6 +35,7 @@
 - The release checklist has a route for a PC in use.
 - Toolbox 1.0.7: a tool set whose server script is gone is reported as not installed.
 - `uabs lesson init` and `uabs lesson inbox` finish much faster.
+- `uabs quality check` compares files instead of history, so a release merged by squash is no longer called stale.
 - Unity MCP 2.2.0.
 - Corrected settings, model and provider facts across the guide, starters and prompts.
 - 66 canonical skills total shipped.

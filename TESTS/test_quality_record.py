@@ -171,6 +171,17 @@ def main():
                and "seen (1.1.0)" in q.read_text(encoding="utf-8"), out)
         code, out = cli(repo, "check")
         expect("the stamped record is current", code == 0, out)
+        # A squash merge puts the assessed files on the branch under another commit.
+        squashed = git(repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD~1", "-m", "squashed")
+        q.write_text(record(squashed, version="1.1.0"), encoding="utf-8")
+        code, out = cli(repo, "check")
+        expect("a commit merged by squash is current when the files are the same", code == 0, out)
+        q.write_text(record(head, version="1.1.0"), encoding="utf-8")
+        code, out = cli(repo, "check")
+        expect("an older commit with other files is stale", code == 3 and "app.py" in out, out)
+        q.write_text(record("0" * 40, version="1.1.0"), encoding="utf-8")
+        code, out = cli(repo, "check")
+        expect("a commit the repository does not have is stale", code == 3 and "not in this repository" in out, out)
         code, out = cli(repo, "init", "--force", "--commit", head)
         expect("init --commit records the named commit",
                code == 0 and ("Commit: " + head[:12]) in q.read_text(encoding="utf-8"), out)

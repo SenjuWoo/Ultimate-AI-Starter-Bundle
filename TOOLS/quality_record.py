@@ -111,9 +111,7 @@ def source_changes_since(root: Path, commit: str) -> list[str] | None:
     commit = leading_sha(commit)
     if not commit:
         return None
-    code, _ = git(root, "merge-base", "--is-ancestor", commit, "HEAD")
-    if code != 0:
-        return None
+    # The files decide, not the history: a squash merge leaves the assessed commit off the branch.
     code, out = git(root, "diff", "--name-only", commit)
     if code != 0:
         return None
@@ -204,7 +202,7 @@ def check(root: Path) -> dict:
     elif changed is None and f.get("Commit") and not f["Commit"].startswith("<"):
         code, _ = git(root, "rev-parse", "--git-dir")
         if code == 0:
-            stale.append("commit %s is not in this branch's history" % f["Commit"][:12])
+            stale.append("commit %s is not in this repository" % f["Commit"][:12])
     result["problems"] = problems
     result["stale"] = stale
     result["state"] = "invalid" if problems else ("stale" if stale else "current")

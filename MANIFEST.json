@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 106953,
-  "sha256": "fc7210bf66d28855db1d0881c709869aa39cfc5866230d83d08841682e24fad6"
+  "size": 107068,
+  "sha256": "1f00589e3a35dc5994916bef8b407fcc493e365b34ad967f71b2ee5c519d87d8"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5246,8 +5246,8 @@
  },
  {
   "path": "TESTS/test_quality_record.py",
-  "size": 9950,
-  "sha256": "d3d0c547febd3f78f5c8ef0f5f4d5e978eb2b95b9ba8ebf8515ccb6b6744e9cd"
+  "size": 10775,
+  "sha256": "528e3029b26bdc229d7b2121b5e2462c67faa6b547c8b9749373f48fe81833ba"
  },
  {
   "path": "TESTS/test_recent_signal.py",
@@ -5921,8 +5921,8 @@
  },
  {
   "path": "TOOLS/quality_record.py",
-  "size": 15340,
-  "sha256": "85605fa9a2b4c55e8902b710e8ef45c6fcb2a9e851e94f1633fdaf355298e24e"
+  "size": 15324,
+  "sha256": "fde88bd8f031773e6ed0a04fb8bf58a33e12caa5f7567defca2a74e0d618e80b"
  },
  {
   "path": "TOOLS/recent_signal.py",
@@ -10831,8 +10831,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/references/prove-it.md",
-  "size": 9745,
-  "sha256": "20297c59a1819c4bf6365a9ea8d43157e2e8d5d1bf9aa22108c1025dde68cce3"
+  "size": 9840,
+  "sha256": "5c94b855e976c772419f483e95e630311493a498c9ddb6dfb8bb21551e8d1141"
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/eyeproof.py",

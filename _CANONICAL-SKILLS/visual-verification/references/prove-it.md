@@ -47,7 +47,8 @@ with `eyeproof record`, then use the rows below.
 
 `eyeproof model FILE [--reference PICTURE] [--front DEG] --out SHEET.png` prints
 `suspects_total`, `suspects[]` (kind, value, why, and where: view, parts or clip)
-and draws twelve views. `--front` turns a model that does not face +Z.
+and draws twelve views. `--front` turns a model that does not face +Z. Leave glow and
+rim-light shells out of the export: they read as open edges and crossing parts.
 
 | It could be | Suspect kind | Settle it by |
 |---|---|---|
