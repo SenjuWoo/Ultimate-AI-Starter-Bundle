@@ -309,6 +309,70 @@ try {
       }
     }
   }
+  # A string over several lines can hold lines that look like a comment or a table.
+  $long = "note = `"`"`"first`n[mcp_servers.fake]`n`n# not a comment`n# the end`"`"`"`n"
+  Case 'A string over several lines stays whole, whatever its lines look like' {
+    foreach ($provider in 'Codex', 'Grok') {
+      $write = @{ Section = 'mcp_servers'; Servers = @($docs); Provider = $provider; Refresh = $true; KeepUserState = $true; GrokTimeout = ($provider -eq 'Grok') }
+      foreach ($gap in "`n", '') {
+        foreach ($where in "`n[mcp_servers.docs.tools.read]`napproval_mode = `"auto`"`n", '') {
+          $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "enabled_tools = [`"read`"]`n" + $where + $(if ($where) { $long }) + $gap + "[mcp_servers.other]`ncommand = `"x`"`n" + $long + $gap + "[mine]`nx = 1`n")
+          Assert (@(Add-UabsMcpToml -Path $path @write) -contains 'docs') 'the old pin was not refreshed'
+          $now = Read-Toml $path
+          Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0' -and $now.other.command -eq 'x' -and -not $now.fake) "${provider}: the servers are wrong"
+          Assert ($now.other.note -ceq "first`n[mcp_servers.fake]`n`n# not a comment`n# the end") ("${provider}: the text of the next server is now " + $now.other.note)
+          if ($where) { Assert ($now.docs.tools.read.note -ceq $now.other.note -and $now.docs.tools.read.approval_mode -eq 'auto') ("${provider}: the text is now " + $now.docs.tools.read.note) }
+          Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) "${provider}: a second run reported a change"
+          [void](Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs'))
+          Assert ((Read-Toml $path).other.note -ceq $now.other.note -and -not (Read-Toml $path).docs) "${provider}: switched off, the file is wrong"
+        }
+      }
+    }
+    foreach ($gap in "`n", '') {
+      $path = New-Fixture ("[mcp_servers.docs]`ncommand = `"old`"`n" + $long + $gap + "[mcp_servers.other]`ncommand = `"x`"`n" + $long)
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('y') -EnvMap @{ N = 'n' } -SkipIfPresent -ConfigPath $path 6>$null
+      $now = Read-Toml $path
+      Assert ($now.docs.command -eq 'npx' -and $now.docs.env.N -eq 'n' -and $now.docs.note -ceq $now.other.note -and $now.docs.note.EndsWith('# the end')) 'the block writer broke the text'
+    }
+  }
+  Case 'A package named in a comment behind a row is not that server' {
+    $path = New-Fixture "[mcp_servers.other]`ncommand = `"x`" # instead of `"docs-mcp`"`nargs = [`"a#b`"] # docs-mcp`n`n[mcp_servers.docs]`ncommand = `"npx`"`nargs = [`"#`", `"docs-mcp`"]`n"
+    Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -MatchLiterals @('docs-mcp')) -join ',') -ceq 'docs') 'the wrong servers were removed'
+    Assert ((Read-Toml $path).other.args[0] -ceq 'a#b') 'the other server is gone'
+  }
+  Case 'Comments inside a server are there once after every version' {
+    foreach ($provider in 'Codex', 'Grok') {
+      $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "enabled_tools = [`n  # why this one`n  `"read`",`n  `"write`",`n]`n`n# my key`n[mcp_servers.docs.env]`nFOO = `"1`"`n`n# about reading`n[mcp_servers.docs.tools.read]`napproval_mode = `"auto`"`n`n# between the two`n`n# about writing`n[mcp_servers.docs.tools.write]`napproval_mode = `"prompt`"`n`n# about other`n`n[mcp_servers.other]`ncommand = `"x`"`n")
+      foreach ($version in 2, 3, 4) {
+        $server = @{ id = 'docs'; command = 'npx'; args = @('-y', "docs-mcp@$version.0.0"); env_static = @{ FOO = '1' }; note = 'fixture'; key = $null }
+        [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider $provider -Refresh -KeepUserState)
+      }
+      $flat = [IO.File]::ReadAllText($path).Replace("`r`n", "`n")
+      foreach ($says in 'why this one', 'my key', 'about reading', 'between the two', 'about writing', 'about other') {
+        Assert ([regex]::Matches($flat, $says).Count -eq 1) ("${provider}: '$says' is there " + [regex]::Matches($flat, $says).Count + ' times: ' + $flat)
+      }
+      Assert ($flat.Contains("# my key`n[mcp_servers.docs.env]") -and $flat.Contains("# about reading`n[mcp_servers.docs.tools.read]") -and $flat.Contains("# about writing`n[mcp_servers.docs.tools.write]")) ("${provider}: a comment left its table: " + $flat)
+      $now = Read-Toml $path
+      Assert ($now.docs.args[1] -eq 'docs-mcp@4.0.0' -and $now.docs.tools.write.approval_mode -eq 'prompt' -and @($now.docs.enabled_tools).Count -eq 2) "${provider}: the entry is wrong"
+    }
+  }
+  Case 'Limits and approvals stay however they are written' {
+    foreach ($provider in 'Codex', 'Grok') {
+      foreach ($own in "`n[mcp_servers.docs.tool_timeouts]`nread = 30`n`n[mcp_servers.docs.tools]`nread = { approval_mode = `"auto`" }`n",
+        "tool_timeouts = { read = 30 }`ntools = { read = { approval_mode = `"auto`" } }`n",
+        "tool_timeouts.read = 30`ntools.read = { approval_mode = `"auto`" }`n",
+        "`n[mcp_servers.docs.`"tool_timeouts`"]`nread = 30`n`n[mcp_servers.docs.'tools'.read]`napproval_mode = `"auto`"`n",
+        "`n[mcp_servers.other]`ncommand = `"x`"`n`n[mcp_servers.docs.tool_timeouts]`nread = 30`n`n# apart`n[mcp_servers.docs.tools.read]`napproval_mode = `"auto`"`n") {
+        $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + $own)
+        $write = @{ Section = 'mcp_servers'; Servers = @($docs); Provider = $provider; Refresh = $true; KeepUserState = $true }
+        Assert (@(Add-UabsMcpToml -Path $path @write) -contains 'docs') 'the old pin was not refreshed'
+        $now = Read-Toml $path
+        Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0' -and $now.docs.tool_timeouts.read -eq 30 -and $now.docs.tools.read.approval_mode -eq 'auto') ("${provider}: lost from " + $own)
+        Assert (-not $own.Contains('# apart') -or [IO.File]::ReadAllText($path).Replace("`r`n", "`n").Contains("# apart`n[mcp_servers.docs.tools.read]")) "${provider}: the comment above a table was lost"
+        Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) ("${provider}: a second run reported a change with " + $own)
+      }
+    }
+  }
   Case 'Long comment blocks are read once' {
     $path = New-Fixture ("[mcp_servers.docs]`ncommand = `"x`"`n" + (('# ' + ('note ' * 80) + "`n") * 1000) + "`n[mcp_servers.other]`ncommand = `"y`"`n")
     $clock = [Diagnostics.Stopwatch]::StartNew()

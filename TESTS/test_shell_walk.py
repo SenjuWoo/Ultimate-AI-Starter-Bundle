@@ -453,6 +453,18 @@ class ShellWalk(unittest.TestCase):
         a, b = self.base / "A", self.base / "B"
         self.assertEqual(self.ask(f"(cd /d {a} && npm ci) && git push", "run_command"), a)  # cmd has no subshell
         self.assertIsNone(self.ask(f"for %i in (a b) do cd /d {b}\\%i && git push", "run_command"))
+        for line, folder in (  # all that follows a cmd if on its line belongs to it
+                (f"if exist {a} cd /d {a} & git push", a), (f"if exist {a} (cd /d {a}) && git push", a), (f"if not exist {a} cd /d {b} & git push", b),
+                (f'if "%OS%"=="Windows_NT" cd /d {a} & git push', a), (f'if /i not "%OS%" == "x" cd /d {a} & git push', a),
+                (f"if 1 equ 1 cd /d {a} & git push", a), (f"if exist no (cd /d {a}) else cd /d {b} & git push", b),
+                (f"if exist no (cd /d {a} & git push) else (cd /d {b})", a), (f"cd /d {a} & if exist no (git push) else (cd /d {b} & git push)", None),
+                (f"(if exist no cd /d {a}) & git push", None), (f"cd /d {a}\nif errorlevel 1 exit /b 1\ngit push", a),
+                (f"cd /d {a}\nif not exist x (\n  cd /d {b}\n)\ngit push", None), (f"cd /d {a} & if exist x (echo y) else if exist z echo w\ngit push", a),
+                (f"cd /d {a}\n@if exist no @cd /d {b}\ngit push", None), (f"cd /d {a} || if exist no cd /d {b}\ngit push", None),
+                (f"if exist {a} pushd {a} & git push", a), (f"if not exist {a} (exit /b 1) else cd {a} & git push", a)):
+            self.assertEqual(self.ask(line, "run_command"), folder, line)
+        for odd in ("if", "if not", "if exist", "if a", "if a==", "if exist a (b) else", "if " * 3000, "if a==b (" * 3000):
+            self.assertIn(self.ask(f"cd /d {a}\n{odd}\ngit push", "run_command"), (a, None))
         for bash in ("cd /d/projects/app && git push", "cd /d && git push"):  # drive D in Git Bash, not cmd's switch
             self.assertIsNone(walk._CMD.search(bash))
 

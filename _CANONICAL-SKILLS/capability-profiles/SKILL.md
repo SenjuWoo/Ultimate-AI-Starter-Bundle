@@ -158,15 +158,15 @@ Its bytes/4 figure is a schema-token estimate, not actual tokenization, prompt
 usage, cached tokens or billing. Tool results and discovery metadata have their
 own costs. Compare the same serialization and use provider usage for real cost.
 
-houseCARL schema sizes (measured on 2.2.1; the Forge pin has since moved; sum of per-tool bytes, not array framing; historical 1.9.0 Full was 45 tools / 167,072 bytes / 41,768 est):
+houseCARL schema sizes (measured on 2.2.3, the version the Forge pins; sum of per-tool bytes, not array framing; historical 1.9.0 Full was 45 tools / 167,072 bytes / 41,768 est):
 
 | set | tools | schema bytes | bytes/4 estimate |
 |---|---:|---:|---:|
-| Full | 30 | 205,811 | 51,452 |
-| Lean | 27 | 167,889 | 41,972 |
-| ReadOnly | 17 | 109,060 | 27,265 |
+| Full | 30 | 216,039 | 54,009 |
+| Lean | 27 | 177,601 | 44,400 |
+| ReadOnly | 17 | 118,411 | 29,602 |
 
-Three tools (`housecarl_create`, `housecarl_nif_set`, `housecarl_place`) account for 37,922 bytes: tool count is not a reliable size proxy.
+Three tools (`housecarl_create`, `housecarl_nif_set`, `housecarl_place`) account for 38,438 bytes: tool count is not a reliable size proxy.
 Never average a full server's bytes to price a subset. Measure the selected set
 or report it unmeasured. Legacy JSON fields named `tokens_per_turn` retain
 schema estimates for compatibility; they are not billing evidence.

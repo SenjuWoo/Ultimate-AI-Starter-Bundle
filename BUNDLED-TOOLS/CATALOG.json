@@ -132,7 +132,7 @@
       ],
       "name": "houseCARL",
       "mcp": true,
-      "offline_asset": "houseCARL-2.2.1.zip",
+      "offline_asset": "houseCARL-2.2.3.zip",
       "kind": "mcp-binary+skills",
       "setup_after": "Setup-HouseCarl.ps1",
       "asset_match": [
@@ -142,19 +142,19 @@
       "install": "zip-extract",
       "exe_rel": "server\\housecarl-mcp.exe",
       "mcp_tool_budget": {
-        "measured_utc": "2026-12-07T19:43:00Z",
+        "measured_utc": "2026-12-24T19:20:00Z",
         "measured_with": "TOOLS/Measure-McpSchemaCost.ps1",
         "mechanism": "Hermes tools.include/tools.exclude filter at tool registration; fnmatch globs are supported. Codex has native enabled_tools/disabled_tools; Claude Code supports deferred Tool Search. These sets describe Hermes selections, not a universal provider surface or a bill.",
         "measurement_basis": "Historical sum of per-tool UTF-8 JSON bytes, excluding array framing. Legacy *_tokens_per_turn fields are bytes/4 schema estimates; saving_pct is a schema-size reduction, not measured billed savings.",
         "all_tools": 30,
-        "all_schema_bytes": 205811,
-        "all_tokens_per_turn": 51452,
+        "all_schema_bytes": 216039,
+        "all_tokens_per_turn": 54009,
         "sets": {
           "Full": {
             "include": [],
             "tools": 30,
-            "schema_bytes": 205811,
-            "tokens_per_turn": 51452,
+            "schema_bytes": 216039,
+            "tokens_per_turn": 54009,
             "saving_pct": 0,
             "why": "No filter. Every tool registered. Use when authoring records in bulk and diagnosing in the same session."
           },
@@ -165,10 +165,10 @@
               "housecarl_place"
             ],
             "tools": 27,
-            "schema_bytes": 167889,
-            "tokens_per_turn": 41972,
+            "schema_bytes": 177601,
+            "tokens_per_turn": 44400,
             "saving_pct": 18,
-            "why": "Drops the three dedicated creation/NIF-mutation/world-placement tools whose parameter schemas carry deep nested objects: housecarl_create (19,486 B), housecarl_nif_set (10,820 B) and housecarl_place (7,616 B) are 37,922 bytes between them -- 18% of the server, and more than the whole of Skyrim Forge. Keeps housecarl_apply for normal patch edits. This is the shipped default because it costs no capability a normal diagnosis or patch-editing session uses."
+            "why": "Drops the three dedicated creation/NIF-mutation/world-placement tools whose parameter schemas carry deep nested objects: housecarl_create (19,660 B), housecarl_nif_set (11,058 B) and housecarl_place (7,720 B) are 38,438 bytes between them -- 18% of the server, and more than the whole of Skyrim Forge. Keeps housecarl_apply for normal patch edits. This is the shipped default because it costs no capability a normal diagnosis or patch-editing session uses."
           },
           "ReadOnly": {
             "include": [
@@ -191,17 +191,17 @@
               "housecarl_set_mo2_instance"
             ],
             "tools": 17,
-            "schema_bytes": 109060,
-            "tokens_per_turn": 27265,
-            "saving_pct": 47,
+            "schema_bytes": 118411,
+            "tokens_per_turn": 29602,
+            "saving_pct": 45,
             "why": "Everything that reads, diagnoses, validates or looks up, and nothing that writes. Keeps load-order truth, conflict trees, cross-plugin queries, script/dialogue validation, the SKSE audit and the whole keyless Nexus surface. Drops the 14 write tools. Use for diagnosis, load-order work and Nexus research."
           }
         },
         "restore": "hermes -p skyrim mcp configure housecarl  (interactive checklist, rewrites tools.include). Re-running the migrator will not undo a hand-edited filter."
       },
-      "version": "2.2.1",
-      "release_tag": "v2.2.1",
-      "compatibility_hold": "Owned by Skyrim Forge: the bundle follows the Forge-shipped houseCARL and does not update it independently. Aligned 2026-11-13 to the Forge pin 2.1.2 (release zip SHA-256 matches the pin; the installed server reports 2.1.2 and 31 tools). Aligned 2026-12-07 to the Forge pin 2.2.1 (integrations/skyrim-pack/housecarl-pin.json; downloaded zip SHA-256 9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f verified against the pin; tool budget re-measured 2026-12-07 against the pin binary: 30 tools, 205,811 schema bytes). Checked 2026-12-23: the Forge pin has moved to 2.2.3 (release zip SHA-256 9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9a6; an installed server reports 2.2.3). The bundled zip and the budget numbers here stay at 2.2.1 until the 2.2.3 zip is added and measured; every tool name the budget uses exists in the 2.2.3 tool list (30 tools), and the installer hands the bundled zip over only when the Forge pins it."
+      "version": "2.2.3",
+      "release_tag": "v2.2.3",
+      "compatibility_hold": "Owned by Skyrim Forge: the bundle follows the Forge-shipped houseCARL and does not update it independently. Aligned 2026-12-24 to the Forge pin 2.2.3 (integrations/skyrim-pack/housecarl-pin.json; the zip from the official release has the pinned SHA-256 9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9a6; its server files equal an installed 2.2.3; tool budget measured the same day against that binary: 30 tools with the same names as 2.2.1, 216,039 schema bytes). The installer hands the bundled zip over only when the Forge pins it."
     },
     {
       "github": {
@@ -1050,7 +1050,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "9.9.1",
+  "pack_version": "9.9.2",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1134,7 +1134,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "9.9.1",
+  "catalog_version": "9.9.2",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

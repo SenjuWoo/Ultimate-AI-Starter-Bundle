@@ -140,7 +140,8 @@ function Get-UabsGlobalMcpEntries {
     }
     # TOML: a server is its [section.name] table plus any sub-tables ([..env]).
     # The id is the bare name: [s.x], [s."x"] and [s.'x'] are one table.
-    $text = [IO.File]::ReadAllText($t.Path)
+    $held = Protect-UabsTomlText ([IO.File]::ReadAllText($t.Path))
+    $text = $held.Text
     $pattern = Get-UabsTomlServerPattern $t.Section
     $byName = [ordered]@{}
     $ownTable = @{}
@@ -150,9 +151,10 @@ function Get-UabsGlobalMcpEntries {
       if (-not $m.Groups['sub'].Success) { $ownTable[$n] = $m.Value }
     }
     foreach ($n in @($byName.Keys)) {
+      $block = Restore-UabsTomlText $byName[$n] $held
       [pscustomobject]@{
         Provider = $provider; Id = [string]$n; Style = 'toml'; Path = $t.Path; Section = $t.Section
-        Text = $byName[$n]; Definition = $null; Block = $byName[$n]
+        Text = $block; Definition = $null; Block = $block
         # Its own table only: a tools.* sub-table has a switch of its own.
         Disabled = [bool]([string]$ownTable[$n] -match '(?im)^\s*enabled\s*=\s*false\b')
       }

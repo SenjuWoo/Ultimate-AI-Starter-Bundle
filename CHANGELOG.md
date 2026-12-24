@@ -1,3 +1,13 @@
+## 9.9.2 (2026-12-24)
+
+- **houseCARL 2.2.3 replaces 2.2.1** in the full offline archive. It is the version Skyrim Forge installs; with 2.2.1 in the archive an offline install had no matching copy. Its three setups were measured again: 30 tools in all, 27 in Lean, 17 read-only.
+- **A text over several lines in a Grok or Codex config stays as it is.** The writer read such a text line by line: a line in it that starts with `#` or `[` could be taken for a comment or a new table, and the file no longer loaded.
+- A package name that only stands in a comment behind a setting no longer makes the installer remove that server.
+- Grok: a comment between two tool tables is no longer copied at each version change. Comments above a server's own tables, and inside its lists, stay.
+- Time limits and approvals of single tools stay in every way they can be written.
+- The push check reads cmd's one-line `if`: what follows it on the line runs only with it.
+- 66 canonical skills total shipped.
+
 ## 9.9.1 (2026-12-24)
 
 9.9.0 went out before its last reviews were finished. This version has the fixes from those reviews.

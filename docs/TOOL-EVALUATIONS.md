@@ -1985,3 +1985,10 @@ model credits were spent for this evaluation).
 - **`impeccable` (`3.6.1`/`4.1.3` vs `4.13.11`/`4.13.8`, engine `@impeccable/cli-windows-x64@0.1.46`)**: `python TOOLS/audit-impeccable-engine.py` PASSed well-formed/control fixtures and FAILED both malformed close-tag leak fixtures (`malformed-script`, `malformed-style`). Security hold kept.
 - **`superpowers` (`7.0.2` vs `7.1.0`) & `ponytail` (`5.3.3` vs `5.4.0`)**: Checked GitHub compares (`v7.0.2...v7.1.0`, `v5.3.3...v5.4.0`); both upstream releases modify files carrying UABS security/compaction deltas (`helper.js`, `hooks/session-start`, `.hermes-plugin/plugin.yaml`, Cursor adapter) or add unverified workflows (`/ponytail-task-to-pr`). Kept audited patched pins `7.0.2` / `5.3.3`; Codex defaults to canonical-only skills in `~/.agents/skills/`.
 - **`mattpocock/skills` (`f72828b` / `b2fb441` vs `8497ce4`)**: Checked 8 upstream commits since the pinned snapshot; changes outside `tdd` mock-drift and `grilling` verification are in skipped/absorbed skills (`wayfinder`, `ask-matt`, `domain-modeling`). Pin kept.
+
+## 2026-12-24 — houseCARL 2.2.1 -> 2.2.3 (offline archive)
+
+Follows the Skyrim Forge pin. Release zip from `Avick3110/houseCARL`, 18,475,968 bytes, SHA-256 equal to
+GitHub's digest and to the Forge pin; GPL-3.0; 307 entries, none of the 301 in 2.2.1 is gone. The server was
+started and its tool list measured: 30 tools, 216,039 bytes; Lean 27 tools, 177,601 (18% less); ReadOnly
+17 tools, 118,411 (45% less). Verdict: adopted.

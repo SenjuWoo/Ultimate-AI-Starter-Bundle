@@ -1532,6 +1532,36 @@ function Get-UabsTomlServerPattern([string]$Section) {
 
 function Get-UabsTomlStringPattern { return '(?:"""(?s:.*?)"""|''{3}(?s:.*?)''{3}|"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*'')' }
 
+function Protect-UabsTomlText([string]$Text) {
+  <# The text with every string that runs over several lines as a one-line stand-in.
+     Lines of such a string can look like a comment, a row or a table, and the writers
+     read line by line. Restore-UabsTomlText puts the strings back. #>
+  $parts = New-Object 'Collections.Generic.List[string]'
+  $mark = 'uabs-lines-' + [guid]::NewGuid().ToString('N') + '-'
+  if ($Text -match '"""|''{3}') {
+    $long = '(?s:"""(?>[^"\\]|\\.|"(?!""))*"{3,5}|''{3}(?>[^'']|''(?!''''))*''{3,5})'
+    $out = New-Object Text.StringBuilder
+    $at = 0
+    foreach ($m in [regex]::Matches($Text, $long + '|' + (Get-UabsTomlStringPattern) + '|#[^\r\n]*')) {
+      if (-not $m.Value.Contains("`n")) { continue }
+      [void]$out.Append($Text.Substring($at, $m.Index - $at) + '"' + $mark + $parts.Count + '"')
+      $parts.Add($m.Value)
+      $at = $m.Index + $m.Length
+    }
+    $Text = $out.ToString() + $Text.Substring($at)
+  }
+  return [pscustomobject]@{ Text = $Text; Mark = $mark; Parts = $parts }
+}
+
+function Restore-UabsTomlText([string]$Text, $Held) {
+  for ($i = 0; $i -lt $Held.Parts.Count; $i++) { $Text = $Text.Replace('"' + $Held.Mark + $i + '"', $Held.Parts[$i]) }
+  return $Text
+}
+
+function Remove-UabsTomlComments([string]$Text) {
+  return [regex]::Replace($Text, '(?<keep>' + (Get-UabsTomlStringPattern) + ')|#[^\r\n]*', '${keep}')
+}
+
 function Get-UabsTomlRowPattern([string]$Key) {
   <# The row of one table that sets a key (a pattern), with its value as v: a string,
      a list or { .. } that may run over several lines, or a plain word. Needs (?m). #>
@@ -1600,6 +1630,8 @@ function Update-UabsGrokMcpBlock {
   if (Test-Path -LiteralPath $configPath) {
     $content = [IO.File]::ReadAllText($configPath)
   }
+  $held = Protect-UabsTomlText $content
+  $content = $held.Text
 
   $string = Get-UabsTomlStringPattern
   $note = Get-UabsTomlNotePattern
@@ -1717,7 +1749,7 @@ function Update-UabsGrokMcpBlock {
     $new = $new.Substring(0, $g.Index) + $body + $new.Substring($g.Index + $g.Length)
   }
   $enc = New-Object System.Text.UTF8Encoding($false)
-  [IO.File]::WriteAllText($configPath, $new, $enc)
+  [IO.File]::WriteAllText($configPath, (Restore-UabsTomlText $new $held), $enc)
   Write-UabsOk ('Grok MCP: ' + $Name)
 }
 

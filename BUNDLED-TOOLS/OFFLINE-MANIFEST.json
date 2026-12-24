@@ -1,6 +1,6 @@
 {
-  "generated": "2026-10-28",
-  "pack_version": "9.9.1",
+  "generated": "2026-12-24",
+  "pack_version": "9.9.2",
   "assets": [
     {
       "file": "codebase-memory-mcp-windows-amd64.zip",
@@ -18,9 +18,9 @@
       "sha256": "5cad61ca40308f413a8e576cd167ca1e47092cd78018efd9bad1e1276e186721"
     },
     {
-      "file": "houseCARL-2.2.1.zip",
-      "size": 13205046,
-      "sha256": "9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f"
+      "file": "houseCARL-2.2.3.zip",
+      "size": 18475968,
+      "sha256": "9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9a6"
     },
     {
       "file": "rtk-oss-x86_64-pc-windows-msvc.zip",

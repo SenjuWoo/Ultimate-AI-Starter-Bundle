@@ -54,7 +54,8 @@ _POWERSHELL = re.compile(
     r"""|(?:Set|Get|New|Write|Push|Pop|Remove|Start|Invoke|Test|Out|Join|Copy|Move|Select|Where|ForEach|Resolve)-[A-Z]\w+|(?:set|push)-location\b)"""
     r"""|(?:^|[ \t=])[A-Za-z]:\\\w|\$env:\w|@['"][ \t]*\r?$|\btry[ \t]*\{|\}[ \t]*(?:catch|finally|else)\b|(?:^|;)[ \t]*[.&][ \t]*\{|\)[ \t]*\{[ \t]*\w""")
 _POSIX = re.compile(r"""(?m)(?:^|[;&|(])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=|<<|/dev/null|\b(?:then|done|esac|fi)\b|^#!|\[\[|\$\(|[ \t"'=]/[A-Za-z]/|\w\(\)[ \t]*\{""")
-_CMD = re.compile(r"""(?i)(?:^|[&|(\n]|[ \t]do(?=[ \t]))[ \t]*(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")""")  # not Git Bash's /d/folder
+_CMD = re.compile(r"""(?ix)(?:(?:^|[&|(\n]|\)[ \t]*else(?=[ \t])|[ \t]do(?=[ \t]))[ \t]*|(?:^|[&|(\n])[ \t]*@?if[ \t][^\n&|()]*[ \t])@?(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")  # not Git Bash's /d/folder
+    |(?:^|[&|(\n])[ \t]*@?if[ \t]+(?:/i[ \t]+)?(?:not[ \t]+)?(?:exist|defined|errorlevel)[ \t]""")
 _PLAIN = {"sh": re.compile(r"""[^\s;&|()<>"'`$\\]+"""), "ps": re.compile(r"""[^\s;&|(){}<>"'`$]+"""),
           "cmd": re.compile(r"""[^\s;&|()<>"^]+""")}
 _HEREDOC = re.compile(r"""<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|(\\?)([^\s;&|()<>'"`]+))""")
@@ -630,10 +631,12 @@ class _Walk:
         """Follow the commands; the text they print when that is known, else UNKNOWN."""
         if depth > MAX_DEPTH:
             raise Unreadable
-        printed, frames, fed = [], [], []
+        printed, frames, fed, past = [], [], [], 0
         before, items, defined, chain, branch = "", [], "", _Chain(), self.branch
         for at, token in enumerate(tokens + [("op", "\n")]):
             _tick()
+            if at < past:
+                continue
             if token[0] != "op" or token[1] == "<<<":
                 items.append(token)
                 continue
@@ -669,6 +672,15 @@ class _Walk:
                     before = ""
                 items = []
                 continue
+            if items and sh == "cmd" and _bare(items[0]).lower() in ("if", "@if"):  # the rest of the line is its body
+                past = next((k for k in range(at, len(tokens)) if tokens[k] == ("op", "\n")), len(tokens))
+                refused = state.copy() if before == "||" else None
+                self.choice(items[1:] + tokens[at:past], state, depth)
+                if refused:
+                    state.either(refused)
+                before, items = "", []
+                if at < past:
+                    continue
             piped = sh == "sh" and "|" in (before, op)
             ran = bool(items)
             if items and sh == "sh":
@@ -721,6 +733,31 @@ class _Walk:
             state.either(chain.failed)
         self.branch = branch
         return printed[0] if len(printed) == 1 else UNKNOWN if printed else ""
+
+    def choice(self, tokens: list, state, depth: int) -> None:
+        """cmd's if: tokens is all that follows it on the line. Which of the two ways it goes is not known."""
+        words = ["".join(part[1] if part[0] in ("lit", "str") else "x" for part in token[1]).lower() if token[0] == "word" else ""
+                 for token in tokens[:6]]
+        k = 0
+        while words[k:k + 1] in (["/i"], ["not"]):
+            k += 1
+        first, second = (words[k:] + ["", ""])[:2]
+        if first in ("exist", "defined", "errorlevel", "cmdextversion"):
+            k += 2
+        elif "==" in first:
+            k += 1 + first.endswith("==")
+        elif second.startswith("=="):
+            k += 2 + (second == "==")
+        else:  # a equ b
+            k += 3
+        rest = tokens[k:]
+        cut = 1 if rest[1:] and rest[0][0] == "group" and _bare(rest[1]).lower() == "else" else len(rest)
+        ways = state, state.copy()
+        self.branch += 1
+        for way, body in zip(ways, (rest[:cut], rest[cut + 1:])):
+            self.run(body, way, "cmd", depth + 1)
+        self.branch -= 1
+        state.either(ways[1])
 
     def keywords(self, items: list, frames: list, state, before: str, after: str, defined: str, chain, tokens: list,
                  end: int) -> tuple:
@@ -1444,7 +1481,7 @@ def _answer(text: str, cwd: Path, wanted: frozenset, low: str):
         shells = ("ps",)
     elif low == "bash":
         shells = ("sh",)
-    elif _CMD.search(text):  # no other shell has `cd /d`
+    elif _CMD.search(text):  # no other shell has `cd /d` or `if exist`
         shells = ("cmd",)
     else:  # a host that does not say which shell it uses
         ps, posix = bool(_POWERSHELL.search(text)), bool(_POSIX.search(text))
