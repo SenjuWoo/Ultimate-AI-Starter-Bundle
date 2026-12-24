@@ -433,6 +433,96 @@ try {
     $flat = [IO.File]::ReadAllText($path)
     Assert ($flat -cmatch '(?m)^\[mcp_servers\.Docs\]\r?\ncommand = "mine"\r?\nenabled = false' -and $flat -cmatch '(?m)^\[mcp_servers\.docs\]') ('the other server changed: ' + $flat)
   }
+  Case 'A server whose name differs in case is left alone when the other one is refreshed or switched off' {
+    foreach ($provider in 'Codex', 'Grok') {
+      $mine = "[mcp_servers.Docs]`ncommand = `"mine`"`n`n[mcp_servers.Docs.env]`nA = `"1`"`n"
+      $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "`n" + $mine)
+      [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState)
+      Assert ([IO.File]::ReadAllText($path).Replace("`r`n", "`n").Contains($mine.TrimEnd())) ("${provider}: refresh changed it: " + [IO.File]::ReadAllText($path))
+      Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs')) -join ',') -ceq 'docs') "${provider}: another name was dropped"
+      Assert ([IO.File]::ReadAllText($path).Replace("`r`n", "`n").Trim() -ceq $mine.Trim()) ("${provider}: switching off changed it: " + [IO.File]::ReadAllText($path))
+    }
+    $path = New-Fixture '{"mcpServers":{"docs":{"command":"x"},"Docs":{"command":"mine"}}}'
+    Assert ((@(Remove-UabsMcpJson -Path $path -Section 'mcpServers' -Ids @('docs')) -join ',') -ceq 'docs' -and [IO.File]::ReadAllText($path) -cmatch '"Docs"') 'JSON: the other server went too'
+  }
+  Case 'A server that is right already is not touched, wherever its tables stand' {
+    foreach ($provider in 'Codex', 'Grok') {
+      foreach ($own in "[mcp_servers.docs.env]`nMINE = `"1`"", "[ mcp_servers . docs . env ]`nMINE = `"1`"") {
+        foreach ($version in 2, 1) {
+          $path = New-Fixture ("[mcp_servers.docs]`ncommand = `"npx`" # mine`nargs = [`"-y`", `"docs-mcp@$version.0.0`"] # pinned`n`n[mcp_servers.other]`ncommand = `"x`"`n`n# my key`n$own`n`n[mine]`nx = 1`n")
+          $was = [IO.File]::ReadAllText($path)
+          $did = @(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState)
+          $text = [IO.File]::ReadAllText($path)
+          $now = Read-Toml $path
+          if ($version -eq 2) { Assert (-not $did.Count -and $text -ceq $was) ("${provider}: rewritten: " + $text) }
+          Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0' -and $now.docs.env.MINE -eq '1') ("${provider}: a variable is lost: " + $text)
+          Assert ([regex]::Matches($text, '# my key').Count -eq 1) ("${provider}: a comment is lost: " + $text)
+        }
+      }
+      $web = @{ id = 'docs'; url = 'https://example.test/mcp'; note = 'fixture'; key = $null }
+      $path = New-Fixture "[mcp_servers.docs]`nurl = `"https://example.test/mcp`"`n`n[mine]`nx = 1`n`n# my key`n[mcp_servers.docs.http_headers]`nA = `"1`"`n"
+      $was = [IO.File]::ReadAllText($path)
+      Assert (-not @(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($web) -Provider $provider -Refresh -KeepUserState).Count -and [IO.File]::ReadAllText($path) -ceq $was) ("${provider}: rewritten: " + [IO.File]::ReadAllText($path))
+      $web.url = 'https://example.test/v2'
+      [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($web) -Provider $provider -Refresh -KeepUserState)
+      $now = Read-Toml $path
+      Assert ($now.docs.url -ceq 'https://example.test/v2' -and $now.docs.http_headers.A -eq '1' -and [IO.File]::ReadAllText($path).Contains('# my key')) ("${provider}: a header is lost: " + [IO.File]::ReadAllText($path))
+    }
+  }
+  Case 'A header with blanks in it is the same table' {
+    foreach ($provider in 'Codex', 'Grok', 'block') {
+      $path = New-Fixture ("[ mcp_servers . `"docs`" ] # mine`n" + $oldDocs + "`n[ mcp_servers.docs . env ]`nMINE = `"1`"`n`n[mcp_servers.docs.tools.`"a . b ]`"]`napproval_mode = `"auto`"`n")
+      if ($provider -eq 'block') { Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -EnvMap @{ N = 'n' } -SkipIfPresent -ConfigPath $path 6>$null }
+      else { [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState) }
+      $now = Read-Toml $path   # throws when the server is there twice
+      Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0' -and $now.docs.env.MINE -eq '1' -and $now.docs.tools.'a . b ]'.approval_mode -eq 'auto') ("${provider}: " + [IO.File]::ReadAllText($path))
+    }
+  }
+  Case 'Variables the user added stay, the ones the bundle took back go' {
+    $server = @{ id = 'docs'; command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); env_static = @{ FOO = '2' }; env_passthrough = @('UABS_NO_SUCH_VARIABLE'); env_owned = @('GONE'); note = 'fixture'; key = $null }
+    $forms = @(
+      "`n[mcp_servers.docs.env]`nFOO = `"1`"`n# paid`nAPI_KEY = `"a#b`" # mine`nGONE = `"x`"`nUABS_NO_SUCH_VARIABLE = `"x`"`n",
+      "env = { FOO = `"1`", `"API_KEY`" = 'a#b', GONE = `"x`", UABS_NO_SUCH_VARIABLE = `"x`" }`n",
+      "env.FOO = `"1`"`nenv.API_KEY = 'a#b'`nenv.GONE = `"x`"`nenv.UABS_NO_SUCH_VARIABLE = `"x`"`n")
+    foreach ($provider in 'Codex', 'Grok') {
+      foreach ($vars in $forms) {
+        $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + $vars)
+        $write = @{ Section = 'mcp_servers'; Servers = @($server); Provider = $provider; Refresh = $true; KeepUserState = $true }
+        [void](Add-UabsMcpToml -Path $path @write)
+        $now = Read-Toml $path
+        Assert ($now.docs.env.FOO -eq '2' -and $now.docs.env.API_KEY -ceq 'a#b' -and -not $now.docs.env.GONE -and -not $now.docs.env.UABS_NO_SUCH_VARIABLE) ("${provider}: " + [IO.File]::ReadAllText($path))
+        Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) "${provider}: a second run reported a change"
+        if ($vars -match 'paid') { Assert ([IO.File]::ReadAllText($path).Replace("`r`n", "`n").Contains("# paid`nAPI_KEY = `"a#b`" # mine")) "${provider}: its comment is lost" }
+      }
+    }
+    $path = New-Fixture '{"mcpServers":{"docs":{"command":"npx","args":["-y","docs-mcp@1.0.0"],"env":{"FOO":"1","API_KEY":"k","GONE":"x"}}}}'
+    $write = @{ Section = 'mcpServers'; Servers = @($server); Provider = 'Claude'; Refresh = $true; KeepUserState = $true }
+    [void](Add-UabsMcpJson -Path $path @write)
+    $now = ([IO.File]::ReadAllText($path) | ConvertFrom-Json).mcpServers.docs
+    Assert ($now.env.FOO -eq '2' -and $now.env.API_KEY -eq 'k' -and -not $now.env.GONE -and $now.args[1] -eq 'docs-mcp@2.0.0') ('JSON: ' + [IO.File]::ReadAllText($path))
+    Assert (-not @(Add-UabsMcpJson -Path $path @write).Count) 'JSON: a second run reported a change'
+  }
+  Case 'What a server launches is read whole: brackets in arguments, texts over several lines, names in upper case' {
+    . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
+    $tree = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PackRoot 'TOOLS\Test-McpHandshake.ps1'), [ref]$null, [ref]$null)
+    foreach ($name in 'Get-TomlString', 'Get-ServersFromFile') {
+      . ([scriptblock]::Create($tree.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true).Extent.Text))
+    }
+    $script:SwitchedOff = @()
+    $path = New-Fixture "[mcp_servers.docs]`n'command' = `"uvx`"`nargs = [`n  `"--from`", # was [`"x`"]`n  `"mcp[cli]`", 'a]b', `"`"`"`nlong`"`"`",`n]`n`n[mcp_servers.Docs]`ncommand = `"mine`"`nenabled = false`n"
+    $servers = @(Get-ServersFromFile -ConfigPath $path -Style 'toml' -Section 'mcp_servers')
+    Assert ($servers.Count -eq 1 -and $servers[0].command -ceq 'uvx' -and ($servers[0].args -join '|') -ceq '--from|mcp[cli]|a]b|long') ('the handshake starts: ' + $servers[0].command + ' ' + ($servers[0].args -join '|'))
+    Assert (($script:SwitchedOff -join ',') -ceq 'Docs') 'the handshake mixed up two names'
+    function Get-UabsMcpTargets { return @{ Codex = @{ Style = 'toml'; Path = $path; Section = 'mcp_servers' } } }
+    $seen = (@(Get-UabsGlobalMcpEntries -Providers @('Codex')) | ForEach-Object { $_.Id + ':' + $_.Disabled }) -join ','
+    Assert ($seen -ceq 'docs:False,Docs:True') ('the entries are ' + $seen)
+    $toml = [pscustomobject]@{ Style = 'toml'; Text = "[mcp_servers.docs]`ncommand = `"uvx`"`nargs = [`"--from`", `"mcp[cli]`", `"run`"]`n" }
+    $yaml = [pscustomobject]@{ Style = 'yaml'; Text = "  docs:`n    command: uvx`n    args: [`"--from`", `"mcp[cli]`", `"run`"]`n" }
+    foreach ($entry in $toml, $yaml) {
+      $spec = Get-UabsMcpLaunchSpec -Entry $entry
+      Assert ($spec.Command -ceq 'uvx' -and ($spec.Args -join '|') -ceq '--from|mcp[cli]|run') ($entry.Style + ' reads: ' + $spec.Command + ' ' + ($spec.Args -join '|'))
+    }
+  }
   Case 'What a server launches is read from its rows, not from a text' {
     . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
     $entry = [pscustomobject]@{ Style = 'toml'; Text = "# note`n[mcp_servers.docs]`nabout = `"`"`"`n[x]`ncommand = `"evil-pkg`"`n`"`"`"`ncommand = `"npx`" # other-pkg`nargs = [`"a]b`", `"docs-mcp`"]`n`n[mcp_servers.docs.env]`nurl = `"no`"`n" }
@@ -593,6 +683,17 @@ def save_config(cfg):
       Assert ($entry.enabled -eq $want) ('enabled is ' + $entry.enabled + ', expected ' + $want)
       Set-Utf8NoBom -Path $store -Text ([IO.File]::ReadAllText($store) -replace '"enabled":\s*true', '"enabled": false')
     }
+  }
+  Case 'Hermes keeps the variables and limits the user set' {
+    $env:UABS_TEST_HERMES_CONFIG = New-Fixture '{"mcp_servers":{"docs":{"command":"npx","args":["-y","docs-mcp@1.0.0"],"enabled":true,"connect_timeout":120,"env":{"FOO":"1","API_KEY":"k","GONE":"x"}}}}'
+    $server = @{ id = 'docs'; command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); env_static = @{ FOO = '2' }; env_owned = @('GONE'); note = 'fixture'; key = $null }
+    Assert (@(Add-UabsMcpHermes -Servers @($server) -Refresh -KeepUserState) -contains 'docs') 'no change reported'
+    $now = Read-HermesDocs
+    Assert ($now.env.FOO -eq '2' -and $now.env.API_KEY -eq 'k' -and -not $now.env.GONE -and $now.connect_timeout -eq 120) ([IO.File]::ReadAllText($env:UABS_TEST_HERMES_CONFIG))
+    Assert (-not @(Add-UabsMcpHermes -Servers @($server) -Refresh -KeepUserState).Count) 'a second run reported a change'
+    $map = @{ docs = @{ command = 'npx'; args = @('-y', 'docs-mcp@1.0.0'); enabled = $true; env = @{ FOO = '1'; API_KEY = 'k' } } }
+    Ensure-UabsServer 'default' $map 'docs' @{ command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); enabled = $true; env = @{ FOO = '2' } } 'npx'
+    Assert ($map.docs.env.FOO -eq '2' -and $map.docs.env.API_KEY -eq 'k') 'the profile migration dropped a variable'
   }
   Case 'Hermes switches the server on for an explicit enable' {
     $env:UABS_TEST_HERMES_CONFIG = New-Fixture $hermesJson

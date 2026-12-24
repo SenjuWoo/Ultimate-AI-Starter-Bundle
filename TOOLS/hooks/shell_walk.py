@@ -44,6 +44,7 @@ _PS_COMMON = re.compile(  # parameters every PowerShell command takes, with thei
     r"|ea|wa|infa|proga|ev|wv|iv|ov|pv|ob)(:.*)?")
 _SURE = frozenset({"echo", "printf", "write-host", "set", "true", ":", "source", ".", "shopt", "unset", "pwd"})
 _QUIET = frozenset({"activate", ".bashrc", ".bash_profile", ".profile", ".zshrc", "nvm.sh"})  # sourced, they set no folder of a script
+_BATCH_QUIET = re.compile(r"(?i)(?:activate|deactivate|npm|npx|yarn|pnpm|corepack|code|vcvars\w*|vsdevcmd)\.(?:bat|cmd)$")  # batch files that keep the folder
 _THROWS = frozenset({"invoke-restmethod", "irm", "invoke-webrequest", "iwr", "convertfrom-json", "add-type", "new-object"})
 _STOPS = re.compile(r"(?i)(?:^|\0)-(?:erroraction|ea)[\0:]stop(?:\0|$)")  # in the words, joined with \0
 _ASKS = frozenset({"[", "[[", "test", "false", "grep", "test-path"})  # what follows `&&` hangs on the answer
@@ -54,8 +55,9 @@ _POWERSHELL = re.compile(
     r"""|(?:Set|Get|New|Write|Push|Pop|Remove|Start|Invoke|Test|Out|Join|Copy|Move|Select|Where|ForEach|Resolve)-[A-Z]\w+|(?:set|push)-location\b)"""
     r"""|(?:^|[ \t=])[A-Za-z]:\\\w|\$env:\w|@['"][ \t]*\r?$|\btry[ \t]*\{|\}[ \t]*(?:catch|finally|else)\b|(?:^|;)[ \t]*[.&][ \t]*\{|\)[ \t]*\{[ \t]*\w""")
 _POSIX = re.compile(r"""(?m)(?:^|[;&|(])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=|<<|/dev/null|\b(?:then|done|esac|fi)\b|^#!|\[\[|\$\(|[ \t"'=]/[A-Za-z]/|\w\(\)[ \t]*\{""")
-_CMD = re.compile(r"""(?ix)(?:(?:^|[&|(\n]|\)[ \t]*else(?=[ \t])|[ \t]do(?=[ \t]))[ \t]*|(?:^|[&|(\n]|[ \t]do(?=[ \t]))[ \t]*@?if[ \t](?:"[^"\n]*"|[^\n&|()"]){0,200}[ \t])@?(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")  # not Git Bash's /d/folder
-    |\A[\s@(]*if[ \t]+(?:/i[ \t]+)?(?:not[ \t]+)?(?:exist|defined|errorlevel)[ \t]""")
+_CMD = re.compile(r"""(?ix)(?:(?:^|[&|(\n]|\)[ \t]*else(?=[ \t])|[ \t]do(?=[ \t]))[ \t]*|(?:^|[&|(\n]|[ \t]do(?=[ \t]))[ \t]*@?if[ \t](?:"[^"\n]*"|[^\n&|()"]){0,200}[ \t])@?(?:call[ \t]+)?(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")  # not Git Bash's /d/folder
+    |(?:\A|[\n&])[ \t\r@(]*(?:if[ \t]+(?:/i[ \t]+)?(?:not[ \t]+)?(?:exist|defined|errorlevel)[ \t](?![^\n]*(?:;|\n)[ \t]*then\b)  # not Bash's own if
+    |if[ \t]+[^\s(;&|](?![\s\S]*?\bthen\b)    |for[ \t]+(?:/[dlrf][ \t][^\n%]{0,200})?%%?[a-z][ \t]+in[ \t]*\(|call[ \t]+(?::\w|[^\s;&|<>]+\.(?:bat|cmd)\b))""")
 _NO_CMD = re.compile(r"<<|@['\"][ \t]*\r?\n")  # a here-document or here-string
 _PLAIN = {"sh": re.compile(r"""[^\s;&|()<>"'`$\\]+"""), "ps": re.compile(r"""[^\s;&|(){}<>"'`$]+"""),
           "cmd": re.compile(r"""[^\s;&|()<>"^]+""")}
@@ -947,7 +949,10 @@ class _Walk:
                 state.names.update(ahead)
         if sh == "cmd" and len(words) > 1 and words[0].lower().lstrip("@") == "call":
             words = words[1:]
+        batch = sh == "cmd" and re.search(r"(?i)\.(?:bat|cmd)$|^:\w", words[0]) and not _BATCH_QUIET.search(words[0])
         got = self.program(words, state, sh, depth, given or fed)
+        if batch:  # it runs in this shell, and its cd stays
+            state.folder = None
         if ahead:
             state.env = kept
             for name, value in names.items():

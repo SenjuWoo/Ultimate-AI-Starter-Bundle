@@ -319,9 +319,15 @@ function Ensure-UabsServer([string]$Profile, [hashtable]$Map, [string]$Id, [hash
     if ($field -eq 'tools' -and $entry.ContainsKey($field) -and -not $script:ForceToolset) { continue }
     # A server the user switched off stays off, as in every other automatic writer.
     if ($field -eq 'enabled' -and $entry.ContainsKey($field) -and $entry[$field] -eq $false) { continue }
-    if (-not $entry.ContainsKey($field) -or -not (Test-UabsValueEqual $entry[$field] $Desired[$field])) {
-      Add-UabsPlan -Kind 'SetLeaf' -Profile $Profile -Id $Id -Key "mcp_servers.$Id.$field" -Value $Desired[$field] -Detail "normalize $field"
-      $entry[$field] = Copy-UabsValue $Desired[$field]
+    $want = $Desired[$field]
+    if ($field -eq 'env' -and $want -is [System.Collections.IDictionary] -and $entry[$field] -is [System.Collections.IDictionary]) {
+      # Variables the user added stay beside the bundle's.
+      $want = Copy-UabsValue $want
+      foreach ($name in @($entry[$field].Keys)) { if (@($want.Keys) -cnotcontains $name) { $want[$name] = $entry[$field][$name] } }
+    }
+    if (-not $entry.ContainsKey($field) -or -not (Test-UabsValueEqual $entry[$field] $want)) {
+      Add-UabsPlan -Kind 'SetLeaf' -Profile $Profile -Id $Id -Key "mcp_servers.$Id.$field" -Value $want -Detail "normalize $field"
+      $entry[$field] = Copy-UabsValue $want
       $changed = $true
     }
   }

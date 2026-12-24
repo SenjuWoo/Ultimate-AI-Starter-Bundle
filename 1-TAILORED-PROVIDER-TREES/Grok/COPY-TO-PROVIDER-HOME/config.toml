@@ -30,4 +30,4 @@ rules = false
 agents = false
 
 [plugins]
-enabled = ["superpowers"]
+disabled = ["superpowers"]

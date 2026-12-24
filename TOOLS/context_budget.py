@@ -83,7 +83,7 @@ SURFACES: tuple[SurfaceSpec, ...] = (
     SurfaceSpec(
         name="Grok",
         template_rel="INSTRUCTION-FILES/Grok-AGENTS.md",
-        installed_rel="GROK.md",
+        installed_rel="AGENTS.md",
         unit="bytes",
         hard_cap=None,
         pack_budget=32768,

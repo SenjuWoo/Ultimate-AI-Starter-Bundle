@@ -6,8 +6,7 @@
   "enabledPlugins": {
     "claude-code-setup@claude-plugins-official": true,
     "headroom@headroom-marketplace": true,
-    "ponytail@ponytail": true,
-    "superpowers@superpowers-dev": true
+    "ponytail@ponytail": false
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
@@ -26,12 +25,6 @@
       "source": {
         "source": "git",
         "url": "https://github.com/headroomlabs-ai/headroom.git"
-      }
-    },
-    "superpowers-dev": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/obra/superpowers.git"
       }
     }
   }

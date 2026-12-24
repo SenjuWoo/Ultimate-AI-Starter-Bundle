@@ -110,7 +110,13 @@ foreach ($prov in $Providers) {
         $mk = Get-UabsClaudeMarketplaceName -PluginRoot (Join-Path $pluginsRoot $id)
         if (-not $mk) { Nap $prov ("native " + $id) 'no Claude marketplace in bundle'; continue }
         $cache = Join-Path $phome ('plugins\cache\' + $mk + '\' + $id)
-        if (Test-Path -LiteralPath $cache -PathType Container) {
+        $registry = Join-Path $phome 'plugins\installed_plugins.json'
+        $has = (Test-Path -LiteralPath $registry -PathType Leaf) -and [IO.File]::ReadAllText($registry).Contains('"' + $id + '@' + $mk + '"')
+        # Superpowers' skills are plain copies here unless the plugin is switched on.
+        if ($id -eq 'superpowers' -and (-not $has -or (Test-UabsClaudePluginOff -ClaudeHome $phome -NativeId ($id + '@' + $mk)))) {
+          $gone = @(Get-UabsPluginOwnedSkillNames -PluginRoot (Join-Path $pluginsRoot $id) | Where-Object { -not (Test-Path -LiteralPath (Join-Path $phome ('skills\' + $_)) -PathType Container) })
+          if ($gone.Count) { Bad $prov 'superpowers skills' ('the plugin is off and copies are missing: ' + ($gone -join ', ')) } else { Ok $prov 'superpowers skills (copies)' }
+        } elseif (Test-Path -LiteralPath $cache -PathType Container) {
           Ok $prov ("native " + $id)
           if (-not $pstateAll.ContainsKey($prov)) { $pstateAll[$prov] = @{} }
           $pstateAll[$prov][$id] = $true
@@ -188,8 +194,7 @@ foreach ($prov in $Providers) {
         $market = Get-UabsClaudeMarketplaceName -PluginRoot (Join-Path $pluginsRoot $id)
         $pluginId = $id + '@' + $market
         $hit = @($inventory | Where-Object { $_.pluginId -eq $pluginId }) | Select-Object -First 1
-        if (-not $hit) { Bad $prov ('native ' + $id) ('official inventory missing ' + $pluginId) }
-        elseif (-not $hit.enabled) { Bad $prov ('native ' + $id) ($pluginId + ' is disabled') }
+        if (-not $hit -or -not $hit.enabled) { Nap $prov ('native ' + $id) 'copies are the default (-WithCodexNativePlugins loads the plugin)' }
         else {
           Ok $prov ('native ' + $id)
           if (-not $pstateAll.ContainsKey($prov)) { $pstateAll[$prov] = @{} }
@@ -205,8 +210,13 @@ foreach ($prov in $Providers) {
       # Grok keeps its own registry of installed plugin repos. Reading it is
       # the same class of evidence as Kimi's installed.json: the loader's own
       # source of truth, not a directory that happens to sit on disk.
+      # The plugin is opt-in; without it the copies checked below are the whole delivery.
       $reg = Join-Path $phome 'installed-plugins\registry.json'
-      if (-not (Test-Path -LiteralPath $reg -PathType Leaf)) {
+      $grokConfig = Join-Path $phome 'config.toml'
+      $grokOn = (Test-Path -LiteralPath $grokConfig -PathType Leaf) -and [IO.File]::ReadAllText($grokConfig) -match '(?m)^enabled\s*=\s*\[[^\]]*superpowers["'']'
+      if (-not $grokOn) {
+        Nap $prov 'native superpowers' 'the plugin is off; its skills are copies'
+      } elseif (-not (Test-Path -LiteralPath $reg -PathType Leaf)) {
         Bad $prov 'native superpowers' 'installed-plugins\registry.json missing'
       } else {
         $doc = $null

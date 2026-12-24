@@ -1538,7 +1538,8 @@ function Get-UabsTomlStringPattern {
 function Protect-UabsTomlText([string]$Text) {
   <# The text with every string that runs over several lines as a one-line stand-in.
      Lines of such a string can look like a comment, a row or a table, and the writers
-     read line by line. Restore-UabsTomlText puts the strings back. #>
+     read line by line. Restore-UabsTomlText puts the strings back. A header with
+     blanks in it, [ a . b ], loses them: it is the same table as [a.b]. #>
   $parts = New-Object 'Collections.Generic.List[string]'
   $mark = 'uabs-lines-' + [guid]::NewGuid().ToString('N') + '-'
   if ($Text -match '"""|''{3}') {
@@ -1552,12 +1553,20 @@ function Protect-UabsTomlText([string]$Text) {
     }
     $Text = $out.ToString() + $Text.Substring($at)
   }
+  if ($Text -match '(?m)^[ \t]*\[\[?(?:[ \t]|[^\r\n#]*?(?:[ \t][.\]]|\.[ \t]))') {
+    $string = Get-UabsTomlStringPattern
+    $Text = [regex]::Replace($Text, '(?m)^' + (Get-UabsTomlHeaderPattern), {
+      param($m)
+      $head = [regex]::Match($m.Value, '\A([ \t]*)(\[\[?(?:' + $string + '|[^\]"''])*\]\]?)')
+      $head.Groups[1].Value + [regex]::Replace($head.Groups[2].Value, '(' + $string + ')|[ \t]+', '$1') + $m.Value.Substring($head.Length)
+    })
+  }
   return [pscustomobject]@{ Text = $Text; Mark = $mark; Parts = $parts }
 }
 
 function Restore-UabsTomlText([string]$Text, $Held) {
-  for ($i = 0; $i -lt $Held.Parts.Count; $i++) { $Text = $Text.Replace('"' + $Held.Mark + $i + '"', $Held.Parts[$i]) }
-  return $Text
+  if (-not $Held.Parts.Count) { return $Text }
+  return [regex]::Replace($Text, '"' + $Held.Mark + '(\d+)"', { param($m) $Held.Parts[[int]$m.Groups[1].Value] })
 }
 
 function Remove-UabsTomlComments([string]$Text) {
@@ -3949,6 +3958,20 @@ function Get-UabsGrokPluginList {
   } catch {
     return @()
   }
+}
+
+function Test-UabsGrokPluginOn {
+  <# True when [plugins] in Grok's config.toml switches this plugin on (by name or <scope>/<hash>/<name>). #>
+  param([string]$GrokHome, [string]$Name)
+  $config = Join-Path $GrokHome 'config.toml'
+  if (-not (Test-Path -LiteralPath $config -PathType Leaf)) { return $false }
+  $text = [IO.File]::ReadAllText($config) -replace '(?m)^[ \t]*#[^\r\n]*', ''
+  $table = [regex]::Match($text, '(?ms)^[ \t]*\[plugins\][^\n]*\n(.*?)(?=^[ \t]*\[|\z)').Groups[1].Value
+  foreach ($key in 'disabled', 'enabled') {
+    $names = [regex]::Match($table, '(?ms)^[ \t]*' + $key + '[ \t]*=[ \t]*\[(.*?)\]').Groups[1].Value
+    if ($names -match ('["''](?:[^"''\r\n]*/)?' + [regex]::Escape($Name) + '["'']')) { return $key -eq 'enabled' }
+  }
+  return $false
 }
 
 function Get-UabsAutostartTargetPaths {

@@ -195,7 +195,7 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `housecarl` | [houseCARL](https://github.com/Avick3110/houseCARL) | Offline payload; game/profile scope |
 | `codebase-memory` | [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | Offline payload; opt-in (`-Components codebase-memory`), `code-graph` profile |
 | `headroom` | [Headroom](https://github.com/headroomlabs-ai/headroom) | Wheel/source; core MCP |
-| `superpowers` | [Superpowers](https://github.com/obra/superpowers) | Vendored skills and native plugins |
+| `superpowers` | [Superpowers](https://github.com/obra/superpowers) | Vendored skills, installed as copies; Kimi loads the plugin, Claude and Grok with `-WithSuperpowersPlugin`, Codex with `-WithCodexNativePlugins` |
 | `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | Vendored skills and native plugins; off by default, `python TOOLS/ponytail_mode.py <mode> --apply` switches it on |
 | `codeburn` | [CodeBurn](https://github.com/getagentseal/codeburn) | Default on-demand CLI |
 | `last30days` | [last30days](https://github.com/mvanhorn/last30days-skill) | Engine behind `uabs recent "<topic>"`: what people said lately on Hacker News, GitHub, YouTube (with `yt-dlp`), Reddit and more; no key, cookies or hook; default install |

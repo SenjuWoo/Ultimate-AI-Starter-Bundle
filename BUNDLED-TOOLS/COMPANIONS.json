@@ -425,10 +425,8 @@
       ],
       "capabilities": {
         "cli": "srforge_cli.py",
-        "mcp": false,
-        "skills": [
-          "saints-row-*"
-        ],
+        "mcp": true,
+        "skills": [],
         "gui": false
       },
       "requires": [],
@@ -464,7 +462,7 @@
         "cli": null,
         "mcp": "optional via CONNECT-AI.bat",
         "skills": [
-          "avatar-*"
+          "avatarforge"
         ],
         "gui": true
       },

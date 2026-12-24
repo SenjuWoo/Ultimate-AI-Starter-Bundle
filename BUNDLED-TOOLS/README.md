@@ -15,7 +15,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL-AIO.ps1
 | Path | Purpose |
 |---|---|
 | `offline\` | Zipped tool snapshots shipped with the pack |
-| `plugins\` | Superpowers + Ponytail plugin trees (Claude-friendly) |
+| `plugins\` | Superpowers + Ponytail plugin trees; which app loads them: `docs\GUIDE.md` |
 | `CATALOG.json` | Component IDs, GitHub repos, install rules |
 | `cache\` | Created at runtime for OnlineLatest downloads |
 

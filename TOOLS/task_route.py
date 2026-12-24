@@ -399,8 +399,8 @@ def available_skills(provider=None, home=None, wants=None):
 def claude_plugin_skills(claude_root, names=None):
     """Skills Claude loads from its native plugins, under their `plugin:skill` names.
 
-    Claude gets Superpowers and Ponytail as native plugins; the bundle removes the
-    copies from ~/.claude/skills, so the skills folder alone said they were missing.
+    Claude gets Ponytail as a native plugin, and Superpowers when asked for; the bundle
+    then removes the copies from ~/.claude/skills, so the folder alone said they were missing.
     Only user-scope plugins are counted (a project-scope one loads in its project
     only), and a plugin switched off in settings.json offers nothing.
     """

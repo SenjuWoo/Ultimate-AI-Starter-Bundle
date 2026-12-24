@@ -468,7 +468,13 @@ class ShellWalk(unittest.TestCase):
                 (f"for %i in (1) do if exist {a} cd /d {a}\ngit push", None), (f"for %i in (1) do if exist {a} (cd /d {a}) else (cd /d {b})\ngit push", None),
                 (f"for %i in (1 2) do cd /d {a} & git push", a), (f"cd /d {a}\nfor %i in (1 2) do echo %i\ngit push", a),
                 (f"if exist {a} call cd /d {a}\ngit push", None), (f"call cd /d {a}&cd /d {a}\ngit push", a),
-                ("if 1==1 cd /d " + str(a) + " & " + "if 1==1 echo. & " * 30 + "git push", None)):
+                ("if 1==1 cd /d " + str(a) + " & " + "if 1==1 echo. & " * 30 + "git push", None),
+                # without /d the rest of the line has to show that it is cmd
+                (f"echo hi & if exist {a} cd {a} & git push", a), (f"if 1==1 cd {a} & git push", a), (f"@echo off\nif exist {a} cd {a}\ngit push", None),
+                (f"set X=1 & if defined X cd {a}\ngit push", None), (f"cd {a} & if exist {b} cd {b}\ngit push", None), (f"for %i in (1) do pushd {a} & git push & popd", a),
+                (f"call cd /d {a} & git push", a), ("call .\\x.bat & git push", None), (f"cd /d {a}\nx.bat\ngit push", None), ("call :go & git push", None),
+                (f"cd /d {a} & call npm.cmd ci & git push", a), (f"cd /d {a} & call .venv\\Scripts\\activate.bat && git push", a),
+                (f"(if exist foo; then :; fi); (cd {b.as_posix()}); git push", self.base / "S"), (f"cd {a.as_posix()}\nif exist foo\nthen :; fi\ngit push", a)):
             self.assertEqual(self.ask(line, "run_command"), folder, line)
         # a script text, a comment or a message that holds cmd lines does not make the command cmd's
         for line, folder in (("cat > x.bat <<'EOF'\nif exist foo echo hi\nEOF\n(cd @A); git push", "S"), ("# (if exist foo)\nF=@A; cd $F && git push", "A"),

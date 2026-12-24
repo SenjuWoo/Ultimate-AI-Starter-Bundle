@@ -127,7 +127,7 @@ function Get-ServersFromFile {
     return $out
   }
   $t = @{ Section = $Section }
-  $text = (Protect-UabsTomlText $text).Text  # a line inside a text is no table
+  $held = Protect-UabsTomlText $text; $text = $held.Text  # a line inside a text is no table
   # TOML: read only what this check needs -- the command and args of each
   # server table. A full TOML parser is not a dependency worth adding to a
   # read-only diagnostic.
@@ -141,18 +141,25 @@ function Get-ServersFromFile {
     # apply) and literal '...' (no escapes at all). Reading only the first
     # silently dropped two real servers from this report.
     $strPat = '"(?<b>(?:[^"\\]|\\.)*)"|''(?<l>[^'']*)'''
-    $cmd = [regex]::Match($body, '(?m)^\s*command\s*=\s*(?:' + $strPat + ')')
+    $says = {
+      # A text over several lines comes back from its stand-in, without the quotes and its first line break.
+      param($m)
+      $value = Get-TomlString $m
+      if (-not $value.StartsWith($held.Mark)) { return $value }
+      return ((Restore-UabsTomlText ('"' + $value + '"') $held) -replace '\A(?:"{3}|''{3})(?:\r?\n)?|(?:"{3}|''{3})\z', '')
+    }
+    $cmd = [regex]::Match($body, '(?m)^\s*["'']?command["'']?\s*=\s*(?:' + $strPat + ')')
     if (-not $cmd.Success) { continue }
-    $argLine = [regex]::Match($body, '(?ms)^\s*args\s*=\s*\[(?<v>.*?)\]')
+    $argLine = [regex]::Match((Remove-UabsTomlComments $body), '(?m)' + (Get-UabsTomlRowPattern 'args'))
     $argv = @()
     if ($argLine.Success) {
       foreach ($a in [regex]::Matches($argLine.Groups['v'].Value, $strPat)) {
-        $argv += (Get-TomlString $a)
+        $argv += (& $says $a)
       }
     }
     $out += @{
       id      = $id
-      command = (Get-TomlString $cmd)
+      command = (& $says $cmd)
       args    = $argv
       scope   = $Scope
     }

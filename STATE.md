@@ -12,7 +12,7 @@
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK: 9.9.2 release
-NEXT ACTION: 9.9.2 is committed: CI on the temporary branch `check-9.9.2`, then `main` (the push publishes it), wait for CI, CodeQL and Release, compare the assets, install here. Owner items: `F04`, `C1`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+NEXT ACTION: 9.9.2 is committed: CI on the temporary branch `check-9.9.2`, then `main` (the push publishes it), wait for CI, CodeQL and Release, compare the assets, install here. Owner items: none. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
 SHA: d9ceb423
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
@@ -81,7 +81,7 @@ release tag.
 - Gotchas: PowerShell 5.1 - hoist `-replace` out of method-call arguments; parse-check
   .ps1 after scripted edits. Native exes need
   `C:/...` paths, never MSYS `/c/...`. `git fetch --tags` before a local gate run. Scripted edits through an agent's shell tool can lose one level of backslashes in heredocs (regex `\b` became a backspace byte in 8.57.0): build backslashes with `chr(92)` or use the editor tool, then re-read the line.
-- Helper agents for Codex, Grok and Antigravity are generated: edit the role texts in `TOOLS/build_provider_agents.py`, run it, commit the nine files (`--check` is in the contract suite). A user's own same-named agent file is never replaced; the installer refreshes only files carrying its stamp line.
+- Helper agents for Codex, Grok and Antigravity are generated: edit the role texts in `TOOLS/build_provider_agents.py`, run it, commit the twelve files (`--check` is in the contract suite). A user's own same-named agent file is never replaced; the installer refreshes only files carrying its stamp line.
 - Grok reads Claude's instruction file and agents unless `[compat.claude]` has `rules = false` and `agents = false`; `grok inspect --json` lists everything it finds whatever the cells say, so read each item's `compatibilityStatus`, not the counts.
 - Open: fresh-chat measurement of routing and agent rules (NOT RUN; no fresh host
   session available to the builder); a real Antigravity turn through the fixed

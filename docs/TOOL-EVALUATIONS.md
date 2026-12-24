@@ -1,5 +1,20 @@
 # Tool evaluations
 
+## 2026-12-24 — Superpowers in Claude and Grok: copies, no plugin (v9.9.2)
+
+The plugin holds nothing the canonical set lacks: all 15 skills are the same file for file. Measured on one PC:
+
+| App | Plugin on | Copies only |
+|---|---|---|
+| Grok | 15 skills listed twice, about 4.4 KB more per session; its start text never reaches the model (Grok reads only `systemMessage` from that hook) | listed once |
+| Claude | 2,089 bytes of start text at each start, clear and compaction; skills only as `superpowers:<name>`, while the bundle's skills call them by the bare name 88 times | 2,269 bytes less; bare names; the skill-list settings reach them |
+| Kimi | adds a Kimi tool map the copies lack, no duplicates | - |
+
+Ruling: copies in Claude and Grok, the plugin with `-WithSuperpowersPlugin`; Kimi keeps the plugin. This is the
+canonical-only choice of 2026-12-12, which the shipped starters had not followed. It replaces the T124 ruling ("both
+load") and settles the open question about the start text below. A plugin an earlier install switched on goes off
+once; one the user switched on stays. Not measured: whether Claude picks these skills less often without the start text.
+
 ## 2026-12-23 — GPT-6.3 Astra: known weak points and the rules that answer them (v9.9.0)
 
 Sources read 2026-12-23. "Measured" is a published evaluation; the rest are reports.
@@ -1779,7 +1794,7 @@ Download measured: `superpowers-main` package/plugin version 7.0.2, the current 
 - **Canonical rebuilds supersede upstream by design (8.56.9, keep canonical):** test-driven-development (5,325 vs 9,578 bytes) and systematic-debugging (8,437 vs 9,530) were rebuilt on pocock seams / feedback-loop-first method with bundle verification precedence; upstream Iron-Law versions are the rejected alternatives, recorded here so the size gap is not re-read as an accidental cut.
 - **ADOPTED upstream deltas (2 skills):** finishing-a-development-branch — canonical was a strict subset; adopted the "removal refused" block + rationalization row (never `--force` a worktree holding uncommitted files). subagent-driven-development — adopted Rulings-not-stalls + five-stops (four upstream stops plus the bundle drift stop), Spec-reading paragraph, waiting-on-subagents paragraph, no-subagents-contract dispatch bullet, absolute-path script invocation notes, and the duplicate-reviewer rationalization row. Both adopted namespace-stripped to match canonical routing.
 
-### T124 Twin loading measured — ruling: keep both, canonical-led
+### T124 Twin loading measured — ruling: keep both, canonical-led (replaced 2026-12-24: copies only)
 
 Measurement on this machine (Hermes): plugin skills 15 files / 143,103 bytes of bodies, but the always-listed catalog cost is name + description only: 2,319 description bytes. Canonical counterparts: 138,872 bytes bodies. The installer already dedupes copied plugin skills whose SKILL.md matches the bundled plugin source (md5-checked, backup-first); the 11 diverged canonical copies differ from plugin source by design, so they remain — that is the T123 adaptation set, not leftover duplication. Suppressing the plugin twins means disabling the superpowers native plugin per provider, which also removes its hooks/bootstrap (Claude session-start enforcement, Hermes plugin bridge) to save ~2.3 KB of catalog descriptions per chat. Ruling: both load; canonical wins by the AIO SKILL PRECEDENCE rule (contract-needled); plugin bodies stay on-demand fallback. Fresh-chat catalog verification after install is T131 (NOT RUN from inside a running host session; this builder chat's catalog does list both sets, as measured).
 
@@ -1842,7 +1857,7 @@ The two Stop gates (release consistency, machine paths) reported at the end of t
 
 - `skillListingBudgetFraction` stays 0.02: about 70 described skills need roughly 1.6% of a 200k window after the name-only overrides; the documented default 0.01 drops descriptions again. The guide said 0.03 and now matches the shipped value.
 - Shared hook plumbing (stdin reader, session scope, first-report ledger) stays duplicated in `completeness_gate.py` and `assumption_gate.py`: each hook must start and leave without importing a sibling, and the dispatcher's parity test already keeps them equal.
-- Superpowers plugin bootstrap versus the canonical `using-superpowers` text: still an owner decision; the measured A/B it waits for needs fresh host sessions.
+- Superpowers plugin bootstrap versus the canonical `using-superpowers` text: decided 2026-12-24, see the entry at the top.
 
 ## 2026-12-12 — Harness² (`google-research/harness2`): not bundled; runtime rejected, method mostly already ours
 

@@ -2279,6 +2279,17 @@ def test_obsidian_component_names_no_folder_nothing_creates_and_loads_once() -> 
     assert "obsidian" not in claude, "the template must not enable or register an Obsidian plugin beside the vendored skills"
 
 
+def test_superpowers_loads_once_in_claude_and_grok() -> None:
+    """Its 15 skills ship as copies; the starters must not switch the plugin on beside them."""
+    trees = ROOT / "1-TAILORED-PROVIDER-TREES"
+    claude = json.loads(read(trees / "Claude" / "COPY-TO-PROVIDER-HOME" / "settings.json"))
+    for key in ("enabledPlugins", "extraKnownMarketplaces"):
+        assert not [k for k in claude[key] if "superpowers" in k], f"the Claude starter still names Superpowers in {key}"
+    assert claude["enabledPlugins"]["ponytail@ponytail"] is False, "Ponytail is off until its mode is set"
+    grok = read(trees / "Grok" / "COPY-TO-PROVIDER-HOME" / "config.toml").replace("\r\n", "\n")
+    assert '\n[plugins]\ndisabled = ["superpowers"]\n' in grok + "\n" and grok.count("superpowers") == 1
+
+
 def test_obsidian_skills_is_opt_in_and_old_marketplace_is_retired() -> None:
     """The unpinned upstream clone is not a default extra; the old double-load registration is retired."""
     aio = read(ROOT / "INSTALL-AIO.ps1")
@@ -3181,6 +3192,7 @@ def main() -> int:
         test_claude_starter_keeps_skill_descriptions_listed,
         test_install_safety_settings_stay,
         test_the_superpowers_plugin_serves_the_bundle_text,
+        test_superpowers_loads_once_in_claude_and_grok,
         test_local_security_boundaries_stay_hardened,
         test_catalog_freshness_auditor_self_checks,
         test_catalog_install_specs_pin_the_declared_version,
@@ -6117,7 +6129,7 @@ def test_context_hygiene_no_repeated_rules_and_dedupe_kept() -> None:
 
     Chroma's Context Rot (2025) and Anthropic's context-engineering guidance:
     repeated and padded context degrades recall. The wiring drops AIO
-    paragraphs that exactly match SOUL (5 of 11); this pins the result and the
+    paragraphs that exactly match SOUL (6 of 12); this pins the result and the
     memory-quality reference.
     """
     for p in sorted((ROOT / "INSTRUCTION-FILES").glob("*.md")):
@@ -6133,7 +6145,7 @@ def test_context_hygiene_no_repeated_rules_and_dedupe_kept() -> None:
     soul = {p.strip() for p in read(ROOT / "2-PREAMBLES" / "SOUL.md").replace("\r\n", "\n").split("\n\n") if p.strip()}
     aio = [p.strip() for p in read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md").replace("\r\n", "\n").split("\n\n") if p.strip()]
     shared = sum(1 for p in aio if p in soul)
-    assert shared >= 5, f"AIO/SOUL exact-paragraph dedupe shrank to {shared}"
+    assert shared >= 6, f"AIO/SOUL exact-paragraph dedupe shrank to {shared}"
     mem = read(ROOT / "_CANONICAL-SKILLS" / "token-efficiency" / "references" / "agent-memory.md").lower()
     for phrase in ("the four layers", "a note is a prediction", "treat auto memory", "done when"):
         assert phrase in mem, f"agent-memory.md lost {phrase!r}"

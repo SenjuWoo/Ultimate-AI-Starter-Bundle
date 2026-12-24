@@ -197,11 +197,12 @@ if ($toolboxCmd -and (Test-Path -LiteralPath $toolboxCmd -PathType Leaf)) {
   )
   # Skyrim paths only when its owner is installed; a disabled pack must not
   # leave Skyrim state on a general toolbox server.
+  $skyrimEnvNames = @(
+    'HOUSECARL_MCP', 'HOUSECARL_ROOT', 'SKYRIM_MO2_INSTANCE',
+    'HouseCarl__Mo2InstanceDir', 'SKYRIM_FORGE_ROOT'
+  )
   if ($env:SKYRIM_FORGE_ROOT -and (Test-Path -LiteralPath $env:SKYRIM_FORGE_ROOT -PathType Container)) {
-    $toolboxEnvNames = @(
-      'HOUSECARL_MCP', 'HOUSECARL_ROOT', 'SKYRIM_MO2_INSTANCE',
-      'HouseCarl__Mo2InstanceDir', 'SKYRIM_FORGE_ROOT'
-    ) + $toolboxEnvNames
+    $toolboxEnvNames = $skyrimEnvNames + $toolboxEnvNames
   }
   foreach ($envName in $toolboxEnvNames) {
     if (-not [Environment]::GetEnvironmentVariable($envName, 'Process')) {
@@ -217,6 +218,7 @@ if ($toolboxCmd -and (Test-Path -LiteralPath $toolboxCmd -PathType Leaf)) {
     key              = $null
     tool_timeout_sec = 600
     env_passthrough  = $toolboxEnvNames
+    env_owned        = $skyrimEnvNames  # taken away again when their owner is gone
   }
 }
 

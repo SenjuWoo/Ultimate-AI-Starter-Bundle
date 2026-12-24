@@ -143,8 +143,8 @@ function Get-UabsGlobalMcpEntries {
     $held = Protect-UabsTomlText ([IO.File]::ReadAllText($t.Path))
     $text = $held.Text
     $pattern = Get-UabsTomlServerPattern $t.Section
-    $byName = [ordered]@{}
-    $ownTable = @{}
+    $byName = New-Object Collections.Specialized.OrderedDictionary ([StringComparer]::Ordinal)  # Docs and docs are two servers
+    $ownTable = New-Object Collections.Hashtable ([StringComparer]::Ordinal)
     foreach ($m in [regex]::Matches($text, $pattern)) {
       $n = $m.Groups['name'].Value.Trim([char[]]@('"', "'"))
       $byName[$n] = [string]$byName[$n] + $m.Value
@@ -208,7 +208,7 @@ function Get-UabsMcpLaunchText {
     return (@([regex]::Matches([string]$body, '(?m)' + (Get-UabsTomlRowPattern '(?:command|args|url)')) | ForEach-Object { Restore-UabsTomlText $_.Value.Trim() $held }) -join "`n")
   } else {
     $body = $Entry.Text
-    $pattern = '(?ms)^    (?:command|args|url):[ \t]*(?:\[[^\]]*\]|[^\r\n]*(?:\r?\n(?:    |      )-[^\r\n]*)*)'
+    $pattern = '(?ms)^    (?:command|args|url):[ \t]*(?:\[(?>"(?:[^"\\]|\\.)*"|''[^'']*''|[^\]"''])*\]|[^\r\n]*(?:\r?\n(?:    |      )-[^\r\n]*)*)'
   }
   # Ignore comments while retaining hashes inside quoted paths and URLs.
   $body = [regex]::Replace([string]$body, '("(?:[^"\\]|\\.)*"|''[^'']*'')|#[^\r\n]*', [System.Text.RegularExpressions.MatchEvaluator]{
@@ -275,7 +275,8 @@ function Get-UabsMcpLaunchSpec {
   }
   $spec = @{ Command = ''; Args = @(); Url = '' }
   foreach ($field in @('command', 'args', 'url')) {
-    $m = [regex]::Match($text, '(?ms)^[ \t]*' + $field + '[ \t]*' + $sep + '[ \t]*(?<v>\[[^\]]*\]|[^\r\n]*(?:\r?\n[ \t]+-[^\r\n]*)*)')
+    # A bracket inside a quoted argument ("mcp[cli]") does not end the list.
+    $m = [regex]::Match($text, '(?ms)^[ \t]*["'']?' + $field + '["'']?[ \t]*' + $sep + '[ \t]*(?<v>\[(?>"(?:[^"\\]|\\.)*"|''[^'']*''|[^\]"''])*\]|[^\r\n]*(?:\r?\n[ \t]+-[^\r\n]*)*)')
     if (-not $m.Success) { continue }
     $vals = & $strings $m.Groups['v'].Value
     # Hashtable keys ignore case: 'command' sets Command.

@@ -2,10 +2,16 @@
 
 - **houseCARL 2.2.3 replaces 2.2.1** in the full offline archive. It is the version Skyrim Forge installs; with 2.2.1 in the archive an offline install had no matching copy. Its three setups were measured again: 30 tools in all, 27 in Lean, 17 read-only.
 - **A text over several lines in a Grok or Codex config stays as it is.** The writer read such a text line by line: a line in it that starts with `#` or `[` could be taken for a comment or a new table, and the file no longer loaded.
+- **Superpowers loads once in Claude and Grok.** Its 15 skills are the bundle's own copies there now, as in Codex, Hermes and Antigravity. The plugin holds the same skills: Grok listed all of them twice, and Claude had them only under `superpowers:` names. The installer switches off the plugin an earlier version put there; a plugin you switch on yourself stays on. `INSTALL-AIO.ps1 -WithSuperpowersPlugin` keeps the old way. Kimi keeps the plugin, which adds a tool list the copies lack.
+- The Claude starter file no longer switches Ponytail on; it is off until you choose a mode, as the guide says.
+- The always-loaded rules say where an agent may write once instead of three times. No rule changed. The size check now also measures Grok's installed file.
 - A package name that only stands in a comment behind a setting no longer makes the installer remove that server.
 - Grok: a comment between two tool tables is no longer copied at each version change. Comments above a server's own tables, and inside its lists, stay, and two equal comment lines stay two.
 - Time limits and approvals of single tools stay in every way they can be written, also when they stand elsewhere in the file or the tool's name has brackets. A Codex server whose variables stood apart got them a second time, and Codex did not start with that file.
-- The push check reads cmd's one-line `if` and `for`: what follows them on the line runs only with them. A pipe in cmd no longer passes on a folder change.
+- **Variables and settings you added to a server the bundle keeps up to date stay.** A key such as `API_KEY` in its `env` went at the next version change, in every app; so did its unknown settings in Grok and Codex, and a longer connection time in Hermes. A server that needs no change is not rewritten any more because of a comment behind a value.
+- Two servers whose names differ only in upper and lower case, `Docs` and `docs`, are two servers: switching one off leaves the other alone.
+- The connection test and the duplicate check read an argument with brackets, `mcp[cli]`, whole; they stopped at the bracket and started the server with half its arguments.
+- The push check reads cmd's one-line `if` and `for`: what follows them on the line runs only with them. It recognizes cmd without `cd /d`, a pipe in cmd no longer passes on a folder change, and after a batch file that may change the folder it stays silent.
 - 66 canonical skills total shipped.
 
 ## 9.9.1 (2026-12-24)

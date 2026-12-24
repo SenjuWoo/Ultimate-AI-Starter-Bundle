@@ -152,6 +152,89 @@ try {
     Assert (-not ($script:deduped -contains 'superpowers')) 'the copied skills of a switched-off plugin were removed'
     Assert (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) 'the install changed the switch'
   }
+  # ---- Superpowers: copies in Claude and Grok, the plugin only when asked ----
+  Case 'Claude: the Superpowers plugin an earlier install switched on goes off once; the user''s own choice stays' {
+    $claude = Join-Path $fixture 'claude-sp'; $providerHome = $claude; $skillsDir = Join-Path $claude 'skills'; $plugins = Join-Path $PackRoot 'BUNDLED-TOOLS\plugins'
+    $cli = Join-Path $fixture 'claude-bin'; Write-Fixture (Join-Path $cli 'claude.cmd') "@exit /b 0`r`n"
+    $env:PATH = $cli + ';' + $env:PATH
+    . ([scriptblock]::Create((Get-Step '  function New-UabsPluginStateEntry {' '  function Invoke-UabsSkillDedupe {')))
+    function Invoke-UabsSkillDedupe { param($Provider, $PluginId, $SkillsDir, $StateEntry) $script:deduped += $PluginId }
+    $settings = Join-Path $claude 'settings.json'; $registry = Join-Path $claude 'plugins\installed_plugins.json'
+    function Invoke-UabsNative($Exe, $CmdArgs) {
+      $script:calls += ($CmdArgs -join ' ')
+      if ($CmdArgs[1] -eq 'enable') { Write-Fixture $settings ('{"enabledPlugins":{"' + $CmdArgs[2] + '":true}}') }
+      return $true
+    }
+    $step = [scriptblock]::Create((Get-Step '$claudeCli = Get-Command claude' '        # Retire the old UNREGISTERED' "      'Claude' {`n        # Native install"))
+    $id = 'superpowers@' + (Get-UabsClaudeMarketplaceName -PluginRoot (Join-Path $plugins 'superpowers'))
+    $bundled = [IO.File]::ReadAllText((Join-Path $plugins 'superpowers\hooks\session-start'))
+    Write-Fixture (Join-Path $claude ('plugins\cache\' + $id.Split('@')[1] + '\superpowers\1.0.0\hooks\session-start')) $bundled
+    $have = '{"plugins":{"' + $id + '":[]}}'; $none = '{"plugins":{}}'
+    $before = { param($native, $byUser) '{"Claude":{"plugins":{"superpowers":{"native":' + $native + ',"by_user":' + $byUser + '}}}}' | ConvertFrom-Json }
+    $run = { $script:deduped = @(); $script:calls = @(); $script:said.Clear(); $script:pstate = [ordered]@{ plugins = [ordered]@{} }; $pstate = $script:pstate; & $step; $script:entry = $pstate.plugins['superpowers'] }
+    $on = '{"theme":"dark","enabledPlugins":{"' + $id + '":true}}'
+    # Not installed: nothing is installed.
+    $WithSuperpowersPlugin = $false; $priorNative = $null
+    Write-Fixture $registry $none; Write-Fixture $settings '{"enabledPlugins":{}}'; & $run
+    Assert ($script:entry.status -eq 'copies' -and -not $script:entry.native) ('not installed: ' + $script:entry.status)
+    Assert (-not @($script:calls | Where-Object { $_ -match 'superpowers' }).Count) ('Claude was asked for the plugin: ' + ($script:calls -join ' | '))
+    # On because the last install put it there: off, and the copies stay.
+    $priorNative = & $before 'true' 'false'
+    Write-Fixture $registry $have; Write-Fixture $settings $on; & $run
+    Assert ((Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) -and $script:entry.status -eq 'switched-off') ('an earlier install''s plugin: ' + $script:entry.status)
+    Assert (-not $script:entry.native -and $script:deduped -notcontains 'superpowers') 'the copied skills were removed'
+    Assert ([IO.File]::ReadAllText($settings).Contains('"theme"')) 'another setting was lost'
+    # The user switches it on again: it stays on, in this run and the next.
+    foreach ($prior in (& $before 'false' 'false'), (& $before 'true' 'true'), $null) {
+      $priorNative = $prior; Write-Fixture $settings $on; & $run
+      Assert ($script:entry.native -and $script:entry.by_user -eq $true -and -not (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id)) 'the user''s plugin was switched off'
+      Assert ($script:deduped -contains 'superpowers') 'the skills are listed twice'
+    }
+    # Asked for: a plugin that is off goes on.
+    $WithSuperpowersPlugin = $true; $priorNative = & $before 'false' 'false'
+    Write-Fixture $settings ('{"enabledPlugins":{"' + $id + '":false}}'); & $run
+    Assert ($script:entry.native -and $script:entry.by_user -eq $true -and -not (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id)) '-WithSuperpowersPlugin left the plugin off'
+    # Asked for and not installed: it is installed even when an old switch says off.
+    Write-Fixture $registry $none; Write-Fixture $settings ('{"enabledPlugins":{"' + $id + '":false}}'); & $run
+    Assert ($script:entry.status -ne 'switched-off' -and $script:entry.status -ne 'copies') ('-WithSuperpowersPlugin installed nothing: ' + $script:entry.status)
+  }
+  Case 'Grok: the Superpowers plugin follows the same rule' {
+    $env:USERPROFILE = Join-Path $fixture 'grok-user'; $providerHome = Join-Path $env:USERPROFILE '.grok'; $skillsDir = Join-Path $providerHome 'skills'
+    $plugins = Join-Path $PackRoot 'BUNDLED-TOOLS\plugins'; $catalog = [IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json')) | ConvertFrom-Json
+    Write-Fixture (Join-Path $providerHome 'bin\grok.exe') 'fixture'; $config = Join-Path $providerHome 'config.toml'
+    . ([scriptblock]::Create((Get-Step '  function New-UabsPluginStateEntry {' '  function Invoke-UabsSkillDedupe {')))
+    $off = "[cli]`nx = 1`n`n[plugins]`nenabled = [`"other`"]`ndisabled = [`"superpowers`"]`n"; $on = "[plugins]`n# disabled = [`"superpowers`"]`nenabled = [`n    `"other`",`n    `"superpowers`",`n]`n`n[ui]`nenabled = []`n"
+    foreach ($row in @($on, $true), @($off, $false), @("[plugins]`r`nenabled = [`"user/1a2b/superpowers`"]`r`n", $true), @("[plugins]`nenabled = [`"not-superpowers`"]`n[x]`nenabled = [`"superpowers`"]`n", $false), @("[ui]`ny = 1`n", $false)) {
+      Write-Fixture $config $row[0]
+      Assert ((Test-UabsGrokPluginOn -GrokHome $providerHome -Name 'superpowers') -eq $row[1]) ('read wrongly: ' + $row[0])
+    }
+    function Get-UabsGrokPluginList { if ($script:grokHas) { return @([pscustomobject]@{ name = 'superpowers'; version = '99.0.0'; repo_key = 'k'; path = (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\plugins-src\superpowers') }) } }
+    function Repair-UabsGrokDuplicatePlugins { return @(Get-UabsGrokPluginList) }
+    function Invoke-UabsNative($Exe, $CmdArgs) {
+      $script:calls += ($CmdArgs -join ' ')
+      if ($CmdArgs[1] -eq 'disable' -and $script:grokObeys) { Write-Fixture $config $off }
+      if ($CmdArgs[1] -in 'enable', 'install') { $script:grokHas = $true; Write-Fixture $config $on }
+      return $true
+    }
+    $step = [scriptblock]::Create("switch (1) { 1 {`n" + (Get-Step '$pstate.plugins[''ponytail''] = New-UabsPluginStateEntry' "`n      }`n`n      'Hermes' {" "      'Grok' {") + "`n} }")
+    $before = { param($native, $byUser) '{"Grok":{"plugins":{"superpowers":{"native":' + $native + ',"by_user":' + $byUser + '}}}}' | ConvertFrom-Json }
+    $run = { $script:calls = @(); $script:said.Clear(); $script:pstate = [ordered]@{ plugins = [ordered]@{} }; $pstate = $script:pstate; & $step 6>$null; $script:entry = $pstate.plugins['superpowers'] }
+    $WithSuperpowersPlugin = $false; $script:grokObeys = $true
+    $priorNative = $null; $script:grokHas = $false; Write-Fixture $config $off; & $run
+    Assert ($script:entry.status -eq 'copies' -and -not $script:calls.Count) ('not installed: ' + $script:entry.status + ' ' + ($script:calls -join ' | '))
+    $priorNative = & $before 'true' 'false'; $script:grokHas = $true; Write-Fixture $config $on; & $run
+    Assert ($script:entry.status -eq 'switched-off' -and -not $script:entry.native -and ($script:calls -join '|') -eq 'plugin disable superpowers') ('an earlier install''s plugin: ' + $script:entry.status + ' ' + ($script:calls -join ' | '))
+    $script:grokObeys = $false; Write-Fixture $config $on; & $run
+    Assert ($script:entry.status -eq 'switch-off-failed' -and $script:entry.native -and -not $script:entry.by_user) ('a failed switch: ' + $script:entry.status)
+    foreach ($prior in (& $before 'false' 'false'), (& $before 'true' 'true'), $null) {
+      $priorNative = $prior; Write-Fixture $config $on; & $run
+      Assert ($script:entry.native -and $script:entry.by_user -eq $true -and -not @($script:calls | Where-Object { $_ -match 'disable|uninstall' }).Count) ('the user''s plugin was switched off: ' + ($script:calls -join ' | '))
+    }
+    $WithSuperpowersPlugin = $true; Write-Fixture $config $off; & $run
+    Assert ($script:entry.native -and (Test-UabsGrokPluginOn -GrokHome $providerHome -Name 'superpowers')) '-WithSuperpowersPlugin left the plugin off'
+    $script:grokHas = $false; Write-Fixture $config $off; & $run
+    Assert ($script:entry.status -eq 'installed' -and (Test-UabsGrokPluginOn -GrokHome $providerHome -Name 'superpowers')) ('-WithSuperpowersPlugin did not install: ' + $script:entry.status)
+  }
   Case 'A core server that is switched off is not asked to answer' {
     $env:USERPROFILE = Join-Path $fixture 'home'; $env:ANTIGRAVITY_HOME = $null
     $hermesConfig = Join-Path $fixture 'hermes\config.yaml'

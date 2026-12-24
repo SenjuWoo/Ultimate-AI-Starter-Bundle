@@ -60,6 +60,11 @@
   -SkipNativePlugins keeps the plain copied-skills behavior and skips the
   plugin-owned skill dedupe.
 
+.PARAMETER WithSuperpowersPlugin
+  Load Superpowers in Claude and Grok through its plugin. By default both get
+  its 15 skills as plain copies, like Codex, Hermes and Antigravity; the plugin
+  holds the same skills and would list them a second time.
+
 .EXAMPLE
   .\INSTALL-AIO.ps1
   .\INSTALL-AIO.ps1 -Providers Grok,Claude -Mode OnlineLatest
@@ -156,14 +161,15 @@ param(
   # format. A same-named file of yours is kept. -SkipProviderAgents opts out
   # and removes the bundle's copies.
   [switch]$SkipProviderAgents,
-  # Native plugin install for the two bundled skills-plugins (superpowers,
-  # ponytail). On by default: a real plugin install where the CLI has a
-  # plugin mechanism (Grok/Hermes/Codex), detect-only for Claude, unsupported
-  # for Kimi; fallback is the copied skills. -SkipNativePlugins opts out.
+  # Native plugins for the two bundled skills-plugins (superpowers, ponytail):
+  # Kimi loads both, Claude loads ponytail. Superpowers' skills reach every
+  # other app as copies. -SkipNativePlugins leaves all plugins alone.
   [switch]$SkipNativePlugins,
-  # Codex uses canonical skills in ~/.agents/skills by default (matching Claude
-  # canonical-only) with bundled Codex plugins disabled. Pass this to opt in to
-  # Codex's upstream native plugins via `codex plugin marketplace add`.
+  # Superpowers through its plugin in Claude and Grok, instead of copies only.
+  [switch]$WithSuperpowersPlugin,
+  # Codex uses canonical skills in ~/.agents/skills by default with bundled
+  # Codex plugins disabled. Pass this to opt in to Codex's upstream native
+  # plugins via `codex plugin marketplace add`.
   [switch]$WithCodexNativePlugins,
   # Fresh-machine default: install missing provider CLIs from each vendor's official Windows installer.
   [switch]$SkipProviderBootstrap,
@@ -1243,6 +1249,7 @@ if (-not $ToolsOnly) {
   # by the end of this run, its copies are restored after the plugin section.
   $script:UabsOwnedSkip = @{}
   $script:UabsSkillSyncArgs = @{}
+  $priorNative = $null
   $priorStatePath = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\install-state.json'
   if (Test-Path -LiteralPath $priorStatePath -PathType Leaf) {
     try {
@@ -1601,14 +1608,15 @@ if (Test-Path -LiteralPath $claudeKm -PathType Leaf) {
   }
 }
 
-# Installs the two bundled skills-plugins NATIVE per provider where the CLI
-# has a real plugin mechanism (all mechanisms verified live on the reference
-# machine):
-#   Grok    grok plugin install superpowers --trust from the marketplace
-#           (never a second local clone next to official_marketplace auto-
-#           install - two plugins named superpowers collide on
-#           systematic-debugging). ponytail has no Grok manifest and stays
-#           as copied skills.
+# The two bundled skills-plugins per provider. Superpowers holds the same 15
+# skills as _CANONICAL-SKILLS, so only Kimi loads it as a plugin (its manifest
+# adds a Kimi tool map); in Claude and Grok it is opt-in with
+# -WithSuperpowersPlugin, and Get-UabsSuperpowersChoice decides for each run.
+#   Grok    with the opt-in: grok plugin install superpowers --trust, never a
+#           second local clone next to official_marketplace auto-install (two
+#           plugins named superpowers collide on systematic-debugging). The
+#           copies stay either way: chats and slash commands read
+#           ~/.grok/skills. ponytail has no Grok manifest and stays as copies.
 #   Hermes  hermes plugins install file:///<path> --enable from a local git
 #           bridge (Hermes rejects plain paths), with
 #           plugins.scan_on_install: false in config.yaml because the security
@@ -1617,11 +1625,9 @@ if (Test-Path -LiteralPath $claudeKm -PathType Leaf) {
 #           manifests; Hermes would otherwise parse them on every gateway start.
 #           A running desktop or gateway defers native plugin changes; existing
 #           native ownership and copied skills remain available.
-#   Codex   bundled superpowers staged into the local marketplace +
-#           [plugins."superpowers@ultimate-bundle"] enabled = true in
-#           config.toml; ponytail is detected (user's own marketplace
-#           install), never reinstalled.
-#   Claude  installed through Claude's own plugin CLI when it is on PATH, with
+#   Codex   copies; the upstream plugins only with -WithCodexNativePlugins.
+#   Claude  ponytail (and superpowers with the opt-in) is
+#           installed through Claude's own plugin CLI when it is on PATH, with
 #           the marketplace name read from each plugin's own
 #           .claude-plugin\marketplace.json; success is confirmed by the cache
 #           directory appearing, not by an exit code. Without the CLI this
@@ -1645,6 +1651,20 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
   function New-UabsPluginStateEntry {
     param([string]$Status = 'fallback-skills', [string]$Reason = '')
     return [ordered]@{ native = $false; status = $Status; reason = $Reason; deduped = @(); skipped_modified = @(); skipped_kept = @() }
+  }
+
+  function Get-UabsSuperpowersChoice {
+    <# What to do with the Superpowers plugin in Claude and Grok, whose skills are there as copies anyway:
+         plugin      asked for with -WithSuperpowersPlugin, or switched on by the user: keep it
+         switch-off  on because an earlier install put it there
+         copies      not on: nothing to do #>
+    param([string]$Provider, [bool]$On)
+    if ($WithSuperpowersPlugin) { return 'plugin' }
+    if (-not $On) { return 'copies' }
+    $before = $null
+    if ($priorNative -and $priorNative.$Provider) { $before = $priorNative.$Provider.plugins.superpowers }
+    if ($before -and $before.native -eq $true -and -not $before.by_user) { return 'switch-off' }
+    return 'plugin'
   }
 
   function Invoke-UabsSkillDedupe {
@@ -1689,6 +1709,27 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           Write-UabsWarn 'Grok CLI not found - superpowers stays as copied skills'
           break
         }
+        $grokHas = { @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' }).Count -gt 0 }
+        $grokOn = { (Test-UabsGrokPluginOn -GrokHome $providerHome -Name 'superpowers') -and (& $grokHas) }
+        $choice = Get-UabsSuperpowersChoice -Provider 'Grok' -On (& $grokOn)
+        if ($choice -eq 'switch-off') {
+          [void](Invoke-UabsNative $grokExe @('plugin','disable','superpowers'))
+          if (& $grokOn) {
+            $spEntry.native = $true
+            $spEntry.status = 'switch-off-failed'
+            $spEntry.reason = 'grok plugin disable left the plugin on'
+            Write-UabsWarn 'Grok: the superpowers plugin could not be switched off and lists its skills twice; run: grok plugin disable superpowers'
+            break
+          }
+          $choice = 'copies'
+          Write-UabsOk 'Grok: superpowers plugin switched off, its skills are plain copies (undo: grok plugin enable superpowers)'
+        }
+        if ($choice -eq 'copies') {
+          $spEntry.status = if (& $grokHas) { 'switched-off' } else { 'copies' }
+          $spEntry.reason = 'the skills are installed as copies; -WithSuperpowersPlugin loads the plugin instead'
+          break
+        }
+        $spEntry.by_user = $true
         $pluginStage = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\plugins-src\superpowers'
         # robocopy /E keeps files the bundle no longer ships, so the stage starts empty.
         if (Test-Path -LiteralPath $pluginStage) { Remove-Item -LiteralPath $pluginStage -Recurse -Force }
@@ -1758,6 +1799,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             Write-UabsWarn 'Grok: superpowers native install failed - copied skills stay'
           }
         }
+        if ($spEntry.native -and -not (& $grokOn)) { [void](Invoke-UabsNative $grokExe @('plugin','enable','superpowers')) }
         if ($spEntry.native) {
           # Keep the copies. Grok chats and slash commands load
           # ~/.grok/skills/<name>/SKILL.md. Dedupe left that path missing, and
@@ -2314,6 +2356,25 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           if ($mkName) {
             $cachePath = Join-Path $providerHome ('plugins\cache\' + $mkName + '\' + $pluginId)
             $cacheHit = (Test-Path -LiteralPath $cachePath -PathType Container) -and (& $claudeHas)
+          }
+          if ($pluginId -eq 'superpowers' -and $mkName) {
+            $nativeId = $pluginId + '@' + $mkName
+            $choice = Get-UabsSuperpowersChoice -Provider 'Claude' -On ((& $claudeHas) -and -not $claudeWasOff)
+            if ($choice -eq 'switch-off') {
+              $claudeWasOff = Set-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId $nativeId
+              if ($claudeWasOff) { Write-UabsOk ('Claude: superpowers plugin switched off, its skills are plain copies (undo: claude plugin enable ' + $nativeId + ')') }
+              else { Write-UabsWarn ('Claude: the superpowers plugin could not be switched off; run: claude plugin disable ' + $nativeId) }
+            } elseif ($choice -eq 'plugin') {
+              $cEntry.by_user = $true
+              if ($claudeWasOff -and $claudeCli) {
+                if (& $claudeHas) { [void](Invoke-UabsNative $claudeCli.Source @('plugin','enable',$nativeId)) }
+                $claudeWasOff = (& $claudeHas) -and (Test-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId $nativeId)
+              }
+            } elseif (-not $claudeWasOff) {
+              $cEntry.status = 'copies'
+              $cEntry.reason = 'the skills are installed as copies; -WithSuperpowersPlugin loads the plugin instead'
+              continue
+            }
           }
           if ($cacheHit) {
             $updatedClaude = $false
