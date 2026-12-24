@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.9.1, tag at `d9ceb423` (push check, config writer, off switches; CI 51535368288, CodeQL 51535368296, Release 51536474998). Installed here from the same commit: INSTALL COMPLETE, doctor PASS. (assets 9/9, digests match; alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here) |
+| Released | v9.9.2, tag at `2163d48f` (houseCARL 2.2.3, copies instead of the Superpowers plugin, both config writers, push check compared with the real shells; CI 51681133625, CodeQL 51681133711, Release 51682497548). Assets 9/9, digests match. Installed here from `e2b17841`, which differs from the tag only in one test script and the records: INSTALL COMPLETE, doctor PASS, sync proof PASS. Alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: 9.9.2 release
-NEXT ACTION: 9.9.2 is committed: CI on the temporary branch `check-9.9.2`, then `main` (the push publishes it), wait for CI, CodeQL and Release, compare the assets, install here. Owner items: none. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: d9ceb423
+CURRENT TASK: none; 9.9.2 is released and installed
+NEXT ACTION: plain maintenance. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+SHA: 2163d48f
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
 ## Map
@@ -55,6 +55,7 @@ release tag.
 - Timings are measured, not remembered: `python TOOLS/release_gate.py --json` for the gate, the install log for each installer step, `gh run list` for CI.
 - Run the gate with `--jobs 3` on a desktop in use: the default 8 jobs froze it once (2026-12-18).
 - On a desktop that other work keeps busy, do not run the gate at all: push the commit to a temporary branch, start CI on it by hand (it also runs the companion install that a push skips), run the four steps CI leaves out one by one, and delete the branch after the release.
+- `TESTS/Test-HarnessRealization.ps1` compares the installed instruction files with the public text; on a machine whose post-install hook writes its own wording, its five `preamble installed` lines fail by design. Roblox Studio writes its hooks back at every start; the next install parks them again (`TOOLS/park_hooks.py`).
 - After a change to the push check, `python TESTS/compare_shells.py SEED COUNT sh|ps|cmd` runs
   random commands in the real shells with a stand-in for git and shows every wrong folder.
   It found in minutes what several reviews by reading had missed.
