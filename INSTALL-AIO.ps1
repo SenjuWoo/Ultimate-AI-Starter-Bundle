@@ -1519,8 +1519,15 @@ if (-not $ToolsOnly) {
           }
           if ($tierHave -ceq $tierWant) { continue }
         }
+        # The text changes, the model and effort this machine chose do not.
+        $tierKept = if ($tierOurs -and $tierProvider -eq 'Codex') { @([regex]::Matches([IO.File]::ReadAllText($tierDst), $tierModelLine)) } else { @() }
         New-Item -ItemType Directory -Force -Path $tierDir | Out-Null
         Copy-Item -LiteralPath $tierSrc.FullName -Destination $tierDst -Force
+        if ($tierKept.Count) {
+          $tierText = [IO.File]::ReadAllText($tierDst)
+          foreach ($line in $tierKept) { $tierText = [regex]::Replace($tierText, '(?m)^' + $line.Groups[1].Value + ' = "[^"\r\n]*"', $line.Value.Replace('$', '$$')) }
+          Set-Utf8NoBom -Path $tierDst -Text $tierText
+        }
         Write-UabsOk ($tierProvider + ': helper agent ' + $tierSrc.BaseName + ' -> ' + $tierDst)
       }
       if ($tierProvider -eq 'Codex') {
@@ -2302,12 +2309,13 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           $claudeHas = { (Test-Path -LiteralPath $claudeRegistry -PathType Leaf) -and
             [IO.File]::ReadAllText($claudeRegistry).Contains('"' + $pluginId + '@' + $mkName + '"') }
           $cacheHit = $false
+          # Read before any CLI call: an install or uninstall drops the switch.
+          $claudeWasOff = $mkName -and (Test-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId ($pluginId + '@' + $mkName))
           if ($mkName) {
             $cachePath = Join-Path $providerHome ('plugins\cache\' + $mkName + '\' + $pluginId)
             $cacheHit = (Test-Path -LiteralPath $cachePath -PathType Container) -and (& $claudeHas)
           }
           if ($cacheHit) {
-            $claudeWasOff = Test-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId ($pluginId + '@' + $mkName)
             $updatedClaude = $false
             if ($claudeCli) {
               [void](Invoke-UabsNative $claudeCli.Source @('plugin','marketplace','update',$mkName))
@@ -2340,18 +2348,15 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
                 }
               }
             }
+            if ($claudeWasOff -and -not (Set-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId ($pluginId + '@' + $mkName))) {
+              Write-UabsWarn ('Claude: ' + $pluginId + ' was switched off and the reinstall switched it on; switch it off again with: claude plugin disable ' + $pluginId + '@' + $mkName)
+            }
             if ($reinstallFailed) {
               # Never record a missing plugin as native, and never dedupe the copies it would replace.
               $cEntry.native = $false
               $cEntry.status = 'reinstall-failed'
               $cEntry.reason = 'stale plugin cache: uninstall ran, install did not succeed'
               continue
-            }
-            if ($claudeWasOff -and -not (Test-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId ($pluginId + '@' + $mkName))) {
-              # A reinstall switches the plugin on.
-              if (-not (Invoke-UabsNative $claudeCli.Source @('plugin','disable',($pluginId + '@' + $mkName),'--scope','user'))) {
-                Write-UabsWarn ('Claude: ' + $pluginId + ' was switched off and the reinstall switched it on; switch it off again with: claude plugin disable ' + $pluginId + '@' + $mkName)
-              }
             }
             if ($claudeWasOff -and $pluginId -ne 'ponytail') {
               # Claude loads nothing from a plugin that is off, so it owns no skills.
@@ -2371,6 +2376,12 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             $cEntry.status = 'fallback-skills'
             $cEntry.reason = 'bundled tree has no .claude-plugin\marketplace.json'
             Write-UabsWarn ('Claude: ' + $pluginId + ' has no Claude marketplace in the bundle - copied skills stay')
+            continue
+          }
+          if ($claudeWasOff -and $pluginId -ne 'ponytail') {
+            $cEntry.status = 'switched-off'
+            $cEntry.reason = 'the plugin is switched off in Claude and was not installed'
+            Write-UabsOk ('Claude: ' + $pluginId + ' plugin is switched off and was not installed - copied skills stay')
             continue
           }
           if (-not $claudeCli) {

@@ -56,6 +56,12 @@ try {
     Assert (@($script:said | Where-Object { $_ -like 'Codex agent models: worker*' }).Count -eq 1) ('no single result line: ' + ($script:said -join ' | '))
     $script:said.Clear(); & $step
     Assert (($script:said -join '|') -ceq 'Codex agent models are current') ('a second install reported: ' + ($script:said -join ' | '))
+    # A new version changes the agent's text while Codex lists nothing: the model stays.
+    $kept = [IO.File]::ReadAllText($agent)
+    [IO.File]::WriteAllText($agent, $kept.Replace('description = "', 'description = "Older. '), $utf8)
+    Remove-Item -LiteralPath (Join-Path $env:CODEX_HOME 'models_cache.json')
+    $script:said.Clear(); & $step
+    Assert ([IO.File]::ReadAllText($agent) -ceq $kept) 'an updated agent text reset its model'
     $script:said.Clear(); $Providers = @('Kimi'); & $step
     Assert (-not $script:said.Count) 'the step ran without Codex'
   }
@@ -97,12 +103,15 @@ try {
     $script:deduped = @(); $script:calls = @()
     function Invoke-UabsSkillDedupe { param($Provider, $PluginId, $SkillsDir, $StateEntry) $script:deduped += $PluginId }
     $settings = Join-Path $claude 'settings.json'
-    # The CLI's own effect: an install switches the plugin on, a disable switches it off.
+    # The CLI's own effect: an uninstall drops the switch, an install switches the plugin on.
+    $script:cliInstalls = $true
     function Invoke-UabsNative($Exe, $CmdArgs) {
       $script:calls += ($CmdArgs -join ' ')
-      if ($CmdArgs[1] -in 'install', 'disable') {
-        $text = [IO.File]::ReadAllText($settings)
-        [IO.File]::WriteAllText($settings, [regex]::Replace($text, '("' + [regex]::Escape($CmdArgs[2]) + '":)(true|false)', ('$1' + $(if ($CmdArgs[1] -eq 'install') { 'true' } else { 'false' }))), $utf8)
+      if ($CmdArgs[1] -eq 'install' -and -not $script:cliInstalls) { return $false }
+      if ($CmdArgs[1] -in 'install', 'uninstall') {
+        $doc = Read-UabsJsonDocument -Path $settings
+        if ($CmdArgs[1] -eq 'install') { $doc['enabledPlugins'][$CmdArgs[2]] = $true } else { [void]$doc['enabledPlugins'].Remove($CmdArgs[2]) }
+        [IO.File]::WriteAllText($settings, (ConvertTo-UabsJsonText $doc), $utf8)
       }
       return $true
     }
@@ -120,6 +129,20 @@ try {
       Assert ($pstate.plugins['superpowers'].native -eq $on) ('switched on = ' + $on + ', but the plugin counts as native = ' + $pstate.plugins['superpowers'].native)
       Assert (($script:deduped -contains 'superpowers') -eq $on) 'the copied skills follow the wrong state'
     }
+    # The CLI drops the switch with the plugin and then fails to bring it back: a rerun must still find it off.
+    $script:cliInstalls = $false
+    Write-Fixture $settings ('{"theme":"dark","enabledPlugins":{"' + $id + '":false}}')
+    $pstate = [ordered]@{ plugins = [ordered]@{} }; & $step
+    Assert ($pstate.plugins['superpowers'].status -eq 'reinstall-failed') $pstate.plugins['superpowers'].status
+    Assert (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) 'a failed reinstall lost the switch'
+    Assert ([IO.File]::ReadAllText($settings).Contains('"theme"')) 'another setting was lost'
+    # Not installed and switched off: nothing is installed and the copied skills stay.
+    $script:cliInstalls = $true
+    Write-Fixture (Join-Path $claude 'plugins\installed_plugins.json') '{"plugins":{}}'
+    $pstate = [ordered]@{ plugins = [ordered]@{} }; $script:deduped = @(); $script:calls = @(); & $step
+    Assert ($pstate.plugins['superpowers'].status -eq 'switched-off') $pstate.plugins['superpowers'].status
+    Assert (-not ($script:deduped -contains 'superpowers')) 'the copied skills of a switched-off plugin were removed'
+    Assert (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) 'the install changed the switch'
   }
   Case 'A core server that is switched off is not asked to answer' {
     $env:USERPROFILE = Join-Path $fixture 'home'; $env:ANTIGRAVITY_HOME = $null
@@ -136,7 +159,7 @@ try {
       Write-Fixture (Join-Path $env:USERPROFILE '.gemini\config\mcp_config.json') $json.Replace('%OFF%', $(if ($off) { ',"disabled":true' }))
       Write-Fixture (Join-Path $env:USERPROFILE '.codex\config.toml') $toml.Replace('%NAME%', 'context7').Replace('%OFF%', $(if ($off) { "enabled = false`n" }))
       Write-Fixture (Join-Path $env:USERPROFILE '.grok\config.toml') $toml.Replace('%NAME%', '"context7"').Replace('%OFF%', $(if ($off) { "enabled = false # mine`n" }))
-      Write-Fixture $hermesConfig ("mcp_servers:`n  context7:`n    command: npx`n" + $(if ($off) { "    enabled: false`n" }) + "  toolbox:`n    command: uabs-toolbox`n")
+      Write-Fixture $hermesConfig ("mcp_servers:`n  context7:`n    command: npx`n" + $(if ($off) { "    enabled: 'false'`n" } else { "    sampling:`n      enabled: false`n" }) + "  toolbox:`n    command: uabs-toolbox`n")
       $hsPlans = New-Object System.Collections.Generic.List[object]; $script:said.Clear()
       & $step
       foreach ($prov in $Providers) {
@@ -146,6 +169,10 @@ try {
       }
       Assert (@($script:said | Where-Object { $_ -like '*context7 is switched off*' }).Count -eq $(if ($off) { 5 } else { 0 })) ('said: ' + ($script:said -join ' | '))
     }
+    # Parking a server takes every comment line above its table along, as removing it does.
+    Write-Fixture (Join-Path $env:USERPROFILE '.grok\config.toml') "# not mine`n`n# one`n# two`n[mcp_servers.context7]`ncommand = `"npx`"`n`n# three`n# four`n[mcp_servers.toolbox]`ncommand = `"x`"`n"
+    $parked = @(Get-UabsGlobalMcpEntries -Providers @('Grok') | Where-Object { $_.Id -eq 'context7' })[0].Block
+    Assert ($parked.Contains('# one') -and $parked.Contains('# two') -and -not $parked.Contains('# three') -and -not $parked.Contains('# not mine')) ('parked: ' + $parked)
     # The check itself reads a quoted name and names an off server as off, not as missing.
     $probe = Join-Path $PackRoot 'TOOLS\Test-McpHandshake.ps1'
     Write-Fixture (Join-Path $env:USERPROFILE '.grok\config.toml') "[mcp_servers.`"context7`"]`ncommand = `"npx`"`nenabled = false`n"

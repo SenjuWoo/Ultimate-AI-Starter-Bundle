@@ -52,7 +52,9 @@ def settings_path(args: list[str]) -> Path:
 
 def imported(claude_md: str) -> set[str]:
     """The EXCLUDES entries whose file CLAUDE.md imports: an exclude would drop that @import too."""
-    text = claude_md.replace("\\", "/")
+    # Claude Code does not import what stands in a code block or a `code span`.
+    text = re.sub(r"(?ms)^[ \t]*(```|~~~).*?(?:^[ \t]*\1|\Z)", " ", claude_md)
+    text = re.sub(r"(`+)(?!`).*?(?<!`)\1(?!`)", " ", text).replace("\\", "/")
     return {p for p in EXCLUDES if re.search(r"@\S*" + re.escape(p[2:]), text)}
 
 
@@ -61,7 +63,7 @@ def desired(current: dict, claude_md: str = "") -> dict:
     out = dict(current)
     have = current.get("claudeMdExcludes", [])
     if isinstance(have, list):
-        wanted = imported(claude_md)
+        wanted = list(imported(claude_md))  # a list: an entry of the user may be of any type
         listed = [p for p in have if p not in wanted] + [p for p in EXCLUDES if p not in have and p not in wanted]
         if listed != have:
             out["claudeMdExcludes"] = listed

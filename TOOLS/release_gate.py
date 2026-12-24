@@ -194,6 +194,7 @@ def checks(root=ROOT):
         T("shared shell config", "test_shared_shell.py"),
         T("Hermes bootstrap", "test_hermes_bootstrap.py"),
         T("AI attribution stripping", "test_ai_attribution.py"),
+        T("which folder a command pushes from", "test_shell_walk.py"),
         T("MCP protocol framing", "test_mcp_protocol.py"),
         T("ponytail auto classifier", "test_ponytail_auto.py"),
         T("free game tools", "test_free_game_tools.py"),

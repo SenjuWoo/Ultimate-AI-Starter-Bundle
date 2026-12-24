@@ -65,7 +65,12 @@ def test_a_push_is_judged_in_the_repository_it_publishes() -> None:
                         f'cd "{marked}" || exit 1; git push', f'set -e\ncd "{marked}" 2>/dev/null && git push', f'(cd "{marked}" && git push)',
                         f"Set-Location -LiteralPath '{marked}'; git push", f'git -C "{marked.parent}" -C "{marked.name}" push'):
             assert gate.attribution_decision(command, clean), command
-        assert gate.command_dir(f'(cd "{marked}" && ls) && git push', clean, push=True) == clean, "a closed group kept its cd"
+        assert gate.acting_repo(f'(cd "{marked}" && ls) && git push', clean, "PUSH", "Bash").samefile(clean), "a closed group kept its cd"
+        # A folder the command does not show is not judged, least of all by the folder the chat sits in.
+        for command in ('cd "$(mktemp -d)" && git push', f'$F = Get-Item "{clean}"; cd $F.FullName; git push'):
+            assert gate.attribution_decision(command, marked) is None, command
+        payload = {"tool_name": "PowerShell", "tool_input": {"command": f'cd "{marked}\\"; git add "README.md"; git push'}}
+        assert gate.pre_decision(payload, clean), "a quoted folder that ends in a backslash hid the folder change"
         for command in ("cat > notes <<'EOF'\nthen git push\nEOF", "git commit -m @'\nthen git push\n'@", "git status"):
             assert gate.attribution_decision(command, marked) is None, command
 
@@ -222,6 +227,13 @@ def test_other_apps_instruction_files_are_excluded_from_claude() -> None:
         assert after_apply()["claudeMdExcludes"] == [p for p in tool.EXCLUDES if ".codex" not in p]
         # Also when the import comes later: the bundle's own entry goes, the user's stay.
         assert after_apply(claudeMdExcludes=[*mine, *tool.EXCLUDES[:2]])["claudeMdExcludes"] == [*mine, *(p for p in tool.EXCLUDES[1:] if p not in mine)]
+
+        # An import written as code is not one, so nothing of the list goes.
+        path.with_name("CLAUDE.md").write_text("Codex reads `@~/.codex/AGENTS.md`.\n```\n@~/.grok/AGENTS.md\n```\n", encoding="utf-8")
+        assert after_apply(claudeMdExcludes=list(tool.EXCLUDES))["claudeMdExcludes"] == list(tool.EXCLUDES)
+        odd = {"a": 1}
+        assert after_apply(claudeMdExcludes=[odd])["claudeMdExcludes"] == [odd, *tool.EXCLUDES], "an entry of another type"
+        path.with_name("CLAUDE.md").write_text("@~/.codex/AGENTS.md\n", encoding="utf-8")
 
         def findings(**settings: object) -> list[str]:
             path.write_text(json.dumps(settings), encoding="utf-8")

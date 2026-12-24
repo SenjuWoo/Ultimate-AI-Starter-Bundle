@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""TOOLS/hooks/shell_walk.py: in which folder does a command push?
+
+The answers in the tables were taken from real Bash 5 and PowerShell 7 with a stand-in
+git that reports its folder. "?" = the command does not show it: no answer is right, a
+wrong folder never is. S is the folder the chat sits in.
+"""
+from __future__ import annotations
+
+import importlib.util
+import os
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("shell_walk", ROOT / "TOOLS" / "hooks" / "shell_walk.py")
+walk = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(walk)
+
+BASH = r'''
+S  git push
+A  cd @A && git push
+A  cd '@A'; git push origin main
+A/sub  R=@A; cd "$R"/sub && git push
+A/sub  R="@A"; cd "${R}/sub"; git push
+my repo  cd @P/"my repo" && git push
+my repo  cd @P/my\ repo; git push
+A  F=@A/sub; cd "$F"; git -C .. push
+A  git --no-pager -C "@A" -c a.b=c push origin main
+A/sub  R=@A; git -C "$R"/sub push
+A  git -C "@P" -C A push
+A  bash -c 'R=@A; cd "$R" && git push'
+my repo  bash -c "cd \"@P/my repo\" && git push"
+A  bash -ec "cd @A && git push"
+A  if true; then R=@A; cd "$R"; git push; fi
+A  if cd @A; then git push; fi
+A  if [ -d @A ]; then cd @A; git push; fi
+?  if false; then cd @A; else cd @B; fi; git push
+S  (cd @A && ls); X=1; git push
+A  (cd @A; (cd ../B; true); X=1; git push)
+A  { cd @A; }; git push
+A  cd @A || exit 1; git push
+A  cd @A || cd @B; git push
+?  false || cd @A; git push
+?  false && cd @A; git push
+?  popd >/dev/null 2>&1 && cd @A || git push
+S  X=1 || if git -C @A push; then cd @B; fi; git -C @P/S push
+?  false || if cd @A; then :; fi; git push
+A  cd @A && true || exit 1; git push
+A  cd @A\n# first build, then cd ../B\ngit push
+A  cd @A\n# note; cd @B\ngit push
+A  # don't stop\ncd @A && git push
+S  echo "x; cd @A"; git push
+S  echo cd @A; git push
+B  cd @A; cd ../B; git push
+S  cd @A; cd - >/dev/null; git push
+A  pushd @A >/dev/null; pushd @B > /dev/null; popd >/dev/null; git push
+A  set -e\ncd "@A" 2>/dev/null && git push
+A  F=@A; F=@B true; cd "$F" && git push
+B  F=@A G=@B; cd "$G" && git push
+S  F=@A; F=""; cd "$F"; git push
+A  export F=@A; bash -c 'cd "$F" && git push'
+A  F=@A bash -c 'cd "$F" && git push'
+?  for d in @A; do cd "$d"; git push; done
+?  F=@A; echo @B | while read -r F; do cd "$F"; git push; done
+A  case x in x) cd @A; git push;; esac
+A  case x in (x) cd @A && git push;; esac
+?  if cd @A; then case x in x) X=1;; esac; else cd sub; fi; git push
+A  if true; then case x in x) cd @A; git push;; esac; fi
+?  cd @P/not-there; cd - && git push
+A  ! { cd @A; } && cd .. && cd @A; git push
+?  ! { cd @A; } && cd ../B; git push
+?  x=$(cd @P/not-there) || cd @A; git push
+S  X=1 || cd @A; git push
+S  (case x in y) cd @B; git push;; x) cd @A;; esac); X=1; git push
+A  F=$(case x in y) echo no;; x) echo y;; esac); cd @A && git push
+A  (case x in (x) cd @A;; esac; X=1; git -C @A push)
+A  echo case; (cd @A && git push)
+?  f() { git push; }; cd @A; f
+?  function f { cd @A; }; f; X=1; git push
+B  cd @B || { f() { cd ..; }; f; cd @A; }; git push
+?  if [ -d @A ]; then f() { X=1; }; cd @A; fi; git push
+S  X=1; cd @A | cat; git push
+S  if cd @A | cat; then X=1; fi; git push
+A  cd "$(cd @A && pwd)" && git push
+S  cat > /dev/null <<'EOF'\ncd @A\nit's\nEOF\ngit push
+A  bash <<'EOF'\ncd @A\ngit push\nEOF
+A  F=@A\nbash <<EOF\ncd $F\ngit push\nEOF
+A  cat <<'EOF' | tee x | bash\ncd @A\ngit push\nEOF
+A  echo "cd @A && git push" | bash
+A  bash <<< "cd @A; git push"
+A  eval "cd @A"; git push
+A  cd "@A"; echo "a \"quoted\" word"; git push
+A  cd @A && git commit -m "$(cat <<'EOF'\nfix: don't cd @B\n\ncd @B\nEOF\n)" && git push
+A  cd @A &&\n\n# comment\n  git push
+S  X=1; cd @A & wait; git push
+A  command cd @A && env X=1 git push
+A  cd @A; y=$((1 << 2)); git push
+?  arr=(@A @B); cd "${arr[0]}"; git push
+A  cmd //c "cd /d @A && git push"
+?  cd "$NOT_SET_ANYWHERE" && git push
+?  cd "$(mktemp -d)" && git clone -q @A r && cd r && git push
+?  cd @P/not-there; git push
+?  cd @P/not-there && git -C @A push; git push
+?  ssh host "cd @A && git push"
+'''
+
+POWERSHELL = r'''
+A  cd "@A\"; Write-Host "pushing"; git push
+A  Set-Location "@A\"; git add "README.md"; git push
+A  Set-Location -LiteralPath '@A'; git push
+B  $repo='@A'; $Repo='@B'; cd $repo; git push
+A  $env:X='@A'; $X='@B'; cd $env:X; git push
+B  $X='@B'; $env:X='@A'; cd $X; git push
+A  $F = Join-Path "@P" "A"; cd $F; git push
+A/sub  $r='@A'; cd "$r\sub"; git push
+A/sub  $r='@A'; cd "$($r)\sub"; git push
+S  $r = (Get-Location).Path; cd '@A'; cd $r; git push
+S  Push-Location '@A'; Pop-Location; git push
+A  if ($true) { cd '@A'; git push }
+?  if ($false) { cd '@A' } else { cd '@B' }; git push
+B  if ($false) { cd '@A' }\nelse { cd '@B'; git push }
+?  foreach ($d in '@A') { cd $d; git push }
+A  & { cd '@A' }; git push
+A  try { cd '@A'; git push } finally { cd '@B' }
+?  try { throw 'x' } catch { cd '@A' }; git push
+?  function f { cd '@A' }; f; git push
+?  $sb = { cd '@A' }; & $sb; git push
+A  cd '@A'; $out = git push 2>&1
+A  (cd '@A'); $x = 1; git push
+A  cd '@A' | Out-Null; git push
+A  <# cd '@B' #> cd '@A'; git push
+A  Write-Host "a `"quoted`" b"; cd '@A'; git push
+A  $m = @'\ncd @B\ndon't\n'@\ncd '@A'; git push
+A  $h = @{ a = 1; b = '@B' }; cd '@A'; git push
+A  "cd '@A'; git push" | iex
+A  pwsh -NoProfile -WorkingDirectory '@A' -Command 'git push'
+A  $r='@A'; git -C $r push
+'''
+
+
+class ShellWalk(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._folder = tempfile.TemporaryDirectory(prefix="shell-walk-")
+        cls.base = Path(os.path.realpath(cls._folder.name))
+        for name in ("A/sub", "B", "S", "my repo"):
+            (cls.base / name).mkdir(parents=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._folder.cleanup()
+
+    def ask(self, command: str, tool: str = "", wanted=walk.PUSH):
+        base = self.base.as_posix() if tool != "PowerShell" else str(self.base)
+        for key, value in (("@P", base), ("@A", base + "/A"), ("@B", base + "/B")):
+            command = command.replace(key, value)
+        return walk.act_folder(command.replace("\\n", "\n"), self.base / "S", wanted, tool)
+
+    def table(self, rows: str, tool: str):
+        for row in rows.strip().split("\n"):
+            expected, _, command = row.partition("  ")
+            for hint in (tool, ""):
+                with self.subTest(command=command, tool=hint):
+                    got = self.ask(command, hint)
+                    if expected == "?":
+                        self.assertIsNone(got)
+                    elif hint or got is not None:  # without the tool's name "no answer" is allowed, another folder is not
+                        self.assertEqual(got, self.base / expected)
+
+    def test_bash(self):
+        self.table(BASH, "Bash")
+
+    @unittest.skipUnless(os.name == "nt", "the table holds Windows paths")
+    def test_powershell(self):
+        self.table(POWERSHELL, "PowerShell")
+
+    def test_the_act_that_is_asked_for(self):
+        self.assertEqual(self.ask("cd @A && git commit -m x; cd @B && git push", "Bash", walk.WORK), self.base / "A")
+        self.assertEqual(self.ask("cd @A && npm publish", "Bash", walk.PUBLISH), self.base / "A")
+        self.assertEqual(self.ask("cd @A && gh pr create --fill", "Bash", walk.WORK), self.base / "A")
+        self.assertIsNone(self.ask("cd @A && git stash push", "Bash"))
+        self.assertIsNone(self.ask("echo git push", "Bash"))
+
+    @unittest.skipUnless(os.name == "nt", "drive letters")
+    def test_git_bash_drive_paths(self):
+        posix = "/" + self.base.as_posix()[0].lower() + self.base.as_posix()[2:]
+        self.assertEqual(self.ask(f'cd "{posix}/A" && git push', "Bash"), Path(os.path.normpath(self.base / "A")))
+
+    def test_odd_input_is_quick_and_quiet(self):
+        """The hook runs on every shell call."""
+        for command in ("git push '", "git push \"$(", "$(" * 5000 + "git push", "(" * 5000 + "git push", "{ " * 5000 + "git push",
+                        'F="$F$F$F$F"; ' * 2000 + 'cd "$F" && git push', "git push " + "<< x | " * 7000, "a1=1;" * 20000 + "git push",
+                        "git push\n" + "std::cout << value << std::endl;\n" * 3000, "if true; then " * 3000 + "git push", "`" * 9999 + "git push",
+                        "bash -c \"" * 200 + "git push", "x" * 400_000 + "; git push", "cd \\", "$", "@'", "", "\0", ")" * 3000, "<<", "case x in"):
+            for tool in ("Bash", "PowerShell", ""):
+                started = time.perf_counter()
+                walk.act_folder(command, self.base / "S", walk.PUSH, tool)
+                self.assertLess(time.perf_counter() - started, 3, command[:40])
+
+
+if __name__ == "__main__":
+    unittest.main()

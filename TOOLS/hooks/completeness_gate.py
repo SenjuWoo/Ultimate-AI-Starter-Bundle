@@ -121,7 +121,6 @@ if __name__ == "__main__" and "--pre" in sys.argv[1:] and "--selftest" not in sy
             sys.stdout.flush()
         os._exit(0)
 
-import functools
 import json
 import re
 import subprocess
@@ -295,25 +294,6 @@ def manifest_problem(root: Path) -> list[str]:
 # A version, and not the front of a longer dotted number: "127.0.0" inside the
 # address 127.0.0.1 is not one.
 VERSION_TOKEN = r"(?<![0-9.])([0-9]+\.[0-9]+\.[0-9]+)(?![0-9]|\.[0-9])"
-# A folder change in command position, whatever the shell, `bash -c "cd ..."` too; popd and `cd -` go back.
-_CD = re.compile(
-    r"""(?im)(?:^|[;&|({]|\b(?:then|do|else)\b|[ \t]-(?:l?c|Command)[ \t]+["'])[ \t]*(?:(popd|Pop-Location|cd[ \t]+-(?=[\s;&|]|$))"""
-    r"""|(?:cd|chdir|pushd|sl|Set-Location|Push-Location)[ \t]+(?:(?:/d|--|-(?:Literal)?Path)[ \t]+)?"""
-    r"""(?:"([^"\n]+)"|'([^'\n]+)'|((?:\\ |[^\s;&|)"'])+)))""")
-# `F="path"` (sh) or `$F = 'path'` (PowerShell) earlier in the same command.
-_VALUE = r"""(?:"([^"\n]*)"|'([^'\n]*)'|((?:\\ |[^\s;&|)"'])*))"""
-_ASSIGN = re.compile(
-    r"""(?im)(?:^|[;&|({])[ \t]*(?:(export[ \t]+)?([A-Za-z_]\w*)=|\$(?:env:)?([A-Za-z_]\w*)[ \t]*=[ \t]*)""" + _VALUE)
-# `F=B make`: the value is for that one command, not for the shell. `F=A G=B` alone sets both.
-_MORE_ASSIGNS = re.compile(r"[ \t]+([A-Za-z_]\w*)=" + _VALUE)
-_COMMAND_WORD = re.compile(r"[ \t]+[^\s;&|)#]")
-_VARIABLE = re.compile(r"(?i)\$(?:\{(?:env:)?(\w+)\}|(?:env:)?(\w+))")
-_VALUE_LIMIT = 4096  # longer than any path; stops F=$F$F from growing without end
-# `( ... )` that closed before the command: a cd in it is over. Quoted text is kept.
-_CLOSED_GROUP = re.compile(r"""("[^"]*"|'[^']*')|\((?:[^()"']|"[^"]*"|'[^']*')*\)""")
-_GIT_ACT = re.compile(r"\bgit(" + _GIT_OPTS + r")(?:push|commit|tag|merge|cherry-pick|revert|am|rebase)\b")
-_GIT_PUSH_ACT = re.compile(r"\bgit(" + _GIT_OPTS + r")push\b")
-_GIT_DIR_ARG = re.compile(r"""\s-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""")
 
 
 def previous_version(root: Path, source: str) -> str | None:
@@ -325,86 +305,6 @@ def previous_version(root: Path, source: str) -> str | None:
             if found:
                 return found[0]
     return None
-
-
-def _enter(folder: Path, target: str) -> Path:
-    """`folder` after a cd to `target`; unchanged when that is no folder here (a typo, a value the command does not show)."""
-    # Git Bash spells a drive path as /z/folder.
-    drive = re.match(r"^/([A-Za-z])/(.*)$", target)
-    if os.name == "nt" and drive:
-        target = f"{drive.group(1)}:/{drive.group(2)}"
-    try:
-        path = folder / Path(target.replace("\\ ", " ")).expanduser()
-        return path if path.is_dir() else folder
-    except (OSError, ValueError, RuntimeError):
-        return folder
-
-
-def _quoted_spans(text: str) -> list[tuple[int, int]]:
-    """(start, end) of every closed quotation. One still open at the end is code: `bash -c "cd X && git push"`."""
-    spans, start, quote, i = [], 0, "", 0
-    while i < len(text):
-        c = text[i]
-        if c == "\\" and quote != "'":
-            i += 1
-        elif quote:
-            if c == quote:
-                spans.append((start, i))
-                quote = ""
-        elif c in "\"'":
-            quote, start = c, i
-        elif c == "#" and (i == 0 or text[i - 1] in " \t\r\n;&|("):
-            i = text.find("\n", i)  # a comment: its apostrophe opens nothing
-            if i < 0:
-                break
-        i += 1
-    return spans
-
-
-def command_dir(text: str, cwd: Path, push: bool = False) -> Path:
-    """Where the command acts. `cd X && git push` and `git -C X push` publish X,
-    not the folder the session happens to be in. Assignments and folder changes
-    are followed in the order they are written."""
-    text = executed_text(text)
-    act = (_GIT_PUSH_ACT if push else _GIT_ACT).search(text)
-    before = _CLOSED_GROUP.sub(lambda m: m.group(1) or " ", text[:act.start()] if act else text)
-    spans = _quoted_spans(before)
-    values, trail = dict(os.environ), [cwd]
-
-    def value_of(m) -> str:
-        name = m.group(1) or m.group(2)
-        if name not in values:  # PowerShell names have no case
-            name = next((known for known in values if known.lower() == name.lower()), name)
-        return values.get(name, m.group(0))
-
-    def resolved(groups) -> str:
-        target = next((group for group in groups if group is not None), "")
-        return _VARIABLE.sub(value_of, target[:_VALUE_LIMIT])[:_VALUE_LIMIT]
-
-    steps = [m for rx in (_ASSIGN, _CD) for m in rx.finditer(before)]
-    for found in sorted(steps, key=lambda m: m.start()):
-        if any(start < found.end() - 1 < end for start, end in spans):
-            continue  # text, or a shell of its own that ended before
-        if found.re is _CD:
-            if not found.group(1):
-                trail.append(_enter(trail[-1], resolved(found.groups()[1:])))
-            elif len(trail) > 1:
-                trail.pop()
-            continue
-        exported, name, shell_name = found.groups()[:3]
-        new, end = [(name or shell_name, resolved(found.groups()[3:]))], found.end()
-        while name:
-            more = _MORE_ASSIGNS.match(before, end)
-            if not more:
-                break
-            new.append((more.group(1), resolved(more.groups()[1:])))
-            end = more.end()
-        if exported or shell_name or not _COMMAND_WORD.match(before, end):
-            values.update(new)
-    folder = trail[-1]
-    for found in _GIT_DIR_ARG.finditer(act.group(1) if act else ""):
-        folder = _enter(folder, resolved(found.groups()))
-    return folder
 
 
 def first_existing(root: Path, names: tuple[str, ...]) -> Path | None:
@@ -607,17 +507,20 @@ _MESSAGE_FILE = re.compile(
     r"""(?:\s-F\s+|\s--(?:file|body-file|notes-file)(?:\s+|=))(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))""")
 
 
-def message_file_text(text: str, cwd: Path) -> str:
+def message_file_text(text: str, cwd: Path, tool: str = "") -> str:
     """Contents of the message files a commit/PR command names (bounded, best effort)."""
     found = []
-    base = command_dir(text, cwd)
+    base = acting_folder(text, cwd, "WORK", tool)
     for match in _MESSAGE_FILE.finditer(text):
         target = next(group for group in match.groups() if group)
         if target == "-":
             continue
         try:
             path = Path(target).expanduser()
-            path = path if path.is_absolute() else base / path
+            if not path.is_absolute():
+                if base is None:
+                    continue
+                path = base / path
             if path.is_file() and path.stat().st_size <= 262144:
                 found.append(path.read_text(encoding="utf-8", errors="replace"))
         except (OSError, ValueError):
@@ -633,47 +536,33 @@ def _deny(reason: str) -> dict:
     }}
 
 
-# A heredoc fed to a shell is that shell's script, not text.
-# Every repeat is bounded: an open one is tried again from each separator, seconds on a long line.
-_SHELL = (r"(?:(?:sudo|env|exec|command|time|nohup|rtk|then|do|else|\w{1,40}=[^\s;&|\"']{0,200})[ \t]{1,9}){0,6}"
-          r"(?:[^\s;&|\"']{0,200}/|\"[^\"\n]{0,200}/)?(?:ba|da|z|k)?sh(?:\.exe)?\"?(?=[\s<]|$)")
-_SHELL_HEREDOC = re.compile(r"(?m)(?:^|[;&|(])[ \t]*" + _SHELL + r"[^\n;&|]{0,200}<<"
-                            r"|<<(?:(?!<<)[^\n]){0,200}\|[ \t]{0,9}" + _SHELL)
-# A here-string handed to an interpreter is a script too.
-_SHELL_HERE_STRING = re.compile(
-    r"(?mi)\b(?:pwsh|powershell)(?:\.exe)?\b[^\n;|]{0,200}[ \t]-c(?:ommand)?[ \t]+@['\"][ \t]*\r?$"
-    r"|\b(?:iex|invoke-expression)[ \t]+@['\"][ \t]*\r?$"
-    r"|^['\"]@[ \t]*\|[ \t]*(?:iex|invoke-expression|pwsh|powershell|bash|sh)\b")
-_HERE_STRING = re.compile(r"""(?ms)@(['"])[ \t]*\r?\n.*?^\1@""")  # PowerShell
+def acting_repo(text: str, cwd: Path, wanted: str, tool: str = "") -> Path | None:
+    """The repository a push, commit or publish of the command acts on; None when there is none or the command does not
+    show which. `cd X && git push` publishes X, not the folder the session happens to be in."""
+    folder = acting_folder(text, cwd, wanted, tool)
+    return repo_root(folder) if folder else None
 
 
-@functools.lru_cache(maxsize=4)  # one command is asked about several times
-def executed_text(text: str) -> str:
-    """The command without heredoc bodies, messages and search patterns: text about a push is not a push."""
-    if _SHELL_HEREDOC.search(text) or _SHELL_HERE_STRING.search(text):
-        return text
-    try:
-        here = os.path.dirname(os.path.abspath(__file__))
-        if here not in sys.path:
-            sys.path.insert(0, here)
-        from assumption_gate import command_paths_text
-        return command_paths_text(_HERE_STRING.sub('""', text))
-    except Exception:
-        return text
+def acting_folder(text: str, cwd: Path, wanted: str, tool: str = "") -> Path | None:
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import shell_walk
+    return shell_walk.act_folder(text, cwd, getattr(shell_walk, wanted), tool)
 
 
-def attribution_decision(text: str, cwd: Path) -> dict | None:
+def attribution_decision(text: str, cwd: Path, tool: str = "") -> dict | None:
     if ATTRIBUTION_CMD.search(text):
         if ATTRIBUTION.search(text):
             return _deny("The operator does not want AI attribution in commits, PRs or releases. "
                          "Remove the Co-Authored-By / 'Generated with' / session-link line and run the command again.")
-        if ATTRIBUTION.search(message_file_text(text, cwd)):
+        if ATTRIBUTION.search(message_file_text(text, cwd, tool)):
             return _deny("The message file this command passes carries an AI attribution line the operator does "
                          "not want. Remove the Co-Authored-By / 'Generated with' / session-link line from that "
                          "file and run the command again.")
-    if not GIT_PUSH.search(text) or not GIT_PUSH.search(executed_text(text)):
+    if not GIT_PUSH.search(text):
         return None
-    root = repo_root(command_dir(text, cwd, push=True))
+    root = acting_repo(text, cwd, "PUSH", tool)
     if root is None:
         return None
     upstream = run(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], root).strip()
@@ -699,14 +588,13 @@ def pre_decision(payload: dict, cwd: Path) -> dict | None:
     text = command_text(payload)
     if not text:
         return None
-    attributed = attribution_decision(text, cwd)
+    tool = str(payload.get("tool_name") or payload.get("toolName") or "")
+    attributed = attribution_decision(text, cwd, tool)
     if attributed:
         return attributed
     if not any(pattern.search(text) for pattern in PUSH_PATTERNS):
         return None
-    if not any(pattern.search(executed_text(text)) for pattern in PUSH_PATTERNS):
-        return None
-    root = repo_root(command_dir(text, cwd, push=True))
+    root = acting_repo(text, cwd, "PUBLISH", tool)
     if root is None:
         return None
     problems = findings(root)
@@ -756,7 +644,8 @@ def post_commit_notice(payload: dict, cwd: Path, command: str = "") -> str:
     Waiting for the end of the turn meant the finding arrived after the agent
     had closed its checklist. The Stop gate still blocks once if it is ignored.
     """
-    root = repo_root(command_dir(command, cwd) if command else cwd)
+    tool = str(payload.get("tool_name") or payload.get("toolName") or "")
+    root = acting_repo(command, cwd, "WORK", tool) if command else repo_root(cwd)
     if root is None:
         return ""
     problems = findings(root)

@@ -69,7 +69,8 @@ def version_of(slug: str):
 
 def effort_for(record: dict, wanted: str) -> str:
     """The wanted effort, or the nearest one below it that the model has."""
-    levels = [level.get("effort") if isinstance(level, dict) else level for level in record.get("supported_reasoning_levels") or []]
+    rows = record.get("supported_reasoning_levels")
+    levels = [level.get("effort") if isinstance(level, dict) else level for level in (rows if isinstance(rows, list) else [])]
     known = [e for e in EFFORTS if e in levels]
     if not known or wanted in known:
         return wanted

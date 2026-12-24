@@ -22,9 +22,8 @@ provider home. They are not a dump of any one machine.
   in `INSTRUCTION-FILES/` for installing by hand. The starter heads older
   releases copied are kept in `RETIRED-STARTER-HEADS/` only so the installer
   and the uninstaller can recognise an untouched copy.
-- A Claude model pick, or a pinned Codex runtime hash. The Codex, Kimi and
-  Hermes templates do name a default model; Grok's sets only
-  `fork_secondary_model`.
+- A Claude model pick, or a pinned Codex runtime hash. The Codex, Grok, Kimi and
+  Hermes templates do name a default model.
 
 `INSTALL-AIO.ps1` installs these automatically. `-SkipStarterSettings` opts out.
 Hermes `-SkipHermesConfig` still skips only Hermes.

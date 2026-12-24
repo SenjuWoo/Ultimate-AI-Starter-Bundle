@@ -62,7 +62,7 @@ try {
     # The production merge runs unchanged. Disable only persistent PATH repair;
     # Python is a full executable path captured before the environment is isolated.
     Put (Join-Path $testPack 'TOOLS\UABS-Common.ps1') (". '$common'`nfunction Repair-UabsHookShellPath { param([switch]`$CheckOnly) }`nfunction Get-UabsPythonExecutable { return `$env:UABS_HOOK_TEST_PYTHON }`n")
-    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','post_tool_hook.py','attribution_guard.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
+    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','post_tool_hook.py','attribution_guard.py','shell_walk.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
         $destination = Join-Path $testPack ('TOOLS\hooks\' + $name)
         [void][IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
         [IO.File]::Copy((Join-Path $PackRoot ('TOOLS\hooks\' + $name)), $destination)

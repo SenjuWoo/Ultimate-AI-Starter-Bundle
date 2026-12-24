@@ -93,7 +93,7 @@ try {
     }
   }
   Case 'A row of a nested array does not end a server table' {
-    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"npx`"`nrules = [`n  [`"a`", `"b`"],`n  [`"c`", `"d`"],`n]`n`n[mcp_servers.other]`ncommand = `"x`"`n"
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"npx`"`nrules = [`n  [`"a`", `"b`"],`n  [`"c`"] # last`n]`n`n[mcp_servers.other]`ncommand = `"x`"`n"
     Assert (@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs')) -contains 'docs') 'the table was not removed'
     $now = Read-Toml $path
     Assert (-not $now.docs -and $now.other.command -eq 'x') 'the wrong part was removed'

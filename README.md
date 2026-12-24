@@ -196,7 +196,7 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `codebase-memory` | [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | Offline payload; opt-in (`-Components codebase-memory`), `code-graph` profile |
 | `headroom` | [Headroom](https://github.com/headroomlabs-ai/headroom) | Wheel/source; core MCP |
 | `superpowers` | [Superpowers](https://github.com/obra/superpowers) | Vendored skills and native plugins |
-| `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | Vendored skills and native plugins; off by default (`python TOOLS/ponytail_mode.py <mode> --apply`), `/ponytail` stays available |
+| `ponytail` | [Ponytail](https://github.com/DietrichGebert/ponytail) | Vendored skills and native plugins; off by default, `python TOOLS/ponytail_mode.py <mode> --apply` switches it on |
 | `codeburn` | [CodeBurn](https://github.com/getagentseal/codeburn) | Default on-demand CLI |
 | `last30days` | [last30days](https://github.com/mvanhorn/last30days-skill) | Engine behind `uabs recent "<topic>"`: what people said lately on Hacker News, GitHub, YouTube (with `yt-dlp`), Reddit and more; no key, cookies or hook; default install |
 | `cli-anything-hub` | [CLI-Anything Hub](https://github.com/HKUDS/CLI-Anything) | On-demand hub of per-app agent CLIs (FreeCAD, Audacity, LibreOffice, Blender, GIMP, Godot, ComfyUI, browsers...); wheel 0.4.1 shipped, not installed by default; install only the harnesses you need |
@@ -205,7 +205,7 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `obsidian-skills` | [Obsidian Skills](https://github.com/obsidianmd/obsidian-skills) | Five skills vendored as canonical skills; explicit `-WithObsidianSkills` only adds the rest (unpinned upstream clone); the plugin is not enabled, so nothing loads twice |
 | `claude-mem` | [claude-mem](https://github.com/thedotmack/claude-mem) | Explicit -WithClaudeMem only |
 | `playwright-mcp` | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Scoped browser MCP |
-| `firecrawl-mcp` | [Firecrawl MCP](https://github.com/firecrawl/firecrawl-mcp-server) | Security-held; not installed/registered |
+| `firecrawl-mcp` | [Firecrawl MCP](https://github.com/firecrawl/firecrawl-mcp-server) | Project-scoped web scraping MCP; needs `FIRECRAWL_API_KEY`, not registered without it |
 | `perplexity-mcp` | [Perplexity MCP](https://github.com/perplexityai/modelcontextprotocol) | Credential-gated MCP |
 | `context7` | [Context7](https://github.com/upstash/context7) | Core documentation MCP |
 | `github-mcp-server` | [GitHub MCP Server](https://github.com/github/github-mcp-server) | Official offline binary; registered only where `gh` is not signed in |

@@ -152,9 +152,8 @@ finished sooner" is a judgment the numbers bound, not a measurement.
 ### The other apps
 
 Each app's own documentation names a different lever. The bundle sets the
-ones that cannot break an account. Its Codex, Kimi and Hermes starters name a
-default model, Grok's sets only `fork_secondary_model`, and a model you already
-chose is kept:
+ones that cannot break an account. Its Codex, Grok, Kimi and Hermes starters name
+a default model, and a model you already chose is kept:
 
 | App | Helper agents | Cost lever its docs give | What the bundle does |
 | --- | --- | --- | --- |

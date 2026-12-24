@@ -155,7 +155,9 @@ $retiredHooks = @(@{ Name = 'eol_guard.py' })
 # git runs it, for commits no agent tool call made. Installed so any repository
 # can arm it: python <hooks>\attribution_guard.py --install <repo>
 $attributionGuard = @{ Name = 'attribution_guard.py' }
-foreach ($g in @($gates) + @($dispatcher) + @($postHook) + @($attributionGuard)) {
+# Imported by completeness_gate.py: reads in which folder a command pushes.
+$shellWalk = @{ Name = 'shell_walk.py' }
+foreach ($g in @($gates) + @($dispatcher) + @($postHook) + @($attributionGuard) + @($shellWalk)) {
   if (-not (Test-Path -LiteralPath (Join-Path $hooksSrc $g.Name))) { throw "$($g.Name) not found under $hooksSrc" }
 }
 
@@ -433,7 +435,7 @@ if ($Uninstall) {
 if (-not $CheckOnly) {
   New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
   # The dispatcher goes last: its self-test imports the four gates it runs.
-  $hookList = @($gates) + @($dispatcher) + @($postHook) + @($attributionGuard)
+  $hookList = @($shellWalk) + @($gates) + @($dispatcher) + @($postHook) + @($attributionGuard)
   $destList = @()
   foreach ($g in $hookList) {
     $dest = Join-Path $installRoot $g.Name

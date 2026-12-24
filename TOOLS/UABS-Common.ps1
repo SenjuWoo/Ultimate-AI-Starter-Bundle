@@ -1510,9 +1510,10 @@ function Get-UabsTomlNamePattern([string]$Name) {
 
 function Get-UabsTomlHeaderPattern {
   <# One line that opens a table, however its names are quoted; use it after ^ in
-     (?m). A row of a nested array starts with [ too and is not one. #>
+     (?m). A row of a nested array starts with [ too and is not one: it ends in a
+     comma, or the bracket that closes the array comes next. #>
   $key = '(?:"[^"\r\n]*"|''[^''\r\n]*''|[\w-]+)'
-  return '[ \t]*\[\[?[ \t]*' + $key + '(?:[ \t]*\.[ \t]*' + $key + ')*[ \t]*\]\]?[ \t]*(?:#[^\r\n]*)?(?=\r?$)'
+  return '[ \t]*\[\[?[ \t]*' + $key + '(?:[ \t]*\.[ \t]*' + $key + ')*[ \t]*\]\]?[ \t]*(?:#[^\r\n]*)?(?=\r?$)(?!(?>(?:\s+|#[^\r\n]*)*)\])'
 }
 
 function Update-UabsGrokMcpBlock {
@@ -4569,6 +4570,23 @@ function Test-UabsClaudePluginOff {
   if (-not $settings -or -not $settings.enabledPlugins) { return $false }
   $entry = $settings.enabledPlugins.PSObject.Properties[$NativeId]
   return [bool]($entry -and $entry.Value -eq $false)
+}
+
+function Set-UabsClaudePluginOff {
+  <# Put the off switch of a plugin back after the CLI dropped it. Written to the
+     file itself: the CLI refuses to disable a plugin it could not reinstall. #>
+  param([string]$ClaudeHome, [string]$NativeId)
+  if (Test-UabsClaudePluginOff -ClaudeHome $ClaudeHome -NativeId $NativeId) { return $true }
+  $settingsPath = Join-Path $ClaudeHome 'settings.json'
+  try {
+    $settings = Read-UabsJsonDocument -Path $settingsPath
+    if ($settings['enabledPlugins'] -isnot [System.Collections.IDictionary]) {
+      $settings['enabledPlugins'] = New-Object 'System.Collections.Generic.Dictionary[string,object]'
+    }
+    $settings['enabledPlugins'][$NativeId] = $false
+    Write-UabsJsonDocument -Path $settingsPath -Document $settings
+  } catch { return $false }
+  return Test-UabsClaudePluginOff -ClaudeHome $ClaudeHome -NativeId $NativeId
 }
 
 function Get-UabsKimiEnabledPluginIds {

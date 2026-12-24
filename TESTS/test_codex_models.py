@@ -67,7 +67,8 @@ class CodexModels(unittest.TestCase):
     def test_effort_fits_the_model(self):
         self.assertEqual(picked(model("gpt-6.3-sol", levels=LEVELS[:2]))[0]["worker"], ("gpt-6.3-sol", "medium"))
         self.assertEqual(picked(model("gpt-6.3-sol", levels=LEVELS[3:]))[0]["worker"], ("gpt-6.3-sol", "xhigh"))
-        self.assertEqual(picked(model("gpt-6.3-sol", levels=[]))[0]["worker"], ("gpt-6.3-sol", "high"))
+        for unreadable in ([], None, 3, {"low": 1}):
+            self.assertEqual(picked(model("gpt-6.3-sol", levels=unreadable))[0]["worker"], ("gpt-6.3-sol", "high"))
 
     def test_the_owner_decides(self):
         sol = model("gpt-6.3-sol")

@@ -11,7 +11,7 @@
 # startup_timeout_sec = 90
 # tool_timeout_sec = 6000
 
-# Firecrawl is security-held in CATALOG.json; do not copy an older npx snippet.
+# Firecrawl needs FIRECRAWL_API_KEY and is project-scoped (pin in CATALOG.json); do not copy an older npx snippet.
 # Native web/search and the scoped Playwright profile remain available.
 
 # GitHub is the official versioned binary installed by this bundle, not an npx
