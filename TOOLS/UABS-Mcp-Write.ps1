@@ -859,11 +859,17 @@ function Remove-UabsTomlServerText {
   }
   $names = @($names | Select-Object -Unique)
   if ($names.Count) {
-    foreach ($m in $blocks) {
-      if ($names -contains $m.Groups['name'].Value.Trim([char[]]@('"', "'"))) { $Text = $Text.Replace($m.Value, '') }
+    $nl = if ($Text.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $breaks = [char[]]@("`r", "`n")
+    for ($i = $blocks.Count - 1; $i -ge 0; $i--) {
+      $m = $blocks[$i]
+      if ($names -notcontains $m.Groups['name'].Value.Trim([char[]]@('"', "'"))) { continue }
+      # Comments behind its last row belong to what follows. One blank line stays,
+      # or every enable/disable cycle would leave another run of them.
+      $before = $Text.Substring(0, $m.Index).TrimEnd($breaks)
+      $after = $Text.Substring($m.Index + (Get-UabsTomlRowsEnd $m.Value)).TrimStart($breaks)
+      $Text = $before + $(if ($before) { $nl + $(if ($after) { $nl }) }) + $after
     }
-    # Otherwise every enable/disable cycle leaves another run of blank lines.
-    $Text = [regex]::Replace($Text, '(\r?\n){3,}', "`r`n`r`n")
   }
   return [pscustomobject]@{ Text = $Text; Names = $names }
 }
@@ -946,6 +952,15 @@ function Add-UabsMcpJson {
   return $added
 }
 
+function Get-UabsTomlHeaderLines([string]$Text) {
+  <# The numbers of the lines that open a table; the last row of a nested list looks like one. #>
+  $lines = New-Object 'Collections.Generic.HashSet[int]'
+  foreach ($m in [regex]::Matches($Text, '(?m)^' + (Get-UabsTomlHeaderPattern))) {
+    [void]$lines.Add($Text.Substring(0, $m.Index).Split("`n").Count - 1)
+  }
+  return , $lines
+}
+
 function Get-UabsTomlTableFingerprint([string]$Text) {
   <# What a server table means, however it is written. Codex saves the file again
      in its own spelling (sorted keys, 'literal' strings, 600 as 600.0, no empty
@@ -953,9 +968,12 @@ function Get-UabsTomlTableFingerprint([string]$Text) {
      comments, whitespace or a quoted table name. #>
   $rows = New-Object System.Collections.Generic.List[string]
   $table = ''
+  $heads = Get-UabsTomlHeaderLines $Text
+  $at = -1
   foreach ($line in ($Text -split '\r?\n')) {
+    $at++
     if ($line -match '^[ \t]*(#.*)?$') { continue }
-    if ($line -match '^[ \t]*\[(?<h>[^\[\]]+)\][ \t]*(#.*)?$') {
+    if ($heads.Contains($at) -and $line -match '^[ \t]*\[(?<h>[^\[\]]+)\][ \t]*(#.*)?$') {
       $table = $Matches['h'] -replace '(^|\.)(["''])([\w-]+)\2', '$1$3'
     } elseif ($line -match '^[ \t]*(?<up>(?:(?:[\w-]+|"[^"]*"|''[^'']*'')[ \t]*\.[ \t]*)*)(?<k>[\w-]+|"[^"]*"|''[^'']*'')[ \t]*=(?<v>.*)$') {
       # A dotted key (env.X = 1) is the key X of the table [..env].
@@ -988,14 +1006,18 @@ function Get-UabsTomlServerPolicy {
      policy; treating it as one froze context7 at 4.0.4 for months. Neither is a
      limit equal to the bundle's own: Codex saves 600 as 600.0, and reading that
      as the user's froze the toolbox's environment. A dotted key (env.X = 1,
-     tools.y.approval_mode = "auto") counts by its first part. The JSON apps keep a
-     start-up limit and a working folder too. #>
+     tools.y.approval_mode = "auto") counts by its first part. A start-up limit and
+     a working folder are kept as well, but do not make a table Tuned: that one
+     keeps its launcher in Codex. #>
   param([string]$Table, [string]$ToolTimeout, [switch]$KeepUserState)
   $keys = @('enabled', 'enabled_tools', 'disabled_tools', 'default_tools_approval_mode', 'required', 'tool_timeout_sec', 'tool_timeouts', 'startup_timeout_sec', 'startup_timeout_ms', 'cwd')
   $name = '(?:[\w-]+|"[^"]*"|''[^'']*'')'
-  $head = @(); $tools = @(); $where = ''; $take = $false
+  $head = @(); $tools = @(); $where = ''; $take = $false; $tuned = $false
+  $heads = Get-UabsTomlHeaderLines $Table
+  $at = -1
   foreach ($line in ($Table -split '\r?\n')) {
-    if ($line -match '^[ \t]*\[(?<h>[^\[\]]+)\][ \t]*(#.*)?$') {
+    $at++
+    if ($heads.Contains($at) -and $line -match '^[ \t]*\[(?<h>[^\[\]]+)\][ \t]*(#.*)?$') {
       # The first header is the server itself.
       $where = if (-not $where) { 'head' } elseif ($Matches['h'] -match '\.tools\.') { 'tools' } else { 'other' }
       $take = $false
@@ -1009,12 +1031,14 @@ function Get-UabsTomlServerPolicy {
       $value = ($Matches['v'] -replace '#.*$', '').Trim()
       $take = ($keys -ccontains $key) -or ($key -ceq 'tools' -and $Matches['more'])
       if ($key -ceq 'enabled' -and ($value -ceq 'true' -or -not $KeepUserState)) { $take = $false }
-      if ($key -ceq 'startup_timeout_sec' -and ($value -replace '\.0+$', '') -eq '90') { $take = $false }
       if ($key -ceq 'tool_timeout_sec' -and $ToolTimeout -and ($value -replace '\.0+$', '') -eq $ToolTimeout) { $take = $false }
     }
-    if ($take) { $head += $line }
+    if ($take) {
+      $head += $line
+      if (@('startup_timeout_sec', 'startup_timeout_ms', 'cwd') -cnotcontains $key) { $tuned = $true }
+    }
   }
-  return [pscustomobject]@{ Head = @($head); Tools = (($tools -join "`r`n").TrimEnd()) }
+  return [pscustomobject]@{ Head = @($head); Tools = (($tools -join "`r`n").TrimEnd()); Tuned = ($tuned -or $tools.Count -gt 0) }
 }
 
 function Set-UabsTomlServerEnvText {
@@ -1034,7 +1058,7 @@ function Set-UabsTomlServerEnvText {
   foreach ($name in $names) {
     $want = ConvertTo-UabsTomlString ([string]$Wanted[$name])
     $row = [regex]::Match($body, '(?m)^[ \t]*' + (Get-UabsTomlNamePattern $name) + '[ \t]*=[ \t]*(?<v>[^\r\n]*)')
-    if (-not $row.Success) { $kept = $body.TrimEnd(); $body = $kept + $nl + $name + ' = ' + $want + $(if ($body.Length -gt $kept.Length) { $body.Substring($kept.Length) } else { $nl }); continue }
+    if (-not $row.Success) { $kept = $body.Substring(0, (Get-UabsTomlRowsEnd $body)); $body = $kept + $nl + $name + ' = ' + $want + $(if ($body.Length -gt $kept.Length) { $body.Substring($kept.Length) } else { $nl }); continue }
     $v = $row.Groups['v']
     if ((Get-UabsTomlTableFingerprint ('v = ' + $v.Value)) -cne (Get-UabsTomlTableFingerprint ('v = ' + $want))) {
       $body = $body.Substring(0, $v.Index) + $want + $body.Substring($v.Index + $v.Length)
@@ -1095,12 +1119,12 @@ function Add-UabsMcpToml {
     # Codex and Grok read the same key.
     $toolTimeout = if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { [string][int]$s['tool_timeout_sec'] } else { '' }
     # What the user set on an existing table is not a template target.
-    $policy = [pscustomobject]@{ Head = @(); Tools = '' }
+    $policy = [pscustomobject]@{ Head = @(); Tools = ''; Tuned = $false }
     if ($declared) {
       $policy = Get-UabsTomlServerPolicy -Table $existing.Value -ToolTimeout $toolTimeout -KeepUserState:$KeepUserState
     }
     if ($GrokTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*["'']?startup_timeout_' }).Count) { $block += "startup_timeout_sec = 90`r`n" }
-    if ($toolTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*tool_timeout_sec\b' }).Count) { $block += "tool_timeout_sec = $toolTimeout`r`n" }
+    if ($toolTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*["'']?tool_timeout_sec\b' }).Count) { $block += "tool_timeout_sec = $toolTimeout`r`n" }
     foreach ($line in $policy.Head) { $block += $line + "`r`n" }
     $envBlock = Resolve-UabsServerEnv -Server $s
     if ($envBlock.Count) {
@@ -1114,10 +1138,12 @@ function Add-UabsMcpToml {
       # Same rule as JSON: an identical rewrite is not a change, and taking a
       # backup for it drops a .bak file into the user's project every run.
       if ($existing.Success -and (Get-UabsTomlTableFingerprint $existing.Value) -ceq (Get-UabsTomlTableFingerprint $block)) { continue }
-      if ($Provider -eq 'Codex' -and $existing.Success -and ($policy.Head.Count -or $policy.Tools)) {
+      if ($Provider -eq 'Codex' -and $existing.Success -and $policy.Tuned) {
         # A table the user tuned keeps its launcher and arguments; only a pinned
-        # npm package moves to the catalog version, in place.
-        $updated = $existing.Value
+        # npm package moves to the catalog version, in place. Comments behind its last
+        # row belong to what follows.
+        $was = $existing.Value.Substring(0, (Get-UabsTomlRowsEnd $existing.Value))
+        $updated = $was
         foreach ($a in @($argv)) {
           $pin = [regex]::Match([string]$a, '^(@?[^@\s"'']+)@(\d[^\s"'']*)$')
           if (-not $pin.Success) { continue }
@@ -1135,8 +1161,9 @@ function Add-UabsMcpToml {
           $on = [regex]::Replace($own, '(?m)^([ \t]*enabled[ \t]*=[ \t]*)false\b', '${1}true')
           $updated = $on + $updated.Substring($own.Length)
         }
-        if ($updated -cne $existing.Value) {
-          $text = $text.Substring(0, $existing.Index) + $updated + $text.Substring($existing.Index + $existing.Length)
+        $updated = $updated.TrimEnd()
+        if ($updated -cne $was.TrimEnd()) {
+          $text = $text.Substring(0, $existing.Index) + $updated + $text.Substring($existing.Index + $was.Length)
           $added += $s['id']
           Write-Host ("Codex   custom policy for {0} preserved; refreshed in place" -f $s['id']) -ForegroundColor Yellow
         } else {

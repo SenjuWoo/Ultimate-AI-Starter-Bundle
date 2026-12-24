@@ -1546,7 +1546,10 @@ function Get-UabsTomlRowPattern([string]$Key) {
 
 function Get-UabsTomlText([string]$Value) {
   <# What a TOML string says, with / for \, so two spellings of one path are equal. #>
-  if ($Value.StartsWith('"')) { $Value = $Value.Trim('"') -replace '\\"', '"' -replace '\\\\', '\' } else { $Value = $Value.Trim("'") }
+  if ($Value -match '(?s)\A("""|''{3}|"|'')(?<says>.*)\1\z') {
+    $Value = $Matches['says']
+    if ($Matches[1][0] -eq '"') { $Value = $Value -replace '\\"', '"' -replace '\\\\', '\' }
+  }
   return $Value.Replace('\', '/').Trim()
 }
 

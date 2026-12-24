@@ -214,7 +214,7 @@ try {
   }
   Case 'The Grok block writer reads its own spelling, and the limit in milliseconds' {
     $path = New-Fixture "[mcp_servers.docs]`ncommand = `"old`"`nstartup_timeout_ms = 300000`n"
-    foreach ($run in 1, 2) { Update-UabsGrokMcpBlock -Name 'docs' -Command "C:\Users\O'Brien\docs.exe" -ArgList @('--cfg', '{"a":[1,2]}') -SkipIfPresent -ConfigPath $path 6>$null }
+    foreach ($run in 1, 2) { Update-UabsGrokMcpBlock -Name 'docs' -Command "C:\Users\O'Brien\docs.exe" -ArgList @('--cfg', '{"a":[1,2]}', 'say "hi"') -SkipIfPresent -ConfigPath $path 6>$null }
     $now = Read-Toml $path
     Assert ($now.docs.command -ceq "C:/Users/O'Brien/docs.exe" -and $now.docs.args[1] -ceq '{"a":[1,2]}') 'a value is wrong'
     Assert (-not $now.docs.startup_timeout_sec -and $now.docs.startup_timeout_ms -eq 300000) 'the limit of the user has no effect any more'
@@ -223,11 +223,44 @@ try {
   Case 'A refresh of a core server keeps its start-up limit and working folder' {
     foreach ($provider in 'Codex', 'Grok') {
       $write = @{ Section = 'mcp_servers'; Servers = @($docs); Provider = $provider; Refresh = $true; KeepUserState = $true; GrokTimeout = ($provider -eq 'Grok') }
-      $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "startup_timeout_sec = 300`ncwd = `"C:/work`"`n")
+      $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "startup_timeout_sec = 300`nrules = [`n  [`"a`"],`n  [`"b`"]`n]`ncwd = `"C:/work`"`n")
       [void](Add-UabsMcpToml -Path $path @write)
       $now = Read-Toml $path
       Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0' -and $now.docs.startup_timeout_sec -eq 300 -and $now.docs.cwd -eq 'C:/work') ("${provider}: " + [IO.File]::ReadAllText($path))
       Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) "${provider}: a second run reported a change"
+    }
+  }
+  Case 'A core server with a start-up limit still gets its program path' {
+    $moved = @{ id = 'docs'; command = 'C:\new\docs.exe'; args = @('mcp'); env_static = @{ FOO = '2' }; note = 'fixture'; key = $null; tool_timeout_sec = 600 }
+    foreach ($provider in 'Codex', 'Grok') {
+      $write = @{ Section = 'mcp_servers'; Servers = @($moved); Provider = $provider; Refresh = $true; KeepUserState = $true; GrokTimeout = ($provider -eq 'Grok') }
+      foreach ($own in 'startup_timeout_sec = 60', 'startup_timeout_sec = 90', 'startup_timeout_ms = 60000', 'cwd = "C:/w"') {
+        $path = New-Fixture ("[mcp_servers.docs]`ncommand = 'C:\gone\docs.exe'`nargs = [`"mcp`"]`n$own`nenv = { FOO = `"1`" }`n")
+        [void](Add-UabsMcpToml -Path $path @write)
+        $now = Read-Toml $path
+        Assert ($now.docs.command -ceq 'C:\new\docs.exe' -and $now.docs.env.FOO -eq '2') ("${provider}: the old program stayed with " + $own)
+        Assert ([IO.File]::ReadAllText($path).Contains($own)) ("${provider}: lost " + $own)
+        Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) "${provider}: a second run reported a change"
+      }
+      $path = New-Fixture "[mcp_servers.docs]`ncommand = 'C:\gone\docs.exe'`n`"tool_timeout_sec`" = 900`n"
+      [void](Add-UabsMcpToml -Path $path @write)
+      Assert ((Read-Toml $path).docs.tool_timeout_sec -eq 900) "${provider}: the quoted limit was lost"
+    }
+  }
+  Case 'A refresh keeps the comments behind a server' {
+    $says = "# [mcp_servers.linear]`n# url = `"https://l.test`"`n`n# ---- my own servers ----`n`n[mcp_servers.other]`ncommand = `"x`"`n`n# end of my file`n"
+    foreach ($provider in 'Codex', 'Grok') {
+      $write = @{ Section = 'mcp_servers'; Servers = @(@{ id = 'docs'; command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); env_static = @{ FOO = '2' }; note = 'fixture'; key = $null }); Provider = $provider; Refresh = $true; KeepUserState = $true }
+      foreach ($own in '', "enabled = false`n", "enabled = false`n`n[mcp_servers.docs.env]`nBAR = `"1`"`n") {
+        $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + $own + "`n" + $says)
+        Assert (@(Add-UabsMcpToml -Path $path @write) -contains 'docs') 'the old pin was not refreshed'
+        $flat = [IO.File]::ReadAllText($path)
+        Assert ($flat.Contains($says)) ("${provider}: a comment was lost or moved: " + $flat)
+        Assert ((Read-Toml $path).docs.env.FOO -eq '2') "${provider}: the variable is missing"
+        Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) "${provider}: a second run reported a change"
+        [void](Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs'))
+        Assert ([IO.File]::ReadAllText($path).Replace("`r`n", "`n").Trim() -ceq $says.Trim()) ("${provider}: switched off, this is left: " + [IO.File]::ReadAllText($path))
+      }
     }
   }
   Case 'The Grok block writer keeps comments where they belong' {
