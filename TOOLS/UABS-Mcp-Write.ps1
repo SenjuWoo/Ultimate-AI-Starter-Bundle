@@ -842,7 +842,7 @@ function Remove-UabsTomlServerText {
   # block before the package literal -- which is exactly what was being hunted.
   # The optional leading comment is the one-line note written above each
   # entry. Leaving it behind accumulates an orphan per enable/disable cycle.
-  $pattern = '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^[ \t]*\[' + [regex]::Escape($Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*' + (Get-UabsTomlHeaderPattern) + '|\z)'
+  $pattern = Get-UabsTomlServerPattern $Section
   $blocks = [regex]::Matches($text, $pattern)
   # Sub-tables belong to their parent: dropping [x.github] but keeping
   # [x.github.env] leaves an orphan the TOML parser will reject or misread.
@@ -1090,7 +1090,7 @@ function Add-UabsMcpToml {
     $policy = [pscustomobject]@{ Head = @(); Tools = '' }
     if ($declared) {
       $family = [regex]::Escape($Section) + '\.' + (Get-UabsTomlNamePattern $s['id'])
-      $existing = [regex]::Match($text, '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^[ \t]*\[' + $family + '\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*(?![ \t]*\[' + $family + '\.)' + (Get-UabsTomlHeaderPattern) + '|\z)')
+      $existing = [regex]::Match($text, '(?ms)' + (Get-UabsTomlNotePattern) + '^[ \t]*\[' + $family + '\].*?(?=' + (Get-UabsTomlNotePattern) + '^(?![ \t]*\[' + $family + '\.)' + (Get-UabsTomlHeaderPattern) + '|\z)')
       $policy = Get-UabsTomlServerPolicy -Table $existing.Value -ToolTimeout $toolTimeout -KeepUserState:$KeepUserState
     }
     if ($toolTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*tool_timeout_sec\b' }).Count) { $block += "tool_timeout_sec = $toolTimeout`r`n" }

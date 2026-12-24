@@ -62,6 +62,11 @@ try {
     Remove-Item -LiteralPath (Join-Path $env:CODEX_HOME 'models_cache.json')
     $script:said.Clear(); & $step
     Assert ([IO.File]::ReadAllText($agent) -ceq $kept) 'an updated agent text reset its model'
+    $hand = $kept -replace '(?m)^model = "[^"]*"', "model='my-model'"
+    [IO.File]::WriteAllText($agent, $hand.Replace('description = "', 'description = "Older. '), $utf8)
+    & $step
+    Assert ([IO.File]::ReadAllText($agent) -ceq $hand) 'a model written by hand was reset'
+    [IO.File]::WriteAllText($agent, $kept, $utf8)
     $script:said.Clear(); $Providers = @('Kimi'); & $step
     Assert (-not $script:said.Count) 'the step ran without Codex'
   }
@@ -136,6 +141,9 @@ try {
     Assert ($pstate.plugins['superpowers'].status -eq 'reinstall-failed') $pstate.plugins['superpowers'].status
     Assert (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) 'a failed reinstall lost the switch'
     Assert ([IO.File]::ReadAllText($settings).Contains('"theme"')) 'another setting was lost'
+    # Two keys that differ only in case are legal JSON; Windows PowerShell 5.1 cannot read them by itself.
+    Write-Fixture $settings ('{"env":{"HTTP_PROXY":"x","http_proxy":"x"},"enabledPlugins":{"' + $id + '":false}}')
+    Assert (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) 'a switched-off plugin was read as on'
     # Not installed and switched off: nothing is installed and the copied skills stay.
     $script:cliInstalls = $true
     Write-Fixture (Join-Path $claude 'plugins\installed_plugins.json') '{"plugins":{}}'

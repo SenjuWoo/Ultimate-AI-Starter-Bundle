@@ -75,8 +75,8 @@ function Get-HermesServers {
   foreach ($line in $lines) {
     if ($line -match '^mcp_servers:\s*$') { $inBlock = $true; continue }
     if (-not $inBlock) { continue }
-    if ($line -match '^\S') { break }                      # back to top level
     if ($line -match '^\s*$' -or $line -match '^\s*#') { continue }
+    if ($line -match '^\S') { break }                      # back to top level
 
     if ($line -match '^  (?<name>[^\s:#][^:]*):\s*$') {
       if ($cur -and $cur.command) { $out += $cur }

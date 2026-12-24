@@ -509,9 +509,10 @@ _MESSAGE_FILE = re.compile(
 
 def message_file_text(text: str, cwd: Path, tool: str = "") -> str:
     """Contents of the message files a commit/PR command names (bounded, best effort)."""
-    found = []
-    base = acting_folder(text, cwd, "WORK", tool)
-    for match in _MESSAGE_FILE.finditer(text):
+    found, base = [], None
+    for k, match in enumerate(_MESSAGE_FILE.finditer(text)):
+        if k == 0:
+            base = acting_folder(text, cwd, "WORK", tool)
         target = next(group for group in match.groups() if group)
         if target == "-":
             continue
@@ -543,12 +544,22 @@ def acting_repo(text: str, cwd: Path, wanted: str, tool: str = "") -> Path | Non
     return repo_root(folder) if folder else None
 
 
+_said = []  # the line below is said once
+
+
 def acting_folder(text: str, cwd: Path, wanted: str, tool: str = "") -> Path | None:
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
         sys.path.insert(0, here)
-    import shell_walk
-    return shell_walk.act_folder(text, cwd, getattr(shell_walk, wanted), tool)
+    try:
+        import shell_walk
+        return shell_walk.act_folder(text, cwd, getattr(shell_walk, wanted), tool)
+    except Exception as exc:
+        if not _said:
+            _said.append(True)
+            print("completeness_gate: shell_walk.py beside it did not answer (" + type(exc).__name__ + "), so the folder a "
+                  "command works in is unknown and its push, publish and commit checks were skipped", file=sys.stderr)
+        return None
 
 
 def attribution_decision(text: str, cwd: Path, tool: str = "") -> dict | None:
@@ -646,6 +657,10 @@ def post_commit_notice(payload: dict, cwd: Path, command: str = "") -> str:
     """
     tool = str(payload.get("tool_name") or payload.get("toolName") or "")
     root = acting_repo(command, cwd, "WORK", tool) if command else repo_root(cwd)
+    if root is None and command:  # the host may report the folder the command ended in: `cd sub && git commit`
+        ended = Path(os.path.normpath(cwd))
+        if any(acting_folder(command, start, "WORK", tool) == ended for start in list(ended.parents)[:4]):
+            root = repo_root(ended)
     if root is None:
         return ""
     problems = findings(root)

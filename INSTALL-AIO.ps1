@@ -1495,7 +1495,7 @@ if ($Providers -contains 'Claude' -and -not $ToolsOnly) {
 # are replaced or removed: an agent of the user's with the same name is kept.
 if (-not $ToolsOnly) {
   $tierStamp = 'uabs-managed: agent-tier'
-  $tierModelLine = '(?m)^(model|model_reasoning_effort) = "[^"\r\n]*"'
+  $tierModelLine = '(?m)^[ \t]*(model|model_reasoning_effort)[ \t]*=[ \t]*(?:"[^"\r\n]*"|''[^''\r\n]*'')'
   $codexModels = Join-Path $PackRoot 'TOOLS\codex_models.py'
   foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
     if ($Providers -notcontains $tierProvider) { continue }

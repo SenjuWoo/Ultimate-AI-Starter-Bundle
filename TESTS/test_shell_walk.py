@@ -105,6 +105,33 @@ A  cmd //c "cd /d @A && git push"
 ?  cd @P/not-there; git push
 ?  cd @P/not-there && git -C @A push; git push
 ?  ssh host "cd @A && git push"
+A  if [ -d @A ]; then cd @A; else echo missing; exit 1; fi; git push
+A  [ -d @A ] && cd @A || exit 1; git push
+A  [ -d @A ] && cd @A || { echo no; exit 1; }; git push
+A  if [ ! -d @A ]; then exit 1; fi; cd @A; git push
+A  die() { echo no; exit 1; }; [ -d @A ] && cd @A || die; git push
+S  [ -d @P/not-there ] && exit 1; git push
+S  [ -d @P/not-there ] && exit 1 || X=1; git push
+?  [ -d @A ] && cd @A || X=1; git push
+?  [ -d @A ] && cd @A || X=1 | cat; git push
+?  [ -d @A ] && cd @A || cd @B; git push
+?  [ -d @A ] && cd @A || { cd @B; }; git push
+?  [ -d @A ] && cd @A || if true; then cd @B; fi; git push
+?  [ -d @P/not-there ] && cd .. || { git push; exit 1; }; git push
+A  if [ ! -d @A ]; then git status; exit 1; fi; cd @A; git push
+B  (exit 1); cd @B; git push
+?  exit 0; git push
+B  cd @A; cd @B; cd "$OLDPWD"; cd "$OLDPWD"; git push
+?  cd "$OLDPWD"; git push
+?  cd "~/"; git push
+?  timeout 60 ssh host git push
+?  timeout 60 ssh host bash -c 'git push'
+?  sshpass -p x ssh host git push
+?  rtk docker exec c git push
+?  docker exec c git -C @A push
+?  sudo docker exec c git push
+?  docker-compose exec app git push
+A  cd @A && timeout 60 git push
 '''
 
 POWERSHELL = r'''
@@ -125,7 +152,7 @@ B  if ($false) { cd '@A' }\nelse { cd '@B'; git push }
 ?  foreach ($d in '@A') { cd $d; git push }
 A  & { cd '@A' }; git push
 A  try { cd '@A'; git push } finally { cd '@B' }
-?  try { throw 'x' } catch { cd '@A' }; git push
+A  try { throw 'x' } catch { cd '@A' }; git push
 ?  function f { cd '@A' }; f; git push
 ?  $sb = { cd '@A' }; & $sb; git push
 A  cd '@A'; $out = git push 2>&1
@@ -138,6 +165,21 @@ A  $h = @{ a = 1; b = '@B' }; cd '@A'; git push
 A  "cd '@A'; git push" | iex
 A  pwsh -NoProfile -WorkingDirectory '@A' -Command 'git push'
 A  $r='@A'; git -C $r push
+A  Set-Location '@A' -ErrorAction Stop; git push
+A  Set-Location -Path '@A' -EA Stop; git push
+A  Set-Location -LiteralPath '@A' -ErrorAction:Stop -Verbose; git push
+A  Push-Location '@A' -ErrorAction Stop; git push
+A  if (Test-Path '@A') { Set-Location '@A' } else { throw 'no' }\ngit push
+A  try { cd '@A' -ErrorAction Stop } catch { exit 1 }\ngit push
+A  if (-not (Test-Path '@A')) { exit 1 }; cd '@A'; git push
+A  function Die($m) { Write-Host $m; exit 1 }; if (Test-Path '@A') { cd '@A' } else { Die 'no' }; git push
+?  function Go($d) { Set-Location $d }; Go '@A'; git push
+?  if (Test-Path '@A') { cd '@A' } else { Write-Host 'no' }; git push
+.  cd..; git push
+S  Invoke-Command -ScriptBlock { git push }
+?  Invoke-Command -ComputerName h -ScriptBlock { git push }
+?  Invoke-Command -ComputerName h { cd '@A'; git push }
+?  Start-Job { git push } | Wait-Job
 '''
 
 
@@ -189,16 +231,28 @@ class ShellWalk(unittest.TestCase):
         posix = "/" + self.base.as_posix()[0].lower() + self.base.as_posix()[2:]
         self.assertEqual(self.ask(f'cd "{posix}/A" && git push', "Bash"), Path(os.path.normpath(self.base / "A")))
 
+    @unittest.skipUnless(os.name == "nt", "drive letters")
+    def test_windows_path_without_quotes(self):
+        """Bash drops the backslashes, so its cd fails and the push runs where the chat sits."""
+        command = "cd " + str(self.base / "A") + "; git push"
+        self.assertIsNone(self.ask(command, "Bash"))
+        for tool in ("PowerShell", "", "run_command"):
+            self.assertEqual(self.ask(command, tool), self.base / "A")
+        self.assertEqual(self.ask('cd /d "' + str(self.base / "A") + '" && git push', "run_command"), self.base / "A")
+
     def test_odd_input_is_quick_and_quiet(self):
         """The hook runs on every shell call."""
+        twice = "F0='cd .'; " + "".join(f'F{k}=\'eval "$F{k - 1}"; eval "$F{k - 1}"\'; ' for k in range(1, 18)) + 'eval "$F17"; git push'
         for command in ("git push '", "git push \"$(", "$(" * 5000 + "git push", "(" * 5000 + "git push", "{ " * 5000 + "git push",
                         'F="$F$F$F$F"; ' * 2000 + 'cd "$F" && git push', "git push " + "<< x | " * 7000, "a1=1;" * 20000 + "git push",
                         "git push\n" + "std::cout << value << std::endl;\n" * 3000, "if true; then " * 3000 + "git push", "`" * 9999 + "git push",
+                        twice, "git push " + "<<<a " * 28_800, "git push; " + "$a[" * 24_000, "git push\n" + "{}\n" * 48_000,
+                        "".join(f"v{k}=1; " for k in range(3600)) + "x && y; " * 4000 + "git push",
                         "bash -c \"" * 200 + "git push", "x" * 400_000 + "; git push", "cd \\", "$", "@'", "", "\0", ")" * 3000, "<<", "case x in"):
             for tool in ("Bash", "PowerShell", ""):
                 started = time.perf_counter()
                 walk.act_folder(command, self.base / "S", walk.PUSH, tool)
-                self.assertLess(time.perf_counter() - started, 3, command[:40])
+                self.assertLess(time.perf_counter() - started, 2.5, command[:40])
 
 
 if __name__ == "__main__":

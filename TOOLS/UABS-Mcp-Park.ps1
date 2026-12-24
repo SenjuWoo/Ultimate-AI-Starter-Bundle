@@ -96,7 +96,7 @@ function Get-UabsHermesDefaultEntries {
         Provider = $Provider; Id = $name; Style = 'yaml'; Path = $ConfigPath; Section = 'mcp_servers'
         Text = $block; Definition = $null; Block = $block
         # Its own key only (four spaces in): a nested block has switches of its own.
-        Disabled = [bool]($block -match '(?im)^    enabled:\s*(?<q>["'']?)false\k<q>[ \t]*(?:#[^\r\n]*)?\r?$')
+        Disabled = [bool]($block -match '(?im)^    enabled:\s*(?<q>["'']?)false\k<q>(?:[ \t]+#[^\r\n]*|[ \t]*)\r?$')
       }
     }
   }
@@ -141,7 +141,7 @@ function Get-UabsGlobalMcpEntries {
     # TOML: a server is its [section.name] table plus any sub-tables ([..env]).
     # The id is the bare name: [s.x], [s."x"] and [s.'x'] are one table.
     $text = [IO.File]::ReadAllText($t.Path)
-    $pattern = '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)*^[ \t]*\[' + [regex]::Escape($t.Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)*' + (Get-UabsTomlHeaderPattern) + '|\z)'
+    $pattern = Get-UabsTomlServerPattern $t.Section
     $byName = [ordered]@{}
     $ownTable = @{}
     foreach ($m in [regex]::Matches($text, $pattern)) {

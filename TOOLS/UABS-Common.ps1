@@ -1510,10 +1510,24 @@ function Get-UabsTomlNamePattern([string]$Name) {
 
 function Get-UabsTomlHeaderPattern {
   <# One line that opens a table, however its names are quoted; use it after ^ in
-     (?m). A row of a nested array starts with [ too and is not one: it ends in a
-     comma, or the bracket that closes the array comes next. #>
-  $key = '(?:"[^"\r\n]*"|''[^''\r\n]*''|[\w-]+)'
-  return '[ \t]*\[\[?[ \t]*' + $key + '(?:[ \t]*\.[ \t]*' + $key + ')*[ \t]*\]\]?[ \t]*(?:#[^\r\n]*)?(?=\r?$)(?!(?>(?:\s+|#[^\r\n]*)*)\])'
+     (?m). A row of a nested array starts with [ too and is not one: a comma ends it
+     or comes next, or the bracket that closes the array does. #>
+  $key = '(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*''|[\w-]+)'
+  return '[ \t]*\[\[?[ \t]*' + $key + '(?:[ \t]*\.[ \t]*' + $key + ')*[ \t]*\]\]?[ \t]*(?:#[^\r\n]*)?(?=\r?$)(?!(?>(?:\s+|#[^\r\n]*)*)[\],])'
+}
+
+function Get-UabsTomlNotePattern {
+  <# The comment lines right above a table, from the first one on; matches nothing
+     where there are none. Needs (?m). Starting at the first line only keeps a long
+     run of comments from being read again for each of its lines. #>
+  return '(?<!^[ \t]*#[^\r\n]*\r?\n)(?<note>(?>(?:^[ \t]*#[^\r\n]*\r?\n)*))'
+}
+
+function Get-UabsTomlServerPattern([string]$Section) {
+  <# Every [section.name] table and sub-table with the comments above it, up to the
+     comments above the next table. #>
+  $note = Get-UabsTomlNotePattern
+  return '(?ms)' + $note + '^[ \t]*\[' + [regex]::Escape($Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
 }
 
 function Update-UabsGrokMcpBlock {
@@ -1544,8 +1558,11 @@ function Update-UabsGrokMcpBlock {
 
   $cmdNorm = ($Command -replace '\\', '/').Trim()
   $argNorm = (@($ArgList | ForEach-Object { ($_ -replace '\\', '/').Trim() }) -join ([char]31))
-  $tablePattern = '(?ms)^[ \t]*\[mcp_servers\.' + (Get-UabsTomlNamePattern $Name)
-  $block = [regex]::Match([string]$content, $tablePattern + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)(?=^[ \t]*\[|\z)')
+  $note = Get-UabsTomlNotePattern
+  $tablePattern = '(?ms)' + $note.Replace('?<note>', '?<own>') + '^[ \t]*\[mcp_servers\.' + (Get-UabsTomlNamePattern $Name)
+  $tableEnd = '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
+  $block = [regex]::Match([string]$content, $tablePattern + $tableEnd)
+  $comments = if ($block.Success) { $block.Groups['own'].Value } else { '' }
   # A server the user switched off stays off when its block is rewritten.
   $enabled = if ($block.Success -and $block.Groups['body'].Value -match '(?m)^[ \t]*enabled[ \t]*=[ \t]*false\b') { 'false' } else { 'true' }
   if ($SkipIfPresent -and $content) {
@@ -1581,7 +1598,9 @@ function Update-UabsGrokMcpBlock {
     Copy-Item -LiteralPath $configPath -Destination $bak -Force
   }
 
-  $content = [regex]::Replace([string]$content, $tablePattern + '(?:\.env)?\][ \t]*(?:#[^\r\n]*)?\r?\n.*?(?=^[ \t]*\[|\z)', '')
+  # The variables of the server are only replaced where this call brings some.
+  $subTable = if ($EnvMap -and $EnvMap.Count) { '(?:\.env)?' } else { '' }
+  $content = [regex]::Replace([string]$content, $tablePattern + $subTable + $tableEnd, '')
   $content = [regex]::Replace([string]$content, '(\r?\n){3,}', "`r`n`r`n").Trim()
 
   $cmd = $Command.Replace('\', '/')
@@ -1592,7 +1611,7 @@ function Update-UabsGrokMcpBlock {
   }
 
   $nl = "`r`n"
-  $block = '[mcp_servers.' + $Name + ']' + $nl
+  $block = $comments + '[mcp_servers.' + $Name + ']' + $nl
   $block += 'command = "' + $cmd + '"' + $nl
   $block += 'args = [' + $argsToml + ']' + $nl
   $block += 'enabled = ' + $enabled + $nl
@@ -4566,10 +4585,9 @@ function Test-UabsClaudePluginOff {
   param([string]$ClaudeHome, [string]$NativeId)
   $settingsPath = Join-Path $ClaudeHome 'settings.json'
   if (-not (Test-Path -LiteralPath $settingsPath -PathType Leaf)) { return $false }
-  try { $settings = [IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json } catch { return $false }
-  if (-not $settings -or -not $settings.enabledPlugins) { return $false }
-  $entry = $settings.enabledPlugins.PSObject.Properties[$NativeId]
-  return [bool]($entry -and $entry.Value -eq $false)
+  # Not ConvertFrom-Json: Windows PowerShell 5.1 fails on two keys that differ only in case.
+  try { $switches = (Read-UabsJsonDocument -Path $settingsPath)['enabledPlugins'] } catch { return $false }
+  return [bool]($switches -is [System.Collections.IDictionary] -and $switches.ContainsKey($NativeId) -and $switches[$NativeId] -eq $false)
 }
 
 function Set-UabsClaudePluginOff {

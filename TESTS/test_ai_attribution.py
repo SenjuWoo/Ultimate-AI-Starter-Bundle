@@ -112,6 +112,30 @@ def test_message_files_and_session_links_are_caught() -> None:
         assert needle in gate._NEEDLES, "a commit that passes its message by file never reaches the gate"
 
 
+def test_without_its_folder_reader_the_gate_says_so() -> None:
+    import json
+    import shutil
+    import subprocess
+    import sys
+    import tempfile
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as raw:
+        hooks, work = Path(raw) / "hooks", Path(raw) / "work"
+        work.mkdir()
+        shutil.copytree(ROOT / "TOOLS" / "hooks", hooks, ignore=shutil.ignore_patterns("shell_walk.py", "__pycache__"))
+        (work / "msg.txt").write_text("fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n", encoding="utf-8")
+
+        def ask(command: str):
+            payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(work)})
+            return subprocess.run([sys.executable, str(hooks / "completeness_gate.py"), "--pre"], input=payload.encode("utf-8"),
+                                  capture_output=True, cwd=work)
+
+        whole = ask('git commit -F "' + (work / "msg.txt").as_posix() + '"')
+        assert b'"deny"' in whole.stdout, "a message file with its whole path needs no folder"
+        for done in (whole, ask("git push")):
+            assert done.returncode == 0 and done.stderr.count(b"shell_walk.py") == 1, done.stderr
+        assert not ask("git status").stderr, "a command without a check says nothing"
+
+
 def test_push_check_reads_utf8_and_git_options() -> None:
     """Git prints UTF-8 whatever the console code page, and `git -C dir push` is a push too."""
     import json
@@ -231,6 +255,13 @@ def test_other_apps_instruction_files_are_excluded_from_claude() -> None:
         # An import written as code is not one, so nothing of the list goes.
         path.with_name("CLAUDE.md").write_text("Codex reads `@~/.codex/AGENTS.md`.\n```\n@~/.grok/AGENTS.md\n```\n", encoding="utf-8")
         assert after_apply(claudeMdExcludes=list(tool.EXCLUDES))["claudeMdExcludes"] == list(tool.EXCLUDES)
+        # The end of a block must not be taken for the start of another one, which would swallow the import after it.
+        block = "sh\n  uabs doctor\n  ```\n\n"
+        for before in ("- Check:\n  ```" + block + "- ```" + block, "1. ```" + block, "```uabs doctor``` checks it.\n\n", "````md\n```\n````\n\n",
+                       "~~~\n```\n~~~\n", "> ```\n> x\n> ```\n", "```\nnever closed\n\n"):
+            assert tool.imported(before + "@~/.codex/AGENTS.md\n") == {"**/.codex/AGENTS.md"}, before
+        for code in ("- ```\n  @~/.codex/AGENTS.md\n  ```\n", "````md\n```\n@~/.codex/AGENTS.md\n```\n````\n", "~~~\n@~/.codex/AGENTS.md\n~~~\n"):
+            assert tool.imported(code) == set(), code
         odd = {"a": 1}
         assert after_apply(claudeMdExcludes=[odd])["claudeMdExcludes"] == [odd, *tool.EXCLUDES], "an entry of another type"
         path.with_name("CLAUDE.md").write_text("@~/.codex/AGENTS.md\n", encoding="utf-8")
@@ -244,7 +275,7 @@ def test_other_apps_instruction_files_are_excluded_from_claude() -> None:
 
         # One line per finding, each with a step that helps: --apply cannot repair a value that is no list.
         assert ["AGENTS.md" in line and line.endswith("--apply") for line in findings(attribution=off)] == [True]
-        assert "blocks a file" in findings(attribution=off, claudeMdExcludes=list(tool.EXCLUDES))[0]
+        assert "blocks a file" in findings(attribution=off, claudeMdExcludes=[odd, *tool.EXCLUDES])[0]
         shape, attribution = findings(claudeMdExcludes="x")
         assert "Make it a list" in shape and "attribution: ON" in attribution and attribution.endswith("--apply"), (shape, attribution)
         # The backup holds the settings from before attribution went off; a later, unrelated default keeps it.
@@ -262,6 +293,7 @@ if __name__ == "__main__":
     test_a_push_is_judged_in_the_repository_it_publishes()
     test_hooks_stay_fast_on_ordinary_git_options()
     test_message_files_and_session_links_are_caught()
+    test_without_its_folder_reader_the_gate_says_so()
     test_push_check_reads_utf8_and_git_options()
     test_one_tool_list_everywhere()
     test_git_level_guard()

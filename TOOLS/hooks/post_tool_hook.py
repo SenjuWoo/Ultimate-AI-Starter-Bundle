@@ -167,6 +167,11 @@ def selftest() -> int:
             notes = cause_notes(commit)
             assert len(notes) == 1 and "CHANGELOG.md" in notes[0] and "end-of-turn" in notes[0], notes
             assert cause_notes(commit) == [], "the same finding is said once"
+            # A host may report the folder the command ended in, not the one it started in.
+            os.mkdir(os.path.join(tmp, "sub"))
+            shutil.rmtree(os.environ["LOCALAPPDATA"])  # what was said before
+            moved = {"tool_name": "Bash", "tool_input": {"command": "cd sub && git commit -m bump"}, "cwd": os.path.join(tmp, "sub")}
+            assert len(cause_notes(moved)) == 1, "a commit after `cd sub` was not looked at"
             assert cause_notes({"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": tmp}) == []
             assert cause_notes({"tool_name": "Write", "tool_input": {"file_path": os.path.join(tmp, "VERSION.txt")}, "cwd": tmp}) == []
             # A shell-written config file naming a drive this machine lacks.

@@ -97,6 +97,30 @@ try {
     Assert (@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs')) -contains 'docs') 'the table was not removed'
     $now = Read-Toml $path
     Assert (-not $now.docs -and $now.other.command -eq 'x') 'the wrong part was removed'
+    # The comma may also open the next row, and a quoted name may hold a quote.
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"npx`"`nrules = [`n  [`"a`"]`n  , [`"b`"]`n]`n[projects.`"a\`"b`"]`ntrust = 1`n[mcp_servers.other]`ncommand = `"x`"`n"
+    Assert (@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs')) -contains 'docs') 'the table was not removed'
+    $now = Read-Toml $path
+    Assert (-not $now.docs -and $now.other.command -eq 'x' -and [IO.File]::ReadAllText($path).Contains('trust = 1')) 'a table after it went with it'
+  }
+  Case 'The Grok block writer takes its own table and comments, nothing of its neighbours' {
+    foreach ($nl in "`n", "`r`n") {
+      $text = "# about docs`n[mcp_servers.docs]`ncommand = `"old`"`nargs = []`nrules = [`n  [`"a`", `"b`"],`n]`nenabled = false`n`n[mcp_servers.docs.env]`nMINE = `"1`"`n`n# my note`n# second line`n[mcp_servers.other]`ncommand = `"x`"`n"
+      $path = New-Fixture $text.Replace("`n", $nl)
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -SkipIfPresent -ConfigPath $path 6>$null
+      $now = Read-Toml $path
+      Assert ($now.docs.command -eq 'npx' -and $now.docs.enabled -eq $false) 'the server was switched back on'
+      Assert ($now.docs.env.MINE -eq '1') 'a variable of the user was dropped'
+      $flat = [IO.File]::ReadAllText($path).Replace("`r`n", "`n")
+      Assert ($flat.Contains("# my note`n# second line`n[mcp_servers.other]")) 'the comments of the next server were lost'
+      Assert ($flat.Contains("# about docs`n[mcp_servers.docs]")) 'its own comment stayed behind'
+    }
+  }
+  Case 'Long comment blocks are read once' {
+    $path = New-Fixture ("[mcp_servers.docs]`ncommand = `"x`"`n" + (('# ' + ('note ' * 80) + "`n") * 1000) + "`n[mcp_servers.other]`ncommand = `"y`"`n")
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    Assert (@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs')) -contains 'docs') 'the table was not removed'
+    Assert ($clock.Elapsed.TotalSeconds -lt 5) ('it took ' + $clock.Elapsed.TotalSeconds + ' s')
   }
 
   foreach ($name in @('docs', '"docs"', "'docs'")) {
@@ -204,6 +228,20 @@ def save_config(cfg):
   function Add-UabsPlan { }
   function Add-UabsLedger { }
   function Test-UabsServerFamily($Entry, [string]$Family) { return ([string]$Entry['command'] -eq $Family) }
+  Case 'The installer and the handshake read the same Hermes servers as switched off' {
+    . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
+    $reader = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PackRoot 'TOOLS\Test-McpHandshake.ps1'), [ref]$null, [ref]$null).Find({
+      param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-HermesServers' }, $true)
+    . ([scriptblock]::Create($reader.Extent.Text))
+    $yaml = Join-Path $fixture 'hermes-switches.yaml'
+    function Get-UabsHermesPaths { return @{ Home = $fixture; Config = $yaml; Exe = 'hermes' } }
+    Set-Utf8NoBom -Path $yaml -Text "mcp_servers:`n  first:`n# a comment in the first column`n    command: npx`n    enabled: false`n  second:`n    command: npx`n    enabled: 'false' # off`n  third:`n    command: npx`n    enabled: false#text`n  fourth:`n    command: npx`nmodel: x`n"
+    $script:SwitchedOff = @()
+    $on = @(Get-HermesServers | ForEach-Object { $_.id })
+    Assert (($on -join ',') -ceq 'third,fourth') ('the handshake asks ' + ($on -join ','))
+    Assert ((@($script:SwitchedOff) -join ',') -ceq 'first,second') ('the handshake leaves out ' + ($script:SwitchedOff -join ','))
+    Assert ((@(Get-UabsSwitchedOffMcpIds -Provider Hermes) -join ',') -ceq 'first,second') ('the installer leaves out ' + ((Get-UabsSwitchedOffMcpIds -Provider Hermes) -join ','))
+  }
   Case 'The Hermes profile migration keeps a switched-off server off and still moves its pin' {
     $wanted = @{ command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); enabled = $true }
     $map = @{ docs = @{ command = 'npx'; args = @('-y', 'docs-mcp@1.0.0'); enabled = $false } }

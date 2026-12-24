@@ -1,3 +1,18 @@
+## 9.9.1 (2026-12-24)
+
+9.9.0 went out before its last review was finished. This version has the fixes from that review.
+
+- **The push check knows which folder a command pushes from.** It reads a command the way Bash, PowerShell or cmd does: folders kept in variables, quotes, subshells, here-documents, `bash -c "..."`, steps that a failed step skips, and branches that end in `exit` or `throw`. Before, it could judge the folder of the chat instead, and block or pass the wrong repository. A push over `ssh` or inside a container is no longer checked against a repository on this PC, also behind `sudo` or `timeout`. Where a command does not show the folder, the check stays silent, and it gives up after one second.
+- When a part of the push check is missing, it says so instead of skipping the check without a word.
+- A Superpowers plugin you switched off in Claude stays off also when its update fails halfway or it is not installed at all.
+- **The Grok MCP writer changes only its own server.** Rewriting an entry deleted your comments above the next server, dropped the server's own variables, and could break the file or switch the server back on when a setting held a nested list. Comments above a server now move with it, in every tool that moves servers.
+- A changed helper text no longer puts a Codex helper back on the packaged model.
+- Claude's exclude list: a code block in your `CLAUDE.md` no longer hides an import that follows it, and an unusual entry in the list no longer stops the check.
+- The installer and the connection test agree on which Hermes servers are switched off.
+- Rules that changed in 9.9.0 and were not listed there: a tool that is missing from the PC is installed after one short question, no longer straight away; a tag is pushed by hand only in a repository without a release workflow, and the recovery guide lost its tag commands; `prototype/*` branches may stay beside `main`; without the two optional local models, `backroom-consult` ends in `blocked-recovery` and nobody looks for them.
+- Corrected facts in the README, the settings guide and the usage guide: Ponytail, Firecrawl, and the default model in the Grok starter.
+- 66 canonical skills total shipped.
+
 ## 9.9.0 (2026-12-23)
 
 **Finished work, from every side**
@@ -12,16 +27,15 @@
 
 - Grok's own tool calls are now checked. Its shell and file tools use other names than the hooks expected, so every call was let through.
 - Antigravity file writes and edits get the same path and content checks as the other apps.
-- **The push check knows which folder a command pushes from.** It reads a command the way Bash, PowerShell or cmd does: folders kept in variables, quotes, subshells, here-documents, `bash -c "..."` and what a failed step skips. Before, it often judged the folder of the chat instead, and blocked or passed the wrong repository. Where a command does not show the folder, the check stays silent.
+- The push check follows a folder kept in a variable (`cd "$REPO" && git push`) and a `cd` inside `bash -c "..."`; it judged the folder of the chat instead.
 - Claude no longer loads another app's home `AGENTS.md` on top of its own `CLAUDE.md` when that folder is added to a chat. Your own `claudeMdExcludes` entries stay, and a file your `CLAUDE.md` imports is not excluded, also when you add the import later.
 - The Ponytail mode also controls the Kimi plugin.
 
 **Installer**
 
 - **An install no longer switches an MCP server back on that you switched off**, in any app, and does not wait for it to answer. Enabling its profile yourself still switches it on.
-- A Superpowers plugin you switched off in Claude or Kimi stays off, also when its update fails halfway or it is not installed at all, and its skills stay available as copies.
-- The Grok MCP writer, parking and unparking understand quoted server names. A second table was written, and the app then refused the whole config. Comments above a server move with it.
-- A changed helper text no longer puts a Codex helper back on the packaged model.
+- A Superpowers plugin you switched off in Claude or Kimi stays off, and its skills stay available as copies.
+- The Grok MCP writer, parking and unparking understand quoted server names. A second table was written, and the app then refused the whole config.
 - The Codex toolbox entry gets the same Forge folders as in the other apps, also after Codex saved the file in its own format.
 - Lines written by your post-install script are not reported as hand edits any more.
 - Files are only rewritten and backed up when something changed: not for a different key order, and not a second time for the same text.
@@ -40,7 +54,6 @@
 - `uabs lesson init` and `uabs lesson inbox` finish much faster.
 - `uabs quality check` compares files instead of history, so a release merged by squash is no longer called stale.
 - Unity MCP 2.2.0.
-- Rules that changed: a tool that is missing from the PC is installed after one short question, no longer straight away; a tag is pushed by hand only in a repository without a release workflow, and the recovery guide lost its tag commands; `prototype/*` branches may stay beside `main`; without the two optional local models, `backroom-consult` ends in `blocked-recovery` and nobody looks for them.
 - Corrected settings, model and provider facts across the guide, starters and prompts.
 - 66 canonical skills total shipped.
 

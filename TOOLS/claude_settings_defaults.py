@@ -50,11 +50,30 @@ def settings_path(args: list[str]) -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")) / "settings.json"
 
 
+FENCE = re.compile(r"[ \t]*(?:(?:[-*+]|\d{1,9}[.)]|>)[ \t]+)*(`{3,}(?=[^`]*$)|~{3,})")
+
+
+def without_code_blocks(markdown: str) -> str:
+    """The text outside fenced code blocks. A fence that is never closed counts as text: an import too many costs
+    a few tokens, one too few takes a file away from the user."""
+    lines, kept, k = markdown.splitlines(), [], 0
+    while k < len(lines):
+        fence = FENCE.match(lines[k])
+        if fence:
+            closing = re.compile(r"[ \t>]*" + re.escape(fence.group(1)[0]) + "{%d,}[ \\t]*" % len(fence.group(1)))
+            end = next((j for j in range(k + 1, len(lines)) if closing.fullmatch(lines[j])), None)
+            if end is not None:
+                k = end + 1
+                continue
+        kept.append(lines[k])
+        k += 1
+    return "\n".join(kept)
+
+
 def imported(claude_md: str) -> set[str]:
     """The EXCLUDES entries whose file CLAUDE.md imports: an exclude would drop that @import too."""
     # Claude Code does not import what stands in a code block or a `code span`.
-    text = re.sub(r"(?ms)^[ \t]*(```|~~~).*?(?:^[ \t]*\1|\Z)", " ", claude_md)
-    text = re.sub(r"(`+)(?!`).*?(?<!`)\1(?!`)", " ", text).replace("\\", "/")
+    text = re.sub(r"(`+)(?!`).*?(?<!`)\1(?!`)", " ", without_code_blocks(claude_md)).replace("\\", "/")
     return {p for p in EXCLUDES if re.search(r"@\S*" + re.escape(p[2:]), text)}
 
 
@@ -177,7 +196,8 @@ def check(path: Path) -> int:
     if attribution_differs(new, data):
         print("Claude attribution: ON (commit trailer / PR footer still added). Run: " + APPLY)
     if new.get("claudeMdExcludes") != data.get("claudeMdExcludes"):
-        blocked = imported(imports(path)) & set(data.get("claudeMdExcludes") or [])
+        wanted = list(imported(imports(path)))  # an entry of the user may be of any type
+        blocked = [p for p in data.get("claudeMdExcludes") or [] if p in wanted]
         print("Claude instructions: " + ("claudeMdExcludes blocks a file your CLAUDE.md imports" if blocked else
                                          "another app's AGENTS.md can still load into a session (claudeMdExcludes)") + ". Run: " + APPLY)
     return 1
