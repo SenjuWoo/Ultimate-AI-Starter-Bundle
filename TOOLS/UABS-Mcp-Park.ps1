@@ -203,8 +203,9 @@ function Get-UabsMcpLaunchText {
   }
   if ($Entry.Style -eq 'toml') {
     # Only the server's own table, never its env/header subtables or comments.
-    $body = @([regex]::Split($Entry.Text, '(?m)^\[[^\]\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$'))[1]
-    $pattern = '(?ms)^[ \t]*(?:command|args|url)[ \t]*=[ \t]*(?:\[[^\]]*\]|[^\r\n]*)'
+    $held = Protect-UabsTomlText $Entry.Text
+    $body = Remove-UabsTomlComments @([regex]::Split($held.Text, '(?m)^' + (Get-UabsTomlHeaderPattern)))[1]
+    return (@([regex]::Matches([string]$body, '(?m)' + (Get-UabsTomlRowPattern '(?:command|args|url)')) | ForEach-Object { Restore-UabsTomlText $_.Value.Trim() $held }) -join "`n")
   } else {
     $body = $Entry.Text
     $pattern = '(?ms)^    (?:command|args|url):[ \t]*(?:\[[^\]]*\]|[^\r\n]*(?:\r?\n(?:    |      )-[^\r\n]*)*)'

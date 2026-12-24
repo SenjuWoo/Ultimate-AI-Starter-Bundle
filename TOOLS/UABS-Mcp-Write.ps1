@@ -833,6 +833,20 @@ function Remove-UabsMcpJson {
   return $dropped
 }
 
+function Get-UabsTomlOwnLength($Blocks, [int]$Index) {
+  <# How much of a table (a match of Get-UabsTomlServerPattern) is its own. Comments behind
+     its last row belong to what follows, but between a table of the server's tools and
+     the server's next table they are the server's. #>
+  $m = $Blocks[$Index]
+  if ((Get-UabsTomlSubTable $m.Groups['sub'].Value) -and $Index + 1 -lt $Blocks.Count) {
+    $next = $Blocks[$Index + 1]
+    if ($next.Index -eq $m.Index + $m.Length -and $next.Groups['name'].Value.Trim([char[]]@('"', "'")) -ceq $m.Groups['name'].Value.Trim([char[]]@('"', "'"))) {
+      return $m.Value.TrimEnd([char[]]@("`r", "`n")).Length
+    }
+  }
+  return (Get-UabsTomlRowsEnd $m.Value)
+}
+
 function Remove-UabsTomlServerText {
   <# The text without the named server tables, and the names it dropped. Names
      compare unquoted: TOML reads [s.x], [s."x"] and [s.'x'] as one table. #>
@@ -868,12 +882,8 @@ function Remove-UabsTomlServerText {
       $m = $blocks[$i]
       $name = $m.Groups['name'].Value.Trim([char[]]@('"', "'"))
       if ($names -notcontains $name) { continue }
-      # Comments behind its last row belong to what follows; between two tables of the
-      # server's tools they are its own (Get-UabsTomlServerPolicy keeps them). One blank
-      # line stays, or every enable/disable cycle would leave another run of them.
-      $end = Get-UabsTomlRowsEnd $m.Value
-      if ((Get-UabsTomlSubTable $m.Groups['sub'].Value) -and $i + 1 -lt $blocks.Count -and $blocks[$i + 1].Index -eq $m.Index + $m.Length -and
-          $blocks[$i + 1].Groups['name'].Value.Trim([char[]]@('"', "'")) -ceq $name) { $end = $m.Value.TrimEnd($breaks).Length }
+      # One blank line stays, or every enable/disable cycle would leave another run of them.
+      $end = Get-UabsTomlOwnLength $blocks $i
       $before = $Text.Substring(0, $m.Index).TrimEnd($breaks)
       $after = $Text.Substring($m.Index + $end).TrimStart($breaks)
       $Text = $before + $(if ($before) { $nl + $(if ($after) { $nl }) }) + $after
@@ -981,7 +991,7 @@ function Get-UabsTomlTableFingerprint([string]$Text) {
   foreach ($line in ($Text -split '\r?\n')) {
     $at++
     if ($line -match '^[ \t]*(#.*)?$') { continue }
-    if ($heads.Contains($at) -and $line -match '^[ \t]*\[(?<h>[^\[\]]+)\][ \t]*(#.*)?$') {
+    if ($heads.Contains($at) -and $line -match '^[ \t]*\[(?<h>(?:"[^"\r\n]*"|''[^''\r\n]*''|[^\[\]"''\r\n])+)\][ \t]*(#.*)?$') {
       $table = $Matches['h'] -replace '(^|\.)(["''])([\w-]+)\2', '$1$3'
     } elseif ($line -match '^[ \t]*(?<up>(?:(?:[\w-]+|"[^"]*"|''[^'']*'')[ \t]*\.[ \t]*)*)(?<k>[\w-]+|"[^"]*"|''[^'']*'')[ \t]*=(?<v>.*)$') {
       # A dotted key (env.X = 1) is the key X of the table [..env].
@@ -1034,7 +1044,7 @@ function Get-UabsTomlServerPolicy {
   $at = -1
   foreach ($line in ($Table -split '\r?\n')) {
     $at++
-    if ($heads.Contains($at) -and $line -match '^[ \t]*\[(?<h>[^\[\]]+)\][ \t]*(#.*)?$') {
+    if ($heads.Contains($at) -and $line -match '^[ \t]*\[(?<h>(?:"[^"\r\n]*"|''[^''\r\n]*''|[^\[\]"''\r\n])+)\][ \t]*(#.*)?$') {
       # The first header is the server itself.
       $h = $Matches['h']
       if (-not $where) { $where = 'head'; $server = '\A[ \t]*' + ((@([regex]::Matches($h, '"[^"]*"|''[^'']*''|[\w-]+') | ForEach-Object { Get-UabsTomlNamePattern $_.Value.Trim([char[]]@('"', "'")) })) -join '[ \t]*\.[ \t]*') }
@@ -1044,7 +1054,10 @@ function Get-UabsTomlServerPolicy {
           if ($where -ne 'tools') { $tools += $note }
           $where = 'tools'
         } else {
-          if ($where -ne 'tools' -and $sub -match '^[ \t]*\.[ \t]*["'']?env["'']?[ \t]*$') { $envNote = $note }
+          if ($sub -match '^[ \t]*\.[ \t]*["'']?env["'']?[ \t]*$') {
+            $envNote = $note
+            if ($where -eq 'tools') { $tools = @($tools | Select-Object -First ($tools.Count - $note.Count)) }
+          }
           $where = 'other'
         }
       }
@@ -1084,10 +1097,10 @@ function Set-UabsTomlServerEnvText {
      everything else as it was. An inline env = { ... } or a dotted env.X = is
      left alone: a second env table beside it would be invalid TOML. #>
   param([string]$Table, [string]$Family, [string]$Header, [System.Collections.IDictionary]$Wanted)
-  if (-not $Wanted.Count -or $Table -match '(?m)^[ \t]*env[ \t]*[=.]') { return $Table }
+  if (-not $Wanted.Count -or $Table -match '(?m)^[ \t]*(?:env|"env"|''env'')[ \t]*[=.]') { return $Table }
   $nl = if ($Table.Contains("`r`n")) { "`r`n" } else { "`n" }
   $names = @($Wanted.Keys | Sort-Object)
-  $m = [regex]::Match($Table, '(?ms)^[ \t]*\[' + $Family + '\.env\][^\r\n]*(?<body>.*?)(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)')
+  $m = [regex]::Match($Table, '(?ms)^[ \t]*\[' + $Family + '\.' + (Get-UabsTomlNamePattern 'env') + '\][^\r\n]*(?<body>.*?)(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)')
   if (-not $m.Success) {
     $lines = @("[$Header.env]") + @($names | ForEach-Object { $_ + ' = ' + (ConvertTo-UabsTomlString ([string]$Wanted[$_])) })
     return ($Table.TrimEnd() + $nl + $nl + ($lines -join $nl) + $nl + $nl)
@@ -1159,12 +1172,17 @@ function Add-UabsMcpToml {
     $toolTimeout = if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { [string][int]$s['tool_timeout_sec'] } else { '' }
     # What the user set on an existing table is not a template target.
     $policy = [pscustomobject]@{ Head = @(); Tools = ''; EnvNote = @(); Tuned = $false }
+    $envApart = $null
     if ($declared) {
       $table = $existing.Value.Substring(0, (Get-UabsTomlRowsEnd $existing.Value))
-      foreach ($m in [regex]::Matches($text, (Get-UabsTomlServerPattern $Section))) {
+      $all = [regex]::Matches($text, (Get-UabsTomlServerPattern $Section))
+      for ($i = 0; $i -lt $all.Count; $i++) {
         # Its tables may also stand elsewhere in the file.
+        $m = $all[$i]
         if ($m.Index -ge $existing.Index -and $m.Index -lt $existing.Index + $existing.Length) { continue }
-        if ($m.Groups['sub'].Success -and $m.Groups['name'].Value.Trim([char[]]@('"', "'")) -ceq $s['id']) { $table += "`r`n`r`n" + $m.Value.Substring(0, (Get-UabsTomlRowsEnd $m.Value)) }
+        if (-not $m.Groups['sub'].Success -or $m.Groups['name'].Value.Trim([char[]]@('"', "'")) -cne $s['id']) { continue }
+        $table += "`r`n`r`n" + $m.Value.Substring(0, (Get-UabsTomlOwnLength $all $i))
+        if ($m.Groups['sub'].Value -match '^\.[ \t]*["'']?env["'']?[ \t]*$') { $envApart = $m }
       }
       $policy = Get-UabsTomlServerPolicy -Table $table -ToolTimeout $toolTimeout -KeepUserState:$KeepUserState
     }
@@ -1183,13 +1201,14 @@ function Add-UabsMcpToml {
     if ($declared) {
       # Same rule as JSON: an identical rewrite is not a change, and taking a
       # backup for it drops a .bak file into the user's project every run.
-      if ($existing.Success -and (Get-UabsTomlTableFingerprint $existing.Value) -ceq (Get-UabsTomlTableFingerprint $block)) { continue }
+      if ($existing.Success -and (Get-UabsTomlTableFingerprint $table) -ceq (Get-UabsTomlTableFingerprint $block)) { continue }
       if ($Provider -eq 'Codex' -and $existing.Success -and $policy.Tuned) {
         # A table the user tuned keeps its launcher and arguments; only a pinned
         # npm package moves to the catalog version, in place. Comments behind its last
         # row belong to what follows.
         $was = $existing.Value.Substring(0, (Get-UabsTomlRowsEnd $existing.Value))
         $updated = $was
+        $envNow = if ($envApart) { $envApart.Value } else { '' }
         foreach ($a in @($argv)) {
           $pin = [regex]::Match([string]$a, '^(@?[^@\s"'']+)@(\d[^\s"'']*)$')
           if (-not $pin.Success) { continue }
@@ -1199,7 +1218,8 @@ function Add-UabsMcpToml {
         # provider starts it with the same ones.
         $current = [regex]::Match($updated, '(?m)^[ \t]*command[ \t]*=[ \t]*(?<v>[^\r\n]*)').Groups['v'].Value
         if ($cmdToml -and (Get-UabsTomlTableFingerprint ('v = ' + $current)) -ceq (Get-UabsTomlTableFingerprint ('v = ' + $cmdToml))) {
-          $updated = Set-UabsTomlServerEnvText -Table $updated -Family $family -Header "$Section.$($s['id'])" -Wanted $envBlock
+          if ($envApart) { $envNow = Set-UabsTomlServerEnvText -Table $envApart.Value -Family $family -Header "$Section.$($s['id'])" -Wanted $envBlock }
+          else { $updated = Set-UabsTomlServerEnvText -Table $updated -Family $family -Header "$Section.$($s['id'])" -Wanted $envBlock }
         }
         if (-not $KeepUserState) {
           # Only the server's own table: a tools.* sub-table has its own switch.
@@ -1208,8 +1228,10 @@ function Add-UabsMcpToml {
           $updated = $on + $updated.Substring($own.Length)
         }
         $updated = $updated.TrimEnd()
-        if ($updated -cne $was.TrimEnd()) {
-          $text = $text.Substring(0, $existing.Index) + $updated + $text.Substring($existing.Index + $was.Length)
+        if ($updated -cne $was.TrimEnd() -or ($envApart -and $envNow -cne $envApart.Value)) {
+          $edits = @(, @($existing.Index, $was.Length, $updated))
+          if ($envApart) { $edits += , @($envApart.Index, $envApart.Length, $envNow) }
+          foreach ($e in @($edits | Sort-Object { -$_[0] })) { $text = $text.Remove($e[0], $e[1]).Insert($e[0], $e[2]) }  # from the end
           $added += $s['id']
           Write-Host ("Codex   custom policy for {0} preserved; refreshed in place" -f $s['id']) -ForegroundColor Yellow
         } else {
@@ -1222,7 +1244,11 @@ function Add-UabsMcpToml {
     $append += $block
     $added += $s['id']
   }
-  $cleaned = [regex]::Replace(($text + $append), '(?m)^([ \t]*#[^\r\n]+)\r?\n(?:\1\r?\n)+', "`$1`r`n")
+  # Older versions left the bundle's own note behind once per run; a comment of the user is never merged.
+  $cleaned = $text + $append
+  foreach ($s in $Servers) {
+    if ($s['note']) { $cleaned = [regex]::Replace($cleaned, '(?m)^(?<one># ' + [regex]::Escape([string]$s['note']) + '[ \t]*\r?\n)(?:\k<one>)+', '${one}') }
+  }
   if ($added.Count -and -not $CheckOnly) {
     $dir = Split-Path -Parent $Path
     if ($dir -and -not (Test-UabsPath -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
@@ -1242,7 +1268,7 @@ function Add-UabsMcpToml {
 function Test-UabsTomlTableDeclared {
   param([string]$Text, [string]$Section, [string]$Id)
   $header = '\[' + [regex]::Escape($Section) + '\.' + (Get-UabsTomlNamePattern $Id) + '\]'
-  return [bool]($Text -match ('(?m)^[ \t]*' + $header + '[ \t]*(?:#[^\r\n]*)?\r?$'))
+  return [regex]::IsMatch((Protect-UabsTomlText $Text).Text, '(?m)^[ \t]*' + $header + '[ \t]*(?:#[^\r\n]*)?\r?$')
 }
 
 function Test-UabsServerDeclared {
@@ -1256,7 +1282,7 @@ function Test-UabsServerDeclared {
   if (-not (Test-UabsPath -LiteralPath $Path -PathType Leaf)) { return $false }
   $text = [IO.File]::ReadAllText($Path)
   if ($Style -eq 'toml') {
-    return (Test-UabsTomlTableDeclared -Text (Protect-UabsTomlText $text).Text -Section $Section -Id $Id)
+    return (Test-UabsTomlTableDeclared -Text $text -Section $Section -Id $Id)
   }
   try { $doc = Read-UabsJsonDocument -Path $Path } catch { return $false }
   $sectionMap = Get-UabsJsonSection -Container (Get-UabsJsonScopeContainer -Json $doc -ProjectKey $ProjectKey) -Section $Section

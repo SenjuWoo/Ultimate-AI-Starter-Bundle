@@ -1527,10 +1527,13 @@ function Get-UabsTomlServerPattern([string]$Section) {
   <# Every [section.name] table and sub-table with the comments above it, up to the
      comments above the next table. #>
   $note = Get-UabsTomlNotePattern
-  return '(?ms)' + $note + '^[ \t]*\[' + [regex]::Escape($Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
+  return '(?ms)' + $note + '^[ \t]*\[' + [regex]::Escape($Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.(?:"[^"\r\n]*"|''[^''\r\n]*''|[^\[\]"''\r\n])+)?\].*?(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
 }
 
-function Get-UabsTomlStringPattern { return '(?:"""(?s:.*?)"""|''{3}(?s:.*?)''{3}|"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*'')' }
+function Get-UabsTomlStringPattern {
+  # A text in triple quotes may end in one or two quotes of its own.
+  return '(?:"""(?>[^"\\]|\\(?s:.)|"(?!""))*"{3,5}|''{3}(?>[^'']|''(?!''''))*''{3,5}|"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*'')'
+}
 
 function Protect-UabsTomlText([string]$Text) {
   <# The text with every string that runs over several lines as a one-line stand-in.
@@ -1539,10 +1542,9 @@ function Protect-UabsTomlText([string]$Text) {
   $parts = New-Object 'Collections.Generic.List[string]'
   $mark = 'uabs-lines-' + [guid]::NewGuid().ToString('N') + '-'
   if ($Text -match '"""|''{3}') {
-    $long = '(?s:"""(?>[^"\\]|\\.|"(?!""))*"{3,5}|''{3}(?>[^'']|''(?!''''))*''{3,5})'
     $out = New-Object Text.StringBuilder
     $at = 0
-    foreach ($m in [regex]::Matches($Text, $long + '|' + (Get-UabsTomlStringPattern) + '|#[^\r\n]*')) {
+    foreach ($m in [regex]::Matches($Text, (Get-UabsTomlStringPattern) + '|#[^\r\n]*')) {
       if (-not $m.Value.Contains("`n")) { continue }
       [void]$out.Append($Text.Substring($at, $m.Index - $at) + '"' + $mark + $parts.Count + '"')
       $parts.Add($m.Value)
@@ -1649,7 +1651,7 @@ function Update-UabsGrokMcpBlock {
   $rows = [regex]::Match([string]$content, $envHead + $tableEnd).Groups['body'].Value + "`n" + [regex]::Match($body, $inlineEnv).Groups['v'].Value
   foreach ($row in [regex]::Matches($body, $dotted)) { $rows += "`n" + $row.Groups['row'].Value }
   foreach ($pair in [regex]::Matches($rows, '#[^\r\n]*|' + $pairs)) {
-    if ($pair.Groups['k'].Success) { $has[$pair.Groups['k'].Value.Trim([char[]]@('"', "'"))] = Get-UabsTomlText $pair.Groups['v'].Value }
+    if ($pair.Groups['k'].Success) { $has[$pair.Groups['k'].Value.Trim([char[]]@('"', "'"))] = Get-UabsTomlText (Restore-UabsTomlText $pair.Groups['v'].Value $held) }
   }
   $vars = [ordered]@{}
   if ($EnvMap) {
@@ -1670,9 +1672,9 @@ function Update-UabsGrokMcpBlock {
   if ($SkipIfPresent -and $block.Success) {
     # Every npx server shares one command, so the arguments count too: with the
     # command alone a drifted pin survived every upgrade.
-    $hasCommand = [regex]::Match($body, '(?m)' + (Get-UabsTomlRowPattern 'command')).Groups['v'].Value
+    $hasCommand = Restore-UabsTomlText ([regex]::Match($body, '(?m)' + (Get-UabsTomlRowPattern 'command')).Groups['v'].Value) $held
     $hasArgs = [regex]::Match($body, '(?m)' + (Get-UabsTomlRowPattern 'args')).Groups['v'].Value
-    $was = @([regex]::Matches($hasArgs, '#[^\r\n]*|' + $string) | Where-Object { -not $_.Value.StartsWith('#') } | ForEach-Object { Get-UabsTomlText $_.Value })
+    $was = @([regex]::Matches($hasArgs, '#[^\r\n]*|' + $string) | Where-Object { -not $_.Value.StartsWith('#') } | ForEach-Object { Get-UabsTomlText (Restore-UabsTomlText $_.Value $held) })
     $want = @($ArgList | ForEach-Object { $_.Replace('\', '/').Trim() })
     $sameCommand = (Get-UabsTomlText $hasCommand) -ieq $Command.Replace('\', '/').Trim()
     $same = $sameCommand -and (($was -join ([char]31)) -ieq ($want -join ([char]31)))

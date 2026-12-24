@@ -461,8 +461,21 @@ class ShellWalk(unittest.TestCase):
                 (f"(if exist no cd /d {a}) & git push", None), (f"cd /d {a}\nif errorlevel 1 exit /b 1\ngit push", a),
                 (f"cd /d {a}\nif not exist x (\n  cd /d {b}\n)\ngit push", None), (f"cd /d {a} & if exist x (echo y) else if exist z echo w\ngit push", a),
                 (f"cd /d {a}\n@if exist no @cd /d {b}\ngit push", None), (f"cd /d {a} || if exist no cd /d {b}\ngit push", None),
-                (f"if exist {a} pushd {a} & git push", a), (f"if not exist {a} (exit /b 1) else cd {a} & git push", a)):
+                (f"if exist {a} pushd {a} & git push", a), (f"if not exist {a} (exit /b 1) else cd {a} & git push", a),
+                (f'if "%NOPE_X%"=="" (cd /d {a}) & git push', a), (f'if "%NOPE_X%"=="" cd /d {a} & git push', a), (f'cd /d {a}\nif ""=="" (cd /d {b})\ngit push', None),
+                (f'if "x==" == "x==" cd /d {a} & git push', a), (f'if "a&b" == "a&b" cd /d {a} & git push', a), (f'if "a(b"=="a(b" cd /d {a} & git push', a),
+                (f"cd /d {a} | git push", self.base / "S"), (f"echo y | if exist {a} (cd /d {b})\ngit push & cd /d {a}", self.base / "S"),
+                (f"for %i in (1) do if exist {a} cd /d {a}\ngit push", None), (f"for %i in (1) do if exist {a} (cd /d {a}) else (cd /d {b})\ngit push", None),
+                (f"for %i in (1 2) do cd /d {a} & git push", a), (f"cd /d {a}\nfor %i in (1 2) do echo %i\ngit push", a),
+                (f"if exist {a} call cd /d {a}\ngit push", None), (f"call cd /d {a}&cd /d {a}\ngit push", a),
+                ("if 1==1 cd /d " + str(a) + " & " + "if 1==1 echo. & " * 30 + "git push", None)):
             self.assertEqual(self.ask(line, "run_command"), folder, line)
+        # a script text, a comment or a message that holds cmd lines does not make the command cmd's
+        for line, folder in (("cat > x.bat <<'EOF'\nif exist foo echo hi\nEOF\n(cd @A); git push", "S"), ("# (if exist foo)\nF=@A; cd $F && git push", "A"),
+                             ("cat > x.bat <<'EOF'\ncd /d foo\nEOF\n(cd @A); git push", "S"), ("$x = '(if errorlevel 1)'; Set-Location @A; git push", "A"),
+                             ("$x = @'\ncd /d foo\n'@\nSet-Location @A; git push", "A")):
+            self.assertIn(self.ask(line, "run_command"), (self.base / folder, None), line)
+        self.assertEqual(self.ask("# (if exist foo)\nF=@A; cd $F && git push", "run_command"), a)
         for odd in ("if", "if not", "if exist", "if a", "if a==", "if exist a (b) else", "if " * 3000, "if a==b (" * 3000):
             self.assertIn(self.ask(f"cd /d {a}\n{odd}\ngit push", "run_command"), (a, None))
         for bash in ("cd /d/projects/app && git push", "cd /d && git push"):  # drive D in Git Bash, not cmd's switch

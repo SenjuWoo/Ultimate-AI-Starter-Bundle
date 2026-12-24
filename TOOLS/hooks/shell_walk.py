@@ -54,8 +54,9 @@ _POWERSHELL = re.compile(
     r"""|(?:Set|Get|New|Write|Push|Pop|Remove|Start|Invoke|Test|Out|Join|Copy|Move|Select|Where|ForEach|Resolve)-[A-Z]\w+|(?:set|push)-location\b)"""
     r"""|(?:^|[ \t=])[A-Za-z]:\\\w|\$env:\w|@['"][ \t]*\r?$|\btry[ \t]*\{|\}[ \t]*(?:catch|finally|else)\b|(?:^|;)[ \t]*[.&][ \t]*\{|\)[ \t]*\{[ \t]*\w""")
 _POSIX = re.compile(r"""(?m)(?:^|[;&|(])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=|<<|/dev/null|\b(?:then|done|esac|fi)\b|^#!|\[\[|\$\(|[ \t"'=]/[A-Za-z]/|\w\(\)[ \t]*\{""")
-_CMD = re.compile(r"""(?ix)(?:(?:^|[&|(\n]|\)[ \t]*else(?=[ \t])|[ \t]do(?=[ \t]))[ \t]*|(?:^|[&|(\n])[ \t]*@?if[ \t][^\n&|()]*[ \t])@?(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")  # not Git Bash's /d/folder
-    |(?:^|[&|(\n])[ \t]*@?if[ \t]+(?:/i[ \t]+)?(?:not[ \t]+)?(?:exist|defined|errorlevel)[ \t]""")
+_CMD = re.compile(r"""(?ix)(?:(?:^|[&|(\n]|\)[ \t]*else(?=[ \t])|[ \t]do(?=[ \t]))[ \t]*|(?:^|[&|(\n]|[ \t]do(?=[ \t]))[ \t]*@?if[ \t](?:"[^"\n]*"|[^\n&|()"]){0,200}[ \t])@?(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")  # not Git Bash's /d/folder
+    |\A[\s@(]*if[ \t]+(?:/i[ \t]+)?(?:not[ \t]+)?(?:exist|defined|errorlevel)[ \t]""")
+_NO_CMD = re.compile(r"<<|@['\"][ \t]*\r?\n")  # a here-document or here-string
 _PLAIN = {"sh": re.compile(r"""[^\s;&|()<>"'`$\\]+"""), "ps": re.compile(r"""[^\s;&|(){}<>"'`$]+"""),
           "cmd": re.compile(r"""[^\s;&|()<>"^]+""")}
 _HEREDOC = re.compile(r"""<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|(\\?)([^\s;&|()<>'"`]+))""")
@@ -672,16 +673,17 @@ class _Walk:
                     before = ""
                 items = []
                 continue
-            if items and sh == "cmd" and _bare(items[0]).lower() in ("if", "@if"):  # the rest of the line is its body
+            if items and sh == "cmd" and _bare(items[0]).lower().lstrip("@") in ("if", "for"):  # the rest of the line is its body
                 past = next((k for k in range(at, len(tokens)) if tokens[k] == ("op", "\n")), len(tokens))
                 refused = state.copy() if before == "||" else None
-                self.choice(items[1:] + tokens[at:past], state, depth)
+                (self.choice if _bare(items[0]).lower().endswith("if") else self.each)(
+                    items[1:] + tokens[at:past], state.copy() if before == "|" else state, depth)
                 if refused:
                     state.either(refused)
                 before, items = "", []
                 if at < past:
                     continue
-            piped = sh == "sh" and "|" in (before, op)
+            piped = sh != "ps" and "|" in (before, op)
             ran = bool(items)
             if items and sh == "sh":
                 opened = len(frames)
@@ -736,8 +738,8 @@ class _Walk:
 
     def choice(self, tokens: list, state, depth: int) -> None:
         """cmd's if: tokens is all that follows it on the line. Which of the two ways it goes is not known."""
-        words = ["".join(part[1] if part[0] in ("lit", "str") else "x" for part in token[1]).lower() if token[0] == "word" else ""
-                 for token in tokens[:6]]
+        words = ["".join(part[1] if part[0] == "lit" else "x" for part in token[1]).lower() if token[0] == "word" else ""
+                 for token in tokens[:6]]  # x: in quotes or a variable, there also when it is empty
         k = 0
         while words[k:k + 1] in (["/i"], ["not"]):
             k += 1
@@ -758,6 +760,17 @@ class _Walk:
             self.run(body, way, "cmd", depth + 1)
         self.branch -= 1
         state.either(ways[1])
+
+    def each(self, tokens: list, state, depth: int) -> None:
+        """cmd's for .. do: what follows on the line runs any number of times, or never."""
+        at = next((k for k, token in enumerate(tokens) if _bare(token).lower() == "do"), len(tokens))
+        way = state.copy()
+        if _moves(tokens[at + 1:]):
+            way.folder = None  # where the round before it left off
+        self.branch += 1
+        self.run(tokens[at + 1:], way, "cmd", depth + 1)
+        self.branch -= 1
+        state.either(way)
 
     def keywords(self, items: list, frames: list, state, before: str, after: str, defined: str, chain, tokens: list,
                  end: int) -> tuple:
@@ -932,6 +945,8 @@ class _Walk:
             if words[0] + "()" in state.names:  # a function sees it as its own variable
                 names = {name: state.names.get(name) for name in ahead}
                 state.names.update(ahead)
+        if sh == "cmd" and len(words) > 1 and words[0].lower().lstrip("@") == "call":
+            words = words[1:]
         got = self.program(words, state, sh, depth, given or fed)
         if ahead:
             state.env = kept
@@ -1256,9 +1271,6 @@ class _Walk:
             return ""
         if name in (".", "source") and len(words) > 1 and _program(words[1]) not in _QUIET:
             self.forget(state)  # . ./.env
-        if name == "for" and sh == "cmd" and any(_program(word) in _CD for word in words):
-            state.folder = None
-            return UNKNOWN
         if sh != "sh" and re.fullmatch(r"[a-z]:", name):
             state.folder = None  # the last folder used on that drive
             return ""
@@ -1481,13 +1493,13 @@ def _answer(text: str, cwd: Path, wanted: frozenset, low: str):
         shells = ("ps",)
     elif low == "bash":
         shells = ("sh",)
-    elif _CMD.search(text):  # no other shell has `cd /d` or `if exist`
+    elif _CMD.search(text) and not _NO_CMD.search(text):  # no other shell has `cd /d` or `if exist`
         shells = ("cmd",)
     else:  # a host that does not say which shell it uses
         ps, posix = bool(_POWERSHELL.search(text)), bool(_POSIX.search(text))
         shells = ("ps", "sh") if ps == posix else ("ps",) if ps else ("sh",)
     read = [_read(text, cwd, wanted, sh) for sh in shells]
-    if read == [None]:  # not that shell after all
+    if read == [None] and shells != ("cmd",):  # not that shell after all
         read = [_read(text, cwd, wanted, "ps" if shells == ("sh",) else "sh")]
     found = {folder for one in read for folder in one or ()}
     return found.pop() if len(found) == 1 else None

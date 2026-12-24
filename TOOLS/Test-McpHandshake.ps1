@@ -127,6 +127,7 @@ function Get-ServersFromFile {
     return $out
   }
   $t = @{ Section = $Section }
+  $text = (Protect-UabsTomlText $text).Text  # a line inside a text is no table
   # TOML: read only what this check needs -- the command and args of each
   # server table. A full TOML parser is not a dependency worth adding to a
   # read-only diagnostic.
