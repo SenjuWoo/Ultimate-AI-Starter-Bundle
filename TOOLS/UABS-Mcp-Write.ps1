@@ -853,7 +853,8 @@ function Remove-UabsTomlServerText {
     $name = $m.Groups['name'].Value.Trim([char[]]@('"', "'"))
     $hit = ($bareIds -contains $name)
     if (-not $hit -and $MatchLiterals.Count) {
-      $hit = Test-UabsTextMatchesAny -Text $m.Value -Literals $MatchLiterals
+      # A commented-out server beside this one is not this one.
+      $hit = Test-UabsTextMatchesAny -Text ($m.Value -replace '(?m)^[ \t]*#[^\r\n]*', '') -Literals $MatchLiterals
     }
     if ($hit) { $names += $name }
   }
@@ -1121,7 +1122,7 @@ function Add-UabsMcpToml {
     # What the user set on an existing table is not a template target.
     $policy = [pscustomobject]@{ Head = @(); Tools = ''; Tuned = $false }
     if ($declared) {
-      $policy = Get-UabsTomlServerPolicy -Table $existing.Value -ToolTimeout $toolTimeout -KeepUserState:$KeepUserState
+      $policy = Get-UabsTomlServerPolicy -Table $existing.Value.Substring(0, (Get-UabsTomlRowsEnd $existing.Value)) -ToolTimeout $toolTimeout -KeepUserState:$KeepUserState
     }
     if ($GrokTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*["'']?startup_timeout_' }).Count) { $block += "startup_timeout_sec = 90`r`n" }
     if ($toolTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*["'']?tool_timeout_sec\b' }).Count) { $block += "tool_timeout_sec = $toolTimeout`r`n" }

@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 110611,
-  "sha256": "b80483578416b539a51ce009b5761c3ab8447d978960e7946f56e25d646a3f55"
+  "size": 110742,
+  "sha256": "fae38d50607534e7cc537acd382fabafc351bc219cce56939f78949373d14add"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 36007,
-  "sha256": "02b7af76fbe5fa9a0e4ecafe8a746de892bce6c2ab1e7237c4490be6a80acbc1"
+  "size": 37778,
+  "sha256": "91a4b0dabd18feb53fc5f778f5082dacc0891cd52d08135fc9fa493eb993baa1"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5601,8 +5601,8 @@
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 71382,
-  "sha256": "946b256557c21bb9125aeae87e2a5543a9a5c2ad65f3ae1918d733fe258e4d40"
+  "size": 71536,
+  "sha256": "eae12caf4a95a85a301594805d5ba94c9d448c381e7702240ca72fb1102ba833"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",

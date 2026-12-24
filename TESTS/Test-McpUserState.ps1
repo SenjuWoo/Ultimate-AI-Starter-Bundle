@@ -230,6 +230,29 @@ try {
       Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) "${provider}: a second run reported a change"
     }
   }
+  Case 'A commented-out server does not take its neighbour along' {
+    $old = "# [mcp_servers.github]`n# args = [`"-y`", `"@scope/old-server`"]`n"
+    foreach ($between in "`n", '') {
+      $path = New-Fixture ("[mcp_servers.linear]`nurl = `"https://l.test`"`n`n" + $old + $between + "[mcp_servers.other]`ncommand = `"x`"`n`n[mcp_servers.gone]`nargs = [`"@scope/old-server`"]`n")
+      Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -MatchLiterals @('@scope/old-server')) -join ' ') -eq 'gone') 'another server was removed'
+      $now = Read-Toml $path
+      Assert ($now.linear.url -and $now.other.command -eq 'x' -and -not $now.gone) 'the servers are wrong'
+      Assert ([IO.File]::ReadAllText($path).Contains($old)) 'the comment was lost'
+    }
+  }
+  Case 'A comment behind a tool table is not copied' {
+    $says = "# ---- my own servers ----`n`n[mcp_servers.linear]`nurl = `"https://l.test`"`n"
+    foreach ($provider in 'Codex', 'Grok') {
+      $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "`n[mcp_servers.docs.tools.read]`napproval_mode = `"auto`"`n`n" + $says)
+      foreach ($pin in '2.0.0', '3.0.0', '4.0.0') {
+        $server = @{ id = 'docs'; command = 'npx'; args = @('-y', "docs-mcp@$pin"); note = 'fixture'; key = $null }
+        [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider $provider -Refresh -KeepUserState)
+      }
+      $flat = [IO.File]::ReadAllText($path).Replace("`r`n", "`n")
+      Assert ([regex]::Matches($flat, 'my own servers').Count -eq 1 -and $flat.Contains($says)) ("${provider}: " + $flat)
+      Assert ((Read-Toml $path).docs.tools.read.approval_mode -eq 'auto' -and (Read-Toml $path).docs.args[1] -eq 'docs-mcp@4.0.0') "${provider}: the entry is wrong"
+    }
+  }
   Case 'A core server with a start-up limit still gets its program path' {
     $moved = @{ id = 'docs'; command = 'C:\new\docs.exe'; args = @('mcp'); env_static = @{ FOO = '2' }; note = 'fixture'; key = $null; tool_timeout_sec = 600 }
     foreach ($provider in 'Codex', 'Grok') {
