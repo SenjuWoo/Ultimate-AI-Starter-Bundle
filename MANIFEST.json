@@ -4556,8 +4556,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 12454,
-  "sha256": "2e50a5f5f3908f843922e0efbd883e5e26356e8f550bcd38b76fe8ad34809361"
+  "size": 12448,
+  "sha256": "adf40573241904c64b11a1b153f3acefe8b1a1a8760902b6365eae544a451d43"
  },
  {
   "path": "README.md",
@@ -4576,8 +4576,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 8801,
-  "sha256": "4eb3d2aaf918312556b89971727fb93fde93d9417d413e613da1ef6c3f83fa65"
+  "size": 8804,
+  "sha256": "3fbc33bffd660e369130e0f3767e8168442c81235748a49ee664be0d5d65247d"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 65806,
-  "sha256": "dd010a860ef12585dc01ec96a9e92d0474891c558480aa7da8ffb82c687a1101"
+  "size": 66651,
+  "sha256": "451281bf103a000c0f6ac5bc2796cef70417d45e8cf30ea1b5310f1fe6e5935a"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -4871,8 +4871,8 @@
  },
  {
   "path": "TESTS/compare_shells.py",
-  "size": 8961,
-  "sha256": "b9dd2226c6990793f86d1d868a13f55d48e4144eee9c38c19bd2ffa3a7d03935"
+  "size": 9360,
+  "sha256": "f6859dab20049943f09269c3e6f8014f7f0880b4e0662d4e753003ba2a730f88"
  },
  {
   "path": "TESTS/evidence-scenarios/A-visual-defect/EXPECTED.md",
@@ -5291,8 +5291,8 @@
  },
  {
   "path": "TESTS/test_shell_walk.py",
-  "size": 34861,
-  "sha256": "8c9122363a6a7c89b38dc26ca56784de64f24921cc74756bfd03b1ba30406829"
+  "size": 35520,
+  "sha256": "7270998c7f15cadb62dc44cf6a44b9c5c9fbf4a1a039e0017f3cd63547f515e8"
  },
  {
   "path": "TESTS/test_skill_creator_eval.py",
@@ -5596,8 +5596,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 270631,
-  "sha256": "0b24188ca28b504d728b178d4afc30d56094030217a852d9f61f45cf3e9a9f8d"
+  "size": 271524,
+  "sha256": "e89ec2305c6a63ccdac64d66a34941c3bbe7a1575532b9c0a6eae98361abe062"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -5606,8 +5606,8 @@
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 82964,
-  "sha256": "402434fb217eeec3ef395b9ed820e33c75cd6a64c59f7fc7a2ca7fa8d665dd94"
+  "size": 82115,
+  "sha256": "c5f1940adcdecc6825a0b5d40012f09e04f71dd0ced4afd0f6b9bbf3005ad498"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",
@@ -5836,8 +5836,8 @@
  },
  {
   "path": "TOOLS/hooks/shell_walk.py",
-  "size": 82695,
-  "sha256": "5213ea99dcbb788e6f46bcec78bb51f96b689ae9b41857f4a388c98b80267e78"
+  "size": 83294,
+  "sha256": "ba05bda9f345cc30e949025f168c2f5c9e05ac133ebd9d3b061eccbf974676c1"
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",

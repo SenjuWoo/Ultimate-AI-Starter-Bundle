@@ -452,6 +452,10 @@ class ShellWalk(unittest.TestCase):
         self.assertEqual(self.ask('cd /d "' + str(self.base / "A") + '" && git push', "run_command"), self.base / "A")
         a, b = self.base / "A", self.base / "B"
         self.assertEqual(self.ask(f"(cd /d {a} && npm ci) && git push", "run_command"), a)  # cmd has no subshell
+        self.assertEqual(self.ask("call set & git push", "run_command"), self.base / "S")
+        (self.base / "S" / "set.bat").write_text("@cd ..")
+        self.assertIsNone(self.ask("call set & git push", "run_command"))
+        (self.base / "S" / "set.bat").unlink()
         self.assertIsNone(self.ask(f"for %i in (a b) do cd /d {b}\\%i && git push", "run_command"))
         for line, folder in (  # all that follows a cmd if on its line belongs to it
                 (f"if exist {a} cd /d {a} & git push", a), (f"if exist {a} (cd /d {a}) && git push", a), (f"if not exist {a} cd /d {b} & git push", b),
@@ -493,12 +497,14 @@ class ShellWalk(unittest.TestCase):
                              ("git commit -m'fix & if needed retry' && (cd @A && ls) && git push", "S"), ("git commit -m $'it\\'s & if x y' && (cd @A && ls) && git push", "S"),
                              ("echo build #12 & cd /d @A\ngit push", "A"), ("echo 'a & cd /d @A & echo b' & git push", "A"), ("$x = 'a','b & if x y'\nSet-Location @A | Out-Null\ngit push", "A"),
                              ('git commit -m "a `"b\nif c d`" e"\nSet-Location @A | Out-Null\ngit push', "A"), ("echo build #12 & cd.. & cd @A & git push", "A"),
+                             ("git commit -m 'run: cd C:\\app first' && (cd @A && ls) && git push", "S"), ("(cd @A && ls)  # was: cd C:\\app\ngit push", "S"),
+                             ("git commit -m 'Set-Location $env:TEMP first' && (cd @A && ls) && git push", "S"), ("git commit -m 'run cd /c/app first'\n(cd @A)\ngit push", None),
                              ('echo "it\'s done"\n(cd @A)\ngit push', None), (f"cd {b.name} & git push", None), (".\\zz && git push", None)):
             self.assertIn(self.ask(line.replace("@A", a.as_posix()), "run_command"), (folder and self.base / folder, None), line)
-        for line, folder in (("F=@A; cd $F && echo hi & wait; git push", "S"), ("cd @A && ls >/dev/null &\ncd @B && git push", "B"), ("(cd @A && ls) & cd @B; git push", "B")):
+        for line, folder in (("F=@A; cd $F && echo hi & wait; git push", "S"), ("cd @A && ls >/dev/null &\ncd @B && git push", "B"), ("(cd @A && ls) & cd @B; git push", "B"), ("{ cd @A && ls; } & git push", "S")):
             self.assertEqual(self.ask(line.replace("@A", a.as_posix()).replace("@B", b.as_posix()), "Bash"), self.base / folder, line)
         start = time.monotonic()
-        for big in ('\\"' * 50000, "`'" * 50000, "$'" * 50000, "^\"" * 50000):  # quotes that never end
+        for big in ('\\"' * 50000, "`'" * 50000, "$'" * 50000, "^\"" * 50000, "(" * 90000):  # quotes that never end
             self.ask(big + "\ngit push", "run_command")
         self.assertLess(time.monotonic() - start, 12)
         for line, folder in (("call zzbuild & git push", None), (".\\zzbuild & git push", None), ('call "x y\\b.cmd" & git push', None), ("call npm ci & git push", self.base / "S"),

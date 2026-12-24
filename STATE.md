@@ -57,7 +57,7 @@ release tag.
 - On a desktop that other work keeps busy, do not run the gate at all: push the commit to a temporary branch, start CI on it by hand (it also runs the companion install that a push skips), run the four steps CI leaves out one by one, and delete the branch after the release.
 - After a change to the push check, `python TESTS/compare_shells.py SEED COUNT sh|ps|cmd` runs
   random commands in the real shells with a stand-in for git and shows every wrong folder.
-  It found in minutes what four reviews by reading had missed.
+  It found in minutes what several reviews by reading had missed.
 - Tool decisions with evidence: `docs/TOOL-EVALUATIONS.md` (codebase-memory opt-in,
   Serena + grep/read default, Headroom kept, RTK scoped, Ponytail off by default).
 

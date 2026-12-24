@@ -1508,6 +1508,23 @@ function Get-UabsTomlNamePattern([string]$Name) {
   return '(?:' + $n + '|"' + $n + '"|''' + $n + ''')'
 }
 
+function Test-UabsTomlServerRow {
+  <# Is the server written as a row: `docs = { .. }` or `docs.command = ..` in [mcp_servers],
+     or `mcp_servers.docs.command = ..` or `mcp_servers = { .. }` above every table? #>
+  param([string]$Text, [string]$Section, [string]$Id)
+  $next = '(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)'
+  $id_ = Get-UabsTomlNamePattern $Id; $table = Get-UabsTomlNamePattern $Section
+  $rows = [regex]::Match($Text, '(?ms)^[ \t]*\[' + [regex]::Escape($Section) + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)' + $next).Groups['body'].Value
+  if ($rows -cmatch ('(?m)^[ \t]*' + $id_ + '[ \t]*[.=]')) { return $true }
+  return [regex]::Match($Text, '(?ms)\A.*?' + $next).Value -cmatch ('(?m)^[ \t]*' + $table + '[ \t]*(?:=|\.[ \t]*' + $id_ + '[ \t]*[.=])')
+}
+
+function Get-UabsTomlValuePattern {
+  <# One value of { a = 1, b = "x", c = [1, 2] }: a text, a list without another list in it, or a plain word or number. #>
+  $string = Get-UabsTomlStringPattern
+  return '(?:' + $string + '|\[(?:' + $string + '|[^\[\]"''])*\]|[^\s,{}\[\]"'']+)'
+}
+
 function Get-UabsTomlHeaderPattern {
   <# One line that opens a table, however its names are quoted; use it after ^ in
      (?m). A row of a nested array starts with [ too and is not one: a comma ends it
@@ -1650,7 +1667,7 @@ function Update-UabsGrokMcpBlock {
   $tableEnd = '\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|\z)(?<body>.*?)(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
   $envHead = $tableHead + '\.' + (Get-UabsTomlNamePattern 'env')
   $inlineEnv = '(?m)^[ \t]*env[ \t]*=[ \t]*\{(?<v>(?>(?:' + $string + '|[^}"''])*))\}[ \t]*(?<says>[^\r\n]*)(?:\r?\n|\z)'
-  $pairs = '(?<k>"[^"]*"|''[^'']*''|[\w-]+)[ \t]*=[ \t]*(?<v>' + $string + '|[^\s,]+)'
+  $pairs = '(?<k>"[^"]*"|''[^'']*''|[\w-]+)[ \t]*=[ \t]*(?<v>' + (Get-UabsTomlValuePattern) + ')'
   $dotted = '(?m)^[ \t]*env[ \t]*\.[ \t]*(?<row>[^\r\n]*)(?:\r?\n|\z)'
   $block = [regex]::Match([string]$content, $tableHead + $tableEnd)
   $body = $block.Groups['body'].Value
@@ -1694,10 +1711,9 @@ function Update-UabsGrokMcpBlock {
     if ($sameCommand -and -not $same) { Write-UabsWarn ('Grok MCP args drifted, rewriting: ' + $Name + '  was [' + ($was -join ' ') + ']') }
   }
 
-  $shared = [regex]::Match([string]$content, '(?ms)^[ \t]*\[mcp_servers\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)')
-  if ($shared.Groups['body'].Value -match ('(?m)^[ \t]*' + (Get-UabsTomlNamePattern $Name) + '[ \t]*[.=]')) {
+  if (Test-UabsTomlServerRow -Text ([string]$content) -Section 'mcp_servers' -Id $Name) {
     # A table of the same name beside `docs = { .. }` would keep the whole file from loading.
-    Write-UabsWarn ('MCP server written as a row of [mcp_servers], left as it is: ' + $Name)
+    Write-UabsWarn ('MCP server written as a row, not as a table, left as it is: ' + $Name)
     return
   }
 

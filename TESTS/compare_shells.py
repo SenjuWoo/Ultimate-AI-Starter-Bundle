@@ -7,8 +7,10 @@ Without --tool the check does not know which shell the host uses. A wrong folder
 `git` is a stand-in that prints its folder: it is compiled here, must be the git all three shells find,
 GIT_DIR points nowhere and the folders are no repository."""
 import argparse
+import atexit
 import os
 import random
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,6 +28,7 @@ options.add_argument("--tool", default="run_command")
 options = options.parse_args()
 seed, count, shell = options.seed, options.count, options.shell
 base = Path(tempfile.mkdtemp(prefix="sf-")).resolve()
+atexit.register(shutil.rmtree, base, ignore_errors=True)
 S = base / "S"
 for d in ("S/A", "S/B", "S/A/B"):
     (base / d).mkdir(parents=True)
@@ -39,13 +42,14 @@ STUB.mkdir()
 (STUB / "git.cs").write_text('using System; class P { static int Main(string[] a) { if (a.Length > 0 && a[0] == "push") '
                              'Console.WriteLine("@@" + Environment.CurrentDirectory); return 0; } }')
 subprocess.run([root + "\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe", "/nologo", "/out:git.exe", "git.cs"], cwd=STUB, check=True)
-env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT") and k != "NoDefaultCurrentDirectoryInExePath"}
+env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT") and k.upper() != "NODEFAULTCURRENTDIRECTORYINEXEPATH"}
 env.update(GIT_DIR="Z:\\nowhere\\at\\all", STUBDIR=str(STUB),
            PATH=f"{STUB};{root}\\System32;{root}\\System32\\WindowsPowerShell\\v1.0;C:\\Program Files\\Git\\usr\\bin")
 r = random.Random(seed)
 FRAG = ["fix & if needed retry", "Fix login\n\nIf the token is old, refresh it", "x\n\ncall zz.bat now", "a & cd /d B & b", "it's done", "see #12 & if it works, ship",
         "a; cd B", "(cd B)", 'say "hi" & if x y', "one\nif exist A cd A\ntwo", "plain", "it's & if a b's", "10% & call zz", "line \\", "tick ` & if a b",
-        "a\n# if x y\ncd /d B\nb", "then & if a b", ".\\zz & if", "x\nfor %i in (1) do cd B", "a 'b & if c d' e", "end'"]
+        "a\n# if x y\ncd /d B\nb", "then & if a b", ".\\zz & if", "x\nfor %i in (1) do cd B", "a 'b & if c d' e", "end'",
+        "run: cd C:\\app first", "Set-Location $env:TEMP first", "run cd /c/app first", "see $(x) or [[ y", "done\nF=1\nthen Get-Item x"]
 ONE = [f for f in FRAG if "\n" not in f]
 Q, A = '"', "'"
 
@@ -74,7 +78,7 @@ def one(kind):
                 f"cd \\\n  {d}", "cd ..", f"if [ -d {d} ]; then cd {d}; fi", f"F={d}; cd $F", f"cd '{d}'", "echo hi & wait", f"cat > n.txt <<'EOF'\n{m}\nEOF",
                 f"[ -d {d} ] && {{ cd {d}; echo x; }}", f"[ -f no ] && {{ cd {d}; exit 1; }}", f"[ -d {d} ] || exit 1", f"bash -c 'cd {d}; git push'", f"(cd {d}; git push)", f"f() {{ cd {d}; }}; f", f"cd {d} || exit 1",
                 f"cd no 2>/dev/null || cd {d}", f"for x in {d}; do cd $x; done", f"while [ -d {d} ]; do cd {d}; break; done", f"case {d} in A) cd A;; *) cd B;; esac", f"cd {d} & wait", f"true && cd {d} && ls >/dev/null &", "wait", "msg=" + sh_q(m), f'cd "$PWD/{d}"', f"git -C {d} commit -m x",
-                "echo a#b", "echo it\\'s", "echo \\#1", f"cd {d} # {o}"]
+                f"{{ cd {d} && ls; }} & true", f"{{ cd {d}; }} && true & wait", f"true && {{ cd {d}; true; }} & wait", f"if true; then cd {d}; fi & wait", f'cd "/c/no such" ; cd {d}', "echo a#b", "echo it\\'s", "echo \\#1", f"cd {d} # {o}"]
     elif kind == "ps":
         rows = [commit(ps_q, m), commit(ps_q, m), "# " + o, f"Set-Location {d} | Out-Null", f"cd {d}", f"Push-Location {d}; Pop-Location", f"(cd {d})", "cd ..",
                 f"if (Test-Path {d}) {{ cd {d} }}", "$x = 'a'," + ps_q(m), f"$f = '{d}'; cd $f", f"$t = @'\n{m}\n'@\n$n = 1", "<# " + m + " #> $k = 1", f"Set-Location '{d}'",

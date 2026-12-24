@@ -517,6 +517,10 @@ try {
         [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider $provider -Refresh -KeepUserState)
         $now = Read-Toml $path   # throws when it does not load
         Assert ($now.docs.env.API_KEY -ceq 'b' -and $now.docs.env.FOO -eq '2') ("${provider}: " + [IO.File]::ReadAllText($path))
+        $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + $vars)
+        Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -EnvMap @{ N = 'n' } -SkipIfPresent -ConfigPath $path 6>$null
+        Assert ((Read-Toml $path).docs.env.API_KEY -ceq 'b' -and (Read-Toml $path).docs.env.N -eq 'n') ('the block writer: ' + [IO.File]::ReadAllText($path))
+        [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider $provider -Refresh -KeepUserState)
         if ($vars -match 'foo') { Assert ([IO.File]::ReadAllText($path).Contains('# about foo')) "${provider}: the comment above the bundle's own variable is lost" }
       }
     }
@@ -533,6 +537,10 @@ try {
         $path = New-Fixture ($top + "`n[mine]`nx = 1`n"); $was = [IO.File]::ReadAllText($path)
         [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null)
         Assert ([IO.File]::ReadAllText($path) -ceq $was) ("${provider}: " + [IO.File]::ReadAllText($path))
+        foreach ($id in @('docs') + @('other' | Where-Object { $top.Contains('{') })) {
+          Update-UabsGrokMcpBlock -Name $id -Command 'npx' -ArgList @('-y') -ConfigPath $path 6>$null
+          Assert ([IO.File]::ReadAllText($path) -ceq $was) ('the block writer, ' + $id + ': ' + [IO.File]::ReadAllText($path))
+        }
       }
       $path = New-Fixture "[mcp_servers]`nDocs = { command = `"mine`" }`n"
       Assert (@(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState) -ccontains 'docs') "${provider}: the row of another server kept docs out"

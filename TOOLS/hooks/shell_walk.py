@@ -56,19 +56,19 @@ _PWSH_VALUE = ("-executionpolicy", "-ep", "-ex", "-exec", "-version", "-v", "-in
 _POWERSHELL = re.compile(
     r"""(?m)(?:^|[;{(|&=])[ \t]*(?:\$(?:\w+:)?\w+(?:[ \t]*,[ \t]*\$\w+)*[ \t]*\+?=|(?:foreach|if|while|switch)[ \t]*\([ \t]*\$"""
     r"""|(?:Set|Get|New|Write|Push|Pop|Remove|Start|Invoke|Test|Out|Join|Copy|Move|Select|Where|ForEach|Resolve)-[A-Z]\w+|(?:set|push)-location\b)"""
-    r"""|\btry[ \t]*\{|\}[ \t]*(?:catch|finally|else)\b|(?:^|;)[ \t]*[.&][ \t]*\{|\)[ \t]*\{[ \t]*\w""")
-_POSIX = re.compile(r"""(?m)(?:^|[;&|(])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=|<<|/dev/null|\b(?:then|done|esac|fi)\b|\[\[|\w\(\)[ \t]*\{""")
-_IN_TEXTS = {"ps": re.compile(r"""(?m)(?:^|[ \t=])[A-Za-z]:\\\w|\$env:\w|@['"][ \t]*\r?$"""), "sh": re.compile(r"""\A\#!|\$\(|[ \t"'=]/[A-Za-z]/""")}  # they count in quotes too
+    r"""|(?:^|[ \t=])[A-Za-z]:\\\w|\$env:\w|(?<![\w"'])@""|\btry[ \t]*\{|\}[ \t]*(?:catch|finally|else)\b|(?:^|;)[ \t]*[.&][ \t]*\{|\)[ \t]*\{[ \t]*\w""")
+_POSIX = re.compile(r"""(?m)(?:^|[;&|(])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=|<<|/dev/null|\b(?:then|done|esac|fi)\b|\A\#!|\[\[|\$\(|[ \t"'=]/[A-Za-z]/|\w\(\)[ \t]*\{""")
+_GOES = re.compile(r"""(?im)((?:^|[;&|({])[ \t]*(?:cd|chdir|pushd|sl|set-location|push-location|git[ \t]+-C|\w+=|&)[ \t]*["'])(?=\$env:\w|\$\(|/[A-Za-z]/)([^"'\n]*)["']""")  # cd "/c/my app": the path in the quotes speaks for its shell
 _CMD = re.compile(r"""(?ix)(?:(?:^|[&|(\n]|\)[ \t]*else(?=[ \t])|[ \t]do(?=[ \t]))[ \t]*|(?:^|[&|(\n]|[ \t]do(?=[ \t]))[ \t]*@?if[ \t](?:"[^"\n]*"|[^\n&|()"]){0,200}[ \t])@?(?:call[ \t]+)?(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")  # not Git Bash's /d/folder
     |(?:\A|[\n&])[ \t\r@(]*(?:if[ \t]+(?:/i[ \t]+)?(?:not[ \t]+)?(?:exist|defined|errorlevel)[ \t](?![^\n]*(?:;|\n)[ \t]*then\b)  # not Bash's own if
     |if[ \t]+[^\s(;&|](?![\s\S]*?\bthen\b)    |for[ \t]+(?:/[dlrf][ \t][^\n%]{0,200})?%%?[a-z][ \t]+in[ \t]*\(|call[ \t]+[^\s;&|<>]|\.{1,2}\\[^\s;&|<>][^\n;&|<>]{0,300}&(?!&))""")
-_CMD_TOO = re.compile(r"""(?i)(?:\A|[\n&(])[ \t\r@(]*(?:(?:cd|chdir|pushd|popd)\b[^\n;&|]{0,300}&(?!&)|\.{1,2}\\[^\s;&|<>])""")  # cmd takes this another way than the others
+_CMD_TOO = re.compile(r"""(?i)(?:\A|[\n&|;])[ \t\r@(]*(?:(?:cd|chdir|pushd|popd)\b[^\n;&|]{0,300}&(?!&)|\.{1,2}\\[^\s;&|<>])""")  # cmd takes this another way than the others
 _TEXTS = {  # quoted texts and comments as each shell reads them; one that is not closed goes to the end
     "sh": re.compile(r"""\\[\s\S]|\$'(?:[^'\\]|\\[\s\S])*(?:'|\\?\Z)|'[^']*(?:'|\Z)|"(?:[^"\\]|\\[\s\S])*(?:"|\\?\Z)|(?<![^\s;&|()])\#[^\n]*"""),
     "ps": re.compile(r"""`[\s\S]|<\#[\s\S]*?(?:\#>|\Z)|'(?:[^']|'')*(?:'|\Z)|"(?:[^"`]|`[\s\S]|"")*(?:"|`?\Z)|(?<![^\s;&|(){}])\#[^\n]*"""),
     "cmd": re.compile(r"""\^[\s\S]|"[^"\n]*(?:"|(?=\n)|\Z)""")}
 _ALL = ("ps", "sh", "cmd")
-_HERE = re.compile(r"@['\"][ \t]*\r?\n")
+_HERE = re.compile(r"""(?<![\w"'])@['"][ \t]*\r?\n""")
 _PLAIN = {"sh": re.compile(r"""[^\s;&|()<>"'`$\\]+"""), "ps": re.compile(r"""[^\s;&|(){}<>"'`$]+"""),
           "cmd": re.compile(r"""[^\s;&|()<>"^]+""")}
 _HEREDOC = re.compile(r"""<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|(\\?)([^\s;&|()<>'"`]+))""")
@@ -471,12 +471,12 @@ class _Frame:
         self.function, self.begin, self.perhaps, self.open = "", 0, False, False
         self.refused = None  # the state in which `if a && b` stopped at a
         self.other = None  # the state without it, for `a || if ...`
-        self.held = None, 0
+        self.held = None, 0, None
 
     def hold(self, chain):
         """`test && { a; b; }`: the chain outside goes on after the }, the lines inside have their own."""
-        self.held = chain.doubt, chain.guards
-        chain.doubt, chain.guards = None, 0
+        self.held = chain.doubt, chain.guards, chain.start
+        chain.doubt, chain.guards, chain.start = None, 0, None
 
     def close(self, state, drop=False):
         if self.start is None:
@@ -848,8 +848,10 @@ class _Walk:
             elif word in ("fi", "done", "esac", "}"):
                 if top:
                     self.branch -= top.open or not (top.sure or top.kind in ("if", "while", "until"))
-                    frames.pop().close(state, drop=after == "|" or bool(top.function))
-                    chain.doubt, chain.guards = top.held
+                    frames.pop().close(state, drop=after in ("|", "&") or bool(top.function))
+                    chain.doubt, chain.guards, chain.start = top.held
+                    if after in ("&&", "||") and chain.start is None:
+                        chain.start = top.start
                     if top.other:
                         self.branch -= 1
                         state.either(top.other)
@@ -971,7 +973,8 @@ class _Walk:
             words = [*glued.groups(), *words[1:]]
         batch = sh == "cmd" and re.search(  # a file without its extension may be one
             r"(?i)\.(?:bat|cmd)$|^:\w" + (r"|^(?!.*\.(?:exe|com|py|ps1)$)" if called else r"|^\.{1,2}\\(?:.*\\)?[^\\.]+$"), words[0]) and not (
-                _program(words[0]) in _BATCH_QUIET or words[0].lower().lstrip("@") in _NO_BATCH)
+                _program(words[0]) in _BATCH_QUIET or words[0].lower().lstrip("@") in _NO_BATCH and not (  # `call set` starts a set.bat that is there
+                    called and state.folder and any((state.folder / (words[0] + end)).is_file() for end in (".bat", ".cmd"))))
         got = self.program(words, state, sh, depth, given or fed)
         if batch:  # it runs in this shell, and its cd stays
             state.folder = None
@@ -1533,7 +1536,8 @@ def _answer(text: str, cwd: Path, wanted: frozenset, low: str):
     elif _CMD_TOO.search(text) and not _HERE.search(text) and "<<" not in bare[0]:
         shells = _ALL
     else:  # a host that does not say which shell it uses
-        ps, posix = (bool(rule.search(one) or _IN_TEXTS[sh].search(text)) for rule, one, sh in ((_POWERSHELL, bare[1], "ps"), (_POSIX, bare[0], "sh")))
+        seen = [_bared(_GOES.sub(lambda found: found.group(1)[:-1] + " " + re.sub(r"\s.*", "", found.group(2)), text), sh) for sh in ("sh", "ps")]
+        ps, posix = (all(rule.search(one) for one in seen) for rule in (_POWERSHELL, _POSIX))
         shells = ("ps", "sh") if ps == posix else ("ps",) if ps else ("sh",)
     read = [_read(text, cwd, wanted, sh) for sh in shells]
     if read == [None] and shells != ("cmd",):  # not that shell after all

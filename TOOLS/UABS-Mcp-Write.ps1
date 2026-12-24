@@ -1062,17 +1062,6 @@ function Get-UabsTomlSubTable([string]$Name) {
   if (@('tools', 'tool_timeouts') -ccontains $first) { return $first }
 }
 
-function Test-UabsTomlServerRow {
-  <# Is the server written as a row: `docs = { .. }` or `docs.command = ..` in [mcp_servers],
-     or `mcp_servers.docs.command = ..` or `mcp_servers = { .. }` above every table? #>
-  param([string]$Text, [string]$Section, [string]$Id)
-  $next = '(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)'
-  $id_ = Get-UabsTomlNamePattern $Id; $table = Get-UabsTomlNamePattern $Section
-  $rows = [regex]::Match($Text, '(?ms)^[ \t]*\[' + [regex]::Escape($Section) + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)' + $next).Groups['body'].Value
-  if ($rows -cmatch ('(?m)^[ \t]*' + $id_ + '[ \t]*[.=]')) { return $true }
-  return [regex]::Match($Text, '(?ms)\A.*?' + $next).Value -cmatch ('(?m)^[ \t]*' + $table + '[ \t]*(?:=|\.[ \t]*' + $id_ + '[ \t]*[.=])')
-}
-
 function Get-UabsTomlServerPolicy {
   <# The part of a server's table family that is the user's, as in JSON: all but the
      transport (command, args, url, type, and the variables the bundle sets). Head holds
@@ -1145,7 +1134,7 @@ function Get-UabsTomlServerPolicy {
       if ($key -ceq 'env') {
         if ($more) { $var = $more.Trim().TrimStart('.').Trim(); $env_[$var.Trim([char[]]@('"', "'"))] = @("$var = $raw") }
         else {
-          foreach ($pair in [regex]::Matches((Remove-UabsTomlComments $raw), '(?<k>' + $name + ')[ \t]*=[ \t]*(?<v>' + (Get-UabsTomlStringPattern) + '|\[(?:' + (Get-UabsTomlStringPattern) + '|[^\[\]"''])*\]|[^\s,{}\[\]"'']+)')) {
+          foreach ($pair in [regex]::Matches((Remove-UabsTomlComments $raw), '(?<k>' + $name + ')[ \t]*=[ \t]*(?<v>' + (Get-UabsTomlValuePattern) + ')')) {
             $env_[$pair.Groups['k'].Value.Trim([char[]]@('"', "'"))] = @($pair.Value)
           }
         }
