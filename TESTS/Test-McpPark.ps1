@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 $script = Join-Path $PackRoot 'TOOLS\Set-McpProfile.ps1'
 $ps = (Get-Command powershell.exe -ErrorAction Stop).Source
+$python = & { . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1'); Get-UabsPythonExecutable }
 function Assert($Condition, $Message) { if (-not $Condition) { throw $Message } }
 function Bytes($Path) { [IO.File]::ReadAllText($Path) }
 function Run-Mcp([string[]]$ArgList) {
@@ -165,6 +166,23 @@ enabled = false
   $cj = (Bytes $claudeJson) | ConvertFrom-Json
   Assert ((Project-Servers $ghProj) -contains 'github-mcp') 'the github profile did not register for the project'
   Assert (-not ($cj.mcpServers.PSObject.Properties.Name -contains 'github-mcp') -and -not ($cj.mcpServers.PSObject.Properties.Name -contains 'github')) 'the github profile wrote machine-wide'
+
+  # 7. However its name is quoted, a server parks, comes back by its bare name, and never twice.
+  $rimBody = "command = `"python`"`nargs = [`"RimWorldForge/mcp_server/server.py`"]`n"
+  foreach ($name in @('"rimx"', "'rimx'", '"rim.x"')) {
+    $bare = $name.Trim('"', "'")
+    [IO.File]::WriteAllText($codexToml, "[mcp_servers.$name]`n$rimBody`n[mcp_servers.$name.env]`nA = `"1`"`n`n[mcp_servers.keep]`ncommand = `"x`"`n")
+    $out = Run-Mcp @('-Park', '-Providers', 'Codex')
+    Assert ($out -match ('parked Codex/' + [regex]::Escape($bare) + '\b') -and (Bytes $codexToml) -notmatch 'rim' -and (Bytes $codexToml) -match 'mcp_servers\.keep') "[$name] did not leave the machine-wide config: $out"
+    $quoted = Join-Path $fixture ('proj-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Force -Path (Join-Path $quoted '.codex') | Out-Null
+    $projectToml = Join-Path $quoted '.codex\config.toml'
+    [void](Run-Mcp @('-Unpark', $bare, '-Path', $quoted, '-Providers', 'Codex'))
+    Assert ((Test-Path -LiteralPath $projectToml) -and (Bytes $projectToml).Contains("[mcp_servers.$name]")) "[$name] did not come back by its bare name"
+    if ($bare -eq 'rimx') { [IO.File]::WriteAllText($projectToml, "[mcp_servers.rimx]`ncommand = `"mine`"`n") }
+    [void](Run-Mcp @('-Unpark', $bare, '-Path', $quoted, '-Providers', 'Codex'))
+    $read = (& $python -c "import sys,tomllib;print(len(tomllib.load(open(sys.argv[1],'rb'))['mcp_servers']))" $projectToml 2>&1 | Out-String).Trim()
+    Assert ($read -eq '1') "[$name] was written a second time: $read"
+  }
 
   # Reporting YAML must use launch fields too, including both argument-list styles.
   $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1'), [ref]$null, [ref]$null)

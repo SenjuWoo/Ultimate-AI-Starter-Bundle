@@ -436,8 +436,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/runner.md",
-  "size": 3144,
-  "sha256": "62bee78d4c064fb264608959618826d8cb52da4fc16b7130bed4ce0de82a9f47"
+  "size": 3164,
+  "sha256": "9a84b7d803e3d7880772526fefdda7410031c21c4b6c274190562d47b96da7ac"
  },
  {
   "path": "BUNDLED-TOOLS/claude-agents/verifier.md",
@@ -2061,8 +2061,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/provider-agents/Antigravity/runner.md",
-  "size": 1875,
-  "sha256": "5833eb12560594a0235244e29d268940ca73c29673c35adcfb027170029fc976"
+  "size": 1894,
+  "sha256": "69396b4509ecfe4706e5aa94e044421f7e9ebac657d462e686de06b23d0e2853"
  },
  {
   "path": "BUNDLED-TOOLS/provider-agents/Antigravity/scout.md",
@@ -2091,8 +2091,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/provider-agents/Codex/runner.toml",
-  "size": 1892,
-  "sha256": "64826ad4ace9ce210e1e11270598e6b928c72d48302b45209ff47bcb6f33017e"
+  "size": 1911,
+  "sha256": "b780e67b55aeb01f4a12254c60fa9bcac5e537c64307f3b3aba6e111cb4043a8"
  },
  {
   "path": "BUNDLED-TOOLS/provider-agents/Codex/verifier.toml",
@@ -2111,8 +2111,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/provider-agents/Grok/runner.md",
-  "size": 1836,
-  "sha256": "5b1d8fd65f3ee03136c7c4d6a7e35154423b05357d2524136dad234600491804"
+  "size": 1855,
+  "sha256": "1d635c0c8b52c5cf954f49ea96581dfd1b1971557c005d90910ccebac34885e7"
  },
  {
   "path": "BUNDLED-TOOLS/provider-agents/Grok/verifier.md",
@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 107068,
-  "sha256": "1f00589e3a35dc5994916bef8b407fcc493e365b34ad967f71b2ee5c519d87d8"
+  "size": 107700,
+  "sha256": "afac24e7aa4b04b81f1f33203edbb0f70135954a9818de4b844288e539dddadf"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4411,8 +4411,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 280323,
-  "sha256": "0d744d96156be4b2262735a815a87c491a273310b805ac23b8da4f0558d14f7e"
+  "size": 282516,
+  "sha256": "9344ff722133b6994c7145e1e132db2c200e7deaee0b432370be03bba05e59d6"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -4556,8 +4556,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 9114,
-  "sha256": "85faa57847ac0b231ca5c256bddfa6bdbb750d1d9cc0835fc5404bbb301fac54"
+  "size": 9753,
+  "sha256": "63bed09fff8aa0432e2b907ba5dd67a1e0121105c8d9b0480212e02ef3f55cb1"
  },
  {
   "path": "README.md",
@@ -4726,13 +4726,13 @@
  },
  {
   "path": "TESTS/Test-InstallerSteps.ps1",
-  "size": 11939,
-  "sha256": "06d56c0126739cf24050f23341983bb408cd1d0daf275c5988d358476fb13380"
+  "size": 20143,
+  "sha256": "260aae2fd0c6681802caa57ad7abb102bcd9df905b2ec148a3ce81a4d5d78d1a"
  },
  {
   "path": "TESTS/Test-InstructionLedger.ps1",
-  "size": 22044,
-  "sha256": "7635741084c778f055054f5966aaa1701c2b726488e21da54c1e14bee865e520"
+  "size": 22233,
+  "sha256": "5f7b3fc6ccd07bcc3247356e002bad5169b6d940b7b97afce86750bfc4633783"
  },
  {
   "path": "TESTS/Test-JsonCaseKeys.ps1",
@@ -4746,8 +4746,8 @@
  },
  {
   "path": "TESTS/Test-McpPark.ps1",
-  "size": 13278,
-  "sha256": "49e4e8a3716010e5f3e2c93ec9a89aeb3ea21a584ae2eb9b7e4e07de10fdecd8"
+  "size": 14935,
+  "sha256": "ced66cdc72c757ceabc84df05afff5fbadb2ca5e63d6e9d0299e184c72f0ddad"
  },
  {
   "path": "TESTS/Test-McpProfiles.ps1",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 15623,
-  "sha256": "bd765681fad43100f9bed930acc1161fb8471d4792b956978c7538cde885d474"
+  "size": 17215,
+  "sha256": "1ad79dba55bb2119605168023add28493a45710de2cf21288766228501927256"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5031,8 +5031,8 @@
  },
  {
   "path": "TESTS/test_ai_attribution.py",
-  "size": 15538,
-  "sha256": "078bac4aa0e91e275b5f2202a9dc7c06a3dee48d0f5244bee4e2be723af3545b"
+  "size": 16348,
+  "sha256": "500fcd6b54455412a114cdec66bc836b99a6e479c2d5f7899d0bcd27a5a66f13"
  },
  {
   "path": "TESTS/test_app_paths.py",
@@ -5046,8 +5046,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 69838,
-  "sha256": "480c230f3513f094994ba65e3699743a785cd3853393ae8d72c40f78d815ec67"
+  "size": 71115,
+  "sha256": "4fc305961d4083afa64e765433d565b5097ba6e14219c3932df4750e1d4095cb"
  },
  {
   "path": "TESTS/test_awkward_paths.py",
@@ -5076,8 +5076,8 @@
  },
  {
   "path": "TESTS/test_codex_models.py",
-  "size": 8393,
-  "sha256": "7f1e2a44fcb0f03e6ba9825d9d35ea6a2159f88392ec96981e1f187c569c8cb5"
+  "size": 9760,
+  "sha256": "897164cfc6ad24d9326e99efaeaa3ecda2ad00969d7c17c6a238a87bf4875ed9"
  },
  {
   "path": "TESTS/test_codex_native_profiles.py",
@@ -5101,8 +5101,8 @@
  },
  {
   "path": "TESTS/test_eyeproof_model.py",
-  "size": 19113,
-  "sha256": "a0c8c009fdadc01e58b0236922b43dafe4e2f6cb31a1709be87f669c04c74db1"
+  "size": 19649,
+  "sha256": "0e50de5f158dbf8ec6c4e8f2432a593b646059a3045f297824c8a0405be4ea24"
  },
  {
   "path": "TESTS/test_field_report.py",
@@ -5576,28 +5576,28 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 139012,
-  "sha256": "22f4d1a08fe153d433f9dc3a18b76cf9cce7394d630a75e9c413214f682ed115"
+  "size": 139169,
+  "sha256": "99f94f08643b8d5d31bcced50e314f141f6b3cf9eec47bae3da1cec75cf7b741"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
-  "size": 18591,
-  "sha256": "ece6b5edb074dbea431ac38b64dc565eb2377f1690cea48b6d718d09802636af"
+  "size": 19447,
+  "sha256": "f1fd55094f4ff2547cb037b26face60a2e6ce317b1472074e702afba7e0c32b0"
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 258452,
-  "sha256": "ffa9fbb1880b01ff545e9605c6a22c3aad62a3ad49356c9e0fc81e726d0cd1e0"
+  "size": 259753,
+  "sha256": "969519728adb91135f2e9add546b9d28fb8f7a0f828db9040289f00f812a190b"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
-  "size": 25062,
-  "sha256": "00b641a0a4391e76404f1c91705fc33a080cd3fa593eedabdc0ff70ecae56bce"
+  "size": 26271,
+  "sha256": "974cc90626db9e6ee593fe52275ae64ddaac3c887045bbd8cfe7bb702aa8e41e"
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 69111,
-  "sha256": "7b8316e9a13e9657df1b7c50b650cef97907f7f231d6bb1e7ad7cf02aa568592"
+  "size": 69757,
+  "sha256": "45d645acd105652065f20995df0ad28e3c8c1b8e4ad2cc9a4cbc118c8828b427"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",
@@ -5656,8 +5656,8 @@
  },
  {
   "path": "TOOLS/build_provider_agents.py",
-  "size": 16390,
-  "sha256": "8d21c0df1f60ba8805e8732a9057a799bcab53c200e40ba4337a61a2194dd87c"
+  "size": 16409,
+  "sha256": "c6795b8179005a2550d9e9164d079e066a7f3a0bced80f2ddaca9a18b21d210e"
  },
  {
   "path": "TOOLS/build_release.py",
@@ -5696,8 +5696,8 @@
  },
  {
   "path": "TOOLS/claude_settings_defaults.py",
-  "size": 8620,
-  "sha256": "47a3cd10c9f04bf9b2af6ed2d189d34bec8f3f6e3f1929c014ecb988593b67a1"
+  "size": 9389,
+  "sha256": "5e22f768856911b215aabd8dc757a4688dfa8a328a7e6b2ad6ec585900b1e07e"
  },
  {
   "path": "TOOLS/codex_config_defaults.py",
@@ -5706,8 +5706,8 @@
  },
  {
   "path": "TOOLS/codex_models.py",
-  "size": 9695,
-  "sha256": "cb4333f054a70a6104ba4f7d4dbd6f0a4e4e63c3097e1fca73772ed2b05ad8da"
+  "size": 10155,
+  "sha256": "f5e08128ec040ac2ce730a52984ffb42017807712354a935e0bf3829f7358705"
  },
  {
   "path": "TOOLS/companion_doctor.py",
@@ -5776,8 +5776,8 @@
  },
  {
   "path": "TOOLS/hooks/completeness_gate.py",
-  "size": 39641,
-  "sha256": "2aefbdf77deeb7e8ad3309a48ca04d9b6e1c79c8fe5030b92db9fc7aacfe143b"
+  "size": 41791,
+  "sha256": "c832acdd193247625ef74da600e496e57643fee360a605d86b7d233e5b78aae5"
  },
  {
   "path": "TOOLS/hooks/evidence_guard.py",
@@ -6126,8 +6126,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/blocked-recovery/SKILL.md",
-  "size": 5542,
-  "sha256": "d0aa2a7cc8b2ccde9e078e2d822344774dd953bf6306e00494dd934f46fbf2a1"
+  "size": 5693,
+  "sha256": "858d1c0d5ea0a231a603dc92c86bc14e8de2abc70720aa72304e73d90efbe4c1"
  },
  {
   "path": "_CANONICAL-SKILLS/brainstorming/SKILL.md",
@@ -6301,8 +6301,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/coding-discipline/SKILL.md",
-  "size": 7650,
-  "sha256": "65d841bc58a43181183793433ea5d14d17c8a920febae37bd7bb1fd4a1b57e9b"
+  "size": 7744,
+  "sha256": "4987902b9d8bfde739d9b8753b255a889e74d07e988f8482d0662361a637d7dd"
  },
  {
   "path": "_CANONICAL-SKILLS/coding-discipline/references/one-shot-completion.md",
@@ -10451,8 +10451,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/token-efficiency/references/context-engineering.md",
-  "size": 4945,
-  "sha256": "096c19c80490e88f2af3212d53964d50492ff3ef71b3cd41d2bad0a2c659fe35"
+  "size": 4960,
+  "sha256": "1228c2d0a5063c297468661e1d074bbbb43003fe96c667a932a51ddf892a5110"
  },
  {
   "path": "_CANONICAL-SKILLS/token-efficiency/references/shell-output-compression.md",
@@ -10841,8 +10841,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/eyeproof_model.py",
-  "size": 62052,
-  "sha256": "0b32fb2675eb90aae8f39e6983a138963df24012856ad5e7ededf1d6e5a8ab88"
+  "size": 62232,
+  "sha256": "28b4c24f45aba1701e709451bd42884edfd04db0148d54136e2c741e27f77bab"
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs",

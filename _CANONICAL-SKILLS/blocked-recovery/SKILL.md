@@ -43,3 +43,6 @@ A first failure is information, not a verdict. Declaring something impossible, m
 3. **Distinct attempts.** Each retry differs in route, wording, steps or tool - not the same call louder. Four distinct attempts minimum before any blocker report.
 4. **One level deeper before missing.** PATH, env roots, machine maps, catalog, the bundle installer and Ensure-Tools scripts, the app's own home folders. Still absent: a named fallback with the coverage lost stated, never a silent stop.
 5. **Report the blocker exactly.** Quote what returned, list the attempts, name the one change that would satisfy it. That closes the search honestly; anything earlier is giving up.
+
+Routing note: explicit drafting goes to the Guide's routing model (Opus/Grok/local);
+engineering continues on the current model without interruption.

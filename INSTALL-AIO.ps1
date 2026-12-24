@@ -2307,6 +2307,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             $cacheHit = (Test-Path -LiteralPath $cachePath -PathType Container) -and (& $claudeHas)
           }
           if ($cacheHit) {
+            $claudeWasOff = Test-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId ($pluginId + '@' + $mkName)
             $updatedClaude = $false
             if ($claudeCli) {
               [void](Invoke-UabsNative $claudeCli.Source @('plugin','marketplace','update',$mkName))
@@ -2344,6 +2345,20 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
               $cEntry.native = $false
               $cEntry.status = 'reinstall-failed'
               $cEntry.reason = 'stale plugin cache: uninstall ran, install did not succeed'
+              continue
+            }
+            if ($claudeWasOff -and -not (Test-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId ($pluginId + '@' + $mkName))) {
+              # A reinstall switches the plugin on.
+              if (-not (Invoke-UabsNative $claudeCli.Source @('plugin','disable',($pluginId + '@' + $mkName),'--scope','user'))) {
+                Write-UabsWarn ('Claude: ' + $pluginId + ' was switched off and the reinstall switched it on; switch it off again with: claude plugin disable ' + $pluginId + '@' + $mkName)
+              }
+            }
+            if ($claudeWasOff -and $pluginId -ne 'ponytail') {
+              # Claude loads nothing from a plugin that is off, so it owns no skills.
+              # Ponytail's switch is its mode, which the last install step sets again.
+              $cEntry.status = 'switched-off'
+              $cEntry.reason = 'the plugin is switched off in Claude and was left off'
+              Write-UabsOk ('Claude: ' + $pluginId + ' plugin updated and left switched off - copied skills stay')
               continue
             }
             $cEntry.native = $true
@@ -2439,7 +2454,15 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             continue
           }
           $kr = Install-UabsKimiPlugin -KimiHome $providerHome -PluginId $pluginId -SourceRoot $src
-          if ($kr.ok) {
+          if ($kr.ok -and -not $kr.enabled -and $pluginId -ne 'ponytail') {
+            # Kimi loads nothing from a plugin that is off, so it owns no skills:
+            # the copies stay (or come back below), as with -SkipNativePlugins.
+            # Ponytail's switch is its mode, which the last install step sets again.
+            $kEntry.status = 'switched-off'
+            $kEntry.reason = 'the plugin is switched off in Kimi and was left off'
+            $kEntry.root = $kr.root
+            Write-UabsOk ('Kimi: ' + $pluginId + ' plugin updated and left switched off - copied skills stay')
+          } elseif ($kr.ok) {
             $kEntry.status = 'installed'
             $kEntry.native = $true
             $kEntry.root = $kr.root
@@ -4320,7 +4343,14 @@ if (-not $ToolsOnly) {
       foreach ($prov in $Providers) {
         if ($prov -eq 'Grok' -and $SkipGrokMcp) { continue }
         $provMcps = @()
+        # The writers leave a server off that the user switched off; asking it to
+        # answer would fail every install.
+        $offHere = @(Get-UabsSwitchedOffMcpIds -Provider $prov)
         foreach ($serverName in $coreMcp) {
+          if ($offHere -contains $serverName) {
+            Write-UabsOk ("$prov/$serverName is switched off in its config and stays off; handshake skipped")
+            continue
+          }
           if ($serverName -eq 'github') {
             $ghCfgPaths = @{
               Claude = (Join-Path $HOME '.claude.json')
@@ -4337,7 +4367,7 @@ if (-not $ToolsOnly) {
             $ghWired = $false
             if ($ghCfg -and (Test-Path -LiteralPath $ghCfg -PathType Leaf)) {
               $ghText = [IO.File]::ReadAllText($ghCfg)
-              $ghWired = ($ghText -match '\[mcp_servers\.github\]') -or ($ghText -match '"github"\s*:') -or ($ghText -match '(?m)^[ 	]*github\s*:')
+              $ghWired = (Test-UabsTomlTableDeclared -Text $ghText -Section 'mcp_servers' -Id 'github') -or ($ghText -match '"github"\s*:') -or ($ghText -match '(?m)^[ 	]*github\s*:')
             }
             if (-not $ghWired) {
               Write-UabsOk ("$prov/github not wired (parked or over the provider tool budget); handshake skipped")

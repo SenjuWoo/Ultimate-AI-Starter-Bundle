@@ -127,7 +127,9 @@ function Get-UabsGlobalMcpEntries {
       if ($null -eq $map) { continue }
       foreach ($name in @($map.Keys)) {
         $entry = $map[$name]
-        $off = ($entry -is [System.Collections.IDictionary]) -and $entry.ContainsKey('disabled') -and ($entry['disabled'] -eq $true)
+        # Kimi writes enabled = false, Antigravity disabled = true.
+        $off = ($entry -is [System.Collections.IDictionary]) -and
+          (($entry.ContainsKey('disabled') -and $entry['disabled'] -eq $true) -or ($entry.ContainsKey('enabled') -and $entry['enabled'] -eq $false))
         [pscustomobject]@{
           Provider = $provider; Id = [string]$name; Style = 'json'; Path = $t.Path; Section = $t.Section
           Text = (ConvertTo-UabsJsonText $entry -Compress); Definition = $entry; Block = ''; Disabled = $off
@@ -136,21 +138,37 @@ function Get-UabsGlobalMcpEntries {
       continue
     }
     # TOML: a server is its [section.name] table plus any sub-tables ([..env]).
+    # The id is the bare name: [s.x], [s."x"] and [s.'x'] are one table.
     $text = [IO.File]::ReadAllText($t.Path)
-    $pattern = '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)?^\[' + [regex]::Escape($t.Section) + '\.(?<name>[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)?\[|\z)'
+    $pattern = '(?ms)(?:^[ \t]*#[^\r\n]*\r?\n)?^[ \t]*\[' + [regex]::Escape($t.Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=^(?:[ \t]*#[^\r\n]*\r?\n)?' + (Get-UabsTomlHeaderPattern) + '|\z)'
     $byName = [ordered]@{}
+    $ownTable = @{}
     foreach ($m in [regex]::Matches($text, $pattern)) {
-      $n = $m.Groups['name'].Value
+      $n = $m.Groups['name'].Value.Trim([char[]]@('"', "'"))
       $byName[$n] = [string]$byName[$n] + $m.Value
+      if (-not $m.Groups['sub'].Success) { $ownTable[$n] = $m.Value }
     }
     foreach ($n in @($byName.Keys)) {
       [pscustomobject]@{
         Provider = $provider; Id = [string]$n; Style = 'toml'; Path = $t.Path; Section = $t.Section
         Text = $byName[$n]; Definition = $null; Block = $byName[$n]
-        Disabled = [bool]($byName[$n] -match '(?im)^\s*enabled\s*=\s*false\b')
+        # Its own table only: a tools.* sub-table has a switch of its own.
+        Disabled = [bool]([string]$ownTable[$n] -match '(?im)^\s*enabled\s*=\s*false\b')
       }
     }
   }
+}
+
+function Get-UabsSwitchedOffMcpIds {
+  <# The machine-wide servers of one provider that are registered but switched
+     off. A later step that expects a server to answer leaves these out. #>
+  param([Parameter(Mandatory)][string]$Provider)
+  $entries = if ($Provider -eq 'Hermes') {
+    # The config the handshake reads, which can be the active profile's.
+    $hp = Get-UabsHermesPaths
+    if ($hp) { Get-UabsHermesDefaultEntries -ConfigPath $hp.Config }
+  } else { Get-UabsGlobalMcpEntries -Providers @($Provider) }
+  return @($entries | Where-Object { $_ -and $_.Disabled } | ForEach-Object { $_.Id })
 }
 
 function Get-UabsDeadMcpLaunchPaths {
@@ -405,7 +423,7 @@ function Invoke-UabsParkGlobalMcp {
   $store = Read-UabsParkStore
   $entries = @($store['entries'] | Where-Object {
     $old = $_
-    -not (@($leaks | Where-Object { $_.Provider -eq $old['provider'] -and $_.Id -eq $old['id'] }).Count)
+    -not (@($leaks | Where-Object { $_.Provider -eq $old['provider'] -and $_.Id -eq ([string]$old['id']).Trim([char[]]@('"', "'")) }).Count)
   })
   foreach ($l in $leaks) {
     $rec = New-Object 'System.Collections.Generic.Dictionary[string,object]'
@@ -446,7 +464,9 @@ function Invoke-UabsUnparkMcp {
   $touched = $false
   foreach ($rec in @($store['entries'])) {
     # A rule id (from -Auto) or the name the entry was registered under (from -Unpark).
-    if (($Ids -notcontains [string]$rec['id'] -and $Ids -notcontains [string]$rec['rule']) -or $Providers -notcontains [string]$rec['provider']) { continue }
+    # Releases before 9.9.0 saved a quoted TOML name with its quotes.
+    $recId = ([string]$rec['id']).Trim([char[]]@('"', "'"))
+    if (($Ids -notcontains $recId -and $Ids -notcontains [string]$rec['rule']) -or $Providers -notcontains [string]$rec['provider']) { continue }
     $target = Get-UabsProviderProjectTarget -Provider ([string]$rec['provider']) -ProjectPath $ProjectPath
     if (-not $target) {
       Write-Host ("  --  {0}/{1}: {2}" -f $rec['provider'], $rec['id'], (Get-UabsProviderNoProjectScope -Provider ([string]$rec['provider']))) -ForegroundColor Yellow
@@ -458,14 +478,14 @@ function Invoke-UabsUnparkMcp {
       $keys = if ($target.ProjectKey) { @(Get-UabsClaudeProjectKeys -ProjectPath $ProjectPath -ConfigPath $target.Path) } else { @('') }
       foreach ($key in $keys) {
         $section = Get-UabsJsonSection -Container (Get-UabsJsonScopeContainer -Json $doc -ProjectKey $key -Create) -Section $target.Section -Create
-        if ($section.ContainsKey([string]$rec['id'])) { continue }
-        $section[[string]$rec['id']] = $rec['definition']
+        if ($section.ContainsKey($recId)) { continue }
+        $section[$recId] = $rec['definition']
         $did = $true
       }
       if ($did -and -not $CheckOnly) { Write-UabsJsonDocument -Path $target.Path -Document $doc }
     } else {
       $existing = if (Test-UabsPath -LiteralPath $target.Path -PathType Leaf) { [IO.File]::ReadAllText($target.Path) } else { '' }
-      if ($existing.IndexOf('[' + $target.Section + '.' + $rec['id'] + ']', [StringComparison]::Ordinal) -lt 0) {
+      if (-not (Test-UabsTomlTableDeclared -Text $existing -Section $target.Section -Id $recId)) {
         $did = $true
         if (-not $CheckOnly) {
           $dir = Split-Path -Parent $target.Path
@@ -476,7 +496,7 @@ function Invoke-UabsUnparkMcp {
       }
     }
     if (-not $did) { continue }
-    $wrote += ('{0}/{1}' -f $rec['provider'], $rec['id'])
+    $wrote += ('{0}/{1}' -f $rec['provider'], $recId)
     if (-not $CheckOnly) {
       $rec['projects'] = @(@($rec['projects']) + $ProjectPath | Where-Object { $_ } | Select-Object -Unique)
       $touched = $true

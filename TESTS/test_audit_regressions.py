@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -663,6 +664,18 @@ class ReleaseGateScope(unittest.TestCase):
             self.assertEqual(resolve(command, dirty), clean, command)
         self.assertEqual(resolve('cd "$NOT_SET_ANYWHERE" && git push', dirty), dirty)
         self.assertEqual(resolve(f"cd '{clean}'; git push; F='{dirty}'; cd $F", dirty), clean)
+        # In the order written, and only what sets a variable of the shell itself. Each of these pushes the clean one.
+        a, b = f'"{clean}"', f'"{dirty}"'
+        for command in (f'F={a}; cd "$F"; F={b}; git push', f'F={a}; F={b} make; cd "$F" && git push', f'F={a}; G=1 F={b} make -j; cd "$F"; git push',
+                        f'F={a}; echo "x; F={dirty.as_posix()}"; cd "$F" && git push', f"cd {a}; echo 'x; cd {dirty.as_posix()}'; git push",
+                        f'F={b} G={a}; cd "$G" && git push', f'export F={a} G=1; cd "$F" && git push', f'bash -c "cd \'{clean}\' && git push"',
+                        f"cd {a} && bash -c 'cd {dirty.as_posix()}' && git push", f"# don't stop\ncd {a} && git push", f"$Dir = {a}; cd $dir; git push", f"$env:X = {a}; cd $env:X; git push",
+                        f'F={a}; cd "$F" && F="" && git push'):
+            self.assertEqual(resolve(command, dirty), clean, command)
+        self.assertEqual(resolve(f'F={a}; F=""; cd "$F" && git push', dirty), dirty, "an emptied variable kept its value")
+        started = time.perf_counter()
+        resolve('F="$F$F$F$F"; ' * 400 + 'cd "$F" && git push', dirty)
+        self.assertLess(time.perf_counter() - started, 2, "a variable that doubles itself grew without limit")
         posix = "/" + clean.as_posix().replace(":", "", 1)
         if os.name == "nt":
             self.assertEqual(resolve(f'cd "{posix[0] + posix[1].lower() + posix[2:]}" && git push', dirty), clean)

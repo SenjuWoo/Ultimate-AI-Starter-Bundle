@@ -1508,6 +1508,13 @@ function Get-UabsTomlNamePattern([string]$Name) {
   return '(?:' + $n + '|"' + $n + '"|''' + $n + ''')'
 }
 
+function Get-UabsTomlHeaderPattern {
+  <# One line that opens a table, however its names are quoted; use it after ^ in
+     (?m). A row of a nested array starts with [ too and is not one. #>
+  $key = '(?:"[^"\r\n]*"|''[^''\r\n]*''|[\w-]+)'
+  return '[ \t]*\[\[?[ \t]*' + $key + '(?:[ \t]*\.[ \t]*' + $key + ')*[ \t]*\]\]?[ \t]*(?:#[^\r\n]*)?(?=\r?$)'
+}
+
 function Update-UabsGrokMcpBlock {
   param(
     [string]$Name,
@@ -2135,9 +2142,11 @@ function Test-UabsInstructionBackedUp([string]$Path, [byte[]]$Bytes) {
   <# The newest backup beside the file already holds exactly these bytes: a
      second copy of them says nothing new. A local post-install hook that
      rewrites the same line after every install used to leave one per run.
-     Only the newest counts: cleanup may remove an older one minutes later. #>
+     Only the newest counts: cleanup may remove an older one minutes later.
+     Newest = made last, as in Clean-StaleState: Copy-Item keeps the source's
+     LastWriteTime, so that date says nothing about when the backup was made. #>
   $newest = Get-ChildItem -LiteralPath (Split-Path -Parent ([IO.Path]::GetFullPath($Path))) -Filter ((Split-Path -Leaf $Path) + '.before-*.bak') -File -Force -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    Sort-Object CreationTimeUtc, Name -Descending | Select-Object -First 1
   if (-not $newest -or $newest.Length -ne $Bytes.Length) { return $false }
   return [Convert]::ToBase64String([IO.File]::ReadAllBytes($newest.FullName)) -ceq [Convert]::ToBase64String($Bytes)
 }
@@ -4460,14 +4469,15 @@ function Install-UabsKimiPlugin {
   <root>\.kimi-plugin\plugin.json - which is where the bundled Superpowers
   Kimi adapter (sessionStart.skill + the Kimi tool mapping) already lives.
 
-  Returns @{ ok; status; root; reason }.
+  Returns @{ ok; status; root; reason; enabled }. A plugin that was switched off
+  is updated and stays off: enabled is $false then, and it provides no skills.
   #>
   param(
     [Parameter(Mandatory)][string]$KimiHome,
     [Parameter(Mandatory)][string]$PluginId,
     [Parameter(Mandatory)][string]$SourceRoot
   )
-  $res = [ordered]@{ ok = $false; status = 'failed'; root = ''; reason = '' }
+  $res = [ordered]@{ ok = $false; status = 'failed'; root = ''; reason = ''; enabled = $false }
   try {
     if (-not (Test-Path -LiteralPath $SourceRoot -PathType Container)) {
       $res.reason = 'source plugin tree missing: ' + $SourceRoot
@@ -4542,11 +4552,23 @@ function Install-UabsKimiPlugin {
 
     $res.ok = $true
     $res.status = 'installed'
+    $res.enabled = -not $switchedOff
     return $res
   } catch {
     $res.reason = $_.Exception.Message
     return $res
   }
+}
+
+function Test-UabsClaudePluginOff {
+  <# True when Claude's settings.json switches this plugin (<id>@<marketplace>) off. #>
+  param([string]$ClaudeHome, [string]$NativeId)
+  $settingsPath = Join-Path $ClaudeHome 'settings.json'
+  if (-not (Test-Path -LiteralPath $settingsPath -PathType Leaf)) { return $false }
+  try { $settings = [IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json } catch { return $false }
+  if (-not $settings -or -not $settings.enabledPlugins) { return $false }
+  $entry = $settings.enabledPlugins.PSObject.Properties[$NativeId]
+  return [bool]($entry -and $entry.Value -eq $false)
 }
 
 function Get-UabsKimiEnabledPluginIds {

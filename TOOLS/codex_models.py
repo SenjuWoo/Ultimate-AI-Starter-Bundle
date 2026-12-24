@@ -8,7 +8,9 @@
 The main session stays on MAIN and so does the verifier: the last word belongs to
 the strongest model. The other roles take a sibling of the same generation as
 soon as Codex offers one, by the job it is made for, and go back to MAIN when it
-disappears. Nothing older than FLOOR is ever chosen. The upstream watch runs this
+disappears from the list. Without a readable list that names MAIN nothing moves:
+a missing or half-written file says nothing about the models. Nothing older than
+FLOOR is ever chosen. The upstream watch runs this
 once a day and the installer after it writes the agents, so a new model is picked
 up without an update of the bundle, and the prompt hint says that it happened.
 
@@ -56,7 +58,7 @@ def read_json(path: Path):
 def listed(cache) -> dict:
     """slug -> record of every model the model picker shows; {} when the cache is missing or has another shape."""
     rows = cache.get("models") if isinstance(cache, dict) else None
-    return {m["slug"]: m for m in rows or [] if isinstance(m, dict) and isinstance(m.get("slug"), str) and m.get("visibility") == "list"}
+    return {m["slug"]: m for m in (rows if isinstance(rows, list) else []) if isinstance(m, dict) and isinstance(m.get("slug"), str) and m.get("visibility") == "list"}
 
 
 def version_of(slug: str):
@@ -76,14 +78,16 @@ def effort_for(record: dict, wanted: str) -> str:
 
 
 def choose(cache, owner=None) -> dict:
-    """{'roles': {role: {model, effort, why}}, 'notes': [...]} for this cache and the owner's own file."""
+    """{'roles': {role: {model, effort, why}}, 'notes': [...], 'known': bool} for this cache and the owner's own file.
+
+    `known` is False when the list cannot decide anything; plan() then keeps what each agent runs now."""
     models, notes = listed(cache), []
     roles = {role: {"model": MAIN, "effort": effort, "why": "main model"} for role, effort in BASE.items()}
     owner = owner if isinstance(owner, dict) else {}
     if not models:
-        notes.append("Codex has not written its model list yet: every agent stays on %s" % MAIN)
+        notes.append("no readable model list from Codex yet: every agent keeps the model it has")
     elif MAIN not in models:
-        notes.append("Codex does not list %s: check the main model" % MAIN)
+        notes.append("Codex does not list %s: agents keep the model they have; check the main model" % MAIN)
     # An agent the main session cannot drive is no use: the same multi-agent protocol, or it is not offered.
     protocol = models.get(MAIN, {}).get("multi_agent_version")
     best, spare = {}, []
@@ -110,14 +114,14 @@ def choose(cache, owner=None) -> dict:
                 roles[role] = {"model": slug, "effort": effort_for(models[slug], SIBLING_EFFORT.get(role, "medium")), "why": "listed by Codex"}
     for role, wish in owner.items():
         wish = {"model": wish} if isinstance(wish, str) else wish
-        if role not in roles or not isinstance(wish, dict):
+        if role not in roles or not isinstance(wish, dict) or not models:
             continue
         model = str(wish.get("model") or roles[role]["model"])
-        if models and model not in models:
+        if model not in models:
             notes.append("%s asks for %s, which Codex does not list: it keeps %s" % (role, model, roles[role]["model"]))
             continue
         roles[role] = {"model": model, "effort": str(wish.get("effort") or effort_for(models.get(model, {}), roles[role]["effort"])), "why": "your choice"}
-    return {"roles": roles, "notes": notes}
+    return {"roles": roles, "notes": notes, "known": MAIN in models}
 
 
 LINES = {"model": re.compile(r'(?m)^model = "([^"\r\n]*)"'), "effort": re.compile(r'(?m)^model_reasoning_effort = "([^"\r\n]*)"')}
@@ -139,6 +143,8 @@ def plan(home: Path, cache=None, owner=None) -> dict:
             want["state"] = "your own file"
             continue
         want["now"] = {key: m.group(1) for key, m in found.items()}
+        if not result["known"] and want["why"] != "your choice":
+            want.update(want["now"], why="as it is")
         want["state"] = "current" if (want["now"]["model"], want["now"]["effort"]) == (want["model"], want["effort"]) else "change"
     return result
 

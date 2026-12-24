@@ -156,7 +156,9 @@ try {
   $versions = @('first', 'second') | ForEach-Object { , (New-Object Text.UTF8Encoding $false).GetBytes($_) }
   foreach ($i in 0, 1) {
     $bak = $spare + ".before-test-$i.bak"
-    [IO.File]::WriteAllBytes($bak, $versions[$i]); (Get-Item -LiteralPath $bak).LastWriteTimeUtc = [datetime]::UtcNow.AddMinutes($i - 5)
+    # Made one after the other; the later one keeps an older LastWriteTime from its source, as Copy-Item does.
+    [IO.File]::WriteAllBytes($bak, $versions[$i]); $item = Get-Item -LiteralPath $bak
+    $item.CreationTimeUtc = [datetime]::UtcNow.AddMinutes($i - 5); $item.LastWriteTimeUtc = [datetime]::UtcNow.AddHours(-$i - 1)
   }
   Check 'backups: only the newest copy makes a new one unnecessary' ((Test-UabsInstructionBackedUp $spare $versions[1]) -and -not (Test-UabsInstructionBackedUp $spare $versions[0]))
   foreach ($i in 0, 1) { Remove-Item -LiteralPath ($spare + ".before-test-$i.bak") -Force }

@@ -18,8 +18,9 @@ Claude Code 2.1.354).
 
 Only these keys are touched. An attribution value the operator set to their own
 non-AI text is kept; an AI attribution value is blanked. Exclude entries are
-added after the operator's own list and none is ever removed. Model, advisor,
-effort and every other personal setting are never written here.
+added after the operator's own list; the operator's are never removed, and one of
+the four below goes again once CLAUDE.md imports that file on purpose. Model,
+advisor, effort and every other personal setting are never written here.
 
     claude_settings_defaults.py --apply [--settings <path>]
     claude_settings_defaults.py --check [--settings <path>]   exit 1 when a default is missing
@@ -40,10 +41,19 @@ ATTRIBUTION = {"commit": "", "pr": "", "sessionUrl": False}
 EXCLUDES = ("**/.codex/AGENTS.md", "**/.kimi-code/AGENTS.md", "**/.grok/AGENTS.md", "**/.gemini/config/AGENTS.md")
 
 
+APPLY = "python TOOLS/claude_settings_defaults.py --apply"
+
+
 def settings_path(args: list[str]) -> Path:
     if "--settings" in args:
         return Path(args[args.index("--settings") + 1])
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")) / "settings.json"
+
+
+def imported(claude_md: str) -> set[str]:
+    """The EXCLUDES entries whose file CLAUDE.md imports: an exclude would drop that @import too."""
+    text = claude_md.replace("\\", "/")
+    return {p for p in EXCLUDES if re.search(r"@\S*" + re.escape(p[2:]), text)}
 
 
 def desired(current: dict, claude_md: str = "") -> dict:
@@ -51,11 +61,10 @@ def desired(current: dict, claude_md: str = "") -> dict:
     out = dict(current)
     have = current.get("claudeMdExcludes", [])
     if isinstance(have, list):
-        # An exclude also drops an @import, so a file CLAUDE.md imports on purpose gets none.
-        text = claude_md.replace("\\", "/")
-        wanted = [p for p in EXCLUDES if p not in have and not re.search(r"@\S*" + re.escape(p[2:]), text)]
-        if wanted:
-            out["claudeMdExcludes"] = have + wanted
+        wanted = imported(claude_md)
+        listed = [p for p in have if p not in wanted] + [p for p in EXCLUDES if p not in have and p not in wanted]
+        if listed != have:
+            out["claudeMdExcludes"] = listed
     attr = current.get("attribution")
     if attr is False:
         return out  # Claude Code >= 2.1.281 shorthand for all three off
@@ -87,7 +96,8 @@ def excludes_note(data: dict) -> str:
     """Why the excludes could not be added, or ''."""
     if isinstance(data.get("claudeMdExcludes", []), list):
         return ""
-    return "Claude instructions: claudeMdExcludes is not a list, so it was left alone; other apps' AGENTS.md files can still load"
+    return ("Claude instructions: claudeMdExcludes in settings.json is not a list, so it was left alone and other apps' "
+            "AGENTS.md files can still load. Make it a list, or remove it and run: " + APPLY)
 
 
 def attribution_differs(new: dict, old: dict) -> bool:
@@ -120,7 +130,7 @@ def apply(path: Path) -> int:
     if turned_off:
         done.append("Claude attribution: turned off (commit trailer, PR footer, session URL)")
     if new.get("claudeMdExcludes") != data.get("claudeMdExcludes"):
-        done.append("Claude instructions: other apps' AGENTS.md files excluded (claudeMdExcludes)")
+        done.append("Claude instructions: other apps' AGENTS.md files excluded, except those CLAUDE.md imports (claudeMdExcludes)")
     path.parent.mkdir(parents=True, exist_ok=True)
     saved = list(path.parent.glob(path.name + ".before-uabs-attribution*.bak"))
     if raw and (turned_off or not saved):
@@ -149,6 +159,7 @@ def apply(path: Path) -> int:
 
 
 def check(path: Path) -> int:
+    """One line per finding, each with what to do: the doctor shows them as they are."""
     try:
         data, _ = load(path)
     except (OSError, ValueError) as exc:
@@ -162,9 +173,11 @@ def check(path: Path) -> int:
     if note:
         print(note)
     if attribution_differs(new, data):
-        print("Claude attribution: ON (commit trailer / PR footer still added)")
+        print("Claude attribution: ON (commit trailer / PR footer still added). Run: " + APPLY)
     if new.get("claudeMdExcludes") != data.get("claudeMdExcludes"):
-        print("Claude instructions: another app's AGENTS.md can still load into a session (claudeMdExcludes)")
+        blocked = imported(imports(path)) & set(data.get("claudeMdExcludes") or [])
+        print("Claude instructions: " + ("claudeMdExcludes blocks a file your CLAUDE.md imports" if blocked else
+                                         "another app's AGENTS.md can still load into a session (claudeMdExcludes)") + ". Run: " + APPLY)
     return 1
 
 

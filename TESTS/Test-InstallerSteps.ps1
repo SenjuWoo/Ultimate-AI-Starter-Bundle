@@ -1,13 +1,16 @@
 <# Runs single steps of INSTALL-AIO.ps1, cut out of the script as they stand,
-   against fixture homes: the Codex agent models, the Hermes plugin bridge, the
-   state tools copy and the timed lesson step. No installer run, no live config. #>
+   against fixture homes: the Codex agent models, the Kimi plugins, the list of
+   servers that must answer, the Hermes plugin bridge, the state tools copy and
+   the timed lesson step. No installer run, no live config. #>
 [CmdletBinding()]
 param([string]$PackRoot)
 $ErrorActionPreference = 'Stop'
 if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+. (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')
+. (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('uabs-steps-' + [guid]::NewGuid().ToString('N'))
-$saved = @{}; foreach ($k in 'LOCALAPPDATA', 'PATH', 'CODEX_HOME', 'UABS_CODEX_MODELS', 'UABS_HERMES_GATEWAY_LIVE') { $saved[$k] = [Environment]::GetEnvironmentVariable($k) }
+$saved = @{}; foreach ($k in 'LOCALAPPDATA', 'USERPROFILE', 'ANTIGRAVITY_HOME', 'PATH', 'CODEX_HOME', 'UABS_CODEX_MODELS', 'UABS_HERMES_GATEWAY_LIVE') { $saved[$k] = [Environment]::GetEnvironmentVariable($k) }
 $utf8 = New-Object Text.UTF8Encoding($false)
 $script:failed = 0
 $script:said = New-Object System.Collections.Generic.List[string]
@@ -55,6 +58,99 @@ try {
     Assert (($script:said -join '|') -ceq 'Codex agent models are current') ('a second install reported: ' + ($script:said -join ' | '))
     $script:said.Clear(); $Providers = @('Kimi'); & $step
     Assert (-not $script:said.Count) 'the step ran without Codex'
+  }
+
+  # ---- What the user switched off -------------------------------------------
+  Case 'Kimi: a plugin that is switched off stays off and its copied skills come back' {
+    $kimi = Join-Path $fixture 'kimi'; $providerHome = $kimi; $skillsDir = Join-Path $kimi 'skills'
+    . ([scriptblock]::Create((Get-Step '  function New-UabsPluginStateEntry {' '  function Invoke-UabsSkillDedupe {')))
+    $script:deduped = @(); $script:restored = @()
+    function Invoke-UabsSkillDedupe { param($Provider, $PluginId, $SkillsDir, $StateEntry) $script:deduped += $PluginId }
+    function Sync-UabsProviderSkills { param($From, $To, $Provider, $ExcludeNames) $script:restored += , @($ExcludeNames) }
+    $plugins = [scriptblock]::Create((Get-Step "foreach (`$pluginId in @('superpowers', 'ponytail')) {" "      }`n`n      'Antigravity' {" "      'Kimi' {"))
+    $restore = [scriptblock]::Create((Get-Step '  foreach ($prov in @($script:UabsOwnedSkip.Keys)) {' "}`n`n# Built-in ownership"))
+    $ToolsOnly = $false
+    foreach ($on in $true, $false) {
+      Write-Fixture (Join-Path $kimi 'plugins\installed.json') ('{"version":1,"plugins":[{"id":"superpowers","enabled":' + "$on".ToLowerInvariant() + '}]}')
+      $pstate = [ordered]@{ supported = $false; plugins = [ordered]@{} }
+      $script:deduped = @(); $script:restored = @(); $script:said.Clear()
+      & $plugins
+      $entry = $pstate.plugins['superpowers']
+      Assert ($entry.native -eq $on) ('switched on = ' + $on + ', but the plugin counts as native = ' + $entry.native)
+      Assert ($pstate.plugins['ponytail'].native) 'ponytail follows its mode, not this switch'
+      Assert (($script:deduped -contains 'superpowers') -eq $on) 'the copied skills follow the wrong state'
+      Assert ((@(Get-UabsKimiEnabledPluginIds -KimiHome $kimi) -contains 'superpowers') -eq $on) 'the switch itself moved'
+      # The last install left the copies out because the plugin was on.
+      $script:UabsOwnedSkip = @{ Kimi = @{ superpowers = @('brainstorming') } }
+      $script:UabsSkillSyncArgs = @{ Kimi = @{ From = 'x'; To = $skillsDir; Exclude = @('else') } }
+      $nativePlugins = [ordered]@{ Kimi = $pstate }
+      & $restore
+      Assert ($script:restored.Count -eq [int](-not $on)) ('copies were synced ' + $script:restored.Count + ' time(s)')
+      if (-not $on) { Assert (@($script:restored[0]) -notcontains 'brainstorming') 'the skills of the switched-off plugin were left out again' }
+    }
+  }
+  Case 'Claude: a plugin that is switched off stays off through a reinstall and keeps its copied skills' {
+    $claude = Join-Path $fixture 'claude'; $providerHome = $claude; $skillsDir = Join-Path $claude 'skills'; $plugins = Join-Path $PackRoot 'BUNDLED-TOOLS\plugins'
+    $cli = Join-Path $fixture 'claude-bin'; Write-Fixture (Join-Path $cli 'claude.cmd') "@exit /b 0`r`n"
+    $env:PATH = $cli + ';' + $env:PATH
+    . ([scriptblock]::Create((Get-Step '  function New-UabsPluginStateEntry {' '  function Invoke-UabsSkillDedupe {')))
+    $script:deduped = @(); $script:calls = @()
+    function Invoke-UabsSkillDedupe { param($Provider, $PluginId, $SkillsDir, $StateEntry) $script:deduped += $PluginId }
+    $settings = Join-Path $claude 'settings.json'
+    # The CLI's own effect: an install switches the plugin on, a disable switches it off.
+    function Invoke-UabsNative($Exe, $CmdArgs) {
+      $script:calls += ($CmdArgs -join ' ')
+      if ($CmdArgs[1] -in 'install', 'disable') {
+        $text = [IO.File]::ReadAllText($settings)
+        [IO.File]::WriteAllText($settings, [regex]::Replace($text, '("' + [regex]::Escape($CmdArgs[2]) + '":)(true|false)', ('$1' + $(if ($CmdArgs[1] -eq 'install') { 'true' } else { 'false' }))), $utf8)
+      }
+      return $true
+    }
+    $step = [scriptblock]::Create((Get-Step '$claudeCli = Get-Command claude' '        # Retire the old UNREGISTERED' "      'Claude' {`n        # Native install"))
+    $id = 'superpowers@' + (Get-UabsClaudeMarketplaceName -PluginRoot (Join-Path $plugins 'superpowers'))
+    $stale = Join-Path $claude ('plugins\cache\' + $id.Split('@')[1] + '\superpowers\1.0.0\hooks\session-start')
+    Write-Fixture (Join-Path $claude 'plugins\installed_plugins.json') ('{"plugins":{"' + $id + '":[]}}')
+    foreach ($on in $true, $false) {
+      Write-Fixture $stale 'an older copy'
+      Write-Fixture $settings ('{"enabledPlugins":{"' + $id + '":' + "$on".ToLowerInvariant() + '}}')
+      $pstate = [ordered]@{ plugins = [ordered]@{} }; $script:deduped = @(); $script:calls = @(); $script:said.Clear()
+      & $step
+      Assert (@($script:calls | Where-Object { $_ -like "plugin install $id*" }).Count -eq 1) ('the stale copy was not replaced: ' + ($script:calls -join ' | '))
+      Assert ((Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) -ne $on) 'the install changed the switch'
+      Assert ($pstate.plugins['superpowers'].native -eq $on) ('switched on = ' + $on + ', but the plugin counts as native = ' + $pstate.plugins['superpowers'].native)
+      Assert (($script:deduped -contains 'superpowers') -eq $on) 'the copied skills follow the wrong state'
+    }
+  }
+  Case 'A core server that is switched off is not asked to answer' {
+    $env:USERPROFILE = Join-Path $fixture 'home'; $env:ANTIGRAVITY_HOME = $null
+    $hermesConfig = Join-Path $fixture 'hermes\config.yaml'
+    function Get-UabsHermesPaths { return @{ Home = (Split-Path $hermesConfig); Config = $hermesConfig } }
+    $json = '{"mcpServers":{"context7":{"command":"npx"%OFF%},"toolbox":{"command":"uabs-toolbox"}}}'
+    $toml = "[mcp_servers.%NAME%]`ncommand = `"npx`"`n%OFF%[mcp_servers.%NAME%.tools.x]`nenabled = false`n`n[mcp_servers.toolbox]`ncommand = `"uabs-toolbox`"`n"
+    $step = [scriptblock]::Create((Get-Step '      foreach ($prov in $Providers) {' '      # The first provider runs alone' '$hsPlans = New-Object'))
+    $SkipGrokMcp = $false; $coreMcp = @('context7', 'toolbox')
+    $Providers = @('Claude', 'Codex', 'Grok', 'Kimi', 'Antigravity', 'Hermes')
+    foreach ($off in $true, $false) {
+      Write-Fixture (Join-Path $env:USERPROFILE '.claude.json') $json.Replace('%OFF%', '')
+      Write-Fixture (Join-Path $env:USERPROFILE '.kimi-code\mcp.json') $json.Replace('%OFF%', $(if ($off) { ',"enabled":false' }))
+      Write-Fixture (Join-Path $env:USERPROFILE '.gemini\config\mcp_config.json') $json.Replace('%OFF%', $(if ($off) { ',"disabled":true' }))
+      Write-Fixture (Join-Path $env:USERPROFILE '.codex\config.toml') $toml.Replace('%NAME%', 'context7').Replace('%OFF%', $(if ($off) { "enabled = false`n" }))
+      Write-Fixture (Join-Path $env:USERPROFILE '.grok\config.toml') $toml.Replace('%NAME%', '"context7"').Replace('%OFF%', $(if ($off) { "enabled = false # mine`n" }))
+      Write-Fixture $hermesConfig ("mcp_servers:`n  context7:`n    command: npx`n" + $(if ($off) { "    enabled: false`n" }) + "  toolbox:`n    command: uabs-toolbox`n")
+      $hsPlans = New-Object System.Collections.Generic.List[object]; $script:said.Clear()
+      & $step
+      foreach ($prov in $Providers) {
+        $asked = @($hsPlans | Where-Object { $_.Prov -eq $prov })[0].List
+        $want = if ($off -and $prov -ne 'Claude') { 'toolbox' } else { 'context7,toolbox' }
+        Assert ($asked -ceq $want) ("$prov is asked for $asked, expected $want")
+      }
+      Assert (@($script:said | Where-Object { $_ -like '*context7 is switched off*' }).Count -eq $(if ($off) { 5 } else { 0 })) ('said: ' + ($script:said -join ' | '))
+    }
+    # The check itself reads a quoted name and names an off server as off, not as missing.
+    $probe = Join-Path $PackRoot 'TOOLS\Test-McpHandshake.ps1'
+    Write-Fixture (Join-Path $env:USERPROFILE '.grok\config.toml') "[mcp_servers.`"context7`"]`ncommand = `"npx`"`nenabled = false`n"
+    $text = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $probe -Provider Grok -Name context7 -RequireMatch 2>&1 | Out-String)
+    Assert ($LASTEXITCODE -eq 1 -and $text -match 'Switched off in the Grok config, not tested: context7' -and $text -notmatch 'missing') $text
   }
 
   # ---- Hermes plugin bridge -------------------------------------------------

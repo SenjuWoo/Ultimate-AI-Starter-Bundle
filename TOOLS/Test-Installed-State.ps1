@@ -1964,11 +1964,12 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
   $attrCheck = Join-Path $PSScriptRoot 'claude_settings_defaults.py'
   if ($appNamePython -and (Test-Path -LiteralPath $attrCheck -PathType Leaf)) {
     $prevEapT = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    $attrLine = @(& $appNamePython $attrCheck '--check' '--settings' (Join-Path $claudeHome 'settings.json') 2>$null) -join ' '
+    $attrLines = @(& $appNamePython $attrCheck '--check' '--settings' (Join-Path $claudeHome 'settings.json') 2>$null | ForEach-Object { [string]$_ })
     $attrExit = $LASTEXITCODE
     $ErrorActionPreference = $prevEapT
     if ($attrExit -eq 0) { Write-UabsOk 'Claude attribution off (no co-author trailer, PR footer or session URL)' }
-    else { Warn ($attrLine + '. Run: python TOOLS\claude_settings_defaults.py --apply') }
+    elseif ($attrLines.Count) { foreach ($attrLine in $attrLines) { Warn $attrLine } }   # each line says what to do
+    else { Warn 'Claude settings check gave no answer: python TOOLS\claude_settings_defaults.py --check' }
   }
   # The main model and advisor are the user's choice and are never written
   # here. Claude Code silently ignores an advisor ranked below the main model,

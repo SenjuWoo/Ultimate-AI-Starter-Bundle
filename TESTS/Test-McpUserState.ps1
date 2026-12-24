@@ -80,6 +80,25 @@ try {
     }
   }
 
+  foreach ($provider in @('Codex', 'Grok')) {
+    $write = @{ Section = 'mcp_servers'; Servers = @(@{ id = 'docs'; command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); env_static = @{ FOO = '2' }; note = 'fixture'; key = $null }); Provider = $provider; Refresh = $true }
+    Case "$provider reads a dotted key as a key of its own" {
+      $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "enabled = false`nenv.BAR = `"1`"`ntools.read.approval_mode = `"prompt`"`n`n[mcp_servers.other]`ncommand = `"x`"`n")
+      [void](Add-UabsMcpToml -Path $path @write -KeepUserState)
+      $now = Read-Toml $path   # throws on a second env table
+      Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0') ('pin is ' + $now.docs.args[1])
+      Assert ($now.docs.enabled -eq $false) 'the server was switched back on'
+      Assert ($now.docs.tools.read.approval_mode -eq 'prompt') 'the per-tool approval was dropped'
+      Assert (-not @(Add-UabsMcpToml -Path $path @write -KeepUserState).Count) 'a second run reported a change'
+    }
+  }
+  Case 'A row of a nested array does not end a server table' {
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"npx`"`nrules = [`n  [`"a`", `"b`"],`n  [`"c`", `"d`"],`n]`n`n[mcp_servers.other]`ncommand = `"x`"`n"
+    Assert (@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('docs')) -contains 'docs') 'the table was not removed'
+    $now = Read-Toml $path
+    Assert (-not $now.docs -and $now.other.command -eq 'x') 'the wrong part was removed'
+  }
+
   foreach ($name in @('docs', '"docs"', "'docs'")) {
     Case "The Grok block writer rewrites [mcp_servers.$name] once and keeps it off" {
       $path = New-Fixture ("[mcp_servers.$name]`n" + $oldDocs + "enabled = false`n`n[mcp_servers.$name.env]`nA = `"1`"`n")
@@ -206,7 +225,8 @@ def save_config(cfg):
     Set-Utf8NoBom -Path (Join-Path $source 'plugin.json') -Text '{"name":"p"}'
     $store = Join-Path $kimi 'plugins\installed.json'
     foreach ($want in @($true, $false, $false)) {
-      Assert ((Install-UabsKimiPlugin -KimiHome $kimi -PluginId 'p' -SourceRoot $source).ok) 'the plugin was not installed'
+      $done = Install-UabsKimiPlugin -KimiHome $kimi -PluginId 'p' -SourceRoot $source
+      Assert ($done.ok -and $done.enabled -eq $want) ('result: ok ' + $done.ok + ', enabled ' + $done.enabled + ', expected ' + $want)
       $entry = @(([IO.File]::ReadAllText($store) | ConvertFrom-Json).plugins)[0]
       Assert ($entry.enabled -eq $want) ('enabled is ' + $entry.enabled + ', expected ' + $want)
       Set-Utf8NoBom -Path $store -Text ([IO.File]::ReadAllText($store) -replace '"enabled":\s*true', '"enabled": false')

@@ -220,9 +220,21 @@ def test_other_apps_instruction_files_are_excluded_from_claude() -> None:
         # An exclude also drops a file CLAUDE.md imports on purpose: that one stays loadable.
         path.with_name("CLAUDE.md").write_text("Rules\n@~/.codex/AGENTS.md\n", encoding="utf-8")
         assert after_apply()["claudeMdExcludes"] == [p for p in tool.EXCLUDES if ".codex" not in p]
-        path.write_text(json.dumps({"attribution": off}), encoding="utf-8")
-        out.truncate(0)
-        assert tool.check(path) == 1 and "AGENTS.md" in out.getvalue() and "ON" not in out.getvalue(), out.getvalue()
+        # Also when the import comes later: the bundle's own entry goes, the user's stay.
+        assert after_apply(claudeMdExcludes=[*mine, *tool.EXCLUDES[:2]])["claudeMdExcludes"] == [*mine, *(p for p in tool.EXCLUDES[1:] if p not in mine)]
+
+        def findings(**settings: object) -> list[str]:
+            path.write_text(json.dumps(settings), encoding="utf-8")
+            out.seek(0)
+            out.truncate(0)
+            assert tool.check(path) == 1
+            return out.getvalue().splitlines()
+
+        # One line per finding, each with a step that helps: --apply cannot repair a value that is no list.
+        assert ["AGENTS.md" in line and line.endswith("--apply") for line in findings(attribution=off)] == [True]
+        assert "blocks a file" in findings(attribution=off, claudeMdExcludes=list(tool.EXCLUDES))[0]
+        shape, attribution = findings(claudeMdExcludes="x")
+        assert "Make it a list" in shape and "attribution: ON" in attribution and attribution.endswith("--apply"), (shape, attribution)
         # The backup holds the settings from before attribution went off; a later, unrelated default keeps it.
         saved = path.with_name(path.name + ".before-uabs-attribution.bak")
         original = {"attribution": {"commit": "Co-Authored-By: Claude", "pr": "", "sessionUrl": True}}

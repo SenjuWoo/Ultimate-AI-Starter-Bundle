@@ -2,24 +2,25 @@
 
 **Finished work, from every side**
 
-- **New command: `eyeproof model FILE`.** It renders a 3D model from twelve directions and measures it: a picture pasted on as texture, smeared or stretched paint, parts that cut through each other, holes, a mirrored back, wrong size, a shape that changed, and bending faults of a rigged model. It names suspects and saves the views. `--reference PICTURE` compares it with the original.
+- **New command: `eyeproof model FILE`.** It renders a 3D model from twelve directions and measures it: a picture pasted on as texture, smeared or stretched paint, parts that cut through each other, holes, a mirrored back, wrong size, a shape that changed, and bending faults of a rigged model. It names suspects and saves the views. `--reference PICTURE` compares it with the original. When a file has more clips than were tested, it says so.
 - **3D and picture work is judged from all sides.** The contract, the vision skill, the 3D asset recipe and the helper that checks finished work say so. One good angle, or a picture used as its own texture, no longer counts as proof.
 - **Extra rules for GPT-6.3 Astra in Codex**, written against its best-documented complaints: prove each point of the request, look at every side, no silent replacement by something easier, a failed step stops what depends on it, corrections stay, and one real frame early for visual work. Sources are in `docs/TOOL-EVALUATIONS.md`.
-- **Ready for more GPT-6.3 models.** Codex helpers run on Astra today. When Codex lists another 6.3 or newer model, the helpers it suits move to it, within a day or at the next install; the main chat and the checking helper stay on Astra. `uabs codex-models` shows the current table, and a small settings file turns the change off.
-- The command-running helper no longer refuses builds and tests because they write logs or caches.
+- **Ready for more GPT-6.3 models.** Codex helpers run on Astra today. When Codex lists another 6.3 or newer model, the helpers it suits move to it, within a day or at the next install; the main chat and the checking helper stay on Astra. `uabs codex-models` shows the current table, and a small settings file turns the change off. A missing or damaged model list changes nothing.
+- The command-running helper no longer refuses builds and tests because they write logs or caches. It still refuses everything else that deletes or changes files, installs or pushes.
 
 **Hooks and safety checks**
 
 - Grok's own tool calls are now checked. Its shell and file tools use other names than the hooks expected, so every call was let through.
 - Antigravity file writes and edits get the same path and content checks as the other apps.
-- The push check follows a folder kept in a variable (`cd "$REPO" && git push`); it judged the folder of the chat instead.
-- Claude no longer loads another app's home `AGENTS.md` on top of its own `CLAUDE.md` when that folder is added to a chat. Your own `claudeMdExcludes` entries stay, and a file your `CLAUDE.md` imports is never excluded.
-- The Ponytail mode also controls the Kimi plugin, and an install leaves a plugin off that was switched off.
+- The push check follows a folder kept in a variable (`cd "$REPO" && git push`) and a `cd` inside `bash -c "..."`; it judged the folder of the chat instead.
+- Claude no longer loads another app's home `AGENTS.md` on top of its own `CLAUDE.md` when that folder is added to a chat. Your own `claudeMdExcludes` entries stay, and a file your `CLAUDE.md` imports is not excluded, also when you add the import later.
+- The Ponytail mode also controls the Kimi plugin.
 
 **Installer**
 
-- **An install no longer switches an MCP server back on that you switched off**, in any app. Enabling its profile yourself still does.
-- The Grok MCP writer understands quoted server names. It wrote a second table, and Grok then refused the whole config.
+- **An install no longer switches an MCP server back on that you switched off**, in any app, and does not wait for it to answer. Enabling its profile yourself still switches it on.
+- A Superpowers plugin you switched off in Claude or Kimi stays off, and its skills stay available as copies.
+- The Grok MCP writer, parking and unparking understand quoted server names. A second table was written, and the app then refused the whole config.
 - The Codex toolbox entry gets the same Forge folders as in the other apps, also after Codex saved the file in its own format.
 - Lines written by your post-install script are not reported as hand edits any more.
 - Files are only rewritten and backed up when something changed: not for a different key order, and not a second time for the same text.
@@ -34,6 +35,7 @@
 - Skills keep work in the current chat with `STATE.md` up to date instead of advising a new chat, name the `uabs` command instead of bare script names, and give one path rule that works in every shell. The two codebase-memory guides are one short guide.
 - The release checklist has a route for a PC in use.
 - Toolbox 1.0.7: a tool set whose server script is gone is reported as not installed.
+- The release rules name one exception for open security alerts: a Dependabot alert for which no fixed version exists does not block a release once `STATE.md` records proof that the faulty code cannot be reached. Every other open alert still does.
 - `uabs lesson init` and `uabs lesson inbox` finish much faster.
 - `uabs quality check` compares files instead of history, so a release merged by squash is no longer called stale.
 - Unity MCP 2.2.0.

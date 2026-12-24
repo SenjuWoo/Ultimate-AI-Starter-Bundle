@@ -48,6 +48,9 @@ $ErrorActionPreference = 'Stop'
 . ([IO.Path]::Combine($PSScriptRoot, 'UABS-Common.ps1'))
 . (Join-Path $PSScriptRoot 'UABS-Mcp-Write.ps1')
 
+# Registered but switched off: not tested, and named as off instead of missing.
+$script:SwitchedOff = @()
+
 function Get-HermesServers {
   <# Hermes writes one predictable shape: two-space nesting under mcp_servers,
      a scalar `command`, and `args` as either [] or a block list. This reads
@@ -93,6 +96,7 @@ function Get-HermesServers {
     if ($line -match '^    \S') { $inArgs = $false }
   }
   if ($cur -and $cur.command) { $out += $cur }
+  $script:SwitchedOff += @($out | Where-Object { -not $_.enabled } | ForEach-Object { $_.id })
   return @($out | Where-Object { $_.enabled })
 }
 
@@ -117,7 +121,7 @@ function Get-ServersFromFile {
       $v = $sectionMap[$name]
       if ($v -isnot [System.Collections.IDictionary]) { continue }
       if (($v.ContainsKey('enabled') -and $v['enabled'] -eq $false) -or
-          ($v.ContainsKey('disabled') -and $v['disabled'] -eq $true)) { continue }
+          ($v.ContainsKey('disabled') -and $v['disabled'] -eq $true)) { $script:SwitchedOff += [string]$name; continue }
       $out += @{ id = $name; command = $v['command']; args = @($v['args']); scope = $Scope }
     }
     return $out
@@ -126,11 +130,12 @@ function Get-ServersFromFile {
   # TOML: read only what this check needs -- the command and args of each
   # server table. A full TOML parser is not a dependency worth adding to a
   # read-only diagnostic.
-  $pattern = '(?ms)^\[' + [regex]::Escape($t.Section) + '\.(?<name>[^\].]+)\](?<body>.*?)(?=^\[|\z)'
+  $pattern = '(?ms)^[ \t]*\[' + [regex]::Escape($t.Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)\](?<body>.*?)(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)'
   foreach ($m in [regex]::Matches($text, $pattern)) {
+    $id = $m.Groups['name'].Value.Trim([char[]]@('"', "'"))
     $body = $m.Groups['body'].Value
-    $enabledLine = [regex]::Match($body, '(?m)^\s*enabled\s*=\s*(?<v>true|false)\s*$')
-    if ($enabledLine.Success -and $enabledLine.Groups['v'].Value -eq 'false') { continue }
+    $enabledLine = [regex]::Match($body, '(?m)^\s*enabled\s*=\s*(?<v>true|false)[ \t]*(?:#[^\r\n]*)?\r?$')
+    if ($enabledLine.Success -and $enabledLine.Groups['v'].Value -eq 'false') { $script:SwitchedOff += $id; continue }
     # TOML has two string forms and Codex writes both: basic "..." (escapes
     # apply) and literal '...' (no escapes at all). Reading only the first
     # silently dropped two real servers from this report.
@@ -145,7 +150,7 @@ function Get-ServersFromFile {
       }
     }
     $out += @{
-      id      = $m.Groups['name'].Value
+      id      = $id
       command = (Get-TomlString $cmd)
       args    = $argv
       scope   = $Scope
@@ -174,6 +179,7 @@ function Get-ServersFromConfig {
       } finally { $ErrorActionPreference = $savedPreference }
       if ($LASTEXITCODE -ne 0) { throw 'Codex native MCP discovery failed; no config-file fallback was launched.' }
       $entries = ($raw -join "`n") | ConvertFrom-Json
+      $script:SwitchedOff += @($entries | Where-Object { $_.enabled -eq $false } | ForEach-Object { [string]$_.name })
       return @($entries | Where-Object { $_.enabled -ne $false -and $_.transport.type -eq 'stdio' } | ForEach-Object {
         @{ id = $_.name; command = $_.transport.command; args = @($_.transport.args); scope = 'native-effective' }
       })
@@ -285,9 +291,11 @@ if (-not $servers.Count -or ($RequireMatch -and $wantedNames.Count -and (@($serv
   if (-not $servers.Count) { Write-Host "No matching servers in the $Provider config." }
   else {
     $present = @($servers | ForEach-Object { $_.id })
-    $missing = @($wantedNames | Where-Object { $present -notcontains $_ })
-    Write-Host ("Requested server(s) missing in {0} config: {1}" -f $Provider, ($missing -join ', ')) -ForegroundColor Red
+    $missing = @($wantedNames | Where-Object { $present -notcontains $_ -and $script:SwitchedOff -notcontains $_ })
+    if ($missing.Count) { Write-Host ("Requested server(s) missing in {0} config: {1}" -f $Provider, ($missing -join ', ')) -ForegroundColor Red }
   }
+  $off = @($wantedNames | Where-Object { $script:SwitchedOff -contains $_ -and @($servers | ForEach-Object { $_.id }) -notcontains $_ })
+  if ($off.Count) { Write-Host ("Switched off in the {0} config, not tested: {1}" -f $Provider, ($off -join ', ')) -ForegroundColor Yellow }
   if ($RequireMatch) { exit 1 }
   exit 0
 }

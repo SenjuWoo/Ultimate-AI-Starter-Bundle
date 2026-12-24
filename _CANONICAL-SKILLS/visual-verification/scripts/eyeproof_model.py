@@ -773,6 +773,8 @@ def poses_of(scene, surface, budget, rest_pairs):
     if budget < 1:
         return []
     moments = [(name, clip, None) for name, clip in clips[:max(1, budget // 2)]]
+    if len(clips) > len(moments):
+        scene.notes.append("only the first %d of %d clips were tested: --poses %d tests every clip" % (len(moments), len(clips), 2 * len(clips)))
     if not clips:
         moments = [("bend %s" % scene.nodes[j].get("name", "joint %d" % j), None, j) for j in busiest_joints(scene, surface)[:budget]]
     if not moments:

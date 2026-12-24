@@ -96,7 +96,7 @@ Do not substitute memory, an old example, or a plausible token. Record the evide
 
 - Keep `CLAUDE.md` concise and use this skill for procedural detail.
 - Load only the skills needed for the current milestone because invoked skill content remains in context.
-- Effort and model follow the installed instruction file; do not change them mid-task.
+- Use high or xhigh effort for risky architecture, plugins, DLLs, and hostile review. Effort and model otherwise follow the installed instruction file; do not change them mid-task.
 - Before compaction or a usage boundary, persist exact state, commands, uncommitted changes, and remaining validation.
 - Treat auto memory as candidate learning, not verified truth, until it passes the memory-promotion protocol (`token-efficiency` skill, `references/agent-memory.md`).
 

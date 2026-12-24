@@ -104,8 +104,8 @@ class Glb:
         return len(self.doc["nodes"]) - 1
 
     def clip(self, name, node, path, values, kind):
-        self.doc["animations"] = [{"name": name, "channels": [{"sampler": 0, "target": {"node": node, "path": path}}],
-                                   "samplers": [{"input": self.array([0.0, 1.0], "FLOAT"), "output": self.array(values, kind)}]}]
+        self.doc.setdefault("animations", []).append({"name": name, "channels": [{"sampler": 0, "target": {"node": node, "path": path}}],
+                                                      "samplers": [{"input": self.array([0.0, 1.0], "FLOAT"), "output": self.array(values, kind)}]})
 
     def save(self, path):
         doc = {k: v for k, v in self.doc.items() if v or k == "scene"}
@@ -316,6 +316,15 @@ class ModelTests(unittest.TestCase):
         self.assertEqual((hit["clip"], sorted(hit["parts"])), ("swing", ["arm", "wall"]))
         self.assertEqual(got["crossings"]["triangle_share"], 0)
         self.assertEqual(self.moving("clear", 0.2)["suspects_total"], 0)
+
+    def test_clips_beyond_the_limit_are_named(self):
+        glb = Glb()
+        arm = glb.mesh("arm", self.points, self.faces)
+        for n in range(3):
+            glb.clip("clip%d" % n, arm, "translation", [[0, 0, 0], [0.1, 0, 0]], "VEC3")
+        path = glb.save(self.root / "three.glb")
+        self.assertIn("only the first 2 of 3 clips were tested: --poses 6 tests every clip", run(path, "--poses", "4")["notes"])
+        self.assertNotIn("only the first", str(run(path, "--poses", "6")))
 
     def bent(self, name, angle, soft, stray=False):
         """A two-bone limb, bent by its clip, or left without a clip when the angle is None. Stray = some points follow the wrong bone."""

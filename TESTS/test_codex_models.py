@@ -84,6 +84,25 @@ class CodexModels(unittest.TestCase):
             self.assertEqual({row["model"] for row in result["roles"].values()}, {cm.MAIN})
             self.assertTrue(result["notes"])
 
+    def test_without_a_usable_list_no_agent_moves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            (home / "agents").mkdir()
+            for path in (ROOT / "BUNDLED-TOOLS" / "provider-agents" / "Codex").glob("*.toml"):
+                (home / "agents" / path.name).write_bytes(path.read_bytes())
+            sol = model("gpt-6.3-sol")
+            self.assertTrue(cm.apply(home, {"models": TODAY + [sol]}, {})["changed"])
+            moved = {p.name: p.read_bytes() for p in (home / "agents").iterdir()}
+            (home / "models_cache.json").write_text('{"models": [{"slug": "gpt-6.3-a', encoding="utf-8")
+            for cache in (None, {}, {"models": 5}, {"models": []}, {"models": [sol]}):  # None reads the cut-off file
+                for owner in ({}, {"worker": "gpt-6.3-nosuch"}):
+                    result = cm.apply(home, cache, owner)
+                    self.assertEqual(result["changed"], [], (cache, owner))
+                    self.assertTrue(result["notes"])
+            self.assertEqual({p.name: p.read_bytes() for p in (home / "agents").iterdir()}, moved)
+            self.assertEqual(cm.apply(home, {"models": [sol]}, {"verifier": "gpt-6.3-sol"})["changed"],
+                             ["verifier: gpt-6.3-astra -> gpt-6.3-sol (medium)"], "a listed choice of the owner still applies")
+
     def test_files_move_there_and_back_and_the_users_own_is_kept(self):
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)
