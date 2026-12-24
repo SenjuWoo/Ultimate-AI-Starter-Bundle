@@ -347,7 +347,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 94287,
-  "sha256": "27c0ce52227c124c8beaf045f6cf9bf8a741cdcbd68f79140764a3512e4021b3"
+  "sha256": "56ba9b733bab244833c4608ea8054058fb4a7fd3bb66f83d93291bf1b1016e03"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -357,7 +357,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1659,
-  "sha256": "bcd02de57f65b0e65cb3673c6e1b1a709c3d69d65d967d06ba3e7d00a787f8a9"
+  "sha256": "dcd0720d1eb76ba240b7ec924c91ec6bebddc375b75b81180873ada0ad9c7ba0"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -367,7 +367,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 56529,
-  "sha256": "67a8057e7c47b65040abf8c7b4f017f98ebeb25891ef48b031a618b740bcc387"
+  "sha256": "98f6dd153165a50b7bda50744a293a57c42161d5dcd1461b62999d3159e65eb3"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 114029,
-  "sha256": "fb081acb31d10f7cb2f65f02775cc8f9e9fd8c8353b2dcaa8f8a967e2bbae958"
+  "size": 114773,
+  "sha256": "077e981566d6264dcc48ecf164fd99a64dd6165029f18cb37bc45924ac8c2f58"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4556,28 +4556,28 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 12448,
-  "sha256": "825c191cf0fe586605566b7e1258dfa6deef660045119740179528dc10171015"
+  "size": 12447,
+  "sha256": "0331e0d6c9147407443ecdcb89e88b7828e63e0a1c5a1b70748f6de45b19e894"
  },
  {
   "path": "README.md",
   "size": 21509,
-  "sha256": "e36170eff733c0db15ea19850d1f335d0c92366ed799a3cba389a6b3f22cb143"
+  "sha256": "2b6f16ce643e1c43d7b34b3b2be82c589db86f004c551722e817579f49e93e9a"
  },
  {
   "path": "START-HERE.bat",
   "size": 1280,
-  "sha256": "57d6f7f2f4b0a37acd597d7735deaa6af3a86e0c59ef51f0f06f069eddab0ec6"
+  "sha256": "0d14a25c5d9ca20a2d84896a6dfd7fd6ccdee6d1822045ced9ececbcd0d9c8d2"
  },
  {
   "path": "START-HERE.txt",
   "size": 4779,
-  "sha256": "aba4d6330e25e68497375b9c83e412876f3b2fd851f5894abffde0f4346c0fe9"
+  "sha256": "1d655a48344133d16665c8c056fa7b3c7fa07221a51315a4d9b5cba209533690"
  },
  {
   "path": "STATE.md",
-  "size": 9146,
-  "sha256": "6e270b5f809597bff6cee40a3484c73e53f884efbe911e3016deedab245058f5"
+  "size": 9269,
+  "sha256": "e0fc093931fe8a0c958ad2ba9302b7ea2bdd85643dfd62183eb7c548d485bf50"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 66651,
-  "sha256": "451281bf103a000c0f6ac5bc2796cef70417d45e8cf30ea1b5310f1fe6e5935a"
+  "size": 66720,
+  "sha256": "9c0f6dfcaee7ff2b0639f0112527c2fac1aebc25cad81f36932ec6f7168535d0"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -4871,8 +4871,8 @@
  },
  {
   "path": "TESTS/compare_shells.py",
-  "size": 9360,
-  "sha256": "f6859dab20049943f09269c3e6f8014f7f0880b4e0662d4e753003ba2a730f88"
+  "size": 9511,
+  "sha256": "cbb1812f4e9548bd9682ab51bc459db65ebc052e74d4d6913a36c0d7a1045667"
  },
  {
   "path": "TESTS/evidence-scenarios/A-visual-defect/EXPECTED.md",
@@ -5291,8 +5291,8 @@
  },
  {
   "path": "TESTS/test_shell_walk.py",
-  "size": 35520,
-  "sha256": "7270998c7f15cadb62dc44cf6a44b9c5c9fbf4a1a039e0017f3cd63547f515e8"
+  "size": 36262,
+  "sha256": "fc34d7556127ed580b830d5e1f740a6da95636825d180b53b3c1873c01783dc0"
  },
  {
   "path": "TESTS/test_skill_creator_eval.py",
@@ -5596,8 +5596,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 271524,
-  "sha256": "e89ec2305c6a63ccdac64d66a34941c3bbe7a1575532b9c0a6eae98361abe062"
+  "size": 271505,
+  "sha256": "a2ecc3a52c4ea173c0e32b759101debc786a70eee93d2170996944fb6629a21c"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -5836,8 +5836,8 @@
  },
  {
   "path": "TOOLS/hooks/shell_walk.py",
-  "size": 83294,
-  "sha256": "ba05bda9f345cc30e949025f168c2f5c9e05ac133ebd9d3b061eccbf974676c1"
+  "size": 83785,
+  "sha256": "d60f4f92fbd8ab0154a30beffaef11c2d3b00a8495aef1a43a4dd8529c023006"
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",
@@ -6087,12 +6087,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2456,
-  "sha256": "ad4c743d777063d8901fdc018675d966561c8ddadfc7c34e72dd2e930e0bc6bf"
+  "sha256": "211bd02f29bb0b79cf1451e43bb8c8c8fc29c8fc815a6429cdf4eba511a5630a"
  },
  {
   "path": "VERSION.txt",
   "size": 7,
-  "sha256": "1f609d546db49462f26c7169aacc147dc5b9c5f37947b94e1d7caa54a22ff012"
+  "sha256": "a0139d05daac1fa77284ac0b2cefc7b5125eeed6ee7ae1634a5a0f9c82876919"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",

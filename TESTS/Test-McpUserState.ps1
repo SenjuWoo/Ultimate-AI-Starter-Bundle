@@ -533,11 +533,11 @@ try {
         $did = @(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null)
         Assert (-not $did.Count -and [IO.File]::ReadAllText($path) -ceq $was) ("${provider}: " + [IO.File]::ReadAllText($path))
       }
-      foreach ($top in "mcp_servers.docs.command = `"npx`"`n", "mcp_servers = { docs = { command = `"npx`" } }`n") {
+      foreach ($top in "[`"mcp_servers`"]`ndocs = { command = `"npx`" }`n", "mcp_servers.docs.command = `"npx`"`n", "mcp_servers = { docs = { command = `"npx`" } }`n") {
         $path = New-Fixture ($top + "`n[mine]`nx = 1`n"); $was = [IO.File]::ReadAllText($path)
         [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null)
         Assert ([IO.File]::ReadAllText($path) -ceq $was) ("${provider}: " + [IO.File]::ReadAllText($path))
-        foreach ($id in @('docs') + @('other' | Where-Object { $top.Contains('{') })) {
+        foreach ($id in @('docs') + @('other' | Where-Object { $top.StartsWith('mcp_servers = {') })) {
           Update-UabsGrokMcpBlock -Name $id -Command 'npx' -ArgList @('-y') -ConfigPath $path 6>$null
           Assert ([IO.File]::ReadAllText($path) -ceq $was) ('the block writer, ' + $id + ': ' + [IO.File]::ReadAllText($path))
         }

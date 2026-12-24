@@ -56,9 +56,9 @@ _PWSH_VALUE = ("-executionpolicy", "-ep", "-ex", "-exec", "-version", "-v", "-in
 _POWERSHELL = re.compile(
     r"""(?m)(?:^|[;{(|&=])[ \t]*(?:\$(?:\w+:)?\w+(?:[ \t]*,[ \t]*\$\w+)*[ \t]*\+?=|(?:foreach|if|while|switch)[ \t]*\([ \t]*\$"""
     r"""|(?:Set|Get|New|Write|Push|Pop|Remove|Start|Invoke|Test|Out|Join|Copy|Move|Select|Where|ForEach|Resolve)-[A-Z]\w+|(?:set|push)-location\b)"""
-    r"""|(?:^|[ \t=])[A-Za-z]:\\\w|\$env:\w|(?<![\w"'])@""|\btry[ \t]*\{|\}[ \t]*(?:catch|finally|else)\b|(?:^|;)[ \t]*[.&][ \t]*\{|\)[ \t]*\{[ \t]*\w""")
-_POSIX = re.compile(r"""(?m)(?:^|[;&|(])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=|<<|/dev/null|\b(?:then|done|esac|fi)\b|\A\#!|\[\[|\$\(|[ \t"'=]/[A-Za-z]/|\w\(\)[ \t]*\{""")
-_GOES = re.compile(r"""(?im)((?:^|[;&|({])[ \t]*(?:cd|chdir|pushd|sl|set-location|push-location|git[ \t]+-C|\w+=|&)[ \t]*["'])(?=\$env:\w|\$\(|/[A-Za-z]/)([^"'\n]*)["']""")  # cd "/c/my app": the path in the quotes speaks for its shell
+    r"""|(?:^|[ \t=])[A-Za-z]:\\\w|\$env:\w|\btry[ \t]*\{|\}[ \t]*(?:catch|finally|else)\b|(?:^|;)[ \t]*[.&][ \t]*\{|\)[ \t]*\{[ \t]*\w""")
+_POSIX = re.compile(r"""(?m)(?:^|[;&|(])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=|<<|/dev/null|\b(?:then|done|esac|fi)\b|\A\#!|\[\[|[ \t"'=]/[A-Za-z]/|\w\(\)[ \t]*\{""")
+_GOES = re.compile(r"""(?im)((?:^|[;&|({])[ \t]*(?:cd|chdir|pushd|sl|set-location|push-location|git[ \t]+-C|\w+=|&)[ \t]*)(["'])(?=\$env:\w|/[A-Za-z]/)([^"'\n]*)\2""")  # cd "/c/my app": the path in the quotes speaks for its shell
 _CMD = re.compile(r"""(?ix)(?:(?:^|[&|(\n]|\)[ \t]*else(?=[ \t])|[ \t]do(?=[ \t]))[ \t]*|(?:^|[&|(\n]|[ \t]do(?=[ \t]))[ \t]*@?if[ \t](?:"[^"\n]*"|[^\n&|()"]){0,200}[ \t])@?(?:call[ \t]+)?(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")  # not Git Bash's /d/folder
     |(?:\A|[\n&])[ \t\r@(]*(?:if[ \t]+(?:/i[ \t]+)?(?:not[ \t]+)?(?:exist|defined|errorlevel)[ \t](?![^\n]*(?:;|\n)[ \t]*then\b)  # not Bash's own if
     |if[ \t]+[^\s(;&|](?![\s\S]*?\bthen\b)    |for[ \t]+(?:/[dlrf][ \t][^\n%]{0,200})?%%?[a-z][ \t]+in[ \t]*\(|call[ \t]+[^\s;&|<>]|\.{1,2}\\[^\s;&|<>][^\n;&|<>]{0,300}&(?!&))""")
@@ -69,6 +69,7 @@ _TEXTS = {  # quoted texts and comments as each shell reads them; one that is no
     "cmd": re.compile(r"""\^[\s\S]|"[^"\n]*(?:"|(?=\n)|\Z)""")}
 _ALL = ("ps", "sh", "cmd")
 _HERE = re.compile(r"""(?<![\w"'])@['"][ \t]*\r?\n""")
+_HERE_END = re.compile(r"""(?m)^['"]@""")
 _PLAIN = {"sh": re.compile(r"""[^\s;&|()<>"'`$\\]+"""), "ps": re.compile(r"""[^\s;&|(){}<>"'`$]+"""),
           "cmd": re.compile(r"""[^\s;&|()<>"^]+""")}
 _HEREDOC = re.compile(r"""<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|(\\?)([^\s;&|()<>'"`]+))""")
@@ -1519,8 +1520,9 @@ def act_folder(text: str, cwd: Path, wanted: frozenset, tool: str = ""):
 
 
 def _bared(text: str, sh: str) -> str:
-    """The commands without what this shell takes for quoted text or a comment."""
-    return _TEXTS[sh].sub(lambda found: ("" if found.group().startswith(("#", "<#")) else '""' if found.group()[0] in "\"'$" else
+    """The commands without what this shell takes for quoted text or a comment. PowerShell fills in "$env:X"."""
+    return _TEXTS[sh].sub(lambda found: ("" if found.group().startswith(("#", "<#")) else
+                                         '"$env:x"' if sh == "ps" and found.group()[0] == '"' and re.search(r"(?i)\$env:\w", found.group()) else '""' if found.group()[0] in "\"'$" else
                                          " " if found.group()[1:] == "\n" else found.group()), text)
 
 
@@ -1536,9 +1538,13 @@ def _answer(text: str, cwd: Path, wanted: frozenset, low: str):
     elif _CMD_TOO.search(text) and not _HERE.search(text) and "<<" not in bare[0]:
         shells = _ALL
     else:  # a host that does not say which shell it uses
-        seen = [_bared(_GOES.sub(lambda found: found.group(1)[:-1] + " " + re.sub(r"\s.*", "", found.group(2)), text), sh) for sh in ("sh", "ps")]
-        ps, posix = (all(rule.search(one) for one in seen) for rule in (_POWERSHELL, _POSIX))
-        shells = ("ps", "sh") if ps == posix else ("ps",) if ps else ("sh",)
+        plain = _GOES.sub(lambda found: found.group(1) + " " + re.sub(r"\s.*", "", found.group(3)), text)
+        as_sh, as_ps = _bared(plain, "sh"), _bared(plain, "ps")
+        here = bool(_HERE.search(text) and _HERE_END.search(text))
+        ps, posix = here or bool(_POWERSHELL.search(as_ps)), bool(_POSIX.search(as_sh))
+        # One shell alone decides when both readings show its signs, and the other shell sees none of its own.
+        shells = (("ps",) if ps and not posix and (here or _POWERSHELL.search(as_sh)) else
+                  ("sh",) if posix and not ps and _POSIX.search(as_ps) else ("ps", "sh"))
     read = [_read(text, cwd, wanted, sh) for sh in shells]
     if read == [None] and shells != ("cmd",):  # not that shell after all
         read = [_read(text, cwd, wanted, "ps" if shells == ("sh",) else "sh")]

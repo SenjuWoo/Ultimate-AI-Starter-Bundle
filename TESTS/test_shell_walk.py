@@ -499,10 +499,15 @@ class ShellWalk(unittest.TestCase):
                              ('git commit -m "a `"b\nif c d`" e"\nSet-Location @A | Out-Null\ngit push', "A"), ("echo build #12 & cd.. & cd @A & git push", "A"),
                              ("git commit -m 'run: cd C:\\app first' && (cd @A && ls) && git push", "S"), ("(cd @A && ls)  # was: cd C:\\app\ngit push", "S"),
                              ("git commit -m 'Set-Location $env:TEMP first' && (cd @A && ls) && git push", "S"), ("git commit -m 'run cd /c/app first'\n(cd @A)\ngit push", None),
+                             ("echo -d @'body.json' http://x && (cd @A && ls) && git push", "S"), ('echo -F file=@"a b.png" http://x\n(cd @A && ls)\ngit push', "S"),
+                             ("git log @'{u}'.. ; (cd @A && ls); git push", "S"), ("echo -d @'b.json' u; cd @A | cat; git push", "S"),
+                             ("git commit -m 'run; cd \"$(pwd)' && echo 'x; $v = 1' && (cd @A && ls) && git push", "S"), ('echo "$env:USERNAME"; echo $(1); (cd @A); git push', "A"),
                              ('echo "it\'s done"\n(cd @A)\ngit push', None), (f"cd {b.name} & git push", None), (".\\zz && git push", None)):
             self.assertIn(self.ask(line.replace("@A", a.as_posix()), "run_command"), (folder and self.base / folder, None), line)
         for line, folder in (("F=@A; cd $F && echo hi & wait; git push", "S"), ("cd @A && ls >/dev/null &\ncd @B && git push", "B"), ("(cd @A && ls) & cd @B; git push", "B"), ("{ cd @A && ls; } & git push", "S")):
             self.assertEqual(self.ask(line.replace("@A", a.as_posix()).replace("@B", b.as_posix()), "Bash"), self.base / folder, line)
+        self.assertEqual(self.ask(f"git commit -m @'\nfix\n'@\n(cd {a.as_posix()})\ngit push", "run_command"), a)  # only PowerShell has this text
+        self.assertEqual(self.ask(f"F=1\n(cd {a.as_posix()} && ls)\ngit push", "run_command"), self.base / "S")
         start = time.monotonic()
         for big in ('\\"' * 50000, "`'" * 50000, "$'" * 50000, "^\"" * 50000, "(" * 90000):  # quotes that never end
             self.ask(big + "\ngit push", "run_command")

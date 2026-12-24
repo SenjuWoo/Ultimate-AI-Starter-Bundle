@@ -1,3 +1,13 @@
+## 9.9.3 (2026-12-24)
+
+Fixes for the push check of 9.9.2, found by a last review after it went out.
+
+- In an app that does not name its shell, `@'file'` in a Bash command (`curl -d @'body.json'`) counted as a sign of PowerShell, and the push check could then judge the wrong folder. Only PowerShell's text over several lines counts now.
+- `$( )` is no longer taken as a sign of Bash; PowerShell has it too. Where the two shells would push from different folders, the check stays silent.
+- A server written as a row below a quoted `["mcp_servers"]` header in a Grok or Codex config is left as it is, too.
+- `TESTS/Test-HarnessRealization.ps1` recognizes a Superpowers plugin that is switched off in Claude.
+- 66 canonical skills total shipped.
+
 ## 9.9.2 (2026-12-24)
 
 - **houseCARL 2.2.3 replaces 2.2.1** in the full offline archive. It is the version Skyrim Forge installs; with 2.2.1 in the archive an offline install had no matching copy. Its three setups were measured again: 30 tools in all, 27 in Lean, 17 read-only.

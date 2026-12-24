@@ -49,7 +49,7 @@ r = random.Random(seed)
 FRAG = ["fix & if needed retry", "Fix login\n\nIf the token is old, refresh it", "x\n\ncall zz.bat now", "a & cd /d B & b", "it's done", "see #12 & if it works, ship",
         "a; cd B", "(cd B)", 'say "hi" & if x y', "one\nif exist A cd A\ntwo", "plain", "it's & if a b's", "10% & call zz", "line \\", "tick ` & if a b",
         "a\n# if x y\ncd /d B\nb", "then & if a b", ".\\zz & if", "x\nfor %i in (1) do cd B", "a 'b & if c d' e", "end'",
-        "run: cd C:\\app first", "Set-Location $env:TEMP first", "run cd /c/app first", "see $(x) or [[ y", "done\nF=1\nthen Get-Item x"]
+        "run: cd C:\\app first", "Set-Location $env:TEMP first", "run cd /c/app first", "see $(x) or [[ y", "run; cd \"$(pwd)", "$env:USERNAME", "done\nF=1\nthen Get-Item x"]
 ONE = [f for f in FRAG if "\n" not in f]
 Q, A = '"', "'"
 
@@ -78,12 +78,12 @@ def one(kind):
                 f"cd \\\n  {d}", "cd ..", f"if [ -d {d} ]; then cd {d}; fi", f"F={d}; cd $F", f"cd '{d}'", "echo hi & wait", f"cat > n.txt <<'EOF'\n{m}\nEOF",
                 f"[ -d {d} ] && {{ cd {d}; echo x; }}", f"[ -f no ] && {{ cd {d}; exit 1; }}", f"[ -d {d} ] || exit 1", f"bash -c 'cd {d}; git push'", f"(cd {d}; git push)", f"f() {{ cd {d}; }}; f", f"cd {d} || exit 1",
                 f"cd no 2>/dev/null || cd {d}", f"for x in {d}; do cd $x; done", f"while [ -d {d} ]; do cd {d}; break; done", f"case {d} in A) cd A;; *) cd B;; esac", f"cd {d} & wait", f"true && cd {d} && ls >/dev/null &", "wait", "msg=" + sh_q(m), f'cd "$PWD/{d}"', f"git -C {d} commit -m x",
-                f"{{ cd {d} && ls; }} & true", f"{{ cd {d}; }} && true & wait", f"true && {{ cd {d}; true; }} & wait", f"if true; then cd {d}; fi & wait", f'cd "/c/no such" ; cd {d}', "echo a#b", "echo it\\'s", "echo \\#1", f"cd {d} # {o}"]
+                f"{{ cd {d} && ls; }} & true", f"{{ cd {d}; }} && true & wait", f"true && {{ cd {d}; true; }} & wait", f"if true; then cd {d}; fi & wait", f'cd "/c/no such" ; cd {d}', "echo -d @'n.json' u", "echo -F f=@\"a b\"", f"cd {d} | cat", "echo a#b", "echo it\\'s", "echo \\#1", f"cd {d} # {o}"]
     elif kind == "ps":
         rows = [commit(ps_q, m), commit(ps_q, m), "# " + o, f"Set-Location {d} | Out-Null", f"cd {d}", f"Push-Location {d}; Pop-Location", f"(cd {d})", "cd ..",
                 f"if (Test-Path {d}) {{ cd {d} }}", "$x = 'a'," + ps_q(m), f"$f = '{d}'; cd $f", f"$t = @'\n{m}\n'@\n$n = 1", "<# " + m + " #> $k = 1", f"Set-Location '{d}'",
                 f"function f {{ cd {d} }}; f", f"& {{ cd {d} }}", f"try {{ cd {d} }} catch {{ exit 1 }}", f"foreach ($x in '{d}') {{ cd $x }}", f"$m = {ps_q(m)}; cd {d}", f"cmd /c {Q}cd {d} && git push{Q}", f"cmd /c {Q}cd /d {d}{Q}", f"cd {Q}$PWD\\{d}{Q}",
-                f"if ($true) {{ cd {d} }} else {{ cd .. }}", f"pushd {d}; popd", f"Set-Location -LiteralPath {d}", f"git -C {d} commit -m x", f"cd {d} -ErrorAction Stop", "'a & if x y' | Out-Null"]
+                f"if ($true) {{ cd {d} }} else {{ cd .. }}", f"pushd {d}; popd", f"Set-Location -LiteralPath {d}", f"git -C {d} commit -m x", f"cd {d} -ErrorAction Stop", "'a & if x y' | Out-Null", 'echo "$env:USERNAME"', "echo $(1)", 'echo "/c/x"']
     else:
         rows = [commit(cmd_q, o), commit(cmd_q, o), "echo it's 'done'", "echo build #12", f"cd /d {d}", f"cd {d}", f"if exist {d} cd {d}", f"if exist {d} (cd /d {d})",
                 f"if not exist {d} (exit /b 1)", "call zz", "call zz.bat", ".\\zz", ".\\zz x", "call make.bat", "call make", "call ok.cmd", f"pushd {d} & popd", "cd ..",

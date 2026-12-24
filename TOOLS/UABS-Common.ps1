@@ -1514,7 +1514,7 @@ function Test-UabsTomlServerRow {
   param([string]$Text, [string]$Section, [string]$Id)
   $next = '(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)'
   $id_ = Get-UabsTomlNamePattern $Id; $table = Get-UabsTomlNamePattern $Section
-  $rows = [regex]::Match($Text, '(?ms)^[ \t]*\[' + [regex]::Escape($Section) + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)' + $next).Groups['body'].Value
+  $rows = [regex]::Match($Text, '(?ms)^[ \t]*\[' + $table + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)' + $next).Groups['body'].Value
   if ($rows -cmatch ('(?m)^[ \t]*' + $id_ + '[ \t]*[.=]')) { return $true }
   return [regex]::Match($Text, '(?ms)\A.*?' + $next).Value -cmatch ('(?m)^[ \t]*' + $table + '[ \t]*(?:=|\.[ \t]*' + $id_ + '[ \t]*[.=])')
 }
