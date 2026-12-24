@@ -428,7 +428,7 @@ function Invoke-UabsParkGlobalMcp {
   $store = Read-UabsParkStore
   $entries = @($store['entries'] | Where-Object {
     $old = $_
-    -not (@($leaks | Where-Object { $_.Provider -eq $old['provider'] -and $_.Id -eq ([string]$old['id']).Trim([char[]]@('"', "'")) }).Count)
+    -not (@($leaks | Where-Object { $_.Provider -eq $old['provider'] -and $_.Id -ceq ([string]$old['id']).Trim([char[]]@('"', "'")) }).Count)
   })
   foreach ($l in $leaks) {
     $rec = New-Object 'System.Collections.Generic.Dictionary[string,object]'
@@ -444,7 +444,7 @@ function Invoke-UabsParkGlobalMcp {
 
   $check = Read-UabsParkStore
   foreach ($l in $leaks) {
-    $saved = @($check['entries'] | Where-Object { $_['provider'] -eq $l.Provider -and $_['id'] -eq $l.Id })
+    $saved = @($check['entries'] | Where-Object { $_['provider'] -eq $l.Provider -and $_['id'] -ceq $l.Id })
     $same = $saved.Count -eq 1 -and $(if ($l.Entry.Style -eq 'json') {
       (ConvertTo-UabsJsonText $saved[0]['definition'] -Compress) -ceq (ConvertTo-UabsJsonText $l.Entry.Definition -Compress)
     } else { [string]$saved[0]['block'] -ceq $l.Entry.Block })
@@ -467,11 +467,14 @@ function Invoke-UabsUnparkMcp {
   $store = Read-UabsParkStore
   $wrote = @()
   $touched = $false
+  # Docs and docs are two servers; only a name nobody has in this spelling is looked up without case.
+  $names = @($store['entries'] | ForEach-Object { ([string]$_['id']).Trim([char[]]@('"', "'")) })
+  $loose = @($Ids | Where-Object { $names -cnotcontains $_ })
   foreach ($rec in @($store['entries'])) {
     # A rule id (from -Auto) or the name the entry was registered under (from -Unpark).
     # Releases before 9.9.0 saved a quoted TOML name with its quotes.
     $recId = ([string]$rec['id']).Trim([char[]]@('"', "'"))
-    if (($Ids -notcontains $recId -and $Ids -notcontains [string]$rec['rule']) -or $Providers -notcontains [string]$rec['provider']) { continue }
+    if (($Ids -cnotcontains $recId -and $loose -notcontains $recId -and $Ids -notcontains [string]$rec['rule']) -or $Providers -notcontains [string]$rec['provider']) { continue }
     $target = Get-UabsProviderProjectTarget -Provider ([string]$rec['provider']) -ProjectPath $ProjectPath
     if (-not $target) {
       Write-Host ("  --  {0}/{1}: {2}" -f $rec['provider'], $rec['id'], (Get-UabsProviderNoProjectScope -Provider ([string]$rec['provider']))) -ForegroundColor Yellow

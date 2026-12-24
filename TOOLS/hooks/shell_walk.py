@@ -44,7 +44,9 @@ _PS_COMMON = re.compile(  # parameters every PowerShell command takes, with thei
     r"|ea|wa|infa|proga|ev|wv|iv|ov|pv|ob)(:.*)?")
 _SURE = frozenset({"echo", "printf", "write-host", "set", "true", ":", "source", ".", "shopt", "unset", "pwd"})
 _QUIET = frozenset({"activate", ".bashrc", ".bash_profile", ".profile", ".zshrc", "nvm.sh"})  # sourced, they set no folder of a script
-_BATCH_QUIET = re.compile(r"(?i)(?:activate|deactivate|npm|npx|yarn|pnpm|corepack|code|vcvars\w*|vsdevcmd)\.(?:bat|cmd)$")  # batch files that keep the folder
+_BATCH_QUIET = frozenset({"activate", "deactivate", "npm", "npx", "yarn", "pnpm", "corepack", "code", "tsc", "eslint", "gradlew", "gradle", "mvnw", "mvn", "vsdevcmd",
+                          "vcvarsall", "vcvars64", "vcvars32", "git", "gh", "node", "python", "py", "pip", "uv", "dotnet", "cargo", "go", "make", "cmake"})  # after `call`: they keep the folder
+_BUILTINS = _CD | {"popd", "set", "echo", "echo.", "rem", "if", "for", "exit", "type", "copy", "del", "md", "mkdir", "rd", "rmdir", "ren", "move", "start", "title", "ver", "timeout"}
 _THROWS = frozenset({"invoke-restmethod", "irm", "invoke-webrequest", "iwr", "convertfrom-json", "add-type", "new-object"})
 _STOPS = re.compile(r"(?i)(?:^|\0)-(?:erroraction|ea)[\0:]stop(?:\0|$)")  # in the words, joined with \0
 _ASKS = frozenset({"[", "[[", "test", "false", "grep", "test-path"})  # what follows `&&` hangs on the answer
@@ -57,7 +59,9 @@ _POWERSHELL = re.compile(
 _POSIX = re.compile(r"""(?m)(?:^|[;&|(])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=|<<|/dev/null|\b(?:then|done|esac|fi)\b|^#!|\[\[|\$\(|[ \t"'=]/[A-Za-z]/|\w\(\)[ \t]*\{""")
 _CMD = re.compile(r"""(?ix)(?:(?:^|[&|(\n]|\)[ \t]*else(?=[ \t])|[ \t]do(?=[ \t]))[ \t]*|(?:^|[&|(\n]|[ \t]do(?=[ \t]))[ \t]*@?if[ \t](?:"[^"\n]*"|[^\n&|()"]){0,200}[ \t])@?(?:call[ \t]+)?(?:cd|chdir)[ \t]+/d(?:[ \t]+[^\s;&|<>]|")  # not Git Bash's /d/folder
     |(?:\A|[\n&])[ \t\r@(]*(?:if[ \t]+(?:/i[ \t]+)?(?:not[ \t]+)?(?:exist|defined|errorlevel)[ \t](?![^\n]*(?:;|\n)[ \t]*then\b)  # not Bash's own if
-    |if[ \t]+[^\s(;&|](?![\s\S]*?\bthen\b)    |for[ \t]+(?:/[dlrf][ \t][^\n%]{0,200})?%%?[a-z][ \t]+in[ \t]*\(|call[ \t]+(?::\w|[^\s;&|<>]+\.(?:bat|cmd)\b))""")
+    |if[ \t]+[^\s(;&|](?![\s\S]*?\bthen\b)    |for[ \t]+(?:/[dlrf][ \t][^\n%]{0,200})?%%?[a-z][ \t]+in[ \t]*\(|call[ \t]+[^\s;&|<>]|\.{1,2}\\[^\s;&|<>]+[ \t]*&(?!&))""")
+_TEXTS = tuple(re.compile(text + r"""|(?<![^\s=(])'[^']*(?:(?:'\\''|'')[^']*)*'|(?<![^\s;&|(])\#[^\n]*""") for text in (  # what no shell runs as a command, with \" as a quote or not
+    r'"(?:[^"\\]|\\[\s\S])*"', r'"[^"]*"'))
 _NO_CMD = re.compile(r"<<|@['\"][ \t]*\r?\n")  # a here-document or here-string
 _PLAIN = {"sh": re.compile(r"""[^\s;&|()<>"'`$\\]+"""), "ps": re.compile(r"""[^\s;&|(){}<>"'`$]+"""),
           "cmd": re.compile(r"""[^\s;&|()<>"^]+""")}
@@ -947,9 +951,11 @@ class _Walk:
             if words[0] + "()" in state.names:  # a function sees it as its own variable
                 names = {name: state.names.get(name) for name in ahead}
                 state.names.update(ahead)
-        if sh == "cmd" and len(words) > 1 and words[0].lower().lstrip("@") == "call":
+        called = sh == "cmd" and len(words) > 1 and words[0].lower().lstrip("@") == "call"
+        if called:
             words = words[1:]
-        batch = sh == "cmd" and re.search(r"(?i)\.(?:bat|cmd)$|^:\w", words[0]) and not _BATCH_QUIET.search(words[0])
+        batch = sh == "cmd" and _program(words[0]) not in _BATCH_QUIET | _BUILTINS and re.search(  # a file without its extension may be one
+            r"(?i)\.(?:bat|cmd)$|^:\w" + (r"|^(?!.*\.(?:exe|com|py|ps1)$)" if called else r"|^\.{1,2}\\(?:.*\\)?[^\\.]+$"), words[0])
         got = self.program(words, state, sh, depth, given or fed)
         if batch:  # it runs in this shell, and its cd stays
             state.folder = None
@@ -1493,13 +1499,18 @@ def act_folder(text: str, cwd: Path, wanted: frozenset, tool: str = ""):
         _ends[0] = float("inf")
 
 
+def _hidden(found) -> str:
+    """What stands for a quoted text, or a comment, when only the commands around it count."""
+    return "" if found.group().startswith("#") else '""'
+
+
 def _answer(text: str, cwd: Path, wanted: frozenset, low: str):
     if "powershell" in low or "pwsh" in low:
         shells = ("ps",)
     elif low == "bash":
         shells = ("sh",)
-    elif _CMD.search(text) and not _NO_CMD.search(text):  # no other shell has `cd /d` or `if exist`
-        shells = ("cmd",)
+    elif not _NO_CMD.search(text) and any(cmd := [bool(_CMD.search(hide.sub(_hidden, text))) for hide in _TEXTS]):  # no other shell has `cd /d` or `if exist`
+        shells = ("cmd",) if all(cmd) else ("ps", "sh", "cmd")  # not clear where a quote ends: they have to agree
     else:  # a host that does not say which shell it uses
         ps, posix = bool(_POWERSHELL.search(text)), bool(_POSIX.search(text))
         shells = ("ps", "sh") if ps == posix else ("ps",) if ps else ("sh",)

@@ -30,7 +30,8 @@
     key                optional env var name; copied into env when set
     env_passthrough    env var names copied into env when set
     env_static         literal non-secret env values always written for the server
-    env_owned          further names the bundle takes away when it no longer sets them
+    env_owned          names that are only the bundle's: taken away when it no longer sets them
+                       (a name in env_passthrough can hold a key the user typed: it stays)
     project_args       appended when written project-scoped (path is known)
     global_args        appended instead when written machine-wide (-Global)
     requires           optional preconditions (see Test-UabsServerRequirement)
@@ -772,12 +773,10 @@ function Resolve-UabsServerEnv {
 }
 
 function Test-UabsManagedVariable {
-  <# Does the bundle decide about this variable of a server? A path it passes through is gone
-     when the tool is; every other name in an existing entry was added by the user. #>
+  <# Does the bundle alone decide about this variable of a server? The path of a forge is gone
+     when the forge is; every other name in an existing entry can be the user's. #>
   param($Server, [string]$Name)
-  foreach ($list in 'env_passthrough', 'env_owned') {
-    if ($Server -and $Server.Contains($list) -and @($Server[$list]) -ccontains $Name) { return $true }
-  }
+  if ($Server -and $Server.Contains('env_owned') -and @($Server['env_owned']) -ccontains $Name) { return $true }
   return [bool]($Server -and $Server.Contains('env_static') -and $Server['env_static'] -and @($Server['env_static'].Keys) -ccontains $Name)
 }
 
@@ -920,6 +919,13 @@ function Remove-UabsMcpToml {
 # installer and every other automatic run) a server the user switched off stays
 # off, without it (Set-McpProfile -Enable) it is on afterwards.
 
+function Get-UabsForeignTransportKeys {
+  <# Settings that only the other kind of server takes: an app refuses a web setting beside a command. #>
+  param([switch]$Url)
+  if ($Url) { return @('env_vars', 'cwd') }
+  return @('http_headers', 'env_http_headers', 'http_headers_helper', 'http_headers_helper_env_vars', 'headers', 'bearer_token', 'bearer_token_env_var', 'auth', 'scopes', 'oauth', 'oauth_resource', 'transport')
+}
+
 function Merge-UabsJsonServerEntry {
   <# The wanted entry plus the existing entry's other keys, in the existing
      order: a key the app moved is not a change. #>
@@ -938,7 +944,7 @@ function Merge-UabsJsonServerEntry {
   }
   foreach ($key in @($Existing.Keys)) {
     if ($Entry.Contains($key)) { $merged[$key] = $Entry[$key]; continue }
-    if (@('type', 'url', 'command', 'args', 'env') -ccontains $key) { continue }
+    if (@('type', 'url', 'command', 'args', 'env') -ccontains $key -or (Get-UabsForeignTransportKeys -Url:$Entry.Contains('url')) -ccontains $key) { continue }
     $switchedOff = ($key -ceq 'enabled' -and $Existing[$key] -eq $false) -or ($key -ceq 'disabled' -and $Existing[$key] -eq $true)
     if ($switchedOff -and -not $KeepUserState) { continue }
     $merged[$key] = $Existing[$key]
@@ -1069,9 +1075,9 @@ function Get-UabsTomlServerPolicy {
      Url says which transport the server gets: an app refuses keys of the other one. #>
   param([string]$Table, [string]$ToolTimeout, [switch]$KeepUserState, [switch]$Url)
   $tunes = @('enabled', 'enabled_tools', 'disabled_tools', 'default_tools_approval_mode', 'required', 'tool_timeout_sec', 'tool_timeouts', 'tools')
-  $drops = @('command', 'args', 'url', 'type', 'env') + $(if ($Url) { 'env_vars', 'cwd' } else { 'http_headers', 'env_http_headers', 'http_headers_helper', 'http_headers_helper_env_vars', 'headers', 'bearer_token', 'bearer_token_env_var', 'auth', 'scopes', 'oauth', 'oauth_resource', 'transport' })
+  $drops = @('command', 'args', 'url', 'type', 'env') + (Get-UabsForeignTransportKeys -Url:$Url)
   $name = '(?:[\w-]+|"[^"]*"|''[^'']*'')'
-  $head = @(); $tools = @(); $other = @(); $env_ = [ordered]@{}; $where = ''; $take = $false; $tuned = $false
+  $head = @(); $tools = @(); $other = @(); $env_ = New-Object Collections.Specialized.OrderedDictionary ([StringComparer]::Ordinal); $before = @(); $where = ''; $take = $false; $tuned = $false
   $note = @(); $envNote = @(); $server = ''; $open = 0
   $heads = Get-UabsTomlHeaderLines $Table
   $at = -1
@@ -1096,12 +1102,16 @@ function Get-UabsTomlServerPolicy {
           if ($where -eq 'other') { $other += $note }
         }
       }
-      $take = $false; $open = 0; $note = @()
+      $take = $false; $open = 0; $note = @(); $before = @()
       if ($where -eq 'tools') { $tools += $line }
       if ($where -eq 'other') { $other += $line }
       continue
     }
-    if ($where -eq 'env' -and $line -match ('^[ \t]*(?<k>' + $name + ')[ \t]*=')) { $env_[$Matches['k'].Trim([char[]]@('"', "'"))] = @($note) + $line }
+    if ($where -eq 'env') {
+      # The comments and blank lines above a variable stay with it.
+      if ($line -match ('^[ \t]*(?<k>' + $name + ')[ \t]*=')) { $env_[$Matches['k'].Trim([char[]]@('"', "'"))] = @($before) + $line; $before = @() }
+      elseif ($line -match '^[ \t]*#' -or $before.Count) { $before += $line }
+    }
     $note = if ($line -match '^[ \t]*#') { @($note) + $line } else { @() }
     if ($where -eq 'tools') { $tools += $line; continue }
     if ($where -eq 'other') { $other += $line; continue }
@@ -1123,7 +1133,7 @@ function Get-UabsTomlServerPolicy {
       if ($key -ceq 'env') {
         if ($more) { $var = $more.Trim().TrimStart('.').Trim(); $env_[$var.Trim([char[]]@('"', "'"))] = @("$var = $raw") }
         else {
-          foreach ($pair in [regex]::Matches((Remove-UabsTomlComments $raw), '(?<k>' + $name + ')[ \t]*=[ \t]*(?<v>' + (Get-UabsTomlStringPattern) + ')')) {
+          foreach ($pair in [regex]::Matches((Remove-UabsTomlComments $raw), '(?<k>' + $name + ')[ \t]*=[ \t]*(?<v>' + (Get-UabsTomlStringPattern) + '|[^\s,{}"'']+)')) {
             $env_[$pair.Groups['k'].Value.Trim([char[]]@('"', "'"))] = @($pair.Value)
           }
         }
@@ -1144,11 +1154,12 @@ function Set-UabsTomlServerEnvText {
   <# One server's table family with the wanted variables set in its env table and
      everything else as it was. An inline env = { ... } or a dotted env.X = is
      left alone: a second env table beside it would be invalid TOML. #>
-  param([string]$Table, [string]$Family, [string]$Header, [System.Collections.IDictionary]$Wanted)
-  if (-not $Wanted.Count -or $Table -match '(?m)^[ \t]*(?:env|"env"|''env'')[ \t]*[=.]') { return $Table }
+  param([string]$Table, [string]$Family, [string]$Header, [System.Collections.IDictionary]$Wanted, [string[]]$Gone = @())
+  if (-not ($Wanted.Count + $Gone.Count) -or $Table -match '(?m)^[ \t]*(?:env|"env"|''env'')[ \t]*[=.]') { return $Table }
   $nl = if ($Table.Contains("`r`n")) { "`r`n" } else { "`n" }
   $names = @($Wanted.Keys | Sort-Object)
   $m = [regex]::Match($Table, '(?ms)^[ \t]*\[[ \t]*' + $Family + '[ \t]*\.[ \t]*' + (Get-UabsTomlNamePattern 'env') + '[ \t]*\][^\r\n]*(?<body>.*?)(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)')
+  if (-not $m.Success -and -not $Wanted.Count) { return $Table }
   if (-not $m.Success) {
     $lines = @("[$Header.env]") + @($names | ForEach-Object { $_ + ' = ' + (ConvertTo-UabsTomlString ([string]$Wanted[$_])) })
     return ($Table.TrimEnd() + $nl + $nl + ($lines -join $nl) + $nl + $nl)
@@ -1163,6 +1174,7 @@ function Set-UabsTomlServerEnvText {
       $body = $body.Substring(0, $v.Index) + $want + $body.Substring($v.Index + $v.Length)
     }
   }
+  foreach ($name in $Gone) { $body = [regex]::Replace($body, '(?m)^[ \t]*' + (Get-UabsTomlNamePattern $name) + '[ \t]*=[^\r\n]*(?:\r?\n|\z)', '') }
   $g = $m.Groups['body']
   return ($Table.Substring(0, $g.Index) + $body + $Table.Substring($g.Index + $g.Length))
 }
@@ -1194,6 +1206,11 @@ function Add-UabsMcpToml {
     $cmdToml = ''
     $declared = Test-UabsTomlTableDeclared -Text $text -Section $Section -Id $s['id']
     if ($declared -and -not $Refresh) { continue }
+    if ([regex]::Match($text, '(?ms)^[ \t]*\[' + [regex]::Escape($Section) + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)').Groups['body'].Value -match ('(?m)^[ \t]*' + (Get-UabsTomlNamePattern $s['id']) + '[ \t]*[.=]')) {
+      # A table of the same name beside `docs = { .. }` would keep the whole file from loading.
+      Write-Host ("{0,-7} {1} is written as a row of [{2}]; left as it is" -f $Provider, $s['id'], $Section) -ForegroundColor Yellow
+      continue
+    }
     $argv = @()
     $says = "# $($s['note'])`r`n"
     if ($declared) {
@@ -1268,9 +1285,10 @@ function Add-UabsMcpToml {
         # The bundle's own program also gets the variables it needs, so every
         # provider starts it with the same ones.
         $current = [regex]::Match($updated, '(?m)^[ \t]*command[ \t]*=[ \t]*(?<v>[^\r\n]*)').Groups['v'].Value
+        $gone = @($s['env_owned'] | Where-Object { $_ -and @($envBlock.Keys) -cnotcontains $_ })
         if ($cmdToml -and (Get-UabsTomlTableFingerprint ('v = ' + $current)) -ceq (Get-UabsTomlTableFingerprint ('v = ' + $cmdToml))) {
-          if ($envApart) { $envNow = Set-UabsTomlServerEnvText -Table $envApart.Value -Family $family -Header "$Section.$($s['id'])" -Wanted $envBlock }
-          else { $updated = Set-UabsTomlServerEnvText -Table $updated -Family $family -Header "$Section.$($s['id'])" -Wanted $envBlock }
+          if ($envApart) { $envNow = Set-UabsTomlServerEnvText -Table $envApart.Value -Family $family -Header "$Section.$($s['id'])" -Wanted $envBlock -Gone $gone }
+          else { $updated = Set-UabsTomlServerEnvText -Table $updated -Family $family -Header "$Section.$($s['id'])" -Wanted $envBlock -Gone $gone }
         }
         if (-not $KeepUserState) {
           # Only the server's own table: a tools.* sub-table has its own switch.
@@ -1298,7 +1316,7 @@ function Add-UabsMcpToml {
   # Older versions left the bundle's own note behind once per run; a comment of the user is never merged.
   $cleaned = $text + $append
   foreach ($s in $Servers) {
-    if ($s['note']) { $cleaned = [regex]::Replace($cleaned, '(?m)^(?<one># ' + [regex]::Escape([string]$s['note']) + '[ \t]*\r?\n)(?:\k<one>)+', '${one}') }
+    if ($s['note']) { $one = '# ' + [regex]::Escape([string]$s['note']) + '[ \t]*\r?\n'; $cleaned = [regex]::Replace($cleaned, '(?m)^(?<one>' + $one + ')(?:' + $one + ')+', '${one}') }
   }
   if ($added.Count -and -not $CheckOnly) {
     $dir = Split-Path -Parent $Path
@@ -1494,7 +1512,7 @@ function Add-UabsMcpHermes {
     if ($envBlock -and $envBlock.Count) { $entry['env'] = $envBlock }
     # Tool-call limit for a server that passes long calls through (the toolbox).
     if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { $entry['timeout'] = [int]$s['tool_timeout_sec'] }
-    $managed[[string]$s['id']] = @(@($s['env_passthrough']) + @($s['env_owned']) | Where-Object { $_ })
+    $managed[[string]$s['id']] = @($s['env_owned'] | Where-Object { $_ })
     # ConvertTo-Json unrolls a one-element array; keep [id, entry] a pair.
     $pairs += ,@([string]$s['id'], $entry)
   }

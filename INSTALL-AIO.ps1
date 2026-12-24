@@ -1643,6 +1643,17 @@ if (Test-Path -LiteralPath $claudeKm -PathType Leaf) {
 # md5 matches that provider's tailored source. Comparing to canonical falsely
 # labels deliberate Claude-to-Codex tailoring as a user edit.
 $nativePlugins = [ordered]@{}
+function Get-UabsPriorSuperpowers {
+  <# What the last run recorded about the Superpowers plugin of this app, or nothing. #>
+  param([string]$Provider)
+  if ($priorNative -and $priorNative.$Provider -and $priorNative.$Provider.plugins) { return $priorNative.$Provider.plugins.superpowers }
+}
+function Test-UabsSuperpowersFromBundle {
+  <# Did an earlier install switch this plugin on, and not the user? #>
+  param([string]$Provider)
+  $before = Get-UabsPriorSuperpowers -Provider $Provider
+  return [bool]($before -and ($before.native -eq $true -or $before.from_bundle -eq $true) -and -not $before.by_user)
+}
 if (-not $ToolsOnly -and -not $SkipNativePlugins) {
   Write-UabsStep "Native plugins (superpowers + ponytail)"
   $backupRoot = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\backups'
@@ -1657,14 +1668,30 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
     <# What to do with the Superpowers plugin in Claude and Grok, whose skills are there as copies anyway:
          plugin      asked for with -WithSuperpowersPlugin, or switched on by the user: keep it
          switch-off  on because an earlier install put it there
-         copies      not on: nothing to do #>
-    param([string]$Provider, [bool]$On)
+         copies      not on: nothing to do
+       Gone: the plugin is not installed and no switch says off. The user's own plugin is
+       then tried again when the last run took it out and could not put it back. #>
+    param([string]$Provider, [bool]$On, [bool]$Gone)
     if ($WithSuperpowersPlugin) { return 'plugin' }
-    if (-not $On) { return 'copies' }
-    $before = $null
-    if ($priorNative -and $priorNative.$Provider) { $before = $priorNative.$Provider.plugins.superpowers }
-    if ($before -and $before.native -eq $true -and -not $before.by_user) { return 'switch-off' }
+    if (-not $On) {
+      $before = Get-UabsPriorSuperpowers -Provider $Provider
+      if ($Gone -and $before -and $before.by_user -eq $true -and $before.native -ne $true -and @('reinstall-failed', 'failed', 'fallback-skills') -contains $before.status) { return 'plugin' }
+      return 'copies'
+    }
+    if (Test-UabsSuperpowersFromBundle -Provider $Provider) { return 'switch-off' }
     return 'plugin'
+  }
+
+  function Restore-UabsPluginSkillCopies {
+    <# The copies the start of this run left out because the plugin held them. They are in
+       place before the plugin goes off: an install that stops in between must not leave neither. #>
+    param([string]$Provider, [string]$PluginId)
+    if (-not $script:UabsOwnedSkip -or -not $script:UabsOwnedSkip.ContainsKey($Provider) -or -not $script:UabsOwnedSkip[$Provider].ContainsKey($PluginId)) { return }
+    if (-not $script:UabsSkillSyncArgs.ContainsKey($Provider)) { return }
+    $held = @($script:UabsOwnedSkip[$Provider].Keys | Where-Object { $_ -ne $PluginId } | ForEach-Object { $script:UabsOwnedSkip[$Provider][$_] })
+    $a = $script:UabsSkillSyncArgs[$Provider]
+    Sync-UabsProviderSkills -From $a.From -To $a.To -Provider $Provider -ExcludeNames (@($a.Exclude) + $held)
+    [void]$script:UabsOwnedSkip[$Provider].Remove($PluginId)
   }
 
   function Invoke-UabsSkillDedupe {
@@ -1706,13 +1733,16 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         if (-not $grokExe) {
           $spEntry.status = 'fallback-skills'
           $spEntry.reason = 'grok CLI not found (neither ~/.grok/bin/grok.exe nor PATH); copied skills stay'
+          # Nothing changed, so the next run still has to know whose plugin it is.
+          if (Test-UabsSuperpowersFromBundle -Provider 'Grok') { $spEntry.from_bundle = $true }
           Write-UabsWarn 'Grok CLI not found - superpowers stays as copied skills'
           break
         }
         $grokHas = { @(Get-UabsGrokPluginList -GrokExe $grokExe | Where-Object { $_.name -eq 'superpowers' }).Count -gt 0 }
         $grokOn = { (Test-UabsGrokPluginOn -GrokHome $providerHome -Name 'superpowers') -and (& $grokHas) }
-        $choice = Get-UabsSuperpowersChoice -Provider 'Grok' -On (& $grokOn)
+        $choice = Get-UabsSuperpowersChoice -Provider 'Grok' -On (& $grokOn) -Gone (-not (& $grokHas))
         if ($choice -eq 'switch-off') {
+          Restore-UabsPluginSkillCopies -Provider 'Grok' -PluginId 'superpowers'
           [void](Invoke-UabsNative $grokExe @('plugin','disable','superpowers'))
           if (& $grokOn) {
             $spEntry.native = $true
@@ -2359,8 +2389,9 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           }
           if ($pluginId -eq 'superpowers' -and $mkName) {
             $nativeId = $pluginId + '@' + $mkName
-            $choice = Get-UabsSuperpowersChoice -Provider 'Claude' -On ((& $claudeHas) -and -not $claudeWasOff)
+            $choice = Get-UabsSuperpowersChoice -Provider 'Claude' -On ((& $claudeHas) -and -not $claudeWasOff) -Gone (-not (& $claudeHas) -and -not $claudeWasOff)
             if ($choice -eq 'switch-off') {
+              Restore-UabsPluginSkillCopies -Provider 'Claude' -PluginId 'superpowers'
               $claudeWasOff = Set-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId $nativeId
               if ($claudeWasOff) { Write-UabsOk ('Claude: superpowers plugin switched off, its skills are plain copies (undo: claude plugin enable ' + $nativeId + ')') }
               else { Write-UabsWarn ('Claude: the superpowers plugin could not be switched off; run: claude plugin disable ' + $nativeId) }
@@ -2618,6 +2649,10 @@ if (-not $ToolsOnly -and $SkipNativePlugins) {
         status = $(if ($isNative) { 'detected-existing' } else { 'fallback-skills' })
         reason = $(if ($isNative) { 'left installed plugin unchanged' } else { 'no enabled, reachable native plugin detected' })
         deduped = @(); skipped_modified = @(); skipped_kept = @()
+      }
+      if ($pluginId -eq 'superpowers' -and $prov -eq 'Claude') {
+        # This run changes nothing, so the next one still has to know whose plugin it is.
+        if ($isNative -and -not (Test-UabsSuperpowersFromBundle -Provider $prov)) { $entry.by_user = $true }
       }
       $pstate.plugins[$pluginId] = $entry
       if (-not $isNative) { continue }

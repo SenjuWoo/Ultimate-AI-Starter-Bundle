@@ -100,6 +100,7 @@ try {
       if (-not $on) { Assert (@($script:restored[0]) -notcontains 'brainstorming') 'the skills of the switched-off plugin were left out again' }
     }
   }
+  . ([scriptblock]::Create((Get-Step 'function Get-UabsPriorSuperpowers {' "if (-not `$ToolsOnly -and -not `$SkipNativePlugins) {`n  Write-UabsStep")))
   Case 'Claude: a plugin that is switched off stays off through a reinstall and keeps its copied skills' {
     $claude = Join-Path $fixture 'claude'; $providerHome = $claude; $skillsDir = Join-Path $claude 'skills'; $plugins = Join-Path $PackRoot 'BUNDLED-TOOLS\plugins'
     $cli = Join-Path $fixture 'claude-bin'; Write-Fixture (Join-Path $cli 'claude.cmd') "@exit /b 0`r`n"
@@ -171,6 +172,9 @@ try {
     Write-Fixture (Join-Path $claude ('plugins\cache\' + $id.Split('@')[1] + '\superpowers\1.0.0\hooks\session-start')) $bundled
     $have = '{"plugins":{"' + $id + '":[]}}'; $none = '{"plugins":{}}'
     $before = { param($native, $byUser) '{"Claude":{"plugins":{"superpowers":{"native":' + $native + ',"by_user":' + $byUser + '}}}}' | ConvertFrom-Json }
+    $script:order = @()
+    function Sync-UabsProviderSkills { param($From, $To, $Provider, $ExcludeNames) $script:order += 'copies while the plugin is ' + $(if (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) { 'off' } else { 'on' }) + ' without ' + ($ExcludeNames -join ',') }
+    $script:UabsSkillSyncArgs = @{ Claude = @{ From = 'a'; To = 'b'; Exclude = @('x') } }
     $run = { $script:deduped = @(); $script:calls = @(); $script:said.Clear(); $script:pstate = [ordered]@{ plugins = [ordered]@{} }; $pstate = $script:pstate; & $step; $script:entry = $pstate.plugins['superpowers'] }
     $on = '{"theme":"dark","enabledPlugins":{"' + $id + '":true}}'
     # Not installed: nothing is installed.
@@ -180,7 +184,11 @@ try {
     Assert (-not @($script:calls | Where-Object { $_ -match 'superpowers' }).Count) ('Claude was asked for the plugin: ' + ($script:calls -join ' | '))
     # On because the last install put it there: off, and the copies stay.
     $priorNative = & $before 'true' 'false'
+    $script:UabsOwnedSkip = @{ Claude = @{ superpowers = @('brainstorming'); ponytail = @('ponytail-review') } }
     Write-Fixture $registry $have; Write-Fixture $settings $on; & $run
+    # An install that stops right after the switch must not leave the app without the skills.
+    Assert (($script:order -join '|') -ceq 'copies while the plugin is on without x,ponytail-review') ('the copies came back too late: ' + ($script:order -join '|'))
+    Assert (-not $script:UabsOwnedSkip.Claude.ContainsKey('superpowers')) 'the copies are written twice'
     Assert ((Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) -and $script:entry.status -eq 'switched-off') ('an earlier install''s plugin: ' + $script:entry.status)
     Assert (-not $script:entry.native -and $script:deduped -notcontains 'superpowers') 'the copied skills were removed'
     Assert ([IO.File]::ReadAllText($settings).Contains('"theme"')) 'another setting was lost'
@@ -189,6 +197,24 @@ try {
       $priorNative = $prior; Write-Fixture $settings $on; & $run
       Assert ($script:entry.native -and $script:entry.by_user -eq $true -and -not (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id)) 'the user''s plugin was switched off'
       Assert ($script:deduped -contains 'superpowers') 'the skills are listed twice'
+    }
+    # Taken out by a failed reinstall: tried again. Uninstalled by the user: left alone.
+    foreach ($status in 'reinstall-failed', 'updated-official-cli') {
+      $priorNative = '{"Claude":{"plugins":{"superpowers":{"native":false,"by_user":true,"status":"' + $status + '"}}}}' | ConvertFrom-Json
+      Write-Fixture $registry $none; Write-Fixture $settings '{"enabledPlugins":{}}'; & $run
+      Assert (($script:entry.status -eq 'copies') -eq ($status -ne 'reinstall-failed')) ($status + ' led to ' + $script:entry.status)
+    }
+    Write-Fixture $registry $have
+    # A run that leaves plugins alone still records whose plugin it is.
+    $env:USERPROFILE = Join-Path $fixture 'sp-user'; $Providers = @('Claude'); $catalog = $null; $canonSkills = $plugins; $log = ''; $nativePlugins = [ordered]@{}; $ToolsOnly = $false; $SkipNativePlugins = $true
+    function Get-UabsProviderHome { return $claude }
+    function Get-UabsProviderSkillsDir { return $skillsDir }
+    function Remove-UabsPluginOwnedSkillCopies { return @{ removed = @(); skipped_modified = @(); skipped = @() } }
+    $leave = [scriptblock]::Create((Get-Step "if (-not `$ToolsOnly -and `$SkipNativePlugins) {" "`n# Restore the copies skipped above"))
+    foreach ($row in @((& $before 'true' 'true'), $true), @((& $before 'true' 'false'), $false), @($null, $true)) {
+      $priorNative = $row[0]; Write-Fixture $settings $on; & $leave
+      $left = $nativePlugins['Claude'].plugins['superpowers']
+      Assert ($left.native -and [bool]$left.by_user -eq $row[1]) ('recorded by_user = ' + $left.by_user + ', expected ' + $row[1])
     }
     # Asked for: a plugin that is off goes on.
     $WithSuperpowersPlugin = $true; $priorNative = & $before 'false' 'false'
@@ -224,6 +250,14 @@ try {
     Assert ($script:entry.status -eq 'copies' -and -not $script:calls.Count) ('not installed: ' + $script:entry.status + ' ' + ($script:calls -join ' | '))
     $priorNative = & $before 'true' 'false'; $script:grokHas = $true; Write-Fixture $config $on; & $run
     Assert ($script:entry.status -eq 'switched-off' -and -not $script:entry.native -and ($script:calls -join '|') -eq 'plugin disable superpowers') ('an earlier install''s plugin: ' + $script:entry.status + ' ' + ($script:calls -join ' | '))
+    # The Grok program is missing for one run: whose plugin it is stays known.
+    $exe = Join-Path $providerHome 'bin\grok.exe'; $path = $env:PATH; $env:PATH = $env:SystemRoot; Remove-Item -LiteralPath $exe
+    Write-Fixture $config $on
+    foreach ($again in 1, 2) { & $run; $priorNative = (@{ Grok = @{ plugins = @{ superpowers = $script:entry } } } | ConvertTo-Json -Depth 6) | ConvertFrom-Json }
+    Assert ($script:entry.status -eq 'fallback-skills' -and -not $script:entry.native) ('without the program: ' + $script:entry.status)
+    $env:PATH = $path; Write-Fixture $exe 'fixture'; & $run
+    Assert ($script:entry.status -eq 'switched-off') ('after a run without the program: ' + $script:entry.status)
+    $priorNative = & $before 'true' 'false'
     $script:grokObeys = $false; Write-Fixture $config $on; & $run
     Assert ($script:entry.status -eq 'switch-off-failed' -and $script:entry.native -and -not $script:entry.by_user) ('a failed switch: ' + $script:entry.status)
     foreach ($prior in (& $before 'false' 'false'), (& $before 'true' 'true'), $null) {

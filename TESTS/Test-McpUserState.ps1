@@ -490,7 +490,7 @@ try {
         $write = @{ Section = 'mcp_servers'; Servers = @($server); Provider = $provider; Refresh = $true; KeepUserState = $true }
         [void](Add-UabsMcpToml -Path $path @write)
         $now = Read-Toml $path
-        Assert ($now.docs.env.FOO -eq '2' -and $now.docs.env.API_KEY -ceq 'a#b' -and -not $now.docs.env.GONE -and -not $now.docs.env.UABS_NO_SUCH_VARIABLE) ("${provider}: " + [IO.File]::ReadAllText($path))
+        Assert ($now.docs.env.FOO -eq '2' -and $now.docs.env.API_KEY -ceq 'a#b' -and -not $now.docs.env.GONE -and $now.docs.env.UABS_NO_SUCH_VARIABLE -ceq 'x') ("${provider}: " + [IO.File]::ReadAllText($path))
         Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) "${provider}: a second run reported a change"
         if ($vars -match 'paid') { Assert ([IO.File]::ReadAllText($path).Replace("`r`n", "`n").Contains("# paid`nAPI_KEY = `"a#b`" # mine")) "${provider}: its comment is lost" }
       }
@@ -501,6 +501,51 @@ try {
     $now = ([IO.File]::ReadAllText($path) | ConvertFrom-Json).mcpServers.docs
     Assert ($now.env.FOO -eq '2' -and $now.env.API_KEY -eq 'k' -and -not $now.env.GONE -and $now.args[1] -eq 'docs-mcp@2.0.0') ('JSON: ' + [IO.File]::ReadAllText($path))
     Assert (-not @(Add-UabsMcpJson -Path $path @write).Count) 'JSON: a second run reported a change'
+  }
+  Case 'Variables keep their spelling, their kind and the comment above them' {
+    $server = @{ id = 'docs'; command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); env_static = @{ FOO = '2' }; note = 'fixture'; key = $null }
+    foreach ($provider in 'Codex', 'Grok') {
+      foreach ($vars in "`n[mcp_servers.docs.env]`n# why`n`nPORT = 8080`napi_key = `"a`"`nAPI_KEY = `"b`"`n", "env = { PORT = 8080, api_key = `"a`", API_KEY = `"b`" }`n") {
+        $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + $vars)
+        [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider $provider -Refresh -KeepUserState)
+        $text = [IO.File]::ReadAllText($path)
+        Assert ($text -cmatch 'PORT = 8080' -and $text -cmatch 'api_key = "a"' -and $text -cmatch 'API_KEY = "b"' -and $text -cmatch 'docs-mcp@2') ("${provider}: a variable is lost: " + $text)
+        if ($vars -match 'why') { Assert ($text.Contains('# why')) ("${provider}: a comment is lost: " + $text) }
+      }
+    }
+  }
+  Case 'A server written as a row of the servers table is left as it is' {
+    foreach ($provider in 'Codex', 'Grok') {
+      foreach ($row in "docs = { command = `"npx`", args = [`"-y`", `"docs-mcp@1.0.0`"] }`n", "docs.command = `"npx`"`ndocs.args = [`"-y`"]`n") {
+        $path = New-Fixture ("[mcp_servers]`n" + $row + "`n[mine]`nx = 1`n")
+        $was = [IO.File]::ReadAllText($path)
+        $did = @(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null)
+        Assert (-not $did.Count -and [IO.File]::ReadAllText($path) -ceq $was) ("${provider}: " + [IO.File]::ReadAllText($path))
+      }
+    }
+  }
+  Case 'A web server that becomes a command loses its web settings in JSON too' {
+    $path = New-Fixture '{"mcpServers":{"docs":{"type":"http","url":"https://example.test/mcp","headers":{"A":"1"},"note":"mine"}}}'
+    [void](Add-UabsMcpJson -Path $path -Section 'mcpServers' -Servers @($docs) -Provider 'Claude' -Refresh -KeepUserState)
+    $now = ([IO.File]::ReadAllText($path) | ConvertFrom-Json).mcpServers.docs
+    Assert ($now.command -and -not $now.headers -and -not $now.url -and $now.note -eq 'mine') ([IO.File]::ReadAllText($path))
+  }
+  Case 'Two servers that differ only in case are parked and brought back apart' {
+    . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"one`"`n`n[mcp_servers.Docs]`ncommand = `"two`"`n"
+    $parkFile = Join-Path $fixture 'park-case\parked.json'; $parkFrom = $path; $project = Join-Path $fixture 'park-project'; $parkTo = Join-Path $project 'config.toml'
+    function Get-UabsParkStorePath { return $parkFile }
+    function Get-UabsMcpTargets { return @{ Codex = @{ Style = 'toml'; Path = $parkFrom; Section = 'mcp_servers' } } }
+    function Get-UabsProviderProjectTarget { return @{ Style = 'toml'; Path = $parkTo; Section = 'mcp_servers' } }
+    function Find-UabsGlobalScopeLeaks { return @(Get-UabsGlobalMcpEntries -Providers @('Codex') | ForEach-Object { [pscustomobject]@{ Provider = 'Codex'; Id = $_.Id; Rule = @{ id = 'rule' }; Entry = $_ } }) }
+    [void](Invoke-UabsParkGlobalMcp -PackRoot $PackRoot -Providers @('Codex'))
+    Assert (((Read-UabsParkStore)['entries'] | ForEach-Object { $_['id'] }) -join ',' -ceq 'docs,Docs') 'one of the two was not saved'
+    Assert ([IO.File]::ReadAllText($path) -notmatch 'command') ('not removed: ' + [IO.File]::ReadAllText($path))
+    [void](Invoke-UabsUnparkMcp -Ids @('Docs') -ProjectPath $project -Providers @('Codex'))
+    $text = [IO.File]::ReadAllText($parkTo)
+    Assert ($text -cmatch '"two"' -and $text -cnotmatch '"one"') ('brought back: ' + $text)
+    [void](Invoke-UabsUnparkMcp -Ids @('DOCS') -ProjectPath $project -Providers @('Codex'))
+    Assert ([IO.File]::ReadAllText($parkTo) -cmatch '"one"') 'a name in another spelling finds nothing'
   }
   Case 'What a server launches is read whole: brackets in arguments, texts over several lines, names in upper case' {
     . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')

@@ -218,7 +218,7 @@ if ($toolboxCmd -and (Test-Path -LiteralPath $toolboxCmd -PathType Leaf)) {
     key              = $null
     tool_timeout_sec = 600
     env_passthrough  = $toolboxEnvNames
-    env_owned        = $skyrimEnvNames  # taken away again when their owner is gone
+    env_owned        = @($skyrimEnvNames + $toolboxEnvNames | Select-Object -Unique)  # taken away again when their owner is gone
   }
 }
 

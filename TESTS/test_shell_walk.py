@@ -484,6 +484,16 @@ class ShellWalk(unittest.TestCase):
         self.assertEqual(self.ask("# (if exist foo)\nF=@A; cd $F && git push", "run_command"), a)
         for odd in ("if", "if not", "if exist", "if a", "if a==", "if exist a (b) else", "if " * 3000, "if a==b (" * 3000):
             self.assertIn(self.ask(f"cd /d {a}\n{odd}\ngit push", "run_command"), (a, None))
+        # Lines that look like cmd inside a text or a comment decide nothing: the real folder or no answer.
+        for line, folder in (('git commit -m "fix & if needed retry" && (cd @A && ls) && git push', "S"), ("# build & if it works, ship\n(cd @A && ls)\ngit push", "S"),
+                             ('git commit -m "Fix\n\nif the token is old, refresh it"\npushd @A >/dev/null && ls; popd >/dev/null\ngit push', "S"),
+                             ('git commit -m "x\n\ncall x.bat now" && (cd @A && ls) && git push', "S"), ("python -c '\nif x == 1: pass\n'\n(cd @A && ls)\ngit push", "S"),
+                             ("git commit -m 'don'\\''t & if x y' && (cd @A && ls) && git push", "S"), ('git commit -m "(cd /d x) y" && (cd @A && ls) && git push', "S"),
+                             ('git commit -m "Fix\n\nif the token is old, refresh it"\ncd \\\n  @A\ngit push', "A")):
+            self.assertIn(self.ask(line.replace("@A", a.as_posix()), "run_command"), (self.base / folder, None), line)
+        for line, folder in (("call zzbuild & git push", None), (".\\zzbuild & git push", None), ('call "x y\\b.cmd" & git push', None), ("call npm ci & git push", self.base / "S"),
+                             ("call git add -A & git push", self.base / "S"), ("call venv\\Scripts\\activate & git push", self.base / "S"), (".\\zz.exe & git push", self.base / "S")):
+            self.assertEqual(self.ask(line, "run_command"), folder, line)
         for bash in ("cd /d/projects/app && git push", "cd /d && git push"):  # drive D in Git Bash, not cmd's switch
             self.assertIsNone(walk._CMD.search(bash))
 

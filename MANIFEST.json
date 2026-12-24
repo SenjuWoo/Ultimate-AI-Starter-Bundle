@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 113541,
-  "sha256": "9a00aa27a421bf1005d75ad9e6450337cd05f66898b6c7a524edfedc90186115"
+  "size": 113836,
+  "sha256": "33f6d3edb40734e8836b54800e160a9aec2db51823e36d3cb684768df0de7d2a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4411,8 +4411,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 287117,
-  "sha256": "cda6f92dcc58ba15b01410ee75ddfcad1942b8becf359a6017ebddcdef430f8f"
+  "size": 289622,
+  "sha256": "83bee75c08ee84acb383cf037d251809336d221a313e13f280688fd39d48d812"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -4556,8 +4556,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 12089,
-  "sha256": "a171319ea795177a0c9c4aaf7282040fb610f0943651335ac84487b02328ecae"
+  "size": 12205,
+  "sha256": "87e9adba06516c2cdb7ea90ad4732c94ec5352f6eddd5e159be5966b2c0edb1a"
  },
  {
   "path": "README.md",
@@ -4726,8 +4726,8 @@
  },
  {
   "path": "TESTS/Test-InstallerSteps.ps1",
-  "size": 31851,
-  "sha256": "2a06decc045f89e7c2650820f92e568f24b023ee937eae79ceb9000a9795c33c"
+  "size": 35217,
+  "sha256": "74ea90697618d5bac00d4ffe1b9531253accf075d2981a645cc22f6285e3da1f"
  },
  {
   "path": "TESTS/Test-InstructionLedger.ps1",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 59919,
-  "sha256": "4dba8d78ba17c5840ed8ad4021058906a29452bf6c45a201740c338f4933e72b"
+  "size": 63822,
+  "sha256": "0bcc8f8fd80de75ceb9361dce5000edea3b065fd97196bb390d7e7f0b3b1cc31"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5286,8 +5286,8 @@
  },
  {
   "path": "TESTS/test_shell_walk.py",
-  "size": 31990,
-  "sha256": "a3a4380f12f56b24d2643d08e9dc5c492971ff336007800bd93d995ff42dda8e"
+  "size": 33433,
+  "sha256": "d6e2537d96cfe3fe714cb84cb516494cb961f5c33deb2257b27f55461ad28282"
  },
  {
   "path": "TESTS/test_skill_creator_eval.py",
@@ -5386,8 +5386,8 @@
  },
  {
   "path": "TOOLS/Add-Reasoning-MCPs.ps1",
-  "size": 17960,
-  "sha256": "65abf5f3613c2ba3a82380d5567ba617d41bebf964501d0cae5f01835ea70d8a"
+  "size": 18006,
+  "sha256": "96ce6f9afb9c882a4c7a23bc8e0a5136a1783414b5e6adb38fbd97b80b511cdb"
  },
  {
   "path": "TOOLS/Backup-AiHistory.ps1",
@@ -5596,13 +5596,13 @@
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
-  "size": 26790,
-  "sha256": "7b884afeb228952315af67290b281882e292d16fbfdf12f89e97790edb7293bb"
+  "size": 27087,
+  "sha256": "83566937ef3f9f4b613b3364f68218e4f603da011e75e99e4b203fdbe50929ab"
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 80568,
-  "sha256": "b0be545892a9a3f6319d90b93cecaccb0f7e70d59ad8f285ad49963d44cf42ac"
+  "size": 82092,
+  "sha256": "fbd9adb5f18b2efc800d158ca333c884961d24122075352b95580e48ab0de65a"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",
@@ -5831,8 +5831,8 @@
  },
  {
   "path": "TOOLS/hooks/shell_walk.py",
-  "size": 79796,
-  "sha256": "5418552c8831e86c7f513126c504b3cd2f1b1fac106deb632e76aaaa38979ca0"
+  "size": 80926,
+  "sha256": "d981dc9c9ea04e1dd0a15974b4bbe31f34717d82ed9074bb197df8ffc5b24113"
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",
