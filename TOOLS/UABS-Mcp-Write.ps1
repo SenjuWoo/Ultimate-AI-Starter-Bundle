@@ -988,9 +988,10 @@ function Get-UabsTomlServerPolicy {
      policy; treating it as one froze context7 at 4.0.4 for months. Neither is a
      limit equal to the bundle's own: Codex saves 600 as 600.0, and reading that
      as the user's froze the toolbox's environment. A dotted key (env.X = 1,
-     tools.y.approval_mode = "auto") counts by its first part. #>
+     tools.y.approval_mode = "auto") counts by its first part. The JSON apps keep a
+     start-up limit and a working folder too. #>
   param([string]$Table, [string]$ToolTimeout, [switch]$KeepUserState)
-  $keys = @('enabled', 'enabled_tools', 'disabled_tools', 'default_tools_approval_mode', 'required', 'tool_timeout_sec', 'tool_timeouts')
+  $keys = @('enabled', 'enabled_tools', 'disabled_tools', 'default_tools_approval_mode', 'required', 'tool_timeout_sec', 'tool_timeouts', 'startup_timeout_sec', 'startup_timeout_ms', 'cwd')
   $name = '(?:[\w-]+|"[^"]*"|''[^'']*'')'
   $head = @(); $tools = @(); $where = ''; $take = $false
   foreach ($line in ($Table -split '\r?\n')) {
@@ -1008,6 +1009,7 @@ function Get-UabsTomlServerPolicy {
       $value = ($Matches['v'] -replace '#.*$', '').Trim()
       $take = ($keys -ccontains $key) -or ($key -ceq 'tools' -and $Matches['more'])
       if ($key -ceq 'enabled' -and ($value -ceq 'true' -or -not $KeepUserState)) { $take = $false }
+      if ($key -ceq 'startup_timeout_sec' -and ($value -replace '\.0+$', '') -eq '90') { $take = $false }
       if ($key -ceq 'tool_timeout_sec' -and $ToolTimeout -and ($value -replace '\.0+$', '') -eq $ToolTimeout) { $take = $false }
     }
     if ($take) { $head += $line }
@@ -1089,7 +1091,6 @@ function Add-UabsMcpToml {
       $argList = ($argv | ForEach-Object { ConvertTo-UabsTomlString ([string]$_) }) -join ', '
       $block = "`r`n$says$header`r`ncommand = $cmdToml`r`nargs = [$argList]`r`n"
     }
-    if ($GrokTimeout) { $block += "startup_timeout_sec = 90`r`n" }
     # A server that passes long calls through (the toolbox) declares its own limit;
     # Codex and Grok read the same key.
     $toolTimeout = if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { [string][int]$s['tool_timeout_sec'] } else { '' }
@@ -1098,6 +1099,7 @@ function Add-UabsMcpToml {
     if ($declared) {
       $policy = Get-UabsTomlServerPolicy -Table $existing.Value -ToolTimeout $toolTimeout -KeepUserState:$KeepUserState
     }
+    if ($GrokTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*["'']?startup_timeout_' }).Count) { $block += "startup_timeout_sec = 90`r`n" }
     if ($toolTimeout -and -not @($policy.Head | Where-Object { $_ -match '^[ \t]*tool_timeout_sec\b' }).Count) { $block += "tool_timeout_sec = $toolTimeout`r`n" }
     foreach ($line in $policy.Head) { $block += $line + "`r`n" }
     $envBlock = Resolve-UabsServerEnv -Server $s

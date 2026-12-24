@@ -174,6 +174,37 @@ A  git() { command git "$@"; }; cd @A; git push
 ?  if [ -f nope ] && cd @A; then :; else git push; fi
 A  if [ -d @A ] && cd @A; then git push; fi
 A  if npm test && cd @A; then echo ok; else exit 1; fi; git push
+?  in_dir() { (cd "$1" && shift && "$@"); }; in_dir @A git push
+?  in_dir() ( cd "$1"; shift; "$@" ); in_dir @A git push
+?  in_repo() { pushd "$1" >/dev/null; shift; "$@"; popd >/dev/null; }; in_repo @A git push
+?  run_in() { local d="$1"; shift; ( cd "$d" && "$@" ); }; run_in @A npm test; run_in @A git push
+?  inrepo() { cd @A && "$@"; }; inrepo git push
+?  each() { for d in @A @B; do ( cd "$d"; "$@" ); done; }; each git push
+?  push() { git push; }; go() { (cd "$1"; shift; "$@"); }; go @A push
+?  inner() { cd @A; }; outer() { inner; "$@"; }; outer git push
+?  git() { command git -C @A "$@"; }; git push
+?  git() { ( cd @A && command git "$@" ); }; git push
+A  info() { echo "==> $*"; }; info running git push; cd @A; git push
+?  remote() { ssh host "$@"; }; remote git push
+?  R="ssh host"; $R git push
+?  abspath() { (cd "$1" && pwd); }; REPO=$(abspath @A); cd "$REPO"; git push
+A  root() ( cd @A && pwd ); cd "$(root)"; git push
+A  D=$( (cd @A && pwd) ); cd "$D"; git push
+?  root() { (cd "$(dirname "$0")/.." && pwd); }; ROOT=$(root); cd "$ROOT"; git push
+A  safe() { case "$1" in "") echo no; return 1;; esac; git push origin "$1"; }; cd @A && safe main
+?  enter() { case "$1" in "") return 1;; esac; cd @A; }; enter x; git push
+A  REPO=@B; release() { cd "$REPO" && git push; }; REPO=@A release
+B  REPO=@B; release() { cd "$REPO"; }; REPO=@A release; cd "$REPO"; git push
+?  enter() { cd @A; }; for s in enter; do $s; done; git push
+S  f() { cd @B; }; unset -f f; f; git push
+A  f() { cd @A; git push; }; export -f f; bash -c "f"
+A  export REPO=@A; f() { local REPO=@B; ls "$REPO" >/dev/null; }; f; bash -c 'cd "$REPO" && git push'
+S  D=@A; f() { local D; cd "$D"; git push; }; f
+?  D=@B; root() { printf -v "$1" %s @A; }; root D; cd "$D"; git push
+?  D=@B; root() { local -n out=$1; out=@A; }; root D; cd "$D"; git push
+S  x=$(cd "$X/sub" && git push) && x=$(cd @A && git push); git push
+S  pushd "$X" >/dev/null; npm ci; popd >/dev/null; git push
+?  pushd "$X" >/dev/null; cd ..; popd >/dev/null; git push
 ?  mkdir A && cd @A; git push
 ?  run() { "$@"; }; run cd @A; git push
 ?  go() { cd @A; }; run() { "$@"; }; run go; git push
@@ -260,6 +291,30 @@ A  foreach ($x in 1..2) { Write-Host $x } Set-Location '@A'; git push
 ?  function Go { param($Path = '@B') Set-Location $Path; git push }; Go '@A'
 B  $Dir = '@A'; function Use-B { $script:Dir = '@B' }; Use-B; Set-Location $Dir; git push
 A  $Dir = '@A'; function Use-B { $Dir = '@B' }; Use-B; Set-Location $Dir; git push
+S  function Build { Push-Location '@A'; try { npm ci; return } finally { Pop-Location } }; Build; git push
+S  & { Push-Location '@A'; try { npm ci; return } finally { Pop-Location } }; git push
+S  function Ver { $old = (Get-Location).Path; cd '@A'; try { return (npm pkg get version) } finally { Set-Location $old } }; $v = Ver; git push
+S  function Build { if ($x) { return }; Push-Location '@A'; try { if ($y) { return $true }; npm ci } finally { Pop-Location } }; Build; git push
+?  function In-Dir($d, [scriptblock]$sb) { Push-Location $d; try { & $sb } finally { Pop-Location } }; In-Dir '@A' { git push }
+?  function With-Location([string]$Path, [scriptblock]$Do) { $old = Get-Location; Set-Location $Path; try { & $Do } finally { Set-Location $old } }\nWith-Location '@A' { git push }
+?  function Exec([scriptblock]$cmd) { Set-Location '@A'; & $cmd }; Exec { npm ci }; git push
+A  function Exec([scriptblock]$cmd) { & $cmd; if ($LASTEXITCODE) { exit 1 } }; cd '@A'; Exec { npm ci }; Exec { git push }
+?  function In-A { Push-Location '@A'; & $args[0] $args[1]; Pop-Location }; In-A git push
+?  function Remote { ssh host @args }; Remote git push
+A  function Go { Set-Location '@A' }; . Go; git push
+?  function Go { Set-Location '@A' }; foreach ($f in 'Go') { & $f }; git push
+?  $go = { Set-Location '@A' }; $go.Invoke(); git push
+?  $go = { Set-Location '@A' }; Invoke-Command -ScriptBlock $go; git push
+?  $act = { Set-Location '@A' }; $b = $act; & $b; git push
+?  $steps = { Set-Location '@A' }, { npm ci }; foreach ($s in $steps) { & $s }; git push
+?  $act = { Set-Location '@A' }; function Do-It([scriptblock]$s) { & $s }; Do-It -s $act; git push
+A  function Set-Act { $script:act = { Set-Location '@A' } }; $act = { Set-Location '@B' }; Set-Act; & $act; git push
+?  $repo = '@A'; $act = { Set-Location $repo; git push }.GetNewClosure(); $repo = '@B'; & $act
+A  function Go { function script:Inner { Set-Location '@A' } }; Go; Inner; git push
+B  $dir = '@B'; function Go { $dir = '@A'; Set-Location $script:dir; git push }; Go
+?  $dir = '@B'; function Go { Set-Variable -Name dir -Value '@A' -Scope Script }; Go; Set-Location $dir; git push
+A  $D = '@A'; function Fail { $D = '@B'; throw 'n' }; try { Fail } catch { Write-Host $_ }; Set-Location $D; git push
+A  $D = '@A'; function Leave { $D = '@B'; exit 1 }; try { Leave } finally { git -C $D push }
 A  $check = { if ($LASTEXITCODE) { throw 'n' } }; Set-Location '@A'; npm ci; & $check; git push
 A  if($x){ exit 1 } elseif($y){ exit 2 } Set-Location '@A'; git push
 A  foreach($x in 1..2){ Write-Host $x } Set-Location '@A'; git push

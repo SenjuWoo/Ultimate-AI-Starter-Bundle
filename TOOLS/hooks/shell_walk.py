@@ -35,6 +35,7 @@ _SH = frozenset({"sh", "bash", "dash", "zsh", "ksh"})
 _SAYS = frozenset({"echo", "printf", "write-host", "write-output", "write-verbose", "alias", "man", "help", "which", "type"})
 _ELSEWHERE = frozenset({"ssh", "sshpass", "plink", "mosh", "docker", "docker-compose", "podman", "podman-compose", "nerdctl", "kubectl",
                         "oc", "vagrant", "wsl", "xargs", "parallel", "find", "invoke-command", "icm"})  # also behind sudo, timeout, rtk
+_MOVES = _CD | _ELSEWHERE | {"popd", "pop-location", "-c", "--git-dir", "--work-tree"}  # in a function: its arguments may run elsewhere
 _REMOTE = re.compile(r"(?i)-(?:computer(?:name)?|cn|session|hostname|vmname|vmid|containerid|connectionuri)$")
 _JOBS = frozenset({"start-job", "sajb", "start-threadjob"})  # each shell version starts them somewhere else
 _PS_COMMON = re.compile(  # parameters every PowerShell command takes, with their value
@@ -413,10 +414,16 @@ class _Ways:
 
     def __init__(self, key="", base=0):
         self.thrown = self.left = self.returned = None
+        self.early = False  # a return came by, so what follows may not run
         self.key, self.base = key, base  # the function, and how many try blocks were open around its call
         self.local, self.outer = {}, set()  # what `local` hides until it returns; what $script: sets for good
+        self.names = None  # PowerShell: the variables around the call, which are back after it
+
+    def back(self, state) -> dict:
+        return {**self.names, **{name: state.names.get(name, UNKNOWN) for name in self.outer}}
 
     def add(self, way: str, state):
+        self.early = self.early or way == "returned"
         here, seen = state.copy(), getattr(self, way)
         here.over = False
         if seen:
@@ -495,6 +502,10 @@ def _variables(tokens: list) -> tuple:
     return tuple(part[2].lower() for token in _deep(tokens) for part in token[1] if part[0] == "var" and not part[1])
 
 
+def _moves(tokens: list) -> bool:
+    return any(_program(_bare(token)) in _MOVES for token in _deep(tokens))
+
+
 def _joined(words: list) -> str:
     return words[0] if len(words) == 1 else " ".join('"' + word + '"' if re.search(r"\s", word) else word for word in words)
 
@@ -519,7 +530,7 @@ class _Walk:
         self.sure = self.asks = False  # the last command cannot have failed; it was a question
         self.tries, self.calls = [], []  # the open blocks a throw or exit leaves, and the functions
         self.dry = 0  # inside a Bash function that is being defined
-        self.hidden = False  # a block that changes the folder went where this cannot follow it
+        self.hidden = False  # a function or block that changes the folder exists, so a call this cannot name may be one
         self.away = 0  # inside a block that runs on another machine
 
     # -- folders and values --
@@ -575,6 +586,8 @@ class _Walk:
                 continue
             if part[0] == "var":
                 got = self.value(part[1], part[2], state, sh)
+                if part[3:] and self.calls and self.calls[0].names is not None:  # $script:x beside a local $x
+                    got = self.calls[0].back(state).get(part[2].lower(), UNKNOWN)
             elif part[0] == "sub":
                 got = self.run(part[1], state if sh == "ps" else state.copy(), sh, depth + 1)
             else:
@@ -631,7 +644,8 @@ class _Walk:
             if op == ")":  # a case pattern
                 case = next((k for k, item in enumerate(items) if _bare(item) == "case"), None)
                 if case is not None:
-                    self.keywords(items[:case], frames, state, before, "", "", chain, tokens, at - len(items) + case)  # `then case x in`
+                    self.keywords(items[:case], frames, state, before, "", defined, chain, tokens, at - len(items) + case)  # `then case x in`
+                    defined = ""
                     frames.append(_Frame("case", state.copy(), drop=before == "|"))
                     frames[-1].hold(chain)
                     self.branch += 1
@@ -647,6 +661,7 @@ class _Walk:
                 items, defined = self.keywords(items, frames, state, before, op, defined, chain, tokens, at)
                 if defined and items:  # f() ( .. ), or a body this does not read
                     if not self.dry:
+                        self.hidden = self.hidden or _moves(items)
                         state.names[defined + "()"] = (items[:1], ()) if items[0][0] == "group" and before != "||" else UNKNOWN
                     items, defined = [], ""
                 if len(frames) > opened:  # `| while read F; do`: the loop as a whole is the subshell
@@ -758,7 +773,9 @@ class _Walk:
                     if top.function:
                         self.dry -= 1
                         if not self.dry:
-                            state.names[top.function + "()"] = UNKNOWN if top.perhaps else (tokens[top.begin:end - len(items)], ())
+                            body = tokens[top.begin:end - len(items)]
+                            self.hidden = self.hidden or _moves(body)
+                            state.names[top.function + "()"] = UNKNOWN if top.perhaps else (body, ())
             elif word == "function":
                 items, defined = items[1:], _bare(items[1]) if len(items) > 1 else ""
             elif word not in ("!", "time", "coproc"):
@@ -798,27 +815,33 @@ class _Walk:
         if any(item[0] == "block" for item in items):
             self.blocks(items, state, depth)
             return UNKNOWN, []
+        said = ""
         for item in items:
             if item[0] == "group":
                 apart = state.copy()
-                self.run(item[1], apart, sh, depth + 1)
+                said = self.run(item[1], apart, sh, depth + 1)
                 self.sure, self.asks = False, apart.over and not state.over  # its last command does not speak for `(a && b)`
         items = [item for item in items if item[0] == "word"]
         if not items:
-            return "", given or fed
+            return said, given or ([said] if said else fed)
         call = sh == "ps" and len(items) > 1 and _bare(items[0]) in ("&", ".")
         if call and items[1][1][0][0] == "var":
             key = "$" + items[1][1][0][2].lower() + "()"
             if key in state.names and len(items[1][1]) == 1:
                 self.call(key, state, sh, depth, _bare(items[0]) == "&")
                 return UNKNOWN, []
-        if call and _bare(items[0]) == "&":
+        if call and _bare(items[0]) == "." and _bare(items[1]).lower() + "()" in state.names:
+            self.call(_bare(items[1]).lower() + "()", state, sh, depth, own=False)
+            return UNKNOWN, []
+        if call and (_bare(items[0]) == "&" or items[1][1][0][0] in ("var", "unknown")):
             items = items[1:]
         elif sh == "ps":
             done = self.assign(items, state, depth)
             if done:
                 self.sure = True
                 return "", []
+            if self.hidden and items[0][1][0][0] == "unknown" and any(part[0] == "sub" for part in items[0][1]):
+                state.folder = None  # $go.Invoke()
             if len(items) == 1 and items[0][1][0][0] != "lit":  # an expression: 'text' | iex
                 got = self.text(items[0][1], state, sh, depth)
                 return got, [got]
@@ -837,14 +860,21 @@ class _Walk:
         if not words:
             for name, value in ahead.items():
                 self.keep(state, sh, name, value)
-            self.sure, self.asks = not asked, False  # x=$(..) fails with what it runs
+            self.sure, self.asks = not asked, asked and self.asks  # x=$(..) fails with what it runs
             return "", []
-        kept = state.env
+        kept, names = state.env, {}
         if ahead:  # F=B make: for that one command
             state.env = {**kept, **{_env_name(name): value for name, value in ahead.items()}}
+            if words[0] + "()" in state.names:  # a function sees it as its own variable
+                names = {name: state.names.get(name) for name in ahead}
+                state.names.update(ahead)
         got = self.program(words, state, sh, depth, given or fed)
         if ahead:
             state.env = kept
+            for name, value in names.items():
+                state.names.pop(name, None)
+                if value is not None:
+                    state.names[name] = value
         says = [_joined(words[1:])] if len(words) > 1 and _program(words[0]) in ("echo", "printf", "write-output") else []
         return got, given or says or fed
 
@@ -855,15 +885,36 @@ class _Walk:
             k = next(k for k, item in enumerate(items) if item[0] == "block")
             name = re.sub(r"^(?:global|script|local|private):", "", _lead(items[1]))
             state.names[name + "()"] = (items[k][1], _variables(items[1:k]))
+            self.hidden = self.hidden or _moves(items[k][1])
+            if re.match(r"(?:global|script):", _lead(items[1])):
+                self.reach(name + "()")
             self.sure = True
             if items[k + 1:]:
                 self.command(items[k + 1:], state, "ps", depth, [])
             return
         frame, last, tried, thrown, leaves, rest = None, "", None, None, [], []
+        call, earlier = self.calls[-1] if self.calls else None, None
+        closing = first == "try" and any(_bare(item).lower() == "finally" for item in items)
         whole = first in ("if", "for", "while", "switch", "try", "do", "trap") or (
             first == "foreach" and [part[0] for item in items[:2] if item[0] == "word" for part in item[1]][1:2] == ["sub"])
         goes_on = ("else", "elseif", "catch", "finally") + ("while", "until") * (first == "do")
-        names = [_program(_bare(item)) for item in items if item[0] == "word"]
+        names, kept = [_program(_bare(item)) for item in items if item[0] == "word"], False
+        if first + "()" in state.names:  # With-Location 'A' { git push }: where and whether the block runs is up to the function
+            body = state.names[first + "()"]
+            for item in items:
+                if item[0] == "word":
+                    self.text(item[1], state, "ps", depth)
+                    continue
+                apart = state.copy()
+                if body == UNKNOWN or _moves(body[0]) or self.hidden:
+                    apart.folder = None
+                self.hidden = self.hidden or _moves(item[1])
+                self.branch += 1
+                self.guarded(item[1], apart, depth)
+                self.branch -= 1
+            self.call(first + "()", state, "ps", depth)
+            self.sure = self.asks = False
+            return
         job = any(name in _JOBS for name in names)
         away = any(name in ("invoke-command", "icm") for name in names) and any(_REMOTE.match(name) for name in names)
         for k, item in enumerate(items):
@@ -886,12 +937,15 @@ class _Walk:
                 elif names[:1] in (["pwsh"], ["powershell"]):
                     moved = any(re.match(r"-(?:wd|wo)", name) for name in names)
                     self.apart(lambda child: self.run(item[1], child, "ps", depth + 1), _State(None if moved else state.folder, dict(state.env)))
-                elif last.endswith("="):
+                elif last.endswith("=") or (kept and last == ","):
+                    kept = True
+                    self.hidden = self.hidden or _moves(item[1])
                     if items[0][0] == "word" and items[0][1][0][0] == "var":
+                        key = "$" + items[0][1][0][2].lower() + "()"
                         self.keep(state, "ps", items[0][1][0][2], UNKNOWN)
-                        state.names["$" + items[0][1][0][2].lower() + "()"] = (item[1], ())
-                    elif any(_bare(token).lower() in _CD for token in _deep(item[1])):
-                        self.hidden = True
+                        state.names[key] = (item[1], ()) if len(items) == k + 1 else UNKNOWN
+                        if items[0][1][0][3:]:
+                            self.reach(items[0][1][0][2].lower(), key)
                 elif last in ("catch", "trap"):
                     apart = (tried or state).copy()
                     if thrown:
@@ -902,6 +956,8 @@ class _Walk:
                     self.throws(ways.thrown)
                     state.either(apart)
                 elif last == "try":
+                    if call and closing:
+                        earlier, call.returned = call.returned, None
                     ways = self.guarded(item[1], state, depth)
                     tried, thrown, leaves = state.copy(), ways.thrown, [ways.left]
                     if not any(_bare(other).lower() == "catch" for other in items):
@@ -916,13 +972,20 @@ class _Walk:
                     self.run(item[1], state, "ps", depth + 1)
                     if thrown in leaves and thrown or normal.over and self.branch:
                         self.acts.append(("exit", None, True))
+                    acts = len(self.acts)
                     if normal.over:
                         state.over = True
                     else:
-                        acts = len(self.acts)
                         self.run(item[1], normal, "ps", depth + 1)
-                        del self.acts[acts:]
                         state.take(normal)
+                    if call and closing:  # a return in the try or catch goes through it too
+                        gone, call.returned = call.returned, None
+                        if gone:
+                            self.run(item[1], gone, "ps", depth + 1)
+                        for way in (gone, earlier):
+                            if way and not way.over:
+                                call.add("returned", way)
+                    del self.acts[acts:]
                 elif last in (".", "&"):
                     self.inline(item[1], state, "ps", depth, own=last == "&")
                 elif last == "do" or item is items[0]:
@@ -953,7 +1016,8 @@ class _Walk:
 
     def inline(self, tokens: list, state, sh: str, depth: int, key: str = "", unknown: tuple = (), own: bool = True) -> str:
         """Run a body here. Its arguments are unknown; PowerShell gives it variables of its own."""
-        ways, names = _Ways(key, len(self.tries)), dict(state.names)
+        ways = _Ways(key, len(self.tries))
+        ways.names = dict(state.names) if sh == "ps" and own else None
         state.names.update(dict.fromkeys(unknown, UNKNOWN))
         self.calls.append(ways)
         try:
@@ -963,13 +1027,14 @@ class _Walk:
         if ways.returned:
             state.either(ways.returned)
             got = UNKNOWN
-        if sh == "ps" and own:
-            names.update((name, state.names.get(name, UNKNOWN)) for name in ways.outer)
-            state.names = names
-        for name, value in ways.local.items():
+        if ways.names is not None:
+            state.names = ways.back(state)
+        for name, (value, env) in ways.local.items():
             state.names.pop(name, None)
             if value is not None:
                 state.names[name] = value
+            if env is not None:
+                state.env = {**state.env, _env_name(name): env}
         self.sure = self.asks = False
         return got
 
@@ -992,12 +1057,30 @@ class _Walk:
 
     def unsure(self) -> bool:
         """What stands here may not run: it is in a branch, or behind a throw or return that may come first."""
-        return self.branch > 0 or any(way.thrown or way.returned for way in self.tries + self.calls)
+        return self.branch > 0 or any(way.thrown or way.early for way in self.tries + self.calls)
+
+    def reach(self, *names) -> None:
+        """What is set here stays when the functions around it return."""
+        for way in self.calls:
+            way.outer.update(names)
+
+    def forget(self, state) -> None:
+        """A variable was set and the command does not show which."""
+        for name in [name for name in state.names if not name.endswith("()")]:
+            state.names[name] = UNKNOWN
+
+    def seen(self, state, at: int):
+        """The state as the try block number `at` finds it: the functions called in it are over."""
+        call = next((way for way in self.calls if way.base > at and way.names is not None), None)
+        if call:
+            state = state.copy()
+            state.names = call.back(state)
+        return state
 
     def throws(self, state) -> None:
         """What stands here may lead to the catch of the try around it."""
         if self.tries and state and not state.over:
-            self.tries[-1].add("thrown", state)
+            self.tries[-1].add("thrown", self.seen(state, len(self.tries) - 1))
 
     def assign(self, items: list, state, depth: int) -> bool:
         """PowerShell `$x = ...`, `[string]$x = ...`, `foreach ($x in ...)`."""
@@ -1010,9 +1093,8 @@ class _Walk:
             return False
         scope, name = parts[0][1:3]
         state.names.pop("$" + name.lower() + "()", None)
-        if parts[0][3:] and self.calls:
-            for way in self.calls:
-                way.outer.add(name.lower())
+        if parts[0][3:]:
+            self.reach(name.lower())
         rest = [("word", parts[1:])] * bool(parts[1:]) + items[1:]
         first = rest[0][1][0] if rest else ("", "")
         if first[0] != "lit":
@@ -1047,19 +1129,22 @@ class _Walk:
             words = words[1:]
             name, key = _program(words[0]), ""
         if key in state.names:
-            before = state.copy()
+            before, body = state.copy(), state.names[key]
+            if body == UNKNOWN or _moves(body[0]) or any(  # in_dir A git push
+                    _bare(token) + "()" in state.names and self.hidden for token in _deep(body[0])):
+                before.folder = None
             got = self.call(key, state, sh, depth)
-            if len(words) > 1:  # `retry 3 git push`, `retry publish`
+            if len(words) > 1:  # `retry 3 git push`, `retry publish`: it runs them, or not
                 other = next((word for word in words[1:] if word + "()" in before.names), "")
+                self.branch += 1
                 if other:
-                    self.branch += 1
                     self.call(other + "()", before, sh, depth)
-                    self.branch -= 1
                     state.either(before)
                 elif any(_program(word) in _CD or word in ("popd", "eval", "exit") for word in words[1:]):  # run cd X
                     state.folder = None
                 else:
                     self.tools(words, "", before, sh, depth, fed)
+                self.branch -= 1
                 self.sure = self.asks = False
             return got
         if sh == "ps" and re.fullmatch(r"cd(?:\.\.|\\)", name):  # `cd..` is a command of its own there
@@ -1074,15 +1159,15 @@ class _Walk:
                 if name == "throw":
                     self.throws(state)
                 else:
-                    for block in self.tries[inner.base if inner else 0:]:
-                        block.add("left", state)
+                    for at in range(inner.base if inner else 0, len(self.tries)):
+                        self.tries[at].add("left", self.seen(state, at))
                 if inner:
                     inner.add("returned", state)
                 elif self.unsure() and not (name == "throw" and self.tries):
                     self.acts.append(("exit", None, True))
             state.over = True
             return ""
-        if self.hidden and sh == "ps" and UNKNOWN in words[0]:  # & $actions.release
+        if self.hidden and (UNKNOWN in words[0] or name in ("invoke-command", "icm")):  # & $actions.release, "$@"
             state.folder = None
             return UNKNOWN
         if sh != "sh" and re.fullmatch(r"[a-z]:", name):
@@ -1104,18 +1189,31 @@ class _Walk:
             for word in words[1:]:
                 found = _ASSIGN.fullmatch(word)
                 if self.calls and name in ("local", "declare", "typeset") and "-g" not in words:
-                    self.calls[-1].local.setdefault(found.group(1) if found else word, state.names.get(found.group(1) if found else word))
+                    mine = found.group(1) if found else word
+                    self.calls[-1].local.setdefault(mine, (state.names.get(mine), state.env.get(_env_name(mine))))
+                    if not found and re.fullmatch(r"[A-Za-z_]\w*", word):
+                        state.names[word] = ""
+                    if re.match(r"-\w*n", word):
+                        self.forget(state)  # local -n: another name for a variable
                 if found:
                     self.keep(state, sh, found.group(1), UNKNOWN if found.group(2) else found.group(3))
                     word = found.group(1)
+                if name == "export" and "-f" in words and word + "()" in state.names:
+                    state.env[word + "()"] = state.names[word + "()"]
                 if (name == "export" or "-x" in words) and re.fullmatch(r"[A-Za-z_]\w*", word) and word in state.names:
                     state.env[_env_name(word)] = state.names[word]
             return ""
         if name in ("read", "mapfile", "readarray", "getopts", "unset", "set-variable", "new-variable", "sv", "nv") or (
                 name == "printf" and "-v" in words):
             for word in words[1:]:
-                if re.fullmatch(r"[A-Za-z_]\w*", word):
+                if name == "unset" and "-f" in words:
+                    state.names.pop(word + "()", None)
+                elif re.fullmatch(r"[A-Za-z_]\w*", word):
                     self.keep(state, sh, word, UNKNOWN)
+                    if sh == "ps":
+                        self.reach(word.lower())
+                elif word == UNKNOWN:  # printf -v "$1"
+                    self.forget(state)
             return ""
         if sh == "cmd" and name == "set":  # %F% later on the same line still has the old value
             found = re.match(r"(\w+)=", " ".join(words[1:]))
@@ -1136,7 +1234,7 @@ class _Walk:
 
     def tools(self, words: list, name: str, state, sh: str, depth: int, fed: list):
         """The git, gh or shell somewhere in the command: `sudo -u x git push`. None without any."""
-        elsewhere = False
+        elsewhere = bool(words) and " " in words[0] and any(_program(word) in _ELSEWHERE for word in words[0].split())  # R="ssh host"; $R ..
         for k, word in enumerate(words):
             tool = _program(word)
             if tool in _ELSEWHERE and "=" not in word and not (k and words[k - 1] in ("-u", "-g", "--user", "--group")):
@@ -1177,6 +1275,8 @@ class _Walk:
                 state.folder = self.enter(was, args[0], sh) if len(args) == 1 else None
             if name.startswith("push"):
                 state.stack += (was,)
+            elif was is None and state.stack:  # the pushd before it may have failed, and then popd does not lead back
+                state.stack = state.stack[:-1] + (None,)
         if moved:  # a cd that fails keeps the older one
             state.back = was if args != [""] and state.folder is not None else None
         self.sure = moved and state.folder is not None and args != [""]
@@ -1184,7 +1284,7 @@ class _Walk:
 
     def shell(self, tool: str, args: list, state, outer: str, depth: int, fed: list) -> None:
         """A shell started by the command: it gets the folder and the environment, and changes neither here."""
-        child, scripts = _State(state.folder, dict(state.env)), fed
+        child, scripts = _State(state.folder, dict(state.env), {name: body for name, body in state.env.items() if name.endswith("()")}), fed
         k = 0
         while k < len(args):
             arg = args[k].lower()

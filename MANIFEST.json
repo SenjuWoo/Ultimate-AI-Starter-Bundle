@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 110112,
-  "sha256": "b379cb230c0005883733be66e08b927706fbe796fc6fbad51e0eb60060209e72"
+  "size": 110382,
+  "sha256": "aeece39735f8c70bafea7ef2dffcdefee7bee24e0b9a10f2876b9f6465812abb"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 29198,
-  "sha256": "3bf2ca2ad38e7de49c2d3193e10121520118435ab1742b0031c1a768ce884ead"
+  "size": 33122,
+  "sha256": "f205505b2ebcc3e253a20d69b22e8923dbba354374312a4dc09777eda2148051"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5286,8 +5286,8 @@
  },
  {
   "path": "TESTS/test_shell_walk.py",
-  "size": 20175,
-  "sha256": "bfd353d8ad1bdd9165a434ad00a305542c83df280d516a84716e0382d96d03ab"
+  "size": 24562,
+  "sha256": "4cf36b80fce9b2140f5886a6f1f46ff912b5bf00c9433f3663b2baf5d57ce688"
  },
  {
   "path": "TESTS/test_skill_creator_eval.py",
@@ -5591,8 +5591,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 265925,
-  "sha256": "64e5584c43cacd2fb6c1acefb89abd41964437916d10470973e340816c0b95eb"
+  "size": 267617,
+  "sha256": "6f96a38c342d88cffb313ae1d61a41f605bb415501d01c71ddf53edfb6b2f89e"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -5601,8 +5601,8 @@
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 69803,
-  "sha256": "4016968658eb97bd66f73c3330c52abd6d440e4d01bf45667b223dc5b5b1a19f"
+  "size": 70121,
+  "sha256": "e421b8a85dd9aaf2dd9725de3b538a5a46dd8727952700912500f3c81ead9851"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",
@@ -5831,8 +5831,8 @@
  },
  {
   "path": "TOOLS/hooks/shell_walk.py",
-  "size": 65995,
-  "sha256": "773c22678cb6f63990867d88560f919f9b113ff93ebd126fe80d2ec12ace3425"
+  "size": 71946,
+  "sha256": "938ef884d8b74cb115f05ba45fcaa513548f7bbe7684f6916eb64e9617253b8c"
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",

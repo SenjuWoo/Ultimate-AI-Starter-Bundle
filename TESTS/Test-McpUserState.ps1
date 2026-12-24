@@ -188,6 +188,48 @@ try {
     Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -SkipIfPresent -ConfigPath $path 3>$null 6>$null
     Assert ([IO.File]::ReadAllText($path) -ceq $text) 'the file changed'
   }
+  Case 'Web settings go without the comments behind them' {
+    $says = "`n# ---- switched off for now ----`n# [mcp_servers.linear]`n# url = `"https://example.test/linear`"`n`n# ---- features ----`n`n[features]`nx = 1`n"
+    $path = New-Fixture ("[mcp_servers.docs]`nurl = `"https://example.test/mcp`"`nauth = `"oauth`"`nhttp_headers = { A = `"`"`"x`ny`"`"`" }`n`n# the key`n[mcp_servers.docs.http_headers_helper]`nC = `"c`"`n" + $says)
+    Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -SkipIfPresent -ConfigPath $path 6>$null
+    $flat = [IO.File]::ReadAllText($path)
+    Assert ($flat.EndsWith($says)) ('a comment was lost: ' + $flat)
+    Assert ((@((Read-Toml $path).docs.PSObject.Properties.Name | Sort-Object) -join ' ') -eq 'args command enabled startup_timeout_sec tool_timeout_sec') ('left over: ' + $flat)
+    # Names that only look alike are two tables.
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"old`"`n[mcp_servers.docs.tools.`"fs.read`"]`na = 1`n[mcp_servers.docs.tools.fs.read]`na = 2`n"
+    Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -SkipIfPresent -ConfigPath $path 6>$null
+    $now = Read-Toml $path
+    Assert ($now.docs.tools.'fs.read'.a -eq 1 -and $now.docs.tools.fs.read.a -eq 2) 'a tool table was taken for a second copy'
+  }
+  Case 'The Grok block writer brings a new key to a server that is right otherwise' {
+    foreach ($env_ in '', "env = { KEY = `"old`", WAIT = `"600`" }`n", "env.KEY = 'old'`n", "`n[mcp_servers.docs.env]`nKEY = `"old`" # mine`n") {
+      $path = New-Fixture ("[mcp_servers.docs]`ncommand = 'npx'`nargs = ['-y'] # pinned`n" + $env_)
+      foreach ($run in 1, 2) { Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y') -EnvMap @{ KEY = 'new' } -SkipIfPresent -ConfigPath $path 6>$null }
+      Assert ((Read-Toml $path).docs.env.KEY -ceq 'new') ('the key is not there: ' + [IO.File]::ReadAllText($path))
+      Assert ([IO.File]::ReadAllText($path).StartsWith("[mcp_servers.docs]`ncommand = 'npx'`nargs = ['-y'] # pinned`n") -and (Count-Backups $path) -eq 1) 'more than the key changed'
+      # A placeholder whose variable is not set says nothing about the key.
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y') -EnvMap @{ KEY = '%UABS_NO_SUCH_VARIABLE%' } -SkipIfPresent -ConfigPath $path 6>$null
+      Assert ((Read-Toml $path).docs.env.KEY -ceq 'new') 'a placeholder replaced the key'
+    }
+  }
+  Case 'The Grok block writer reads its own spelling, and the limit in milliseconds' {
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"old`"`nstartup_timeout_ms = 300000`n"
+    foreach ($run in 1, 2) { Update-UabsGrokMcpBlock -Name 'docs' -Command "C:\Users\O'Brien\docs.exe" -ArgList @('--cfg', '{"a":[1,2]}') -SkipIfPresent -ConfigPath $path 6>$null }
+    $now = Read-Toml $path
+    Assert ($now.docs.command -ceq "C:/Users/O'Brien/docs.exe" -and $now.docs.args[1] -ceq '{"a":[1,2]}') 'a value is wrong'
+    Assert (-not $now.docs.startup_timeout_sec -and $now.docs.startup_timeout_ms -eq 300000) 'the limit of the user has no effect any more'
+    Assert ((Count-Backups $path) -eq 1) 'the second run wrote again'
+  }
+  Case 'A refresh of a core server keeps its start-up limit and working folder' {
+    foreach ($provider in 'Codex', 'Grok') {
+      $write = @{ Section = 'mcp_servers'; Servers = @($docs); Provider = $provider; Refresh = $true; KeepUserState = $true; GrokTimeout = ($provider -eq 'Grok') }
+      $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + "startup_timeout_sec = 300`ncwd = `"C:/work`"`n")
+      [void](Add-UabsMcpToml -Path $path @write)
+      $now = Read-Toml $path
+      Assert ($now.docs.args[1] -eq 'docs-mcp@2.0.0' -and $now.docs.startup_timeout_sec -eq 300 -and $now.docs.cwd -eq 'C:/work') ("${provider}: " + [IO.File]::ReadAllText($path))
+      Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) "${provider}: a second run reported a change"
+    }
+  }
   Case 'The Grok block writer keeps comments where they belong' {
     $path = New-Fixture "[mcp_servers.docs]`ncommand = `"old`"`nenv = { KEY = `"k`" } # paid key`n`n# ---- other ----`n`n[mcp_servers.other]`ncommand = `"x`"`n"
     Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -SkipIfPresent -ConfigPath $path 6>$null

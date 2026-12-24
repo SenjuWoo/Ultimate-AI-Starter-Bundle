@@ -1530,21 +1530,46 @@ function Get-UabsTomlServerPattern([string]$Section) {
   return '(?ms)' + $note + '^[ \t]*\[' + [regex]::Escape($Section) + '\.(?<name>"[^"\r\n]+"|''[^''\r\n]+''|[^\].]+)(?<sub>\.[^\]]+)?\].*?(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
 }
 
+function Get-UabsTomlStringPattern { return '(?:"""(?s:.*?)"""|''{3}(?s:.*?)''{3}|"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*'')' }
+
+function Get-UabsTomlRowPattern([string]$Key) {
+  <# The row of one table that sets a key (a pattern), with its value as v: a string,
+     a list or { .. } that may run over several lines, or a plain word. Needs (?m). #>
+  $string = Get-UabsTomlStringPattern
+  $nested = '(?!)'
+  foreach ($level in 1..3) {
+    $inside = '(?>(?:' + $string + '|#[^\r\n]*|' + $nested + '|[^\[\]{}"''#])*)'
+    $nested = '\[' + $inside + '\]|\{' + $inside + '\}'
+  }
+  return '^[ \t]*["'']?' + $Key + '["'']?[ \t]*=[ \t]*(?<v>' + $nested + '|' + $string + '|[^\s#]+)'
+}
+
+function Get-UabsTomlText([string]$Value) {
+  <# What a TOML string says, with / for \, so two spellings of one path are equal. #>
+  if ($Value.StartsWith('"')) { $Value = $Value.Trim('"') -replace '\\"', '"' -replace '\\\\', '\' } else { $Value = $Value.Trim("'") }
+  return $Value.Replace('\', '/').Trim()
+}
+
 function Set-UabsTomlRow([string]$Body, [string]$Key, [string]$Value, [string]$NewLine, [switch]$IfMissing) {
   <# The rows of one table with key = value in them. The value changes where the
      key stands, a comment behind it stays; a key that is not there comes after the
      last row, before the comments that lead over to the next table. #>
-  $string = '"""(?s:.*?)"""|''{3}(?s:.*?)''{3}|"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*'''
-  $row = [regex]::Match($Body, '(?m)^[ \t]*' + (Get-UabsTomlNamePattern $Key) + '[ \t]*=[ \t]*(?<v>\[(?>(?:' + $string + '|#[^\r\n]*|[^\]"''#])*)\]|' + $string + '|[^\s#]+)')
+  $row = [regex]::Match($Body, '(?m)' + (Get-UabsTomlRowPattern ([regex]::Escape($Key))))
   if (-not $row.Success) {
-    $end = 0
-    foreach ($line in [regex]::Matches($Body, '(?m)^[ \t]*[^\s#][^\r\n]*')) { $end = $line.Index + $line.Length }
+    $end = Get-UabsTomlRowsEnd $Body
     $after = $Body.Substring($end)
     return $Body.Substring(0, $end) + $(if ($end) { $NewLine }) + $Key + ' = ' + $Value + $(if ($after -notmatch '^\r?\n') { $NewLine }) + $after
   }
   if ($IfMissing) { return $Body }
   $v = $row.Groups['v']
   return $Body.Substring(0, $v.Index) + $Value + $Body.Substring($v.Index + $v.Length)
+}
+
+function Get-UabsTomlRowsEnd([string]$Text) {
+  <# Where the last line ends that is neither blank nor a comment. #>
+  $end = 0
+  foreach ($line in [regex]::Matches($Text, '(?m)^[ \t]*[^\s#][^\r\n]*')) { $end = $line.Index + $line.Length }
+  return $end
 }
 
 function Update-UabsGrokMcpBlock {
@@ -1573,37 +1598,54 @@ function Update-UabsGrokMcpBlock {
     $content = [IO.File]::ReadAllText($configPath)
   }
 
-  $cmdNorm = ($Command -replace '\\', '/').Trim()
-  $argNorm = (@($ArgList | ForEach-Object { ($_ -replace '\\', '/').Trim() }) -join ([char]31))
+  $string = Get-UabsTomlStringPattern
   $note = Get-UabsTomlNotePattern
   $tableHead = '(?ms)^[ \t]*\[mcp_servers\.' + (Get-UabsTomlNamePattern $Name)
   $tableEnd = '\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|\z)(?<body>.*?)(?=' + $note + '^' + (Get-UabsTomlHeaderPattern) + '|\z)'
+  $envHead = $tableHead + '\.' + (Get-UabsTomlNamePattern 'env')
+  $inlineEnv = '(?m)^[ \t]*env[ \t]*=[ \t]*\{(?<v>(?>(?:' + $string + '|[^}"''])*))\}[ \t]*(?<says>[^\r\n]*)(?:\r?\n|\z)'
+  $pairs = '(?<k>"[^"]*"|''[^'']*''|[\w-]+)[ \t]*=[ \t]*(?<v>' + $string + '|[^\s,]+)'
+  $dotted = '(?m)^[ \t]*env[ \t]*\.[ \t]*(?<row>[^\r\n]*)(?:\r?\n|\z)'
   $block = [regex]::Match([string]$content, $tableHead + $tableEnd)
-  if ($SkipIfPresent -and $content) {
-    if ($block.Success) {
-      $body = $block.Groups['body'].Value
-      $m = [regex]::Match($body, '(?m)^[ \t]*command[ \t]*=[ \t]*["'']([^"'']+)["'']')
-      # A TOML basic string escapes each backslash ("C:\\Users\\..."): collapse
-      # the pair first, as for args below, or a path written by the JSON/TOML
-      # MCP writer never matched and the block was rewritten every install.
-      $existingCmd = if ($m.Success) { ($m.Groups[1].Value -replace '\\\\', '/' -replace '\\', '/').Trim() } else { '' }
-      # Every npx server shares one command, so comparing only the command
-      # always matched and a drifted pin in the args survived every upgrade.
-      $am = [regex]::Match($body, '(?ms)^[ \t]*args[ \t]*=[ \t]*\[(?<v>.*?)\]')
-      $existingArgs = @()
-      if ($am.Success) {
-        foreach ($a in [regex]::Matches($am.Groups['v'].Value, '"(?<v>(?:[^"\\]|\\.)*)"|''(?<v>[^'']*)''')) {
-          $existingArgs += (($a.Groups['v'].Value -replace '\\"', '"' -replace '\\\\', '/' -replace '\\', '/').Trim())
-        }
+  $body = $block.Groups['body'].Value
+
+  # The variables that are not there yet with the wanted value.
+  $has = New-Object 'Collections.Generic.Dictionary[string,string]'
+  $rows = [regex]::Match([string]$content, $envHead + $tableEnd).Groups['body'].Value + "`n" + [regex]::Match($body, $inlineEnv).Groups['v'].Value
+  foreach ($row in [regex]::Matches($body, $dotted)) { $rows += "`n" + $row.Groups['row'].Value }
+  foreach ($pair in [regex]::Matches($rows, '#[^\r\n]*|' + $pairs)) {
+    if ($pair.Groups['k'].Success) { $has[$pair.Groups['k'].Value.Trim([char[]]@('"', "'"))] = Get-UabsTomlText $pair.Groups['v'].Value }
+  }
+  $vars = [ordered]@{}
+  if ($EnvMap) {
+    foreach ($k in $EnvMap.Keys) {
+      $v = [string]$EnvMap[$k]
+      if ($v -match '^%(.+)%$') {
+        $en = $Matches[1]
+        $ev = [Environment]::GetEnvironmentVariable($en, 'User')
+        if (-not $ev) { $ev = [Environment]::GetEnvironmentVariable($en, 'Process') }
+        if ($ev) { $v = $ev } elseif ($has.ContainsKey($k)) { continue }  # a placeholder never replaces a value
       }
-      if (($existingCmd -ieq $cmdNorm) -and ((@($existingArgs) -join ([char]31)) -ieq $argNorm)) {
-        Write-UabsOk ('Grok MCP unchanged (already correct): ' + $Name)
-        return
-      }
-      if ($existingCmd -ieq $cmdNorm) {
-        Write-UabsWarn ('Grok MCP args drifted, rewriting: ' + $Name + '  was [' + (@($existingArgs) -join ' ') + ']')
-      }
+      $v = $v.Replace('\', '/')
+      if (-not $has.ContainsKey($k) -or $has[$k] -cne $v.Trim()) { $vars[$k] = '"' + $v.Replace('"', '\"') + '"' }
     }
+  }
+
+  $same = $false
+  if ($SkipIfPresent -and $block.Success) {
+    # Every npx server shares one command, so the arguments count too: with the
+    # command alone a drifted pin survived every upgrade.
+    $hasCommand = [regex]::Match($body, '(?m)' + (Get-UabsTomlRowPattern 'command')).Groups['v'].Value
+    $hasArgs = [regex]::Match($body, '(?m)' + (Get-UabsTomlRowPattern 'args')).Groups['v'].Value
+    $was = @([regex]::Matches($hasArgs, '#[^\r\n]*|' + $string) | Where-Object { -not $_.Value.StartsWith('#') } | ForEach-Object { Get-UabsTomlText $_.Value })
+    $want = @($ArgList | ForEach-Object { $_.Replace('\', '/').Trim() })
+    $sameCommand = (Get-UabsTomlText $hasCommand) -ieq $Command.Replace('\', '/').Trim()
+    $same = $sameCommand -and (($was -join ([char]31)) -ieq ($want -join ([char]31)))
+    if ($same -and -not $vars.Count) {
+      Write-UabsOk ('Grok MCP unchanged (already correct): ' + $Name)
+      return
+    }
+    if ($sameCommand -and -not $same) { Write-UabsWarn ('Grok MCP args drifted, rewriting: ' + $Name + '  was [' + ($was -join ' ') + ']') }
   }
 
   $shared = [regex]::Match([string]$content, '(?ms)^[ \t]*\[mcp_servers\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)')
@@ -1619,20 +1661,6 @@ function Update-UabsGrokMcpBlock {
     Copy-Item -LiteralPath $configPath -Destination $bak -Force
   }
 
-  $vars = [ordered]@{}
-  if ($EnvMap) {
-    foreach ($k in $EnvMap.Keys) {
-      $v = [string]$EnvMap[$k]
-      if ($v -match '^%(.+)%$') {
-        $en = $Matches[1]
-        $ev = [Environment]::GetEnvironmentVariable($en, 'User')
-        if (-not $ev) { $ev = [Environment]::GetEnvironmentVariable($en, 'Process') }
-        if ($ev) { $v = $ev }
-      }
-      $vars[$k] = '"' + $v.Replace('\', '/').Replace('"', '\"') + '"'
-    }
-  }
-
   # Only the rows below change, where they stand. Comments, variables, the switch
   # and every other setting are the user's, and so is the rest of the file.
   $nl = if ($content -and -not $content.Contains("`r`n")) { "`n" } else { "`r`n" }
@@ -1643,39 +1671,39 @@ function Update-UabsGrokMcpBlock {
   }
   # A table written twice, or web settings beside a command: Codex does not start with
   # either. The first table stays, and the web settings go with the url.
-  $web = '(?:url|(?:env_)?http_headers|headers|bearer_token(?:_env_var)?|oauth(?:_resource)?|scopes|type|transport)'
-  $wasUrl = $block.Groups['body'].Value -match '(?m)^[ \t]*url[ \t]*='
+  $web = '["'']?(?:url|auth|(?:env_)?http_headers|http_headers_helper(?:_env_vars)?|headers|bearer_token(?:_env_var)?|oauth(?:_resource)?|scopes|type|transport)["'']?'
+  $wasUrl = $block.Groups['body'].Value -match '(?m)^[ \t]*["'']?url["'']?[ \t]*='
   $seen = New-Object 'Collections.Generic.HashSet[string]'
-  $drop = @([regex]::Matches($content, $tableHead + '(?<sub>(?:[ \t]*\.[^\]\r\n]+)?)' + $tableEnd) | Where-Object {
-      $sub = $_.Groups['sub'].Value -replace '[\s"'']', ''
-      -not $seen.Add($sub) -or ($wasUrl -and $sub -match ('^\.' + $web + '$')) })
-  for ($k = $drop.Count - 1; $k -ge 0; $k--) { $content = $content.Remove($drop[$k].Index, $drop[$k].Length) }
+  $drop = @([regex]::Matches($content, $tableHead + '(?<sub>(?:[ \t]*\.(?:' + $string + '|[^\]"''\r\n])+)?)' + $tableEnd) | Where-Object {
+      $sub = @([regex]::Matches($_.Groups['sub'].Value, $string + '|[\w-]+') | ForEach-Object { $_.Value.Trim([char[]]@('"', "'")) })
+      -not $seen.Add($sub -join ([char]31)) -or ($wasUrl -and $sub.Count -and $sub[0] -match ('^' + $web + '$')) })
+  for ($k = $drop.Count - 1; $k -ge 0; $k--) {
+    # The comments behind its last row belong to what follows.
+    $end = Get-UabsTomlRowsEnd $drop[$k].Value
+    $content = $content.Remove($drop[$k].Index, $end + [regex]::Match($drop[$k].Value.Substring($end), '^\r?\n').Length)
+  }
   if ($content -match '(?m)^[ \t]*\[[^\r\n]*\][ \t]*(?:#[^\r\n]*)?\z') { $content += $nl }  # a header that ends the file
   $block = [regex]::Match($content, $tableHead + $tableEnd)
   $body = $block.Groups['body'].Value
-  if ($wasUrl) {
-    $list = '\[(?>(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*''|#[^\r\n]*|[^\]"''#])*)\]'
-    $body = [regex]::Replace($body, '(?m)^[ \t]*' + $web + '[ \t]*[.=][ \t]*(?:' + $list + ')?[^\r\n]*(?:\r?\n|\z)', '')
+  if (-not $same) {
+    if ($wasUrl) { $body = [regex]::Replace($body, '(?m)' + (Get-UabsTomlRowPattern ($web + '(?:[ \t]*\.[^=\r\n]*)?')) + '[^\r\n]*(?:\r?\n|\z)', '') }
+    $body = Set-UabsTomlRow $body 'command' ('"' + $Command.Replace('\', '/').Replace('"', '\"') + '"') $nl
+    $body = Set-UabsTomlRow $body 'args' ('[' + (@($ArgList | ForEach-Object { '"' + $_.Replace('\', '/').Replace('"', '\"') + '"' }) -join ', ') + ']') $nl
+    $body = Set-UabsTomlRow $body 'enabled' 'true' $nl -IfMissing
+    if ($body -notmatch '(?m)^[ \t]*startup_timeout_ms[ \t]*=') { $body = Set-UabsTomlRow $body 'startup_timeout_sec' ([string]$Startup) $nl -IfMissing }
+    $body = Set-UabsTomlRow $body 'tool_timeout_sec' ([string]$Tool) $nl -IfMissing
   }
-  $body = Set-UabsTomlRow $body 'command' ('"' + $Command.Replace('\', '/').Replace('"', '\"') + '"') $nl
-  $body = Set-UabsTomlRow $body 'args' ('[' + (@($ArgList | ForEach-Object { '"' + $_.Replace('\', '/').Replace('"', '\"') + '"' }) -join ', ') + ']') $nl
-  $body = Set-UabsTomlRow $body 'enabled' 'true' $nl -IfMissing
-  $body = Set-UabsTomlRow $body 'startup_timeout_sec' ([string]$Startup) $nl -IfMissing
-  $body = Set-UabsTomlRow $body 'tool_timeout_sec' ([string]$Tool) $nl -IfMissing
-  $envHead = '(?ms)^[ \t]*\[mcp_servers\.' + (Get-UabsTomlNamePattern $Name) + '\.env'
   if ($vars.Count -and -not [regex]::IsMatch($content, $envHead + $tableEnd)) {
     # env = { A = "1" } and env.A = "1" become rows of the table that holds the new ones.
-    $string = '"(?:[^"\\\r\n]|\\[^\r\n])*"|''[^''\r\n]*'''
     $rows = ''
-    $inline = [regex]::Match($body, '(?m)^[ \t]*env[ \t]*=[ \t]*\{(?<v>(?>(?:' + $string + '|[^}"''])*))\}[ \t]*(?<says>[^\r\n]*)(?:\r?\n|\z)')
+    $inline = [regex]::Match($body, $inlineEnv)
     if ($inline.Groups['says'].Length) { $rows = $inline.Groups['says'].Value + $nl }
-    foreach ($pair in [regex]::Matches($inline.Groups['v'].Value, '(?<k>"[^"]*"|''[^'']*''|[\w-]+)[ \t]*=[ \t]*(?<v>' + $string + '|[^\s,]+)')) { $rows += $pair.Groups['k'].Value + ' = ' + $pair.Groups['v'].Value + $nl }
+    foreach ($pair in [regex]::Matches($inline.Groups['v'].Value, $pairs)) { $rows += $pair.Groups['k'].Value + ' = ' + $pair.Groups['v'].Value + $nl }
     if ($inline.Success) { $body = $body.Remove($inline.Index, $inline.Length) }
-    $dotted = '(?m)^[ \t]*env[ \t]*\.[ \t]*(?<row>[^\r\n]*)(?:\r?\n|\z)'
     foreach ($row in [regex]::Matches($body, $dotted)) { $rows += $row.Groups['row'].Value + $nl }
     $body = [regex]::Replace($body, $dotted, '')
-    $kept = $body.TrimEnd()
-    $body = $kept + $nl + $nl + '[mcp_servers.' + $Name + '.env]' + $nl + $rows + $body.Substring($kept.Length)
+    $end = Get-UabsTomlRowsEnd $body
+    $body = $body.Substring(0, $end) + $nl + $nl + '[mcp_servers.' + $Name + '.env]' + $nl + $rows + [regex]::Replace($body.Substring($end), '\A\r?\n', '')
   }
   $g = $block.Groups['body']
   $new = $content.Substring(0, $g.Index) + $body + $content.Substring($g.Index + $g.Length)
