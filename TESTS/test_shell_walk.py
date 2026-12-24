@@ -203,8 +203,27 @@ S  D=@A; f() { local D; cd "$D"; git push; }; f
 ?  D=@B; root() { printf -v "$1" %s @A; }; root D; cd "$D"; git push
 ?  D=@B; root() { local -n out=$1; out=@A; }; root D; cd "$D"; git push
 S  x=$(cd "$X/sub" && git push) && x=$(cd @A && git push); git push
+S  F=$( (cd "$X/sub" && pwd) ) && x=$(cd @A && git push); git push
+S  V=$(cd "$X" && node -p version) && git push
 S  pushd "$X" >/dev/null; npm ci; popd >/dev/null; git push
 ?  pushd "$X" >/dev/null; cd ..; popd >/dev/null; git push
+S  ROOT=$(realpath .); cd "$ROOT/../A"; npm ci; cd "$ROOT"; git push
+S  ROOT="$(realpath .)"; cd @A && npm ci; git -C "$ROOT" push
+A  D=$(realpath ../A); cd @B; cd "$D"; git push
+S  ROOT=$(cygpath -am .); cd @A; cd "$ROOT"; git push
+A  ROOT=$(cygpath -m .); cd @A; cd "$ROOT"; git push
+?  D=$(realpath --relative-to=.. .); cd @A; cd "$D"; git push
+?  REPO=@B; . ./.env; cd "$REPO" && git push
+?  REPO=@B; set -a; source .env; set +a; cd "$REPO"; git push
+A  REPO=@A; . venv/Scripts/activate; cd "$REPO"; git push
+A  cd @A; . ./.env; git push
+?  REPO=; : "${REPO:=@A}"; cd "$REPO" && git push
+A  REPO=@A; : "${REPO:=@B}"; cd "$REPO" && git push
+?  enter() { cd @A; }; DRY=${DRY:-}; if [ "$1" = x ]; then git push origin hotfix; exit 0; fi; enter; $DRY git push
+?  need() { [ -n "$1" ] || return 1; }; need && cd @B && { npm ci; git push; }; git push
+A  need() { [ -n "$1" ] || return 1; }; need x && cd @A && git push
+?  srv() { local c="ssh deploy@host"; $c "$@"; }; srv git push
+?  lxc exec box -- git push
 ?  mkdir A && cd @A; git push
 ?  run() { "$@"; }; run cd @A; git push
 ?  go() { cd @A; }; run() { "$@"; }; run go; git push
@@ -313,6 +332,31 @@ A  function Set-Act { $script:act = { Set-Location '@A' } }; $act = { Set-Locati
 A  function Go { function script:Inner { Set-Location '@A' } }; Go; Inner; git push
 B  $dir = '@B'; function Go { $dir = '@A'; Set-Location $script:dir; git push }; Go
 ?  $dir = '@B'; function Go { Set-Variable -Name dir -Value '@A' -Scope Script }; Go; Set-Location $dir; git push
+S  git push; throw 'x'; function Fail { cd '@A'; throw 'x' }; try { Fail } catch { $null = 1 }; cd '@A'; git push
+S  $root = (Resolve-Path .).Path; Set-Location "$root\..\A"; npm ci; Set-Location $root; git push
+S  $root = Convert-Path .; cd '@A'; npm ci; cd $root; git push
+S  $root = Resolve-Path .; try { cd '@A'; npm ci } finally { cd $root }; git push
+S  $root = (Resolve-Path .).Path; Set-Location (Join-Path $root '..\A'); npm ci; git -C $root push
+A  $d = Join-Path .. 'A' -Resolve; cd '@B'; cd $d; git push
+?  $d = Resolve-Path . -Relative; cd '@A'; cd $d; git push
+A  'main','dev' | ForEach-Object -Begin { Push-Location '@A' } -Process { git push origin $_ } -End { Pop-Location }
+S  'main','dev' | ForEach-Object -Begin { Push-Location '@A' } -Process { npm ci } -End { Pop-Location }; git push
+?  1, 2 | ForEach-Object { cd '@A' } { git push } { cd '@B' }
+A  function Send { begin { Push-Location '@A' } process { git push } end { Pop-Location } }; Send
+S  function Send { begin { Push-Location '@A' } process { npm ci } end { Pop-Location } }; Send; git push
+?  $go = { Set-Location '@A' }; $null = $go.Invoke(); git push
+?  $go = { Set-Location '@A' }; $out = $go.InvokeReturnAsIs(); git push
+?  $go = { Set-Location '@A' }; 1 | ForEach-Object $go; git push
+?  $go = { Set-Location '@A' }; Measure-Command $go; git push
+A  $go = { Set-Location '@A'; git push }; Measure-Command $go
+A  function Enter-Site { Set-Location '@A' }; Set-Alias site Enter-Site; site; git push
+A  function Enter-Site { Set-Location '@A' }; Set-Alias -Name site -Value Enter-Site; site; git push
+A  function Enter-Site { Set-Location '@B' }; $name = 'x'; $low = $name.ToLower(); cd '@A'; git push
+?  $dir = '@B'; $dir = if (Test-Path '@A') { '@A' } else { $dir }; Set-Location $dir; git push
+?  $dir = '@B'; [string]$dir = switch ($x) { 1 { '@A' } }; Set-Location $dir; git push
+?  $dir = '@B'; $dir = try { Get-Item '@A' } catch { $null }; Set-Location $dir; git push
+A  $dir = '@A'; $n = if ($x) { 1 } else { 2 }; Set-Location $dir; git push
+?  $repo = '@B'; . .\settings.ps1; Set-Location $repo; git push
 A  $D = '@A'; function Fail { $D = '@B'; throw 'n' }; try { Fail } catch { Write-Host $_ }; Set-Location $D; git push
 A  $D = '@A'; function Leave { $D = '@B'; exit 1 }; try { Leave } finally { git -C $D push }
 A  $check = { if ($LASTEXITCODE) { throw 'n' } }; Set-Location '@A'; npm ci; & $check; git push
@@ -406,6 +450,9 @@ class ShellWalk(unittest.TestCase):
         for tool in ("PowerShell", "", "run_command"):
             self.assertEqual(self.ask(command, tool), self.base / "A")
         self.assertEqual(self.ask('cd /d "' + str(self.base / "A") + '" && git push', "run_command"), self.base / "A")
+        a, b = self.base / "A", self.base / "B"
+        self.assertEqual(self.ask(f"(cd /d {a} && npm ci) && git push", "run_command"), a)  # cmd has no subshell
+        self.assertIsNone(self.ask(f"for %i in (a b) do cd /d {b}\\%i && git push", "run_command"))
         for bash in ("cd /d/projects/app && git push", "cd /d && git push"):  # drive D in Git Bash, not cmd's switch
             self.assertIsNone(walk._CMD.search(bash))
 
