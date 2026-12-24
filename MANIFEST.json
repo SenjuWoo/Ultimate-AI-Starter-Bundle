@@ -5286,8 +5286,8 @@
  },
  {
   "path": "TESTS/test_shell_walk.py",
-  "size": 14806,
-  "sha256": "cb37a0d4a130b2f2a687955988d58569378d0f7dca902c9629d8f3d1538e4d9f"
+  "size": 15012,
+  "sha256": "9dba11d2450f64b384ca072ee695efe7ac8899ecfa1f2c41613526c03f5f343d"
  },
  {
   "path": "TESTS/test_skill_creator_eval.py",
@@ -5831,8 +5831,8 @@
  },
  {
   "path": "TOOLS/hooks/shell_walk.py",
-  "size": 56741,
-  "sha256": "f4839df48303c752fb7750dfbdca724032da916134866185189d7aba497e3580"
+  "size": 56841,
+  "sha256": "ebe3d309e699dcf2b1c6fd82f97eef2b674e9e944aa387830c75090c3f01000d"
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",

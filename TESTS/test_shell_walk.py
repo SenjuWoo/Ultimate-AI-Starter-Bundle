@@ -150,6 +150,9 @@ S  npm test && { git add -A; git push; }
 ?  eval "false && cd @B" || cd @A; git push
 ?  [ -n "$X" ] && { git push; exit 0; }; cd @B; git push
 ?  [ -n "$X" ] && { echo hi; { cd @A; X=1; }; }; git push
+?  git fetch && cd @A && [ -n "$X" ] && { echo no; exit 1; }; git push
+A  cd @A && git fetch && [ -n "$X" ] && { echo no; exit 1; }; git push
+A  git fetch && cd @A && make || { echo no; exit 1; }; git push
 A  cd @A; env GIT_SSH=/usr/bin/ssh git push
 A  cd @A; sudo -u docker git push
 ?  cd @A; env GIT_DIR=@B/.git git push

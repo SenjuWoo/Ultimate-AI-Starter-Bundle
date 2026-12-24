@@ -630,8 +630,11 @@ class _Walk:
                 if self.asks:
                     self.branch += 1
                     chain.guards += 1
-                if not self.sure and chain.doubt is None:
-                    chain.doubt = state.copy()  # what follows may not run
+                if not self.sure:  # what follows may not run
+                    if chain.doubt is None:
+                        chain.doubt = state.copy()
+                    else:
+                        chain.doubt.either(state)
             if op in (";", "\n", "&", ";;", "||") and chain.doubt is not None:  # `a && cd b || c`: c may run without the cd
                 if op == "||":
                     chain.failed = state.copy()
