@@ -36,6 +36,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $PackRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+. (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')  # its JSON reader tells whether a plugin is switched off
 
 $script:Fail = 0
 $script:Pass = 0

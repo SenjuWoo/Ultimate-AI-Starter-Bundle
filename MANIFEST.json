@@ -4671,8 +4671,8 @@
  },
  {
   "path": "TESTS/Test-HarnessRealization.ps1",
-  "size": 16680,
-  "sha256": "5998edd99aa031fdfbebc9a08b58beecf7cd55f42938dba225d6d058449011af"
+  "size": 16789,
+  "sha256": "3ca79a0e502d020c3a4cc138894362240f27f6022e14650805f1179cc5b84c67"
  },
  {
   "path": "TESTS/Test-HeadroomResolver.ps1",
