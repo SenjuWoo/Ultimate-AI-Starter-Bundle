@@ -258,8 +258,8 @@ def test_other_apps_instruction_files_are_excluded_from_claude() -> None:
         # The end of a block must not be taken for the start of another one, which would swallow the import after it.
         block = "sh\n  uabs doctor\n  ```\n\n"
         for before in ("- Check:\n  ```" + block + "- ```" + block, "1. ```" + block, "```uabs doctor``` checks it.\n\n", "````md\n```\n````\n\n",
-                       "~~~\n```\n~~~\n", "> ```\n> x\n> ```\n", "```\nnever closed\n\n", "> ```\n> x\n\n"):
-            for after in ("", "\n```\ny\n```\n" if before.startswith("> ") else ""):
+                       "~~~\n```\n~~~\n", "> ```\n> x\n> ```\n", "```\nnever closed\n\n", "> ```\n> x\n\n", "- ```\n  x\n\n"):
+            for after in ("", "\n```\ny\n```\n" if before.startswith(("> ", "- ```\n")) else ""):
                 assert tool.imported(before + "@~/.codex/AGENTS.md\n" + after) == {"**/.codex/AGENTS.md"}, before
         for code in ("- ```\n  @~/.codex/AGENTS.md\n  ```\n", "````md\n```\n@~/.codex/AGENTS.md\n```\n````\n", "~~~\n@~/.codex/AGENTS.md\n~~~\n"):
             assert tool.imported(code) == set(), code

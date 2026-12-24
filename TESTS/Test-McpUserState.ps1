@@ -154,6 +154,49 @@ try {
       }
     }
   }
+  Case 'The Grok block writer turns a web server into a command without leftovers' {
+    # Codex does not start at all with one of these beside a command.
+    $web = "url = `"https://example.test/mcp`"`nhttp_headers = { A = `"k`" }`nenv_http_headers = { B = `"K`" }`nbearer_token_env_var = `"T`"`nscopes = [`n  `"a]`",`n]`nenabled = false`n"
+    $path = New-Fixture ("[mcp_servers.docs]`n" + $web + "`n[mcp_servers.docs.http_headers]`nC = `"c`"`n`n[mcp_servers.docs.tools.read]`napproval_mode = `"approve`"`n`n[mcp_servers.other]`nurl = `"https://example.test/other`"`nhttp_headers = { A = `"k`" }`n")
+    Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -SkipIfPresent -ConfigPath $path 6>$null
+    $now = Read-Toml $path
+    Assert ((@($now.docs.PSObject.Properties.Name | Sort-Object) -join ' ') -eq 'args command enabled startup_timeout_sec tool_timeout_sec tools') ('left over: ' + [IO.File]::ReadAllText($path))
+    Assert ($now.docs.enabled -eq $false -and $now.other.url -and $now.other.http_headers.A -eq 'k') 'something else changed'
+  }
+  Case 'The Grok block writer always leaves a file that loads' {
+    # A table written twice, with its variables twice.
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"old`"`n[mcp_servers.docs.env]`nK = `"1`"`n`n[mcp_servers.`"docs`"]`ncommand = `"old`"`n[mcp_servers.`"docs`".env]`nK = `"2`"`n"
+    Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -EnvMap @{ N = 'n' } -SkipIfPresent -ConfigPath $path 6>$null
+    $now = Read-Toml $path
+    Assert ($now.docs.command -eq 'npx' -and $now.docs.env.K -eq '1' -and $now.docs.env.N -eq 'n') 'the variables are wrong'
+    # A header as the last line, without a line break.
+    foreach ($text in '[mcp_servers.docs]', "[mcp_servers.docs]`ncommand = `"old`"`n[mcp_servers.docs.env]") {
+      $path = New-Fixture $text
+      Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -EnvMap @{ N = 'n' } -SkipIfPresent -ConfigPath $path 6>$null
+      $now = Read-Toml $path
+      Assert ($now.docs.command -eq 'npx' -and $now.docs.env.N -eq 'n') 'the server is not complete'
+    }
+    # Quotes in values, and a value in three quotes.
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"`"`"old`"`"`"`nargs = ['a']`n"
+    foreach ($run in 1, 2) { Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('{"a":1}') -EnvMap @{ N = 'a"b' } -SkipIfPresent -ConfigPath $path 6>$null }
+    $now = Read-Toml $path
+    Assert ($now.docs.command -eq 'npx' -and @($now.docs.args)[0] -ceq '{"a":1}' -and $now.docs.env.N -ceq 'a"b') ('a quote broke a value: ' + [IO.File]::ReadAllText($path))
+    Assert ((Count-Backups $path) -eq 1) 'the second run wrote again'
+    # A server written as a row: a table beside it would break the file.
+    $text = "[mcp_servers]`ndocs = { command = `"old`" }`n"
+    $path = New-Fixture $text
+    Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -SkipIfPresent -ConfigPath $path 3>$null 6>$null
+    Assert ([IO.File]::ReadAllText($path) -ceq $text) 'the file changed'
+  }
+  Case 'The Grok block writer keeps comments where they belong' {
+    $path = New-Fixture "[mcp_servers.docs]`ncommand = `"old`"`nenv = { KEY = `"k`" } # paid key`n`n# ---- other ----`n`n[mcp_servers.other]`ncommand = `"x`"`n"
+    Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -SkipIfPresent -ConfigPath $path 6>$null
+    $flat = [IO.File]::ReadAllText($path)
+    Assert ($flat.Contains("tool_timeout_sec = 6000`n`n# ---- other ----`n`n[mcp_servers.other]")) ('rows stand under a heading of another server: ' + $flat)
+    Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('x') -EnvMap @{ N = 'n' } -SkipIfPresent -ConfigPath $path 6>$null
+    $now = Read-Toml $path
+    Assert ([IO.File]::ReadAllText($path).Contains('# paid key') -and $now.docs.env.KEY -eq 'k' -and $now.docs.env.N -eq 'n') ('a comment or a variable was lost: ' + [IO.File]::ReadAllText($path))
+  }
   Case 'A refresh keeps the comments above a server' {
     foreach ($provider in 'Codex', 'Grok') {
       $write = @{ Section = 'mcp_servers'; Servers = @($docs); Provider = $provider; Refresh = $true; KeepUserState = $true; GrokTimeout = ($provider -eq 'Grok') }

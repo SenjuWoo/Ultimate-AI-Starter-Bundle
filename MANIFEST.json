@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 110101,
-  "sha256": "27b15ed243101a5dd371fe879802cfb5ff210694a5f77dddbdb93e86989b5eca"
+  "size": 110112,
+  "sha256": "b379cb230c0005883733be66e08b927706fbe796fc6fbad51e0eb60060209e72"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 25271,
-  "sha256": "bcfe911693545cc790d3734b40360d01e3724245dc6a83eb8f0722706bb327da"
+  "size": 29198,
+  "sha256": "3bf2ca2ad38e7de49c2d3193e10121520118435ab1742b0031c1a768ce884ead"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5031,8 +5031,8 @@
  },
  {
   "path": "TESTS/test_ai_attribution.py",
-  "size": 19616,
-  "sha256": "9e6e4e813a33a772240c92bc4c399b36aa17f077c8563299b7d81547544f60a6"
+  "size": 19647,
+  "sha256": "8b4227dd67fff65a660e51a6de787c5d7c1ed7f973572347bae8c2de2a7426d1"
  },
  {
   "path": "TESTS/test_app_paths.py",
@@ -5286,8 +5286,8 @@
  },
  {
   "path": "TESTS/test_shell_walk.py",
-  "size": 15012,
-  "sha256": "9dba11d2450f64b384ca072ee695efe7ac8899ecfa1f2c41613526c03f5f343d"
+  "size": 20175,
+  "sha256": "bfd353d8ad1bdd9165a434ad00a305542c83df280d516a84716e0382d96d03ab"
  },
  {
   "path": "TESTS/test_skill_creator_eval.py",
@@ -5591,8 +5591,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 264235,
-  "sha256": "3f5708ad0d1e9a2af39ef73fa61e1fab84fecbe8a9180c964a1b10b3a902a5fb"
+  "size": 265925,
+  "sha256": "64e5584c43cacd2fb6c1acefb89abd41964437916d10470973e340816c0b95eb"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
@@ -5701,8 +5701,8 @@
  },
  {
   "path": "TOOLS/claude_settings_defaults.py",
-  "size": 10777,
-  "sha256": "c3294f3dda5d029b0226851d6e0c41a89cc8ce959b1c83b55f05b8d2188727c2"
+  "size": 11123,
+  "sha256": "edb3a81ce0183682d8e6d50342dd0a40f038f71380f15bd333ecf25dd2b281d8"
  },
  {
   "path": "TOOLS/codex_config_defaults.py",
@@ -5831,8 +5831,8 @@
  },
  {
   "path": "TOOLS/hooks/shell_walk.py",
-  "size": 56841,
-  "sha256": "ebe3d309e699dcf2b1c6fd82f97eef2b674e9e944aa387830c75090c3f01000d"
+  "size": 65995,
+  "sha256": "773c22678cb6f63990867d88560f919f9b113ff93ebd126fe80d2ec12ace3425"
  },
  {
   "path": "TOOLS/hooks/task_router_hook.py",

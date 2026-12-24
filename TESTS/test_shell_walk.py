@@ -78,8 +78,8 @@ S  (case x in y) cd @B; git push;; x) cd @A;; esac); X=1; git push
 A  F=$(case x in y) echo no;; x) echo y;; esac); cd @A && git push
 A  (case x in (x) cd @A;; esac; X=1; git -C @A push)
 A  echo case; (cd @A && git push)
-?  f() { git push; }; cd @A; f
-?  function f { cd @A; }; f; X=1; git push
+A  f() { git push; }; cd @A; f
+A  function f { cd @A; }; f; X=1; git push
 B  cd @B || { f() { cd ..; }; f; cd @A; }; git push
 ?  if [ -d @A ]; then f() { X=1; }; cd @A; fi; git push
 S  X=1; cd @A | cat; git push
@@ -150,6 +150,42 @@ S  npm test && { git add -A; git push; }
 ?  eval "false && cd @B" || cd @A; git push
 ?  [ -n "$X" ] && { git push; exit 0; }; cd @B; git push
 ?  [ -n "$X" ] && { echo hi; { cd @A; X=1; }; }; git push
+A  need() { command -v "$1" >/dev/null && return 0; echo no; exit 1; }; if [ -d @A ]; then need ls; cd @A; git push; fi
+A  need() { if command -v "$1"; then return 0; fi; echo no; exit 1; }\nneed git\ncd @A\ngit push
+A  retry() { for i in 1 2 3; do "$@" && return 0; sleep 1; done; echo fail; exit 1; }\ncd @A\nretry npm test\ngit push
+A  retry() { for i in 1 2 3; do "$@" && return 0; done; return 1; }; cd @A; retry 3 git push
+A  retry() { "$@" || return 1; }; publish() { git push; }; cd @A; retry publish
+A  REPO=@A; release() { cd "$REPO" && git push; }; release
+B  D=@A; release() { cd "$D" && git push; }; D=@B; release
+B  D=@A; use() { D=@B; }; use; cd "$D"; git push
+A  D=@A; use() { local D=@B; cd "$D"; }; use; cd "$D"; git push
+?  D=@A; parse() { while [ $# -gt 0 ]; do case "$1" in --repo) D="$2"; shift 2;; *) shift;; esac; done; }; parse --repo @B; cd "$D"; git push
+A  root() { echo @A; }; cd "$(root)" && git push
+S  main() { (cd @A && ls); }; main; git push
+A  publish() (\n set -e\n npm test\n git push\n)\ncd @A\npublish
+A  f() ( true ); { cd @A; }; git push
+A  arr=(); cd @A; git push
+A  arr=()\ncd @A\ngit push
+A  git() { command git "$@"; }; cd @A; git push
+?  f() { cd @A; f; }; f; git push
+?  if [ -n "$X" ]; then go() { cd @A; }; else go() { cd @B; }; fi; go; git push
+?  if [ -n "$X" ] && cd @A; then npm run build; fi; git push
+?  if npm test && cd @A; then echo ok; fi\ngit push
+?  if [ -f nope ] && cd @A; then :; else git push; fi
+A  if [ -d @A ] && cd @A; then git push; fi
+A  if npm test && cd @A; then echo ok; else exit 1; fi; git push
+?  mkdir A && cd @A; git push
+?  run() { "$@"; }; run cd @A; git push
+?  go() { cd @A; }; run() { "$@"; }; run go; git push
+?  f() { if [ -d @A ]; then cd @A; return; fi; git push; }; f; git push
+S  f() { g() { cd @B; }; g; cd @A; }; git push
+A  f() { g() { cd @A; }; g; }; f; git push
+?  true || f() { cd @A; }; f; git push
+?  true || f() ( git -C @A push ); f; git push
+?  need() { if [ -d nosuch ]; then return 0; fi; git push; exit 1; }; need; cd @A; git push
+S  (exit 1) && x=$(cd @A && git push); git push
+S  git -C nosuch push && git -C @B push; git push
+A  mkdir -p @A && cd @A; git push
 ?  git fetch && cd @A && [ -n "$X" ] && { echo no; exit 1; }; git push
 A  cd @A && git fetch && [ -n "$X" ] && { echo no; exit 1; }; git push
 A  git fetch && cd @A && make || { echo no; exit 1; }; git push
@@ -177,8 +213,8 @@ B  if ($false) { cd '@A' }\nelse { cd '@B'; git push }
 A  & { cd '@A' }; git push
 A  try { cd '@A'; git push } finally { cd '@B' }
 A  try { throw 'x' } catch { cd '@A' }; git push
-?  function f { cd '@A' }; f; git push
-?  $sb = { cd '@A' }; & $sb; git push
+A  function f { cd '@A' }; f; git push
+A  $sb = { cd '@A' }; & $sb; git push
 A  cd '@A'; $out = git push 2>&1
 A  (cd '@A'); $x = 1; git push
 A  cd '@A' | Out-Null; git push
@@ -214,10 +250,41 @@ S  Invoke-Command -ScriptBlock { git push }
 A  try { cd '@A'; npm test; if ($LASTEXITCODE) { throw 't' } } catch { Write-Host failed }; git push
 A  try { npm test; if ($LASTEXITCODE) { throw 't' }; cd '@A' } catch { Write-Host failed; exit 1 }; git push
 A  try { try { throw 'x' } catch { throw } } catch { cd '@A' }; git push
+A  function Need($n) { if (Get-Command $n -EA SilentlyContinue) { return }; Write-Host x; exit 1 }\nNeed git\nSet-Location '@A'\ngit push
+A  if (-not (Test-Path '@A')) { exit 1 } Set-Location '@A'; git push
+A  try { git --version } catch { exit 1 } Set-Location '@A'; git push
+A  foreach ($x in 1..2) { Write-Host $x } Set-Location '@A'; git push
+?  function Go { param([string]$Path) Set-Location $Path }; Go '@A'; git push
+?  & { param($d) Set-Location $d; git push } '@A'
+?  $d = '@B'; function Go($d) { Set-Location $d; git push }; Go '@A'
+?  function Go { param($Path = '@B') Set-Location $Path; git push }; Go '@A'
+B  $Dir = '@A'; function Use-B { $script:Dir = '@B' }; Use-B; Set-Location $Dir; git push
+A  $Dir = '@A'; function Use-B { $Dir = '@B' }; Use-B; Set-Location $Dir; git push
+A  $check = { if ($LASTEXITCODE) { throw 'n' } }; Set-Location '@A'; npm ci; & $check; git push
+A  if($x){ exit 1 } elseif($y){ exit 2 } Set-Location '@A'; git push
+A  foreach($x in 1..2){ Write-Host $x } Set-Location '@A'; git push
+?  function Go { [CmdletBinding()] param($Path = '@B') Set-Location $Path; git push }; Go '@A'
+?  function Go { param($Path = '@B')Set-Location $Path; git push }; Go '@A'
+?  function Go ($Path = '@B') { Set-Location $Path; git push }; Go '@A'
+?  $go = @{ run = { cd '@B' } }; Set-Location '@A'; & $go.run; git push
+A  $ErrorActionPreference = 'Stop'\ntry { Get-Command gh | Out-Null; Set-Location '@A' } finally { Write-Host 'done' }\ngit push
+A  try { if ($x) { throw 'n' }; cd '@A' } finally { Write-Host done }; git push
+A  try { npm test; if ($LASTEXITCODE) { throw 'n' }; cd '@A' } catch { Write-Host $_; return }; git push
+A  $ErrorActionPreference = 'Stop'; try { Get-Command gh | Out-Null; Set-Location '@A' } catch { Write-Error $_ }; git push
+?  try { $r = Invoke-RestMethod https://localhost:1/; Set-Location '@A' } catch { Write-Host "warn $_" }\ngit push
+?  try { $j = [IO.File]::ReadAllText('nope'); cd '@A' } catch { Write-Host x }; git push
+A  try { cd '@A' } catch [System.IO.IOException] { exit 1 } catch { exit 2 }; git push
+?  pwsh -NoProfile -WorkingDirectory '@B' -Command { git push }
+S  pwsh -NoProfile -Command { cd '@A' }; git push
+A  & { cd '@A'; return }; git push
 A  try { cd '@A'; exit 0 } finally { git push }
 A  try { cd '@A'; throw 'x' } finally { git push }
 ?  try { if ($x) { exit 1 }; cd '@A' } finally { git push }
 ?  if ($x) { try { throw 'n' } finally { git -C '@B' push } }; git push
+?  try { cd "$none"; cd '@A' } catch { Write-Host $_ }; git push
+A  try { cd "$none"; cd '@A'; git push } catch { exit 1 }
+?  try { cd "$none"; cd '@A' } finally { git push }; cd '@B'; git push
+?  Push-Location '@A'; if ($x) { git -C '@B' push; cd "$none" -ErrorAction Stop }; Pop-Location; git push
 ?  try { try { if ($x) { cd '@A' } else { throw 'n' } } finally { git push } } catch { X }
 ?  try { cd '@A'; if ($x) { throw 'n' }; git push } catch { cd '@B'; git push }
 ?  try { cd '@A'; if ($x) { cd '@B'; throw 'n' }; git push } catch { $y = 1 } finally { git push }
@@ -265,6 +332,8 @@ class ShellWalk(unittest.TestCase):
     def test_the_act_that_is_asked_for(self):
         self.assertEqual(self.ask("cd @A && git commit -m x; cd @B && git push", "Bash", walk.WORK), self.base / "A")
         self.assertEqual(self.ask("cd @A && npm publish", "Bash", walk.PUBLISH), self.base / "A")
+        self.assertEqual(self.ask("cd @A && npm publish --access public", "Bash", walk.PUBLISH), self.base / "A")
+        self.assertEqual(self.ask("cd @A && npm publish ./sub", "Bash", walk.PUBLISH), self.base / "A" / "sub")
         self.assertEqual(self.ask("cd @A && gh pr create --fill", "Bash", walk.WORK), self.base / "A")
         self.assertIsNone(self.ask("cd @A && git stash push", "Bash"))
         self.assertIsNone(self.ask("echo git push", "Bash"))
@@ -293,7 +362,9 @@ class ShellWalk(unittest.TestCase):
                         "git push\n" + "std::cout << value << std::endl;\n" * 3000, "if true; then " * 3000 + "git push", "`" * 9999 + "git push",
                         twice, "git push " + "<<<a " * 28_800, "git push; " + "$a[" * 24_000, "git push\n" + "{}\n" * 48_000,
                         "".join(f"v{k}=1; " for k in range(3600)) + "x && y; " * 4000 + "git push",
-                        "bash -c \"" * 200 + "git push", "x" * 400_000 + "; git push", "a=1 " * 72_000 + "git push", "cd \\", "$", "@'", "", "\0", ")" * 3000, "<<", "case x in"):
+                        "bash -c \"" * 200 + "git push", "x" * 400_000 + "; git push", "a=1 " * 72_000 + "git push",
+                        "".join(f"v{k}=1; " for k in range(3000)) + "case x in " + "a) x;; " * 8000 + "esac; git push",
+                        "f0() { :; }; " + "".join(f"f{k}() {{ f{k - 1}; f{k - 1}; }}; " for k in range(1, 22)) + "f21; git push", "cd \\", "$", "@'", "", "\0", ")" * 3000, "<<", "case x in"):
             for tool in ("Bash", "PowerShell", ""):
                 started = time.perf_counter()
                 walk.act_folder(command, self.base / "S", walk.PUSH, tool)

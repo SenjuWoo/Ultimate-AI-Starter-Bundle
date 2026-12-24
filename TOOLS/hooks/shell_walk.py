@@ -40,7 +40,8 @@ _JOBS = frozenset({"start-job", "sajb", "start-threadjob"})  # each shell versio
 _PS_COMMON = re.compile(  # parameters every PowerShell command takes, with their value
     r"(?i)-(?:(?:error|warning|information|progress)action|(?:error|warning|information|out|pipeline)variable|outbuffer"
     r"|ea|wa|infa|proga|ev|wv|iv|ov|pv|ob)(:.*)?")
-_SURE = frozenset({"echo", "printf", "write-host", "mkdir", "set", "true", ":", "source", ".", "shopt", "unset", "pwd"})
+_SURE = frozenset({"echo", "printf", "write-host", "set", "true", ":", "source", ".", "shopt", "unset", "pwd"})
+_THROWS = frozenset({"invoke-restmethod", "irm", "invoke-webrequest", "iwr", "convertfrom-json", "add-type", "new-object"})
 _STOPS = re.compile(r"(?i)(?:^|\0)-(?:erroraction|ea)[\0:]stop(?:\0|$)")  # in the words, joined with \0
 _ASKS = frozenset({"[", "[[", "test", "false", "grep", "test-path"})  # what follows `&&` hangs on the answer
 _PWSH_VALUE = ("-executionpolicy", "-ep", "-ex", "-exec", "-version", "-v", "-inputformat", "-outputformat", "-windowstyle",
@@ -83,7 +84,8 @@ def _tick() -> None:
 # lex() gives a list of ("op", text), ("word", parts), ("group", tokens) for a
 # (...) of its own, ("block", tokens) for a PowerShell {...} and ("doc", parts) for
 # a heredoc or here-string. A word's parts: ("lit", text) unquoted, ("str", text)
-# quoted, ("var", scope, name), ("sub", tokens) and ("unknown",).
+# quoted, ("var", scope, name) with a True behind it for $script:name, ("sub", tokens),
+# ("table", tokens) for @{...} and ("unknown",).
 
 def _value(text: str, i: int, sh: str, depth: int, quoted: bool) -> tuple:
     """The part that starts with the `$` at i, and where it ends."""
@@ -110,6 +112,8 @@ def _value(text: str, i: int, sh: str, depth: int, quoted: bool) -> tuple:
     if found:
         scope, name = (found.group(1) or "", found.group(2)) if sh == "ps" else ("", found.group(1))
         part, end = ("var", "env:" if scope.lower() == "env:" else "", name), found.end()
+        if scope.lower() in ("script:", "global:"):
+            part += (True,)
         of = _PROPERTY.match(text, end) if sh == "ps" and not quoted else None
         if of:
             return (part if name.lower() == "pwd" and of.group().lower() == ".path" else ("unknown",)), of.end()
@@ -299,7 +303,7 @@ def lex(text: str, sh: str, i: int = 0, until: str = "", depth: int = 0) -> tupl
                 end_word()
             tokens, i = lex(text, sh, i + 1, "}", depth + 1)
             if table:
-                add(("unknown",))
+                add(("table", tokens))
             else:
                 out.append(("block", tokens))
         elif sh == "ps" and c == "}":
@@ -374,7 +378,7 @@ def _percent(text: str, kind: str) -> list:
 # ---- what the command does ---------------------------------------------------
 
 class _State:
-    """Folder and variables of one shell."""
+    """Folder, variables and functions of one shell. The body of f is kept as the variable `f()`, a block in $f as `$f()`."""
 
     def __init__(self, folder, env, names=None, back=None, stack=(), over=False):
         self.folder, self.env, self.names, self.back, self.stack = folder, env, names or {}, back, tuple(stack)
@@ -389,6 +393,7 @@ class _State:
 
     def either(self, other):
         """Either of the two happened: only what both agree on is known. One that ended has no say in what follows."""
+        _tick()
         if other.over:
             return
         if self.over:
@@ -403,11 +408,13 @@ class _State:
                     mine[name] = UNKNOWN
 
 
-class _Try:
-    """The ways out of an open PowerShell block: the state at its throws and at its exits, None without any."""
+class _Ways:
+    """The ways out of an open block or function: the state at its throws, exits and returns, None without any."""
 
-    def __init__(self):
-        self.thrown = self.left = None
+    def __init__(self, key="", base=0):
+        self.thrown = self.left = self.returned = None
+        self.key, self.base = key, base  # the function, and how many try blocks were open around its call
+        self.local, self.outer = {}, set()  # what `local` hides until it returns; what $script: sets for good
 
     def add(self, way: str, state):
         here, seen = state.copy(), getattr(self, way)
@@ -432,7 +439,8 @@ class _Frame:
 
     def __init__(self, kind, start, sure=False, drop=False):
         self.kind, self.start, self.sure, self.drop, self.ends = kind, start, sure, drop, []
-        self.function, self.moves, self.open = "", 0, False
+        self.function, self.begin, self.perhaps, self.open = "", 0, False, False
+        self.refused = None  # the state in which `if a && b` stopped at a
         self.other = None  # the state without it, for `a || if ...`
         self.held = None, 0
 
@@ -465,6 +473,28 @@ def _bare(token) -> str:
     return "".join(part[1] for part in token[1]) if token[0] == "word" and all(part[0] == "lit" for part in token[1]) else ""
 
 
+def _lead(token) -> str:
+    """The keyword a PowerShell word starts with: `if` of `if($x)`."""
+    return token[1][0][1].lower() if token[0] == "word" and token[1][0][0] == "lit" and all(
+        part[0] == "sub" for part in token[1][1:2]) else ""
+
+
+def _deep(tokens: list):
+    """Every word, those in groups, blocks, tables and $(..) too."""
+    for token in tokens:
+        if token[0] == "word":
+            yield token
+            for part in token[1]:
+                if part[0] in ("sub", "table"):
+                    yield from _deep(part[1])
+        elif token[0] in ("group", "block"):
+            yield from _deep(token[1])
+
+
+def _variables(tokens: list) -> tuple:
+    return tuple(part[2].lower() for token in _deep(tokens) for part in token[1] if part[0] == "var" and not part[1])
+
+
 def _joined(words: list) -> str:
     return words[0] if len(words) == 1 else " ".join('"' + word + '"' if re.search(r"\s", word) else word for word in words)
 
@@ -487,9 +517,9 @@ class _Walk:
         self.acts = []  # (what, folder or None, in a branch that may not run), in the order written
         self.branch = 0  # how many such branches are open
         self.sure = self.asks = False  # the last command cannot have failed; it was a question
-        self.moves, self.movers = 0, set()  # folder changes so far; functions that make one when called
-        self.enders = set()  # functions that end the script
-        self.tries, self.throwers = [], set()  # the open blocks a throw or exit leaves; functions that may throw
+        self.tries, self.calls = [], []  # the open blocks a throw or exit leaves, and the functions
+        self.dry = 0  # inside a Bash function that is being defined
+        self.hidden = False  # a block that changes the folder went where this cannot follow it
         self.away = 0  # inside a block that runs on another machine
 
     # -- folders and values --
@@ -549,6 +579,8 @@ class _Walk:
                 got = self.run(part[1], state if sh == "ps" else state.copy(), sh, depth + 1)
             else:
                 got = UNKNOWN
+                if part[0] == "table" and any(_bare(token).lower() in _CD for token in _deep(part[1])):
+                    self.hidden = True
             grown += len(got)
             out.append(got if grown <= 16 * MAX_VALUE else UNKNOWN)
         return "".join(out)
@@ -591,14 +623,15 @@ class _Walk:
                 chain.failed = None
             if op == "()":
                 if len(items) > 1:
-                    self.keywords(items[:-1], frames, state, before, "", "", chain)  # `{ f() {`
+                    self.keywords(items[:-1], frames, state, before, "", defined, chain, tokens, at - 1)  # `{ f() {`
                     before = ""
-                items, defined = [], _bare(items[-1]) if items else ""
+                defined = _bare(items[-1]) if items else ""
+                items, defined = [], "" if "=" in defined else defined  # not arr=()
                 continue
             if op == ")":  # a case pattern
                 case = next((k for k, item in enumerate(items) if _bare(item) == "case"), None)
                 if case is not None:
-                    self.keywords(items[:case], frames, state, before, "", "", chain)  # `then case x in`
+                    self.keywords(items[:case], frames, state, before, "", "", chain, tokens, at - len(items) + case)  # `then case x in`
                     frames.append(_Frame("case", state.copy(), drop=before == "|"))
                     frames[-1].hold(chain)
                     self.branch += 1
@@ -611,7 +644,11 @@ class _Walk:
             ran = bool(items)
             if items and sh == "sh":
                 opened = len(frames)
-                items, defined = self.keywords(items, frames, state, before, op, defined, chain)
+                items, defined = self.keywords(items, frames, state, before, op, defined, chain, tokens, at)
+                if defined and items:  # f() ( .. ), or a body this does not read
+                    if not self.dry:
+                        state.names[defined + "()"] = (items[:1], ()) if items[0][0] == "group" and before != "||" else UNKNOWN
+                    items, defined = [], ""
                 if len(frames) > opened:  # `| while read F; do`: the loop as a whole is the subshell
                     piped = op == "|"
                     before, chain.failed = "", None
@@ -639,7 +676,9 @@ class _Walk:
                 if op == "||":
                     chain.failed = state.copy()
                     chain.failed.either(chain.doubt)
-                elif not any(_bare(t) in ("then", "do") for t in tokens[at + 1:at + 2]):  # `if a && cd b; then`: both ran
+                elif frames and any(_bare(t) in ("then", "do") for t in tokens[at + 1:at + 2]):  # `if a && cd b; then`: both ran
+                    frames[-1].refused = chain.doubt
+                else:
                     state.either(chain.doubt)
                 chain.doubt = None
             if op in (";", "\n", "&", ";;"):
@@ -653,8 +692,10 @@ class _Walk:
         self.branch = branch
         return printed[0] if len(printed) == 1 else UNKNOWN if printed else ""
 
-    def keywords(self, items: list, frames: list, state, before: str, after: str, defined: str, chain) -> tuple:
-        """Take the reserved words off the front of a sh command and open or close what they stand for."""
+    def keywords(self, items: list, frames: list, state, before: str, after: str, defined: str, chain, tokens: list,
+                 end: int) -> tuple:
+        """Take the reserved words off the front of a sh command, whose last word is tokens[end - 1], and open or
+        close what they stand for."""
         while items:
             word = _bare(items[0])
             top = frames[-1] if frames else None
@@ -687,13 +728,19 @@ class _Walk:
                 if chain.failed is not None:
                     state.take(chain.failed)
                 self.branch += not frames[-1].sure
-                if defined:
-                    state.folder = None  # a function runs where it is called
-                    frames[-1].function, frames[-1].moves, defined = defined, self.moves, ""
+                if defined:  # a function runs where it is called
+                    frames[-1].function, frames[-1].begin, defined = defined, end - len(items) + 1, ""
+                    frames[-1].perhaps = before == "||"
+                    self.dry += 1
             elif word in ("then", "do"):
-                if top and top.kind in ("if", "while", "until") and not top.open:
-                    top.start, top.open = top.start or state.copy(), True
-                    self.branch += 1
+                if top and top.kind in ("if", "while", "until"):
+                    self.branch += not top.open
+                    top.open = True
+                    if not top.drop:
+                        top.start = state.copy()
+                        if top.refused:
+                            top.start.either(top.refused)
+                            top.refused = None
             elif word in ("else", "elif"):
                 if top and top.start is not None:
                     top.ends.append(state.copy())
@@ -701,7 +748,6 @@ class _Walk:
                     state.take(top.start)
             elif word in ("fi", "done", "esac", "}"):
                 if top:
-                    over = state.over
                     self.branch -= top.open or not (top.sure or top.kind in ("if", "while", "until"))
                     frames.pop().close(state, drop=after == "|" or bool(top.function))
                     chain.doubt, chain.guards = top.held
@@ -709,10 +755,10 @@ class _Walk:
                         self.branch -= 1
                         state.either(top.other)
                     self.sure = False
-                    if top.function and self.moves > top.moves:
-                        self.movers.add(top.function)
-                    if top.function and over:
-                        self.enders.add(top.function)
+                    if top.function:
+                        self.dry -= 1
+                        if not self.dry:
+                            state.names[top.function + "()"] = UNKNOWN if top.perhaps else (tokens[top.begin:end - len(items)], ())
             elif word == "function":
                 items, defined = items[1:], _bare(items[1]) if len(items) > 1 else ""
             elif word not in ("!", "time", "coproc"):
@@ -728,6 +774,14 @@ class _Walk:
     def command(self, items: list, state, sh: str, depth: int, fed: list) -> tuple:
         """One command. Gives what it prints, and the text it hands to the next one in a pipe."""
         self.sure = self.asks = False
+        if self.dry:
+            return "", []
+        if sh == "ps":
+            at = next((k for k, item in enumerate(items) if _lead(item)[:1] != "["), 0)  # after [CmdletBinding()]
+            if items[at:] and _lead(items[at]) == "param":  # param($d) cd $d
+                parts = [part for item in items[at:at + 2] for part in item[1]] if len(items[at][1]) == 1 else items[at][1]
+                state.names.update(dict.fromkeys(_variables([("word", parts[1:2])]), UNKNOWN))
+                items = [("word", parts[2:])] * bool(parts[2:]) + items[at + 1 + (len(items[at][1]) == 1):]
         given = []
         if ("op", "<<<") in items:
             kept, k = [], 0
@@ -746,13 +800,19 @@ class _Walk:
             return UNKNOWN, []
         for item in items:
             if item[0] == "group":
-                self.run(item[1], state.copy() if sh == "sh" else state, sh, depth + 1)
-                self.sure = self.asks = False  # its last command does not speak for `(a && b)`
+                apart = state.copy()
+                self.run(item[1], apart, sh, depth + 1)
+                self.sure, self.asks = False, apart.over and not state.over  # its last command does not speak for `(a && b)`
         items = [item for item in items if item[0] == "word"]
         if not items:
             return "", given or fed
-        call = sh == "ps" and len(items) > 1 and _bare(items[0]) == "&"
-        if call:
+        call = sh == "ps" and len(items) > 1 and _bare(items[0]) in ("&", ".")
+        if call and items[1][1][0][0] == "var":
+            key = "$" + items[1][1][0][2].lower() + "()"
+            if key in state.names and len(items[1][1]) == 1:
+                self.call(key, state, sh, depth, _bare(items[0]) == "&")
+                return UNKNOWN, []
+        if call and _bare(items[0]) == "&":
             items = items[1:]
         elif sh == "ps":
             done = self.assign(items, state, depth)
@@ -790,15 +850,29 @@ class _Walk:
 
     def blocks(self, items: list, state, depth: int) -> None:
         """PowerShell: if (..) {..} else {..}, foreach, try, functions, & {..}."""
-        frame, last, tried, thrown, leaves = None, "", None, None, []
-        later = _bare(items[0]).lower() in ("function", "filter")
-        called = items[1][1][0][1].lower() if later and len(items) > 1 and items[1][0] == "word" and items[1][1][0][0] == "lit" else UNKNOWN
+        first = _lead(items[0])
+        if first in ("function", "filter") and items[1][0] == "word":
+            k = next(k for k, item in enumerate(items) if item[0] == "block")
+            name = re.sub(r"^(?:global|script|local|private):", "", _lead(items[1]))
+            state.names[name + "()"] = (items[k][1], _variables(items[1:k]))
+            self.sure = True
+            if items[k + 1:]:
+                self.command(items[k + 1:], state, "ps", depth, [])
+            return
+        frame, last, tried, thrown, leaves, rest = None, "", None, None, [], []
+        whole = first in ("if", "for", "while", "switch", "try", "do", "trap") or (
+            first == "foreach" and [part[0] for item in items[:2] if item[0] == "word" for part in item[1]][1:2] == ["sub"])
+        goes_on = ("else", "elseif", "catch", "finally") + ("while", "until") * (first == "do")
         names = [_program(_bare(item)) for item in items if item[0] == "word"]
         job = any(name in _JOBS for name in names)
         away = any(name in ("invoke-command", "icm") for name in names) and any(_REMOTE.match(name) for name in names)
-        for item in items:
+        for k, item in enumerate(items):
+            if whole and last == "}" and _lead(item) not in goes_on:
+                rest = items[k:]  # `if (..) {..} cd A`: the next command, no `;` needed
+                break
             if item[0] == "word":
-                last = _bare(item).lower()
+                word = _bare(item).lower()
+                last = last if last == "catch" and word.startswith("[") else word  # catch [IO.IOException] {
                 self.text(item[1], state, "ps", depth)
             elif item[0] == "block":
                 maybe = last not in (".", "&", "try", "finally", "do") and item is not items[0]
@@ -809,17 +883,15 @@ class _Walk:
                     self.away += away
                     self.guarded(item[1], apart, depth)
                     self.away -= away
-                elif later or last.endswith("="):
-                    apart, moves = state.copy(), self.moves
-                    apart.folder = None  # runs where it is called
-                    if self.guarded(item[1], apart, depth).thrown:
-                        self.throwers.add(called if later else UNKNOWN)
-                    if self.moves > moves:
-                        self.movers.add(called if later else UNKNOWN)
-                    if later and apart.over:
-                        self.enders.add(called)
-                    if not later and items[0][0] == "word" and items[0][1][0][0] == "var":
+                elif names[:1] in (["pwsh"], ["powershell"]):
+                    moved = any(re.match(r"-(?:wd|wo)", name) for name in names)
+                    self.apart(lambda child: self.run(item[1], child, "ps", depth + 1), _State(None if moved else state.folder, dict(state.env)))
+                elif last.endswith("="):
+                    if items[0][0] == "word" and items[0][1][0][0] == "var":
                         self.keep(state, "ps", items[0][1][0][2], UNKNOWN)
+                        state.names["$" + items[0][1][0][2].lower() + "()"] = (item[1], ())
+                    elif any(_bare(token).lower() in _CD for token in _deep(item[1])):
+                        self.hidden = True
                 elif last in ("catch", "trap"):
                     apart = (tried or state).copy()
                     if thrown:
@@ -835,21 +907,26 @@ class _Walk:
                     if not any(_bare(other).lower() == "catch" for other in items):
                         leaves.append(thrown)
                         self.throws(thrown)
-                elif last == "finally":  # it runs on every way out
-                    over = state.over
+                elif last == "finally":  # it runs on every way out, and what comes after it only on the normal one
+                    normal = state.copy()
                     for way in leaves:
                         if way:
                             state.either(way)
                     state.over = False
                     self.run(item[1], state, "ps", depth + 1)
-                    state.over = state.over or over
-                    if over and self.branch:
+                    if thrown in leaves and thrown or normal.over and self.branch:
                         self.acts.append(("exit", None, True))
-                elif last in (".", "&", "do") or item is items[0]:
-                    names = dict(state.names)
+                    if normal.over:
+                        state.over = True
+                    else:
+                        acts = len(self.acts)
+                        self.run(item[1], normal, "ps", depth + 1)
+                        del self.acts[acts:]
+                        state.take(normal)
+                elif last in (".", "&"):
+                    self.inline(item[1], state, "ps", depth, own=last == "&")
+                elif last == "do" or item is items[0]:
                     self.run(item[1], state, "ps", depth + 1)
-                    if last == "&":  # its variables end with it, a folder change does not
-                        state.names = names
                 else:
                     if frame is None:
                         frame = _Frame("if", state.copy())
@@ -863,15 +940,59 @@ class _Walk:
         if frame:
             frame.close(state)
         self.sure = False
+        if rest:
+            self.command(rest, state, "ps", depth, [])
+
+    def call(self, key: str, state, sh: str, depth: int, own: bool = True) -> str:
+        """Run a function, or a block kept in a variable, where it is called."""
+        body = state.names[key]
+        if body == UNKNOWN or any(way.key == key for way in self.calls):
+            state.folder = None
+            return UNKNOWN
+        return self.inline(body[0], state, sh, depth, key, body[1], own)
+
+    def inline(self, tokens: list, state, sh: str, depth: int, key: str = "", unknown: tuple = (), own: bool = True) -> str:
+        """Run a body here. Its arguments are unknown; PowerShell gives it variables of its own."""
+        ways, names = _Ways(key, len(self.tries)), dict(state.names)
+        state.names.update(dict.fromkeys(unknown, UNKNOWN))
+        self.calls.append(ways)
+        try:
+            got = self.run(tokens, state, sh, depth + 1)
+        finally:
+            self.calls.pop()
+        if ways.returned:
+            state.either(ways.returned)
+            got = UNKNOWN
+        if sh == "ps" and own:
+            names.update((name, state.names.get(name, UNKNOWN)) for name in ways.outer)
+            state.names = names
+        for name, value in ways.local.items():
+            state.names.pop(name, None)
+            if value is not None:
+                state.names[name] = value
+        self.sure = self.asks = False
+        return got
+
+    def apart(self, run, child) -> None:
+        """Run something in a shell of its own: no exit or throw in it leaves a block out here."""
+        kept, self.tries, self.calls = (self.tries, self.calls), [], []
+        try:
+            run(child)
+        finally:
+            self.tries, self.calls = kept
 
     def guarded(self, tokens: list, state, depth: int):
         """Run a PowerShell block; the ways out of it."""
-        self.tries.append(_Try())
+        self.tries.append(_Ways())
         try:
             self.run(tokens, state, "ps", depth + 1)
         finally:
             ways = self.tries.pop()
         return ways
+
+    def unsure(self) -> bool:
+        """What stands here may not run: it is in a branch, or behind a throw or return that may come first."""
+        return self.branch > 0 or any(way.thrown or way.returned for way in self.tries + self.calls)
 
     def throws(self, state) -> None:
         """What stands here may lead to the catch of the try around it."""
@@ -887,7 +1008,11 @@ class _Walk:
             parts = parts[1:]
         if parts[0][0] != "var":
             return False
-        scope, name = parts[0][1:]
+        scope, name = parts[0][1:3]
+        state.names.pop("$" + name.lower() + "()", None)
+        if parts[0][3:] and self.calls:
+            for way in self.calls:
+                way.outer.add(name.lower())
         rest = [("word", parts[1:])] * bool(parts[1:]) + items[1:]
         first = rest[0][1][0] if rest else ("", "")
         if first[0] != "lit":
@@ -917,41 +1042,69 @@ class _Walk:
 
     def program(self, words: list, state, sh: str, depth: int, fed: list) -> str:
         name = _program(words[0])
+        key = (words[0].lower() if sh == "ps" else words[0]) + "()"
         while name in ("command", "builtin") and len(words) > 1 and not words[1].startswith("-"):
             words = words[1:]
-            name = _program(words[0])
+            name, key = _program(words[0]), ""
+        if key in state.names:
+            before = state.copy()
+            got = self.call(key, state, sh, depth)
+            if len(words) > 1:  # `retry 3 git push`, `retry publish`
+                other = next((word for word in words[1:] if word + "()" in before.names), "")
+                if other:
+                    self.branch += 1
+                    self.call(other + "()", before, sh, depth)
+                    self.branch -= 1
+                    state.either(before)
+                elif any(_program(word) in _CD or word in ("popd", "eval", "exit") for word in words[1:]):  # run cd X
+                    state.folder = None
+                else:
+                    self.tools(words, "", before, sh, depth, fed)
+                self.sure = self.asks = False
+            return got
         if sh == "ps" and re.fullmatch(r"cd(?:\.\.|\\)", name):  # `cd..` is a command of its own there
             words, name = ["cd", name[2:]], "cd"
-        self.sure, self.asks = name in _SURE, name in _ASKS
-        block = sh == "ps" and UNKNOWN in words[0]  # & $block
-        if sh == "ps" and (name == "throw" or name in self.throwers or (block and UNKNOWN in self.throwers)):
-            if name in self.movers or block:
-                state.folder = None
-            self.throws(state)
-        if name == "exit" or (sh == "ps" and name in ("throw", *self.enders)) or words[0] in self.enders:
+        self.sure, self.asks = name in _SURE or (name == "mkdir" and "-p" in words), name in _ASKS
+        stop = sh == "ps" and state.names.get("erroractionpreference", "").lower() == "stop"
+        if name == "write-error" and stop:
+            name = "throw"
+        if name == "exit" or (sh == "ps" and name in ("throw", "return")) or (name == "return" and self.calls):
+            inner = self.calls[-1] if name == "return" and self.calls else None
             if not state.over:
-                for block in self.tries:
-                    block.add("left", state)
-                if self.branch:
+                if name == "throw":
+                    self.throws(state)
+                else:
+                    for block in self.tries[inner.base if inner else 0:]:
+                        block.add("left", state)
+                if inner:
+                    inner.add("returned", state)
+                elif self.unsure() and not (name == "throw" and self.tries):
                     self.acts.append(("exit", None, True))
             state.over = True
             return ""
-        if words[0] in self.movers or (sh == "ps" and (name in self.movers or (block and UNKNOWN in self.movers))):
+        if self.hidden and sh == "ps" and UNKNOWN in words[0]:  # & $actions.release
             state.folder = None
             return UNKNOWN
         if sh != "sh" and re.fullmatch(r"[a-z]:", name):
             state.folder = None  # the last folder used on that drive
             return ""
         if name in _CD or name in ("popd", "pop-location"):
+            before = state.copy() if sh == "ps" else None
             self.change(name, words[1:], state, sh)
+            if before and state.folder is None:  # cd "" ends the try around it, -ErrorAction Stop the script
+                self.throws(before)
+                if not self.tries and _STOPS.search(UNKNOWN.join(words[1:])):
+                    self.acts.append(("exit", None, True))
             return ""
-        if self.tries and sh == "ps" and (_STOPS.search(UNKNOWN.join(words[1:])) or (
-                "-" in name and name not in _SURE | _ASKS | _SAYS and state.names.get("erroractionpreference", "").lower() == "stop")):
+        if self.tries and sh == "ps" and (_STOPS.search(UNKNOWN.join(words[1:])) or name in _THROWS or words[0].startswith("[") or (
+                stop and "-" in name and name not in _SURE | _ASKS | _SAYS)):
             self.throws(state)
         if sh == "sh" and name in ("export", "declare", "typeset", "local", "readonly"):
             self.sure = True
             for word in words[1:]:
                 found = _ASSIGN.fullmatch(word)
+                if self.calls and name in ("local", "declare", "typeset") and "-g" not in words:
+                    self.calls[-1].local.setdefault(found.group(1) if found else word, state.names.get(found.group(1) if found else word))
                 if found:
                     self.keep(state, sh, found.group(1), UNKNOWN if found.group(2) else found.group(3))
                     word = found.group(1)
@@ -976,6 +1129,13 @@ class _Walk:
             return UNKNOWN
         if name in _SAYS:
             return _joined(words[1:]) if name in ("echo", "write-output") and len(words) == 2 else UNKNOWN
+        got = self.tools(words, name, state, sh, depth, fed)
+        if got is not None:
+            return got
+        return self.prints(name, [w for w in words[1:] if not w.startswith("-")], state, sh)
+
+    def tools(self, words: list, name: str, state, sh: str, depth: int, fed: list):
+        """The git, gh or shell somewhere in the command: `sudo -u x git push`. None without any."""
         elsewhere = False
         for k, word in enumerate(words):
             tool = _program(word)
@@ -987,13 +1147,13 @@ class _Walk:
                 self.sure = self.asks = False
                 return UNKNOWN
             if tool in ("git", "gh", "npm", "twine", "cargo"):
-                away = elsewhere or self.away or any(w.startswith(("GIT_DIR=", "GIT_WORK_TREE=")) for w in words[1:k]) or (name in ("start-process", "saps", "start", "env") and any(
-                    re.match(r"(?i)-(?:wo|c$|-chdir)", w) for w in words[1:k + 1] + words[k + 1:] * (name != "env")))
+                away = elsewhere or self.away or any(w.startswith(("GIT_DIR=", "GIT_WORK_TREE=")) for w in words[1:k]) or (
+                    name in ("start-process", "saps", "start", "env") and any(
+                        re.match(r"(?i)-(?:wo|c$|-chdir)", w) for w in words[1:k + 1] + words[k + 1:] * (name != "env")))
                 return self.act(tool, words[k + 1:], state, sh, bool(away))
-        return self.prints(name, [w for w in words[1:] if not w.startswith("-")], state, sh)
+        return None
 
     def change(self, name: str, args: list, state, sh: str) -> None:
-        self.moves += 1
         was, moved = state.folder, True
         if name.startswith("pop"):
             moved = bool(state.stack)
@@ -1058,17 +1218,20 @@ class _Walk:
         inner = "sh" if tool in _SH else "cmd" if tool == "cmd" else "ps"
         for text in scripts:
             try:
-                self.script(text, child, inner, depth + 1)
+                self.apart(lambda state: self.script(text, state, inner, depth + 1), child)
             except Unreadable:
                 self.acts.append(("", None, True))
 
     def act(self, tool: str, args: list, state, sh: str, away: bool) -> str:
         if state.over:
             return UNKNOWN
-        maybe = self.branch > 0 or any(block.thrown for block in self.tries)  # a throw before it skips it
+        maybe = self.unsure()
         folder, k = None if away else state.folder, 0
         if tool != "git":
             verb = " ".join([tool] + args[:1])
+            for before, arg in zip(args, args[1:]) if verb == "npm publish" else ():
+                if re.match(r"[.~/\\]|[A-Za-z]:", arg):  # npm publish ./dist; behind an option it may be the option's value
+                    folder = None if folder is None or before.startswith("-") and "=" not in before else self.enter(folder, arg, sh)
             if tool != "gh" or args[1:2] in (["create"], ["edit"], ["comment"]):
                 self.acts.append((verb, folder, maybe))
             return UNKNOWN
@@ -1086,6 +1249,7 @@ class _Walk:
             k += 1
         verb = args[k] if k < len(args) else ""
         folder = None if away else folder  # `ssh host git -C /srv/x push`
+        self.asks = folder is None  # perhaps not there, and then what follows `&&` does not run
         self.acts.append(("git " + verb, folder, maybe))
         if verb == "rev-parse" and args[k + 1:] == ["--show-toplevel"] and folder is not None:
             return next((str(up) for up in (folder, *folder.parents) if (up / ".git").exists()), UNKNOWN)

@@ -61,11 +61,16 @@ def without_code_blocks(markdown: str) -> str:
         fence = FENCE.match(lines[k])
         if fence:
             quoted = ">" in fence.group()
+            before = lines[k][:fence.start(1)]
+            inside = len(before.expandtabs(4)) if before.strip() and not quoted else 0  # where the text of a list item starts
             closing = re.compile((r"[ \t>]*" if quoted else r"[ \t]*") + re.escape(fence.group(1)[0]) + "{%d,}[ \\t]*" % len(fence.group(1)))
             end = None
             for j in range(k + 1, len(lines)):
                 if quoted and not lines[j].lstrip().startswith(">"):
                     break  # the quote is over, and the block in it
+                line = lines[j].expandtabs(4)
+                if line.strip() and len(line) - len(line.lstrip()) < inside:
+                    break  # so is the list item
                 if closing.fullmatch(lines[j]):
                     end = j
                     break
