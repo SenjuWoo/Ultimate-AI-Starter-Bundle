@@ -1258,6 +1258,9 @@ if (-not $ToolsOnly) {
         $byPlugin = @{}
         foreach ($pl in @($pp.Value.plugins.PSObject.Properties)) {
           $ownedNames = @($pl.Value.owned | Where-Object { $_ } | ForEach-Object { [string]$_ })
+          # Superpowers goes off in Claude below unless the user wants it: its copies are in place before that,
+          # and an install that stops on the way, or the one after it, never leaves the app with neither.
+          if ($pl.Name -eq 'superpowers' -and $pp.Name -in 'Claude', 'Grok' -and -not $pl.Value.by_user -and -not $WithSuperpowersPlugin) { continue }
           if ($pl.Value.native -eq $true -and $ownedNames.Count) { $byPlugin[$pl.Name] = $ownedNames }
         }
         if ($byPlugin.Count) { $script:UabsOwnedSkip[$pp.Name] = $byPlugin }
@@ -1682,18 +1685,6 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
     return 'plugin'
   }
 
-  function Restore-UabsPluginSkillCopies {
-    <# The copies the start of this run left out because the plugin held them. They are in
-       place before the plugin goes off: an install that stops in between must not leave neither. #>
-    param([string]$Provider, [string]$PluginId)
-    if (-not $script:UabsOwnedSkip -or -not $script:UabsOwnedSkip.ContainsKey($Provider) -or -not $script:UabsOwnedSkip[$Provider].ContainsKey($PluginId)) { return }
-    if (-not $script:UabsSkillSyncArgs.ContainsKey($Provider)) { return }
-    $held = @($script:UabsOwnedSkip[$Provider].Keys | Where-Object { $_ -ne $PluginId } | ForEach-Object { $script:UabsOwnedSkip[$Provider][$_] })
-    $a = $script:UabsSkillSyncArgs[$Provider]
-    Sync-UabsProviderSkills -From $a.From -To $a.To -Provider $Provider -ExcludeNames (@($a.Exclude) + $held)
-    [void]$script:UabsOwnedSkip[$Provider].Remove($PluginId)
-  }
-
   function Invoke-UabsSkillDedupe {
     param([string]$Provider, [string]$PluginId, [string]$SkillsDir, $StateEntry)
     $names = Get-UabsPluginOwnedSkillNames -PluginRoot (Join-Path $plugins $PluginId)
@@ -1742,7 +1733,6 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         $grokOn = { (Test-UabsGrokPluginOn -GrokHome $providerHome -Name 'superpowers') -and (& $grokHas) }
         $choice = Get-UabsSuperpowersChoice -Provider 'Grok' -On (& $grokOn) -Gone (-not (& $grokHas))
         if ($choice -eq 'switch-off') {
-          Restore-UabsPluginSkillCopies -Provider 'Grok' -PluginId 'superpowers'
           [void](Invoke-UabsNative $grokExe @('plugin','disable','superpowers'))
           if (& $grokOn) {
             $spEntry.native = $true
@@ -2391,7 +2381,6 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
             $nativeId = $pluginId + '@' + $mkName
             $choice = Get-UabsSuperpowersChoice -Provider 'Claude' -On ((& $claudeHas) -and -not $claudeWasOff) -Gone (-not (& $claudeHas) -and -not $claudeWasOff)
             if ($choice -eq 'switch-off') {
-              Restore-UabsPluginSkillCopies -Provider 'Claude' -PluginId 'superpowers'
               $claudeWasOff = Set-UabsClaudePluginOff -ClaudeHome $providerHome -NativeId $nativeId
               if ($claudeWasOff) { Write-UabsOk ('Claude: superpowers plugin switched off, its skills are plain copies (undo: claude plugin enable ' + $nativeId + ')') }
               else { Write-UabsWarn ('Claude: the superpowers plugin could not be switched off; run: claude plugin disable ' + $nativeId) }
@@ -2652,7 +2641,9 @@ if (-not $ToolsOnly -and $SkipNativePlugins) {
       }
       if ($pluginId -eq 'superpowers' -and $prov -eq 'Claude') {
         # This run changes nothing, so the next one still has to know whose plugin it is.
-        if ($isNative -and -not (Test-UabsSuperpowersFromBundle -Provider $prov)) { $entry.by_user = $true }
+        $before = Get-UabsPriorSuperpowers -Provider $prov
+        if ($isNative) { if (-not (Test-UabsSuperpowersFromBundle -Provider $prov)) { $entry.by_user = $true } }
+        elseif ($before -and $before.by_user -eq $true) { $entry.by_user = $true; $entry.status = [string]$before.status }  # a failed reinstall is tried again
       }
       $pstate.plugins[$pluginId] = $entry
       if (-not $isNative) { continue }

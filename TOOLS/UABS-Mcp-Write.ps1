@@ -942,9 +942,10 @@ function Merge-UabsJsonServerEntry {
     foreach ($name in @($wanted.Keys)) { if (-not $vars.ContainsKey($name)) { $vars[$name] = $wanted[$name] } }
     if ($vars.Count) { $Entry['env'] = $vars }
   }
+  $foreign = @(if ($Entry.Contains('url') -ne $Existing.ContainsKey('url')) { Get-UabsForeignTransportKeys -Url:$Entry.Contains('url') })
   foreach ($key in @($Existing.Keys)) {
     if ($Entry.Contains($key)) { $merged[$key] = $Entry[$key]; continue }
-    if (@('type', 'url', 'command', 'args', 'env') -ccontains $key -or (Get-UabsForeignTransportKeys -Url:$Entry.Contains('url')) -ccontains $key) { continue }
+    if (@('type', 'url', 'command', 'args', 'env') -ccontains $key -or ($foreign -ccontains $key)) { continue }
     $switchedOff = ($key -ceq 'enabled' -and $Existing[$key] -eq $false) -or ($key -ceq 'disabled' -and $Existing[$key] -eq $true)
     if ($switchedOff -and -not $KeepUserState) { continue }
     $merged[$key] = $Existing[$key]
@@ -1061,6 +1062,17 @@ function Get-UabsTomlSubTable([string]$Name) {
   if (@('tools', 'tool_timeouts') -ccontains $first) { return $first }
 }
 
+function Test-UabsTomlServerRow {
+  <# Is the server written as a row: `docs = { .. }` or `docs.command = ..` in [mcp_servers],
+     or `mcp_servers.docs.command = ..` or `mcp_servers = { .. }` above every table? #>
+  param([string]$Text, [string]$Section, [string]$Id)
+  $next = '(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)'
+  $id_ = Get-UabsTomlNamePattern $Id; $table = Get-UabsTomlNamePattern $Section
+  $rows = [regex]::Match($Text, '(?ms)^[ \t]*\[' + [regex]::Escape($Section) + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)' + $next).Groups['body'].Value
+  if ($rows -cmatch ('(?m)^[ \t]*' + $id_ + '[ \t]*[.=]')) { return $true }
+  return [regex]::Match($Text, '(?ms)\A.*?' + $next).Value -cmatch ('(?m)^[ \t]*' + $table + '[ \t]*(?:=|\.[ \t]*' + $id_ + '[ \t]*[.=])')
+}
+
 function Get-UabsTomlServerPolicy {
   <# The part of a server's table family that is the user's, as in JSON: all but the
      transport (command, args, url, type, and the variables the bundle sets). Head holds
@@ -1133,7 +1145,7 @@ function Get-UabsTomlServerPolicy {
       if ($key -ceq 'env') {
         if ($more) { $var = $more.Trim().TrimStart('.').Trim(); $env_[$var.Trim([char[]]@('"', "'"))] = @("$var = $raw") }
         else {
-          foreach ($pair in [regex]::Matches((Remove-UabsTomlComments $raw), '(?<k>' + $name + ')[ \t]*=[ \t]*(?<v>' + (Get-UabsTomlStringPattern) + '|[^\s,{}"'']+)')) {
+          foreach ($pair in [regex]::Matches((Remove-UabsTomlComments $raw), '(?<k>' + $name + ')[ \t]*=[ \t]*(?<v>' + (Get-UabsTomlStringPattern) + '|\[(?:' + (Get-UabsTomlStringPattern) + '|[^\[\]"''])*\]|[^\s,{}\[\]"'']+)')) {
             $env_[$pair.Groups['k'].Value.Trim([char[]]@('"', "'"))] = @($pair.Value)
           }
         }
@@ -1206,9 +1218,9 @@ function Add-UabsMcpToml {
     $cmdToml = ''
     $declared = Test-UabsTomlTableDeclared -Text $text -Section $Section -Id $s['id']
     if ($declared -and -not $Refresh) { continue }
-    if ([regex]::Match($text, '(?ms)^[ \t]*\[' + [regex]::Escape($Section) + '\][ \t]*(?:#[^\r\n]*)?\r?\n(?<body>.*?)(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)').Groups['body'].Value -match ('(?m)^[ \t]*' + (Get-UabsTomlNamePattern $s['id']) + '[ \t]*[.=]')) {
+    if (Test-UabsTomlServerRow -Text $text -Section $Section -Id $s['id']) {
       # A table of the same name beside `docs = { .. }` would keep the whole file from loading.
-      Write-Host ("{0,-7} {1} is written as a row of [{2}]; left as it is" -f $Provider, $s['id'], $Section) -ForegroundColor Yellow
+      Write-Host ("{0,-7} {1} is written as a row, not as a [{2}.{1}] table; left as it is" -f $Provider, $s['id'], $Section) -ForegroundColor Yellow
       continue
     }
     $argv = @()
@@ -1260,6 +1272,7 @@ function Add-UabsMcpToml {
       foreach ($line in $policy.EnvNote) { $block += $line + "`r`n" }
       $block += "[$Section.$($s['id']).env]`r`n"
       foreach ($k in ($envBlock.Keys | Sort-Object)) {
+        foreach ($line in @($policy.Env[$k] | Where-Object { $_ -match '^[ \t]*#' })) { $block += $line + "`r`n" }
         $block += ("{0} = {1}`r`n" -f $k, (ConvertTo-UabsTomlString ([string]$envBlock[$k])))
       }
       foreach ($k in $ownVars) { $block += (@($policy.Env[$k]) -join "`r`n") + "`r`n" }

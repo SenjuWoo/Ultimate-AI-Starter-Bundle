@@ -55,6 +55,9 @@ release tag.
 - Timings are measured, not remembered: `python TOOLS/release_gate.py --json` for the gate, the install log for each installer step, `gh run list` for CI.
 - Run the gate with `--jobs 3` on a desktop in use: the default 8 jobs froze it once (2026-12-18).
 - On a desktop that other work keeps busy, do not run the gate at all: push the commit to a temporary branch, start CI on it by hand (it also runs the companion install that a push skips), run the four steps CI leaves out one by one, and delete the branch after the release.
+- After a change to the push check, `python TESTS/compare_shells.py SEED COUNT sh|ps|cmd` runs
+  random commands in the real shells with a stand-in for git and shows every wrong folder.
+  It found in minutes what four reviews by reading had missed.
 - Tool decisions with evidence: `docs/TOOL-EVALUATIONS.md` (codebase-memory opt-in,
   Serena + grep/read default, Headroom kept, RTK scoped, Ponytail off by default).
 

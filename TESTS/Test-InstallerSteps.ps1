@@ -172,9 +172,6 @@ try {
     Write-Fixture (Join-Path $claude ('plugins\cache\' + $id.Split('@')[1] + '\superpowers\1.0.0\hooks\session-start')) $bundled
     $have = '{"plugins":{"' + $id + '":[]}}'; $none = '{"plugins":{}}'
     $before = { param($native, $byUser) '{"Claude":{"plugins":{"superpowers":{"native":' + $native + ',"by_user":' + $byUser + '}}}}' | ConvertFrom-Json }
-    $script:order = @()
-    function Sync-UabsProviderSkills { param($From, $To, $Provider, $ExcludeNames) $script:order += 'copies while the plugin is ' + $(if (Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) { 'off' } else { 'on' }) + ' without ' + ($ExcludeNames -join ',') }
-    $script:UabsSkillSyncArgs = @{ Claude = @{ From = 'a'; To = 'b'; Exclude = @('x') } }
     $run = { $script:deduped = @(); $script:calls = @(); $script:said.Clear(); $script:pstate = [ordered]@{ plugins = [ordered]@{} }; $pstate = $script:pstate; & $step; $script:entry = $pstate.plugins['superpowers'] }
     $on = '{"theme":"dark","enabledPlugins":{"' + $id + '":true}}'
     # Not installed: nothing is installed.
@@ -184,11 +181,7 @@ try {
     Assert (-not @($script:calls | Where-Object { $_ -match 'superpowers' }).Count) ('Claude was asked for the plugin: ' + ($script:calls -join ' | '))
     # On because the last install put it there: off, and the copies stay.
     $priorNative = & $before 'true' 'false'
-    $script:UabsOwnedSkip = @{ Claude = @{ superpowers = @('brainstorming'); ponytail = @('ponytail-review') } }
     Write-Fixture $registry $have; Write-Fixture $settings $on; & $run
-    # An install that stops right after the switch must not leave the app without the skills.
-    Assert (($script:order -join '|') -ceq 'copies while the plugin is on without x,ponytail-review') ('the copies came back too late: ' + ($script:order -join '|'))
-    Assert (-not $script:UabsOwnedSkip.Claude.ContainsKey('superpowers')) 'the copies are written twice'
     Assert ((Test-UabsClaudePluginOff -ClaudeHome $claude -NativeId $id) -and $script:entry.status -eq 'switched-off') ('an earlier install''s plugin: ' + $script:entry.status)
     Assert (-not $script:entry.native -and $script:deduped -notcontains 'superpowers') 'the copied skills were removed'
     Assert ([IO.File]::ReadAllText($settings).Contains('"theme"')) 'another setting was lost'
@@ -216,6 +209,13 @@ try {
       $left = $nativePlugins['Claude'].plugins['superpowers']
       Assert ($left.native -and [bool]$left.by_user -eq $row[1]) ('recorded by_user = ' + $left.by_user + ', expected ' + $row[1])
     }
+    # The user's plugin that a failed reinstall took out is still tried again after such a run.
+    $priorNative = '{"Claude":{"plugins":{"superpowers":{"native":false,"by_user":true,"status":"reinstall-failed"}}}}' | ConvertFrom-Json
+    Write-Fixture $settings '{"enabledPlugins":{}}'; & $leave
+    $priorNative = ($nativePlugins | ConvertTo-Json -Depth 6) | ConvertFrom-Json; $nativePlugins = [ordered]@{}
+    Write-Fixture $registry $none; & $run
+    Assert ($script:entry.status -ne 'copies') ('the plugin was forgotten: ' + $script:entry.status)
+    Write-Fixture $registry $have
     # Asked for: a plugin that is off goes on.
     $WithSuperpowersPlugin = $true; $priorNative = & $before 'false' 'false'
     Write-Fixture $settings ('{"enabledPlugins":{"' + $id + '":false}}'); & $run
@@ -223,6 +223,17 @@ try {
     # Asked for and not installed: it is installed even when an old switch says off.
     Write-Fixture $registry $none; Write-Fixture $settings ('{"enabledPlugins":{"' + $id + '":false}}'); & $run
     Assert ($script:entry.status -ne 'switched-off' -and $script:entry.status -ne 'copies') ('-WithSuperpowersPlugin installed nothing: ' + $script:entry.status)
+  }
+  Case 'The copies of a plugin that goes off are there before it does, also after an install that stopped' {
+    $hold = [scriptblock]::Create((Get-Step '$script:UabsOwnedSkip = @{}' '  # Ponytail off/auto parks'))
+    foreach ($row in @('false', $false, ''), @('true', $false, 'brainstorming'), @('false', $true, 'brainstorming')) {
+      $WithSuperpowersPlugin = $row[1]
+      Write-Fixture (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\install-state.json') ('{"native_plugins":{"Claude":{"plugins":{"superpowers":{"native":true,"by_user":' + $row[0] + ',"owned":["brainstorming"]},"ponytail":{"native":true,"owned":["ponytail-review"]}}},"Kimi":{"plugins":{"superpowers":{"native":true,"owned":["brainstorming"]}}}}}')
+      & $hold
+      Assert ((@($script:UabsOwnedSkip.Claude.superpowers) -join ',') -ceq $row[2]) ('by_user ' + $row[0] + ', asked for ' + $row[1] + ': left out of the first copy: ' + ($script:UabsOwnedSkip.Claude.superpowers -join ','))
+      Assert ($script:UabsOwnedSkip.Claude.ponytail -and $script:UabsOwnedSkip.Kimi.superpowers) 'the copies of another plugin come in for nothing'
+    }
+    Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\install-state.json')
   }
   Case 'Grok: the Superpowers plugin follows the same rule' {
     $env:USERPROFILE = Join-Path $fixture 'grok-user'; $providerHome = Join-Path $env:USERPROFILE '.grok'; $skillsDir = Join-Path $providerHome 'skills'

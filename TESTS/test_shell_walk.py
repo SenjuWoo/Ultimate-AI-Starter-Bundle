@@ -489,10 +489,21 @@ class ShellWalk(unittest.TestCase):
                              ('git commit -m "Fix\n\nif the token is old, refresh it"\npushd @A >/dev/null && ls; popd >/dev/null\ngit push', "S"),
                              ('git commit -m "x\n\ncall x.bat now" && (cd @A && ls) && git push', "S"), ("python -c '\nif x == 1: pass\n'\n(cd @A && ls)\ngit push", "S"),
                              ("git commit -m 'don'\\''t & if x y' && (cd @A && ls) && git push", "S"), ('git commit -m "(cd /d x) y" && (cd @A && ls) && git push', "S"),
-                             ('git commit -m "Fix\n\nif the token is old, refresh it"\ncd \\\n  @A\ngit push', "A")):
-            self.assertIn(self.ask(line.replace("@A", a.as_posix()), "run_command"), (self.base / folder, None), line)
+                             ('git commit -m "Fix\n\nif the token is old, refresh it"\ncd \\\n  @A\ngit push', "A"),
+                             ("git commit -m'fix & if needed retry' && (cd @A && ls) && git push", "S"), ("git commit -m $'it\\'s & if x y' && (cd @A && ls) && git push", "S"),
+                             ("echo build #12 & cd /d @A\ngit push", "A"), ("echo 'a & cd /d @A & echo b' & git push", "A"), ("$x = 'a','b & if x y'\nSet-Location @A | Out-Null\ngit push", "A"),
+                             ('git commit -m "a `"b\nif c d`" e"\nSet-Location @A | Out-Null\ngit push', "A"), ("echo build #12 & cd.. & cd @A & git push", "A"),
+                             ('echo "it\'s done"\n(cd @A)\ngit push', None), (f"cd {b.name} & git push", None), (".\\zz && git push", None)):
+            self.assertIn(self.ask(line.replace("@A", a.as_posix()), "run_command"), (folder and self.base / folder, None), line)
+        for line, folder in (("F=@A; cd $F && echo hi & wait; git push", "S"), ("cd @A && ls >/dev/null &\ncd @B && git push", "B"), ("(cd @A && ls) & cd @B; git push", "B")):
+            self.assertEqual(self.ask(line.replace("@A", a.as_posix()).replace("@B", b.as_posix()), "Bash"), self.base / folder, line)
+        start = time.monotonic()
+        for big in ('\\"' * 50000, "`'" * 50000, "$'" * 50000, "^\"" * 50000):  # quotes that never end
+            self.ask(big + "\ngit push", "run_command")
+        self.assertLess(time.monotonic() - start, 12)
         for line, folder in (("call zzbuild & git push", None), (".\\zzbuild & git push", None), ('call "x y\\b.cmd" & git push', None), ("call npm ci & git push", self.base / "S"),
-                             ("call git add -A & git push", self.base / "S"), ("call venv\\Scripts\\activate & git push", self.base / "S"), (".\\zz.exe & git push", self.base / "S")):
+                             ("call git add -A & git push", self.base / "S"), ("call venv\\Scripts\\activate & git push", self.base / "S"), (".\\zz.exe & git push", self.base / "S"),
+                             ("call start.bat & git push", None), ("call make & git push", None), (".\\zz x & git push", None), (".\\move & git push", None), ("cd..& git push", None)):
             self.assertEqual(self.ask(line, "run_command"), folder, line)
         for bash in ("cd /d/projects/app && git push", "cd /d && git push"):  # drive D in Git Bash, not cmd's switch
             self.assertIsNone(walk._CMD.search(bash))

@@ -512,6 +512,13 @@ try {
         Assert ($text -cmatch 'PORT = 8080' -and $text -cmatch 'api_key = "a"' -and $text -cmatch 'API_KEY = "b"' -and $text -cmatch 'docs-mcp@2') ("${provider}: a variable is lost: " + $text)
         if ($vars -match 'why') { Assert ($text.Contains('# why')) ("${provider}: a comment is lost: " + $text) }
       }
+      foreach ($vars in "env = { L = [1, `"a]b`"], N = [[1]], API_KEY = `"b`" }`n", "`n[mcp_servers.docs.env]`n# about foo`nFOO = `"1`"`nAPI_KEY = `"b`"`n") {
+        $path = New-Fixture ("[mcp_servers.docs]`n" + $oldDocs + $vars)
+        [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider $provider -Refresh -KeepUserState)
+        $now = Read-Toml $path   # throws when it does not load
+        Assert ($now.docs.env.API_KEY -ceq 'b' -and $now.docs.env.FOO -eq '2') ("${provider}: " + [IO.File]::ReadAllText($path))
+        if ($vars -match 'foo') { Assert ([IO.File]::ReadAllText($path).Contains('# about foo')) "${provider}: the comment above the bundle's own variable is lost" }
+      }
     }
   }
   Case 'A server written as a row of the servers table is left as it is' {
@@ -522,6 +529,14 @@ try {
         $did = @(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null)
         Assert (-not $did.Count -and [IO.File]::ReadAllText($path) -ceq $was) ("${provider}: " + [IO.File]::ReadAllText($path))
       }
+      foreach ($top in "mcp_servers.docs.command = `"npx`"`n", "mcp_servers = { docs = { command = `"npx`" } }`n") {
+        $path = New-Fixture ($top + "`n[mine]`nx = 1`n"); $was = [IO.File]::ReadAllText($path)
+        [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null)
+        Assert ([IO.File]::ReadAllText($path) -ceq $was) ("${provider}: " + [IO.File]::ReadAllText($path))
+      }
+      $path = New-Fixture "[mcp_servers]`nDocs = { command = `"mine`" }`n"
+      Assert (@(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState) -ccontains 'docs') "${provider}: the row of another server kept docs out"
+      Assert ([IO.File]::ReadAllText($path) -cmatch '(?m)^\[mcp_servers\.docs\]' -and [IO.File]::ReadAllText($path) -cmatch '(?m)^Docs = ') ([IO.File]::ReadAllText($path))
     }
   }
   Case 'A web server that becomes a command loses its web settings in JSON too' {
@@ -529,6 +544,9 @@ try {
     [void](Add-UabsMcpJson -Path $path -Section 'mcpServers' -Servers @($docs) -Provider 'Claude' -Refresh -KeepUserState)
     $now = ([IO.File]::ReadAllText($path) | ConvertFrom-Json).mcpServers.docs
     Assert ($now.command -and -not $now.headers -and -not $now.url -and $now.note -eq 'mine') ([IO.File]::ReadAllText($path))
+    $path = New-Fixture '{"mcpServers":{"docs":{"command":"npx","args":["-y","docs-mcp@1.0.0"],"transport":"stdio"}}}'
+    [void](Add-UabsMcpJson -Path $path -Section 'mcpServers' -Servers @($docs) -Provider 'Claude' -Refresh -KeepUserState)
+    Assert ([IO.File]::ReadAllText($path) -match '"transport"') 'a command server lost a setting'
   }
   Case 'Two servers that differ only in case are parked and brought back apart' {
     . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
