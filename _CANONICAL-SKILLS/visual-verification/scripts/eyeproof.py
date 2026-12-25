@@ -38,7 +38,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 PACKAGES = ("numpy", "opencv-python-headless")
 EDGE = 1568  # longest edge that current vision models read without downscaling on the standard tier
 FONT = 0     # cv2.FONT_HERSHEY_SIMPLEX
@@ -752,6 +752,7 @@ def cmd_video(args):
     luma, step, times, moves, tones = [], [], [], [], []
     tiles1, tiles2, tilesn, drift, bright, ring, anchor = [], [], [], [], [], [], None
     first = last = before = before8 = None
+    lags_before = []
     for i, t, frame in clip.frames(grey=True):
         f = cv2.GaussianBlur(frame, (3, 3), 0).astype(np.float32)
         times.append(t)

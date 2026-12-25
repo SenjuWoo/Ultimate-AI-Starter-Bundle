@@ -316,7 +316,9 @@ class Surface:
         worlds, weights = scene.worlds()
         self.points = [scene.posed(p, worlds, weights) for p in self.parts]
         starts = np.cumsum([0] + [len(p) for p in self.points])
-        self.faces = np.concatenate([p["faces"] + s for p, s in zip(self.parts, starts)])
+        # A mirrored node turns the winding of its mesh over (glTF 2.0); a skinned mesh does not follow its node.
+        over = [p["skin"] is None and np.linalg.det(worlds[p["node"]][:3, :3]) < 0 for p in self.parts]
+        self.faces = np.concatenate([(p["faces"][:, ::-1] if m else p["faces"]) + s for p, s, m in zip(self.parts, starts, over)])
         self.owner = np.concatenate([np.full(len(p["faces"]), i) for i, p in enumerate(self.parts)])
         self.all = np.concatenate(self.points)
         self.low, self.high = self.all.min(0), self.all.max(0)
@@ -527,6 +529,37 @@ def paint_smear(surface, rng):
         if across > 1e-9 * sides.sum() / surface.size ** 2 and (best is None or along / across < best[0]):
             best = (float(along / across), way, float(sides.mean()))
     return best
+
+
+def turned_faces(corners, area):
+    """Triangles that face the other way than their neighbours do, on the smaller side of each connected surface.
+
+    Two triangles on one edge agree when they walk it in opposite directions. Every triangle stands in the graph twice,
+    as it is and turned over; an edge joins the copies that agree. What then belongs with the first triangle only when
+    turned over is one side, the rest the other; a surface where both copies meet (a Moebius strip) has no sides."""
+    count = len(corners)
+    whole = np.flatnonzero((corners != np.roll(corners, 1, 1)).all(1))
+    ends = np.concatenate([corners[whole][:, [i, (i + 1) % 3]] for i in range(3)])
+    face, forward = np.tile(whole, 3), ends[:, 0] < ends[:, 1]
+    _, edge, uses = np.unique(np.sort(ends, 1), axis=0, return_inverse=True, return_counts=True)
+    order = np.argsort(edge.ravel(), kind="stable")
+    one, two = order[uses[edge.ravel()[order]] == 2].reshape(-1, 2).T      # an edge of three or more triangles says nothing
+    over = np.where(forward[one] == forward[two], count, 0)
+    a = np.concatenate([face[one], face[one] + count])
+    b = np.concatenate([face[two] + over, face[two] + count - over])
+    tag = np.arange(2 * count)
+    while True:
+        low, new = np.minimum(tag[a], tag[b]), tag.copy()
+        for at in (a, b, tag[a], tag[b]):
+            np.minimum.at(new, at, low)
+        new = new[new]
+        if np.array_equal(new, tag):
+            break
+        tag = new
+    asis, over = tag[:count], tag[count:]
+    second, surface = asis > over, np.minimum(asis, over)
+    whole_area, second_area = np.bincount(surface, area, count), np.bincount(surface, area * second, count)
+    return (second != (second_area * 2 > whole_area)[surface]) & (asis != over)
 
 
 def cells_of(low, high, cell):
@@ -892,6 +925,13 @@ def measure(args, tool, scene, path, r, folder):
     result["inside_out_pieces"] = int(inverted.sum())
     if inverted.any():
         suspect("inside-out", surface.share(inverted[surface.piece]), "closed pieces face inwards: they vanish or light wrongly in an engine")
+
+    turned = turned_faces(w, surface.area)
+    result["turned_share"] = r(surface.share(turned))
+    if result["turned_share"] >= 0.002:
+        sizes = np.bincount(surface.owner[turned], surface.area[turned], len(scene.parts))
+        suspect("turned-faces", result["turned_share"], "these faces point the other way than the faces beside them: a one-sided material shows holes "
+                "there, and normals baked or smoothed over the edge are wrong", parts=[scene.parts[i]["name"] for i in np.argsort(-sizes)[:4] if sizes[i]])
 
     # Texture on the surface.
     has = surface.textured & ~surface.flat_colour

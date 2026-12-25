@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 118589,
-  "sha256": "baca372ad495fb49bc74c3e62c7ac3502be592e11287d4d0aa3584f2bb39f0e0"
+  "size": 118969,
+  "sha256": "ee366c770fe3988f47bfe5206a05ae8bba7e641f7bc438fa0167eff7c3beeb29"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4556,8 +4556,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 14578,
-  "sha256": "07d3da999fe864744183f4e6b560d73638bca83cfd5230cdaf5dafdf7f53a716"
+  "size": 14826,
+  "sha256": "8da550a41cd5cbc945818d60e1940865bceb0cf7a3da00bdf41f67e9232e501d"
  },
  {
   "path": "README.md",
@@ -5111,8 +5111,8 @@
  },
  {
   "path": "TESTS/test_eyeproof_model.py",
-  "size": 19649,
-  "sha256": "0e50de5f158dbf8ec6c4e8f2432a593b646059a3045f297824c8a0405be4ea24"
+  "size": 21717,
+  "sha256": "a14fecba5fa0521fe245cd2776d7c2da44c2d3a67e89914e1565d6e5645bd000"
  },
  {
   "path": "TESTS/test_field_report.py",
@@ -10886,18 +10886,18 @@
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/references/prove-it.md",
-  "size": 9840,
-  "sha256": "5c94b855e976c772419f483e95e630311493a498c9ddb6dfb8bb21551e8d1141"
+  "size": 10041,
+  "sha256": "a5fdec0c8ce864d0f70150786547a8c67a45cde613ef81a7c7e446c6991c64e5"
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/eyeproof.py",
-  "size": 80924,
-  "sha256": "03a2a995a2dcb74c70c04078747143792f5f20437a18702931ef1b395e3f6932"
+  "size": 80945,
+  "sha256": "a84930c1cf07c3cd70b3bf505b49e40d33fed5d45cc11d6f15062de122b36f0e"
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/eyeproof_model.py",
-  "size": 62232,
-  "sha256": "28b4c24f45aba1701e709451bd42884edfd04db0148d54136e2c741e27f77bab"
+  "size": 64805,
+  "sha256": "1c17a3c8dfbfb11c019e823897f64045b49d5080789a8e1a6351fe2d9d8582be"
  },
  {
   "path": "_CANONICAL-SKILLS/visual-verification/scripts/web_capture.mjs",

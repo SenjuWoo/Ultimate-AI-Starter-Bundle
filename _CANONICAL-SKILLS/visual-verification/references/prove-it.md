@@ -59,6 +59,7 @@ rim-light shells out of the export: they read as open edges and crossing parts.
 | the front copied to the back | `mirrored-back` | right for a symmetric object, wrong for anything with a face |
 | sides left plain | `bare-side`, `side_detail_to_front` | what belongs there |
 | holes, one-sided or inside-out surfaces | `open`, `inside-out` | magenta in the sheet; the engine with back faces culled |
+| faces turned against their neighbours | `turned-faces` with the share of surface and the parts | recalculate normals to the outside in Blender, on the source; a double-sided material only hides it |
 | a flat card | `flat` | fine for foliage and far billboards |
 | parts cutting into each other at rest | `parts-cross` with the two names and a view | intended contact: `--allow "Belt:Body"`; otherwise move or trim |
 | one surface folded through itself | `folds-through-itself` | yellow marks; common after generation and decimation |

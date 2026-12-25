@@ -265,6 +265,32 @@ class ModelTests(unittest.TestCase):
         self.assertIn("inside-out", kinds(run(self.model("inverted", self.points, self.faces[:, ::-1]))))
         self.assertEqual(run(self.model("solid", self.points, self.faces))["suspects_total"], 0)
 
+    def test_faces_turned_against_their_neighbours(self):
+        """A box whose walls are wound the other way than its lids: every side is there, and half of them face inwards."""
+        middle = self.points[self.faces].mean(1)
+        lid = np.abs(middle[:, 1]) > np.abs(middle[:, [0, 2]]).max(1)
+        got = run(self.model("walls", self.points, np.where(lid[:, None], self.faces, self.faces[:, ::-1])))
+        row = next(row for row in got["suspects"] if row["kind"] == "turned-faces")
+        self.assertAlmostEqual(row["value"], got["turned_share"])
+        self.assertAlmostEqual(row["value"], 1 / 3, delta=0.03)     # the smaller side: the two lids
+        self.assertEqual(row["parts"], ["walls"])
+        # Controls: sound, turned as a whole, a leaf with a front and a back, an open sheet, a strip with one side only.
+        self.assertEqual(run(self.model("sound", self.points, self.faces))["turned_share"], 0)
+        self.assertEqual(run(self.model("mirrored", self.points, self.faces, node={"scale": [-1, 1, 1]}))["suspects"], [])
+        whole = run(self.model("whole", self.points, self.faces[:, ::-1]))
+        self.assertEqual((whole["turned_share"], "inside-out" in kinds(whole)), (0, True))
+        front = np.array([[0, 1, 2], [0, 2, 3]])
+        leaf = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0.2], [0, 1, 0]], float)
+        self.assertEqual(run(self.model("leaf", leaf, np.concatenate([front, front[:, ::-1]])))["turned_share"], 0)
+        turn = np.linspace(0, 2 * np.pi, 41)[:-1]
+        half = np.stack([np.cos(turn / 2) * np.cos(turn), np.sin(turn / 2), np.cos(turn / 2) * np.sin(turn)], 1) * 0.3
+        ring = np.stack([np.cos(turn), 0 * turn, np.sin(turn)], 1)
+        strip = np.concatenate([ring + half, ring - half])
+        at, nxt = np.arange(40), np.append(np.arange(1, 40), 40)
+        far, far_next = at + 40, np.append(np.arange(41, 80), 0)
+        faces = np.concatenate([np.stack([at, nxt, far], 1), np.stack([nxt, far_next, far], 1)])
+        self.assertEqual(run(self.model("moebius", strip, faces))["turned_share"], 0)
+
     def test_the_outline_is_compared_with_the_side_the_picture_shows(self):
         p = ball(self.points) * (1.0, 2.0, 0.5)
         path = self.model("slab", p, self.faces)
