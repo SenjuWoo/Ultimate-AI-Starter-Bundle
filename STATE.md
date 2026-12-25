@@ -11,7 +11,7 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: none; 9.9.3 is released and installed
+CURRENT TASK: 9.10.0 (Godot 4.8, Unity 6.7, Unreal 5.9: guides, `uabs engine`, pinned Godot MCP, engine version watch) is committed; push, CI, install and backups are left
 NEXT ACTION: plain maintenance. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
 SHA: 178bada8
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
@@ -27,6 +27,8 @@ INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643
 | Paste-ready prompts | `PROMPTS/GENERAL-*.txt` | Bare templates: Task, Must not change, steps; standing rules single-homed in the installed contract; private mirrors live beside the repo |
 | Project template | `PROJECT-TEMPLATE/` (STATE with Map, PLAN, ownership, vision) | seeded by `TOOLS/Initialize-Workspace.ps1` |
 | Catalog and pins | `BUNDLED-TOOLS/CATALOG.json`, `PROFILES.json`, `COMPANIONS.json`, `OFFLINE-MANIFEST.json` | audit: `TOOLS/audit_catalog_versions.py` |
+| Game engines | `TOOLS/engine_run.py` (`uabs engine`), guides in `_CANONICAL-SKILLS/game-dev-starter/references/{godot,unity,unreal}.md`, modding in `_CANONICAL-SKILLS/game-modding/references/`, watched versions in `upstreams.json` | real-engine runs take the `game-engine` lock |
+| MCP servers built from a commit | `TOOLS/pinned_mcp.py` (rows with `install: mcp-git-build` in `CATALOG.json`) | which MCP entries are the bundle's own: `match` in `PROFILES.json`, `Test-UabsBundleLaunch` in `TOOLS/UABS-Mcp-Write.ps1` |
 | Commands on PATH | `TOOLS/uabs.py` (one dispatcher for the bundle tools), `eyeproof` (`_CANONICAL-SKILLS/visual-verification/scripts/eyeproof.py`), launchers from `TOOLS/app_paths.py` | text shipped to other projects names `uabs <tool>`, never `python TOOLS/...` |
 | Hooks | `TOOLS/hooks/` (wiring `ultimate-bundle.json`); git hooks `.githooks/` | prompt router, pre-tool gates, completeness gate, PostToolUse guard (line endings + findings at cause); git: pre-commit checks, commit-msg and pre-push attribution guard |
 | Gate and tests | `TOOLS/release_gate.py`; `TESTS/` (contracts `test_release_contract.py`, pack gate `Test-Pack.ps1` in 4 timed shards) | |

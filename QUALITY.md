@@ -5,15 +5,19 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
-Version: 9.9.3
-Commit: 55887190f40a
-Date: 2026-12-24
+Version: 9.10.0
+Commit: 7f21d2276a28
+Date: 2026-12-25
 Assessor: Local Windows verification and independent reviews of the installer, hook, skill and document changes; the faults they found were fixed and re-tested. Rows this version did not touch keep their earlier evidence and say so.
 Verdict: usable-with-gaps
 Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.
 
 | Dimension | Score | Evidence |
 |---|---|---|
+| `uabs engine` (9.10.0) | 4 | run: Godot 4.8, 14 real cases with known answers (sound project, broken picture and script, an editor that dies during the import, a hanging test, an older project, C# on the wrong build), 14 of 14 verdicts right; Unreal 5.9 check and test on a C++ project, Unity 6000.7 check, two builds into one folder and a failing test, all right; cmd: `python TESTS/test_engine_run.py` 47 OK. Two reviews found wrong passes before release; they are fixed and are cases now. Not checked: macOS and Linux, Unity and Unreal versions other than the newest, very large projects. |
+| Engine guides (9.10.0) | 4 | run: the commands of the three pages were tried on the real engines, and the Godot mod route (loose loader plus a `.pck`) ran inside an exported game; compare: versions and habits against the makers' release notes. Not measured: an agent building a game with and without the pages. |
+| Ownership of MCP entries (9.10.0) | 4 | cmd: `Test-McpUserState`, `Test-McpProfiles`, `Test-HermesProfiles`, `Test-InstallerSteps`, `Test-Uninstall` PASS on throw-away folders: an entry of the user with a bundle name stays as it is in every app, an old entry of the bundle moves over, a damaged one is repaired. Limit: an editor path the user wrote into the bundle's own Godot entry is set back to `GODOT_PATH`. |
+| Pinned Godot MCP build (9.10.0) | 4 | run: built from its commit in 15 seconds, answers a tool list and refuses a script path as a node type; cmd: `python TESTS/test_pinned_mcp.py` 11 OK (failed, killed, damaged and offline builds). |
 | Release gate | 3 | cmd: full CI on the released commit, four Python versions (run ids under post-release checks). The one-piece local gate was not run: the PC was in use by other projects. |
 | 3D check (`eyeproof model`, 9.9.0) | 4 | cmd: `python TESTS/test_eyeproof_model.py` 16 OK, each fault built next to a sound control; run: nine generated test models, all seven faulty ones named, both sound ones quiet. Limits: it names suspects and saves the views, a person or model still looks; added glow or rim-light shells read as open edges, so leave them out of the export. Not checked: a large set of real game assets. |
 | GPT-6.3 rules and model table (9.9.0) | 3 | cmd: `python TESTS/test_codex_models.py` 11 OK with made-up, missing and cut-off model lists; run: the live table keeps every helper on Astra, the only 6.3 model listed today. The Astra rules answer documented complaints with sources in `docs/TOOL-EVALUATIONS.md`. Not measured: the same tasks with and without the rules. |
