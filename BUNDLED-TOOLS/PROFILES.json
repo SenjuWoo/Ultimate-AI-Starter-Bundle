@@ -223,13 +223,13 @@
     ]
   },
   "shipped_launches": {
-    "why": "How the bundle knows its own MCP entries. An entry under one of these names is the bundle's only when all it starts (command and arguments, one per line, / for \\) equals one of these regular expressions; one with another program, a wrapper, an extra argument or no version (what a server's own manual says to write) is the user's and is never changed, recorded or removed. Every launch a release ever wrote belongs here: when a server's command or arguments change, keep the old expression and add the new one. A version bump needs nothing.",
+    "why": "How the bundle knows its own MCP entries. An entry under one of these names is the bundle's only when all it starts (command and arguments, one per line, / for \\) equals one of these regular expressions; one with another program, a wrapper, an extra argument or no version (what a server's own manual says to write) is the user's and is never changed, recorded or removed. Every launch a release ever wrote belongs here: when a server's command or arguments change, keep the old expression and add the new one. A version bump needs nothing. A path in an expression stands for any folder where a program, a browser or a project may lie on a PC: an entry that differs in that path only is the bundle's and moves to the copy the bundle registers.",
     "servers": [
       { "ids": ["context7", "context-7"], "launches": ["npx\n-y\n@upstash/context7-mcp@\\d[\\w.+-]*"] },
       { "ids": ["github", "github-mcp", "github-mcp-server"], "launches": [".+/Ultimate-AI-Starter-Bundle/github-mcp-server/github-mcp-server\\.exe\nstdio\n--toolsets\ncontext,repos,pull_requests,actions,issues", "npx\n-y\n@modelcontextprotocol/server-github(?:@\\d[\\w.+-]*)?"] },
       { "ids": ["headroom", "headroom-mcp"], "launches": ["(?:.+/)?headroom(?:\\.exe)?\nmcp\nserve"] },
       { "ids": ["toolbox"], "launches": [".+/uabs-toolbox(?:\\.exe|\\.cmd)?"] },
-      { "ids": ["serena"], "launches": [".+/serena\\.exe\nstart-mcp-server\n--context\n[\\w-]+\n--enable-web-dashboard\nfalse(?:\n--project\n.+|\n--project-from-cwd)?"] },
+      { "ids": ["serena"], "launches": [".+/\\.local/bin/serena\\.exe\nstart-mcp-server\n--context\n(?:agent|claude-code|codex|grok)\n--enable-web-dashboard\nfalse(?:\n--project\n.+|\n--project-from-cwd)?"] },
       { "ids": ["codebase-memory-mcp", "codebase-memory"], "launches": [".+/codebase-memory-mcp(?:\\.exe|\\.cmd)?"] },
       { "ids": ["playwright-mcp", "playwright"], "launches": ["npx\n(?:-y\n)?@playwright/mcp@\\d[\\w.+-]*(?:\n--executable-path\n.+)?"] },
       { "ids": ["chrome-devtools", "chrome-devtools-mcp"], "launches": ["npx\n-y\nchrome-devtools-mcp@\\d[\\w.+-]*\n--no-usage-statistics"] },

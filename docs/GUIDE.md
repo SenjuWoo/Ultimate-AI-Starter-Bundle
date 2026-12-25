@@ -471,7 +471,8 @@ uabs engine build '<project>' --out '<folder>'
 ```
 
 `check` finds what does not compile or load, `test` runs the project's own tests
-(for Godot and Unity a file that does not load fails it too),
+(a Godot or Unity file that the engine reports as broken fails it too; what it
+cannot see is named as not covered),
 `shot` writes real frames to look at (Godot and Unreal), and `build` makes the
 game itself. The project decides the engine and its version: a Godot project of
 another version is opened only with `--upgrade`, because that changes its files.

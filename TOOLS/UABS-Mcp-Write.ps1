@@ -1353,10 +1353,10 @@ function Add-UabsMcpToml {
       if ($Provider -eq 'Codex' -and $existing.Success -and $policy.Tuned -and $launch.Trim()) {
         # A table the user tuned keeps its launcher and arguments; only a pinned
         # npm package moves to the catalog version, in place. Comments behind its last
-        # row belong to what follows. With `match` the launcher is known to be the bundle's.
+        # row belong to what follows. A launch the bundle is known to have written moves whole.
         $was = $existing.Value.Substring(0, (Get-UabsTomlRowsEnd $existing.Value))
         $updated = $was
-        if ($s['match'] -and $cmdToml) {
+        if ($cmdToml -and @(Get-UabsShippedLaunches $s).Count) {
           $rows = @(Get-UabsTomlLaunchRows $was | Sort-Object Index -Descending)
           if (@($rows | ForEach-Object { $_.Groups['key'].Value } | Sort-Object) -join ' ' -ceq 'args command') {
             foreach ($row in $rows) {

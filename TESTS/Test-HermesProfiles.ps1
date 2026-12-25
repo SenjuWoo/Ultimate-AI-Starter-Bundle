@@ -10,7 +10,7 @@ if ($errors.Count) { throw 'Hermes profile migrator does not parse.' }
 # Load real planning code without executing the migrator's live-profile entry point.
 foreach ($name in @('ConvertTo-UabsPlain', 'Copy-UabsValue', 'Get-UabsFallbackSignature', 'Get-MoaModelId',
     'Get-MoaMigrationPlan', 'Get-DelegationMigrationPlan', 'Ensure-UabsProfilePrefs', 'Add-UabsPlan', 'Add-UabsLedger',
-    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Test-UabsUserServer', 'Ensure-UabsServer', 'Select-UabsTaskServers', 'Remove-UabsServer', 'Get-UabsUnityServerArgs')) {
+    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Test-UabsUserServer', 'Ensure-UabsServer', 'Get-UabsCoreSpec', 'Test-UabsServerWired', 'Select-UabsTaskServers', 'Remove-UabsServer', 'Get-UabsUnityServerArgs')) {
   $definition = $ast.Find({ param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
   }, $true)
@@ -35,7 +35,7 @@ $script:UabsModelAliases = @{}
 $script:UabsRetiredModels = @()
 $script:UabsDiscouragedPlugins = @()
 $script:UabsSharedPlugins = @()
-$script:Ledger = @{ kept = (New-Object 'System.Collections.Generic.List[string]'); untouched = (New-Object 'System.Collections.Generic.List[string]'); removed = (New-Object 'System.Collections.Generic.List[string]'); migrated = (New-Object 'System.Collections.Generic.List[string]') }
+$script:Ledger = @{ kept = (New-Object 'System.Collections.Generic.List[string]'); untouched = (New-Object 'System.Collections.Generic.List[string]'); removed = (New-Object 'System.Collections.Generic.List[string]'); migrated = (New-Object 'System.Collections.Generic.List[string]'); newly_created = (New-Object 'System.Collections.Generic.List[string]') }
 $script:Plan = New-Object 'System.Collections.Generic.List[object]'
 $script:Failures = New-Object 'System.Collections.Generic.List[string]'
 $script:Checked = 0
@@ -122,6 +122,14 @@ foreach ($mine in @(@{ url = 'https://mcp.context7.com/mcp'; enabled = $true }, 
   Ensure-UabsServer 'default' $map 'context7' $core 'context7'
   Assert-That (Test-UabsValueEqual $map.context7 $mine) 'the user''s own context7 was changed'
   Assert-That $script:UserServers.ContainsKey('default|context7') 'the later check does not know that context7 is the user''s'
+}
+# The profiles for other work get the bundle's server, not a copy of the one the user wrote for the default profile.
+foreach ($mine in @(@{ command = 'npx'; args = @('-y', '@upstash/context7-mcp') }, @{ command = 'npx'; args = @('-y', '@upstash/context7-mcp@4.4.2', '--api-key', 'x') }, @{ url = 'https://mcp.context7.com/mcp' })) {
+  $spec = Get-UabsCoreSpec @{ context7 = $mine } 'context7' @('context-7') $core 'context7'
+  Assert-That (Test-UabsValueEqual $spec $core) ('the other profiles would get the user''s own context7: ' + (@($mine.args) -join ' '))
+  $map = @{}
+  Ensure-UabsServer 'skyrim' $map 'context7' $spec 'context7'
+  Assert-That (Test-UabsServerWired $map.context7 $map.context7 'context7') 'the check after the migration would stop it'
 }
 $script:UserServers.Clear()
 $map = @{ context7 = @{ enabled = $true } }

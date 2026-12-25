@@ -252,6 +252,16 @@ try {
       headroom = [ordered]@{ command = 'headroom'; args = @('mcp', 'serve', '--verbose') }
     }
   }
+  # Servers of the user under the bundle's names: the command from the server's own manual, and working copies elsewhere.
+  $ownExe = @('headroom', 'uabs-toolbox' | ForEach-Object { Join-Path $R "mine\$_.exe" })
+  foreach ($exe in $ownExe) { Write-Text $exe 'mine' }
+  $agMcp = Join-Path $ag 'mcp_config.json'
+  Write-Text $agMcp ((ConvertTo-UabsJsonText ([ordered]@{ mcpServers = [ordered]@{
+    context7 = [ordered]@{ command = 'npx'; args = @('-y', '@upstash/context7-mcp') }
+    headroom = [ordered]@{ command = $ownExe[0]; args = @('mcp', 'serve') }
+    toolbox = [ordered]@{ command = $ownExe[1]; args = @() }
+  } })) + "`n")
+  $ownMcp = [IO.File]::ReadAllText($agMcp)
   Write-Text (Join-Path $H '.claude.json') ((ConvertTo-UabsJsonText $claudeJson) + "`n")
   $codexToml = Join-Path $codex 'config.toml'
   $codexUser = "model = `"gpt`"`r`n`r`n# my server`r`n[mcp_servers.mine]`r`ncommand = `"mine.exe`"`r`n"
@@ -382,6 +392,7 @@ try {
   $cj = [IO.File]::ReadAllText((Join-Path $H '.claude.json')) | ConvertFrom-Json
   $cjNames = @($cj.mcpServers.PSObject.Properties.Name) -join ','
   Check 'Claude MCP: context7 and toolbox removed; user servers and a same-named variant kept' (($cjNames -eq 'my-server,headroom') -and ($cj.numStartups -eq 3) -and ((ConvertTo-Json $cj.mcpServers.headroom -Compress) -ceq (ConvertTo-Json ([pscustomobject]$claudeJson.mcpServers.headroom) -Compress))) $cjNames
+  Check 'Antigravity MCP: an unpinned context7 and working copies of the user are kept' ([IO.File]::ReadAllText($agMcp) -ceq $ownMcp)
   $kj = [IO.File]::ReadAllText((Join-Path $kimi 'mcp.json')) | ConvertFrom-Json
   Check 'Kimi MCP: bundle headroom removed' (@($kj.mcpServers.PSObject.Properties).Count -eq 0)
 

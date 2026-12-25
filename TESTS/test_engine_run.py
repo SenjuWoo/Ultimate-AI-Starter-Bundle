@@ -290,6 +290,16 @@ class GodotVerdicts(Case):
         self.assertEqual((out / "frame_mine.png").read_bytes(), b"mine")
         self.assertEqual(engine.shot(self.job(engine, "shot", [(0, ""), (0, "")], "--out", str(out))).code, er.FAULT)
 
+    def test_what_a_plugin_says_with_push_error_is_shown_and_not_counted(self):
+        said = "ERROR: Noisy: the update server could not be reached\n   at: push_error (core/variant/variant_utility.cpp:1024)\n"
+        broken = "ERROR: Failed loading resource: res://a.tres.\n   at: _load (core/io/resource_loader.cpp:343)\n"
+        for text, code in ((said, er.PASS), (said + broken, er.FAULT)):
+            engine = self.godot({"a.gd": "extends Node\n"})
+            result = engine.check(self.job(engine, "check", [(0, text), (0, "UABS-CHECKED 1")]))
+            self.assertEqual(result.code, code, result.lines + result.problems)
+            self.assertIn("Noisy", " ".join(result.lines))
+            self.assertNotIn("Noisy", " ".join(result.problems))
+
     def test_a_dry_run_leaves_no_trace(self):
         engine, out = self.godot({"export_presets.cfg": PRESET}), self.tmp / "none"
         for command in ("check", "shot", "build"):
@@ -339,6 +349,10 @@ class UnityVerdicts(Case):
         engine = self.unity()
         result = engine.check(self.job(engine, "check", [(6, UNITY_COMPILE)]))
         self.assertEqual((result.code, len(result.problems)), (er.FAULT, 1))
+        # How the 1.4.0 command words it when its own list replaces the log
+        listed = "Scripts have compiler errors.\n  CS0029 Assets\\A.cs(1,26): Cannot convert\n  CS0029 Assets\\A.cs(1,26): Cannot convert\n  [crash] Scripts have compiler errors.\n"
+        result = engine.check(self.job(engine, "check", [(6, listed)]))
+        self.assertEqual((result.code, result.problems), (er.FAULT, ["CS0029 Assets\\A.cs(1,26): Cannot convert"]))
 
     def test_a_file_unity_could_not_import_fails_until_it_changes(self):
         engine = self.unity()
@@ -350,7 +364,8 @@ class UnityVerdicts(Case):
         first = ("Importing 'GUID: 1a - Path: Assets/a (1).png' with importer (TextureImporter)\nCould not create asset from Assets/a (1).png: File could not be read\n"
                  "Imported 'GUID: 1a' -> (Import Result ID: '1')\nImporting 'GUID: 2a - Path: Assets/b.uxml' with importer (ScriptedImporter)\n"
                  ": Syntax - Xml is not valid, exception during parsing\nImported 'GUID: 2a' -> (x)\nImporting 'GUID: 3a - Path: Assets/c.shader' with importer (ShaderImporter)\n"
-                 "Imported 'GUID: 3a' -> (x)\nShader error in '': Parse error: syntax error at line 1\nCouldn't read file %s/Assets/d.mat.\n"
+                 "Imported 'GUID: 3a' -> (x)\nImporting 'GUID: 4a - Path: Assets/d.mat' with importer (N)\nCouldn't read file %s/Assets/d.mat.\n"
+                 "Imported 'GUID: 4a' -> (x)\nShader error in '': Parse error: syntax error at line 1\n"
                  "Shader error in 'Hidden/X': wrong at Packages/com.unity.x/y.shader(3)\n" % home)
 
         def check(log, project_log=None):
@@ -372,6 +387,93 @@ class UnityVerdicts(Case):
         self.assertEqual(check("", mended).code, er.PASS)
         self.assertEqual(check("").code, er.PASS)
 
+    def shaders(self):
+        """A project with a sound shader and one that is broken; both were imported in this run."""
+        engine = self.unity()
+        for name in ("Library", "Assets"):
+            (engine.root / name).mkdir()
+        for name in ("Broken", "Sound"):
+            (engine.root / "Assets" / (name + ".shader")).write_text('// x\nShader "Custom/%s" {}' % name, encoding="utf-8")
+        imports = "".join("Importing 'GUID: %d - Path: Assets/%s.shader' with importer (ShaderImporter)\nImported 'GUID: %d' -> (x)\n" % (n, name, n)
+                          for n, name in enumerate(("Broken", "Sound")))
+
+        def check(log):
+            def write(argv):
+                Path(argv[argv.index("--log-file") + 1]).write_text(log, encoding="utf-8")
+                return 0, ""
+            return engine.check(self.job(engine, "check", [write]))
+        return engine, imports, check
+
+    def test_a_shader_error_belongs_to_the_shader_it_names(self):
+        for said in ("undeclared identifier 'nope' at line 9 (on d3d11)", "Couldn't open include file 'Assets/Missing.hlsl'. at line 9",
+                     "Couldn't open include file 'Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl'. at line 9"):
+            with self.subTest(said=said):
+                engine, imports, check = self.shaders()
+                line = "Shader error in 'Custom/Broken': " + said
+                self.assertEqual(check(imports + line + "\n").problems, [line])
+                self.assertEqual(check("").code, er.FAULT)
+                (engine.root / "Assets" / "Sound.shader").write_text('Shader "Custom/Sound" { }  // edited', encoding="utf-8")
+                self.assertEqual(check("").code, er.FAULT, "another shader changed")
+                (engine.root / "Assets" / "Broken.shader").write_text('Shader "Custom/Broken" { }  // mended', encoding="utf-8")
+                self.assertEqual(check("").code, er.PASS)
+                shutil.rmtree(engine.root)
+
+    def test_a_shader_error_of_a_build_finds_a_shader_that_was_imported_long_ago(self):
+        engine, _, _ = self.shaders()
+        cached = engine.root / "Library" / "PackageCache" / "com.vendor.fx@1a2b" / "Shaders"
+        cached.mkdir(parents=True)
+        (cached / "Glow.shader").write_text('Shader "Vendor/Glow" {}', encoding="utf-8")
+        for name, file in (("Custom/Broken", "Assets/Broken.shader"), ("Vendor/Glow", "Packages/com.vendor.fx/Shaders/Glow.shader")):
+            line = "Shader error in '%s': wrong at line 3" % name
+            self.assertEqual(er.unity_unread(line, engine.root), {line: [file]})
+        self.assertTrue(er.unity_path(engine.root, "Packages/com.vendor.fx/Shaders/Glow.shader").is_file())
+
+    def test_what_the_projects_own_code_logs_is_no_broken_file(self):
+        engine, imports, check = self.shaders()
+        (engine.root / "Assets" / "levels.json").write_text("{}", encoding="utf-8")
+        stack = "UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,string)\nUnityEngine.Debug:Log (object)\nBoot:Init () (at Assets/Boot.cs:5)\n\n"
+        for said in ("Couldn't read file Assets/levels.json from the cache, reading it again\n" + stack, "Couldn't read file settings.json, using defaults\n",
+                     "Unable to parse file Assets/levels.json\n", "Unknown error occurred while loading 'Assets/levels.json'\nsecond line\n" + stack):
+            with self.subTest(said=said):
+                self.assertEqual((check(imports + said).code, check("").code), (er.PASS, er.PASS))
+
+    def test_a_memory_file_of_another_shape_is_started_again(self):
+        engine, imports, check = self.shaders()
+        for text in ("[1]", '{"a": 3}', '{"a": [1, 2, 3]}', '{"a": [null, null]}', "nonsense"):
+            (engine.root / "Library" / "uabs-unread.json").write_text(text, encoding="utf-8")
+            self.assertEqual(check(imports).code, er.PASS, text)
+
+    def test_an_assembly_that_cannot_be_made_is_a_fault_and_a_crashed_compiler_is_not(self):
+        engine = self.unity()
+        for text, code in (("One or more cyclic dependencies detected between assemblies: Assets/A/A.asmdef, Assets/B/B.asmdef", er.FAULT),
+                           ("Assembly with name 'A' already exists (Assets/B/B.asmdef)", er.FAULT),
+                           ("Folder 'Assets/A/' contains multiple assembly definition files (Assets/A/A2.asmdef)", er.FAULT),
+                           ("[ScriptCompilation] Requested script compilation because: X (Assets/A.asmdef)", er.NO_VERDICT),
+                           ("Unhandled exception. System.TypeInitializationException: System.Console", er.NO_VERDICT)):
+            def write(argv, text=text):
+                Path(argv[argv.index("--log-file") + 1]).write_text(text + "\nScripts have compiler errors.\n", encoding="utf-8")
+                return 6, "[crash] Scripts have compiler errors.\nError: Unity process exited with code 1."
+            result = engine.check(self.job(engine, "check", [write]))
+            self.assertEqual((result.code, result.problems), (code, [text] if code == er.FAULT else []))
+
+    def test_what_stopped_a_test_run_or_a_build_is_read_from_the_editors_log(self):
+        engine = self.unity()
+        (engine.root / "Logs").mkdir()
+
+        def write(log, said):
+            def answer(argv):
+                (engine.root / "Logs" / "build.log").write_text(log, encoding="utf-8")
+                return 6, said
+            return answer
+        error = "Assets\\A.cs(1,26): error CS0029: Cannot convert"
+        result = engine.test(self.job(engine, "test", [write(error + "\nScripts have compiler errors.\n", "Error: Test run did not complete.")]))
+        self.assertEqual((result.code, result.problems), (er.FAULT, [error]))
+        failed = "DisplayProgressNotification: Build Failed\n%s\nBuild Finished, Result: Failure.\nFailed to build player.\n"
+        for why, code in (("'' is an incorrect path for a scene file. BuildPlayer expects paths relative to the project folder.", er.FAULT),
+                          ("Android SDK not found", er.NO_VERDICT)):
+            result = engine.build(self.job(engine, "build", [write(failed % why, "Error: Build failed (exit 1).")], "--out", str(self.tmp / "o")))
+            self.assertEqual((result.code, result.problems), (code, [why]))
+
     def test_a_broken_assembly_definition_is_a_fault(self):
         engine = self.unity()
         said = "Scripts have compiler errors.\n  [license] [Licensing::Module] LicensingClient has failed validation; ignoring\nError: Unity process exited with code 1."
@@ -381,7 +483,6 @@ class UnityVerdicts(Case):
             return 6, said
         result = engine.check(self.job(engine, "check", [write]))
         self.assertEqual((result.code, result.problems), (er.FAULT, ["JSON parse error: Invalid value. (Assets/bad.asmdef)"]))
-        self.assertEqual(engine.check(self.job(engine, "check", [(6, said)])).code, er.FAULT)
 
     def test_an_editor_that_never_started_gives_no_verdict(self):
         engine = self.unity()
@@ -479,6 +580,10 @@ class UnrealVerdicts(Case):
         for line, notes in ((";+BlockedNames=ShellToolset", 1), ("+BlockedNames=ShellToolset", 0)):
             game.write_text("[/Script/ToolsetRegistry.ToolsetRegistrySettings]\n%s\n" % line, encoding="utf-8")
             self.assertEqual(len(self.unreal().notes()), notes)
+        game.write_text("[/Script/Other.Settings]\n+BlockedNames=ShellToolset\n", encoding="utf-8")
+        self.assertEqual(len(self.unreal().notes()), 1)  # Unreal reads the line in its own section only
+        self.assertEqual(self.unreal([{"Name": "ModelContextProtocol", "Enabled": False}]).notes(), [])
+        self.assertEqual(len(self.unreal([{"Name": "AllToolsets", "Enabled": False}, {"Name": "ShellToolset", "Enabled": True}]).notes()), 1)
 
     def code(self, engine):
         """The same project with C++ code whose targets keep the name they were made with."""

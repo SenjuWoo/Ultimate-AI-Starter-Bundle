@@ -374,7 +374,8 @@ function Get-UabsCoreSpec([hashtable]$DefaultMap, [string]$Id, [string[]]$Aliase
   foreach ($name in @($Id) + $Aliases) {
     if (-not $DefaultMap.ContainsKey($name)) { continue }
     $entry = $DefaultMap[$name]
-    if ($name -ne $Id -and -not (Test-UabsServerFamily $entry $Family)) { continue }
+    # A server of the user under this id is theirs in that profile only; the others get the bundle's.
+    if (-not (Test-UabsServerFamily $entry $Family)) { continue }
     $spec = Copy-UabsValue $Fallback
     foreach ($field in @('command', 'args')) {
       if ($entry.ContainsKey($field)) { $spec[$field] = Copy-UabsValue $entry[$field] }
@@ -1171,8 +1172,7 @@ try {
   $headroom = Get-UabsCoreSpec $maps['default'] 'headroom' @('headroom-mcp') @{
     command = $headroomCommand; args = @('mcp', 'serve'); enabled = $true; connect_timeout = 30
   } 'headroom'
-  # A default entry naming a different but existing headroom.exe is moved to the
-  # resolved one once; a custom launcher (not a headroom.exe) stays the user's.
+  # A default entry naming a different but existing headroom.exe is moved to the resolved one once.
   if ($headroomCommand -ne 'headroom' -and $headroom.command -and ([string]$headroom.command) -ine $headroomCommand -and
       ([IO.Path]::GetFileName([string]$headroom.command) -ieq 'headroom.exe') -and (Test-Path -LiteralPath ([string]$headroom.command) -PathType Leaf)) {
     $headroom.command = $headroomCommand

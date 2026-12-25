@@ -366,8 +366,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
-  "size": 61778,
-  "sha256": "27711001f1b386da30f073bc870bfe9b96e16b4991aaba64582757168cf9f232"
+  "size": 62019,
+  "sha256": "6dd46cd15541fec93b46e25d0053a5ceda78e3f9891a943dc6e7af1f44e3d355"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 119106,
-  "sha256": "4347a2cebfaf538df1daa46f30b0cfcf6a6f8926e81d87873aea42cd867ca618"
+  "size": 119387,
+  "sha256": "47da78bc39e2fcc722e702d5bdd51f71ed3c2bbdcd2d5ee94f035e4daa326f0e"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4411,8 +4411,8 @@
  },
  {
   "path": "INSTALL-AIO.ps1",
-  "size": 291921,
-  "sha256": "a99b0a77d4e8fa0ff41397a67b9502db149d2b6ecae5be9b1810a316e3d72b61"
+  "size": 292563,
+  "sha256": "f13c6702e540589a0936e07944b1b5065d76a32effbcf0e778f9fad53bb6994a"
  },
  {
   "path": "INSTALL-REMOTE.bat",
@@ -4556,8 +4556,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 14826,
-  "sha256": "8da550a41cd5cbc945818d60e1940865bceb0cf7a3da00bdf41f67e9232e501d"
+  "size": 15244,
+  "sha256": "97debd19d603a65e4340f5fdde18637051d51aba3d294a0801e37168b0990065"
  },
  {
   "path": "README.md",
@@ -4696,8 +4696,8 @@
  },
  {
   "path": "TESTS/Test-HermesProfiles.ps1",
-  "size": 18306,
-  "sha256": "6c563b532f21cf14770c93ab92f3e0059ef3dea8258274abf38d0f6790536453"
+  "size": 19182,
+  "sha256": "886a040be54f6d50c42edafee9f434e8fc48829366ec44ff5f9cf4691f806e7a"
  },
  {
   "path": "TESTS/Test-HookPrerequisites.ps1",
@@ -4751,13 +4751,13 @@
  },
  {
   "path": "TESTS/Test-McpProfiles.ps1",
-  "size": 110465,
-  "sha256": "f140f8080c4af039327907eaa8449cbe32287fb0ce140b9521e4ddd297d8afeb"
+  "size": 110701,
+  "sha256": "59f2e619ba07f3371d65b817b32bac79f64d4b2c9980b34db550e2b3b4027b0f"
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 80408,
-  "sha256": "b576bb7c61d7b7681d73be7a292683c920282552e2ae6e7f20ad1a79ee77f5fc"
+  "size": 81277,
+  "sha256": "448214a48aeec8074dd85956568bbd79f8d69b1036ad2f8ed513265fe70fb47d"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -4846,8 +4846,8 @@
  },
  {
   "path": "TESTS/Test-Uninstall.ps1",
-  "size": 38249,
-  "sha256": "7ac1758fa78053438ddb84a1dd9b918934ff44f28c27a3f22259157a3d0bd7ae"
+  "size": 39058,
+  "sha256": "3046afc7ccdc26e98905dfec51449d2a46c8a6bdb7f52b3a67fa34b6e651dffd"
  },
  {
   "path": "TESTS/Test-UserProfile.ps1",
@@ -5101,8 +5101,8 @@
  },
  {
   "path": "TESTS/test_engine_run.py",
-  "size": 38966,
-  "sha256": "c22910a49e915d8a821cf533518a3d0d5fec970cf1c4948dbb1f2ac0e9dfbdfe"
+  "size": 46945,
+  "sha256": "3204492a5001b028a6c84c5dd4492facd30d4c684b6654d96f40f59c4e8e017a"
  },
  {
   "path": "TESTS/test_eyeproof.py",
@@ -5536,8 +5536,8 @@
  },
  {
   "path": "TOOLS/Migrate-HermesProfiles.ps1",
-  "size": 91595,
-  "sha256": "85017c724165d49f8675d51c5089b11271db7d539f14ce63cf8e84986df3195f"
+  "size": 91617,
+  "sha256": "37e0887280d83acc9720af5a6b5f98e190cd9186dee99b8f6e4a3973dcfcf801"
  },
  {
   "path": "TOOLS/Refresh-Release-Metadata.ps1",
@@ -5616,8 +5616,8 @@
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 88826,
-  "sha256": "5f6a2de6d3452f8147637f127cbbd0f62a89b4eae12e14cba5be64c3082a94e4"
+  "size": 88853,
+  "sha256": "072ad3dfa138210f58a7359f080b65723ec574c448fefea71708e504a1f9e2dc"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",
@@ -5751,8 +5751,8 @@
  },
  {
   "path": "TOOLS/engine_run.py",
-  "size": 60677,
-  "sha256": "6d9004bda2a7a1228d6d58aa1fdf8a9c2d3fdf82304bdcdf7964184dd24686c2"
+  "size": 66852,
+  "sha256": "ed4ba827f8bf9ff7327ad38b9cf08c1904ff6433495c8a3ff894d6fba71f5141"
  },
  {
   "path": "TOOLS/field_report.py",
@@ -6101,8 +6101,8 @@
  },
  {
   "path": "UNINSTALL.ps1",
-  "size": 84558,
-  "sha256": "ea103b107a7a8fa70e1d576ca1537d437fdaa6c6c8875a95ea42b0d1ec541a0e"
+  "size": 85636,
+  "sha256": "4094c21da1f1be21341247c1cfce8499311181cd70b4ce9b20e4b33cc1c115e6"
  },
  {
   "path": "VALIDATION.json",
@@ -11106,8 +11106,8 @@
  },
  {
   "path": "docs/GUIDE.md",
-  "size": 74008,
-  "sha256": "6ca18b30c2560a2bd9fc8d0942229f15012db4e98ab3f258d4cba0d6487816ee"
+  "size": 74062,
+  "sha256": "b7721c86937f72f630ca3f157ec42c9989231cada2de6947923bb06cd2312064"
  },
  {
   "path": "docs/HERMES-MODELS.md",

@@ -274,14 +274,16 @@ def last_lines(text):
     return [line for line in COLOUR.sub("", text).splitlines() if line.strip()][-8:]
 
 
-def godot_problems(text):
-    """Each error with the place it names on the next line."""
+def godot_problems(text, said=None):
+    """Each error with the place it names on the next line. With the list `said`, what a script reports with push_error()
+    goes there: while the editor opens a project that is a plugin's own message, not a file that does not load."""
     lines, out = COLOUR.sub("", text).splitlines(), []
     for index, line in enumerate(lines):
         if GODOT_PROBLEM.search(line) and not line.lstrip().startswith("at:"):
             place = lines[index + 1].strip() if index + 1 < len(lines) else ""
             where = re.search(r"\((res://[^)]+)\)", place)
-            out.append(line.strip() + ("  " + where.group(1) if where else ""))
+            own = said is not None and place.startswith("at: push_error ")
+            (said if own else out).append(line.strip() + ("  " + where.group(1) if where else ""))
     return unique(out)
 
 
@@ -296,6 +298,7 @@ class Godot:
         layout = re.search(r"(?m)^config_version=(\d+)", text)
         self.wanted = found[1] if found else "3" if layout and int(layout[1]) < 5 else ""
         self.quiet = re.search(r"(?m)^run/disable_std(?:err|out)=true", text)
+        self.said = []
         self.exe = self._find()
 
     @staticmethod
@@ -367,7 +370,7 @@ class Godot:
     def _import(self, job):
         """(what the editor named while it imported, the result when it did not get through)."""
         code, text = job.run(self._base() + ["--import"])
-        problems = godot_problems(text)
+        problems = godot_problems(text, self.said)
         if code is None:
             return problems, job.timed_out(problems)
         # A step it began and never finished: the editor died, whatever its exit code says.
@@ -402,7 +405,7 @@ class Godot:
         if not job.args.dry_run:
             script.write_text(GODOT_CHECK, encoding="utf-8")
         code, text = job.run(self._base() + ["-s", str(script).replace("\\", "/")])
-        problems += [line for line in godot_problems(text) if "uabs-check" not in line]
+        problems += [line for line in godot_problems(text, self.said) if "uabs-check" not in line]
         if code is None:
             return job.timed_out(problems), False
         count = re.search(r"UABS-CHECKED (\d+)", text)
@@ -415,6 +418,7 @@ class Godot:
         lines = ["%s scripts, scenes and resources loaded" % count.group(1), "not covered: shaders (they compile only with a window: use `shot`)"]
         if self.quiet:
             lines.append("not covered: errors of scripts while they start; the project hides them (run/disable_stderr)")
+        lines += ["said by a script of the project, not counted: " + line for line in unique(self.said)[:3]]
         return Result(FAULT if problems or bad or code else PASS if int(count[1]) else NO_VERDICT, lines, problems), True
 
     def test(self, job):
@@ -568,30 +572,104 @@ def counted(name, passed, skipped, total, faults):
 
 # ---------------------------------------------------------------- Unity
 
-# What Unity 6000.7 says about a file it cannot import. It exits 0 all the same.
+# What Unity 6000.7 says about a file it cannot import. It exits 0 all the same. These stand between "Importing" and
+# "Imported" of that file; anywhere else the same words are a message of the project's own code.
 UNITY_UNREAD = re.compile(r"Could not create asset from |Unable to parse file |Unknown error occurred while loading |FreeType error: |Couldn't read file |"
-                          r"Errors during import of |Error while reading movie: |Asset import failed|JSON parse error: |Shader error in |"
-                          r"Compute shader .* was not imported|: Syntax - Xml is not valid|(?:Assets|Packages)/.*?: error: ")
+                          r"Errors during import of |Error while reading movie: |Asset import failed|: Syntax - Xml is not valid|(?:Assets|Packages)/.*?: error: ")
+# These it says later, or before the imports begin.
+UNITY_UNREAD_LATER = re.compile(r"JSON parse error: .*\((?:Assets|Packages)/|Unknown error occurred while loading '(?:Assets|Packages)/|"
+                                r"Shader error in '|Compute shader .* was not imported")
+UNITY_IMPORTING = re.compile(r"(?m)^Importing 'GUID: \w+ - Path: (.+?)' with importer")
+UNITY_BLIND = ("not covered: broken or missing references inside scenes and prefabs, shader code outside surface shaders (Unity compiles it when it is "
+               "drawn), and files an earlier editor session failed to import")
+
+
+def unity_path(root, name):
+    """The file Unity calls Assets/... or Packages/<package>/...; a package from a registry lies in Library/PackageCache."""
+    path = root / name
+    package = re.match(r"Packages/([^/]+)/(.+)", name)
+    if package and not path.exists():
+        cached = sorted((root / "Library" / "PackageCache").glob(package[1] + "@*"))
+        return cached[0] / package[2] if cached else path
+    return path
+
+
+def unity_shader_file(root, said, imported):
+    """The files a shader error is about. Unity names the shader and not its file: the ones imported in this run are looked at
+    first, then all of the project. [] when it is not one of the project's or of a package's."""
+    shader = re.match(r"Shader error in '([^']*)'", said)
+    compute = re.match(r"Compute shader (.+) was not imported", said)
+
+    def fits(name):
+        if compute:
+            return name.endswith("/" + compute[1])
+        try:
+            text = unity_path(root, name).read_text(encoding="utf-8-sig", errors="replace")
+        except OSError:
+            return False
+        own = re.search(r'(?m)^\s*Shader\s+"([^"]+)"', text)
+        return (own[1] if own else "") == shader[1]
+
+    def everywhere():
+        kind = "*.compute" if compute else "*.shader"
+        for path in (path for part in ("Assets", "Packages") for path in (root / part).rglob(kind)):
+            yield path.relative_to(root).as_posix()
+        cache = root / "Library" / "PackageCache"
+        for path in cache.glob("*/**/" + kind) if cache.is_dir() else ():
+            package, _, rest = path.relative_to(cache).as_posix().partition("/")
+            yield "Packages/%s/%s" % (package.partition("@")[0], rest)
+    kind = ".compute" if compute else ".shader"
+    mine = [name for name in dict.fromkeys(imported) if name.endswith(kind) and fits(name)]
+    return mine or [name for name in everywhere() if (compute or shader[1]) and fits(name)][:1]
 
 
 def unity_unread(text, root):
-    """{what Unity said: the files it is about}. A line without a name is about the file being imported, or one of this run's shaders."""
-    home, now, shaders, found = root.as_posix() + "/", None, [], {}
-    for line in text.splitlines():
-        begun = re.match(r"Importing 'GUID: \w+ - Path: (.+?)' with importer", line)
+    """{what Unity said: the files it is about, the broken one first}."""
+    home, now, found, lines = root.as_posix() + "/", None, {}, text.splitlines()
+    imported = UNITY_IMPORTING.findall(text)
+    older = not imported and "Start importing " in text  # an editor before 6000.6 marks its imports in another way
+
+    def own_message(index):
+        """Whether the lines after this one are the stack of a Debug.Log call."""
+        for line in lines[index + 1:index + 40]:
+            if re.match(r"UnityEngine\.(?:DebugLogHandler|Logger|Debug):", line):
+                return True
+            if not line.strip() or re.match(r"Import(?:ing|ed) '|\[|Asset Pipeline Refresh", line):
+                return False
+        return False
+    for index, line in enumerate(lines):
+        begun = UNITY_IMPORTING.match(line)
         if begun:
             now = begun[1]
-            if now.endswith((".shader", ".compute")):
-                shaders.append(now)
-        elif line.startswith("Imported '"):
+            continue
+        if line.startswith("Imported '"):
             now = None
-        elif UNITY_UNREAD.match(line):
-            line = line.strip().replace(home, "")
-            named = re.search(r"(?:Assets|Packages|ProjectSettings)/[^:'()]+\.\w+", line)
-            files = [named[0]] if named else [now] if now else list(shaders)
-            if not any(name.startswith("Packages/com.unity.") for name in files):
-                found[line if named or not now else now + line] = files
+            continue
+        later = UNITY_UNREAD_LATER.match(line)
+        if not later and not (UNITY_UNREAD.match(line) and (now or older)) or not now and own_message(index):
+            continue
+        line = line.strip().replace(home, "")
+        named = re.findall(r"(?:Assets|Packages|ProjectSettings)/[^:'()]+\.\w+", line)
+        if re.match("Shader error|Compute shader", line):
+            files = unity_shader_file(root, line, imported)
+            if not files and any(name.startswith("Packages/com.unity.") for name in named):
+                continue
+            files += [name for name in named if name not in files]
+        else:
+            files = list(dict.fromkeys(([now] if now else []) + named))
+        if not files and older or files and files[0].startswith("Packages/com.unity."):
+            continue
+        found[line if named or not now else now + line] = files
     return found
+
+
+# Why scripts do not compile when no line of them is wrong: the assemblies. Unity 6000.7 names them only in the editor's log.
+UNITY_ASSEMBLIES = re.compile(r"(?mi)^(?:.*cyclic (?:dependencies|references) detected.*|.*multiple precompiled assemblies.*|"
+                              r"[^\n\[].*\((?:Assets|Packages)/[^\n]*\.(?:asmdef|asmref|dll|rsp)\))\s*$")
+
+
+# Why a build cannot be made on this PC, whatever the project holds.
+UNITY_NOT_THE_PROJECT = re.compile(r"(?i)\b(?:sdk|ndk|jdk|gradle|xcode|visual studio|licen[cs]e)\b|not installed|not supported|module|no space left|not enough (?:disk )?space")
 
 
 class Unity:
@@ -653,26 +731,42 @@ class Unity:
         memory = self.root / "Library" / "uabs-unread.json"
 
         def stamps(files):
-            paths = [self.root / (name + end) for name in files for end in ("", ".meta")]
+            paths = [unity_path(self.root, name + end) for name in files for end in ("", ".meta")]
             return [[path.stat().st_size, path.stat().st_mtime_ns] if path.is_file() else None for path in paths]
         try:
-            before = json.loads(memory.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            before = {line: [[str(name) for name in files], seen] for line, (files, seen) in json.loads(memory.read_text(encoding="utf-8")).items()}
+        except (OSError, ValueError, TypeError, AttributeError):
             before = {}
         text = self._said(job, begin)
         now = {line: [files, stamps(files)] for line, files in unity_unread(text, self.root).items()}
-        again = set(re.findall(r"(?m)^Importing 'GUID: \w+ - Path: (.+?)' with importer", text))
+        again = set(UNITY_IMPORTING.findall(text))
         kept = {line: row for line, row in before.items() if row[1] == stamps(row[0]) and any(row[1]) and not again & set(row[0])}
         kept.update(now)
         if kept != before and memory.parent.is_dir():
             memory.write_text(json.dumps(kept, indent=1), encoding="utf-8")
         return list(kept)
 
-    def _outcome(self, code, text, unread=()):
-        """A compile error is the project's fault; an editor that never got that far gives no verdict."""
-        errors = unique(re.findall(r"\S.*?\berror CS\d+:.*", text))
-        if errors or "Scripts have compiler errors" in text:
-            return Result(FAULT, ["scripts do not compile"], errors + list(unread) or ["Unity named no line; the reason stands in its log above \"Scripts have compiler errors\""])
+    def _outcome(self, job, begin, code, text):
+        """A compile error or a refused build is the project's fault; an editor that never got that far gives no verdict."""
+        # The command repeats little of it; the reasons stand in the editor's log.
+        unread, said = self._unread(job, begin), "" if job.args.dry_run else self._said(job, begin)
+        stopped = "Scripts have compiler errors" in text + said
+        errors = unique(re.findall(r"\S.*?\berror CS\d+:.*", said or text) or re.findall(r"\S.*?\berror CS\d+:.*", text))
+        if stopped and not errors:
+            errors = (unique(re.findall(r"(?m)^\s*(CS\d+ \S.*)$", text))
+                      or [line for line in unique(match.strip() for match in UNITY_ASSEMBLIES.findall(said)) if line not in unread])
+        if errors or any(".asmdef" in line or ".asmref" in line for line in unread):
+            return Result(FAULT, ["scripts do not compile"], errors + unread)
+        if "Build Finished, Result: Failure" in said:
+            why = unique(re.findall(r"(?m)^(?:DisplayProgressNotification: Build Failed\s*\n|Error building Player: |.*BuildFailedException: )(\S[^\n]*)", said))
+            lines = ["Unity did not build the game"]
+            if any(line.startswith("'' is an incorrect path for a scene") for line in why):
+                lines.append("no scene is in the build: add one in File > Build Profiles (Scene List)")
+            here = unread or not any(UNITY_NOT_THE_PROJECT.search(line) for line in why)
+            return Result(FAULT if here else NO_VERDICT, lines, why + unread)
+        if stopped:  # it also says so when its compiler or Burst fell over
+            return Result(NO_VERDICT, ["Unity says that scripts have compiler errors and names none: run it again. If it stays, the reason stands in its log "
+                                       "above \"Scripts have compiler errors\""], unread)
         if code is None:
             return Result(NO_VERDICT, ["stopped at the time limit; a first import is slow, raise --timeout"])
         tail = [line for line in text.splitlines() if re.search(r"(?i)^\s*(error|\[crash\])|licen[cs]e.*(not|no |expired|invalid)|already open|another unity", line)]
@@ -681,11 +775,10 @@ class Unity:
     def check(self, job):
         begin = time.time()
         code, text = job.run([self.exe, "run", str(self.root), "--no-tail", "--log-file", str(job.folder / "editor.log"), *self._args(job)])
-        unread = self._unread(job, begin)
         if code != 0:
-            return self._outcome(code, text, unread)
-        return Result(FAULT if unread else PASS, ["all scripts compile" + ("" if unread else "; Unity named no file it could not import"),
-                                                  "not covered: broken or missing references inside scenes and prefabs, and files an earlier editor session failed to import"], unread)
+            return self._outcome(job, begin, code, text)
+        unread = self._unread(job, begin)
+        return Result(FAULT if unread else PASS, ["all scripts compile" + ("" if unread else "; Unity named no file it could not import"), UNITY_BLIND], unread)
 
     def test(self, job):
         report = job.folder / "results.xml"
@@ -700,7 +793,7 @@ class Unity:
             except (OSError, ElementTree.ParseError):
                 if job.args.dry_run:
                     continue
-                early = self._outcome(code, text, self._unread(job, begin))
+                early = self._outcome(job, begin, code, text)
                 return Result(FAULT if problems else early.code, lines + ["%s: %s" % (mode, line) for line in early.lines], problems + early.problems)
             total, passed, skipped, unsure = (int(root.get(key) or 0) for key in ("total", "passed", "skipped", "inconclusive"))
             ran, good = ran + total, good + passed
@@ -712,7 +805,7 @@ class Unity:
             if code != 0 and not problems:
                 problems.append("%s ended with exit %s" % (mode, code))
         problems += self._unread(job, begin)
-        return Result(FAULT if problems else PASS if good else NO_VERDICT, lines if ran else lines + ["the project has no tests"], problems)
+        return Result(FAULT if problems else PASS if good else NO_VERDICT, lines + ([UNITY_BLIND] if ran else ["the project has no tests"]), problems)
 
     def build(self, job):
         target = job.args.target or ("StandaloneWindows64" if WINDOWS else "StandaloneOSX" if sys.platform == "darwin" else "StandaloneLinux64")
@@ -724,12 +817,12 @@ class Unity:
             code, text = job.run([self.exe, "build", str(self.root), *what, "-o", str(output), "--no-tail", *self._args(job)])
             # Some targets make a folder; that one is new when a file in it is.
             made = output.is_file() or any(path.stat().st_mtime >= begin - 2 for path in output.rglob("*") if path.is_file())
+        if code != 0:
+            return self._outcome(job, begin, code, text)
         unread = self._unread(job, begin)
-        if code == 0 and made:
-            return Result(FAULT if unread else PASS, [" ".join(what)] + (["the game was built without what these files hold"] if unread else []), unread, [output])
-        if code == 0:
-            return Result(FAULT, ["Unity reported success and wrote no game to %s" % output], unread)
-        return self._outcome(code, text, unread)
+        if made:
+            return Result(FAULT if unread else PASS, [" ".join(what), "the game was built without what these files hold" if unread else UNITY_BLIND], unread, [output])
+        return Result(FAULT, ["Unity reported success and wrote no game to %s" % output], unread)
 
     def shot(self, job):
         raise Stop(USAGE, "Unity has no unattended capture without its Pipeline package. Once: unity pipeline install --project-path \"%s\". "
@@ -819,12 +912,15 @@ class Unreal:
         return "%s.%s.%s" % (data["MajorVersion"], data["MinorVersion"], data["PatchVersion"])
 
     def notes(self):
-        off = {item.get("Name") for item in self.data.get("Plugins") or [] if item.get("Enabled") is False}
+        plugins = {item.get("Name"): item.get("Enabled") for item in self.data.get("Plugins") or []}
+        off = {name for name, enabled in plugins.items() if enabled is False}
         game = self.root / "Config" / "DefaultGame.ini"
         raw = game.read_bytes() if game.is_file() else b""
         text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", errors="replace")
-        blocked = re.search(r"^\s*[+.]?BlockedNames\s*=\s*\"?ShellToolset", text, re.M | re.I)
-        if (self.engine / "Engine/Plugins/Experimental/Toolsets/ShellToolset").is_dir() and "AllToolsets" not in off and not blocked:
+        section = re.search(r"(?ims)^\[/Script/ToolsetRegistry\.ToolsetRegistrySettings\]\s*$(.*?)(?=^\[|\Z)", text)
+        blocked = section and re.search(r"^\s*[+.]?BlockedNames\s*=\s*\"?ShellToolset", section[1], re.M | re.I)
+        served = not off & {"ModelContextProtocol", "ToolsetRegistry"} and ("AllToolsets" not in off or plugins.get("ShellToolset"))
+        if (self.engine / "Engine/Plugins/Experimental/Toolsets/ShellToolset").is_dir() and served and not blocked:
             return ["the open editor's MCP server (127.0.0.1:8000, no password) offers a tool that runs PowerShell; to take it away, put "
                     "+BlockedNames=ShellToolset under [/Script/ToolsetRegistry.ToolsetRegistrySettings] in Config/DefaultGame.ini"]
         return []

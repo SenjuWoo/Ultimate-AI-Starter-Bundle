@@ -737,6 +737,15 @@ try {
     }
   }
 
+  Case 'A tuned Codex server moves to the launch the bundle now writes and keeps its settings' {
+    $path = New-Fixture "[mcp_servers.godot]`ncommand = 'npx'`nargs = ['-y', '@coding-solo/godot-mcp@0.1.1']`nenabled = false`ntool_timeout_sec = 77`n"
+    $server = @{ id = 'godot'; command = 'node'; args = @('C:\S\Ultimate-AI-Starter-Bundle\mcp-servers\godot-mcp\' + ('0123456789' * 4) + '\build\index.js'); note = 'fixture'; key = $null }
+    [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider 'Codex' -Refresh -KeepUserState)
+    $now = Read-Toml $path
+    Assert ($now.godot.command -eq 'node' -and @($now.godot.args) -join '|' -eq $server.args[0]) ('the old launch stayed: ' + [IO.File]::ReadAllText($path))
+    Assert ($now.godot.enabled -eq $false -and $now.godot.tool_timeout_sec -eq 77) 'a setting of the user was lost'
+  }
+
   # Codex saves its config in its own spelling. The bundle's own limit written as
   # 600.0 is not a user policy, and reading it as one froze the environment.
   $toolbox = @{ id = 'toolbox'; command = 'C:\tools\uabs-toolbox.exe'; args = @(); note = 'fixture'; key = $null; tool_timeout_sec = 600; env_static = @{ FORGE_A = 'C:\forge\new'; FORGE_B = 'C:\forge\b' } }

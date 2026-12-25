@@ -651,26 +651,40 @@ $McpNotes = @{
   'toolbox'  = 'switched-off project tools on demand (find, describe, call)'
 }
 
+function Test-OwnProgram([string]$Id, [string]$Command) {
+  <# The copy the bundle registers or recorded, or one that is no longer there. Another copy
+     that still works is the user's. #>
+  if (-not [IO.Path]::IsPathRooted($Command)) { return $true }
+  if (-not [IO.File]::Exists($Command)) { return $true }
+  $leaf = [IO.Path]::GetFileName($Command)
+  $known = @(Join-Path $env:USERPROFILE ".local\bin\$leaf") + @(if ($Id -eq 'headroom') { Get-UabsHeadroomCommand } else { [Environment]::GetEnvironmentVariable('UABS_TOOLBOX_CMD', 'User') })
+  if ($InstallState -and $InstallState.components) {
+    $known += @($InstallState.components.PSObject.Properties | ForEach-Object { if ($_.Value -and $_.Value.PSObject.Properties['exe']) { [string]$_.Value.exe } })
+  }
+  return [bool]@($known | Where-Object { Test-SamePath $Command $_ }).Count
+}
+
 function Test-OwnedMcp([string]$Id, [string]$Command, [string[]]$ArgList, [string[]]$EnvKeys, [string[]]$ExtraKeys) {
   if (@($ExtraKeys).Count) { return 'extra settings: ' + (@($ExtraKeys) -join ', ') }
   if (-not $Command) { return 'no command' }
   $leaf = [IO.Path]::GetFileNameWithoutExtension($Command.Replace('/', '\'))
   $argText = (@($ArgList) -join ' ')
   $allowedEnv = @()
+  # The same rule as every writer: a whole start command the bundle has shipped.
+  if ($McpNotes.ContainsKey($Id) -and -not (Test-UabsBundleLaunch -Server @{ id = $Id } -Launch ((@($Command) + @($ArgList)) -join "`n"))) { return 'different command or arguments' }
   switch ($Id) {
-    'context7' {
-      if ($leaf -ine 'npx' -or @($ArgList).Count -ne 2 -or $ArgList[0] -cne '-y' -or $ArgList[1] -notmatch '^@upstash/context7-mcp(@[0-9A-Za-z._-]+)?$') { return 'different command or arguments' }
-      $allowedEnv = @('CONTEXT7_API_KEY')
-    }
+    'context7' { $allowedEnv = @('CONTEXT7_API_KEY') }
     'github' {
       if (-not (Test-SamePath $Command $GithubMcpExe) -or $argText -cne 'stdio --toolsets context,repos,pull_requests,actions,issues') { return 'different command or arguments' }
       $allowedEnv = @('GITHUB_PERSONAL_ACCESS_TOKEN')
     }
     'headroom' {
       if ($leaf -ine 'headroom' -or $argText -cne 'mcp serve') { return 'different command or arguments' }
+      if (-not (Test-OwnProgram $Id $Command)) { return 'another copy of the program' }
     }
     'toolbox' {
       if ($leaf -ine 'uabs-toolbox' -or @($ArgList).Count -ne 0) { return 'different command or arguments' }
+      if (-not (Test-OwnProgram $Id $Command)) { return 'another copy of the program' }
       $allowedEnv = $ToolboxEnvNames
     }
     default { return 'not a bundle server name' }

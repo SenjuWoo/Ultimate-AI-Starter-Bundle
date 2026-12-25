@@ -149,7 +149,8 @@ $taken = @(foreach ($launch in $launches) {
   foreach ($other in @($others | Where-Object { $_ -cne $launch[1] })) { if (Test-UabsBundleLaunch -Server @{ id = $launch[0] } -Launch $other) { $launch[0] + ': ' + ($other -replace "`n", ' ') } }
 }) | Sort-Object -Unique
 if (-not @($taken).Count) { Good 'a wrapper, another program, a fork and an extra argument are the user''s' } else { Bad ('taken for the bundle''s: ' + ($taken -join ' | ')) }
-foreach ($own in @(@('playwright', "npx`n@playwright/mcp@latest"), @('blender', "uvx`nblender-mcp"), @('firecrawl', "npx`n-y`nfirecrawl-mcp"), @('context7', "npx`n-y`n@upstash/context7-mcp"), @('context7', 'https://mcp.context7.com/mcp'))) {
+foreach ($own in @(@('playwright', "npx`n@playwright/mcp@latest"), @('blender', "uvx`nblender-mcp"), @('firecrawl', "npx`n-y`nfirecrawl-mcp"), @('context7', "npx`n-y`n@upstash/context7-mcp"), @('context7', 'https://mcp.context7.com/mcp'),
+                   @('serena', "C:\tools\serena.exe`nstart-mcp-server`n--context`ncodex`n--enable-web-dashboard`nfalse"), @('serena', "C:\Users\x\.local\bin\serena.exe`nstart-mcp-server`n--context`nide`n--enable-web-dashboard`nfalse"))) {
   Is (Test-UabsBundleLaunch -Server @{ id = $own[0] } -Launch $own[1]) $false ('what the manual of ' + $own[0] + ' says to write is the user''s: ' + ($own[1] -replace "`n", ' '))
 }
 Is (Test-UabsBundleLaunch -Server @{ id = 'context7' } -Launch "`n ") $true 'an entry that starts nothing is damaged and may be repaired'

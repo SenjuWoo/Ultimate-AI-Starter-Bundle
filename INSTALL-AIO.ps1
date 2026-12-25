@@ -3775,7 +3775,15 @@ if (-not $SkillsOnly) {
               $regs += 'Codex'
             }
             'Claude' {
-              if (Get-Command claude -EA SilentlyContinue) {
+              # `claude mcp add` leaves an entry of this name as it is, whoever wrote it.
+              $has = $null
+              $claudeCfg = Join-Path $env:USERPROFILE '.claude.json'
+              if (Test-Path -LiteralPath $claudeCfg -PathType Leaf) {
+                try { $has = (ConvertFrom-UabsJsonText ([IO.File]::ReadAllText($claudeCfg)))['mcpServers'][$id] } catch { $has = $null }
+              }
+              if ($has -is [System.Collections.IDictionary] -and -not (Test-UabsBundleLaunch -Server @{ id = $id } -Launch (Get-UabsEntryLaunch $has))) {
+                Write-UabsOwnEntryKept 'Claude' $id
+              } elseif (Get-Command claude -EA SilentlyContinue) {
                 $addArgs = @('mcp', 'add', '--scope', 'user')
                 if ($envMap) { foreach ($k in $envMap.Keys) { $addArgs += @('--env', ("{0}={1}" -f $k, $envMap[$k])) } }
                 $addArgs += @($id, '--', $comp.npx_command) + $npxArgs
@@ -3832,7 +3840,7 @@ if (-not $SkillsOnly) {
         }
         $regs = @($regs | Where-Object { -not $script:UabsKeptEntries.ContainsKey("$_|$id") })
         $installed[$id] = @{ status='registered'; providers=$regs; key=$keyName }
-        Write-UabsOk ("$id registered for: " + ($regs -join ', '))
+        if ($regs.Count) { Write-UabsOk ("$id registered for: " + ($regs -join ', ')) }
         if ($comp.scope_note) { Add-UabsDetails -Title "$id scope" -Lines @($comp.scope_note) }
       }
 
