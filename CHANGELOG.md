@@ -1,19 +1,19 @@
-## 9.10.0 (2026-12-24)
+## 9.10.0 (2026-12-25)
 
 Godot 4.8, Unity 6.7 LTS and Unreal Engine 5.9: current guides, one command that runs them, and a watch for the next versions.
 
 - **`uabs engine` runs the engine you have, unattended, on a real project.** `check` finds what does not compile or load, `test` runs the project's tests, `shot` writes real frames (Godot and Unreal), `build` makes the game. It answers pass, fail or "no verdict" with only the lines that matter, uses the engine version the project names, waits when another engine run holds the PC, and can be kept to a few processor threads with `--cores`. A Godot project of another version is left alone until you add `--upgrade`. A run you stop, or that hangs, takes every program it started with it.
-- It catches what the engines let through. Godot exports a project with a broken script, reports success and prints no error; `uabs engine build` loads everything first and refuses. Pictures and models that did not import, skipped tests, a test filter that matches nothing and a build that made no new game never count as a pass.
+- It catches what the engines let through. Godot exports a project with a broken script, reports success and prints no error; `uabs engine build` loads everything first and refuses. Pictures and models that did not import (Unity names them once and then stays silent, so the command remembers them), tests that pass beside a broken scene, skipped tests, a test filter that matches nothing and a build that made no new game never count as a pass.
 - **One page per engine for making games**, written from the makers' current documentation and tried on the real engines: the commands that work, and the habits from older versions that now fail.
 - **Modding a finished Godot game has its own guide and route.** Asking for it (a `.pck` file, GDRE Tools, Godot Mod Loader) no longer leads to making a new game. The Unity and Unreal modding pages list today's tools, what each supports and which ones are abandoned.
 - **Unreal's own MCP server runs PowerShell for any program on the PC.** One line in the project takes that tool away; `uabs engine check` names it until it is there, and the Unreal page has the details.
 - **Godot MCP is now built once on your PC from a fixed commit.** The npm release ran any script path given as a node type. The server starts in about half a second and needs no network once it is built. An offline or failed build leaves the entry you have working.
-- **An update changes only the MCP entries it can prove are its own.** An entry counts as the bundle's when its whole start command is one the bundle wrote; anything else under the same name is yours and is not updated, recorded or removed. This holds for Claude, Codex, Grok, Kimi, Antigravity and the Hermes profiles. For Godot the setting for the editor is the `GODOT_PATH` variable: a different path inside the bundle's own entry is set back to it.
+- **An update changes only the MCP entries it can prove are its own.** An entry counts as the bundle's when its whole start command is one the bundle has shipped, in any version. A server of yours under the same name (`playwright`, `context7`, `blender` ...) is not updated, recorded or removed any more, also when it is the unpinned command from that server's own manual; until now a name was enough. This holds for all bundle servers in Claude, Codex, Grok, Kimi, Antigravity and the Hermes profiles. Parking still moves the servers it names out of the machine-wide list: it saves an exact copy and `-Unpark` brings it back. For Godot the setting for the editor is the `GODOT_PATH` variable: a different path inside the bundle's own entry is set back to it.
 - Uninstalling with `-RemoveState` also takes out the project entries that start a server from the removed folder, and saves those config files first.
 - **`uabs upstream scan` now also watches Godot, Unity, Unreal Engine and 25 engine and modding tools** the bundle writes about, so one command shows what has a new version. It also works when GitHub's `gh` is there but not signed in.
-- Requests about games find the right route more often: sound for a game, Unreal by its short names (`UE5`), taking a game apart, and adding mod support to your own game.
+- Requests about games find the right route more often: Unreal by its short names (`UE5`), taking a game apart, and adding mod support to your own game.
 - A folder with a `.uproject` file is recognized as an Unreal project, and `uabs paths` lists an installed Unreal Engine.
-- The version check covers the Unity server the Hermes profiles use, and the Hermes profile update no longer stops when a server of your own has the id of a bundle server.
+- The version check covers the Unity server the Hermes profiles use, and the Hermes profile update no longer stops when a server of your own has the id of a bundle server: it keeps yours and does the rest.
 - 66 canonical skills total shipped.
 
 ## 9.9.3 (2026-12-24)

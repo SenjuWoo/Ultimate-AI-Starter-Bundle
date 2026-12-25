@@ -925,13 +925,13 @@ function Remove-UabsGlobalMcpRegistration {
       $target = $targets[$prov]
       if (-not $target) { continue }
       if ($target.Style -eq 'json') {
-        $done = @(Remove-UabsMcpJson -Path $target.Path -Section $target.Section -Ids $Ids)
+        $done = @(Remove-UabsMcpJson -Path $target.Path -Section $target.Section -Ids $Ids -Provider $prov)
       } else {
-        $done = @(Remove-UabsMcpToml -Path $target.Path -Section $target.Section -Ids $Ids)
+        $done = @(Remove-UabsMcpToml -Path $target.Path -Section $target.Section -Ids $Ids -Provider $prov)
       }
       if ($target.Desktop) {
         $desktop = Get-ClaudeDesktopConfigPath
-        if ($desktop) { $done += @(Remove-UabsMcpJson -Path $desktop -Section 'mcpServers' -Ids $Ids) }
+        if ($desktop) { $done += @(Remove-UabsMcpJson -Path $desktop -Section 'mcpServers' -Ids $Ids -Provider $prov) }
       }
     }
     if ($done.Count) {
@@ -3830,6 +3830,7 @@ if (-not $SkillsOnly) {
             }
           }
         }
+        $regs = @($regs | Where-Object { -not $script:UabsKeptEntries.ContainsKey("$_|$id") })
         $installed[$id] = @{ status='registered'; providers=$regs; key=$keyName }
         Write-UabsOk ("$id registered for: " + ($regs -join ', '))
         if ($comp.scope_note) { Add-UabsDetails -Title "$id scope" -Lines @($comp.scope_note) }

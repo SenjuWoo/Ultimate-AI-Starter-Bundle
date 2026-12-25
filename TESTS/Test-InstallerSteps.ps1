@@ -450,6 +450,25 @@ try {
       Assert ([IO.File]::ReadAllText((Join-Path $stateDir 'toolbox-profiles.json')) -ceq @('tool', '{"from":"pack"}')[$exit]) "exit $exit"
     }
   }
+  Case 'Moving a server out of the machine-wide configs leaves a server of the user alone' {
+    . ([scriptblock]::Create((Get-Step 'function Remove-UabsGlobalMcpRegistration {' 'function Find-UabsBunExecutable')))
+    $json = Join-Path $fixture 'own-claude.json'; $toml = Join-Path $fixture 'own-codex.toml'
+    function Get-UabsMcpTargets { return @{ Claude = @{ Style = 'json'; Path = $json; Section = 'mcpServers' }; Codex = @{ Style = 'toml'; Path = $toml; Section = 'mcp_servers' } } }
+    $mine = '{"mcpServers":{"playwright":{"command":"npx","args":["@playwright/mcp@latest"]},"housecarl":{"command":"node","args":["C:/mine/housecarl.js"]}}}'
+    Write-Fixture $json $mine
+    Write-Fixture $toml "[mcp_servers.playwright]`ncommand = `"docker`"`nargs = [`"run`", `"mcp/playwright`"]`n"
+    $before = [IO.File]::ReadAllText($toml)
+    $script:said.Clear()
+    $moved = @(Remove-UabsGlobalMcpRegistration -Ids @('playwright-mcp', 'playwright', 'housecarl') -FromProviders @('Claude', 'Codex') 6>$null)
+    Assert (-not $moved.Count -and -not $script:said.Count) ('reported as removed: ' + ($script:said -join ' | '))
+    Assert ([IO.File]::ReadAllText($json) -ceq $mine -and [IO.File]::ReadAllText($toml) -ceq $before) 'a server of the user is gone'
+    Write-Fixture $json '{"mcpServers":{"playwright-mcp":{"command":"npx","args":["-y","@playwright/mcp@0.0.83"]},"linear":{"url":"https://l.test"}}}'
+    Write-Fixture $toml "[mcp_servers.housecarl]`ncommand = 'C:\tools\housecarl-mcp.exe'`nargs = []`n`n[mcp_servers.linear]`nurl = `"https://l.test`"`n"
+    $moved = @(Remove-UabsGlobalMcpRegistration -Ids @('playwright-mcp', 'playwright', 'housecarl') -FromProviders @('Claude', 'Codex'))
+    Assert ($moved.Count -eq 2) 'an old entry of the bundle stayed'
+    Assert ([IO.File]::ReadAllText($json) -notmatch 'playwright' -and [IO.File]::ReadAllText($json) -match 'l\.test') 'the Claude config is wrong'
+    Assert ([IO.File]::ReadAllText($toml) -notmatch 'housecarl' -and [IO.File]::ReadAllText($toml) -match 'l\.test') 'the Codex config is wrong'
+  }
   Case 'The bundled houseCARL archive is handed over only when the Forge pins it' {
     $forge = Join-Path $fixture 'forge'; $zip = Join-Path $fixture 'houseCARL.zip'
     $pin = Join-Path $forge 'integrations\skyrim-pack\housecarl-pin.json'

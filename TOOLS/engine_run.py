@@ -3,7 +3,7 @@
 
     uabs engine info  [project]                     engine, versions and what each command would use
     uabs engine check [project]                     do all scripts, scenes and Blueprints load and compile
-    uabs engine test  [project] [--filter NAME]     run the project's own tests
+    uabs engine test  [project] [--filter NAME]     run the project's own tests (Godot and Unity: a file that does not load fails it too)
     uabs engine build [project] --out FOLDER        make the game the player runs
     uabs engine shot  [project] --out FOLDER        real rendered frames, nobody at the PC
 
@@ -378,38 +378,47 @@ class Godot:
                                     problems or last_lines(text))
         return problems, None
 
-    def check(self, job):
+    def _open(self, job):
+        """What a fresh checkout needs before anything in it runs: its C# built, its files imported. Returns as _import does."""
         solutions = sorted(self.root.glob("*.csproj"))
         if solutions:
             dotnet = which("dotnet")
             if not dotnet:
-                return Result(NO_VERDICT, ["a C# project needs the .NET SDK (10 or newer for Godot 4.8)"])
+                return [], Result(NO_VERDICT, ["a C# project needs the .NET SDK (10 or newer for Godot 4.8)"])
             code, text = job.run([dotnet, "build", str(solutions[0]), "-nologo", "-v", "q"])
             if code != 0:
-                return Result(FAULT if code else NO_VERDICT, ["C# does not build"], re.findall(r".*error [A-Z]+\d+.*", text))
-        problems, stopped = self._import(job)
+                return [], Result(FAULT if code else NO_VERDICT, ["C# does not build"], re.findall(r".*error [A-Z]+\d+.*", text))
+        return self._import(job)
+
+    def check(self, job):
+        return self._load(job)[0]
+
+    def _load(self, job):
+        """(the result of `check`, did it get through the whole project)."""
+        problems, stopped = self._open(job)
         if stopped:
-            return stopped
+            return stopped, False
         script = job.folder / "uabs-check.gd"
         if not job.args.dry_run:
             script.write_text(GODOT_CHECK, encoding="utf-8")
         code, text = job.run(self._base() + ["-s", str(script).replace("\\", "/")])
         problems += [line for line in godot_problems(text) if "uabs-check" not in line]
         if code is None:
-            return job.timed_out(problems)
+            return job.timed_out(problems), False
         count = re.search(r"UABS-CHECKED (\d+)", text)
         bad = [line.partition("\t") for line in re.findall(r"UABS-BAD (\S.*)", text)]
         for path, _, why in bad:
             if not any(path.strip() in line for line in problems):
                 problems.append("does not load: " + path.strip() + ("  (%s)" % why.strip() if why else ""))
         if not count:
-            return Result(NO_VERDICT, ["the check script did not finish" + (" (the project hides its output: run/disable_stdout)" if self.quiet else "")], problems)
+            return Result(NO_VERDICT, ["the check script did not finish" + (" (the project hides its output: run/disable_stdout)" if self.quiet else "")], problems), False
         lines = ["%s scripts, scenes and resources loaded" % count.group(1), "not covered: shaders (they compile only with a window: use `shot`)"]
         if self.quiet:
             lines.append("not covered: errors of scripts while they start; the project hides them (run/disable_stderr)")
-        return Result(FAULT if problems or bad or code else PASS if int(count[1]) else NO_VERDICT, lines, problems)
+        return Result(FAULT if problems or bad or code else PASS if int(count[1]) else NO_VERDICT, lines, problems), True
 
     def test(self, job):
+        """The tests and the check: tests pass beside a scene, a script or a picture that does not load."""
         runner = self.runner()
         if not runner:
             return Result(NO_VERDICT, ["no tests: add GUT or gdUnit4, or a SceneTree script tests/run.gd that ends in quit(1) on failure"])
@@ -423,14 +432,24 @@ class Godot:
                 args.append("-gunit_test_name=" + job.args.filter)
         if name == "gdUnit4":
             args = [*args, "-rd", str(job.folder / "report").replace("\\", "/")]
-        _, stopped = self._import(job)
-        if stopped:
-            return stopped
+        checked, whole = self._load(job)
+        if not whole and not job.args.dry_run:
+            checked.lines.append("the tests did not run")
+            return checked
+        ran = self._run_tests(job, name, args, report)
+        return Result(FAULT if checked.code == FAULT else ran.code, ran.lines + checked.lines, ran.problems + checked.problems)
+
+    def _run_tests(self, job, name, args, report):
         # A script that stops on an error never reaches its quit().
         code, text = job.run(self._base() + args, None if name in ("GUT", "gdUnit4") else GODOT_BROKEN)
         problems = [line for line in godot_problems(text) if GODOT_BROKEN.search(line)]
+        lost = re.findall(r'Identifier (?:not found: |")(\w+)', "\n".join(problems))
+        early = ["%s: Godot compiles %s before the autoloads exist. In it, get a class that uses one with load() inside _initialize()"
+                 % (word, name) for word in dict.fromkeys(lost) if name.endswith("run.gd") and word in self._autoloads()]
         if code is None:
-            return job.timed_out(problems)
+            stopped = job.timed_out(problems)
+            stopped.lines += early
+            return stopped
         if name == "GUT":
             return junit_result(report, code, problems, name)
         if name == "gdUnit4":
@@ -440,7 +459,15 @@ class Godot:
             if code == 101:
                 result.lines.append("gdUnit4 warns: tests left nodes behind that nobody freed")
             return result
-        return Result(FAULT if code or problems else PASS, ["%s, exit %s" % (name, code)], problems or (last_lines(text) if code else []))
+        lines = ["%s, exit %s" % (name, code), *early]
+        if not code and not problems:
+            lines.append("not covered: how many tests ran (a script only has an exit code)")
+        return Result(FAULT if code or problems else PASS, lines, problems or (last_lines(text) if code else []))
+
+    def _autoloads(self):
+        text = (self.root / "project.godot").read_text(encoding="utf-8", errors="replace")
+        section = re.search(r"(?ms)^\[autoload\]\s*$(.*?)(?=^\[|\Z)", text)
+        return re.findall(r"(?m)^(\w+)=", section[1]) if section else []
 
     def build(self, job):
         presets = self.presets()
@@ -464,10 +491,13 @@ class Godot:
                       [target] if made else [])
 
     def shot(self, job):
+        problems, stopped = self._open(job)
+        if stopped:
+            return stopped
         code, text = job.run([self.exe, "--path", str(self.root), "--write-movie", str(job.folder / "frame.png"), "--fixed-fps", "30",
                               "--quit-after", str(job.args.frames), "--resolution", job.args.size,
                               *(["--scene", job.args.scene] if job.args.scene else [])])
-        return frames_result(job, code, sorted(job.folder.glob("frame*.png")), godot_problems(text))
+        return frames_result(job, code, sorted(job.folder.glob("frame*.png")), problems + godot_problems(text))
 
 
 @contextlib.contextmanager
@@ -538,6 +568,32 @@ def counted(name, passed, skipped, total, faults):
 
 # ---------------------------------------------------------------- Unity
 
+# What Unity 6000.7 says about a file it cannot import. It exits 0 all the same.
+UNITY_UNREAD = re.compile(r"Could not create asset from |Unable to parse file |Unknown error occurred while loading |FreeType error: |Couldn't read file |"
+                          r"Errors during import of |Error while reading movie: |Asset import failed|JSON parse error: |Shader error in |"
+                          r"Compute shader .* was not imported|: Syntax - Xml is not valid|(?:Assets|Packages)/.*?: error: ")
+
+
+def unity_unread(text, root):
+    """{what Unity said: the files it is about}. A line without a name is about the file being imported, or one of this run's shaders."""
+    home, now, shaders, found = root.as_posix() + "/", None, [], {}
+    for line in text.splitlines():
+        begun = re.match(r"Importing 'GUID: \w+ - Path: (.+?)' with importer", line)
+        if begun:
+            now = begun[1]
+            if now.endswith((".shader", ".compute")):
+                shaders.append(now)
+        elif line.startswith("Imported '"):
+            now = None
+        elif UNITY_UNREAD.match(line):
+            line = line.strip().replace(home, "")
+            named = re.search(r"(?:Assets|Packages|ProjectSettings)/[^:'()]+\.\w+", line)
+            files = [named[0]] if named else [now] if now else list(shaders)
+            if not any(name.startswith("Packages/com.unity.") for name in files):
+                found[line if named or not now else now + line] = files
+    return found
+
+
 class Unity:
     title = "Unity"
 
@@ -579,26 +635,62 @@ class Unity:
     def _args(self, job):
         return ["--non-interactive", "--timeout", str(int(job.limit))]
 
-    def _outcome(self, code, text):
+    def _said(self, job, begin):
+        """The editor's logs of this run: ours, the project's Logs folder and, for older editors, the one all projects share."""
+        logs = [job.folder / "editor.log", *sorted((self.root / "Logs").glob("*.log"))]
+        text = "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in logs if path.is_file() and path.stat().st_mtime >= begin - 1)
+        shared = Path(os.path.expandvars(r"%LOCALAPPDATA%\Unity\Editor\Editor.log"))
+        if not text and shared.is_file() and shared.stat().st_mtime >= begin - 1:
+            text = shared.read_text(encoding="utf-8", errors="replace")
+            text = text if self.root.as_posix().lower() in text.replace("\\", "/").lower() else ""
+        return text
+
+    def _unread(self, job, begin):
+        """The files Unity could not import. It names each one once and is silent from then on, so what it named is kept
+        beside its own import results until the file or its settings change."""
+        if job.args.dry_run:
+            return []
+        memory = self.root / "Library" / "uabs-unread.json"
+
+        def stamps(files):
+            paths = [self.root / (name + end) for name in files for end in ("", ".meta")]
+            return [[path.stat().st_size, path.stat().st_mtime_ns] if path.is_file() else None for path in paths]
+        try:
+            before = json.loads(memory.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            before = {}
+        text = self._said(job, begin)
+        now = {line: [files, stamps(files)] for line, files in unity_unread(text, self.root).items()}
+        again = set(re.findall(r"(?m)^Importing 'GUID: \w+ - Path: (.+?)' with importer", text))
+        kept = {line: row for line, row in before.items() if row[1] == stamps(row[0]) and any(row[1]) and not again & set(row[0])}
+        kept.update(now)
+        if kept != before and memory.parent.is_dir():
+            memory.write_text(json.dumps(kept, indent=1), encoding="utf-8")
+        return list(kept)
+
+    def _outcome(self, code, text, unread=()):
         """A compile error is the project's fault; an editor that never got that far gives no verdict."""
         errors = unique(re.findall(r"\S.*?\berror CS\d+:.*", text))
-        if errors:
-            return Result(FAULT, ["scripts do not compile"], errors)
+        if errors or "Scripts have compiler errors" in text:
+            return Result(FAULT, ["scripts do not compile"], errors + list(unread) or ["Unity named no line; the reason stands in its log above \"Scripts have compiler errors\""])
         if code is None:
             return Result(NO_VERDICT, ["stopped at the time limit; a first import is slow, raise --timeout"])
         tail = [line for line in text.splitlines() if re.search(r"(?i)^\s*(error|\[crash\])|licen[cs]e.*(not|no |expired|invalid)|already open|another unity", line)]
         return Result(NO_VERDICT, ["Unity stopped with exit %s before it could tell" % code], tail[-6:])
 
     def check(self, job):
+        begin = time.time()
         code, text = job.run([self.exe, "run", str(self.root), "--no-tail", "--log-file", str(job.folder / "editor.log"), *self._args(job)])
-        if code == 0:
-            return Result(PASS, ["all scripts compile and the assets import", "not covered: missing references inside scenes and prefabs"])
-        return self._outcome(code, text)
+        unread = self._unread(job, begin)
+        if code != 0:
+            return self._outcome(code, text, unread)
+        return Result(FAULT if unread else PASS, ["all scripts compile" + ("" if unread else "; Unity named no file it could not import"),
+                                                  "not covered: broken or missing references inside scenes and prefabs, and files an earlier editor session failed to import"], unread)
 
     def test(self, job):
         report = job.folder / "results.xml"
         modes = [job.args.mode] if job.args.mode else ["EditMode", "PlayMode"]
-        lines, problems, ran, good = [], [], 0, 0
+        lines, problems, ran, good, begin = [], [], 0, 0, time.time()
         for mode in modes:
             report.unlink(missing_ok=True)
             argv = [self.exe, "test", str(self.root), "--mode", mode, "-o", str(report), *self._args(job)]
@@ -608,7 +700,7 @@ class Unity:
             except (OSError, ElementTree.ParseError):
                 if job.args.dry_run:
                     continue
-                early = self._outcome(code, text)
+                early = self._outcome(code, text, self._unread(job, begin))
                 return Result(FAULT if problems else early.code, lines + ["%s: %s" % (mode, line) for line in early.lines], problems + early.problems)
             total, passed, skipped, unsure = (int(root.get(key) or 0) for key in ("total", "passed", "skipped", "inconclusive"))
             ran, good = ran + total, good + passed
@@ -619,6 +711,7 @@ class Unity:
                     problems.append("failed: %s%s" % (case.get("fullname"), "  " + message[0].strip() if message else ""))
             if code != 0 and not problems:
                 problems.append("%s ended with exit %s" % (mode, code))
+        problems += self._unread(job, begin)
         return Result(FAULT if problems else PASS if good else NO_VERDICT, lines if ran else lines + ["the project has no tests"], problems)
 
     def build(self, job):
@@ -631,11 +724,12 @@ class Unity:
             code, text = job.run([self.exe, "build", str(self.root), *what, "-o", str(output), "--no-tail", *self._args(job)])
             # Some targets make a folder; that one is new when a file in it is.
             made = output.is_file() or any(path.stat().st_mtime >= begin - 2 for path in output.rglob("*") if path.is_file())
+        unread = self._unread(job, begin)
         if code == 0 and made:
-            return Result(PASS, [" ".join(what)], files=[output])
+            return Result(FAULT if unread else PASS, [" ".join(what)] + (["the game was built without what these files hold"] if unread else []), unread, [output])
         if code == 0:
-            return Result(FAULT, ["Unity reported success and wrote no game to %s" % output])
-        return self._outcome(code, text)
+            return Result(FAULT, ["Unity reported success and wrote no game to %s" % output], unread)
+        return self._outcome(code, text, unread)
 
     def shot(self, job):
         raise Stop(USAGE, "Unity has no unattended capture without its Pipeline package. Once: unity pipeline install --project-path \"%s\". "
@@ -820,7 +914,7 @@ class Unreal:
             return Result(NO_VERDICT, ["the editor stopped with exit %s and ran no test" % code], unreal_problems(text)[-8:])
         skipped = sum(result == "Skipped" for result, _ in results)
         verdict, lines = counted("", len(results) - len(failed) - skipped, skipped, len(results), failed or code)
-        lines.append("not covered: tests that need a picture (this run has no graphics)")
+        lines.append("not covered: tests that need a picture (this run has no graphics), Blueprints no test touches (use `check`)")
         if verdict == PASS and {path for result, path in results if result == "Success"} == {"Project.Maps.PIE"}:
             return Result(NO_VERDICT, ["the project has no tests of its own that start with `Project.` (--filter takes another start)",
                                        "the engine's own check passed: the project's maps open and play"])
@@ -852,6 +946,9 @@ class Unreal:
                       unreal_problems(text) if code or not made else [], made)
 
     def shot(self, job):
+        failed = self._compile(job)
+        if failed:
+            return failed
         width, height = job.args.size.split("x")
         begin = time.time()
         code, text = job.run([*self._editor(), *([unreal_map(job.args.scene)] if job.args.scene else []), "-game", "-RenderOffScreen", "-unattended", "-nosplash",
@@ -1008,6 +1105,8 @@ def main(argv=None):
         job.begin()
         begin = time.time()
         result = getattr(engine, args.command)(job)
+        if args.command == "check":
+            result.lines += engine.notes()
         show(args, engine, result, time.time() - begin, job.log)
         return result.code
     except Stop as exc:

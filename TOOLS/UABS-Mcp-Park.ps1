@@ -454,8 +454,8 @@ function Invoke-UabsParkGlobalMcp {
   foreach ($group in @($leaks | Group-Object { $_.Provider })) {
     $first = $group.Group[0].Entry
     $ids = @($group.Group | ForEach-Object { $_.Id })
-    if ($first.Style -eq 'json') { [void](Remove-UabsMcpJson -Path $first.Path -Section $first.Section -Ids $ids) }
-    else { [void](Remove-UabsMcpToml -Path $first.Path -Section $first.Section -Ids $ids) }
+    if ($first.Style -eq 'json') { [void](Remove-UabsMcpJson -Path $first.Path -Section $first.Section -Ids $ids -AnyLaunch) }
+    else { [void](Remove-UabsMcpToml -Path $first.Path -Section $first.Section -Ids $ids -AnyLaunch) }
   }
   return $leaks
 }

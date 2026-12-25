@@ -244,29 +244,27 @@ function Add-UabsPlan([string]$Kind, [string]$Profile, [string]$Id, [string]$Key
 
 function Test-UabsServerFamily($Entry, [string]$Family) {
   if (-not $Entry) { return $false }
-  $text = (ConvertTo-Json -InputObject $Entry -Depth 20 -Compress).ToLowerInvariant()
+  $launch = Get-UabsEntryLaunch $Entry
+  if (-not $launch.Trim()) { return $false }
   switch ($Family) {
-    'context7' { return $text.Contains('context7-mcp') }
-    'github' { return $text.Contains('github-mcp-server') }
-    'headroom' { return $text.Contains('headroom') -and $text.Contains('mcp') }
-    'codebase-memory' { return $text.Contains('codebase-memory-mcp') }
-    'serena' { return $text.Contains('serena') }
-    'roblox' { return $text.Contains('roblox') -and ($text.Contains('studiomcp') -or $text.Contains('mcp.bat')) }
-    'housecarl' { return $text.Contains('housecarl-mcp') }
-    'skyrim-forge' { return $text.Contains('skyrim-forge') -or $text.Contains('skyrim_forge') }
-    'robloxforge' { return $text.Contains('robloxforge') -and $text.Contains('mcp_server') }
-    'rimworldforge' { return $text.Contains('rimworldforge') -and $text.Contains('mcp_server') }
-    'blender' { return $text.Contains('mcp-for-blender') -or $text.Contains('blender-mcp') }
-    'unity' { return $text.Contains('mcpforunityserver') -or $text.Contains('mcp-for-unity') }
-    'godot' {
-      $launch = Get-UabsEntryLaunch $Entry
-      return [bool]($launch.Trim() -and (Test-UabsBundleLaunch -Server (Get-UabsServerDefinition 'godot') -Launch $launch))
-    }
-    'playwright' { return $text.Contains('@playwright/mcp') }
-    'chrome-devtools' { return $text.Contains('chrome-devtools-mcp') }
-    'toolbox' { return $text.Contains('uabs-toolbox') -or $text.Contains('uabs_toolbox') }
+    # Two servers other programs register; the bundle only gives them their profile.
+    'roblox' { return $launch -match 'roblox' -and $launch -match 'studiomcp|mcp\.bat' }
+    'rimworldforge' { return $launch -match 'rimworldforge' -and $launch -match 'mcp_server' }
+    default { return (Test-UabsBundleLaunch -Server @{ id = $Family } -Launch $launch) }
   }
-  return $false
+}
+
+$script:UserServers = @{}
+
+function Test-UabsUserServer([string]$Profile, [hashtable]$Map, [string]$Id, [string]$Family) {
+  <# Did the user give this id to a server of their own? It stays as it is, and so does the rest of
+     the plan. An entry that names nothing to start is damaged and is written again. #>
+  if (-not $Map.ContainsKey($Id) -or -not $Family) { return $false }
+  $launch = if ($Map[$Id]) { Get-UabsEntryLaunch $Map[$Id] } else { '' }
+  if (-not $launch.Trim() -or (Test-UabsServerFamily $Map[$Id] $Family)) { return $false }
+  $script:UserServers["$Profile|$Id"] = $true
+  Add-UabsLedger 'untouched' "$Profile MCP '$Id' (your own server uses this id)"
+  return $true
 }
 
 function Save-UabsHermesParked([object[]]$Items) {
@@ -306,11 +304,8 @@ function Ensure-UabsServer([string]$Profile, [hashtable]$Map, [string]$Id, [hash
     return
   }
 
+  if (Test-UabsUserServer $Profile $Map $Id $Family) { return }
   $entry = $Map[$Id]
-  if ($Family -and -not (Test-UabsServerFamily $entry $Family)) {
-    Add-UabsLedger 'untouched' "$Profile MCP '$Id' (id is occupied by a user-specific implementation)"
-    throw "Cannot normalize $profile MCP '$Id': that id is occupied by a user-specific implementation."
-  }
   $changed = $false
   foreach ($field in $Desired.Keys) {
     # A deliberate user timeout remains valid; only fill it when absent.
@@ -339,13 +334,8 @@ function Ensure-UabsServer([string]$Profile, [hashtable]$Map, [string]$Id, [hash
 }
 
 function Select-UabsTaskServers([string]$Profile, [hashtable]$Map, [object[]]$Items) {
-  <# The task servers to write: not one whose id the user gave to a server of their own.
-     That entry stays, and everything else in the plan still applies. #>
-  foreach ($item in $Items) {
-    if ($Map.ContainsKey($item.Id) -and -not (Test-UabsServerFamily $Map[$item.Id] $item.Family)) {
-      Add-UabsLedger 'untouched' "$Profile MCP '$($item.Id)' (your own server uses this id)"
-    } else { $item }
-  }
+  <# The task servers to write: not one whose id the user gave to a server of their own. #>
+  foreach ($item in $Items) { if (-not (Test-UabsUserServer $Profile $Map $item.Id $item.Family)) { $item } }
 }
 
 function Get-UabsUnityServerArgs($Catalog) {
@@ -1644,6 +1634,7 @@ try {
     foreach ($profile in $managedProfiles) {
       $actual = Get-UabsMcpMap $profile
       foreach ($id in $expected[$profile]) {
+        if ($script:UserServers.ContainsKey("$profile|$id")) { continue }
         $entry = if ($actual.ContainsKey($id)) { $actual[$id] } else { $null }
         $planned = if ($maps[$profile].ContainsKey($id)) { $maps[$profile][$id] } else { $null }
         $wired = Test-UabsServerWired $entry $planned $expectedFamilies[$id]
@@ -1665,7 +1656,8 @@ try {
     }
     if ($robloxAvailable) {
       $robloxActual = Get-UabsMcpMap 'roblox'
-      if ($robloxActual['Roblox_Studio']['command'] -ne 'cmd.exe' -or @($robloxActual['Roblox_Studio']['args'])[1] -ne $robloxBat) {
+      if ($script:UserServers.ContainsKey('roblox|Roblox_Studio')) { }
+      elseif ($robloxActual['Roblox_Studio']['command'] -ne 'cmd.exe' -or @($robloxActual['Roblox_Studio']['args'])[1] -ne $robloxBat) {
         throw 'Verification failed: Roblox profile does not use the official stable mcp.bat launcher.'
       }
     }

@@ -247,11 +247,11 @@ if (-not $servers) {
 
 # Dedupe keys on the server NAME, so an entry that already exists is left alone.
 # That is right for user configuration and wrong for a package upstream has
-# withdrawn: the name stays valid while the command behind it rots. List the
-# exact literals here; anything matching is removed so the current definition is
-# written in its place.
+# withdrawn: the name stays valid while the command behind it rots. The bundle's own
+# entry that still starts it is removed, so the current definition is written in its place.
 $retiredLiterals = @('@modelcontextprotocol/server-github')
-$serverIds = @($servers | ForEach-Object { $_['id'] })
+$withdrawn = @{ Ids = @('github'); Quiet = $true; CheckOnly = $CheckOnly
+  Servers = @(@{ id = 'github'; match = @("npx`n-y`n@modelcontextprotocol/server-github(?:@\d[\w.+-]*)?") }) }
 
 $targets = Get-UabsMcpTargets
 
@@ -263,7 +263,7 @@ foreach ($p in $Providers) {
     $hpaths = Get-UabsHermesPaths
     if (-not (Test-Path -LiteralPath $hpaths.Exe -PathType Leaf)) { Write-Host 'Hermes  not installed, skipped'; continue }
     if (Test-UabsHermesRetired -Literals $retiredLiterals) {
-      $retired = @(Remove-UabsMcpHermes -Ids $serverIds -CheckOnly:$CheckOnly)
+      $retired = @(Remove-UabsMcpHermes @withdrawn)
       if ($retired.Count) {
         Write-Host ("{0,-7} retired {1} (upstream package withdrawn, rewriting the core)" -f $p, ($retired -join ', ')) -ForegroundColor Yellow
       }
@@ -280,7 +280,7 @@ foreach ($p in $Providers) {
   if (-not (Test-Path -LiteralPath $providerHome)) { Write-Host ("{0,-7} not installed, skipped" -f $p); continue }
 
   if ($t.Style -eq 'json') {
-    $retired = @(Remove-UabsMcpJson -Path $t.Path -Section $t.Section -MatchLiterals $retiredLiterals -CheckOnly:$CheckOnly)
+    $retired = @(Remove-UabsMcpJson -Path $t.Path -Section $t.Section @withdrawn)
     if ($retired.Count) { Write-Host ("{0,-7} retired {1} (upstream package withdrawn)" -f $p, ($retired -join ', ')) -ForegroundColor Yellow }
     $added = @(Add-UabsMcpJson -Path $t.Path -Section $t.Section -Servers $servers -Provider $p -Refresh:$Refresh -KeepUserState -CheckOnly:$CheckOnly)
     if ($added.Count) { Write-Host ("{0,-7} {1} -> {2}" -f $p, ($added -join ', '), $t.Path) }
@@ -291,7 +291,7 @@ foreach ($p in $Providers) {
       # Merge the same entries there so desktop-only users get the servers.
       $desktopCfg = Get-ClaudeDesktopConfigPath
       if ($desktopCfg) {
-        [void](Remove-UabsMcpJson -Path $desktopCfg -Section 'mcpServers' -MatchLiterals $retiredLiterals -CheckOnly:$CheckOnly)
+        [void](Remove-UabsMcpJson -Path $desktopCfg -Section 'mcpServers' @withdrawn)
         $addedD = @(Add-UabsMcpJson -Path $desktopCfg -Section 'mcpServers' -Servers $servers -Provider $p -Refresh:$Refresh -KeepUserState -CheckOnly:$CheckOnly)
         if ($addedD.Count) { Write-Host ("{0,-7} {1} -> {2} (Claude Desktop app)" -f $p, ($addedD -join ', '), $desktopCfg) }
       }
@@ -299,7 +299,7 @@ foreach ($p in $Providers) {
     continue
   }
 
-  $retired = @(Remove-UabsMcpToml -Path $t.Path -Section $t.Section -MatchLiterals $retiredLiterals -CheckOnly:$CheckOnly)
+  $retired = @(Remove-UabsMcpToml -Path $t.Path -Section $t.Section @withdrawn)
   if ($retired.Count) { Write-Host ("{0,-7} retired {1} (upstream package withdrawn)" -f $p, ($retired -join ', ')) -ForegroundColor Yellow }
 
   # Grok can read ~/.claude.json, but only while its Claude-compat MCP cell is

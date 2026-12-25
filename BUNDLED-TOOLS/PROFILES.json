@@ -222,6 +222,36 @@
       }
     ]
   },
+  "shipped_launches": {
+    "why": "How the bundle knows its own MCP entries. An entry under one of these names is the bundle's only when all it starts (command and arguments, one per line, / for \\) equals one of these regular expressions; one with another program, a wrapper, an extra argument or no version (what a server's own manual says to write) is the user's and is never changed, recorded or removed. Every launch a release ever wrote belongs here: when a server's command or arguments change, keep the old expression and add the new one. A version bump needs nothing.",
+    "servers": [
+      { "ids": ["context7", "context-7"], "launches": ["npx\n-y\n@upstash/context7-mcp@\\d[\\w.+-]*"] },
+      { "ids": ["github", "github-mcp", "github-mcp-server"], "launches": [".+/Ultimate-AI-Starter-Bundle/github-mcp-server/github-mcp-server\\.exe\nstdio\n--toolsets\ncontext,repos,pull_requests,actions,issues", "npx\n-y\n@modelcontextprotocol/server-github(?:@\\d[\\w.+-]*)?"] },
+      { "ids": ["headroom", "headroom-mcp"], "launches": ["(?:.+/)?headroom(?:\\.exe)?\nmcp\nserve"] },
+      { "ids": ["toolbox"], "launches": [".+/uabs-toolbox(?:\\.exe|\\.cmd)?"] },
+      { "ids": ["serena"], "launches": [".+/serena\\.exe\nstart-mcp-server\n--context\n[\\w-]+\n--enable-web-dashboard\nfalse(?:\n--project\n.+|\n--project-from-cwd)?"] },
+      { "ids": ["codebase-memory-mcp", "codebase-memory"], "launches": [".+/codebase-memory-mcp(?:\\.exe|\\.cmd)?"] },
+      { "ids": ["playwright-mcp", "playwright"], "launches": ["npx\n(?:-y\n)?@playwright/mcp@\\d[\\w.+-]*(?:\n--executable-path\n.+)?"] },
+      { "ids": ["chrome-devtools", "chrome-devtools-mcp"], "launches": ["npx\n-y\nchrome-devtools-mcp@\\d[\\w.+-]*\n--no-usage-statistics"] },
+      { "ids": ["shadcn", "shadcn-mcp"], "launches": ["npx\n-y\nshadcn@\\d[\\w.+-]*\nmcp"] },
+      { "ids": ["skyrim-forge", "skyrim_forge"], "launches": [".+/Scripts/python\\.exe\n(?:-P\n)?-m\nskyrim_forge\nmcp"] },
+      { "ids": ["housecarl", "houseCARL", "house-carl"], "launches": [".+/housecarl-mcp(?:\\.exe|\\.cmd)?"] },
+      { "ids": ["robloxforge", "roblox-forge"], "launches": ["(?:.+/)?python[\\d.]*(?:\\.exe)?\n.+/mcp_server/server\\.py"] },
+      { "ids": ["saints-row-forge"], "launches": ["(?:.+/)?python[\\d.]*(?:\\.exe)?\n.+/mcp_server/server\\.py"] },
+      { "ids": ["blockbench-headless"], "launches": ["node\n.+/Minecraft-Tools/ai-tools/blockbench-headless/bin/blockbench-mcp-headless\\.mjs\n--root\n.+"] },
+      { "ids": ["blockbench-live"], "launches": ["node\n.+/Minecraft-Tools/ai-tools/blockbench-live/mcp-server\\.js"] },
+      { "ids": ["minecraft-modding"], "launches": ["node\n.+/Minecraft-Tools/ai-tools/minecraft-modding/dist/cli\\.js"] },
+      { "ids": ["blender", "blender-mcp"], "launches": ["uvx\n(?:--python\n.+\n(?:--no-python-downloads\n)?)?(?:mcp-for-blender|blender-mcp)@\\d[\\w.+-]*"] },
+      { "ids": ["godot", "godot-mcp"], "launches": ["npx\n-y\n@coding-solo/godot-mcp@0\\.1\\.1", "node\n.+/Ultimate-AI-Starter-Bundle/mcp-servers/godot-mcp/[0-9a-f]{40}/build/index\\.js"] },
+      { "ids": ["unity", "unity-mcp", "mcp-for-unity"], "launches": [".+/Library/mcp-server/win-x64/gamedev-mcp-server\\.exe\n(?:port=.*\nplugin-timeout=.*\n)?client-transport=stdio(?:\nauthorization=none)?", "uvx\n(?:--python\n.+\n(?:--no-python-downloads\n)?)?--from\nmcpforunityserver@\\d[\\w.+-]*\nmcp-for-unity\n--transport\nstdio"] },
+      { "ids": ["unreal-mcp"], "launches": ["http:/127\\.0\\.0\\.1:8000/mcp"] },
+      { "ids": ["sequential-thinking"], "launches": ["npx\n-y\n@modelcontextprotocol/server-sequential-thinking@\\d[\\w.+-]*"] },
+      { "ids": ["windows-mcp"], "launches": ["uvx\n(?:--python\n.+\n(?:--no-python-downloads\n)?)?windows-mcp@\\d[\\w.+-]*\nserve"] },
+      { "ids": ["firecrawl-mcp", "firecrawl"], "launches": ["npx\n-y\nfirecrawl-mcp@\\d[\\w.+-]*"] },
+      { "ids": ["perplexity-mcp", "perplexity"], "launches": ["npx\n-y\n@perplexity-ai/mcp-server@\\d[\\w.+-]*"] },
+      { "ids": ["super-mcp-router", "super-mcp"], "launches": ["npx\n-y\nsuper-mcp-router@\\d[\\w.+-]*"] }
+    ]
+  },
   "requires_forms": {
     "unreal_mcp": "Unreal Engine 5.9's built-in Unreal MCP plugins must exist under the engine root (ModelContextProtocol and Toolsets/AllToolsets Experimental .uplugin files). UABS_UNREAL_ROOT is the sole root when set; otherwise Epic's LauncherInstalled.dat is read. The editor must be open for the endpoint to answer.",
     "command": "A command that must resolve on PATH, or an absolute path that must exist as a file.",
@@ -880,10 +910,6 @@
           "command": "node",
           "args": [
             "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\godot-mcp\\1209744fad78f3998f98c7394fd0f6ef50da5281\\build\\index.js"
-          ],
-          "match": [
-            "npx\n-y\n@coding-solo/godot-mcp@\\d[\\w.+-]*",
-            "node\n.+/Ultimate-AI-Starter-Bundle/mcp-servers/godot-mcp/[0-9a-f]{40}/build/index\\.js"
           ],
           "note": "run Godot projects, read scene trees, capture runtime errors",
           "key": null,

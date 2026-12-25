@@ -56,6 +56,7 @@ UNREAL_TESTS = """[2026.12.25-02.05.54:980][409]LogAutomationController: Display
 GODOT_IMPORT = """[   0% ] first_scan_filesystem | Started Project initialization (5 steps)
 [  66% ] first_scan_filesystem | Initializing plugins...
 """
+GODOT_CHECKED = [(0, ""), (0, "UABS-CHECKED 4")]
 PRESET = '[preset.0]\n\nname="PC"\nplatform="Windows Desktop"\n[preset.0.options]\n\nname="x"\n'
 
 
@@ -195,7 +196,7 @@ class GodotVerdicts(Case):
     def test_what_was_named_before_the_time_limit_still_counts(self):
         engine = self.godot({"tests/run.gd": ""})
         for text, verdict in (("SCRIPT ERROR: Cannot call method 'x' on a null value.", er.FAULT), ("", er.NO_VERDICT)):
-            self.assertEqual(engine.test(self.job(engine, "test", [(0, ""), (None, text)])).code, verdict)
+            self.assertEqual(engine.test(self.job(engine, "test", [*GODOT_CHECKED, (None, text)])).code, verdict)
 
     def test_gdunit4_is_judged_by_its_report(self):
         engine = self.godot({"addons/gdUnit4/bin/GdUnitCmdTool.gd": ""})
@@ -210,7 +211,7 @@ class GodotVerdicts(Case):
         one, bad = '<testcase name="a"/>', '<testcase name="b"><failure/></testcase>'
         for answer, verdict in (((0, "No test suites found"), er.NO_VERDICT), (suite(0, one), er.PASS),
                                 (suite(101, one), er.PASS), (suite(100, one + bad), er.FAULT)):
-            result = engine.test(self.job(engine, "test", [(0, ""), answer]))
+            result = engine.test(self.job(engine, "test", [*GODOT_CHECKED, answer]))
             shutil.rmtree(Path(tempfile.gettempdir()) / "uabs-engine")
             self.assertEqual(result.code, verdict, result.lines)
         with self.assertRaises(er.Stop):
@@ -246,8 +247,31 @@ class GodotVerdicts(Case):
         self.assertEqual(engine.test(self.job(engine, "test", [])).code, er.NO_VERDICT)
         engine = self.godot({"tests/run.gd": "extends SceneTree"})
         for answer, verdict in (((0, "ok"), er.PASS), ((1, "2 failed"), er.FAULT), ((0, "SCRIPT ERROR: Invalid call."), er.FAULT)):
-            self.assertEqual(engine.test(self.job(engine, "test", [(0, ""), answer])).code, verdict)
+            self.assertEqual(engine.test(self.job(engine, "test", [*GODOT_CHECKED, answer])).code, verdict)
         self.assertEqual(self.godot({"addons/gut/gut_cmdln.gd": ""}).runner()[0], "GUT")
+
+    def test_tests_that_pass_beside_a_file_that_does_not_load_are_no_pass(self):
+        engine = self.godot({"tests/run.gd": ""})
+        broken = [(0, ""), (1, "UABS-CHECKED 4\nUABS-BAD res://hero.png\tGodot could not import it\n"), (0, "ok")]
+        result = engine.test(self.job(engine, "test", broken))
+        self.assertEqual((result.code, len(self.calls)), (er.FAULT, 3))
+        self.assertIn("tests/run.gd, exit 0", result.lines)
+        self.assertIn("res://hero.png", result.problems[0])
+        result = engine.test(self.job(engine, "test", [(0, GODOT_IMPORT)]))
+        self.assertEqual((result.code, result.lines[-1]), (er.NO_VERDICT, "the tests did not run"))
+        result = engine.test(self.job(engine, "test", [*GODOT_CHECKED, (0, "ok")]))
+        self.assertIn("how many tests ran", " ".join(result.lines))
+
+    def test_a_test_script_that_is_compiled_before_the_autoloads_is_explained(self):
+        engine = self.godot({"tests/run.gd": ""})
+        with open(engine.root / "project.godot", "a", encoding="utf-8") as file:
+            file.write('\n[autoload]\n\nGame="*res://game.gd"\n\n[input]\n\nMine=1\n')
+        self.assertEqual(engine._autoloads(), ["Game"])
+        for word, said in (("Game", True), ("Mine", False)):
+            for text in ("SCRIPT ERROR: Compile Error: Identifier not found: %s", 'SCRIPT ERROR: Parse Error: Identifier "%s" not declared in the current scope.'):
+                for code in (1, None):      # a script that broke on it never reaches its quit()
+                    result = engine.test(self.job(engine, "test", [*GODOT_CHECKED, (code, text % word)]))
+                    self.assertEqual((result.code, "load() inside _initialize()" in " ".join(result.lines)), (er.FAULT, said))
 
     def test_pictures_are_measured_and_the_users_own_files_stay(self):
         engine, out = self.godot(), self.tmp / "shots"
@@ -258,12 +282,13 @@ class GodotVerdicts(Case):
         def record(argv):
             (Path(argv[argv.index("--write-movie") + 1]).parent / "frame00000000.png").write_bytes(png)
             return 0, ""
-        result = engine.shot(self.job(engine, "shot", [record], "--frames", "1", "--out", str(out)))
+        result = engine.shot(self.job(engine, "shot", [(0, ""), record], "--frames", "1", "--out", str(out)))
+        self.assertIn("--import", self.calls[0])        # a fresh checkout has no imported pictures yet
         self.assertEqual((result.code, Path(result.files[0]).name), (er.PASS, "frame00000000.png"))
         self.assertIn("640x360", result.lines[0])
         self.assertIn("asked for 1280x720", result.lines[1])
         self.assertEqual((out / "frame_mine.png").read_bytes(), b"mine")
-        self.assertEqual(engine.shot(self.job(engine, "shot", [(0, "")], "--out", str(out))).code, er.FAULT)
+        self.assertEqual(engine.shot(self.job(engine, "shot", [(0, ""), (0, "")], "--out", str(out))).code, er.FAULT)
 
     def test_a_dry_run_leaves_no_trace(self):
         engine, out = self.godot({"export_presets.cfg": PRESET}), self.tmp / "none"
@@ -283,7 +308,7 @@ class GodotVerdicts(Case):
                 return 0, ""
             return record
         for count, verdict in ((90, er.PASS), (89, er.PASS), (40, er.NO_VERDICT)):
-            self.assertEqual(engine.shot(self.job(engine, "shot", [frames(count)], "--out", str(self.tmp / "f"))).code, verdict)
+            self.assertEqual(engine.shot(self.job(engine, "shot", [(0, ""), frames(count)], "--out", str(self.tmp / "f"))).code, verdict)
 
     def test_a_report_without_a_test_is_no_verdict(self):
         report = self.tmp / "r.xml"
@@ -314,6 +339,49 @@ class UnityVerdicts(Case):
         engine = self.unity()
         result = engine.check(self.job(engine, "check", [(6, UNITY_COMPILE)]))
         self.assertEqual((result.code, len(result.problems)), (er.FAULT, 1))
+
+    def test_a_file_unity_could_not_import_fails_until_it_changes(self):
+        engine = self.unity()
+        for name in ("Library", "Logs", "Assets"):
+            (engine.root / name).mkdir()
+        for name in ("a (1).png", "b.uxml", "c.shader", "d.mat"):
+            (engine.root / "Assets" / name).write_text("x", encoding="utf-8")
+        home = engine.root.as_posix()
+        first = ("Importing 'GUID: 1a - Path: Assets/a (1).png' with importer (TextureImporter)\nCould not create asset from Assets/a (1).png: File could not be read\n"
+                 "Imported 'GUID: 1a' -> (Import Result ID: '1')\nImporting 'GUID: 2a - Path: Assets/b.uxml' with importer (ScriptedImporter)\n"
+                 ": Syntax - Xml is not valid, exception during parsing\nImported 'GUID: 2a' -> (x)\nImporting 'GUID: 3a - Path: Assets/c.shader' with importer (ShaderImporter)\n"
+                 "Imported 'GUID: 3a' -> (x)\nShader error in '': Parse error: syntax error at line 1\nCouldn't read file %s/Assets/d.mat.\n"
+                 "Shader error in 'Hidden/X': wrong at Packages/com.unity.x/y.shader(3)\n" % home)
+
+        def check(log, project_log=None):
+            def write(argv):
+                Path(argv[argv.index("--log-file") + 1]).write_text(log, encoding="utf-8")
+                if project_log:
+                    (engine.root / "Logs" / "Editor.log").write_text(project_log, encoding="utf-8")
+                return 0, ""
+            return engine.check(self.job(engine, "check", [write]))
+        for log in (first, "nothing new"):      # Unity is silent about them the second time
+            result = check(log)
+            self.assertEqual((result.code, len(result.problems)), (er.FAULT, 4), result.problems)
+        self.assertIn("Assets/b.uxml: Syntax - Xml is not valid, exception during parsing", result.problems)
+        self.assertIn("Couldn't read file Assets/d.mat.", result.problems)
+        (engine.root / "Assets" / "a (1).png").write_text("a real picture", encoding="utf-8")
+        (engine.root / "Assets" / "d.mat").unlink()
+        self.assertEqual(len(check("").problems), 2)
+        mended = "Importing 'GUID: 2a - Path: Assets/b.uxml' with importer (S)\nImporting 'GUID: 3a - Path: Assets/c.shader' with importer (S)\n"
+        self.assertEqual(check("", mended).code, er.PASS)
+        self.assertEqual(check("").code, er.PASS)
+
+    def test_a_broken_assembly_definition_is_a_fault(self):
+        engine = self.unity()
+        said = "Scripts have compiler errors.\n  [license] [Licensing::Module] LicensingClient has failed validation; ignoring\nError: Unity process exited with code 1."
+
+        def write(argv):
+            Path(argv[argv.index("--log-file") + 1]).write_text("JSON parse error: Invalid value. (Assets/bad.asmdef)\n", encoding="utf-8")
+            return 6, said
+        result = engine.check(self.job(engine, "check", [write]))
+        self.assertEqual((result.code, result.problems), (er.FAULT, ["JSON parse error: Invalid value. (Assets/bad.asmdef)"]))
+        self.assertEqual(engine.check(self.job(engine, "check", [(6, said)])).code, er.FAULT)
 
     def test_an_editor_that_never_started_gives_no_verdict(self):
         engine = self.unity()
@@ -432,6 +500,15 @@ class UnrealVerdicts(Case):
         for said, verdict in ((live, er.NO_VERDICT), ("Visual Studio 2022 must be installed in order to build", er.NO_VERDICT), (broken, er.FAULT)):
             self.assertEqual(engine.check(self.job(engine, "check", [(6, said)])).code, verdict)
         self.assertIn("FirstEditor", self.calls[0])
+
+    def test_a_picture_of_a_fresh_checkout_needs_its_code_built_first(self):
+        engine = self.code(self.unreal())
+        options = ("--out", str(self.tmp / "s"))
+        broken = "T.cpp(4): error C2065: 'x': undeclared identifier"
+        self.assertEqual(engine.shot(self.job(engine, "shot", [(6, broken)], *options)).code, er.FAULT)
+        engine.shot(self.job(engine, "shot", [(0, ""), (0, "")], *options))
+        self.assertIn("FirstEditor", self.calls[0])
+        self.assertIn("-dumpmovie", self.calls[1])
 
     def test_a_skipped_test_has_neither_failed_nor_passed(self):
         engine = self.unreal()

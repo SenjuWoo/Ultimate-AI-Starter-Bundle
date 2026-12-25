@@ -10,14 +10,15 @@ if ($errors.Count) { throw 'Hermes profile migrator does not parse.' }
 # Load real planning code without executing the migrator's live-profile entry point.
 foreach ($name in @('ConvertTo-UabsPlain', 'Copy-UabsValue', 'Get-UabsFallbackSignature', 'Get-MoaModelId',
     'Get-MoaMigrationPlan', 'Get-DelegationMigrationPlan', 'Ensure-UabsProfilePrefs', 'Add-UabsPlan', 'Add-UabsLedger',
-    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Ensure-UabsServer', 'Select-UabsTaskServers', 'Remove-UabsServer', 'Get-UabsUnityServerArgs')) {
+    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Test-UabsUserServer', 'Ensure-UabsServer', 'Select-UabsTaskServers', 'Remove-UabsServer', 'Get-UabsUnityServerArgs')) {
   $definition = $ast.Find({ param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
   }, $true)
   if (-not $definition) { throw "Missing migrator function: $name" }
   . ([scriptblock]::Create($definition.Extent.Text))
 }
-# The ownership rule is the shared one of TOOLS\UABS-Mcp-Write.ps1.
+$script:UserServers = @{}
+# The ownership rule is the shared one of TOOLS\UABS-Common.ps1.
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
 . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')
 foreach ($variable in @('$script:UabsSupersededChains', '$script:UabsRetiredMoaAggregators',
@@ -112,6 +113,24 @@ $old = @{ godot = @{ command = 'npx'; args = @('-y', '@coding-solo/godot-mcp@0.1
 Remove-UabsServer 'web' $old 'godot' 'godot'
 Assert-That (-not $old.ContainsKey('godot')) 'the bundle''s own Godot entry stays in a profile for other work'
 Assert-That (@(Select-UabsTaskServers 'godot' @{} $items).Count -eq 1) 'a missing entry is not created'
+
+# ---- a core server the user replaced: kept, and the migration goes on ----
+$core = @{ command = 'npx'; args = @('-y', '@upstash/context7-mcp@4.4.2'); enabled = $true }
+foreach ($mine in @(@{ url = 'https://mcp.context7.com/mcp'; enabled = $true }, @{ command = 'docker'; args = @('run', 'mcp/context7'); enabled = $false })) {
+  $map = @{ context7 = (Copy-UabsValue $mine) }
+  $script:UserServers.Clear()
+  Ensure-UabsServer 'default' $map 'context7' $core 'context7'
+  Assert-That (Test-UabsValueEqual $map.context7 $mine) 'the user''s own context7 was changed'
+  Assert-That $script:UserServers.ContainsKey('default|context7') 'the later check does not know that context7 is the user''s'
+}
+$script:UserServers.Clear()
+$map = @{ context7 = @{ enabled = $true } }
+Ensure-UabsServer 'default' $map 'context7' $core 'context7'
+Assert-That ($map.context7.command -eq 'npx' -and -not $script:UserServers.Count) 'an entry that starts nothing was not repaired'
+foreach ($pair in @(@('serena', 'node', 'C:\mine\serena.js'), @('headroom', 'node', 'headroom-mcp.js'), @('github', 'docker', 'ghcr.io/github/github-mcp-server'), @('playwright', 'npx', '@playwright/mcp@latest'))) {
+  Assert-That (-not (Test-UabsServerFamily @{ command = $pair[1]; args = @($pair[2]) } $pair[0])) ('a server of the user is taken for the bundle''s: ' + $pair[0])
+}
+Assert-That (Test-UabsServerFamily @{ command = 'cmd.exe'; args = @('/c', 'C:\Roblox\mcp.bat') } 'roblox') 'the Roblox Studio server is not recognised'
 
 # ---- Unity: the Hermes server comes from the catalog, where the version check sees it ----
 $catalogRows = [IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json')) | ConvertFrom-Json

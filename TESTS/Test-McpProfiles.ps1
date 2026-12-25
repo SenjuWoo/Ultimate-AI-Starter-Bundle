@@ -103,13 +103,64 @@ if (-not (Test-Path -LiteralPath $profilesPath -PathType Leaf)) {
   Good 'every profile and server declares its required fields'
 }
 
+# ---------------------------------------------- which entries are the bundle's ----
+Section 'the bundle knows every launch it writes, and nothing else'
+
+$shipped = Read-UabsJsonDocument -Path (Join-Path $PackRoot 'BUNDLED-TOOLS\PROFILES.json')
+$componentRows = (Read-UabsJsonDocument -Path (Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json'))['components']
+$launches = @()
+$savedPython = $env:UABS_PYTHON; $savedMemory = $env:CODEBASE_MEMORY_MCP
+try {
+  $env:CODEBASE_MEMORY_MCP = 'C:\tools\codebase-memory-mcp.exe'
+  foreach ($python in $null, $profileTestPython) {
+    if ($python) { $env:UABS_PYTHON = $python } else { Remove-Item Env:UABS_PYTHON -ErrorAction SilentlyContinue }
+    foreach ($row in @($shipped['profiles'] | ForEach-Object { $_['servers'] })) {
+      $server = @{}; foreach ($key in @($row.Keys)) { $server[$key] = $row[$key] }
+      if ($row['args_by_provider']) { $server['args_by_provider'] = @{}; foreach ($key in @($row['args_by_provider'].Keys)) { $server['args_by_provider'][$key] = $row['args_by_provider'][$key] } }
+      foreach ($provider in 'Claude', 'Codex', 'Grok', 'Kimi', 'Hermes', 'Antigravity') {
+        foreach ($scope in 'project', 'global') {
+          if ($server['url']) { $launches += , @($server['id'], [string]$server['url']); continue }
+          $argv = Resolve-UabsServerArgs -Server $server -Provider $provider -ProjectPath 'D:\my game (1)' -Scope $scope 3>$null 6>$null
+          $said = @(@($server['command']) + $argv | ForEach-Object { Expand-UabsTemplate -Text $_ -ProjectPath 'D:\my game (1)' } | Where-Object { $_ })
+          $launches += , @($server['id'], ($said -join "`n"))
+        }
+      }
+    }
+    foreach ($row in @($componentRows | Where-Object { $_['npx_args'] })) {
+      $argv = @(Resolve-UabsUvPythonArgs -Command $row['npx_command'] -Arguments @($row['npx_args']))
+      $launches += , @($row['id'], ((@($row['npx_command']) + $argv) -join "`n"))
+    }
+  }
+} finally {
+  if ($savedPython) { $env:UABS_PYTHON = $savedPython } else { Remove-Item Env:UABS_PYTHON -ErrorAction SilentlyContinue }
+  if ($savedMemory) { $env:CODEBASE_MEMORY_MCP = $savedMemory } else { Remove-Item Env:CODEBASE_MEMORY_MCP -ErrorAction SilentlyContinue }
+}
+$launches += , @('github', "C:\Users\x\AppData\Local\Ultimate-AI-Starter-Bundle\github-mcp-server\github-mcp-server.exe`nstdio`n--toolsets`ncontext,repos,pull_requests,actions,issues")
+$launches += , @('headroom', "C:\Users\x\.local\bin\headroom.exe`nmcp`nserve")
+$launches += , @('toolbox', 'C:\Users\x\.local\bin\uabs-toolbox.exe')
+$launches += , @('skyrim-forge', "C:\Skyrim-Forge\.venv\Scripts\python.exe`n-P`n-m`nskyrim_forge`nmcp")
+$unknown = @($launches | Where-Object { -not @(Get-UabsShippedLaunches @{ id = $_[0] }).Count } | ForEach-Object { $_[0] } | Sort-Object -Unique)
+if (-not $unknown.Count) { Good 'every server the bundle ships is in shipped_launches' } else { Bad ('not in shipped_launches: ' + ($unknown -join ', ')) }
+$missed = @($launches | Where-Object { -not (Test-UabsBundleLaunch -Server @{ id = $_[0] } -Launch $_[1]) } | ForEach-Object { $_[0] + ': ' + ($_[1] -replace "`n", ' ') } | Sort-Object -Unique)
+if (-not $missed.Count) { Good ("all {0} launches the bundle writes are recognised as its own" -f $launches.Count) } else { Bad ('written by the bundle but not recognised: ' + ($missed -join ' | ')) }
+$taken = @(foreach ($launch in $launches) {
+  if ($launch[1] -match '^http') { $others = @($launch[1] + '/other'), ($launch[1] -replace ':8000', ':9000') }
+  else { $others = @($launch[1] + "`n--mine"), ("cmd`n/c`n" + $launch[1]), ("C:\my\wrapper.exe`n" + $launch[1]), "docker`nrun`n--rm`nsome/image", ($launch[1] -replace '@\d[\w.+-]*(?=\n|$)', '-mine@1.0.0') }
+  foreach ($other in @($others | Where-Object { $_ -cne $launch[1] })) { if (Test-UabsBundleLaunch -Server @{ id = $launch[0] } -Launch $other) { $launch[0] + ': ' + ($other -replace "`n", ' ') } }
+}) | Sort-Object -Unique
+if (-not @($taken).Count) { Good 'a wrapper, another program, a fork and an extra argument are the user''s' } else { Bad ('taken for the bundle''s: ' + ($taken -join ' | ')) }
+foreach ($own in @(@('playwright', "npx`n@playwright/mcp@latest"), @('blender', "uvx`nblender-mcp"), @('firecrawl', "npx`n-y`nfirecrawl-mcp"), @('context7', "npx`n-y`n@upstash/context7-mcp"), @('context7', 'https://mcp.context7.com/mcp'))) {
+  Is (Test-UabsBundleLaunch -Server @{ id = $own[0] } -Launch $own[1]) $false ('what the manual of ' + $own[0] + ' says to write is the user''s: ' + ($own[1] -replace "`n", ' '))
+}
+Is (Test-UabsBundleLaunch -Server @{ id = 'context7' } -Launch "`n ") $true 'an entry that starts nothing is damaged and may be repaired'
+
 # ------------------------------------------------------------------- JSON ----
 Section 'JSON providers'
 
 $jsonPath = Join-Path $sandbox 'claude.json'
 Set-Utf8NoBom -Path $jsonPath -Text '{"mcpServers":{"keepme":{"command":"x","args":[]}},"otherKey":123}'
 
-$oneArg = @{ id = 'blender'; command = 'uvx'; args = @('blender-mcp'); note = 'n'; key = $null }
+$oneArg = @{ id = 'blender'; command = 'uvx'; args = @('blender-mcp@1.9.1'); note = 'n'; key = $null }
 $added = @(Add-UabsMcpJson -Path $jsonPath -Section 'mcpServers' -Servers @($oneArg) -Provider 'Claude')
 Is $added.Count 1 'adds a server'
 
@@ -127,6 +178,14 @@ Is $again.Count 0 'a declared server is left alone without -Refresh'
 
 $dropped = @(Remove-UabsMcpJson -Path $jsonPath -Section 'mcpServers' -Ids @('blender'))
 Is $dropped.Count 1 'removes by id'
+foreach ($own in '{"command":"uvx","args":["blender-mcp"]}', '{"command":"node","args":["C:\\mine\\blender.js"]}') {
+  $ownPath = Join-Path $sandbox 'own.json'
+  Set-Utf8NoBom -Path $ownPath -Text ('{"mcpServers":{"blender":' + $own + '}}')
+  Is @(Add-UabsMcpJson -Path $ownPath -Section 'mcpServers' -Servers @($oneArg) -Provider 'Claude' -Refresh 6>$null).Count 0 'a server of the user under a bundled name is not refreshed'
+  Is @(Remove-UabsMcpJson -Path $ownPath -Section 'mcpServers' -Ids @('blender') -Provider 'Claude' 6>$null).Count 0 'and not removed'
+  Is ([IO.File]::ReadAllText($ownPath)) ('{"mcpServers":{"blender":' + $own + '}}') 'and its file is untouched'
+  Is @(Remove-UabsMcpJson -Path $ownPath -Section 'mcpServers' -Ids @('blender') -AnyLaunch).Count 1 'parking, which has saved a copy, takes it out'
+}
 $read = [IO.File]::ReadAllText($jsonPath) | ConvertFrom-Json
 if ($read.mcpServers.PSObject.Properties.Name -contains 'blender') { Bad 'removed server is still declared' } else { Good 'removed server is gone' }
 Is $read.mcpServers.keepme.command 'x' 'removal leaves siblings alone'
@@ -195,7 +254,8 @@ else { Bad ("backslash escaping is wrong: " + (($text -split "`r?`n" | Where-Obj
 
 # The bug this whole gate exists for: `args = ["-y", ...]` contains a '[', so a
 # table matcher that ends at the next bracket never sees the package string.
-$retired = @(Remove-UabsMcpToml -Path $tomlPath -Section 'mcp_servers' -MatchLiterals @('@modelcontextprotocol/server-github'))
+$withdrawn = @(@{ id = 'dead'; match = @("npx`n-y`n@modelcontextprotocol/server-github") })
+$retired = @(Remove-UabsMcpToml -Path $tomlPath -Section 'mcp_servers' -Ids @('dead') -Servers $withdrawn)
 Is $retired.Count 1 'finds a retired literal past the bracket inside args'
 Is $retired[0] 'dead' 'names the right table'
 
@@ -1050,10 +1110,11 @@ try {
 # The upgrade has to MOVE those entries, not just rename them in a state file.
 $mbox = New-UabsTestBox
 $cj = Get-UabsBoxClaude $mbox
-$cj.mcpServers | Add-Member -NotePropertyName 'serena' -NotePropertyValue ([pscustomobject]@{ command = 'serena.exe'; args = @('start-mcp-server') })
+$serenaArgs = @('start-mcp-server', '--context', 'claude-code', '--enable-web-dashboard', 'false')
+$cj.mcpServers | Add-Member -NotePropertyName 'serena' -NotePropertyValue ([pscustomobject]@{ command = 'C:\Users\x\.local\bin\serena.exe'; args = $serenaArgs })
 Set-Utf8NoBom -Path (Join-Path $mbox.Home '.claude.json') -Text ($cj | ConvertTo-Json -Depth 20)
 Set-Utf8NoBom -Path (Join-Path $mbox.Home '.codex\config.toml') -Text (
-  "[mcp_servers.keepme]`r`ncommand = `"keep`"`r`nargs = []`r`n`r`n[mcp_servers.serena]`r`ncommand = `"serena.exe`"`r`nargs = []`r`n")
+  "[mcp_servers.keepme]`r`ncommand = `"keep`"`r`nargs = []`r`n`r`n[mcp_servers.serena]`r`ncommand = 'C:\Users\x\.local\bin\serena.exe'`r`nargs = [`"start-mcp-server`", `"--context`", `"codex`", `"--enable-web-dashboard`", `"false`"]`r`n")
 New-Item -ItemType Directory -Force -Path (Join-Path $mbox.Local 'Ultimate-AI-Starter-Bundle') | Out-Null
 Set-Utf8NoBom -Path (Join-Path $mbox.Local 'Ultimate-AI-Starter-Bundle\mcp-profiles.json') -Text (
   '{"code-deep":{"enabled_utc":"2026-08-21T00:00:00Z","servers":["serena"],"path":' + ($mbox.Proj | ConvertTo-Json) + '}}')

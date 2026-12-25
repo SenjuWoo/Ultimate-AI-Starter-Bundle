@@ -231,10 +231,11 @@ try {
     }
   }
   Case 'A commented-out server does not take its neighbour along' {
+    $old3 = @('github', 'other', 'gone' | ForEach-Object { @{ id = $_; match = @("npx`n@scope/old-server") } })
     $old = "# [mcp_servers.github]`n# args = [`"-y`", `"@scope/old-server`"]`n"
     foreach ($between in "`n", '') {
-      $path = New-Fixture ("[mcp_servers.linear]`nurl = `"https://l.test`"`n`n" + $old + $between + "[mcp_servers.other]`ncommand = `"x`"`n`n[mcp_servers.gone]`nargs = [`"@scope/old-server`"]`n")
-      Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -MatchLiterals @('@scope/old-server')) -join ' ') -eq 'gone') 'another server was removed'
+      $path = New-Fixture ("[mcp_servers.linear]`nurl = `"https://l.test`"`n`n" + $old + $between + "[mcp_servers.other]`ncommand = `"x`"`n`n[mcp_servers.gone]`ncommand = `"npx`"`nargs = [`"@scope/old-server`"]`n")
+      Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('github', 'other', 'gone') -Servers @($old3) -Quiet) -join ' ') -eq 'gone') 'another server was removed'
       $now = Read-Toml $path
       Assert ($now.linear.url -and $now.other.command -eq 'x' -and -not $now.gone) 'the servers are wrong'
       Assert ([IO.File]::ReadAllText($path).Contains($old)) 'the comment was lost'
@@ -337,7 +338,7 @@ try {
   }
   Case 'A package named in a comment behind a row is not that server' {
     $path = New-Fixture "[mcp_servers.other]`ncommand = `"x`" # instead of `"docs-mcp`"`nargs = [`"a#b`"] # docs-mcp`n`n[mcp_servers.docs]`ncommand = `"npx`"`nargs = [`"#`", `"docs-mcp`"]`n"
-    Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -MatchLiterals @('docs-mcp')) -join ',') -ceq 'docs') 'the wrong servers were removed'
+    Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('other', 'docs') -Servers @('other', 'docs' | ForEach-Object { @{ id = $_; match = @('(?s).*docs-mcp') } }) -Quiet) -join ',') -ceq 'docs') 'the wrong servers were removed'
     Assert ((Read-Toml $path).other.args[0] -ceq 'a#b') 'the other server is gone'
   }
   Case 'Comments inside a server are there once after every version' {
@@ -398,7 +399,7 @@ try {
     [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider 'Grok' -Refresh -KeepUserState)
     $now = Read-Toml $path
     Assert ($now.docs.enabled -eq $false -and $now.docs.args[1] -eq 'docs-mcp@2.0.0' -and $now.other.about -ceq 'say "hi"') 'the switched-off server is on again'
-    Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -MatchLiterals @('docs-mcp@2.0.0', 'docs-mcp')) -join ',') -ceq 'docs') 'a comment behind such a text was read'
+    Assert ((@(Remove-UabsMcpToml -Path $path -Section 'mcp_servers' -Ids @('other', 'docs') -Servers @('other', 'docs' | ForEach-Object { @{ id = $_; match = @('npx\n-y\ndocs-mcp@2\.0\.0') } }) -Quiet) -join ',') -ceq 'docs') 'a comment behind such a text was read'
   }
   Case 'A value over several lines that is right already is not rewritten' {
     $path = New-Fixture "[mcp_servers.docs]`ncommand = `"`"`"`nnpx`"`"`"`nargs = [`"-y`", '''`ny@1''']`nenabled = true`n`n[mcp_servers.docs.env]`nK = `"`"`"`nabc`"`"`"`n"
@@ -738,8 +739,8 @@ try {
 
   # Codex saves its config in its own spelling. The bundle's own limit written as
   # 600.0 is not a user policy, and reading it as one froze the environment.
-  $toolbox = @{ id = 'toolbox'; command = 'C:\tools\toolbox.exe'; args = @(); note = 'fixture'; key = $null; tool_timeout_sec = 600; env_static = @{ FORGE_A = 'C:\forge\new'; FORGE_B = 'C:\forge\b' } }
-  $asCodex = "[mcp_servers.toolbox]`ncommand = 'C:\tools\toolbox.exe'`ntool_timeout_sec = 600.0`n"
+  $toolbox = @{ id = 'toolbox'; command = 'C:\tools\uabs-toolbox.exe'; args = @(); note = 'fixture'; key = $null; tool_timeout_sec = 600; env_static = @{ FORGE_A = 'C:\forge\new'; FORGE_B = 'C:\forge\b' } }
+  $asCodex = "[mcp_servers.toolbox]`ncommand = 'C:\tools\uabs-toolbox.exe'`ntool_timeout_sec = 600.0`n"
   $writeBox = @{ Section = 'mcp_servers'; Servers = @($toolbox); Provider = 'Codex'; Refresh = $true }
   Case 'Codex gets the same toolbox environment as the other providers' {
     $path = New-Fixture ($asCodex + "`n[mcp_servers.toolbox.env]`nFORGE_A = 'C:\forge\old'`n")
@@ -754,7 +755,7 @@ try {
     Assert ((Count-Backups $path) -eq 0) 'an equivalent table was backed up'
   }
   Case 'A tuned Codex toolbox keeps its settings and gets the environment' {
-    $path = New-Fixture ("# mine`n[mcp_servers.toolbox]`ncommand = 'C:\tools\toolbox.exe'`ntool_timeout_sec = 1200`ndisabled_tools = [`"call`"]`n`n[mcp_servers.toolbox.env]`nFORGE_A = 'C:\forge\old'`nMINE = 'kept'`n`n[other]`nx = 1`n")
+    $path = New-Fixture ("# mine`n[mcp_servers.toolbox]`ncommand = 'C:\tools\uabs-toolbox.exe'`ntool_timeout_sec = 1200`ndisabled_tools = [`"call`"]`n`n[mcp_servers.toolbox.env]`nFORGE_A = 'C:\forge\old'`nMINE = 'kept'`n`n[other]`nx = 1`n")
     [void](Add-UabsMcpToml -Path $path @writeBox)
     $now = Read-Toml $path
     Assert ($now.toolbox.tool_timeout_sec -eq 1200) 'the limit was reset'
@@ -819,13 +820,14 @@ def save_config(cfg):
   }
   # The profile migration runs after that writer in every full install. Its functions are loaded without running it.
   $migrator = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PackRoot 'TOOLS\Migrate-HermesProfiles.ps1'), [ref]$null, [ref]$null)
-  foreach ($name in @('ConvertTo-UabsPlain', 'Copy-UabsValue', 'Test-UabsValueEqual', 'Ensure-UabsServer', 'Test-UabsServerWired')) {
+  foreach ($name in @('ConvertTo-UabsPlain', 'Copy-UabsValue', 'Test-UabsValueEqual', 'Test-UabsUserServer', 'Ensure-UabsServer', 'Test-UabsServerWired')) {
     $definition = $migrator.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
     if (-not $definition) { throw "Missing migrator function: $name" }
     . ([scriptblock]::Create($definition.Extent.Text))
   }
   function Add-UabsPlan { }
   function Add-UabsLedger { }
+  $script:UserServers = @{}
   function Test-UabsServerFamily($Entry, [string]$Family) { return ([string]$Entry['command'] -eq $Family) }
   Case 'The installer and the handshake read the same Hermes servers as switched off' {
     . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')

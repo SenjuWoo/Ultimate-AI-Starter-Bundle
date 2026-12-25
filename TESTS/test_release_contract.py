@@ -548,7 +548,7 @@ def test_hermes_native_profile_migration_contract() -> None:
     )
     assert "roblox = @($coreIds) + @('Roblox_Studio')" in body
     assert "skyrim = @($coreIds) + @('housecarl')" in body
-    assert "creative = @($coreIds) + @('blender', 'unity')" in body
+    assert "creative = @($coreIds) + @($creativeServers | ForEach-Object { $_.Id })" in body
     assert "foreach ($profile in @('code', 'roblox', 'skyrim', 'creative'))" in body
     assert "Remove-UabsServer $profile $maps[$profile] $id 'codebase-memory'" in body, (
         "Hermes codebase-memory can leak back into default/game profiles"

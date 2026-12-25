@@ -1636,6 +1636,39 @@ function Get-UabsTomlRowsEnd([string]$Text) {
   return $end
 }
 
+function Get-UabsShippedLaunches($Server) {
+  <# Every launch the bundle has written for this server: `shipped_launches` in PROFILES.json, or the
+     definition's own `match`. Nothing for a server the bundle does not ship. #>
+  if ($Server['match']) { return @($Server['match']) }
+  if (-not $script:UabsShippedLaunches) {
+    $table = New-Object 'System.Collections.Generic.Dictionary[string,object]'
+    $data = [IO.File]::ReadAllText((Join-Path (Get-UabsPackRoot) 'BUNDLED-TOOLS\PROFILES.json')) | ConvertFrom-Json
+    foreach ($row in @($data.shipped_launches.servers)) { foreach ($id in @($row.ids)) { $table[[string]$id] = @($row.launches | ForEach-Object { [string]$_ }) } }
+    $script:UabsShippedLaunches = $table
+  }
+  if ($Server['id'] -and $script:UabsShippedLaunches.ContainsKey([string]$Server['id'])) { return @($script:UabsShippedLaunches[[string]$Server['id']]) }
+  return @()
+}
+
+function Test-UabsBundleLaunch {
+  <# Did the bundle write the entry with this launch (see Get-UabsEntryLaunch)?
+     An entry that names nothing to start is damaged, not someone's choice. #>
+  param($Server, [string]$Launch)
+  $known = @(Get-UabsShippedLaunches $Server)
+  if (-not $known.Count -or -not $Launch.Trim()) { return $true }
+  $said = $Launch -replace '[\\/]+', '/'
+  return [bool]@($known | Where-Object { [regex]::IsMatch($said, '\A(?:' + $_ + ')\z', 'IgnoreCase, CultureInvariant') }).Count
+}
+
+# The entries this run left to the user, as "provider|id". A caller that records what the
+# bundle registered clears it first and asks Select-UabsBundleServers afterwards.
+$script:UabsKeptEntries = @{}
+
+function Write-UabsOwnEntryKept([string]$Provider, [string]$Id) {
+  $script:UabsKeptEntries["$Provider|$Id"] = $true
+  Write-Host ("{0,-7} {1} starts something else than the bundle's server, so it is yours and stays as it is" -f $Provider, $Id) -ForegroundColor Yellow
+}
+
 function Update-UabsGrokMcpBlock {
   param(
     [string]$Name,
@@ -1704,6 +1737,12 @@ function Update-UabsGrokMcpBlock {
     $hasCommand = Restore-UabsTomlText ([regex]::Match($body, '(?m)' + (Get-UabsTomlRowPattern 'command')).Groups['v'].Value) $held
     $hasArgs = [regex]::Match($body, '(?m)' + (Get-UabsTomlRowPattern 'args')).Groups['v'].Value
     $was = @([regex]::Matches($hasArgs, '#[^\r\n]*|' + $string) | Where-Object { -not $_.Value.StartsWith('#') } | ForEach-Object { Get-UabsTomlText (Restore-UabsTomlText $_.Value $held) })
+    $url = Restore-UabsTomlText ([regex]::Match($body, '(?m)' + (Get-UabsTomlRowPattern 'url')).Groups['v'].Value) $held
+    $launch = @(@($hasCommand, $url) | Where-Object { $_ } | ForEach-Object { Get-UabsTomlText $_ }) + $was
+    if (-not (Test-UabsBundleLaunch -Server @{ id = $Name } -Launch ($launch -join "`n"))) {
+      Write-UabsOwnEntryKept $(if ($ConfigPath) { 'Codex' } else { 'Grok' }) $Name
+      return
+    }
     $want = @($ArgList | ForEach-Object { $_.Replace('\', '/').Trim() })
     $sameCommand = (Get-UabsTomlText $hasCommand) -ieq $Command.Replace('\', '/').Trim()
     $same = $sameCommand -and (($was -join ([char]31)) -ieq ($want -join ([char]31)))

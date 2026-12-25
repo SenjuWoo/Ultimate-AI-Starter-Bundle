@@ -13,7 +13,7 @@ Every line below was run on 4.8. Prefer `uabs engine`: it runs them, reads the l
 |---|---|---|
 | All scripts, scenes and resources load | `uabs engine check <project>` | see the two traps below |
 | Import after a fresh clone | `godot --headless --path <dir> --import` | exits 0 and says nothing about a broken script |
-| Tests | `uabs engine test <project>` (GUT, gdUnit4 or `tests/run.gd`) | a script error inside a passing run |
+| Tests | `uabs engine test <project>` (GUT, gdUnit4 or `tests/run.gd`; includes `check`) | a script error inside a passing run |
 | Export | `uabs engine build <project> --out <folder>`; raw: `godot --headless --path <dir> --export-release "<preset name>" <absolute file>` | **exits 0 with a broken script in the game**; a wrong preset or a missing folder does exit 1 |
 | Run what the player runs | `game.exe --headless --quit-after 60 --log-file <file>` | read the file for `SCRIPT ERROR` |
 | Pictures | `uabs engine shot <project> --out <folder> [--scene res://x.tscn]`; raw: `godot --path <dir> --write-movie <abs>.png --fixed-fps 30 --quit-after 90` | opens a window for a moment; with `--headless` there is no picture. The size is the project's window size: `--resolution` does not change it |
@@ -25,7 +25,8 @@ correct script that uses an autoload ends in `Identifier not found` and exit 1. 
 Shaders compile only with a window: a shader error shows in `shot`, never in a headless run. The shader baker is an
 export preset option and does not run in a headless export; make the release that needs it from a normal export.
 
-A test script without any addon (`tests/run.gd`), run with `-s`:
+A test script without any addon (`tests/run.gd`), run with `-s`. Godot compiles it before the autoloads exist, so it may not
+name a class that uses one (`Identifier not found`): get that class with `load()` inside `_initialize()`, as below, or use GUT.
 
 ```gdscript
 extends SceneTree
