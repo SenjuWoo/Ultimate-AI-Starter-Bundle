@@ -11,4 +11,4 @@ Wait for the **condition**, not an arbitrary sleep duration.
 5. For CI or remote jobs, bind polling to the exact run/commit/job identifier so a newer unrelated run cannot satisfy the wait.
 6. After terminal success, verify the expected artifact/output exists before continuing.
 
-For a local process or the CI of one commit, `uabs wait` already does this (exit 0 pass, 1 fail, 8 still pending at the timeout, 2 none, 3 unknown). A fixed sleep is acceptable only when the system exposes no observable progress signal. Never treat timeout as success.
+For a local process or the CI of one commit, `uabs wait` already does this (exit 0 pass, 1 fail, 8 still pending at the timeout, 2 none: no check registered within a minute, 3 unknown). A fixed sleep is acceptable only when the system exposes no observable progress signal. Never treat timeout as success.

@@ -1,6 +1,7 @@
 # Wait for a local process or exact-SHA GitHub checks without calling a model.
 # GitHub: -GitHubRun auto (HEAD), an explicit run ID, or -Sha; optional -Repo owner/name.
 # Verdict exits: 0 pass, 1 fail, 8 pending at timeout, 2 none, 3 unknown (including gh errors).
+# None = the repository has no workflow, or nothing registered for the commit within RegisterSeconds.
 # GitHub polling/requests share a deadline; failed logs cap lines, 1,000 chars/line and 16,000 chars total.
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -13,7 +14,9 @@ param(
     # 900: one push here is CI (~4.5 min) plus the Release workflow it starts; a
     # 300 s default ended every such wait as "pending" minutes before green.
     [ValidateRange(1, 86400)][int]$TimeoutSeconds = 900,
-    [ValidateRange(1, 60)][int]$PollSeconds = 2
+    [ValidateRange(1, 60)][int]$PollSeconds = 2,
+    # GitHub lists a push's runs some seconds after the push.
+    [ValidateRange(0, 600)][int]$RegisterSeconds = 60
 )
 
 $ErrorActionPreference = 'Stop'
@@ -146,6 +149,8 @@ if ($GitHubRun -or $Sha) {
             }
         }
         $delay = $PollSeconds
+        $registerBy = $clock.Elapsed.TotalSeconds + $RegisterSeconds
+        $workflows = -1
         do {
             # The latest attempt for every workflow/event is authoritative, not one arbitrary latest run.
             $allRuns = Read-CiPages ('repos/' + $Repo + '/actions/runs?head_sha=' + $Sha + '&per_page=100') 'workflow_runs'
@@ -205,15 +210,23 @@ if ($GitHubRun -or $Sha) {
             $snapshot.Verdict = if (@($rows | Where-Object { $_.State -eq 'failed' -or ($_.State -eq 'skipped' -and -not $passedRows -and -not $pendingRows) }).Count) { 'fail' }
                 elseif (@($rows | Where-Object { $_.State -eq 'pending' }).Count) { 'pending' }
                 elseif ($rows.Count) { 'pass' } else { 'none' }
-            if ($snapshot.Verdict -ne 'pending') { break }
-            $remaining = ($TimeoutSeconds * 1000) - $clock.Elapsed.TotalMilliseconds
+            if ($snapshot.Verdict -eq 'none') {
+                # Asked right after a push, "none" only means "not yet": without required
+                # checks the wait ended before CI had started and nobody saw it fail.
+                $snapshot.Reason = 'No run or check registered for this commit after ' + [int][Math]::Floor($clock.Elapsed.TotalSeconds) + ' s'
+                if ($workflows -lt 0) { $workflows = [int](Invoke-CiNative $gh.Source @('api', ('repos/' + $Repo + '/actions/workflows?per_page=1')) | ConvertFrom-Json).total_count }
+                if (-not $workflows) { $snapshot.Reason = 'The repository has no workflow'; break }
+                if ($clock.Elapsed.TotalSeconds -ge $registerBy) { break }
+            } elseif ($snapshot.Verdict -ne 'pending') { break }
+            $until = if ($snapshot.Verdict -eq 'none') { [Math]::Min($registerBy, $TimeoutSeconds) } else { $TimeoutSeconds }
+            $remaining = [Math]::Ceiling(($until - $clock.Elapsed.TotalSeconds) * 1000)
             if ($remaining -le 0) { break }
             Start-Sleep -Milliseconds ([int][Math]::Min($delay * 1000, $remaining))
             $delay = [Math]::Min(30, $delay * 2)
         } while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds)
     } catch {
-        # The deadline landing inside a re-poll keeps the last complete observation (pending), not unknown.
-        if (-not ($snapshot.Verdict -eq 'pending' -and $_.Exception.Message -in @('GitHub request timeout', 'GitHub output timeout'))) {
+        # The deadline landing inside a re-poll keeps the last complete observation (pending or none), not unknown.
+        if (-not ($snapshot.Verdict -in @('pending', 'none') -and $_.Exception.Message -in @('GitHub request timeout', 'GitHub output timeout'))) {
             $snapshot.Verdict = 'unknown'
             $snapshot.Reason = $_.Exception.Message
         }

@@ -26,6 +26,7 @@ function Reset-Fixture([string]$State = 'success') {
     Write-FixtureJson 'selected.json' $run
     Write-FixtureJson 'checks.json' @(@{ check_runs = @($check) })
     Write-FixtureJson 'statuses.json' @(@())
+    Write-FixtureJson 'workflows.json' @{ total_count = 1 }
     Write-FixtureJson 'repository.json' @{ default_branch = 'main' }
     Write-FixtureJson 'branch.json' @{ protected = $false; protection = @{ enabled = $false } }
     Write-FixtureJson 'rules.json' @(,@())
@@ -82,6 +83,10 @@ public class GhFixture {
                 File.Copy(Path.Combine(root, "checks-next.json"), Path.Combine(root, "checks.json"), true);
             }
         }
+        else if (command.Contains("/actions/workflows?")) {
+            if (File.Exists(Path.Combine(root, "hang-workflows"))) Thread.Sleep(30000);
+            file = "workflows.json";
+        }
         else if (command.Contains("/actions/runs/")) file = "selected.json";
         else if (command.Contains("/check-runs?")) file = "checks.json";
         else if (command.Contains("/statuses?")) file = "statuses.json";
@@ -113,7 +118,25 @@ public class GhFixture {
     Reset-Fixture
     Write-FixtureJson 'runs.json' @(@{ workflow_runs = @() })
     Write-FixtureJson 'checks.json' @(@{ check_runs = @() })
-    $null = Invoke-Case 'untriggered SHA has no CI, not red CI' 2 'none'
+    $r = Invoke-Case 'untriggered SHA has no CI, not red CI' 2 'none' @('-RegisterSeconds', '3') 20
+    if ([int]([IO.File]::ReadAllText((Join-Path $root 'polls.txt')).Trim()) -lt 2 -or $r.Text -notmatch 'reason=No run or check registered') { throw 'None was answered without a second look' }
+    Write-FixtureJson 'workflows.json' @{ total_count = 0 }
+    Remove-Item -LiteralPath (Join-Path $root 'polls.txt')
+    $r = Invoke-Case 'a repository without workflows is none at once' 2 'none' @() 20
+    if ([int]([IO.File]::ReadAllText((Join-Path $root 'polls.txt')).Trim()) -ne 1 -or $r.Text -notmatch 'has no workflow') { throw 'A repository without workflows was polled' }
+
+    [IO.File]::WriteAllText((Join-Path $root 'hang-workflows'), '')
+    $r = Invoke-Case 'a timeout while looking keeps none and its reason' 2 'none' @() 4
+    if ($r.Text -notmatch 'reason=No run or check registered for this commit after [0-4] s') { throw 'None without the reason, or with a time nobody waited' }
+
+    # Seconds after a push GitHub lists nothing yet: the wait goes on until the runs appear.
+    Reset-Fixture
+    Copy-Item -LiteralPath (Join-Path $root 'runs.json') -Destination (Join-Path $root 'runs-next.json')
+    Copy-Item -LiteralPath (Join-Path $root 'checks.json') -Destination (Join-Path $root 'checks-next.json')
+    Write-FixtureJson 'runs.json' @(@{ workflow_runs = @() })
+    Write-FixtureJson 'checks.json' @(@{ check_runs = @() })
+    $r = Invoke-Case 'runs that register after the first look are waited for' 0 'pass' @() 20
+    if ($r.Text -match '(?m)^reason=') { throw 'The reason of an earlier look was kept' }
 
     Reset-Fixture
     [IO.File]::WriteAllText((Join-Path $root 'error'), 'HTTP 404: repository not found')
@@ -225,7 +248,7 @@ public class GhFixture {
     Reset-Fixture
     [IO.File]::WriteAllText((Join-Path $root 'hang'), '')
     $null = Invoke-Case 'hung gh request respects overall deadline' 3 'unknown' @() 3
-    Write-Host 'GITHUB VERDICT GATE: PASS (22 cases)'
+    Write-Host 'GITHUB VERDICT GATE: PASS (27 cases)'
 } finally {
     $env:PATH = $savedPath
     $env:UABS_CI_FIXTURE = $savedFixture

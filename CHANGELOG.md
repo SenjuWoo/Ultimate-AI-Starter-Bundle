@@ -1,3 +1,8 @@
+## 9.10.3 (2026-12-25)
+
+- **`uabs wait` no longer gives up right after a push.** GitHub lists the checks of a commit some seconds after the push. In a repository without required checks the wait answered "none" at once, before they had started. It now looks for up to a minute (`-RegisterSeconds`), and only a repository without any workflow is "none" immediately. When it answers "none" it says why and how long it looked.
+- 66 canonical skills total shipped.
+
 ## 9.10.2 (2026-12-25)
 
 - **`uabs upstream scan` no longer says a project is behind its own release.** A release made on GitHub leaves its tag there, and a checkout that had not fetched it was listed as outdated. The check now asks whether the checkout contains the released commit.
