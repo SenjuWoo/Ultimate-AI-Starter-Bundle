@@ -126,13 +126,16 @@
       ],
       "hermes_profile": "unity",
       "checks": [
-        "Exact Unity/package version, editor connection, compile, Play Mode smoke test, build and rendered capture",
-        "AssetForge `export <asset> --target unity` packages the asset; real Unity import/rendered output stays NOT_TESTED until proven in the editor, never assumed from export",
+        "Exact Unity/package version, compile, tests, build and rendered capture; a Play Mode smoke test in the open editor",
+        "`uabs engine check|test|build <project>` runs the real engine and reads its log (pictures come from the open editor); an exit code alone is no proof",
+        "AssetForge `export <asset> --target unity` packages the asset and `engine-check <file.glb> --engine unity` proves the import headlessly; rendered output stays NOT_TESTED until a real capture exists",
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [
+        "Read `game-dev-starter` `references/unity.md` first: current version, proven commands, habits from older versions that now fail",
+        "Unity's own command line tool is the first route: `unity command` drives an open editor, `unity skill show --skill <name>` prints Unity's current guides without installing them; the third-party MCP of engine-unity is for a host without a shell",
         "Unity editor control is not a Unity game mod loader; compose assets-3d only for actual mesh/animation work",
-        "AssetForge covers the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` produces them, `assetforge export <asset> --target unity` packages them, `assetforge run terrain-generate --set target=unity` writes a heightmap, splat and an editor importer script (engine import NOT_TESTED until done in the editor), `assetforge engines --engine unity --print-config --json` prints per-agent snippets; engine-check is Godot/Unreal only, so Unity import proof comes from the Unity editor and stays NOT_TESTED until run"
+        "AssetForge covers the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` produces them, `assetforge export <asset> --target unity` packages them, `assetforge run terrain-generate --set target=unity` writes a heightmap, splat and an editor importer script (engine import NOT_TESTED until done in the editor), `assetforge engines --engine unity --print-config --json` prints per-agent snippets; engine-check is import proof, not render proof"
       ]
     },
     {
@@ -156,11 +159,14 @@
       ],
       "hermes_profile": "code",
       "checks": [
-        "Discover installed Unreal version/build tools, compile/cook/package, runtime inputs and rendered capture",
+        "Installed Unreal version and build tools, Blueprints and C++ compile, tests, cook/package, runtime inputs and rendered capture",
+        "`uabs engine check|test|build|shot <project>` runs the real engine and reads its log; an exit code alone is no proof",
         "Built-in Unreal MCP answers initialize/tools/list only while the Unreal Engine 5.9 editor is open (NOT_TESTED without an open editor); AssetForge `engine-check <file.glb> --engine unreal` proves import headlessly, rendering stays NOT_TESTED until a real rendered capture exists",
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [
+        "Read `game-dev-starter` `references/unreal.md` first: current version, proven commands, habits from older versions that now fail",
+        "The built-in server has no password and one of its tools runs PowerShell: take it away with one line in Config/DefaultGame.ini (the page shows it), not by turning plugins off",
         "Unreal Engine 5.9 ships the experimental built-in Unreal MCP (plugins ModelContextProtocol + Toolsets/AllToolsets; loopback http://127.0.0.1:8000/mcp, streamable HTTP/SSE only, no stdio, no auth; starts with the editor) and the Unreal Assistant panel (Window > Unreal Assistant: Claude Code, Codex, Cursor, OpenCode or custom ACP) - engine-unreal writes the project entry; Hermes stays on `hermes -p code` for navigation and reaches editor tools through the Assistant or a provider's project config",
         "AssetForge owns the asset step: `assetforge probe <path>` names recipes, `assetforge run <recipe>` builds assets, `assetforge engine-check <file.glb> --engine unreal` proves import headlessly, `assetforge run terrain-generate --set target=unreal` writes a Landscape heightmap, weightmaps and scale (engine import NOT_TESTED until done in the editor), `assetforge engines --engine unreal --print-config --json` prints per-agent Unreal MCP snippets; do not claim a bridge or enable Unity instead when the editor or plugin is absent"
       ]
@@ -186,13 +192,15 @@
       ],
       "hermes_profile": "godot",
       "checks": [
-        "Discover GODOT_PATH (uabs paths sets it from the detected console exe), exact version, parse/run project, inspect errors, gameplay and rendered capture",
+        "GODOT_PATH (uabs paths sets it from the detected console exe), exact version, check, tests, gameplay and rendered capture",
+        "`uabs engine check|test|build|shot <project>` runs the real engine and reads its log; an exit code alone is no proof",
         "AssetForge `engine-check <file.glb> --engine godot` proves headless Godot 4 import only; rendered preview stays NOT_TESTED until a real capture exists",
         "Physics props: AssetForge `run mesh-collision` adds -convcolonly hulls and `run physics-check` drops the GLB under Jolt (PHYS-ENGINE/STABLE/TUNNEL/SETTLE); collision proof, not render proof",
         "Levels and terrain: AssetForge `run navmesh-check --input level.glb` bakes Recast in headless Godot (NAV-COVERAGE/CONNECTED/SPAWN: walkability for one agent size, not path quality); `run terrain-generate --set target=godot` (after `assetforge tool-setup terrain3d`) writes Terrain3D regions and a scene that TERRAIN-T3D reloads in a second Godot run",
         "Toggleable debug log (version at startup, failures with cause) and its path reported"
       ],
       "notes": [
+        "Read `game-dev-starter` `references/godot.md` first: current version, proven commands, habits from older versions that now fail",
         "AssetForge covers the asset step: `assetforge probe <path>` routes, `assetforge run <recipe>` builds, `assetforge engine-check <file.glb> --engine godot` proves import, `assetforge engines --engine godot --print-config --json` prints per-agent snippets; engine-check is import proof, not render proof"
       ]
     },
@@ -286,6 +294,29 @@
       ],
       "notes": [
         "UE4SS modding is not Unreal editor control; do not guess offsets or Blueprint APIs"
+      ]
+    },
+    {
+      "id": "mod-godot",
+      "when": "Mod a packaged Godot game (a .pck file) through its verified loader or a resource pack",
+      "profiles": [],
+      "skills": [
+        "universal-modder",
+        "game-modding",
+        "reliability-engineering",
+        "verification-discipline"
+      ],
+      "cli": [
+        "universal-modder"
+      ],
+      "hermes_profile": "default",
+      "checks": [
+        "Exact Godot version and pack format from the .pck, GDScript or C#, the game's own mod support first, owned pack output, the game's log and a gameplay test",
+        "Toggleable debug log (version at startup, failures with cause) and its path reported"
+      ],
+      "notes": [
+        "Read `game-modding` `references/godot/GUIDE.md`; do not enable engine-godot for the shipped game: that server drives an editor project",
+        "A recovered project is for reading and patching, never for publishing"
       ]
     },
     {

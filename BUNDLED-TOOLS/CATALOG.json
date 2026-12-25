@@ -805,20 +805,18 @@
     {
       "id": "godot-mcp",
       "name": "Godot MCP",
-      "kind": "mcp-npx",
+      "kind": "mcp-git-build",
       "mcp": true,
       "license": "MIT",
       "version": "0.1.1",
+      "source_commit": "1209744fad78f3998f98c7394fd0f6ef50da5281",
       "github": {
         "owner": "Coding-Solo",
         "repo": "godot-mcp"
       },
-      "install": "mcp-npx",
-      "npx_command": "npx",
-      "npx_args": [
-        "-y",
-        "@coding-solo/godot-mcp@0.1.1"
-      ],
+      "install": "mcp-git-build",
+      "entry": "build/index.js",
+      "build_when_env": "GODOT_PATH",
       "profile": "engine-godot",
       "auto_register": false,
       "api_key_env": null,
@@ -826,7 +824,37 @@
         "godot-run",
         "godot-scene-tree"
       ],
-      "scope_note": "Shells out to the Godot editor binary, which has no fixed install location on Windows, so the profile is gated on GODOT_PATH: setx GODOT_PATH \"C:\\path\\to\\Godot.exe\"."
+      "scope_note": "Shells out to the Godot editor binary, which has no fixed install location on Windows, so the profile is gated on GODOT_PATH: setx GODOT_PATH \"C:\\path\\to\\Godot.exe\". Built once from source_commit by TOOLS/pinned_mcp.py: create_scene and add_node of the npm release (0.1.1) load a script path given as the node type and so run it. The commit refuses that. A res:// script given as a node property is still attached and its _init runs, in both (checked on Godot 4.8), so open only projects you trust."
+    },
+    {
+      "id": "mcp-for-unity",
+      "name": "MCP for Unity server",
+      "server_id": "unity",
+      "kind": "mcp-uvx",
+      "mcp": true,
+      "license": "MIT",
+      "version": "10.3.0",
+      "github": {
+        "owner": "CoplayDev",
+        "repo": "unity-mcp"
+      },
+      "install": "mcp-uvx",
+      "npx_command": "uvx",
+      "npx_args": [
+        "--python",
+        "3.14",
+        "--from",
+        "mcpforunityserver@10.3.0",
+        "mcp-for-unity",
+        "--transport",
+        "stdio"
+      ],
+      "auto_register": false,
+      "api_key_env": null,
+      "required_for": [
+        "hermes-unity-profile"
+      ],
+      "scope_note": "The server of the Hermes `unity` and `creative` profiles; TOOLS/Migrate-HermesProfiles.ps1 reads this pin, so the version check covers what Hermes starts. The Unity project needs the matching CoplayDev/unity-mcp package. Other providers use the project-scoped engine-unity profile (unity-mcp)."
     },
     {
       "id": "unity-mcp",
@@ -1050,7 +1078,7 @@
       "evaluation": "2026-12-05: isolated-venv trial PASS (cli-hub list; audacity harness install + entry point created; sox runtime absent on this PC so audio ops untested). Upstream repo pushed 2026-11-20, 71k stars. Adopted as pinned hub only; per-harness adoption stays gated on smoke tests."
     }
   ],
-  "pack_version": "9.9.3",
+  "pack_version": "9.10.0",
   "updated_utc": "2026-10-18",
   "providers": {
     "Grok": {
@@ -1134,7 +1162,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "9.9.3",
+  "catalog_version": "9.10.0",
   "updated": "2026-10-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

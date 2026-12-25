@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.9.3 -->
-# Ultimate AI Starter Bundle v9.9.3
+<!-- Ultimate AI Starter Bundle v9.10.0 -->
+# Ultimate AI Starter Bundle v9.10.0
 
 <div align="center">
 
@@ -77,6 +77,7 @@ Install by hand: copy the file for your app from `INSTRUCTION-FILES/` (see its R
 | **`eyeproof`** | measures a picture, video or game window (size, colour, differences, counts, stutter, motion) so the AI proves what it sees; video needs FFmpeg |
 | **`eyeproof model`** | checks a 3D asset from twelve sides: a picture pasted over simple geometry, smeared or stretched texture, holes, clipping, and skin that tears when it moves |
 | **`uabs`** | one command for the pack's own tools: `uabs` in a new terminal lists them, `uabs doctor` checks the install |
+| **`uabs engine`** | runs the installed Godot, Unity or Unreal Engine unattended on a project: does everything load, do the tests pass, what does it look like, does it build; only the verdict and the errors come back |
 | **Project state** | `PLAN.md`/`STATE.md` templates plus a deterministic task controller |
 | **Intent handling** | prompts read loose wording for the goal, flag a mistake or better way before building, and preview one real sample before slow or hard-to-undo steps |
 | **Free routes** | local models, free tiers and local asset generators; no paid component is required |
@@ -214,6 +215,7 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `shadcn-mcp` | [shadcn MCP](https://github.com/shadcn-ui/ui) | Matching project registry profile |
 | `blender-mcp` | [Blender MCP](https://github.com/ahujasid/mcp-for-blender) | Editor profile; Blender/addon prerequisite |
 | `godot-mcp` | [Godot MCP](https://github.com/Coding-Solo/godot-mcp) | Editor profile; Godot prerequisite |
+| `mcp-for-unity` | [MCP for Unity](https://github.com/CoplayDev/unity-mcp) | Hermes `unity` and `creative` profiles; needs its own Unity package |
 | `unity-mcp` | [Unity MCP](https://github.com/IvanMurzak/Unity-MCP) | Project package/generated executable prerequisite |
 | `rtk` | [RTK](https://github.com/rtk-ai/rtk) | Default CLI; narrow routing |
 | `omni` | [OMNI, now Contexere](https://github.com/fajarhide/contexere) | Catalog/evaluation only; not installed |

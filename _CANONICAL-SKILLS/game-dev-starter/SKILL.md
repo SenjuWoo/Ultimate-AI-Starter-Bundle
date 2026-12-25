@@ -47,6 +47,13 @@ checks. This skill then plans the asset family and the project layout; it does n
 re-implement converters. The bundle only detects it - see
 `uabs owners` and the README table.
 
+## Godot, Unity or Unreal: read one page first
+
+`references/godot.md`, `references/unity.md` or `references/unreal.md`: the current version, commands proven on it,
+habits from older versions that now fail, tests, tools and the maker's own agent guides. Load only the one you use;
+your memory of these engines is older than they are. `uabs engine info <project>` says which engine version the
+project wants and whether it is installed.
+
 ## Engine skill packs (optional, never vendored)
 
 When the project is a real game engine and no Forge owns it, an engine-specific
@@ -145,7 +152,7 @@ broken:
 
 | Stack | Smoke / regression |
 |---|---|
-| Godot | `godot --headless --path . --import` once on a fresh checkout, then a `SceneTree` test script (`--headless --path . -s res://tests/run.gd`) that ends in `quit(1)` on failure; `--headless --path . --script x.gd --check-only` exits 1 on a parse error. Trap (measured on 4.8): `--quit` exits 0 even when the main scene fails to load, so also fail on `ERROR` in the output; `--import` exits 0 and says nothing about a broken script. Pixels need a window: `--path . --write-movie <abs>.avi --quit-after 300`; with `--headless` the movie writer crashes and the viewport image is null |
+| Godot, Unity, Unreal | `uabs engine check <project>`, then `uabs engine test <project>`; before a release `uabs engine build <project> --out <folder>` and start the result. It reads the engine's log, because the exit code hides faults (Godot 4.8 exports a game with a broken script and reports success). Pixels: `uabs engine shot <project> --out <folder>`. Raw commands, traps and what changed: the engine's page below |
 | Phaser/Three.js | `npm run build`; Playwright loads the page, checks the canvas and a known state, and saves a screenshot |
 | No-build web game (plain HTML/JS, `file://`) | `node <visual-verification skill>/scripts/web_capture.mjs index.html --eval "<step the game's own tick() and return its state>" --out shot.png --fail-on-error`: the installed browser, no npm; have the eval call the game's draw() before the shot instead of waiting for a frame |
 | Pygame | `pytest` with `SDL_VIDEODRIVER=dummy` for logic; one real window run for input/rendering |

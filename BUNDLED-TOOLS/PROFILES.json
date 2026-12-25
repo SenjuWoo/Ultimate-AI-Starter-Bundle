@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "9.9.3",
-  "pack_version": "9.9.3",
+  "catalog_version": "9.10.0",
+  "pack_version": "9.10.0",
   "updated_utc": "2026-12-14",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
@@ -228,13 +228,14 @@
     "any_path": "At least one of these paths must exist. Entries may contain environment variables and a single '*' wildcard per segment.",
     "env": "This environment variable must be set and non-empty. Used for servers that cannot do anything without a key.",
     "project_rel": "A path relative to the project directory that must exist. Project-scoped servers only.",
-    "auto_install": "Steps this pack may run unattended to satisfy the requirement, when 'requires_command' resolves. Package installs only -- never something that needs a GUI, a licence acceptance, or a credential. An auto_install makes a tool INSTALLED, never ENABLED: registration is still decided per project."
+    "auto_install": "Steps this pack may run unattended to satisfy the requirement, when 'requires_command' resolves. Package installs only -- never something that needs a GUI, a licence acceptance, or a credential. An auto_install makes a tool INSTALLED, never ENABLED: registration is still decided per project. 'requires_env' names a variable that must be set first; {pack} in a step is this bundle's folder."
   },
   "server_forms": {
     "url": "HTTP MCP endpoint for an editor-side server that runs inside an application instead of as a stdio command. A url server has no command or args: JSON hosts get {type: http, url}, TOML gets url = \"...\", Hermes gets url plus enabled/connect_timeout. Loopback endpoints still carry requires so registration waits for the host application.",
     "transport": "Declared HTTP transport for a url server (streamable-http or sse). Written as metadata only; providers infer it from type/url.",
     "project_only": "True when the server is meaningful only inside one project even though its endpoint is machine-local (a per-editor loopback URL). -Global refuses to register it machine-wide.",
-    "env_static": "Literal non-secret environment values enforced for this server, such as a supported telemetry opt-out. Credentials belong in 'key' or 'env_passthrough' and are never stored here."
+    "env_static": "Literal non-secret environment values enforced for this server, such as a supported telemetry opt-out. Credentials belong in 'key' or 'env_passthrough' and are never stored here.",
+    "match": "Texts the bundle's own entries of this server launch, earlier releases included (/ and \\ are the same). Set it when the launcher itself changed: an update then moves an entry that launches one of them and leaves an entry that starts anything else to its owner."
   },
   "profiles": [
     {
@@ -876,10 +877,13 @@
         {
           "id": "godot",
           "catalog_component": "godot-mcp",
-          "command": "npx",
+          "command": "node",
           "args": [
-            "-y",
-            "@coding-solo/godot-mcp@0.1.1"
+            "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\godot-mcp\\1209744fad78f3998f98c7394fd0f6ef50da5281\\build\\index.js"
+          ],
+          "match": [
+            "@coding-solo/godot-mcp",
+            "/mcp-servers/godot-mcp/"
           ],
           "note": "run Godot projects, read scene trees, capture runtime errors",
           "key": null,
@@ -887,11 +891,28 @@
             "GODOT_PATH"
           ],
           "requires": {
-            "command": "npx",
-            "env": "GODOT_PATH"
+            "command": "node",
+            "env": "GODOT_PATH",
+            "any_path": [
+              "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\godot-mcp\\1209744fad78f3998f98c7394fd0f6ef50da5281\\build\\index.js"
+            ]
+          },
+          "auto_install": {
+            "requires_command": "npm",
+            "requires_env": "GODOT_PATH",
+            "why": "The server is built once from a pinned commit: the npm release loads any script a caller names. No start downloads or builds anything afterwards.",
+            "steps": [
+              {
+                "command": "python",
+                "args": [
+                  "{pack}\\TOOLS\\pinned_mcp.py",
+                  "godot-mcp"
+                ]
+              }
+            ]
           },
           "requires_note": "The server shells out to the Godot editor binary and cannot find it by itself on Windows, where Godot has no fixed install location. Gated on GODOT_PATH rather than registered as a server that fails on first call. TOOLS/app_paths.py sets GODOT_PATH (user environment variable) to the detected Godot console executable whenever it is unset or dangling, and the installer runs it; override with setx GODOT_PATH \"C:\\path\\to\\Godot.exe\".",
-          "alternative_evaluated": "hi-godot/godot-ai, compared 2026-08-21 on capability / context cost / setup friction / reliability. It is the fresher project (last push 2026-08-21 against Coding-Solo/godot-mcp 2026-04-16) but has fewer stars (1,822 against 5,299), is not published on npm under that name, and requires installing a Godot EDITOR PLUGIN which then starts the server itself and connects over WebSocket -- plus uv as a second runtime. That is the Unity-MCP shape: an editor-side step this pack cannot automate and must print. Coding-Solo runs headless through the Godot binary via a pinned npx package and one environment variable, which is the lower-friction fit for a bundle whose Godot support is incidental. Kept. Revisit if Coding-Solo goes a year without a push, or if a user needs live editor integration rather than run-and-read-the-scene-tree."
+          "alternative_evaluated": "hi-godot/godot-ai, compared 2026-08-21 on capability / context cost / setup friction / reliability. It is the fresher project (last push 2026-08-21 against Coding-Solo/godot-mcp 2026-04-16) but has fewer stars (1,822 against 5,299), is not published on npm under that name, and requires installing a Godot EDITOR PLUGIN which then starts the server itself and connects over WebSocket -- plus uv as a second runtime. That is the Unity-MCP shape: an editor-side step this pack cannot automate and must print. Coding-Solo runs headless through the Godot binary, built from a pinned commit, with one environment variable, which is the lower-friction fit for a bundle whose Godot support is incidental. Kept. Revisit if Coding-Solo goes a year without a push, or if a user needs live editor integration rather than run-and-read-the-scene-tree."
         }
       ],
       "use_when": "Run a Godot project, read its scene tree, capture runtime errors."
@@ -933,7 +954,7 @@
           },
           "editor_side": "npx -y unity-mcp-cli@2.2.0 install-plugin \"{project}\" --plugin-version 2.2.0, open the project in Unity once, then Window > AI Game Dev: Connection Custom, Transport stdio",
           "requires_note": "Unity-MCP does not ship a machine-wide server. The executable is generated inside the project's Library folder by the Unity package, so there is no global registration to write -- the entry is project-scoped by construction, and the command is the resolved absolute path for that one project. Until the package is installed the exe does not exist, and the profile refuses rather than writing a path that is not there.",
-          "port_note": "Unity-MCP 1.x gives each project a port derived from its path and stores it in UserSettings/AI-Game-Developer-Config.json; the agent-started server must listen on it, or it advertises no tools. {unity_port} and {unity_timeout_ms} are read from that file when the entry is written. A new 1.x project defaults to the vendor's cloud relay; the entry is written only once the project is set to Custom and stdio."
+          "port_note": "Unity-MCP gives each project a port derived from its path and stores it in UserSettings/AI-Game-Developer-Config.json; the agent-started server must listen on it, or it advertises no tools. {unity_port} and {unity_timeout_ms} are read from that file when the entry is written. A new project defaults to the vendor's cloud relay; the entry is written only once the project is set to Custom and stdio."
         }
       ],
       "use_when": "Read or drive an open Unity project - GameObjects, components, assets, console, play mode."

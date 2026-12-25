@@ -18,6 +18,21 @@ new skill scripts are standard-library checkers with no network, process or dele
 | Tooling | `scripts/validate-skills.py`, `scripts/generate-site.py`, a `tests/` suite and GitHub Actions; no installer, no dependency outside the Python standard library |
 | Status | Active (about 300 commits, pushed 2026-11-12), Apache-2.0, not archived |
 
+## The engine makers' own guides come first
+
+The bundle's `game-dev-starter` skill has one page each for Godot, Unity and Unreal with the current version, commands
+that were run on it and what changed. Beyond those:
+
+| Engine | Guide | How to use it |
+|---|---|---|
+| Unity | the skills inside Unity's command line tool (official) | `unity skill show`, then `unity skill show --skill <name>`: printed on demand, nothing installed |
+| Unreal | [unreal-engine-skills](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) (official, MIT) | for driving the 5.8+ editor through its built-in MCP server |
+| Unreal | [multipliedtwice/unreal-engine-skills](https://github.com/multipliedtwice/unreal-engine-skills) (community, MIT) | written for 5.9 |
+| Godot | [godot-skills](https://github.com/EL4CTEO/godot-skills) (community, MIT) | examples compiled on 4.8 |
+| Godot | [GodotPrompter](https://github.com/jame581/GodotPrompter) (community, MIT) | large and active; covers 4.3 and newer, so check version-specific advice |
+
+The community packs were not reviewed line by line. Install at most one per engine, in the project, not for every chat.
+
 ## What it is for
 
 Generic engineering guidance per engine: Godot scene and signal patterns, Unity

@@ -18,7 +18,7 @@ metadata:
 - A request sounds visual ("make it look better", "it stutters", "it feels slow") and needs the real cause.
 - Deciding what to optimize, what detail to keep, and what to verify.
 
-Engine commands belong to owning forges: RobloxForge for Roblox; `game-modding` (unreal, unity, bethesda, and other non-forge engines). This skill decides *what matters*; the forge supplies *how*.
+Commands live elsewhere: making a Godot, Unity or Unreal game in `game-dev-starter` (one page per engine, `uabs engine`), Roblox in RobloxForge, changing a finished game in `game-modding` (unreal, unity, godot, bethesda and other non-forge engines). This skill decides *what matters*; they supply *how*.
 
 ## Universal rules
 

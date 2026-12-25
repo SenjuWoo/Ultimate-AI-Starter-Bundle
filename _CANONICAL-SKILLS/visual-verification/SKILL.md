@@ -136,7 +136,8 @@ README, and do not open a full browser when a render-to-file settles it.
 | web page / app | the provider's own browser capability; without one, `node scripts/web_capture.mjs <url-or-file> --out shot.png` from this skill's folder (the installed Edge/Chrome, nothing to download; `--eval` for scripted state, `--full-page`, `--json`); Playwright (CLI or MCP) for multi-step flows |
 | console errors, failed requests, computed layout | Chrome DevTools MCP - `web` profile |
 | desktop app / EXE | launch it, screenshot the window, then close it and check it actually exited (`reliability-engineering`, process lifecycle) |
-| Blender / Godot / Unity | render or capture through that engine's own capability - `engine-*` profiles |
+| Godot / Unreal project | `uabs engine shot <project> --out <folder>`: real frames, unattended |
+| Blender / Unity | render or capture through that program's own capability; Unity with an open editor: `unity command capture game_view` |
 | running game or any window | `eyeproof record shot.png --window "Title"` (a still) or `.mp4`; works while covered, not while minimized |
 | generated image or asset | open the file |
 

@@ -34,4 +34,5 @@
 ## Pitfalls
 - Editor and runtime versions must match (4.2 vs 4.3 resource format changes).
 - GDScript 2.0 (Godot 4) and 1.0 (Godot 3) are different languages.
-- `godot-mcp` can drive the editor for an agent when you're building new content.
+- `godot-mcp` runs Godot on the project's files (create scenes, add nodes, run the project) when you're building new
+  content; it does not control an open editor.

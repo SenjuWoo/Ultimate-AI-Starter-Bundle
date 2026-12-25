@@ -36,6 +36,7 @@ TOOLS = {
     "forges": ("companion_doctor.py", "run the installed forges' own health checks"),
     "mcp": ("Set-McpProfile.ps1", "-Auto -Path <project>: turn on the MCP servers a project needs"),
     "handshake": ("Test-McpHandshake.ps1", "start a configured MCP server and list its tools"),
+    "engine": ("engine_run.py", "check|test|build|shot <project>: run the real Godot, Unity or Unreal, unattended"),
     "creative": ("free_game_tools.py", "free art, 3D, audio and video programs; --install <id>"),
     "assets": ("asset_hub.py", "share one original asset between projects, checked by hash"),
     "workspace": ("workspace_doctor.py", "<project>: stale folders, duplicates and ownership"),

@@ -1,3 +1,18 @@
+## 9.10.0 (2026-12-24)
+
+Godot 4.8, Unity 6.7 LTS and Unreal Engine 5.9: current guides, one command that runs them, and a watch for the next versions.
+
+- **`uabs engine` runs the engine you have, unattended, on a real project.** `check` finds what does not compile or load, `test` runs the project's tests, `shot` writes real frames (Godot and Unreal), `build` makes the game. It answers pass or fail with only the lines that matter, uses the engine version the project names, waits when another engine run holds the PC, and can be kept to a few processor threads with `--cores`.
+- It catches what the engines let through. Godot exports a project with a broken script, reports success and prints no error; `uabs engine build` loads everything first and refuses. In Unreal a test filter that matches nothing, and a build that made no game, count as failures.
+- **One page per engine for making games**, written from the makers' current documentation and tried on the real engines: the commands that work, and the habits from older versions that now fail.
+- **Modding a finished Godot game has its own guide and route.** Asking for it (a `.pck` file, GDRE Tools, Godot Mod Loader) no longer leads to making a new game. The Unity and Unreal modding pages list today's tools, what each supports and which ones are abandoned.
+- **Unreal's own MCP server runs PowerShell for any program on the PC.** One line in the project takes that tool away; `uabs engine check` names it until it is there, and the Unreal page has the details.
+- **Godot MCP is now built once on your PC from a fixed commit.** The npm release ran any script path given as a node type. Your existing entry moves over with the update; an entry you pointed at something else stays as it is. The server starts in about half a second and needs no network once it is built.
+- **`uabs upstream scan` now also watches Godot, Unity, Unreal Engine and 25 engine and modding tools** the bundle writes about, so a new version shows up by itself.
+- A folder with a `.uproject` file is recognized as an Unreal project, and `uabs paths` lists an installed Unreal Engine.
+- The version check covers the Unity server the Hermes profiles use, and the Hermes profile update no longer stops when a server of your own has the id of a bundle server.
+- 66 canonical skills total shipped.
+
 ## 9.9.3 (2026-12-24)
 
 Fixes for the push check of 9.9.2, found by a last review after it went out.

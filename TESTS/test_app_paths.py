@@ -48,6 +48,7 @@ class Box:
         os.makedirs(self.bin)
         self.store_file = os.path.join(self.root, "path.json")
         self.owner_roots = None
+        self.epic_listing = None
         self.write_store(self.bin)
 
     def write_store(self, user, env=None):
@@ -58,7 +59,8 @@ class Box:
         return app_paths.FileStore(self.store_file)
 
     def machine(self):
-        return app_paths.Machine(isolated=True, search_roots=[self.tools], owner_roots=self.owner_roots)
+        return app_paths.Machine(isolated=True, search_roots=[self.tools], owner_roots=self.owner_roots,
+                                 epic_listing=self.epic_listing)
 
     def survey(self, apps=BLENDER, registry=None, statuses=None):
         return app_paths.survey(self.store(), self.machine(), self.shims, versions=False, apps=apps,
@@ -186,6 +188,59 @@ class ShippedGodotPath(unittest.TestCase):
         box.write_store(box.store().user, {"GODOT_PATH": chosen})
         report = box.survey(apps)
         self.assertFalse([a for a in report["actions"] if a["kind"] == "env-set"])
+
+
+class ShippedUnrealEngine(unittest.TestCase):
+    """Epic's launcher file names the engines; they are reported, nothing on the machine changes."""
+
+    def shipped(self):
+        return tuple(app for app in app_paths.APPS if app["id"] == "unreal")
+
+    def engine(self, box, folder, version):
+        root = os.path.join(box.root, folder)
+        exe = touch(os.path.join(root, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe"))
+        touch(os.path.join(root, "Engine", "Build", "Build.version"), json.dumps(
+            dict(zip(("MajorVersion", "MinorVersion", "PatchVersion"), version))))
+        return root, exe
+
+    def listing(self, box, *roots):
+        box.epic_listing = touch(os.path.join(box.root, "epic", "LauncherInstalled.dat"), json.dumps(
+            {"InstallationList": [{"InstallLocation": root, "AppName": "UE"} for root in roots]}))
+
+    def test_the_newest_listed_engine_is_reported_and_nothing_is_changed(self):
+        apps = self.shipped()
+        self.assertEqual(len(apps), 1, "the shipped table declares Unreal Engine")
+        box = Box(self)
+        old_root, old = self.engine(box, "zz old/UE_5.9", (5, 9, 2))
+        new_root, new = self.engine(box, "engines/UE_5.10", (5, 10, 0))
+        # The launcher also lists games, and an engine whose folder is gone.
+        self.listing(box, old_root, new_root, new_root, os.path.join(box.root, "Fortnite"))
+        _, _, report = box.fix(apps)
+        row = report["apps"][0]
+        self.assertTrue(app_paths.same(row["path"], new))
+        self.assertEqual((row["version"], row["status"], row["source"]), ("5.10.0", "recorded", "installed"))
+        self.assertEqual(len(row["others"]), 1)
+        self.assertTrue(app_paths.same(row["others"][0], old))
+        self.assertEqual(report["actions"], [])
+        self.assertEqual(box.store().user, box.bin, "PATH is untouched")
+        self.assertEqual(box.store().vars, {}, "no variable is written")
+
+    def test_uabs_unreal_root_is_the_only_root_when_set(self):
+        box = Box(self)
+        listed, _ = self.engine(box, "UE_5.10", (5, 10, 0))
+        source_build, exe = self.engine(box, "source build", (5, 9, 0))
+        self.listing(box, listed)
+        box.write_store(box.bin, {"UABS_UNREAL_ROOT": source_build})
+        row = box.survey(self.shipped())["apps"][0]
+        self.assertTrue(app_paths.same(row["path"], exe))
+        self.assertEqual((row["version"], row["source"], row["others"]), ("5.9.0", "environment", []))
+
+    def test_no_launcher_file_or_a_damaged_one_means_missing(self):
+        box = Box(self)
+        self.assertEqual(box.survey(self.shipped())["apps"][0]["status"], "missing")
+        for text in ("", "{", "[]", '{"InstallationList": [null, {"InstallLocation": 3}]}'):
+            box.epic_listing = touch(os.path.join(box.root, "epic", "LauncherInstalled.dat"), text)
+            self.assertEqual(box.survey(self.shipped())["apps"][0]["status"], "missing", text)
 
 
 class ProgramInsideAnOwner(unittest.TestCase):

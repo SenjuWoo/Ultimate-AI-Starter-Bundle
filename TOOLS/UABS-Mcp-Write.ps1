@@ -34,6 +34,9 @@
                        (a name in env_passthrough can hold a key the user typed: it stays)
     project_args       appended when written project-scoped (path is known)
     global_args        appended instead when written machine-wide (-Global)
+    match              what the bundle's own entries of this id launch, older ones included
+                       (/ and \ are the same). An entry that launches something else is the
+                       user's: a refresh leaves it alone. Set it when the launcher changed.
     requires           optional preconditions (see Test-UabsServerRequirement)
     scope              'project' (default) or 'global'
 
@@ -543,13 +546,14 @@ function Get-UabsUnityMcpSettings {
 }
 
 function Expand-UabsTemplate {
-  <# Expand %ENVVAR%, the {project} placeholder and the Unity-MCP placeholders
-     {unity_port} / {unity_timeout_ms} read from that project's settings.
+  <# Expand %ENVVAR%, the {project} placeholder, {pack} (this bundle's folder) and the Unity-MCP
+     placeholders {unity_port} / {unity_timeout_ms} read from that project's settings.
      Returns '' for empty input, or when a placeholder cannot be resolved, so
      callers can test the result rather than guarding every call. #>
   param([string]$Text, [string]$ProjectPath)
   if ([string]::IsNullOrEmpty($Text)) { return '' }
   $out = [Environment]::ExpandEnvironmentVariables($Text)
+  if ($out -like '*{pack}*') { $out = $out.Replace('{pack}', (Split-Path -Parent $PSScriptRoot)) }
   if ($out -like '*{project}*') {
     if ([string]::IsNullOrEmpty($ProjectPath)) { return '' }
     $out = $out.Replace('{project}', $ProjectPath.TrimEnd('\', '/'))
@@ -926,6 +930,19 @@ function Get-UabsForeignTransportKeys {
   return @('http_headers', 'env_http_headers', 'http_headers_helper', 'http_headers_helper_env_vars', 'headers', 'bearer_token', 'bearer_token_env_var', 'auth', 'scopes', 'oauth', 'oauth_resource', 'transport')
 }
 
+function Test-UabsBundleLaunch {
+  <# Did the bundle write the entry with this command, args or url? See `match` above.
+     An entry without any of them is damaged, not someone's choice. #>
+  param($Server, [string]$Launch)
+  if (-not $Server.Contains('match') -or -not $Server['match'] -or -not $Launch.Trim()) { return $true }
+  $said = $Launch -replace '[\\/]+', '/'
+  return [bool]@($Server['match'] | Where-Object { $said.IndexOf(([string]$_ -replace '[\\/]+', '/'), [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count
+}
+
+function Write-UabsOwnEntryKept([string]$Provider, [string]$Id) {
+  Write-Host ("{0,-7} {1} starts something else than the bundle's server, so it is yours and stays as it is" -f $Provider, $Id) -ForegroundColor Yellow
+}
+
 function Merge-UabsJsonServerEntry {
   <# The wanted entry plus the existing entry's other keys, in the existing
      order: a key the app moved is not a change. #>
@@ -984,6 +1001,9 @@ function Add-UabsMcpJson {
     if ($sectionMap.ContainsKey($s['id'])) {
       if (-not $Refresh) { continue }
       if ($sectionMap[$s['id']] -is [System.Collections.IDictionary]) {
+        $was = $sectionMap[$s['id']]
+        $launch = @(foreach ($key in 'command', 'args', 'url') { if ($was.ContainsKey($key)) { $was[$key] } }) -join ' '
+        if (-not (Test-UabsBundleLaunch -Server $s -Launch $launch)) { Write-UabsOwnEntryKept $Provider $s['id']; continue }
         $entry = Merge-UabsJsonServerEntry -Existing $sectionMap[$s['id']] -Entry $entry -KeepUserState:$KeepUserState -Server $s
       }
       # Rewriting a byte-identical entry is not a change. Reporting it as one is
@@ -1180,6 +1200,12 @@ function Set-UabsTomlServerEnvText {
   return ($Table.Substring(0, $g.Index) + $body + $Table.Substring($g.Index + $g.Length))
 }
 
+function Get-UabsTomlLaunchRows([string]$Table) {
+  <# The command, args and url rows of a server's own table (its first one). #>
+  $body = [regex]::Match($Table, '(?ms)\A(?:[ \t]*(?:#[^\r\n]*)?\r?\n)*[ \t]*\[[^\r\n]*.*?(?=^' + (Get-UabsTomlHeaderPattern) + '|\z)').Value
+  return @([regex]::Matches($body, '(?m)' + (Get-UabsTomlRowPattern '(?<key>command|args|url)')))
+}
+
 function ConvertTo-UabsTomlString {
   <# A TOML basic string. Escaping only the backslash left an argument that
      carries a double quote (inline JSON, a quoted filter) as invalid TOML,
@@ -1219,6 +1245,8 @@ function Add-UabsMcpToml {
       $existing = [regex]::Match($text, '(?ms)' + (Get-UabsTomlNotePattern).Replace('?<note>', '?<own>') + '^[ \t]*\[' + $family + '\].*?(?=' + (Get-UabsTomlNotePattern) + '^(?![ \t]*\[' + $family + '\.)' + (Get-UabsTomlHeaderPattern) + '|\z)')
       # Comments someone wrote above the server stay with it.
       if ($existing.Groups['own'].Value) { $says = $existing.Groups['own'].Value }
+      $launch = Restore-UabsTomlText (Remove-UabsTomlComments (@(Get-UabsTomlLaunchRows $existing.Value | ForEach-Object { $_.Groups['v'].Value }) -join "`n")) $held
+      if (-not (Test-UabsBundleLaunch -Server $s -Launch $launch)) { Write-UabsOwnEntryKept $Provider $s['id']; continue }
     }
     if ($s.Contains('url') -and $s['url']) {
       # HTTP MCP endpoint (Codex and Grok TOML): no command, no args.
@@ -1275,9 +1303,21 @@ function Add-UabsMcpToml {
       if ($Provider -eq 'Codex' -and $existing.Success -and $policy.Tuned) {
         # A table the user tuned keeps its launcher and arguments; only a pinned
         # npm package moves to the catalog version, in place. Comments behind its last
-        # row belong to what follows.
+        # row belong to what follows. With `match` the launcher is known to be the bundle's.
         $was = $existing.Value.Substring(0, (Get-UabsTomlRowsEnd $existing.Value))
         $updated = $was
+        if ($s['match'] -and $cmdToml) {
+          $rows = @(Get-UabsTomlLaunchRows $was | Sort-Object Index -Descending)
+          if (@($rows | ForEach-Object { $_.Groups['key'].Value } | Sort-Object) -join ' ' -ceq 'args command') {
+            foreach ($row in $rows) {
+              $value = $row.Groups['v']
+              $want = if ($row.Groups['key'].Value -ceq 'command') { $cmdToml } else { "[$argList]" }
+              if ((Get-UabsTomlTableFingerprint ('v = ' + $value.Value)) -cne (Get-UabsTomlTableFingerprint ('v = ' + $want))) {
+                $updated = $updated.Remove($value.Index, $value.Length).Insert($value.Index, $want)
+              }
+            }
+          }
+        }
         $envNow = if ($envApart) { $envApart.Value } else { '' }
         foreach ($a in @($argv)) {
           $pin = [regex]::Match([string]$a, '^(@?[^@\s"'']+)@(\d[^\s"'']*)$')
@@ -1448,6 +1488,12 @@ def plain(value):
     return value
 wanted = json.loads(os.environ["UABS_HERMES_MCP_ENTRIES_JSON"])
 managed = json.loads(os.environ.get("UABS_HERMES_MCP_MANAGED_JSON") or "{}")
+match = json.loads(os.environ.get("UABS_HERMES_MCP_MATCH_JSON") or "{}")
+def ours(sid, entry):
+    args = entry.get("args") or []
+    said = " ".join(str(part) for part in [entry.get("command"), *(args if isinstance(args, (list, tuple)) else [args]), entry.get("url")] if part)
+    said = said.replace("\\", "/").lower()
+    return not said or not match.get(sid) or any(one.replace("\\", "/").lower() in said for one in match[sid])
 check_only = os.environ.get("UABS_HERMES_MCP_CHECK_ONLY") == "1"
 keep_state = os.environ.get("UABS_HERMES_MCP_KEEP_STATE") == "1"
 cfg = load_config()
@@ -1457,6 +1503,9 @@ if not isinstance(servers, dict):
 changed = []
 for sid, entry in wanted:
     current = servers.get(sid)
+    if isinstance(current, dict) and not ours(sid, current):
+        print("Hermes  %s starts something else than the bundle's server, so it is yours and stays as it is" % sid)
+        continue
     desired = {k: v for k, v in current.items() if k not in OWNED} if isinstance(current, dict) else {}
     desired.update(entry)
     if isinstance(current, dict):
@@ -1494,6 +1543,7 @@ function Add-UabsMcpHermes {
   if (Test-UabsPath -LiteralPath $paths.Config -PathType Leaf) { $existing = [IO.File]::ReadAllText($paths.Config) }
   $pairs = @()
   $managed = @{}
+  $match = @{}
   foreach ($s in $Servers) {
     # Match the config, never `mcp list`: that prints server NAMES and not the
     # commands behind them, so it can never reveal a stale or withdrawn entry.
@@ -1515,6 +1565,7 @@ function Add-UabsMcpHermes {
     # Tool-call limit for a server that passes long calls through (the toolbox).
     if ($s.Contains('tool_timeout_sec') -and $s['tool_timeout_sec']) { $entry['timeout'] = [int]$s['tool_timeout_sec'] }
     $managed[[string]$s['id']] = @($s['env_owned'] | Where-Object { $_ })
+    if ($s['match']) { $match[[string]$s['id']] = @($s['match']) }
     # ConvertTo-Json unrolls a one-element array; keep [id, entry] a pair.
     $pairs += ,@([string]$s['id'], $entry)
   }
@@ -1522,6 +1573,7 @@ function Add-UabsMcpHermes {
   $lines = @(Invoke-UabsHermesConfig -Script $script:UabsHermesAddManyScript -EnvVars @{
     UABS_HERMES_MCP_ENTRIES_JSON = (ConvertTo-Json -InputObject @($pairs) -Depth 12 -Compress)
     UABS_HERMES_MCP_MANAGED_JSON = (ConvertTo-Json -InputObject $managed -Depth 4 -Compress)
+    UABS_HERMES_MCP_MATCH_JSON   = (ConvertTo-Json -InputObject $match -Depth 4 -Compress)
     UABS_HERMES_MCP_CHECK_ONLY   = $(if ($CheckOnly) { '1' } else { '' })
     UABS_HERMES_MCP_KEEP_STATE   = $(if ($KeepUserState) { '1' } else { '' })
   })

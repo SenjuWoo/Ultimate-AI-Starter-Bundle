@@ -2763,6 +2763,22 @@ def test_blender_is_pinned_and_discovered() -> None:
     )
 
 
+def _exact_pins(text: str) -> set[str]:
+    """`@1.2.3` or a full commit id. A branch name or a short id pins nothing."""
+    return (set(re.findall(r"@([0-9][0-9A-Za-z.-]*)", text))
+            | set(re.findall(r"(?<![0-9A-Za-z])[0-9a-f]{40}(?![0-9A-Za-z])", text)))
+
+
+def test_only_an_exact_version_or_a_full_commit_is_a_pin() -> None:
+    commit = "1209744fad78f3998f98c7394fd0f6ef50da5281"
+    for text in ("github:owner/repo#" + commit, "servers\\godot-mcp\\" + commit + "\\build\\index.js"):
+        assert _exact_pins(text) == {commit}, text
+    assert _exact_pins("-y @scope/tool@1.2.3") == {"1.2.3"}
+    for text in ("github:owner/repo#main", "github:owner/repo#" + commit[:7], "github:owner/repo@" + commit[:7],
+                 "github:owner/repo", "servers\\godot-mcp\\latest\\build\\index.js", "x#" + commit + "0"):
+        assert commit not in _exact_pins(text), text
+
+
 def test_profile_package_pins_follow_the_component_catalog() -> None:
     """Profile wiring must not keep a second, stale copy of a package pin."""
     catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
@@ -2778,19 +2794,21 @@ def test_profile_package_pins_follow_the_component_catalog() -> None:
             assert component_id in components, (
                 f"profile {profile['id']} points at unknown catalog component {component_id}"
             )
-            expected = str(components[component_id].get("version") or "")
-            assert expected, f"catalog component {component_id} has no version to bind"
+            # A server built from Git is bound to its commit; `version` only names the release it follows.
+            field = "source_commit" if components[component_id]["install"] == "mcp-git-build" else "version"
+            expected = str(components[component_id].get(field) or "")
+            assert expected, f"catalog component {component_id} has no {field} to bind"
             executable_surface = " ".join(
                 [str(x) for x in server.get("args", [])]
                 + [str(server.get("editor_side") or "")]
             )
-            pins = re.findall(r"@([0-9][0-9A-Za-z.-]*)", executable_surface)
+            pins = _exact_pins(executable_surface)
             assert pins, (
                 f"profile {profile['id']} declares catalog_component={component_id} "
                 "but has no versioned package invocation"
             )
-            assert set(pins) == {expected}, (
-                f"profile {profile['id']} pins {component_id} at {sorted(set(pins))}, "
+            assert pins == {expected}, (
+                f"profile {profile['id']} pins {component_id} at {sorted(pins)}, "
                 f"catalog declares {expected}"
             )
 
@@ -3121,6 +3139,7 @@ def main() -> int:
         test_bundle_stays_free_and_accountless,
         test_always_on_core_is_three_servers_and_says_why,
         test_blender_is_pinned_and_discovered,
+        test_only_an_exact_version_or_a_full_commit_is_a_pin,
         test_profile_package_pins_follow_the_component_catalog,
         test_extras_never_overwrite_a_skill_the_bundle_vendors,
         test_mcp_config_writing_has_exactly_one_implementation,

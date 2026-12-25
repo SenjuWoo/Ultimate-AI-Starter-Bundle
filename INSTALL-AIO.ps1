@@ -2746,7 +2746,7 @@ try {
   $stateDir = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
   $taskDir = Join-Path $stateDir 'tools'
   New-Item -ItemType Directory -Force -Path $taskDir | Out-Null
-  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py', 'machine_lock.py', 'prune_backups.py', 'recent_signal.py', 'codex_models.py')) {
+  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py', 'machine_lock.py', 'engine_run.py', 'prune_backups.py', 'recent_signal.py', 'codex_models.py')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
   }
   Copy-Item -LiteralPath (Join-Path $PackRoot '_CANONICAL-SKILLS\visual-verification\scripts\eyeproof.py') -Destination (Join-Path $taskDir 'eyeproof.py') -Force
@@ -3668,8 +3668,9 @@ if (-not $SkillsOnly) {
 
       # ---- extras: npx-launched MCP servers --------------------------------
       # Nothing is installed; npx resolves the package on first launch. We only
-      # write the server block into each provider's MCP config.
-      'mcp-npx' {
+      # write the server block into each provider's MCP config. One built from a pinned commit
+      # (TOOLS\pinned_mcp.py) is never registered globally, so it ends in the same first branch.
+      { $_ -in @('mcp-npx', 'mcp-git-build') } {
         $wanted = @($Providers | Where-Object { $comp.providers -contains $_ })
         if (-not $wanted) { Write-UabsWarn "${id}: not wanted by any selected provider"; $installed[$id] = @{ status='skipped' }; continue }
         if ($comp.PSObject.Properties.Name -contains 'auto_register' -and $comp.auto_register -eq $false) {
@@ -4027,6 +4028,24 @@ if (-not $SkipMcpWire -and -not $SkillsOnly) {
   $mcpProfile = Join-Path $PackRoot 'TOOLS\Set-McpProfile.ps1'
   if (Test-Path -LiteralPath $mcpProfile) {
     Write-UabsStep 'Project tools'
+    # A server whose registry package lacks a fix is built once from its pinned commit. The
+    # profile writer and the Hermes migration move their entries to it once the file is there.
+    if ($Mode -ne 'BundledOnly') {
+      try {
+        $pinPython = Get-UabsPythonExecutable
+        if ($pinPython) {
+          foreach ($needs in @($catalog.components | Where-Object { $_.install -eq 'mcp-git-build' -and $_.build_when_env } | ForEach-Object { [string]$_.build_when_env })) {
+            $value = [Environment]::GetEnvironmentVariable($needs, 'User')
+            if ($value -and -not [Environment]::GetEnvironmentVariable($needs)) { Set-Item -Path ('Env:' + $needs) -Value $value }
+          }
+          $prevEapPin = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+          $pinClock = [Diagnostics.Stopwatch]::StartNew()
+          try { $pinLines = @(& $pinPython (Join-Path $PackRoot 'TOOLS\pinned_mcp.py') '--due' 2>&1 | ForEach-Object { [string]$_ }); $pinExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapPin; Add-UabsCallTime -Exe 'pinned_mcp.py' -CmdArgs @('--due') -Clock $pinClock }
+          Add-UabsDetails -Title 'Pinned MCP servers' -Lines $pinLines
+          if ($pinExit -ne 0) { Write-UabsWarn ('a pinned MCP server was not built, so its older entry stays: ' + ($pinLines -join ' | ')) }
+        }
+      } catch { Write-UabsWarn ('pinned MCP servers: ' + $_.Exception.Message) }
+    }
     $providerList = $Providers -join ','
     $profileSteps = @(
       @{ Title = 'Set-McpProfile -Repair'; Args = @('-Repair', '-Providers', $providerList, '-PackRoot', $PackRoot) },

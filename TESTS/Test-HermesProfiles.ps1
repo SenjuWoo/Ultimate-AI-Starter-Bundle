@@ -9,7 +9,8 @@ $ast = [Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [re
 if ($errors.Count) { throw 'Hermes profile migrator does not parse.' }
 # Load real planning code without executing the migrator's live-profile entry point.
 foreach ($name in @('ConvertTo-UabsPlain', 'Copy-UabsValue', 'Get-UabsFallbackSignature', 'Get-MoaModelId',
-    'Get-MoaMigrationPlan', 'Get-DelegationMigrationPlan', 'Ensure-UabsProfilePrefs', 'Add-UabsPlan', 'Add-UabsLedger')) {
+    'Get-MoaMigrationPlan', 'Get-DelegationMigrationPlan', 'Ensure-UabsProfilePrefs', 'Add-UabsPlan', 'Add-UabsLedger',
+    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Ensure-UabsServer', 'Select-UabsTaskServers', 'Get-UabsUnityServerArgs')) {
   $definition = $ast.Find({ param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
   }, $true)
@@ -80,6 +81,31 @@ Assert-FallbackOwnership @() $false 'empty chain'
 Assert-FallbackOwnership @(@{ provider = 'openrouter'; model = 'dots-studio/dots-3-note-preview:free|openrouter/free' }) $false 'model delimiter collision'
 Assert-FallbackOwnership @(@{ provider = 'openrouter'; model = 'OPENROUTER/FREE' }) $false 'different model case'
 Assert-FallbackOwnership @(@{ provider = 'openrouter'; model = 'my/custom-model' }) $false 'custom model'
+# ---- Godot: the npm entry moves to the local build, a user's own entry stays ----
+function Assert-That([bool]$Ok, [string]$Name) { $script:Checked++; if (-not $Ok) { $script:Failures.Add($Name) } }
+$built = 'C:\Users\x\AppData\Local\Ultimate-AI-Starter-Bundle\mcp-servers\godot-mcp\0123\build\index.js'
+$items = @(@{ Id = 'godot'; Family = 'godot'; Spec = @{ command = 'node'; args = @($built); enabled = $true; env = @{ GODOT_PATH = 'C:\new.exe' } } })
+foreach ($old in @(@{ command = 'npx'; args = @('-y', '@coding-solo/godot-mcp@0.1.1') }, @{ command = 'node'; args = @($built.Replace('0123', 'older')) })) {
+  $map = @{ godot = ($old + @{ enabled = $false; env = @{ GODOT_PATH = 'C:\old.exe'; MINE = '1' } }) }
+  $taken = @(Select-UabsTaskServers 'godot' $map $items)
+  Assert-That ($taken.Count -eq 1) 'the bundle''s own Godot entry is not recognised'
+  Ensure-UabsServer 'godot' $map 'godot' $taken[0].Spec $taken[0].Family
+  Assert-That ($map.godot.command -eq 'node' -and @($map.godot.args).Count -eq 1 -and $map.godot.args[0] -eq $built) 'the Godot entry was not moved to the build'
+  Assert-That ($map.godot.enabled -eq $false -and $map.godot.env.MINE -eq '1' -and $map.godot.env.GODOT_PATH -eq 'C:\new.exe') 'a setting of the user was dropped'
+}
+$own = @{ godot = @{ command = 'node'; args = @('C:\mine\godot-mcp\build\index.js'); enabled = $true } }
+Assert-That (@(Select-UabsTaskServers 'godot' $own $items).Count -eq 0) 'a user''s own Godot entry would be overwritten or stop the migration'
+Assert-That (@($script:Ledger['untouched'] | Where-Object { $_ -match 'godot' }).Count -eq 1) 'the report does not name the entry it left alone'
+Assert-That (@(Select-UabsTaskServers 'godot' @{} $items).Count -eq 1) 'a missing entry is not created'
+
+# ---- Unity: the Hermes server comes from the catalog, where the version check sees it ----
+$catalogRows = [IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json')) | ConvertFrom-Json
+$unityArgs = @(Get-UabsUnityServerArgs $catalogRows)
+Assert-That (@($unityArgs | Where-Object { $_ -match '^mcpforunityserver@\d+\.\d+\.\d+$' }).Count -eq 1 -and ($unityArgs -join ' ').EndsWith('mcp-for-unity --transport stdio')) ('Unity server arguments: ' + ($unityArgs -join ' '))
+$refused = $false
+try { [void](Get-UabsUnityServerArgs ([pscustomobject]@{ components = @() })) } catch { $refused = $true }
+Assert-That $refused 'a catalog without the Unity server is not an error'
+
 # ---- MoA: on-demand preset, never a permanent multi-model main ----
 function Assert-MoaPlan($Moa, [bool]$VendorDefault, [bool]$ExpectPlan, [string]$Name) {
   $plan = Get-MoaMigrationPlan -Moa $Moa -IsVendorDefault $VendorDefault -MainProvider 'openrouter' -MainModel 'particle-ai/particle-1'

@@ -1,5 +1,35 @@
 # Tool evaluations
 
+## 2026-12-24 — Godot 4.8, Unity 6.7 LTS, Unreal Engine 5.9: engines, tools and guides (v9.10.0)
+
+Versions read from the makers' own pages on 2026-12-24. "Run" means started here on the real engine.
+
+| Finding | What the bundle does |
+|---|---|
+| Godot 4.8 exports a project with a broken script, exits 0 and prints no error (run) | `uabs engine build` loads every script and scene first and refuses to export while one fails |
+| Godot's `--check-only` fails a correct script that uses an autoload (run); the starter skill recommended it | replaced by `uabs engine check` |
+| Unity runs unattended through its own command line tool: compile, tests and build give clear exit codes (run on 6000.7.0f1, tool 1.4.0) | first route in the Unity page and in `uabs engine`; the third-party MCP stays for hosts without a shell |
+| Unreal 5.9: a Blueprint check, tests, Python scripts and off-screen pictures work with nobody at the PC (run) | `uabs engine check`, `test`, `shot` |
+| Unreal's built-in MCP server has no password, and one of its tools runs PowerShell: a harmless test command ran (run) | one line in the project's `Config/DefaultGame.ini` takes that tool away and leaves the rest (run); the Unreal page, the recipe and `uabs engine check` name it |
+| Turning Unreal's toolset plugins off instead makes a project without code need a C++ compiler to package (run) | the page advises against it; `uabs engine build` notices the case and compiles |
+| The Godot MCP server on npm (0.1.1) runs any script path it is given as a node type (run). The fix is only in its repository | built once on the PC from the fixed commit `1209744`, 14 s, then starts in half a second without network. Starting it with `npx` from Git was rejected: npm 11 rebuilds it at every start (35 s), npm 12 refuses it |
+| The fixed commit still attaches a script passed as a node property, and that script runs (run) | not patched here; the catalog says to open only projects you trust |
+| The engines and 25 tools around them move every few weeks | `upstreams.json`: `uabs upstream scan` compares all 28 with their makers' newest version |
+
+| Tool | Version | Verdict |
+|---|---|---|
+| gdtoolkit (`gdlint`, `gdformat`) | 4.8.0, MIT | named in the Godot page, run through `uvx`; nothing installed |
+| GUT, gdUnit4 | 9.7.1, 6.2.3, MIT | used by `uabs engine test` when the project has them; neither names Godot 4.8 as supported yet |
+| Unity's official agent plugin and skills | 0.1.12-beta, Unity Companion License | linked, never copied; `unity skill show` prints them without a standing cost |
+| Epic's Unreal skill for agents | 3.1.2, MIT | linked; written before 5.9 |
+| `EL4CTEO/godot-skills`, `jame581/GodotPrompter`, `multipliedtwice/unreal-engine-skills` | MIT | linked as optional; not reviewed line by line |
+| GDRE Tools, GodotPckTool, Godot Mod Loader | 2.7.4, 2.3, 7.0.1 | named in the new Godot modding guide with their limits; not installed |
+| Il2CppDumper, UABEA | - | rejected: no longer maintained, no Unity 6 |
+| Godot 4.9 dev, Unity 7 beta | - | not adopted: previews |
+
+Not run here: C++ builds in Unreal, Movie Render Queue, GUT and gdUnit4 on 4.8, and every modding tool above against a
+4.8, 6000.7 or 5.9 game.
+
 ## 2026-12-24 — Superpowers in Claude and Grok: copies, no plugin (v9.9.2)
 
 The plugin holds nothing the canonical set lacks: all 15 skills are the same file for file. Measured on one PC:

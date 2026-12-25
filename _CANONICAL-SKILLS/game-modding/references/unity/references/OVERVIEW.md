@@ -6,6 +6,22 @@ symmetry, and AssetBundle/Addressables behavior.
 
 Do not mix Mono and IL2CPP templates.
 
+## Tools and how far they reach (December 2026)
+
+`GameAssembly.dll` beside the exe means IL2CPP; `<Game>_Data/Managed/Assembly-CSharp.dll` means Mono. The Unity version
+is in the properties of `UnityPlayer.dll` and at the start of `Player.log`.
+
+| Need | Tool | Reaches |
+|---|---|---|
+| Load plugins, Mono | BepInEx 5.4.23.6 | the stable line; Mono only |
+| Load plugins, IL2CPP | BepInEx 6 bleeding-edge build, or MelonLoader 0.7.5 | BepInEx 6 has no stable release. No loader is proven on Unity 6000.7 yet, or on a game built with the experimental CoreCLR runtime |
+| Read IL2CPP | Cpp2IL | release: up to metadata 106; Unity 6000.7 writes 112, which only its development build reads. Il2CppDumper stopped in 2024 and knows no Unity 6 |
+| Read .NET code | `ilspycmd` (ILSpy 11.3 or newer) or dnSpyEx | any version. Decompile, do not open an unknown decompiled project in an IDE: project files can run code |
+| Take assets out | AssetRipper 2.0.0 (whole project), AssetStudio by aelurum 0.20.0 (browse), UnityPy 1.25.4 (script) | AssetRipper documents up to 6000.4 |
+| Put assets back | an AssetBundle built with the game's exact Unity version; AssetsTools.NET to edit in place | a bundle from another version often loads with pink or missing materials |
+
+A tool that refuses a new game is usually behind, not broken: look for its newest build before writing your own.
+
 Official sources:
 
 - https://github.com/BepInEx/BepInEx

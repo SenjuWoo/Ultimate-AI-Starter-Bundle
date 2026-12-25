@@ -73,6 +73,44 @@ class RoutingTests(unittest.TestCase):
             (root / "ProjectSettings/ProjectVersion.txt").touch()
             self.assertEqual(tr.route("debug this game", root=root)["recipes"], ["debug"])
 
+    def test_an_unreal_project_is_a_marker_like_unity_and_godot(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "Shooter.uproject").touch()
+            self.assertEqual(tr.route("debug this game", root=root)["recipes"], ["debug", "game-unreal"])
+            self.assertEqual(tr.route("edit a CSV", root=root)["recipes"], ["table"])
+            (root / "project.godot").touch()
+            self.assertEqual(tr.route("debug this game", root=root)["recipes"], ["debug"], "two engines, no guess")
+
+    def test_modding_a_godot_game_is_not_making_one(self):
+        modding = ("mod a Godot game", "write a mod for this Godot game", "unpack the game.pck and change the prices",
+                   "decompile the shipped Godot game", "patch the .pck of this game", "use GDRE Tools on this game",
+                   "make a Godot Mod Loader mod", "extract the scripts from data.pck", "unpack the pck and patch a GDScript")
+        making = ("build a Godot game", "fix the player movement in my GDScript", "add a Godot scene for the shop",
+                  "export my Godot game with a separate .pck", "add mod support to my Godot game",
+                  "repair player.gd and shop.tscn", "write a GDScript enemy")
+        for prompt in modding:
+            with self.subTest(prompt=prompt):
+                self.assertEqual([r for r in tr.route(prompt)["recipes"] if r != "debug"], ["mod-godot"])
+                self.assertIn("capability-routing", tr.route(prompt)["specialists"])
+        for prompt in making:
+            with self.subTest(prompt=prompt):
+                self.assertEqual([r for r in tr.route(prompt)["recipes"] if r != "debug"], ["game-godot"])
+        # Wwise names its sound packages .pck too, and a mod for another engine stays with that engine.
+        self.assertEqual(tr.route("extract the voices from the Wwise sounds.pck")["recipes"], [])
+        self.assertEqual(tr.route("mod a packaged Unity game")["recipes"], ["mod-unity"])
+        self.assertEqual(tr.route("fix the .uproject of this game")["recipes"], ["game-unreal"])
+        self.assertTrue(tr.route("mod a Godot game")["asset_hub"])
+
+    def test_a_packed_godot_game_in_the_folder_is_recognised_by_its_header(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "sounds.pck").write_bytes(b"AKPK\0\0\0\0")
+            self.assertEqual(tr.route("mod this game", root=root)["recipes"], ["modding"])
+            (root / "Game.pck").write_bytes(b"GDPC\3\0\0\0")
+            self.assertEqual(tr.route("mod this game", root=root)["recipes"], ["mod-godot"])
+            self.assertEqual(tr.route("edit a CSV", root=root)["recipes"], ["table"])
+
     def test_no_skill_index_or_downloader_on_empty_route(self):
         with mock.patch.object(tr, "available_skills", side_effect=AssertionError):
             self.assertFalse(tr.route("summarize this paragraph", "hermes")["resolved"])

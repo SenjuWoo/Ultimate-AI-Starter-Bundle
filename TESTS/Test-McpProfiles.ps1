@@ -1187,6 +1187,76 @@ $rClaude = Get-UabsBoxClaude $rbox
 if ($rClaude.mcpServers.PSObject.Properties.Name -notcontains 'sequential-thinking') { Good '-Disable reasoning gives the context back' }
 else { Bad '-Disable left the machine-wide reasoning server behind' }
 
+Section 'a server whose launcher changed: an update moves the bundle''s own entries only'
+# godot-mcp was an npm package and is a local build now. -Repair is what every update runs.
+$mvbox = New-UabsTestBox
+$mvFile = ([string]@($cat.profiles | Where-Object { $_.id -eq 'engine-godot' })[0].servers[0].args[0]).Replace('%LOCALAPPDATA%', $mvbox.Local)
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $mvFile) | Out-Null
+Set-Utf8NoBom -Path $mvFile -Text '// stub'
+$mvNew = 'node ' + $mvFile
+$mvOld = 'npx -y @coding-solo/godot-mcp@0.1.1'
+$mvOwn = 'node C:/mine/godot-mcp/build/index.js'
+$mvRun = @{ Box = $mvbox; ProviderList = 'Claude,Codex,Grok' }
+function Get-MvLaunch([string]$Dir) {
+  # What each provider starts for this project, read back by a parser.
+  $said = @()
+  $claude = Test-UabsBoxProjectServer $mvbox $Dir 'godot'
+  if ($claude) { $said += ('Claude ' + $claude.command + ' ' + ($claude.args -join ' ')) }
+  foreach ($name in 'codex', 'grok') {
+    $text = Get-UabsBoxText (Join-Path $Dir ('.' + $name + '\config.toml'))
+    $row = @{}
+    foreach ($key in 'command', 'args') { $row[$key] = [regex]::Match($text, '(?ms)^\[mcp_servers\.godot\].*?^' + $key + '\s*=\s*([^\r\n]*)').Groups[1].Value }
+    $list = @([regex]::Matches($row.args, '"((?:[^"\\]|\\.)*)"|''([^'']*)''') | ForEach-Object { if ($_.Groups[2].Success) { $_.Groups[2].Value } else { $_.Groups[1].Value.Replace('\\', '\') } })
+    $said += ($name + ' ' + $row.command.Trim('"', "'") + ' ' + ($list -join ' '))
+  }
+  return $said
+}
+function Set-MvLaunch([string]$Dir, [string]$Launch) {
+  $command, $list = $Launch -split ' '
+  $path = Join-Path $mvbox.Home '.claude.json'
+  $json = Get-UabsBoxClaude $mvbox
+  $json.projects.$Dir.mcpServers.godot.command = $command
+  $json.projects.$Dir.mcpServers.godot.args = @($list)
+  Set-Utf8NoBom -Path $path -Text ($json | ConvertTo-Json -Depth 12)
+  foreach ($name in 'codex', 'grok') {
+    $path = Join-Path $Dir ('.' + $name + '\config.toml')
+    $text = [regex]::Replace((Get-UabsBoxText $path), '(?ms)(^\[mcp_servers\.godot\].*?^command\s*=\s*)[^\r\n]*', ('${1}"' + $command + '"'))
+    $text = [regex]::Replace($text, '(?ms)(^\[mcp_servers\.godot\].*?^args\s*=\s*)[^\r\n]*', ('${1}["' + ($list -join '", "') + '"]'))
+    Set-Utf8NoBom -Path $path -Text $text
+  }
+}
+function Is-Launch([string]$Dir, [string]$Launch, [string]$What) { Is ((Get-MvLaunch $Dir) -join ' | ') ((@('Claude', 'codex', 'grok') | ForEach-Object { $_ + ' ' + $Launch }) -join ' | ') $What }
+$savedGodot = $env:GODOT_PATH
+try {
+  $env:GODOT_PATH = Join-Path $mvbox.Root 'godot.exe'
+  foreach ($dir in @($mvbox.Proj, $mvbox.Other)) {
+    [void](Invoke-UabsProfile @mvRun -Arguments @('-Enable', 'engine-godot', '-Path', $dir))
+    Is-Launch $dir $mvNew 'enabling the profile starts the built file'
+  }
+  Set-MvLaunch $mvbox.Proj $mvOld
+  Set-MvLaunch $mvbox.Other $mvOwn
+
+  Remove-Item Env:GODOT_PATH
+  [void](Invoke-UabsProfile @mvRun -Arguments @('-Repair'))
+  Is-Launch $mvbox.Proj $mvOld 'an entry whose new launcher cannot start here stays as it is'
+
+  $env:GODOT_PATH = Join-Path $mvbox.Root 'godot.exe'
+  $out = Invoke-UabsProfile @mvRun -Arguments @('-Repair')
+  Is-Launch $mvbox.Proj $mvNew 'an update moves the entry of the older release'
+  Is-Launch $mvbox.Other $mvOwn 'an entry that starts something else stays with its owner'
+  Is ($out -match 'so it is yours and stays') $true 'and the run says so'
+
+  # The same id in a project the bundle never wrote to.
+  $free = Join-Path $mvbox.Root 'free'
+  New-Item -ItemType Directory -Force -Path $free | Out-Null
+  Set-Utf8NoBom -Path (Join-Path $free '.mcp.json') -Text '{"mcpServers":{"godot":{"command":"npx","args":["-y","@coding-solo/godot-mcp@0.1.1"]}}}'
+  $text = Get-UabsBoxText (Join-Path $free '.mcp.json')
+  [void](Invoke-UabsProfile @mvRun -Arguments @('-Repair'))
+  Is ((Get-UabsBoxText (Join-Path $free '.mcp.json')) -ceq $text) $true 'an entry the bundle did not record is not touched'
+} finally {
+  if ($null -eq $savedGodot) { Remove-Item Env:GODOT_PATH -ErrorAction SilentlyContinue } else { $env:GODOT_PATH = $savedGodot }
+}
+
 # Exercise the actual pin-repair block, not a second implementation of it.
 Section 'Hermes catalog pin wins without discarding custom options'
 $migrationText = [IO.File]::ReadAllText((Join-Path $PackRoot 'TOOLS/Migrate-HermesProfiles.ps1'))

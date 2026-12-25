@@ -30,6 +30,15 @@ RE_RELEASE = re.compile(r"\b(release|publish|ship|tag|deploy|version bump)\b", r
 RE_DESIGN = re.compile(r"\b(ui|frontend|design|layout|component|css|screenshot|mockup)\b", re.I)
 RE_GAME = re.compile(r"\b(mods?|modding|skyrim|roblox|unity|unreal|godot|rimworld|minecraft|games?)\b", re.I)
 RE_MOD = re.compile(r"\b(mods?|modding|modpack|bepinex|skse|load order)\b", re.I)
+# Files and tools only one engine has. Wwise calls its sound packages .pck as well.
+RE_GODOT_PROJECT = re.compile(r"\b(?:gdscript|project\.godot|[\w-]+\.(?:gd|gdshader|tscn))\b", re.I)
+RE_GODOT_PACKED = re.compile(r"\b(?:gdre(?:[ -]?tools)?|gdsdecomp|godotpcktool|godot[- ]mod[- ]loader)\b"
+                             r"|\b(?:decompil\w+|unpack\w*|recover\w*) (?:[\w-]+ ){0,4}godot\b", re.I)
+RE_PCK = re.compile(r"(?:\.|\b)pck\b", re.I)
+RE_PACKING = re.compile(r"\b(?:export\w*|build|package|ship)\b", re.I)
+RE_UPROJECT = re.compile(r"\.uproject\b", re.I)
+# A game that is to accept mods is still one's own project.
+RE_MOD_SUPPORT = re.compile(r"\bmod(?:ding)?[- ](?:support|api)\b|\bmoddable\b", re.I)
 RE_BINARY = re.compile(r"\b(reverse[- ]engineer(?:ing)?|binary (?:format|analysis)|inspect (?:a |the )?binary)\b", re.I)
 RE_ASSET = re.compile(r"\b(blender|3d (?:mesh|asset|model)s?|glb|gltf|fbx)\b", re.I)
 ARTIFACTS = {
@@ -122,6 +131,26 @@ def detail_score(text):
     return score
 
 
+def _godot(text):
+    """(Godot is meant, the game is already packed, a file only a project has is named)."""
+    pck = bool(RE_PCK.search(text)) and not re.search(r"\bwwise\b", text, re.I)
+    packed = bool(RE_GODOT_PACKED.search(text)) or (pck and not RE_PACKING.search(text))
+    project = bool(RE_GODOT_PROJECT.search(text))
+    return packed or pck or project or bool(re.search(r"\bgodot\b", text, re.I)), packed, project
+
+
+def _packed_godot_game(root):
+    """A pack file in this folder that starts with Godot's own four bytes."""
+    try:
+        for path in sorted(Path(root).glob("*.pck"))[:20]:
+            with open(path, "rb") as handle:
+                if handle.read(4) == b"GDPC":
+                    return True
+    except OSError:
+        pass
+    return False
+
+
 def signals(text):
     software_design = bool(RE_SOFTWARE_DESIGN.search(text))
     return {
@@ -131,7 +160,7 @@ def signals(text):
         "docs": bool(RE_DOCS.search(text)),
         "release": bool(RE_RELEASE.search(text)),
         "design": bool(RE_DESIGN.search(text)) and (not software_design or bool(RE_UI.search(text))),
-        "game": bool(RE_GAME.search(text)),
+        "game": bool(RE_GAME.search(text)) or any(_godot(text)) or bool(RE_UPROJECT.search(text)),
         "security": bool(RE_SECURITY.search(text)),
         "token_cost": bool(RE_TOKEN_COST.search(text)),
         "software_design": software_design,
@@ -186,22 +215,31 @@ def _recipe_ids(text, s, root):
     if RE_ASSET.search(text):
         yield "assets-3d"
     if s["game"] or RE_MOD.search(text):
-        engines = [e for e in ("unity", "unreal", "godot", "roblox") if re.search(r"\b" + e + r"\b", text, re.I)]
-        if RE_MOD.search(text) or re.search(r"\bskyrim\b", text, re.I):
+        godot, packed, godot_file = _godot(text)
+        named = {"unity": re.search(r"\bunity\b", text, re.I), "roblox": re.search(r"\broblox\b", text, re.I),
+                 "unreal": re.search(r"\bunreal\b", text, re.I) or RE_UPROJECT.search(text), "godot": godot}
+        engines = [e for e in ("unity", "unreal", "godot", "roblox") if named[e]]
+        skyrim = re.search(r"\bskyrim\b", text, re.I)
+        modding = RE_MOD.search(text) and not RE_MOD_SUPPORT.search(text)
+        if modding or skyrim or (packed and engines == ["godot"]):
             if re.search(r"\bload order\b", text, re.I):
                 yield "load-order"
-            if re.search(r"\bskyrim\b", text, re.I):
+            if skyrim:
                 yield "mod-skyrim"
-            elif len(engines) == 1 and engines[0] in ("unity", "unreal"):
+            elif len(engines) == 1 and engines[0] in ("unity", "unreal", "godot"):
                 yield "mod-" + engines[0]
+            elif not engines and root and _packed_godot_game(root):
+                yield "mod-godot"
             else:
                 yield "modding"
-        elif len(engines) == 1 and re.search(r"\b(game|project|editor|studio|scene)s?\b", text, re.I):
+        elif len(engines) == 1 and (godot_file or RE_UPROJECT.search(text) or re.search(
+                r"\b(game|project|editor|studio|scene)s?\b", text, re.I)):
             yield "game-" + engines[0]
         elif not engines and root:
-            # Only these two explicit project markers, never a recursive search.
+            # Only these explicit project markers in the folder itself, never a recursive search.
             matches = [name for name, marker in (("unity", "ProjectSettings/ProjectVersion.txt"),
                                                   ("godot", "project.godot")) if (Path(root) / marker).is_file()]
+            matches += ["unreal"] if any(Path(root).glob("*.uproject")) else []
             if len(matches) == 1:
                 yield "game-" + matches[0]
     if s["research"] or s["recent"]:
@@ -293,7 +331,7 @@ def route(text, provider=None, home=None, root=None):
             checkpoints = "ask once, then phase gates"
     recipes = _creative_outputs(text) if creative else list(_recipe_ids(text, s, root))
     asset_hub = None
-    if any(k in ("assets-3d", "modding", "mod-skyrim", "mod-unity", "mod-unreal") for k in recipes):
+    if any(k in ("assets-3d", "modding", "mod-skyrim", "mod-unity", "mod-unreal", "mod-godot") for k in recipes):
         asset_hub = ("Shared assets: pin originals from a read-only hub with TOOLS/asset_hub.py "
                      "(ASSETS.lock.json), verify before use, stage an independent copy only for editing or delivery")
     # Keep the primary workflow, but don't lose the actual work in a multi-phase prompt.

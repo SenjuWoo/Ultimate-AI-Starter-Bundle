@@ -1,7 +1,8 @@
 """Upstream watch: has anything the bundle or a forge depends on moved upstream?
 
 A forge that reads a local clone, a release or a package declares it in an
-`upstreams.json` at its root; the bundle's own pins are BUNDLED-TOOLS/CATALOG.json.
+`upstreams.json` at its root. The bundle has one too, for the engines and tools it writes
+about; what it installs is pinned in BUNDLED-TOOLS/CATALOG.json and is not repeated there.
 `scan` checks all of them (plus each forge's own latest release), writes one
 cache, and `hint` turns the cache into one line for the prompt hook. Nothing here
 updates anything: adopting an update is the owner's documented procedure.
@@ -20,7 +21,10 @@ upstreams.json (schema 1):
     {"schema": 1, "owner": "asset-forge", "upstreams": [
       {"id": "blender-skills", "kind": "git-clone", "source": "https://github.com/EL4CTEO/blender-skills",
        "path": "blender-skills", "tested": "2.1.1", "adopt": "docs/UPSTREAM-EVALUATIONS.md"}]}
-kinds: git-clone, github-release, github-commit, pypi, npm, manual.
+kinds: git-clone, github-release, github-commit, pypi, npm, nuget, unity, manual.
+unity takes `editor` (newest final release), `cli` (the command line tool) or a com.unity package.
+`"newest": true` on a github-release reads every published release, pre-releases included: the highest
+version, of two equal ones the later. Use it where GitHub's `latest` badge or the tags do not give the order.
 
 The cache is %LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\state\\upstream-watch.json
 (UABS_UPSTREAM_CACHE overrides it). `hint` never touches the network: when the
@@ -37,8 +41,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = "upstreams.json"
 COMPANION = "uabs-companion.json"
-KINDS = ("git-clone", "github-release", "github-commit", "pypi", "npm", "manual")
-FIELDS = {"id", "kind", "source", "path", "path_env", "tested", "adopt", "note", "range", "hold", "hold_at"}
+KINDS = ("git-clone", "github-release", "github-commit", "pypi", "npm", "nuget", "unity", "manual")
+FIELDS = {"id", "kind", "source", "path", "path_env", "tested", "adopt", "note", "range", "newest", "hold", "hold_at"}
 STATUSES = ("pending", "unknown", "absent", "held", "manual", "current")
 ORIGIN_ORDER = {"self": 0, "manifest": 1, "catalog": 2}
 REPORT_BYTES = 8000
@@ -46,6 +50,8 @@ HINT_CHARS = 300
 SPAWN_THROTTLE = 30 * 60
 REPO_RE = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 PACKAGE_RE = re.compile(r"^(?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9._-]+$")
+UNITY_RE = re.compile(r"^(?:editor|cli|com\.unity\.[a-z0-9][a-z0-9.-]*)$")
+UNITY_FINAL_RE = re.compile(r"(?<![0-9A-Za-z.])(\d+)\.(\d+)\.(\d+)f(\d+)(?![0-9A-Za-z])")
 ENV_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 CREATE_NO_WINDOW = 0x08000000
@@ -144,7 +150,11 @@ def version_key(text):
     """(numbers with trailing zeros dropped, 1 for a release / 0 for a pre-release), or None.
 
     The first number group not glued to a word: v1.10, cli-v4.5.2, Ghidra_12.2_build,
-    nightly-01473-c79b (a pre-release of 1473). A tag with no number ('CodeWalker') is None."""
+    nightly-01473-c79b (a pre-release of 1473). A tag with no number ('CodeWalker') is None.
+    A final Unity release (6000.7.1f1) counts with all four numbers."""
+    unity = UNITY_FINAL_RE.search(str(text or ""))
+    if unity:
+        return tuple(int(part) for part in unity.groups()), 1
     m = re.search(r"(?<![0-9A-Za-z])[vV]?(\d+(?:\.\d+)*)(?![0-9A-Za-z])((?:[-+][0-9A-Za-z.+-]*)?)",
                   str(text or "").strip().replace("_", "-"))
     if not m:
@@ -229,11 +239,25 @@ def gh_api(path, timeout):
     return json.loads(out)
 
 
-def latest_release(repo, timeout):
+def _releases(path, timeout):
     try:
-        data = gh_api(f"repos/{repo}/releases/latest", timeout)
+        return gh_api(path, timeout)
     except GhMissing:
-        data = fetch_json(f"https://api.github.com/repos/{repo}/releases/latest", timeout)
+        return fetch_json("https://api.github.com/" + path, timeout)
+
+
+def newest_release(repo, timeout):
+    """Tag of the highest version published here, pre-releases included; of two equal ones the later."""
+    rows = [(version_key(r.get("tag_name")), str(r.get("published_at") or ""), str(r.get("tag_name")))
+            for r in _releases(f"repos/{repo}/releases?per_page=50", timeout) if not r.get("draft")]
+    rows = [row for row in rows if row[0]]
+    if not rows:
+        raise ValueError(f"no release with a version for {repo}")
+    return max(rows)[2]
+
+
+def latest_release(repo, timeout):
+    data = _releases(f"repos/{repo}/releases/latest", timeout)
     tag = str((data or {}).get("tag_name") or "")
     if not tag:
         raise ValueError(f"no release tag for {repo}")
@@ -257,6 +281,25 @@ def registry_latest(kind, name, timeout):
     if doc["info"].get("yanked"):
         raise PackageGone(f"{name} {doc['info']['version']} is yanked on PyPI")
     return str(doc["info"]["version"])
+
+
+def nuget_latest(name, timeout):
+    doc = fetch_json(f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/index.json", timeout)
+    return newest_tag(doc["versions"]) or ""
+
+
+def unity_latest(source, timeout):
+    """Unity's own release service, download manifest or package registry."""
+    if source == "cli":
+        return str(fetch_json("https://public-cdn.cloud.unity3d.com/hub/prod/cli/latest.json", timeout)["version"])
+    if source != "editor":
+        return str(fetch_json(f"https://packages.unity.com/{source}", timeout)["dist-tags"]["latest"])
+    doc = fetch_json("https://services.api.unity.com/unity/editor/release/v1/releases?limit=25&order=RELEASE_DATE_DESC",
+                     timeout)
+    final = [r["version"] for r in doc["results"] if UNITY_FINAL_RE.fullmatch(r["version"])]
+    if not final:
+        raise ValueError("no final release among the newest Unity releases")
+    return max(final, key=version_key)
 
 
 def is_range(up):
@@ -319,13 +362,17 @@ def validate(doc):
         extra = sorted(set(row) - FIELDS)
         if extra:
             problems.append(where + ": unknown field(s) " + ", ".join(extra))
-        for key in FIELDS - {"id", "range"}:
+        for key in FIELDS - {"id", "range", "newest"}:
             if key in row and not isinstance(row[key], str):
                 problems.append(where + f": {key} must be a string")
         if "range" in row and not isinstance(row["range"], bool):
             problems.append(where + ": range must be true or false")
         if row.get("range") is True and row.get("kind") not in ("github-release", "pypi", "npm"):
             problems.append(where + ": range applies to github-release, pypi and npm only")
+        if "newest" in row and not isinstance(row["newest"], bool):
+            problems.append(where + ": newest must be true or false")
+        elif row.get("newest") and (row.get("kind") != "github-release" or row.get("range")):
+            problems.append(where + ": newest applies to github-release only, without range")
         kind = row.get("kind")
         if kind not in KINDS:
             problems.append(where + ": kind {!r} is not one of {}".format(kind, ", ".join(KINDS)))
@@ -340,8 +387,10 @@ def validate(doc):
             problems.append(where + f": tested is required for {kind}")
         if kind in ("github-release", "github-commit") and source and not REPO_RE.match(source):
             problems.append(where + f": source must be owner/repo, got {source!r}")
-        if kind in ("pypi", "npm") and source and not PACKAGE_RE.match(source):
+        if kind in ("pypi", "npm", "nuget") and source and not PACKAGE_RE.match(source):
             problems.append(where + f": source {source!r} is not a package name")
+        if kind == "unity" and source and not UNITY_RE.match(source):
+            problems.append(where + f": source must be editor, cli or a com.unity package, got {source!r}")
         if kind == "github-commit" and tested and not SHA_RE.match(tested):
             problems.append(where + ": tested must be a commit sha (7-40 hex)")
         if kind == "git-clone":
@@ -390,9 +439,12 @@ def _by_range(row, tested, latest):
     return row
 
 
-def _by_version(row, tested, latest):
+def _by_version(row, tested, latest, exact=False):
+    """exact: the same number under another tag is an update too (nov-2026, dec-2026)."""
     row["latest"] = latest
     order = compare(tested, latest)
+    if exact and order == 0 and tested.lstrip("vV") != latest.lstrip("vV"):
+        order = -1
     if order is None:
         row.update(status="unknown", reason=f"cannot compare {tested!r} with {latest!r}")
     elif order < 0:
@@ -416,6 +468,10 @@ def check_upstream(up, owner, root, timeout, offline):
             _check_clone(row, up, root, timeout, offline)
         elif offline:
             row.update(status="unknown", reason="offline: not checked")
+        elif kind == "github-release" and up.get("newest"):
+            _by_version(row, row["tested"], newest_release(up["source"], timeout), exact=True)
+        elif kind in ("nuget", "unity"):
+            _by_version(row, row["tested"], (nuget_latest if kind == "nuget" else unity_latest)(up["source"], timeout))
         elif kind == "github-release":
             (_by_range if row.get("range") else _by_version)(row, row["tested"], latest_release(up["source"], timeout))
         elif kind in ("pypi", "npm"):
@@ -625,7 +681,7 @@ def _key(path):
 
 
 def discover_forges(extra_roots=(), discover=True):
-    """([{owner, root}], warnings): registry owners found on this machine plus explicit roots."""
+    """([{owner, root}], warnings): the bundle, registry owners found on this machine and explicit roots."""
     forges, warnings = {}, []
     for root in extra_roots:
         if not os.path.isdir(root):
@@ -639,6 +695,9 @@ def discover_forges(extra_roots=(), discover=True):
         owner = owner or (companion or {}).get("id") or os.path.basename(os.path.normpath(root))
         forges[_key(root)] = {"owner": str(owner), "root": os.path.abspath(root)}
     if discover:
+        bundle = find_bundle_root()
+        if bundle and _key(bundle) not in forges:
+            forges[_key(bundle)] = {"owner": "bundle", "root": bundle}
         try:
             if HERE not in sys.path:
                 sys.path.insert(0, HERE)
@@ -756,7 +815,9 @@ def scan(roots=(), offline=False, timeout=8, catalog=True, discover=True, now=No
     # rest of the last full answer: it never makes unwatched updates disappear from the hint.
     partial = bool(previous) and (not catalog or not discover)
     if partial:
-        seen = {str(f["owner"]).lower() for f in forges} | {str(r.get("owner")).lower() for r in rows}
+        # The catalog's rows say nothing about the bundle's own upstreams.json.
+        seen = {str(f["owner"]).lower() for f in forges} | {
+            str(r.get("owner")).lower() for r in rows if r.get("origin") != "catalog"}
         for old in previous.get("rows", []):
             from_catalog = old.get("origin") == "catalog"
             if (from_catalog and not catalog) or \

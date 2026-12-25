@@ -82,6 +82,9 @@ APPS = (
      "globs": (r"%ProgramFiles%\7-Zip\7z.exe",), "version": ()},
     {"id": "unity-cli", "command": "unity", "exe": ("unity.exe",),
      "globs": (r"%LOCALAPPDATA%\Unity\bin\unity.exe",), "version": ("--version",)},
+    # Named by its folder, never by a bare command: several versions live side by side.
+    {"id": "unreal", "command": "UnrealEditor-Cmd", "exe": ("UnrealEditor-Cmd.exe",), "record_only": True,
+     "epic": "Engine/Binaries/Win64"},
     {"id": "codebase-memory-mcp", "command": "codebase-memory-mcp", "exe": ("codebase-memory-mcp.exe",),
      "env": "CODEBASE_MEMORY_MCP", "env_readonly": True,
      "globs": (r"%LOCALAPPDATA%\Programs\codebase-memory-mcp\codebase-memory-mcp.exe",),
@@ -350,11 +353,23 @@ def _vswhere_msbuild():
     return [line.strip() for line in done.stdout.splitlines() if line.strip() and os.path.isfile(line.strip())]
 
 
+def unreal_version(root):
+    """(5, 9, 0) from the engine's own version file, None when this is no engine."""
+    try:
+        with open(os.path.join(root, "Engine", "Build", "Build.version"), encoding="utf-8-sig") as handle:
+            data = json.load(handle)
+        return tuple(int(data[part + "Version"]) for part in ("Major", "Minor", "Patch"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 class Machine:
     """Where to look. Tests pass isolated=True and their own folders."""
 
-    def __init__(self, isolated=False, search_roots=None, tool_roots=None, owner_roots=None):
+    def __init__(self, isolated=False, search_roots=None, tool_roots=None, owner_roots=None, epic_listing=None):
         self.isolated = isolated
+        self.epic_listing = epic_listing or ("" if isolated else expand(
+            r"%ProgramData%\Epic\UnrealEngineLauncher\LauncherInstalled.dat"))
         self.search_roots = list(search_roots or [])
         self._uninstall = None
         self._steam = None
@@ -388,6 +403,18 @@ class Machine:
         if self._steam is None:
             self._steam = [] if self.isolated else _steam_commons()
         return self._steam
+
+    def unreal_roots(self):
+        """Engine folders Epic's launcher installed, newest first. It lists games and add-ons too."""
+        try:
+            with open(self.epic_listing, encoding="utf-8-sig") as handle:
+                rows = json.load(handle)["InstallationList"]
+            found = {os.path.normpath(row["InstallLocation"]) for row in rows
+                     if isinstance(row, dict) and isinstance(row.get("InstallLocation"), str)}
+        except (OSError, ValueError, KeyError, TypeError):
+            return []
+        dated = [(unreal_version(root), root) for root in found]
+        return [root for version, root in sorted((row for row in dated if row[0]), reverse=True)]
 
     def tool_roots(self):
         if self._tool_roots is None:
@@ -440,6 +467,13 @@ def candidates(app, store, machine):
         value = expand(store.env(env_name).strip('"'))
         if value and any(fnmatch.fnmatch(os.path.basename(value).lower(), pat.lower()) for pat in app["exe"]):
             add(value, "environment")
+    if app.get("epic"):
+        # The rule of the engine-unreal profile: a named root is the only one.
+        named = expand(store.env("UABS_UNREAL_ROOT").strip('"'))
+        for root in [named] if named else machine.unreal_roots():
+            add(_best(_matches(os.path.join(root, *app["epic"].split("/")), app["exe"])),
+                "environment" if named else "installed")
+        return out
     for folder in path_dirs(store):
         add(_best(_matches(folder, app["exe"])), "path")
     owner = app.get("owner")
@@ -616,7 +650,10 @@ def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, st
             continue
         real, row["source"] = found[0]
         row["path"] = real
-        if versions:
+        if app.get("epic"):
+            root = os.path.normpath(os.path.join(os.path.dirname(real), *[".."] * len(app["epic"].split("/"))))
+            row["version"] = ".".join(str(part) for part in unreal_version(root) or ()) or None
+        elif versions:
             row["version"] = version_of(real, app.get("version") or ())
         if app.get("addons") == "blender" and not machine.isolated:
             gap = addon_gap(real)

@@ -258,7 +258,7 @@ function Test-UabsServerFamily($Entry, [string]$Family) {
     'rimworldforge' { return $text.Contains('rimworldforge') -and $text.Contains('mcp_server') }
     'blender' { return $text.Contains('mcp-for-blender') -or $text.Contains('blender-mcp') }
     'unity' { return $text.Contains('mcpforunityserver') -or $text.Contains('mcp-for-unity') }
-    'godot' { return $text.Contains('@coding-solo/godot-mcp') }
+    'godot' { return $text.Contains('@coding-solo/godot-mcp') -or ($text -replace '[\\/]+', '/').Contains('/mcp-servers/godot-mcp/') }
     'playwright' { return $text.Contains('@playwright/mcp') }
     'chrome-devtools' { return $text.Contains('chrome-devtools-mcp') }
     'toolbox' { return $text.Contains('uabs-toolbox') -or $text.Contains('uabs_toolbox') }
@@ -333,6 +333,23 @@ function Ensure-UabsServer([string]$Profile, [hashtable]$Map, [string]$Id, [hash
   }
   if ($changed) { Add-UabsLedger 'migrated' "$Profile MCP '$Id'" }
   else { Add-UabsLedger 'kept' "$Profile MCP '$Id'" }
+}
+
+function Select-UabsTaskServers([string]$Profile, [hashtable]$Map, [object[]]$Items) {
+  <# The task servers to write: not one whose id the user gave to a server of their own.
+     That entry stays, and everything else in the plan still applies. #>
+  foreach ($item in $Items) {
+    if ($Map.ContainsKey($item.Id) -and -not (Test-UabsServerFamily $Map[$item.Id] $item.Family)) {
+      Add-UabsLedger 'untouched' "$Profile MCP '$($item.Id)' (your own server uses this id)"
+    } else { $item }
+  }
+}
+
+function Get-UabsUnityServerArgs($Catalog) {
+  <# Launch arguments of the uvx Unity server. The pin lives in the catalog only: the version check reads it there. #>
+  $row = @($Catalog.components | Where-Object { $_.id -eq 'mcp-for-unity' }) | Select-Object -First 1
+  if (-not $row) { throw 'CATALOG.json does not name the Unity server (mcp-for-unity).' }
+  return @($row.npx_args | ForEach-Object { [string]$_ })
 }
 
 function Test-UabsServerWired($Entry, $Planned, [string]$Family) {
@@ -1188,7 +1205,7 @@ try {
   }
   $unitySpec = @{
     command = 'uvx'
-    args = @(Resolve-UabsUvPythonArgs -Command 'uvx' -Arguments @('--python', '3.14', '--from', 'mcpforunityserver@10.3.0', 'mcp-for-unity', '--transport', 'stdio'))
+    args = @(Resolve-UabsUvPythonArgs -Command 'uvx' -Arguments (Get-UabsUnityServerArgs $catalog))
     enabled = $true; connect_timeout = 90
     env = @{ UNITY_MCP_DISABLE_TELEMETRY = 'true' }
   }
@@ -1239,6 +1256,7 @@ try {
       $maps[$profile] = Copy-UabsValue $maps['default']
       Add-UabsLedger 'newly_created' "Hermes task profile '$profile'"
     }
+    $taskServers[$profile] = @(Select-UabsTaskServers $profile $maps[$profile] $taskServers[$profile])
   }
 
   # The tool budget is DATA. Reading it here rather than hardcoding names keeps

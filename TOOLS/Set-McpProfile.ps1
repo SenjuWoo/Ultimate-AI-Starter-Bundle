@@ -637,6 +637,10 @@ function Invoke-UabsAutoInstall {
       return $false
     }
   }
+  if ($spec.Contains('requires_env') -and $spec['requires_env'] -and -not [Environment]::GetEnvironmentVariable($spec['requires_env'])) {
+    Write-Skip ("not auto-installing {0}: {1} is not set" -f $Server['id'], $spec['requires_env'])
+    return $false
+  }
   foreach ($step in @($spec['steps'])) {
     $exe = Expand-UabsTemplate -Text $step['command'] -ProjectPath $ProjectPath
     $stepArgs = @(@($step['args']) | ForEach-Object { Expand-UabsTemplate -Text ([string]$_) -ProjectPath $ProjectPath })

@@ -204,6 +204,8 @@ def checks(root=ROOT):
         T("field reports", "test_field_report.py"),
         T("recent signal", "test_recent_signal.py"),
         T("machine locks", "test_machine_lock.py"),
+        T("game engine runs", "test_engine_run.py"),
+        T("pinned MCP builds", "test_pinned_mcp.py"),
         T("backup pruning", "test_prune_backups.py"),
         T("verify cache", "test_verify_cache.py"),
         T("repo inbox", "test_repo_inbox.py"),

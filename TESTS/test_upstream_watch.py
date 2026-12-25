@@ -113,6 +113,12 @@ class SchemaTests(WatchCase):
             (manifest("x", {"id": "a", "kind": "github-commit", "source": "o/r", "tested": "main"}), "commit sha"),
             (manifest("x", {"id": "a", "kind": "pypi", "source": "p", "tested": "1", "range": "yes"}), "range must be"),
             (manifest("", {"id": "a", "kind": "manual"}), "owner must be"),
+            (manifest("x", {"id": "a", "kind": "unity", "source": "hub", "tested": "1"}), "source must be editor, cli or"),
+            (manifest("x", {"id": "a", "kind": "nuget", "source": "a/b", "tested": "1"}), "not a package name"),
+            (manifest("x", {"id": "a", "kind": "pypi", "source": "p", "tested": "1", "newest": True}),
+             "newest applies to github-release only"),
+            (manifest("x", {"id": "a", "kind": "github-release", "source": "o/r", "tested": "1", "newest": "yes"}),
+             "newest must be"),
         ]
         for doc, needle in cases:
             problems = uw.validate(doc)
@@ -229,6 +235,49 @@ class RegistryTests(WatchCase):
         self.assertEqual((row["status"], row["latest"]), ("pending", "1.10.0"))
         self.assertEqual(self.check(dict(npm, tested="3.0.0"), fetch_json={"return_value": {"version": "2.9.9"}})["status"],
                          "current", "a tested version ahead of upstream is not an update")
+
+    def test_newest_reads_past_the_latest_badge(self):
+        def releases(*rows):
+            return {"return_value": [{"tag_name": tag, "published_at": at, "prerelease": pre, "draft": tag == "v99"}
+                                     for tag, at, pre in rows]}
+
+        up = {"id": "r", "kind": "github-release", "source": "octo/tool", "newest": True}
+        # A fix for an older line came last and carries the badge.
+        lines = releases(("v9.6.2", "2026-08-01", False), ("v99", "2026-08-01", False), ("v9.7.1", "2026-07-10", False))
+        self.assertEqual(self.check(dict(up, tested="v9.7.1"), gh_api=lines)["status"], "current")
+        row = self.check(dict(up, tested="v9.6.2"), gh_api=lines)
+        self.assertEqual((row["status"], row["latest"]), ("pending", "v9.7.1"))
+        # Tags that carry no order of their own: the later one of the same number is the newer one.
+        for older, newer in (("nov-2026", "dec-2026"), ("2.1.0-pre-release.21", "2.1.0-pre-release.22")):
+            both = releases((newer, "2026-12-01", True), (older, "2026-11-01", True), ("rolling", "2026-12-02", True))
+            row = self.check(dict(up, tested=older), gh_api=both)
+            self.assertEqual((row["status"], row["latest"]), ("pending", newer))
+            self.assertEqual(self.check(dict(up, tested=newer), gh_api=both)["status"], "current")
+        self.assertEqual(self.check(dict(up, tested="1.0"), gh_api=releases())["status"], "unknown")
+        self.assertEqual(uw.validate(manifest("x", dict(up, tested="1.0"))), [])
+
+    def test_unity_editor_command_line_tool_and_packages(self):
+        self.assertEqual(uw.compare("6000.7.0f1", "6000.7.1f1"), -1)
+        self.assertEqual(uw.compare("6000.7.0f2", "6000.7.0f1"), 1)
+        editor = {"id": "unity", "kind": "unity", "source": "editor", "tested": "6000.7.0f1"}
+        answer = {"results": [{"version": v} for v in ("6000.3.31f1", "6000.7.1f1", "7000.0.0b2", "7000.0.0a23", "6000.7.0f1")]}
+        row = self.check(editor, fetch_json={"return_value": answer})
+        self.assertEqual((row["status"], row["latest"]), ("pending", "6000.7.1f1"), "a beta or an older line is no update")
+        self.assertEqual(self.check(dict(editor, tested="6000.7.1f1"), fetch_json={"return_value": answer})["status"], "current")
+        self.assertEqual(self.check(editor, fetch_json={"return_value": {"results": []}})["status"], "unknown")
+        tool = {"id": "cli", "kind": "unity", "source": "cli", "tested": "1.4.0"}
+        self.assertEqual(self.check(tool, fetch_json={"return_value": {"version": "1.5.0"}})["status"], "pending")
+        package = {"id": "pipe", "kind": "unity", "source": "com.unity.pipeline", "tested": "1.2.0"}
+        self.assertEqual(self.check(package, fetch_json={"return_value": {"dist-tags": {"latest": "1.2.0"}}})["status"], "current")
+        self.assertEqual(uw.validate(manifest("x", editor, tool, package)), [])
+
+    def test_nuget_takes_the_newest_release_not_a_preview(self):
+        up = {"id": "n", "kind": "nuget", "source": "Assets.Net", "tested": "3.0.6"}
+        with mock.patch.object(uw, "fetch_json", return_value={"versions": ["3.0.6", "3.0.10", "4.0.0-preview1"]}) as fetch:
+            row = uw.check_upstream(up, "demo", str(self.base), 5, False)
+        self.assertEqual((row["status"], row["latest"]), ("pending", "3.0.10"))
+        self.assertIn("/assets.net/", fetch.call_args[0][0], "the address is lower case")
+        self.assertEqual(uw.validate(manifest("x", up)), [])
 
     def test_range_pins(self):
         floor = {"id": "pillow", "kind": "pypi", "source": "pillow", "tested": "10.3", "range": True}
@@ -491,6 +540,37 @@ class WiringTests(WatchCase):
         doctor = (ROOT / "TOOLS" / "Test-Installed-State.ps1").read_text(encoding="utf-8-sig")
         self.assertIn("upstream-watch.json", doctor)
 
+
+
+class BundleManifestTests(WatchCase):
+    def test_the_bundle_watches_its_own_list_like_a_forge(self):
+        pack = self.forge("Pack", manifest("bundle", {"id": "godot", "kind": "manual", "note": "n"}))
+        registry = mock.Mock(**{"roots.return_value": [], "load.return_value": {}, "status.return_value": {}})
+        with mock.patch.object(uw, "find_bundle_root", return_value=str(pack)), \
+                mock.patch.dict(sys.modules, {"companion_registry": registry}):
+            full = uw.scan(catalog=False)
+            self.assertEqual([(r["owner"], r["id"]) for r in full["rows"]], [("bundle", "godot")])
+            self.assertEqual(full["undeclared"], [])
+            # A scan of one forge that also reads the catalog keeps the bundle's own list.
+            one = self.forge("one", manifest("one", {"id": "game", "kind": "manual"}))
+            tool = uw._row("bundle", str(pack), "catalog", id="tool", kind="catalog", status="current")
+            with mock.patch.object(uw, "catalog_tasks", return_value=([lambda: [tool]], "checked")):
+                again = uw.scan([str(one)], discover=False)
+        self.assertEqual({(r["owner"], r["id"]) for r in again["rows"]},
+                         {("bundle", "godot"), ("bundle", "tool"), ("one", "game")})
+
+    def test_the_shipped_list_is_valid_and_leaves_catalog_pins_to_the_catalog(self):
+        doc, problems = uw.load_manifest(str(ROOT))
+        self.assertEqual(problems, [])
+        self.assertEqual(doc["owner"], "bundle")
+        catalog = json.loads((ROOT / "BUNDLED-TOOLS" / "CATALOG.json").read_text(encoding="utf-8"))["components"]
+        pinned = {"{owner}/{repo}".format(**c["github"]).lower() for c in catalog if c.get("github")}
+        auditor = importlib.import_module("audit_catalog_versions")
+        pinned |= {src[1].lower() for c in catalog if c.get("version") for _, _, src in auditor.version_targets(c) if src}
+        for row in doc["upstreams"]:
+            self.assertNotIn(row["source"].lower(), pinned, "one owner per item: " + row["id"])
+            self.assertRegex(row["note"], r"^(Run here|Not run)", row["id"] + ": the note says what `tested` stands for")
+            self.assertTrue((ROOT / row["adopt"]).is_file(), row["id"] + ": " + row["adopt"])
 
 
 class RobustnessTests(WatchCase):

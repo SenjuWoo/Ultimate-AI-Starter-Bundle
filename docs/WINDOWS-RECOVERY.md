@@ -82,8 +82,9 @@ release archives until a new release passes its publication gates.
 ### Upstream watch
 
 `TOOLS\upstream_watch.py` checks, beside the catalog audit, whether anything the
-bundle or a forge depends on has a newer upstream. It reads three sources: each
-forge's `upstreams.json`, the bundle catalog (through
+bundle or a forge depends on has a newer upstream. It reads three sources: every
+`upstreams.json` (each forge's, and the bundle's own for the game engines and tools
+its skills write about), the bundle catalog (through
 `audit_catalog_versions.py`), and each forge's own newest local tag against its
 latest GitHub release. Forges are found the way field reports find them
 (`TOOL-ROOTS.txt`, `UABS_TOOL_ROOTS`, the companion registry). The answer is
@@ -113,8 +114,13 @@ These are the kinds and what each compares:
 - `git-clone`: the local HEAD against `git ls-remote`. The clone is never fetched. `path` or `path_env` names the clone.
 - `github-release`: `tested` against the latest release. `v1.10` is newer than `1.9`.
 - `github-commit`: a sha against the default branch.
-- `pypi` and `npm`: `tested` against the registry's latest version.
+- `pypi`, `npm` and `nuget`: `tested` against the registry's latest version.
+- `unity`: Unity's own services. `source` is `editor` (newest final release), `cli` (the command line tool) or a `com.unity.*` package.
 - `manual`: listed with its note, never checked.
+
+`"newest": true` on a `github-release` compares every published release, pre-releases
+included, for projects whose "latest" badge does not show the newest one. What the
+bundle installs stays in the catalog only; a tool is never in both lists.
 
 `tested` is required except for `git-clone` and `manual`. A range pin (the
 forge requires `>= tested`) sets `"range": true`, or its `note` says "range

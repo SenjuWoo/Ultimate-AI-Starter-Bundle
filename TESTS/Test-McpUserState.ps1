@@ -561,6 +561,53 @@ try {
       Assert ([IO.File]::ReadAllText($path) -cmatch '(?m)^\[mcp_servers\.docs\]' -and [IO.File]::ReadAllText($path) -cmatch '(?m)^Docs = ') ([IO.File]::ReadAllText($path))
     }
   }
+  # A server with `match` changed its launcher, not only its version (an npm package became a local build).
+  $built = 'C:\state\mcp-servers\docs\0123\index.js'
+  $moved = @{ id = 'docs'; command = 'node'; args = @($built); env_static = @{ APP = 'C:\app.exe' }; note = 'fixture'; key = $null
+              match = @('@team/docs-mcp', '/mcp-servers/docs/') }
+  foreach ($provider in @('Codex', 'Grok')) {
+    $write = @{ Section = 'mcp_servers'; Servers = @($moved); Provider = $provider; Refresh = $true; KeepUserState = $true }
+    Case "$provider moves the bundle's own entry to a new launcher" {
+      foreach ($was in @("command = `"npx`"`nargs = [`"-y`", `"@team/docs-mcp@1.0.0`"]`n",
+                         "command = 'npx' # npm`nargs = [`n  `"-y`", # no questions`n  `"@team/docs-mcp@1.0.0`",`n]`n",
+                         "command = `"node`"`nargs = ['C:\state\mcp-servers\docs\old\index.js']`n",
+                         "command = `"node`"`nargs = [`"C:\\state\\mcp-servers\\docs\\old\\index.js`"]`n")) {
+        foreach ($policy in @('', "enabled = false`nenabled_tools = [`"read`"]`n")) {
+          $path = New-Fixture ("[mcp_servers.docs]`n" + $was + $policy + "`n[mcp_servers.docs.env]`nMINE = `"1`"`n`n[mcp_servers.other]`ncommand = `"x`"`n")
+          Assert (@(Add-UabsMcpToml -Path $path @write) -contains 'docs') ('no change reported for ' + $was + $policy)
+          $now = Read-Toml $path
+          Assert ($now.docs.command -eq 'node' -and @($now.docs.args).Count -eq 1 -and $now.docs.args[0] -eq $built) ([IO.File]::ReadAllText($path))
+          Assert ($now.docs.env.MINE -eq '1' -and $now.docs.env.APP -eq 'C:\app.exe') 'a variable is missing'
+          if ($policy) { Assert ($now.docs.enabled -eq $false -and @($now.docs.enabled_tools) -contains 'read') 'a setting of the user was dropped' }
+          Assert ($now.other.command -eq 'x') 'another server was touched'
+          Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) 'a second run reported a change'
+        }
+      }
+    }
+    Case "$provider leaves an entry alone that starts something of the user's" {
+      foreach ($policy in @('', "enabled_tools = [`"read`"]`n")) {
+        $text = "# was @team/docs-mcp`n[mcp_servers.docs]`ncommand = `"node`" # not @team/docs-mcp@1.0.0`nargs = [`"C:\\mine\\docs-mcp\\index.js`"]`n" + $policy + "`n[mcp_servers.docs.env]`nOLD = `"@team/docs-mcp`"`n"
+        $path = New-Fixture $text
+        Assert (-not @(Add-UabsMcpToml -Path $path @write).Count) 'a change was reported'
+        Assert ([IO.File]::ReadAllText($path) -ceq $text) 'the file was changed'
+      }
+    }
+  }
+  Case 'JSON moves the bundle''s own entry to a new launcher and leaves one of the user''s alone' {
+    $write = @{ Section = 'mcpServers'; Servers = @($moved); Provider = 'Claude'; Refresh = $true; KeepUserState = $true }
+    foreach ($was in @('"command":"npx","args":["-y","@team/docs-mcp@1.0.0"]', '"command":"node","args":["C:\\state\\mcp-servers\\docs\\old\\index.js"]')) {
+      $path = New-Fixture ('{"mcpServers":{"docs":{' + $was + ',"env":{"MINE":"1"},"disabledTools":["write"]}}}')
+      Assert (@(Add-UabsMcpJson -Path $path @write) -contains 'docs') 'no change reported'
+      $now = ([IO.File]::ReadAllText($path) | ConvertFrom-Json).mcpServers.docs
+      Assert ($now.command -eq 'node' -and @($now.args).Count -eq 1 -and $now.args[0] -eq $built) ([IO.File]::ReadAllText($path))
+      Assert ($now.env.MINE -eq '1' -and $now.env.APP -eq 'C:\app.exe' -and @($now.disabledTools) -contains 'write') 'a setting of the user was dropped'
+      Assert (-not @(Add-UabsMcpJson -Path $path @write).Count) 'a second run reported a change'
+    }
+    $text = '{"mcpServers":{"docs":{"command":"node","args":["C:\\mine\\docs-mcp\\index.js"],"env":{"OLD":"@team/docs-mcp"}}}}'
+    $path = New-Fixture $text
+    Assert (-not @(Add-UabsMcpJson -Path $path @write).Count) 'a change was reported'
+    Assert ([IO.File]::ReadAllText($path) -ceq $text) 'the file was changed'
+  }
   Case 'A web server that becomes a command loses its web settings in JSON too' {
     $path = New-Fixture '{"mcpServers":{"docs":{"type":"http","url":"https://example.test/mcp","headers":{"A":"1"},"note":"mine"}}}'
     [void](Add-UabsMcpJson -Path $path -Section 'mcpServers' -Servers @($docs) -Provider 'Claude' -Refresh -KeepUserState)
@@ -779,6 +826,16 @@ def save_config(cfg):
     $map = @{ docs = @{ command = 'npx'; args = @('-y', 'docs-mcp@1.0.0'); enabled = $true; env = @{ FOO = '1'; API_KEY = 'k' } } }
     Ensure-UabsServer 'default' $map 'docs' @{ command = 'npx'; args = @('-y', 'docs-mcp@2.0.0'); enabled = $true; env = @{ FOO = '2' } } 'npx'
     Assert ($map.docs.env.FOO -eq '2' -and $map.docs.env.API_KEY -eq 'k') 'the profile migration dropped a variable'
+  }
+  Case 'Hermes moves the bundle''s own entry to a new launcher and leaves one of the user''s alone' {
+    $env:UABS_TEST_HERMES_CONFIG = New-Fixture '{"mcp_servers":{"docs":{"command":"npx","args":["-y","@team/docs-mcp@1.0.0"],"enabled":false,"env":{"MINE":"1"}}}}'
+    Assert (@(Add-UabsMcpHermes -Servers @($moved) -Refresh -KeepUserState) -contains 'docs') 'no change reported'
+    $now = Read-HermesDocs
+    Assert ($now.command -eq 'node' -and $now.args[0] -eq $built -and $now.env.MINE -eq '1' -and $now.enabled -eq $false) ([IO.File]::ReadAllText($env:UABS_TEST_HERMES_CONFIG))
+    $text = '{"mcp_servers":{"docs":{"command":"node","args":["C:\\mine\\docs-mcp\\index.js"],"enabled":true,"env":{"OLD":"@team/docs-mcp"}}}}'
+    $env:UABS_TEST_HERMES_CONFIG = New-Fixture $text
+    Assert (-not @(Add-UabsMcpHermes -Servers @($moved) -Refresh -KeepUserState).Count) 'a change was reported'
+    Assert ([IO.File]::ReadAllText($env:UABS_TEST_HERMES_CONFIG) -ceq $text) 'the file was changed'
   }
   Case 'Hermes switches the server on for an explicit enable' {
     $env:UABS_TEST_HERMES_CONFIG = New-Fixture $hermesJson

@@ -23,7 +23,8 @@ proof that a tool is installed, enabled or healthy. Preserve models, reasoning, 
 | Specs, interfaces, deprecation, triage; diagrams | `software-design`; `diagram-design` (Mermaid, SVG or HTML, checked by its script) |
 | Compilers, shared Python/Node | the bundle's prerequisite installer; reuse current tools, keep project pins |
 | Free procedural assets: 3D, textures, images, music, sound, games | `game-dev-starter` (`references/free-creative-tools.md`), img2threejs (AssetForge-owned; installs itself with `npx img2threejs install`); AssetForge and comfy-forge when installed |
-| Unknown game: engine recon, sprites, gameplay video | `universal-modder` (`um`), then `game-modding` (`references/{unity,unreal}/GUIDE.md`) |
+| Unknown game: engine recon, sprites, gameplay video | `universal-modder` (`um`), then `game-modding` (`references/{unity,unreal,godot}/GUIDE.md`) |
+| Make a game in Godot, Unity or Unreal | `game-dev-starter` (`references/{godot,unity,unreal}.md`); `uabs engine check <project>` (also `test`, `build`, `shot`) runs the real engine and reads its log |
 
 ## Specialist forges (separate public repositories)
 

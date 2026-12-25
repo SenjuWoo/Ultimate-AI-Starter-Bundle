@@ -1,6 +1,6 @@
 ---
 name: game-modding
-description: "Game modding without an owner forge: Paradox, Unity/BepInEx, Unreal/UE4SS, Starfield, and 20+ titles."
+description: "Game modding without an owner forge: Paradox, Unity/BepInEx, Unreal/UE4SS, Godot, Starfield, and 20+ titles."
 ---
 
 # Modding any game other than Skyrim
@@ -37,6 +37,7 @@ starts with `game-mashup-passthrough`.
 | Paradox grand strategy | `references/paradox/GUIDE.md` (sub-guides in `references/paradox/references/`) |
 | Unity / BepInEx / Harmony | `references/unity/GUIDE.md` (sub-guides in `references/unity/references/`) |
 | Unreal Engine / UE4SS | `references/unreal/GUIDE.md` (sub-guides in `references/unreal/references/`) |
+| Godot 3 and 4 (a `.pck` file) | `references/godot/GUIDE.md` |
 | Starfield (Fallout 4 has an owner forge, below) | `references/bethesda/GUIDE.md` (`references/bethesda/references/starfield.md`) |
 | Has an owner forge (Skyrim, Cyberpunk 2077, Fallout 4, GTA V, Marvel Rivals, Monster Hunter, Risk of Rain 2, Roblox, Minecraft NeoForge, RimWorld, Saints Row 3/4, VRChat avatars) | the forge registry in `ai-tooling-stack`; use the forge's own skill and CLI |
 

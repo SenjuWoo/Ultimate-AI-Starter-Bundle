@@ -18,7 +18,7 @@ class ProductTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='Product Ω ! ') as td:
             root = Path(td)
             data = {'VERSION.txt':b'v9.0.0', 'START-HERE.bat':b'@exit /b 0',
-                    'TOOLS/example.ps1':b'# runtime', 'LICENSE':b'MIT',
+                    'TOOLS/example.ps1':b'# runtime', 'LICENSE':b'MIT', 'upstreams.json':b'{}',
                     'STATE.md':b'private progress', 'CHANGELOG.txt':b'old history',
                     'TESTS/test.py':b'development', '.github/workflows/ci.yml':b'CI',
                     'PROJECT-TEMPLATE/CHANGELOG.txt':b'template input',
@@ -39,6 +39,7 @@ class ProductTests(unittest.TestCase):
                     names={n.removeprefix(prefix) for n in archive.namelist()}
                     self.assertFalse({'STATE.md','CHANGELOG.txt','TESTS/test.py','.github/workflows/ci.yml','TOOLS/private.txt'} & names)
                     self.assertIn('LICENSE',names)
+                    self.assertIn('upstreams.json',names,'the installed version check reads it from the pack')
                     self.assertIn('PROJECT-TEMPLATE/CHANGELOG.txt',names)
                     delivered=json.loads(archive.read(prefix+'MANIFEST.json'))
                     self.assertEqual(names,{row['path'] for row in delivered}|{'MANIFEST.json'})

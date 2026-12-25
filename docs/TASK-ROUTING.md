@@ -145,9 +145,12 @@ an already-running Hermes chat or invent an editor plugin. Use CLI fallbacks
 now and restart in a required native profile only for the remaining live phase.
 
 Hermes' retained Unity backend is [CoplayDev MCP for Unity](https://github.com/CoplayDev/unity-mcp),
-`mcpforunityserver@10.3.0` (it carries the fix for Unity 6000.6); the project-scoped catalog route uses IvanMurzak's
+pinned as `mcp-for-unity` in the catalog and version-checked with it; the project-scoped route uses IvanMurzak's
 Unity MCP. These are different editor packages, not interchangeable launchers.
 Use the matching companion package and actual discovered tool definitions.
+
+`uabs engine check|test|build|shot <project>` runs the installed Godot, Unity or Unreal Engine unattended and judges by
+the engine's own log. It installs nothing and says so when the project's engine version is missing.
 
 Universal Modder's bundled capability is CLI/skills. Its upstream fal MCP
 requires an account and paid usage; it is not silently registered. Blender,

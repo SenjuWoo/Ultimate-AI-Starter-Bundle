@@ -457,6 +457,26 @@ prototype and hands off to the engine-specific skills when one is needed.
 `python TOOLS/free_game_tools.py` prints what is already installed and the
 official free page for whatever is missing.
 
+### Godot, Unity and Unreal without opening the editor
+
+`uabs engine` runs the engine you have installed, unattended, and says pass or
+fail with only the lines that matter:
+
+```powershell
+uabs engine info '<project>'
+uabs engine check '<project>'
+uabs engine test '<project>'
+uabs engine shot '<project>' --out '<folder>'
+uabs engine build '<project>' --out '<folder>'
+```
+
+`check` finds what does not compile or load, `test` runs the project's own tests,
+`shot` writes real frames to look at (Godot and Unreal), and `build` makes the
+game itself. The project decides the engine and its version. Each engine has a
+page with its commands and the habits that no longer work in the current version:
+`game-dev-starter/references/godot.md`, `unity.md` and `unreal.md`; changing a
+finished game is in `game-modding/references/`.
+
 ### Tools follow the task, not a memorized profile name
 
 The shared `capability-profiles` recipes pair skills, CLIs and narrowly scoped

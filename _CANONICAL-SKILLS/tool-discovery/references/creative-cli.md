@@ -7,7 +7,8 @@ lists the ones already installed here, by the name to type.
 | Program | Use it for | First command | Install id |
 |---|---|---|---|
 | Blender (`blender`) | 3D modelling, rigging, format conversion and renders by script | `blender --background --python make.py` | `blender` |
-| Godot 4 (`godot`) | run or test a project headless; import-check an exported asset | `godot --headless --path PROJECT --import` | `godot` |
+| Godot 4 (`godot`) | check, test, export or photograph a project | `uabs engine check PROJECT` | `godot` |
+| Unity (`unity`), Unreal | the same, unattended | `uabs engine check PROJECT` | not in the installer |
 | FFmpeg (`ffmpeg`, `ffprobe`) | convert audio and video, frames to video, trim, read media facts | `ffmpeg -framerate 24 -i frame_%04d.png -pix_fmt yuv420p out.mp4` | `ffmpeg` |
 | ImageMagick (`magick`) | convert and resize in bulk, contact sheets, atlases, DDS and EXR | `magick in.png -resize 512x512 out.png` | `imagemagick` |
 | Inkscape (`inkscape`) | vector art and UI; SVG to PNG at a size | `inkscape in.svg --export-type=png -w 512` | `inkscape` |
