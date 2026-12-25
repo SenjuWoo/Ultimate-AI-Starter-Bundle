@@ -26,10 +26,11 @@ gdre_tools --headless --list-files=<game.pck or .exe>
 gdre_tools --headless --recover=<game.pck or .exe> --output=<folder>
 ```
 
-[GDRE Tools](https://github.com/GDRETools/gdsdecomp) rebuilds an editable project with readable scripts. Its script
-table ends at Godot 4.5; 4.6 to 4.8 store scripts in the same format, so they should open, but that is a conclusion
-from the source, not a test. Open the recovered project in the editor version the game was made with. Recovered code
-is for reading and patching: never publish it.
+[GDRE Tools](https://github.com/GDRETools/gdsdecomp) rebuilds an editable project with readable scripts. Version 2.7.4
+gave back a small game exported from Godot 4.8 whole: scripts (without their comments), scene and project loaded again in
+the 4.8 editor. Open the recovered project in the editor version the game was made with. Recovered code
+is for reading and patching: never publish it. With Reverse THIS! installed the tool is there already:
+`rethis run gdre -- --headless --recover=<file> --output=<folder>` (absolute paths).
 [GodotPckTool](https://github.com/hhyyrylainen/GodotPckTool) lists, extracts and adds files, format 4 included.
 
 ## Change it, least invasive first

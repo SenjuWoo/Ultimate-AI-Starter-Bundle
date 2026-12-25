@@ -4391,8 +4391,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 118969,
-  "sha256": "ee366c770fe3988f47bfe5206a05ae8bba7e641f7bc438fa0167eff7c3beeb29"
+  "size": 119106,
+  "sha256": "4347a2cebfaf538df1daa46f30b0cfcf6a6f8926e81d87873aea42cd867ca618"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -6721,8 +6721,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/game-modding/references/godot/GUIDE.md",
-  "size": 3926,
-  "sha256": "305b96d48b6ab2ce78754998e7fe22fab3aae5b945c6b95faa757f96ab292d1f"
+  "size": 4063,
+  "sha256": "e892eb716423cfe220a9a649c297b1a4b714b51cce083fc7e82f921169cf8a4e"
  },
  {
   "path": "_CANONICAL-SKILLS/game-modding/references/new_version.py",
@@ -6806,8 +6806,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/game-modding/references/unity/references/OVERVIEW.md",
-  "size": 1959,
-  "sha256": "5e28ae0dfc636907ee07ce817e3545cc0ebb7b313a4da20ac497e725061d1c2d"
+  "size": 2329,
+  "sha256": "491fbea76e480965257b3292565a8fc4fbad12beabc17d680b57553468fad7af"
  },
  {
   "path": "_CANONICAL-SKILLS/game-modding/references/unity/references/dotnet-harmony-patching.md",
@@ -6846,8 +6846,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/game-modding/references/unreal/references/OVERVIEW.md",
-  "size": 1881,
-  "sha256": "9d4808294ff48940708227645821080bbe53566a6199340c4b58b705aca035c7"
+  "size": 2157,
+  "sha256": "2cf21d718cd9350e7de8a8580facee6f4fe0ba5d7b4c07dea7a306dd43cf90d1"
  },
  {
   "path": "_CANONICAL-SKILLS/game-modding/references/unreal/references/palworld.md",

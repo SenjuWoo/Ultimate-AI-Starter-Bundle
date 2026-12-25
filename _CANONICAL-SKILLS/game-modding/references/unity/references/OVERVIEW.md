@@ -17,8 +17,11 @@ is in the properties of `UnityPlayer.dll` and at the start of `Player.log`.
 | Load plugins, IL2CPP | BepInEx 6 bleeding-edge build, or MelonLoader 0.7.5 | BepInEx 6 has no stable release. No loader is proven on Unity 6000.7 yet, or on a game built with the experimental CoreCLR runtime |
 | Read IL2CPP | Cpp2IL | release: up to metadata 106; Unity 6000.7 writes 112, which only its development build reads. Il2CppDumper stopped in 2024 and knows no Unity 6 |
 | Read .NET code | `ilspycmd` (ILSpy 11.3 or newer) or dnSpyEx | any version. Decompile, do not open an unknown decompiled project in an IDE: project files can run code |
-| Take assets out | AssetRipper 2.0.0 (whole project), AssetStudio by aelurum 0.20.0 (browse), UnityPy 1.25.4 (script) | AssetRipper documents up to 6000.4 |
+| Take assets out | AssetRipper 2.0.0 (whole project), AssetStudio by aelurum 0.20.0 (browse), UnityPy 1.25.4 (script) | AssetRipper documents up to 6000.4; from a game built with 6000.7 it took nothing (tried), and UnityPy read that game's textures, sounds and meshes, but not the fields of its own scripts |
 | Put assets back | an AssetBundle built with the game's exact Unity version; AssetsTools.NET to edit in place | a bundle from another version often loads with pink or missing materials |
+
+Reverse THIS! brings most of these: `rethis tools <name>` says whether one is installed and what it is called here,
+`rethis run <shim> -- <arguments>` runs it, `rethis unity-export` takes assets out without a window.
 
 A tool that refuses a new game is usually behind, not broken: look for its newest build before writing your own.
 
