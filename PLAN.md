@@ -14,6 +14,7 @@ None. Standing constraints: scope wording, personal settings and model choices c
 (Live rows only: pending/active. Completed rows leave at their release's evidence step; CHANGELOG + git history are the archive.)
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
+| S1 | Companion MCP smoke (`TOOLS/Test-Installed-State.ps1`): ask a server that ran past 25 s once more, alone, before it is a warning | pending | - | two installs in a row without a false warning | 3 or 4 false warnings in 2 of the last 6 installs; the doctor right after was clean |
 
 ## Earlier decisions
 Reasoning behind shipped choices (D6-D25, 9.0.0): `docs/archive/PLAN-decisions-through-9.4.md`; 8.71-8.74: `docs/archive/PLAN-decisions-8.71-8.74.md`. Read them before reopening one.
