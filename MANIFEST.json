@@ -4557,7 +4557,7 @@
  {
   "path": "QUALITY.md",
   "size": 15379,
-  "sha256": "77940adca1ab8eb1d39545565b07ff650bca2420a7de216cd9365f262a689370"
+  "sha256": "110d66b6b70f5762d292155b3f7d709fadcbdce64868397185586e319d143a77"
  },
  {
   "path": "README.md",
@@ -4696,8 +4696,8 @@
  },
  {
   "path": "TESTS/Test-HermesProfiles.ps1",
-  "size": 19868,
-  "sha256": "e798bbc4246c6648f1cbc4c8dab12196cc8011a0dbd4e09a20d4621e8e794854"
+  "size": 20566,
+  "sha256": "804da8e312bda056bf5a5f48c3bb190e74e8d3928b26da2bef44e5952a60b313"
  },
  {
   "path": "TESTS/Test-HookPrerequisites.ps1",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 82862,
-  "sha256": "3b37d1878c8033d22da3c5a87045ed93f8ad0cac5c87b3242a5f115e388b8d13"
+  "size": 82944,
+  "sha256": "a10609602471060f59152b7d89e38468ae41c100347c310ac584580f651d61ad"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5101,8 +5101,8 @@
  },
  {
   "path": "TESTS/test_engine_run.py",
-  "size": 49903,
-  "sha256": "4684291a4225c0505f7c0c716d2dd57fe5c2dbcc6ff13d91a632a177b3a83837"
+  "size": 52685,
+  "sha256": "6dd4fc0dea056fa089a02f39d1055908aa0bd6aed8077fbebd8ffc55a7873c74"
  },
  {
   "path": "TESTS/test_eyeproof.py",
@@ -5536,8 +5536,8 @@
  },
  {
   "path": "TOOLS/Migrate-HermesProfiles.ps1",
-  "size": 91450,
-  "sha256": "64a50e52753697c88f51a0e9ae83247a9ba6eda6a99de21145eaeec68e04cef9"
+  "size": 91671,
+  "sha256": "4c91a0f1fdfffffdcce3df8b95129dfb25615ea3e2535516bd7ea8557bc6fade"
  },
  {
   "path": "TOOLS/Refresh-Release-Metadata.ps1",
@@ -5616,8 +5616,8 @@
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 89232,
-  "sha256": "c3eada97d045914faf75b2ecfc256e47759c84e45fe3e6d0d0d19ec8442e9351"
+  "size": 89280,
+  "sha256": "fee71bacb58b253dbba1f738adc0c29416028c966b445123b849a4515699f6f4"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",
@@ -5751,8 +5751,8 @@
  },
  {
   "path": "TOOLS/engine_run.py",
-  "size": 68692,
-  "sha256": "c7ff9a30c0ea509a47209acde0775877563151fc7ca53b03b52b2a0373a87c93"
+  "size": 69042,
+  "sha256": "0fbbf1e211129fca52998f3039b8d66171e58a5474c49a3b57f6bcdf72cf23dc"
  },
  {
   "path": "TOOLS/field_report.py",

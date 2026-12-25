@@ -749,6 +749,7 @@ try {
     [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider 'Codex' -Refresh -KeepUserState)
     $text = [IO.File]::ReadAllText($path); $now = Read-Toml $path
     Assert (@($now.godot.args) -join '|' -eq $server.args[0] -and $now.godot.enabled -eq $false) ('the launch with notes stayed: ' + $text)
+    Assert (-not $text.Contains("`r`n")) 'a file with plain line ends got others'
     foreach ($note in '# by hand', '# no questions', '# the # of it') { Assert $text.Contains($note) ('a note was lost: ' + $note) }
     Assert (-not @(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider 'Codex' -Refresh -KeepUserState).Count) 'a second run reported a change'
     # A program without arguments: the row may be missing.

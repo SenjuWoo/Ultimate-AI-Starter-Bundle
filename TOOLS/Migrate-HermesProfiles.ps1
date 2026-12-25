@@ -379,8 +379,10 @@ function Get-UabsCoreSpec([hashtable]$DefaultMap, [string]$Id, [string[]]$Aliase
       if ($entry.ContainsKey($field)) { $spec[$field] = Copy-UabsValue $entry[$field] }
     }
     # The bundle's own program in another folder moves to the copy the bundle registers, unless only the other one exists.
+    # An entry that starts it in another way, such as through npx, stays as it is.
     $copy = [string]$Fallback['command']
-    if ([IO.Path]::IsPathRooted($copy) -and ([IO.File]::Exists($copy) -or -not [IO.File]::Exists([string]$spec['command']))) { $spec['command'] = $copy }
+    $same = [IO.Path]::GetFileNameWithoutExtension([string]$spec['command']) -eq [IO.Path]::GetFileNameWithoutExtension($copy)
+    if ($same -and [IO.Path]::IsPathRooted($copy) -and ([IO.File]::Exists($copy) -or -not [IO.File]::Exists([string]$spec['command']))) { $spec['command'] = $copy }
     return $spec
   }
   return Copy-UabsValue $Fallback

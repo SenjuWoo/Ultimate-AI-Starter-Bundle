@@ -132,11 +132,17 @@ foreach ($mine in @(@{ command = 'npx'; args = @('-y', '@upstash/context7-mcp') 
   Assert-That (Test-UabsServerWired $map.context7 $map.context7 'context7') 'the check after the migration would stop it'
 }
 # The bundle's own program in another folder moves to the registered copy, for the default profile and the others.
-$here = (Get-Process -Id $PID).Path  # any file that exists
+$folder = Join-Path ([IO.Path]::GetTempPath()) ('uabs-toolbox-' + [guid]::NewGuid().ToString('N'))
+$here = Join-Path $folder 'uabs-toolbox.exe'
+[void](New-Item -ItemType Directory -Path $folder); [IO.File]::WriteAllText($here, '')
 foreach ($case in @(@($here, 'C:\gone\uabs-toolbox.exe', $here), @('C:\new\uabs-toolbox.exe', 'C:\gone\uabs-toolbox.exe', 'C:\new\uabs-toolbox.exe'), @('uabs-toolbox', 'C:\gone\uabs-toolbox.exe', 'C:\gone\uabs-toolbox.exe'))) {
   $spec = Get-UabsCoreSpec @{ toolbox = @{ command = $case[1]; args = @(); enabled = $false } } 'toolbox' @() @{ command = $case[0]; args = @(); enabled = $true } 'toolbox'
   Assert-That ($spec.command -eq $case[2]) ('the toolbox starts ' + $spec.command + ' and not ' + $case[2])
 }
+# One that npx starts keeps its whole launch: another program would not know those arguments.
+$spec = Get-UabsCoreSpec @{ github = @{ command = 'npx'; args = @('-y', '@modelcontextprotocol/server-github'); enabled = $true } } 'github' @() @{ command = $here; args = @('stdio'); enabled = $true } 'github'
+Remove-Item -LiteralPath $folder -Recurse -Force
+Assert-That ($spec.command -eq 'npx' -and $spec.args[1] -eq '@modelcontextprotocol/server-github') ('the npx launch became ' + $spec.command + ' ' + ($spec.args -join ' '))
 $script:UserServers.Clear()
 $map = @{ context7 = @{ enabled = $true } }
 Ensure-UabsServer 'default' $map 'context7' $core 'context7'

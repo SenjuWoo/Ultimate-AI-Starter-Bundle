@@ -1365,7 +1365,7 @@ function Add-UabsMcpToml {
               $want = if ($row.Groups['key'].Value -ceq 'command') { $cmdToml } else { "[$argList]" }
               if ((Get-UabsTomlTableFingerprint ('v = ' + $value.Value)) -cne (Get-UabsTomlTableFingerprint ('v = ' + $want))) {
                 # Notes inside the old value go above the new one.
-                $notes = @([regex]::Matches($value.Value, '"(?:\\.|[^"\\])*"|''[^'']*''|(?<note>#[^\r\n]*)') | Where-Object { $_.Groups['note'].Success } | ForEach-Object { $_.Value.TrimEnd() + "`r`n" })
+                $notes = @([regex]::Matches($value.Value, '"(?:\\.|[^"\\])*"|''[^'']*''|(?<note>#[^\r\n]*)') | Where-Object { $_.Groups['note'].Success } | ForEach-Object { $_.Value.TrimEnd() + $(if ($was.Contains("`r`n")) { "`r`n" } else { "`n" }) })
                 $updated = $updated.Remove($value.Index, $value.Length).Insert($value.Index, $want).Insert($row.Index, ($notes -join ''))
               }
             }

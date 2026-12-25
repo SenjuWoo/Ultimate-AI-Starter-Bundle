@@ -284,7 +284,7 @@ def godot_problems(text, said=None):
         if not GODOT_PROBLEM.search(line) or line.lstrip().startswith("at:"):
             continue
         end = index  # the place stands behind the last line of a message
-        while end < min(len(lines), index + 40) and not re.match(r"\s*at: |(?:[A-Z]+ )*(?:ERROR|WARNING): ", lines[end]):
+        while end < len(lines) and not re.match(r"\s*at: |(?:[A-Z]+ )*(?:ERROR|WARNING): ", lines[end]):
             end += 1
         place = lines[end].strip() if end < len(lines) else ""
         where = re.search(r"\((res://[^)]+)\)", place)
@@ -612,12 +612,13 @@ def unity_shader_file(root, said, imported):
     def fits(name):
         if compute:
             return name.endswith("/" + compute[1])
-        if name.endswith(".shadergraph"):  # Unity makes the name of the shader from that of the file
-            return Path(name).stem == shader[1].rpartition("/")[2]
         try:
             text = unity_path(root, name).read_text(encoding="utf-8-sig", errors="replace")
         except OSError:
             return False
+        if name.endswith(".shadergraph"):  # named after the file, below the path the graph holds
+            path = re.search(r'"m_Path"\s*:\s*"([^"]*)"', text)
+            return "/".join(filter(None, (path[1] if path else "Shader Graphs", Path(name).stem))) == shader[1]
         # With anything before the word Shader, such as the marks of an unfinished merge, Unity reads no name.
         text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
         own = re.match(r'\s*Shader\s*"([^"]*)"', text)
@@ -684,8 +685,10 @@ UNITY_ASSEMBLIES = re.compile(r"(?mi)^(?:.*cyclic (?:dependencies|references) de
 
 
 # Why a build cannot be made on this PC, whatever the project holds: a tool, a module or a licence is missing, or the disk is full.
-UNITY_NOT_THE_PROJECT = re.compile(r"(?i)\b(?:sdk|ndk|jdk|xcode|visual studio|licen[cs]e)\b.*\b(?:not|no|missing|invalid|expired|required|requires|older|outdated|unable|failed)\b|"
-                                   r"\b(?:no|missing|unable to|could ?n[o']t|cannot|failed to|install)\b.*\b(?:sdk|ndk|jdk|xcode|visual studio|licen[cs]e)\b|"
+# The tool and what is wrong with it stand in one sentence: a path to a compiler, or another company's SDK, says nothing about this PC.
+UNITY_TOOL = r"\b(?:(?:android|java|windows(?: \d+)?|macos|ios|tvos|visionos|gdk) sdk|ndk|jdk|java development kit|xcode|visual studio|licen[cs]e(?! key))\b"
+UNITY_NOT_THE_PROJECT = re.compile(r"(?i)" + UNITY_TOOL + r"(?:[^:\\/\n]|: )*\b(?:not|no|missing|invalid|expired|required|requires|older|outdated|unable)\b|"
+                                   r"\b(?:no|missing|unable to|could ?n[o']t|cannot|failed to|install(?:ed)?)\b(?:[^:\\/\n]|: )*" + UNITY_TOOL + r"|"
                                    r"\bnot installed\b|\bbuild (?:target|support|module)\b.*\bnot (?:supported|loaded|available)\b|"
                                    r"\bno space left\b|\bnot enough (?:disk )?space\b|\bdisk(?: is)? full\b")
 

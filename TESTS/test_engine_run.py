@@ -293,7 +293,8 @@ class GodotVerdicts(Case):
     def test_what_a_plugin_says_with_push_error_is_shown_and_not_counted(self):
         said = "ERROR: Noisy: the update server could not be reached\n   at: push_error (core/variant/variant_utility.cpp:1024)\n"
         broken = "ERROR: Failed loading resource: res://a.tres.\n   at: _load (core/io/resource_loader.cpp:343)\n"
-        lines = "ERROR: Noisy: no key is set\nPut one into the Project Settings.\nParse Error is what you get without it\n   at: push_error (core/variant/variant_utility.cpp:1024)\n"
+        long = "ERROR: Noisy says a lot\n" + "and more\n" * 200 + "   at: push_error (core/variant/variant_utility.cpp:1024)\n"
+        lines = long + "ERROR: Noisy: no key is set\nPut one into the Project Settings.\nParse Error is what you get without it\n   at: push_error (core/variant/variant_utility.cpp:1024)\n"
         for text, code in ((said, er.PASS), (lines, er.PASS), (said + broken, er.FAULT), (lines + broken, er.FAULT)):
             engine = self.godot({"a.gd": "extends Node\n"})
             result = engine.check(self.job(engine, "check", [(0, text), (0, "UABS-CHECKED 1")]))
@@ -425,7 +426,8 @@ class UnityVerdicts(Case):
 
     def test_a_shader_unity_reads_no_name_from_is_remembered(self):
         for file, text, name in (("Water.shader", '<<<<<<< HEAD\nShader "Custom/Water" {}', ""), ("Water.shader", 'Shader {', ""),
-                                 ("Water.shadergraph", "{}", "Shader Graphs/Water"), ("Water.shader", '/* a\nb */ // c\nShader"Custom/Water" {', "Custom/Water")):
+                                 ("Water.shadergraph", "{}", "Shader Graphs/Water"), ("Water.shadergraph", '{"m_Path": "Sea/Deep"}', "Sea/Deep/Water"),
+                                 ("Water.shadergraph", '{"m_Path": ""}', "Water"), ("Water.shader", '/* a\nb */ // c\nShader"Custom/Water" {', "Custom/Water")):
             with self.subTest(file=file, text=text):
                 engine, imports, check = self.shaders()
                 (engine.root / "Assets" / file).write_text(text, encoding="utf-8")
@@ -436,6 +438,25 @@ class UnityVerdicts(Case):
                 (engine.root / "Assets" / file).write_text("mended, whatever it is", encoding="utf-8")
                 self.assertEqual(check("").code, er.PASS)
                 shutil.rmtree(engine.root)
+
+    def test_a_graph_is_not_blamed_for_a_shader_that_shares_the_name_of_its_file(self):
+        engine, imports, check = self.shaders()
+        (engine.root / "Assets" / "Water.shader").write_text('Shader "Custom/Water" {', encoding="utf-8")
+        for graph in ("Water", "Lit"):
+            (engine.root / "Assets" / (graph + ".shadergraph")).write_text('{"m_Path": "Shader Graphs"}', encoding="utf-8")
+        read = "Importing 'GUID: 9 - Path: Assets/%s' with importer (I)\nImported 'GUID: 9' -> (x)\n"
+        line = "Shader error in 'Custom/Water': Parse error: syntax error at line 1"
+        self.assertEqual(check(imports + read % "Water.shader" + read % "Water.shadergraph" + line + "\n").problems, [line])
+        os.utime(engine.root / "Assets" / "Water.shadergraph", (1, 1))
+        for log in (read % "Water.shadergraph", ""):
+            self.assertEqual(check(imports + log).problems, [line])
+        shutil.rmtree(engine.root)
+        engine, imports, check = self.shaders()
+        (engine.root / "Assets" / "Lit.shadergraph").write_text("{}", encoding="utf-8")
+        lit = engine.root / "Library" / "PackageCache" / "com.unity.render-pipelines.universal@1" / "Shaders" / "Lit.shader"
+        lit.parent.mkdir(parents=True)
+        lit.write_text('Shader "Universal Render Pipeline/Lit" {', encoding="utf-8")
+        self.assertEqual(check(imports + read % "Lit.shadergraph" + "Shader error in 'Universal Render Pipeline/Lit': x at line 1\n").code, er.PASS)
 
     def test_a_shader_error_of_a_build_finds_a_shader_that_was_imported_long_ago(self):
         engine, _, _ = self.shaders()
@@ -492,6 +513,13 @@ class UnityVerdicts(Case):
                           ("Android SDK not found", er.NO_VERDICT), ("Unable to locate Android SDK.", er.NO_VERDICT), ("Build target 'Android' not supported", er.NO_VERDICT),
                           ("Currently selected scripting backend (IL2CPP) is not installed.", er.NO_VERDICT), ("No valid Unity Editor license found", er.NO_VERDICT),
                           ("Failed to write: No space left on device", er.NO_VERDICT), ("Gradle build failed. See the Console for details.", er.FAULT),
+                          ("Unable to list target platforms. Please make sure the android sdk path is correct.", er.NO_VERDICT), ("Android NDK not found or is invalid", er.NO_VERDICT),
+                          ("Java Development Kit (JDK) directory is not set or invalid", er.NO_VERDICT), ("Windows 10 SDK is missing", er.NO_VERDICT),
+                          ("you must have one of these installed: Visual Studio 2022 with C++", er.NO_VERDICT),
+                          (r"C:\Program Files\Microsoft Visual Studio\link.exe /OUT:GameAssembly.dll failed with exit code 1120: unresolved external symbol foo", er.FAULT),
+                          ("IL2CPP error: failed to link C:/Unity/AndroidPlayer/NDK/bin/clang++.exe: undefined symbol: foo", er.FAULT),
+                          (r"Gradle build failed: C:\Android\Sdk\build-tools\aapt2.exe: error: resource drawable/icon not found.", er.FAULT),
+                          ("Facebook SDK: App ID is not set", er.FAULT), ("Vuforia license key is missing", er.FAULT),
                           ("undefined symbol in UnityEngine.PhysicsModule", er.FAULT), ("texture format not supported by this game: Assets/a.png", er.FAULT)):
             result = engine.build(self.job(engine, "build", [write(failed % why, "Error: Build failed (exit 1).")], "--out", str(self.tmp / "o")))
             self.assertEqual((result.code, result.problems), (code, [why]))
