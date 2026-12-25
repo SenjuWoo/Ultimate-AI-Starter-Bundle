@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.9.2, tag at `2163d48f` (houseCARL 2.2.3, copies instead of the Superpowers plugin, both config writers, push check compared with the real shells; CI 51681133625, CodeQL 51681133711, Release 51682497548). Assets 9/9, digests match. Installed here from `e2b17841`, which differs from the tag only in one test script and the records: INSTALL COMPLETE, doctor PASS, sync proof PASS. Alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here |
+| Released | v9.9.3, tag at `178bada8` (push check: shell signs; quoted table names in Grok and Codex configs; CI 51694779574, CodeQL 51694779469, Release 51696212817). Assets 9/9, digests match. Installed here from the same commit: INSTALL COMPLETE, doctor PASS, sync proof PASS. Alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: 9.9.3 release
-NEXT ACTION: 9.9.3 is committed: CI on the temporary branch `check-9.9.3`, then `main` (the push publishes it), wait for CI, CodeQL and Release, compare the assets, install here. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: 2163d48f
+CURRENT TASK: none; 9.9.3 is released and installed
+NEXT ACTION: plain maintenance. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+SHA: 178bada8
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
 ## Map
