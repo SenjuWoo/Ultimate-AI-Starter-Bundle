@@ -109,9 +109,10 @@ Section 'the bundle knows every launch it writes, and nothing else'
 $shipped = Read-UabsJsonDocument -Path (Join-Path $PackRoot 'BUNDLED-TOOLS\PROFILES.json')
 $componentRows = (Read-UabsJsonDocument -Path (Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json'))['components']
 $launches = @()
-$savedPython = $env:UABS_PYTHON; $savedMemory = $env:CODEBASE_MEMORY_MCP
+$savedPython = $env:UABS_PYTHON; $savedMemory = $env:CODEBASE_MEMORY_MCP; $savedCarl = $env:HOUSECARL_MCP
 try {
-  $env:CODEBASE_MEMORY_MCP = 'C:\tools\codebase-memory-mcp.exe'
+  # Without these two the bundle writes no entry for their servers.
+  $env:CODEBASE_MEMORY_MCP = 'C:\tools\codebase-memory-mcp.exe'; $env:HOUSECARL_MCP = 'C:\tools\housecarl-mcp.exe'
   foreach ($python in $null, $profileTestPython) {
     if ($python) { $env:UABS_PYTHON = $python } else { Remove-Item Env:UABS_PYTHON -ErrorAction SilentlyContinue }
     foreach ($row in @($shipped['profiles'] | ForEach-Object { $_['servers'] })) {
@@ -133,6 +134,7 @@ try {
   }
 } finally {
   if ($savedPython) { $env:UABS_PYTHON = $savedPython } else { Remove-Item Env:UABS_PYTHON -ErrorAction SilentlyContinue }
+  if ($savedCarl) { $env:HOUSECARL_MCP = $savedCarl } else { Remove-Item Env:HOUSECARL_MCP -ErrorAction SilentlyContinue }
   if ($savedMemory) { $env:CODEBASE_MEMORY_MCP = $savedMemory } else { Remove-Item Env:CODEBASE_MEMORY_MCP -ErrorAction SilentlyContinue }
 }
 $launches += , @('github', "C:\Users\x\AppData\Local\Ultimate-AI-Starter-Bundle\github-mcp-server\github-mcp-server.exe`nstdio`n--toolsets`ncontext,repos,pull_requests,actions,issues")

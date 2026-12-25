@@ -4751,8 +4751,8 @@
  },
  {
   "path": "TESTS/Test-McpProfiles.ps1",
-  "size": 110701,
-  "sha256": "59f2e619ba07f3371d65b817b32bac79f64d4b2c9980b34db550e2b3b4027b0f"
+  "size": 110976,
+  "sha256": "6cbcfa95884ce7fdc2427b35683fc0cda7a4bd92a358a16a0a1a0d87604821b6"
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
