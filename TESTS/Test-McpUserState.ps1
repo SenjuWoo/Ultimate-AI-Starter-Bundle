@@ -744,6 +744,20 @@ try {
     $now = Read-Toml $path
     Assert ($now.godot.command -eq 'node' -and @($now.godot.args) -join '|' -eq $server.args[0]) ('the old launch stayed: ' + [IO.File]::ReadAllText($path))
     Assert ($now.godot.enabled -eq $false -and $now.godot.tool_timeout_sec -eq 77) 'a setting of the user was lost'
+    # Notes between the arguments stay, above the new ones.
+    $path = New-Fixture "[mcp_servers.godot]`ncommand = 'npx'  # by hand`nargs = [`n  '-y',  # no questions`n  '@coding-solo/godot-mcp@0.1.1', # the # of it`n]`nenabled = false`n"
+    [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider 'Codex' -Refresh -KeepUserState)
+    $text = [IO.File]::ReadAllText($path); $now = Read-Toml $path
+    Assert (@($now.godot.args) -join '|' -eq $server.args[0] -and $now.godot.enabled -eq $false) ('the launch with notes stayed: ' + $text)
+    foreach ($note in '# by hand', '# no questions', '# the # of it') { Assert $text.Contains($note) ('a note was lost: ' + $note) }
+    Assert (-not @(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($server) -Provider 'Codex' -Refresh -KeepUserState).Count) 'a second run reported a change'
+    # A program without arguments: the row may be missing.
+    foreach ($row in '', "args = []`n") {
+      $path = New-Fixture "[mcp_servers.toolbox]`ncommand = 'C:\old\uabs-toolbox.exe'`n${row}enabled = false`ntool_timeout_sec = 77`n"
+      [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @(@{ id = 'toolbox'; command = 'C:\new\uabs-toolbox.exe'; args = @(); note = 'fixture'; key = $null }) -Provider 'Codex' -Refresh -KeepUserState)
+      $now = Read-Toml $path
+      Assert ($now.toolbox.command -eq 'C:\new\uabs-toolbox.exe' -and $now.toolbox.enabled -eq $false -and $now.toolbox.tool_timeout_sec -eq 77) ('the toolbox stayed on the old path: ' + [IO.File]::ReadAllText($path))
+    }
   }
 
   # Codex saves its config in its own spelling. The bundle's own limit written as

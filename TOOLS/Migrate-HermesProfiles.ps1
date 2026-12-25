@@ -203,8 +203,6 @@ function Start-UabsHermesReadPrefetch {
      the first write either way, and writes still clear the snapshot. A read
      that fails here is simply not cached: Invoke-UabsHermesConfigGet then
      repeats it one at a time and reports its error exactly as before. #>
-  $paths = Get-UabsHermesPaths
-  if (-not $paths.Exe) { return }
   $targets = @('default') + @(Get-ChildItem -LiteralPath (Join-Path $HermesHome 'profiles') -Directory -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -notlike '.*' } | ForEach-Object { $_.Name })
   $keysJson = ConvertTo-Json -InputObject $script:UabsHermesReadKeys -Compress
@@ -213,7 +211,7 @@ function Start-UabsHermesReadPrefetch {
     @{ Key = $name; Code = $script:UabsHermesReadScript; Env = @{ HERMES_HOME = $profileHome; UABS_HERMES_READ_KEYS = $keysJson } }
   }
   $results = @()
-  try { $results = @(Invoke-UabsHermesPythonBatch -Jobs @($jobs) -HermesExe $paths.Exe -Label 'hermes profile reads') } catch { return }
+  try { $results = @(Invoke-UabsHermesPythonBatch -Jobs @($jobs) -HermesExe $HermesExe -Label 'hermes profile reads') } catch { return }
   foreach ($r in $results) {
     if (-not $r -or $r.ExitCode -ne 0) { continue }
     $json = @(([string]$r.Stdout) -split "`r?`n" | Where-Object { $_.Trim().StartsWith('{') }) | Select-Object -Last 1
@@ -380,6 +378,9 @@ function Get-UabsCoreSpec([hashtable]$DefaultMap, [string]$Id, [string[]]$Aliase
     foreach ($field in @('command', 'args')) {
       if ($entry.ContainsKey($field)) { $spec[$field] = Copy-UabsValue $entry[$field] }
     }
+    # The bundle's own program in another folder moves to the copy the bundle registers, unless only the other one exists.
+    $copy = [string]$Fallback['command']
+    if ([IO.Path]::IsPathRooted($copy) -and ([IO.File]::Exists($copy) -or -not [IO.File]::Exists([string]$spec['command']))) { $spec['command'] = $copy }
     return $spec
   }
   return Copy-UabsValue $Fallback
@@ -1172,11 +1173,6 @@ try {
   $headroom = Get-UabsCoreSpec $maps['default'] 'headroom' @('headroom-mcp') @{
     command = $headroomCommand; args = @('mcp', 'serve'); enabled = $true; connect_timeout = 30
   } 'headroom'
-  # A default entry naming a different but existing headroom.exe is moved to the resolved one once.
-  if ($headroomCommand -ne 'headroom' -and $headroom.command -and ([string]$headroom.command) -ine $headroomCommand -and
-      ([IO.Path]::GetFileName([string]$headroom.command) -ieq 'headroom.exe') -and (Test-Path -LiteralPath ([string]$headroom.command) -PathType Leaf)) {
-    $headroom.command = $headroomCommand
-  }
 
   $robloxStudio = @{
     command = 'cmd.exe'; args = @('/c', $robloxBat); enabled = $true; connect_timeout = 30

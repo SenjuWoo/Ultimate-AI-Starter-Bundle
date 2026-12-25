@@ -4556,8 +4556,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 15244,
-  "sha256": "97debd19d603a65e4340f5fdde18637051d51aba3d294a0801e37168b0990065"
+  "size": 15379,
+  "sha256": "77940adca1ab8eb1d39545565b07ff650bca2420a7de216cd9365f262a689370"
  },
  {
   "path": "README.md",
@@ -4696,8 +4696,8 @@
  },
  {
   "path": "TESTS/Test-HermesProfiles.ps1",
-  "size": 19182,
-  "sha256": "886a040be54f6d50c42edafee9f434e8fc48829366ec44ff5f9cf4691f806e7a"
+  "size": 19868,
+  "sha256": "e798bbc4246c6648f1cbc4c8dab12196cc8011a0dbd4e09a20d4621e8e794854"
  },
  {
   "path": "TESTS/Test-HookPrerequisites.ps1",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 81277,
-  "sha256": "448214a48aeec8074dd85956568bbd79f8d69b1036ad2f8ed513265fe70fb47d"
+  "size": 82862,
+  "sha256": "3b37d1878c8033d22da3c5a87045ed93f8ad0cac5c87b3242a5f115e388b8d13"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -4846,8 +4846,8 @@
  },
  {
   "path": "TESTS/Test-Uninstall.ps1",
-  "size": 39058,
-  "sha256": "3046afc7ccdc26e98905dfec51449d2a46c8a6bdb7f52b3a67fa34b6e651dffd"
+  "size": 39199,
+  "sha256": "ba4d762d3842c710964b0a5e700dba36feaf540b9eadc214026d3878a9052406"
  },
  {
   "path": "TESTS/Test-UserProfile.ps1",
@@ -5101,8 +5101,8 @@
  },
  {
   "path": "TESTS/test_engine_run.py",
-  "size": 46945,
-  "sha256": "3204492a5001b028a6c84c5dd4492facd30d4c684b6654d96f40f59c4e8e017a"
+  "size": 49903,
+  "sha256": "4684291a4225c0505f7c0c716d2dd57fe5c2dbcc6ff13d91a632a177b3a83837"
  },
  {
   "path": "TESTS/test_eyeproof.py",
@@ -5536,8 +5536,8 @@
  },
  {
   "path": "TOOLS/Migrate-HermesProfiles.ps1",
-  "size": 91617,
-  "sha256": "37e0887280d83acc9720af5a6b5f98e190cd9186dee99b8f6e4a3973dcfcf801"
+  "size": 91450,
+  "sha256": "64a50e52753697c88f51a0e9ae83247a9ba6eda6a99de21145eaeec68e04cef9"
  },
  {
   "path": "TOOLS/Refresh-Release-Metadata.ps1",
@@ -5616,8 +5616,8 @@
  },
  {
   "path": "TOOLS/UABS-Mcp-Write.ps1",
-  "size": 88853,
-  "sha256": "072ad3dfa138210f58a7359f080b65723ec574c448fefea71708e504a1f9e2dc"
+  "size": 89232,
+  "sha256": "c3eada97d045914faf75b2ecfc256e47759c84e45fe3e6d0d0d19ec8442e9351"
  },
  {
   "path": "TOOLS/Update-From-GitHub.ps1",
@@ -5751,8 +5751,8 @@
  },
  {
   "path": "TOOLS/engine_run.py",
-  "size": 66852,
-  "sha256": "ed4ba827f8bf9ff7327ad38b9cf08c1904ff6433495c8a3ff894d6fba71f5141"
+  "size": 68692,
+  "sha256": "c7ff9a30c0ea509a47209acde0775877563151fc7ca53b03b52b2a0373a87c93"
  },
  {
   "path": "TOOLS/field_report.py",
@@ -6101,8 +6101,8 @@
  },
  {
   "path": "UNINSTALL.ps1",
-  "size": 85636,
-  "sha256": "4094c21da1f1be21341247c1cfce8499311181cd70b4ce9b20e4b33cc1c115e6"
+  "size": 85678,
+  "sha256": "18630960cfe2fe07f238c732ab86d3c920b48728141502e117541428a2c473a1"
  },
  {
   "path": "VALIDATION.json",

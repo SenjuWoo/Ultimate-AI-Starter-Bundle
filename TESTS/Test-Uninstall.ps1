@@ -270,6 +270,7 @@ try {
   $context7 = @{ id = 'context7'; command = 'npx'; args = @('-y', '@upstash/context7-mcp@4.9.9'); note = 'live library/API docs - stops invented signatures'; key = 'CONTEXT7_API_KEY' }
   [void](Add-UabsMcpToml -Path $codexToml -Section 'mcp_servers' -Servers @($context7) -Provider 'Codex')
   $headroomServer = @{ id = 'headroom'; command = (Join-Path $R 'Python\Scripts\headroom.exe'); args = @('mcp', 'serve'); note = 'context inspection and compression'; key = $null }
+  Write-Text $headroomServer.command 'registered'  # the copy HEADROOM_CMD names in the environment store below
   [void](Add-UabsMcpJson -Path (Join-Path $kimi 'mcp.json') -Section 'mcpServers' -Servers @($headroomServer) -Provider 'Kimi')
   Check 'seed: context7 appended to the Codex config' (([IO.File]::ReadAllText($codexToml)) -match '\[mcp_servers\.context7\]')
 
@@ -287,7 +288,7 @@ try {
     user = ('C:\Windows;' + (Join-Path $state 'bin') + ';' + (Join-Path $H '.local\bin') + ';' + (Join-Path $state 'toolchains\go\bin'))
     machine = ''
     env = [ordered]@{
-      BASH_ENV = (Join-Path $state 'bash-tool-path.sh'); UABS_TOOLBOX_CMD = $toolboxExe; HEADROOM_CMD = 'C:\Other\headroom.exe'
+      BASH_ENV = (Join-Path $state 'bash-tool-path.sh'); UABS_TOOLBOX_CMD = $toolboxExe; HEADROOM_CMD = $headroomServer.command
       UABS_PYTHON = 'C:\Py\python.exe'; UV_PYTHON = 'C:\Py\python.exe'; UV_PYTHON_DOWNLOADS = 'never'; PYTHONUTF8 = '1'
       PYTHON_MANAGER_AUTOMATIC_INSTALL = 'false'; GODOT_PATH = 'C:\Godot\godot.exe'; MY_VAR = 'keep'
     }
@@ -394,7 +395,7 @@ try {
   Check 'Claude MCP: context7 and toolbox removed; user servers and a same-named variant kept' (($cjNames -eq 'my-server,headroom') -and ($cj.numStartups -eq 3) -and ((ConvertTo-Json $cj.mcpServers.headroom -Compress) -ceq (ConvertTo-Json ([pscustomobject]$claudeJson.mcpServers.headroom) -Compress))) $cjNames
   Check 'Antigravity MCP: an unpinned context7 and working copies of the user are kept' ([IO.File]::ReadAllText($agMcp) -ceq $ownMcp)
   $kj = [IO.File]::ReadAllText((Join-Path $kimi 'mcp.json')) | ConvertFrom-Json
-  Check 'Kimi MCP: bundle headroom removed' (@($kj.mcpServers.PSObject.Properties).Count -eq 0)
+  Check 'Kimi MCP: bundle headroom removed, the copy HEADROOM_CMD names' (@($kj.mcpServers.PSObject.Properties).Count -eq 0)
 
   Check '.bashrc back to the user text; bundle-created .profile removed' (([IO.File]::ReadAllText((Join-Path $H '.bashrc')) -ceq $bashUser) -and -not (Test-Path -LiteralPath (Join-Path $H '.profile')))
   $envAfter = [IO.File]::ReadAllText($envStore) | ConvertFrom-Json

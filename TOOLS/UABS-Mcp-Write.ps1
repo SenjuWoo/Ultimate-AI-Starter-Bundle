@@ -1358,12 +1358,15 @@ function Add-UabsMcpToml {
         $updated = $was
         if ($cmdToml -and @(Get-UabsShippedLaunches $s).Count) {
           $rows = @(Get-UabsTomlLaunchRows $was | Sort-Object Index -Descending)
-          if (@($rows | ForEach-Object { $_.Groups['key'].Value } | Sort-Object) -join ' ' -ceq 'args command') {
+          $keys = @($rows | ForEach-Object { $_.Groups['key'].Value } | Sort-Object) -join ' '
+          if ($keys -ceq 'args command' -or ($keys -ceq 'command' -and -not $argList)) {
             foreach ($row in $rows) {
               $value = $row.Groups['v']
               $want = if ($row.Groups['key'].Value -ceq 'command') { $cmdToml } else { "[$argList]" }
               if ((Get-UabsTomlTableFingerprint ('v = ' + $value.Value)) -cne (Get-UabsTomlTableFingerprint ('v = ' + $want))) {
-                $updated = $updated.Remove($value.Index, $value.Length).Insert($value.Index, $want)
+                # Notes inside the old value go above the new one.
+                $notes = @([regex]::Matches($value.Value, '"(?:\\.|[^"\\])*"|''[^'']*''|(?<note>#[^\r\n]*)') | Where-Object { $_.Groups['note'].Success } | ForEach-Object { $_.Value.TrimEnd() + "`r`n" })
+                $updated = $updated.Remove($value.Index, $value.Length).Insert($value.Index, $want).Insert($row.Index, ($notes -join ''))
               }
             }
           }

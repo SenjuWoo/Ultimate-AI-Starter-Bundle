@@ -131,6 +131,12 @@ foreach ($mine in @(@{ command = 'npx'; args = @('-y', '@upstash/context7-mcp') 
   Ensure-UabsServer 'skyrim' $map 'context7' $spec 'context7'
   Assert-That (Test-UabsServerWired $map.context7 $map.context7 'context7') 'the check after the migration would stop it'
 }
+# The bundle's own program in another folder moves to the registered copy, for the default profile and the others.
+$here = (Get-Process -Id $PID).Path  # any file that exists
+foreach ($case in @(@($here, 'C:\gone\uabs-toolbox.exe', $here), @('C:\new\uabs-toolbox.exe', 'C:\gone\uabs-toolbox.exe', 'C:\new\uabs-toolbox.exe'), @('uabs-toolbox', 'C:\gone\uabs-toolbox.exe', 'C:\gone\uabs-toolbox.exe'))) {
+  $spec = Get-UabsCoreSpec @{ toolbox = @{ command = $case[1]; args = @(); enabled = $false } } 'toolbox' @() @{ command = $case[0]; args = @(); enabled = $true } 'toolbox'
+  Assert-That ($spec.command -eq $case[2]) ('the toolbox starts ' + $spec.command + ' and not ' + $case[2])
+}
 $script:UserServers.Clear()
 $map = @{ context7 = @{ enabled = $true } }
 Ensure-UabsServer 'default' $map 'context7' $core 'context7'

@@ -657,7 +657,7 @@ function Test-OwnProgram([string]$Id, [string]$Command) {
   if (-not [IO.Path]::IsPathRooted($Command)) { return $true }
   if (-not [IO.File]::Exists($Command)) { return $true }
   $leaf = [IO.Path]::GetFileName($Command)
-  $known = @(Join-Path $env:USERPROFILE ".local\bin\$leaf") + @(if ($Id -eq 'headroom') { Get-UabsHeadroomCommand } else { [Environment]::GetEnvironmentVariable('UABS_TOOLBOX_CMD', 'User') })
+  $known = @(Join-Path $env:USERPROFILE ".local\bin\$leaf") + @(if ($Id -ne 'headroom') { Get-MachineUserEnv 'UABS_TOOLBOX_CMD' } elseif ($Sandbox -or $EnvStore) { Get-MachineUserEnv 'HEADROOM_CMD' } else { Get-UabsHeadroomCommand })
   if ($InstallState -and $InstallState.components) {
     $known += @($InstallState.components.PSObject.Properties | ForEach-Object { if ($_.Value -and $_.Value.PSObject.Properties['exe']) { [string]$_.Value.exe } })
   }

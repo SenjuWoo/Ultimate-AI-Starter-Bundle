@@ -293,12 +293,17 @@ class GodotVerdicts(Case):
     def test_what_a_plugin_says_with_push_error_is_shown_and_not_counted(self):
         said = "ERROR: Noisy: the update server could not be reached\n   at: push_error (core/variant/variant_utility.cpp:1024)\n"
         broken = "ERROR: Failed loading resource: res://a.tres.\n   at: _load (core/io/resource_loader.cpp:343)\n"
-        for text, code in ((said, er.PASS), (said + broken, er.FAULT)):
+        lines = "ERROR: Noisy: no key is set\nPut one into the Project Settings.\nParse Error is what you get without it\n   at: push_error (core/variant/variant_utility.cpp:1024)\n"
+        for text, code in ((said, er.PASS), (lines, er.PASS), (said + broken, er.FAULT), (lines + broken, er.FAULT)):
             engine = self.godot({"a.gd": "extends Node\n"})
             result = engine.check(self.job(engine, "check", [(0, text), (0, "UABS-CHECKED 1")]))
             self.assertEqual(result.code, code, result.lines + result.problems)
             self.assertIn("Noisy", " ".join(result.lines))
             self.assertNotIn("Noisy", " ".join(result.problems))
+
+    def test_the_place_of_a_message_with_several_lines_is_found(self):
+        text = ("SCRIPT ERROR: Assertion failed: one\ntwo\n          at: _ready (res://a.gd:3)\nERROR: No place\nWARNING: other\n   at: x (res://b.gd:1)\n")
+        self.assertEqual(er.godot_problems(text), ["SCRIPT ERROR: Assertion failed: one  res://a.gd:3", "ERROR: No place"])
 
     def test_a_dry_run_leaves_no_trace(self):
         engine, out = self.godot({"export_presets.cfg": PRESET}), self.tmp / "none"
@@ -418,6 +423,20 @@ class UnityVerdicts(Case):
                 self.assertEqual(check("").code, er.PASS)
                 shutil.rmtree(engine.root)
 
+    def test_a_shader_unity_reads_no_name_from_is_remembered(self):
+        for file, text, name in (("Water.shader", '<<<<<<< HEAD\nShader "Custom/Water" {}', ""), ("Water.shader", 'Shader {', ""),
+                                 ("Water.shadergraph", "{}", "Shader Graphs/Water"), ("Water.shader", '/* a\nb */ // c\nShader"Custom/Water" {', "Custom/Water")):
+            with self.subTest(file=file, text=text):
+                engine, imports, check = self.shaders()
+                (engine.root / "Assets" / file).write_text(text, encoding="utf-8")
+                line = "Shader error in '%s': Parse error: syntax error at line 1" % name
+                log = imports + "Importing 'GUID: 9 - Path: Assets/%s' with importer (I)\nImported 'GUID: 9' -> (x)\n%s\n" % (file, line)
+                line += "" if name else "  Assets/" + file
+                self.assertEqual([check(log).problems, check("").problems], [[line], [line]])
+                (engine.root / "Assets" / file).write_text("mended, whatever it is", encoding="utf-8")
+                self.assertEqual(check("").code, er.PASS)
+                shutil.rmtree(engine.root)
+
     def test_a_shader_error_of_a_build_finds_a_shader_that_was_imported_long_ago(self):
         engine, _, _ = self.shaders()
         cached = engine.root / "Library" / "PackageCache" / "com.vendor.fx@1a2b" / "Shaders"
@@ -470,9 +489,16 @@ class UnityVerdicts(Case):
         self.assertEqual((result.code, result.problems), (er.FAULT, [error]))
         failed = "DisplayProgressNotification: Build Failed\n%s\nBuild Finished, Result: Failure.\nFailed to build player.\n"
         for why, code in (("'' is an incorrect path for a scene file. BuildPlayer expects paths relative to the project folder.", er.FAULT),
-                          ("Android SDK not found", er.NO_VERDICT)):
+                          ("Android SDK not found", er.NO_VERDICT), ("Unable to locate Android SDK.", er.NO_VERDICT), ("Build target 'Android' not supported", er.NO_VERDICT),
+                          ("Currently selected scripting backend (IL2CPP) is not installed.", er.NO_VERDICT), ("No valid Unity Editor license found", er.NO_VERDICT),
+                          ("Failed to write: No space left on device", er.NO_VERDICT), ("Gradle build failed. See the Console for details.", er.FAULT),
+                          ("undefined symbol in UnityEngine.PhysicsModule", er.FAULT), ("texture format not supported by this game: Assets/a.png", er.FAULT)):
             result = engine.build(self.job(engine, "build", [write(failed % why, "Error: Build failed (exit 1).")], "--out", str(self.tmp / "o")))
             self.assertEqual((result.code, result.problems), (code, [why]))
+        # A reason in words this program does not know is shown and left to the reader.
+        log = "Loading scenes\nCommandInvokationFailure: aapt2 failed to start\nBuild Finished, Result: Failure.\nerror afterwards\n"
+        result = engine.build(self.job(engine, "build", [write(log, "Error: Build failed (exit 1).")], "--out", str(self.tmp / "o")))
+        self.assertEqual((result.code, result.problems), (er.NO_VERDICT, ["CommandInvokationFailure: aapt2 failed to start"]))
 
     def test_a_broken_assembly_definition_is_a_fault(self):
         engine = self.unity()
@@ -578,8 +604,9 @@ class UnrealVerdicts(Case):
         game = self.unreal().root / "Config" / "DefaultGame.ini"
         game.parent.mkdir()
         for line, notes in ((";+BlockedNames=ShellToolset", 1), ("+BlockedNames=ShellToolset", 0)):
-            game.write_text("[/Script/ToolsetRegistry.ToolsetRegistrySettings]\n%s\n" % line, encoding="utf-8")
-            self.assertEqual(len(self.unreal().notes()), notes)
+            for start in ("", "\ufeff", "[/Script/ToolsetRegistry.ToolsetRegistrySettings]\nx=1\n"):  # the section first in a file with a mark, or twice
+                game.write_text(start + "[/Script/ToolsetRegistry.ToolsetRegistrySettings]\n%s\n" % line, encoding="utf-8")
+                self.assertEqual(len(self.unreal().notes()), notes)
         game.write_text("[/Script/Other.Settings]\n+BlockedNames=ShellToolset\n", encoding="utf-8")
         self.assertEqual(len(self.unreal().notes()), 1)  # Unreal reads the line in its own section only
         self.assertEqual(self.unreal([{"Name": "ModelContextProtocol", "Enabled": False}]).notes(), [])

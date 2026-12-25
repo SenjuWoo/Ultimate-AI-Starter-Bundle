@@ -275,15 +275,24 @@ def last_lines(text):
 
 
 def godot_problems(text, said=None):
-    """Each error with the place it names on the next line. With the list `said`, what a script reports with push_error()
+    """Each error with the place it names behind it. With the list `said`, what a script reports with push_error()
     goes there: while the editor opens a project that is a plugin's own message, not a file that does not load."""
-    lines, out = COLOUR.sub("", text).splitlines(), []
-    for index, line in enumerate(lines):
-        if GODOT_PROBLEM.search(line) and not line.lstrip().startswith("at:"):
-            place = lines[index + 1].strip() if index + 1 < len(lines) else ""
-            where = re.search(r"\((res://[^)]+)\)", place)
-            own = said is not None and place.startswith("at: push_error ")
-            (said if own else out).append(line.strip() + ("  " + where.group(1) if where else ""))
+    lines, out, index = COLOUR.sub("", text).splitlines(), [], 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        if not GODOT_PROBLEM.search(line) or line.lstrip().startswith("at:"):
+            continue
+        end = index  # the place stands behind the last line of a message
+        while end < min(len(lines), index + 40) and not re.match(r"\s*at: |(?:[A-Z]+ )*(?:ERROR|WARNING): ", lines[end]):
+            end += 1
+        place = lines[end].strip() if end < len(lines) else ""
+        where = re.search(r"\((res://[^)]+)\)", place)
+        if said is not None and place.startswith("at: push_error "):
+            said.append(line.strip())
+            index = end
+        else:
+            out.append(line.strip() + ("  " + where.group(1) if where and place.startswith("at:") else ""))
     return unique(out)
 
 
@@ -603,23 +612,27 @@ def unity_shader_file(root, said, imported):
     def fits(name):
         if compute:
             return name.endswith("/" + compute[1])
+        if name.endswith(".shadergraph"):  # Unity makes the name of the shader from that of the file
+            return Path(name).stem == shader[1].rpartition("/")[2]
         try:
             text = unity_path(root, name).read_text(encoding="utf-8-sig", errors="replace")
         except OSError:
             return False
-        own = re.search(r'(?m)^\s*Shader\s+"([^"]+)"', text)
+        # With anything before the word Shader, such as the marks of an unfinished merge, Unity reads no name.
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+        own = re.match(r'\s*Shader\s*"([^"]*)"', text)
         return (own[1] if own else "") == shader[1]
+    kinds = (".compute",) if compute else (".shader", ".shadergraph")
 
     def everywhere():
-        kind = "*.compute" if compute else "*.shader"
-        for path in (path for part in ("Assets", "Packages") for path in (root / part).rglob(kind)):
-            yield path.relative_to(root).as_posix()
-        cache = root / "Library" / "PackageCache"
-        for path in cache.glob("*/**/" + kind) if cache.is_dir() else ():
-            package, _, rest = path.relative_to(cache).as_posix().partition("/")
-            yield "Packages/%s/%s" % (package.partition("@")[0], rest)
-    kind = ".compute" if compute else ".shader"
-    mine = [name for name in dict.fromkeys(imported) if name.endswith(kind) and fits(name)]
+        for kind in kinds:
+            for path in (path for part in ("Assets", "Packages") for path in (root / part).rglob("*" + kind)):
+                yield path.relative_to(root).as_posix()
+            cache = root / "Library" / "PackageCache"
+            for path in cache.glob("*/**/*" + kind) if cache.is_dir() else ():
+                package, _, rest = path.relative_to(cache).as_posix().partition("/")
+                yield "Packages/%s/%s" % (package.partition("@")[0], rest)
+    mine = [name for name in dict.fromkeys(imported) if name.endswith(kinds) and fits(name)]
     return mine or [name for name in everywhere() if (compute or shader[1]) and fits(name)][:1]
 
 
@@ -654,6 +667,8 @@ def unity_unread(text, root):
             files = unity_shader_file(root, line, imported)
             if not files and any(name.startswith("Packages/com.unity.") for name in named):
                 continue
+            if files and line.startswith("Shader error in ''"):
+                line += "  " + files[0]
             files += [name for name in named if name not in files]
         else:
             files = list(dict.fromkeys(([now] if now else []) + named))
@@ -668,8 +683,11 @@ UNITY_ASSEMBLIES = re.compile(r"(?mi)^(?:.*cyclic (?:dependencies|references) de
                               r"[^\n\[].*\((?:Assets|Packages)/[^\n]*\.(?:asmdef|asmref|dll|rsp)\))\s*$")
 
 
-# Why a build cannot be made on this PC, whatever the project holds.
-UNITY_NOT_THE_PROJECT = re.compile(r"(?i)\b(?:sdk|ndk|jdk|gradle|xcode|visual studio|licen[cs]e)\b|not installed|not supported|module|no space left|not enough (?:disk )?space")
+# Why a build cannot be made on this PC, whatever the project holds: a tool, a module or a licence is missing, or the disk is full.
+UNITY_NOT_THE_PROJECT = re.compile(r"(?i)\b(?:sdk|ndk|jdk|xcode|visual studio|licen[cs]e)\b.*\b(?:not|no|missing|invalid|expired|required|requires|older|outdated|unable|failed)\b|"
+                                   r"\b(?:no|missing|unable to|could ?n[o']t|cannot|failed to|install)\b.*\b(?:sdk|ndk|jdk|xcode|visual studio|licen[cs]e)\b|"
+                                   r"\bnot installed\b|\bbuild (?:target|support|module)\b.*\bnot (?:supported|loaded|available)\b|"
+                                   r"\bno space left\b|\bnot enough (?:disk )?space\b|\bdisk(?: is)? full\b")
 
 
 class Unity:
@@ -762,6 +780,11 @@ class Unity:
             lines = ["Unity did not build the game"]
             if any(line.startswith("'' is an incorrect path for a scene") for line in why):
                 lines.append("no scene is in the build: add one in File > Build Profiles (Scene List)")
+            if not why:  # it gives the reason in other words; those lines are shown, and the reader has to judge
+                lines.append("what stopped it stands in the log below, before \"Build Finished\"")
+                why = [line.strip() for line in said.partition("Build Finished, Result: Failure")[0].splitlines()
+                       if re.search(r"(?i)\b(?:error|exception|failed|not found|missing|unable to|could not)\b", line)][-6:]
+                return Result(FAULT if unread else NO_VERDICT, lines, unique(why) + unread)
             here = unread or not any(UNITY_NOT_THE_PROJECT.search(line) for line in why)
             return Result(FAULT if here else NO_VERDICT, lines, why + unread)
         if stopped:  # it also says so when its compiler or Burst fell over
@@ -916,9 +939,9 @@ class Unreal:
         off = {name for name, enabled in plugins.items() if enabled is False}
         game = self.root / "Config" / "DefaultGame.ini"
         raw = game.read_bytes() if game.is_file() else b""
-        text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", errors="replace")
-        section = re.search(r"(?ims)^\[/Script/ToolsetRegistry\.ToolsetRegistrySettings\]\s*$(.*?)(?=^\[|\Z)", text)
-        blocked = section and re.search(r"^\s*[+.]?BlockedNames\s*=\s*\"?ShellToolset", section[1], re.M | re.I)
+        text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", errors="replace")
+        sections = re.findall(r"(?ims)^\[/Script/ToolsetRegistry\.ToolsetRegistrySettings\]\s*$(.*?)(?=^\[|\Z)", text)
+        blocked = any(re.search(r"^\s*[+.]?BlockedNames\s*=\s*\"?ShellToolset", section, re.M | re.I) for section in sections)
         served = not off & {"ModelContextProtocol", "ToolsetRegistry"} and ("AllToolsets" not in off or plugins.get("ShellToolset"))
         if (self.engine / "Engine/Plugins/Experimental/Toolsets/ShellToolset").is_dir() and served and not blocked:
             return ["the open editor's MCP server (127.0.0.1:8000, no password) offers a tool that runs PowerShell; to take it away, put "
