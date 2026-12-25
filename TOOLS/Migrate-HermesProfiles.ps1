@@ -258,7 +258,10 @@ function Test-UabsServerFamily($Entry, [string]$Family) {
     'rimworldforge' { return $text.Contains('rimworldforge') -and $text.Contains('mcp_server') }
     'blender' { return $text.Contains('mcp-for-blender') -or $text.Contains('blender-mcp') }
     'unity' { return $text.Contains('mcpforunityserver') -or $text.Contains('mcp-for-unity') }
-    'godot' { return $text.Contains('@coding-solo/godot-mcp') -or ($text -replace '[\\/]+', '/').Contains('/mcp-servers/godot-mcp/') }
+    'godot' {
+      $launch = Get-UabsEntryLaunch $Entry
+      return [bool]($launch.Trim() -and (Test-UabsBundleLaunch -Server (Get-UabsServerDefinition 'godot') -Launch $launch))
+    }
     'playwright' { return $text.Contains('@playwright/mcp') }
     'chrome-devtools' { return $text.Contains('chrome-devtools-mcp') }
     'toolbox' { return $text.Contains('uabs-toolbox') -or $text.Contains('uabs_toolbox') }
@@ -1221,6 +1224,7 @@ try {
   # Preserve the existing combined creative profile. New task profiles isolate
   # engines instead of connecting Unity for a Blender-only phase (or vice versa).
   $taskServers = @{}
+  $creativeServers = @()
   if ($creativeAvailable) {
     $taskServers['blender'] = @(@{ Id='blender'; Spec=$blenderSpec; Family='blender' })
     $taskServers['unity'] = @(@{ Id='unity'; Spec=$unitySpec; Family='unity' })
@@ -1257,6 +1261,9 @@ try {
       Add-UabsLedger 'newly_created' "Hermes task profile '$profile'"
     }
     $taskServers[$profile] = @(Select-UabsTaskServers $profile $maps[$profile] $taskServers[$profile])
+  }
+  if ($creativeAvailable) {
+    $creativeServers = @(Select-UabsTaskServers 'creative' $maps['creative'] @(@{ Id='blender'; Spec=$blenderSpec; Family='blender' }, @{ Id='unity'; Spec=$unitySpec; Family='unity' }))
   }
 
   # The tool budget is DATA. Reading it here rather than hardcoding names keeps
@@ -1421,10 +1428,10 @@ try {
     Normalize-UabsAliases 'skyrim' $maps['skyrim'] 'housecarl' @('houseCARL', 'house-carl') 'housecarl'
   }
   if ($creativeAvailable) {
-    Ensure-UabsServer 'creative' $maps['creative'] 'blender' $blenderSpec 'blender'
-    Normalize-UabsAliases 'creative' $maps['creative'] 'blender' @('blender-mcp') 'blender'
-    Ensure-UabsServer 'creative' $maps['creative'] 'unity' $unitySpec 'unity'
-    Normalize-UabsAliases 'creative' $maps['creative'] 'unity' @('unity-mcp') 'unity'
+    foreach ($item in $creativeServers) {
+      Ensure-UabsServer 'creative' $maps['creative'] $item.Id $item.Spec $item.Family
+      Normalize-UabsAliases 'creative' $maps['creative'] $item.Id @($item.Id + '-mcp') $item.Family
+    }
   }
   foreach ($profile in $taskServers.Keys) {
     foreach ($item in $taskServers[$profile]) {
@@ -1519,7 +1526,7 @@ try {
     code = @($coreIds) + @(if ($cbmAvailable) { 'codebase-memory-mcp' }) + @(if ($serenaAvailable) { 'serena' })
     roblox = @($coreIds) + @('Roblox_Studio')
     skyrim = @($coreIds) + @('housecarl')
-    creative = @($coreIds) + @('blender', 'unity')
+    creative = @($coreIds) + @($creativeServers | ForEach-Object { $_.Id })
     rimworld = @($coreIds)
   }
   foreach ($profile in $taskServers.Keys) {

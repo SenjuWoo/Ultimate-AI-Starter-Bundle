@@ -2,7 +2,8 @@
 
 Newest stable: 4.8 (10 December 2026). 4.7 still gets all fixes, 4.6 only security fixes; Godot has no long-term
 version. C# needs the .NET build of the editor and the .NET 10 SDK. Read the project's own version first
-(`config/features` in `project.godot`): opening an older project in a newer editor rewrites its files.
+(`config/features` in `project.godot`): opening an older project in a newer editor rewrites its files. `uabs engine`
+refuses that (exit 3) until you add `--upgrade`; commit first, or point `GODOT_PATH` at the project's own version.
 
 ## Commands
 
@@ -31,9 +32,11 @@ extends SceneTree
 func _initialize() -> void:
 	var level: Node = load("res://level.tscn").instantiate()
 	root.add_child(level)
-	await process_frame
-	var ok := level.get_node("Player").position.y < 0.0
-	print("player falls onto the floor: ", ok)
+	for i in 30:
+		await physics_frame
+	var player: Node3D = level.get_node("Player")
+	var ok := player.position.y < 0.0
+	print("the player has started to fall: ", ok)
 	quit(0 if ok else 1)
 ```
 
@@ -71,7 +74,7 @@ engine, not with one-line patterns.
 
 | Tool | Use | Note |
 |---|---|---|
-| `uvx --from gdtoolkit==4.8.0 gdlint <dir>`, `gdformat --check <dir>` | style and simple mistakes | formatting rewrites files: commit first |
+| `uvx --from gdtoolkit==4.8.0 gdlint <dir>`, `uvx --from gdtoolkit==4.8.0 gdformat --check <dir>` | style and simple mistakes | formatting rewrites files: commit first |
 | [GUT](https://github.com/bitwes/Gut) | GDScript tests, JUnit report | take the release for your Godot version; its "latest" badge can point at an older line |
 | [gdUnit4](https://github.com/godot-gdunit-labs/gdUnit4) | GDScript and C# tests, scene runner | needs `--ignoreHeadlessMode`; input tests need a window |
 | [godot-cpp](https://github.com/godotengine/godot-cpp) 10.0.1 | native code | an extension built for 4.8 does not load in 4.7 |

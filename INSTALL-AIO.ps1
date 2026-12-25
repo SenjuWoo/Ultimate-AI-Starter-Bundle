@@ -4030,6 +4030,8 @@ if (-not $SkipMcpWire -and -not $SkillsOnly) {
     Write-UabsStep 'Project tools'
     # A server whose registry package lacks a fix is built once from its pinned commit. The
     # profile writer and the Hermes migration move their entries to it once the file is there.
+    # What is not installed here is not tried again by the profile step below.
+    $noInstall = @(if ($Mode -eq 'BundledOnly') { '*' })
     if ($Mode -ne 'BundledOnly') {
       try {
         $pinPython = Get-UabsPythonExecutable
@@ -4042,19 +4044,23 @@ if (-not $SkipMcpWire -and -not $SkillsOnly) {
           $pinClock = [Diagnostics.Stopwatch]::StartNew()
           try { $pinLines = @(& $pinPython (Join-Path $PackRoot 'TOOLS\pinned_mcp.py') '--due' 2>&1 | ForEach-Object { [string]$_ }); $pinExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapPin; Add-UabsCallTime -Exe 'pinned_mcp.py' -CmdArgs @('--due') -Clock $pinClock }
           Add-UabsDetails -Title 'Pinned MCP servers' -Lines $pinLines
-          if ($pinExit -ne 0) { Write-UabsWarn ('a pinned MCP server was not built, so its older entry stays: ' + ($pinLines -join ' | ')) }
+          if ($pinExit -ne 0) {
+            Write-UabsWarn ('a pinned MCP server was not built, so its older entry stays: ' + ($pinLines -join ' | '))
+            $noInstall = @($catalog.components | Where-Object { $_.install -eq 'mcp-git-build' } | ForEach-Object { [string]$_.id })
+          }
         }
       } catch { Write-UabsWarn ('pinned MCP servers: ' + $_.Exception.Message) }
     }
     $providerList = $Providers -join ','
+    $skipBuild = @(if ($noInstall) { '-NoInstall'; $noInstall -join ',' })
     $profileSteps = @(
-      @{ Title = 'Set-McpProfile -Repair'; Args = @('-Repair', '-Providers', $providerList, '-PackRoot', $PackRoot) },
+      @{ Title = 'Set-McpProfile -Repair'; Args = @('-Repair', '-Providers', $providerList, '-PackRoot', $PackRoot) + $skipBuild },
       # Tool installers register their MCP server machine-wide, which loads its tool
       # list in every chat. Park those entries; the toolbox starts them on demand.
       @{ Title = 'Set-McpProfile -Park'; Args = @('-Park', '-Providers', $providerList, '-PackRoot', $PackRoot) }
     )
     if ($WorkspaceRoot) {
-      $profileSteps += @{ Title = 'Set-McpProfile -Auto'; Args = @('-Auto', '-Path', $WorkspaceRoot, '-Providers', $providerList, '-PackRoot', $PackRoot) }
+      $profileSteps += @{ Title = 'Set-McpProfile -Auto'; Args = @('-Auto', '-Path', $WorkspaceRoot, '-Providers', $providerList, '-PackRoot', $PackRoot) + $skipBuild }
     }
     $profileFailed = $false
     foreach ($ps in $profileSteps) {
@@ -4088,9 +4094,17 @@ if (Test-Path $disc) {
 $stateDir = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
 New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
 # The toolbox reads the bundle's server catalog from here, so it keeps working
-# when this pack folder moves or an update replaces it.
+# when this pack folder moves or an update replaces it. TOOLS\pinned_mcp.py writes it: a server
+# whose build is not there (offline, failed) keeps the older row that starts.
 try {
-  Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\PROFILES.json') -Destination (Join-Path $stateDir 'toolbox-profiles.json') -Force
+  $toolboxPython = Get-UabsPythonExecutable
+  $toolboxWritten = $false
+  if ($toolboxPython) {
+    $prevEapT = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try { $toolboxLines = @(& $toolboxPython (Join-Path $PackRoot 'TOOLS\pinned_mcp.py') '--toolbox' 2>&1 | ForEach-Object { [string]$_ }); $toolboxWritten = $LASTEXITCODE -eq 0 } finally { $ErrorActionPreference = $prevEapT }
+    Add-UabsDetails -Title 'Toolbox server list' -Lines $toolboxLines
+  }
+  if (-not $toolboxWritten) { Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\PROFILES.json') -Destination (Join-Path $stateDir 'toolbox-profiles.json') -Force }
 } catch { Write-UabsWarn ('Toolbox catalog copy failed: ' + $_.Exception.Message) }
 # Upstream watch: one scan now, in the background with no window and not awaited,
 # so the first prompt after an install already has an answer. A failure here is

@@ -28,17 +28,27 @@ RE_RESEARCH = re.compile(r"\b(research|compare|evaluate|investigate|survey|which
 RE_DOCS = re.compile(r"\b(readme|docs?|documentation|changelog|guide|release notes)\b", re.I)
 RE_RELEASE = re.compile(r"\b(release|publish|ship|tag|deploy|version bump)\b", re.I)
 RE_DESIGN = re.compile(r"\b(ui|frontend|design|layout|component|css|screenshot|mockup)\b", re.I)
-RE_GAME = re.compile(r"\b(mods?|modding|skyrim|roblox|unity|unreal|godot|rimworld|minecraft|games?)\b", re.I)
+RE_GAME = re.compile(r"\b(mods?|modding|skyrim|roblox|unity|unreal|ue ?[45]|godot|rimworld|minecraft|games?)\b", re.I)
 RE_MOD = re.compile(r"\b(mods?|modding|modpack|bepinex|skse|load order)\b", re.I)
 # Files and tools only one engine has. Wwise calls its sound packages .pck as well.
 RE_GODOT_PROJECT = re.compile(r"\b(?:gdscript|project\.godot|[\w-]+\.(?:gd|gdshader|tscn))\b", re.I)
 RE_GODOT_PACKED = re.compile(r"\b(?:gdre(?:[ -]?tools)?|gdsdecomp|godotpcktool|godot[- ]mod[- ]loader)\b"
-                             r"|\b(?:decompil\w+|unpack\w*|recover\w*) (?:[\w-]+ ){0,4}godot\b", re.I)
+                             r"|\b(?:decompil\w+|unpack\w*) (?:[\w-]+ ){0,4}godot\b"
+                             r"|\brecover\w* (?:[\w-]+ ){0,4}(?:projects?|sources?|scripts?|code|assets?)\b(?=.*\bgodot\b)"
+                             r"|\brecover\w* (?:[\w-]+ ){0,3}godot (?:projects?|sources?|scripts?|code|assets?)\b", re.I)
 RE_PCK = re.compile(r"(?:\.|\b)pck\b", re.I)
+RE_SOUND = re.compile(r"\b(?:wwise|audio|sounds?|voices?|music|wem|bnk|wav)\b", re.I)
+RE_OWN = re.compile(r"\b(?:my|our) (?:[\w-]+ ){0,2}(?:godot|unity|unreal|game|project)\b|\bgodot project\b", re.I)
 RE_PACKING = re.compile(r"\b(?:export\w*|build|package|ship)\b", re.I)
 RE_UPROJECT = re.compile(r"\.uproject\b", re.I)
-# A game that is to accept mods is still one's own project.
-RE_MOD_SUPPORT = re.compile(r"\bmod(?:ding)?[- ](?:support|api)\b|\bmoddable\b", re.I)
+RE_UNREAL = re.compile(r"\bunreal\b|\bue ?[45](?:\.\d+)?\b", re.I)
+# A game that is to accept mods is still one's own project. A mod that uses such an interface is a mod.
+RE_MOD_SUPPORT = re.compile(r"\b(?:add|implement|build|design|create|write|make|give|plan)\w* (?:[\w'-]+ ){0,4}"
+                            r"(?:mod(?:ding)?[- ](?:support|api)|moddable)\b", re.I)
+RE_A_MOD = re.compile(r"\b(?:an?|the|this|my|our) (?:[\w-]+ ){0,3}(?:mod|plugin)\b(?![- ](?:support|api))|\bmods? (?:for|that|which)\b", re.I)
+RE_TAKE_APART = re.compile(r"\b(?:decompil|unpack|datamin|rip)\w*\b"
+                           r"|\bextract\w* (?:[\w-]+ ){0,3}(?:assets?|models?|textures?|sounds?|audio|music|files?|paks?|bundles?)\b", re.I)
+RE_MAKE_IN = re.compile(r"\b(?:make|build|create|prototype|start)\b.*\b(?:in|with|using) (?:the )?(?:unity(?! catalog)|unreal|godot|roblox|ue ?[45])\b", re.I)
 RE_BINARY = re.compile(r"\b(reverse[- ]engineer(?:ing)?|binary (?:format|analysis)|inspect (?:a |the )?binary)\b", re.I)
 RE_ASSET = re.compile(r"\b(blender|3d (?:mesh|asset|model)s?|glb|gltf|fbx)\b", re.I)
 ARTIFACTS = {
@@ -133,10 +143,11 @@ def detail_score(text):
 
 def _godot(text):
     """(Godot is meant, the game is already packed, a file only a project has is named)."""
-    pck = bool(RE_PCK.search(text)) and not re.search(r"\bwwise\b", text, re.I)
-    packed = bool(RE_GODOT_PACKED.search(text)) or (pck and not RE_PACKING.search(text))
+    named = bool(re.search(r"\bgodot\b", text, re.I))
+    pck = bool(RE_PCK.search(text)) and (named or not RE_SOUND.search(text))
+    packed = bool(RE_GODOT_PACKED.search(text)) or (pck and not RE_PACKING.search(text) and not (named and RE_OWN.search(text)))
     project = bool(RE_GODOT_PROJECT.search(text))
-    return packed or pck or project or bool(re.search(r"\bgodot\b", text, re.I)), packed, project
+    return packed or pck or project or named, packed, project
 
 
 def _packed_godot_game(root):
@@ -217,11 +228,12 @@ def _recipe_ids(text, s, root):
     if s["game"] or RE_MOD.search(text):
         godot, packed, godot_file = _godot(text)
         named = {"unity": re.search(r"\bunity\b", text, re.I), "roblox": re.search(r"\broblox\b", text, re.I),
-                 "unreal": re.search(r"\bunreal\b", text, re.I) or RE_UPROJECT.search(text), "godot": godot}
+                 "unreal": RE_UNREAL.search(text) or RE_UPROJECT.search(text), "godot": godot}
         engines = [e for e in ("unity", "unreal", "godot", "roblox") if named[e]]
         skyrim = re.search(r"\bskyrim\b", text, re.I)
-        modding = RE_MOD.search(text) and not RE_MOD_SUPPORT.search(text)
-        if modding or skyrim or (packed and engines == ["godot"]):
+        modding = RE_MOD.search(text) and (RE_A_MOD.search(text) or not RE_MOD_SUPPORT.search(text))
+        apart = engines in (["unity"], ["unreal"]) and RE_TAKE_APART.search(text) and not RE_OWN.search(text)
+        if modding or skyrim or apart or (packed and engines == ["godot"]):
             if re.search(r"\bload order\b", text, re.I):
                 yield "load-order"
             if skyrim:
@@ -232,7 +244,7 @@ def _recipe_ids(text, s, root):
                 yield "mod-godot"
             else:
                 yield "modding"
-        elif len(engines) == 1 and (godot_file or RE_UPROJECT.search(text) or re.search(
+        elif len(engines) == 1 and (godot_file or RE_UPROJECT.search(text) or RE_MAKE_IN.search(text) or re.search(
                 r"\b(game|project|editor|studio|scene)s?\b", text, re.I)):
             yield "game-" + engines[0]
         elif not engines and root:

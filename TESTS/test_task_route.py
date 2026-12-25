@@ -102,6 +102,27 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(tr.route("fix the .uproject of this game")["recipes"], ["game-unreal"])
         self.assertTrue(tr.route("mod a Godot game")["asset_hub"])
 
+    def test_ordinary_wording_reaches_the_page_of_the_engine(self):
+        for recipes, prompts in {
+            ("modding",): ("write a RimWorld mod that uses the modding api", "make a mod for Stardew Valley with the SMAPI modding API",
+                           "make a Minecraft mod with the Fabric mod API", "write a BepInEx plugin against the game's modding API"),
+            ("mod-unity",): ("make a mod for this unity game using its official mod support", "decompile this unity game",
+                             "extract the assets from this unity game"),
+            ("mod-unreal",): ("make a mod for this unreal game with its mod api", "mod this ue5 game"),
+            ("mod-godot",): ("use the modding api of this godot game", "recover the source of this godot game",
+                             "recover a godot project from its pck", "extract the music from this godot game's .pck"),
+            ("game-godot",): ("add a dlc.pck to my godot project", "load dlc.pck at runtime in my godot project",
+                              "recover the save in my godot game", "make a platformer in godot", "design a mod api for my godot game"),
+            ("game-unreal",): ("make a horror game in ue5", "make a game in UE 5.9", "make a shooter with unreal engine 5"),
+            ("game-unity",): ("make my unity game moddable", "extract the texture files from my unity project into a folder"),
+            (): ("extract the audio from the .pck files", "extract Genshin Impact audio from the pck files", "create a table in unity catalog"),
+        }.items():
+            for prompt in prompts:
+                with self.subTest(prompt=prompt):
+                    self.assertEqual(tuple(r for r in tr.route(prompt)["recipes"] if r not in ("debug", "media")), recipes)
+        self.assertEqual(tr.route("my godot game crashes when it loads the pck")["recipes"], ["debug", "game-godot"])
+        self.assertNotIn("mod-godot", tr.route("recover from a godot crash")["recipes"])
+
     def test_a_packed_godot_game_in_the_folder_is_recognised_by_its_header(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

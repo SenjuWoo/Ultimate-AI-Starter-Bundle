@@ -3,10 +3,14 @@
 Works on a local Git repository and a stand-in for npm; nothing is downloaded.
 Runs standalone (`python TESTS/test_pinned_mcp.py`) and under pytest.
 """
+import contextlib
+import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -81,6 +85,62 @@ class Builds(unittest.TestCase):
             self.assertEqual(list((self.state / "mcp-servers" / "demo-mcp").iterdir()), [], step)
         self.fail_on = None
         self.assertTrue(pm.build(self.row, self.state).is_file())
+
+    def test_a_damaged_build_is_made_again_and_old_leftovers_go(self):
+        built = pm.build(self.row, self.state)
+        built.unlink()
+        home = self.state / "mcp-servers" / "demo-mcp"
+        old, young = home / ".build-0000aaaa", home / ".build-0000bbbb"
+        for folder in (old, young):
+            folder.mkdir()
+        os.utime(old, (time.time() - 2 * pm.DAY,) * 2)
+        self.assertEqual(pm.build(self.row, self.state), built)
+        self.assertTrue(built.is_file())
+        self.assertEqual({path.name for path in home.iterdir()}, {self.row["source_commit"], young.name}, "a build of another run stays")
+
+    def test_the_users_git_and_node_settings_do_not_reach_the_build(self):
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(self.temp / "other"), "GIT_WORK_TREE": str(self.temp), "NODE_ENV": "production"}):
+            env = pm.build_env()
+            self.assertFalse([name for name in env if name.upper() in ("GIT_DIR", "GIT_WORK_TREE", "NODE_ENV")])
+            self.assertTrue(pm.build(self.row, self.state).is_file())
+        self.assertIn("--include=dev", self.npm_calls[0])
+
+    def test_a_full_disk_is_a_message_and_not_a_traceback(self):
+        with mock.patch.object(pm, "_build", side_effect=OSError(28, "No space left on device")):
+            with self.assertRaisesRegex(pm.BuildError, "demo-mcp: .*No space left"):
+                pm.build(self.row, self.state)
+
+    def test_a_step_that_hangs_ends_with_everything_it_started(self):
+        mark = self.temp / "mark"
+        helper = "import sys,time\nfor _ in range(100):\n open(sys.argv[1],'a').write('x')\n time.sleep(0.1)"
+        program = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c',%r,%r]);time.sleep(60)" % (helper, str(mark))
+        with self.assertRaisesRegex(pm.BuildError, "took longer than 2 seconds"):
+            self.real_run([sys.executable, "-c", program], self.temp, 2)
+        size = mark.stat().st_size
+        time.sleep(1)
+        self.assertEqual(mark.stat().st_size, size)
+
+    def test_the_toolbox_list_names_only_what_can_start(self):
+        def server(launch):
+            return {"id": "demo", "catalog_component": "demo-mcp", "note": "Demo", "command": launch[0], "args": launch[1:]}
+        catalog, profiles, listed = self.temp / "CATALOG.json", self.temp / "PROFILES.json", self.state / pm.TOOLBOX
+        catalog.write_text(json.dumps({"components": [self.row]}), encoding="utf-8")
+        new = ["node", "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\" + pm.relative_entry(self.row).replace("/", "\\")]
+        profiles.write_text(json.dumps({"profiles": [{"id": "p", "servers": [server(new), {"id": "x", "command": "x", "args": []}]}]}), encoding="utf-8")
+        arguments = ["--toolbox", "--catalog", str(catalog), "--profiles", str(profiles), "--state-root", str(self.state)]
+
+        def rows():
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(pm.main(arguments), 0)
+            return json.loads(listed.read_text(encoding="utf-8"))["profiles"][0]["servers"]
+        self.assertIn("not built yet: uabs pinned_mcp.py demo-mcp", rows()[0]["note"])
+        self.assertEqual(rows()[0]["note"].count("not built yet"), 1, "said once, however often the list is written")
+        npm = server(["npx", "-y", "demo-mcp@1.0.0"])
+        listed.write_text(json.dumps({"profiles": [{"id": "p", "servers": [npm]}]}), encoding="utf-8")
+        self.assertEqual(rows()[0], npm, "the server of the last release can start, so it stays until the new one is built")
+        pm.build(self.row, self.state)
+        self.assertEqual(rows()[0], server(new))
+        self.assertEqual(listed.read_bytes(), profiles.read_bytes())
 
     def test_only_a_full_commit_is_a_pin(self):
         full = self.row["source_commit"]

@@ -1,5 +1,7 @@
 """`uabs engine`: the verdict comes from what the engine printed, not from its exit code. No engine is started:
 the outputs below are recorded from Godot 4.8, Unity 6000.7 and Unreal 5.9."""
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -51,6 +53,9 @@ Compiling Completed with %d errors and 0 warnings and %d blueprints that failed 
 UNREAL_TESTS = """[2026.12.25-02.05.54:980][409]LogAutomationController: Display: Test Completed. Result={Success} Name={One} Path={Project.One}
 [2026.12.25-02.05.54:981][409]LogAutomationController: Error: Test Completed. Result={Fail} Name={Two} Path={Project.Two}
 """
+GODOT_IMPORT = """[   0% ] first_scan_filesystem | Started Project initialization (5 steps)
+[  66% ] first_scan_filesystem | Initializing plugins...
+"""
 PRESET = '[preset.0]\n\nname="PC"\nplatform="Windows Desktop"\n[preset.0.options]\n\nname="x"\n'
 
 
@@ -80,8 +85,9 @@ class Case(unittest.TestCase):
     def job(self, engine, command, answers, *options):
         """A job whose engine starts give `answers` in turn: (exit code, output) or a function of the arguments."""
         job, self.calls, queue = er.Job(engine, er.parse([command, str(engine.root), *options])), [], list(answers)
+        job.begin()
 
-        def fake(argv):
+        def fake(argv, error=None):
             self.calls.append([str(part) for part in argv])
             answer = queue.pop(0)
             return answer(argv) if callable(answer) else answer
@@ -107,6 +113,31 @@ class Projects(Case):
             er.project_of(empty)
         self.assertEqual(caught.exception.code, er.USAGE)
 
+    def test_a_named_project_file_is_the_one_and_two_are_never_guessed(self):
+        both = self.tmp / "both"
+        both.mkdir()
+        for name in ("A.uproject", "B.uproject"):
+            (both / name).write_text("{}", encoding="utf-8")
+        self.assertEqual(er.project_of(both / "B.uproject"), ("unreal", (both / "B.uproject").resolve()))
+        with self.assertRaises(er.Stop) as caught:
+            er.project_of(both)
+        self.assertEqual(caught.exception.code, er.USAGE)
+        self.assertIn("A.uproject", str(caught.exception))
+        (both / "A.uproject").unlink()
+        (both / "project.godot").write_text("", encoding="utf-8")
+        self.assertEqual(er.project_of(both / "B.uproject")[0], "unreal")
+        self.assertEqual(er.project_of(both / "project.godot")[0], "godot")
+
+    def test_an_unusable_out_folder_or_time_limit_is_wrong_use(self):
+        engine, file = self.godot(), self.tmp / "afile"
+        file.write_text("", encoding="utf-8")
+        with self.assertRaises(er.Stop) as caught:
+            er.Job(engine, er.parse(["build", str(engine.root), "--out", str(file)]))
+        self.assertEqual(caught.exception.code, er.USAGE)
+        for wrong in ("0", "-5"):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                er.parse(["check", "--timeout", wrong])
+
     def test_the_game_may_not_be_written_into_the_project(self):
         engine = self.godot()
         for options in (["--out", str(engine.root)], ["--out", str(engine.root / "build")], []):
@@ -131,6 +162,65 @@ class GodotVerdicts(Case):
         for last, verdict in (((0, ""), er.NO_VERDICT), ((0, "UABS-CHECKED 4"), er.PASS), ((None, ""), er.NO_VERDICT)):
             self.assertEqual(engine.check(self.job(engine, "check", [(0, ""), last])).code, verdict)
 
+    def test_an_editor_that_dies_while_it_imports_gives_no_pass(self):
+        engine = self.godot()
+        good = (0, "UABS-CHECKED 4")
+        for answer in ((3221225477, ""), (0, GODOT_IMPORT)):
+            self.assertEqual(engine.check(self.job(engine, "check", [answer, good])).code, er.NO_VERDICT)
+        done = GODOT_IMPORT + "[ DONE ] first_scan_filesystem\n"
+        self.assertEqual(engine.check(self.job(engine, "check", [(0, done), good])).code, er.PASS)
+
+    def test_nothing_loaded_is_no_verdict_and_a_reason_is_shown(self):
+        engine = self.godot()
+        self.assertEqual(engine.check(self.job(engine, "check", [(0, ""), (0, "UABS-CHECKED 0")])).code, er.NO_VERDICT)
+        said = "UABS-CHECKED 3\nUABS-BAD res://broken.png\tGodot could not import it\n"
+        result = engine.check(self.job(engine, "check", [(0, ""), (1, said)]))
+        self.assertEqual((result.code, result.problems), (er.FAULT, ["does not load: res://broken.png  (Godot could not import it)"]))
+
+    def test_a_project_of_another_version_or_with_csharp_is_not_opened(self):
+        args = er.parse(["check"])
+        engine = self.godot()
+        self.assertIsNone(engine.unfit(args))
+        for text, wanted in (('config/features=PackedStringArray("4.2")', "4.2"), ("config_version=4", "3")):
+            (engine.root / "project.godot").write_text(text + "\n", encoding="utf-8")
+            old = er.Godot(engine.root)
+            old.version = engine.version
+            self.assertIn("Godot %s" % wanted, old.unfit(args))
+            self.assertIsNone(old.unfit(er.parse(["check", "--upgrade"])))
+        engine = self.godot({"T.csproj": "<Project/>"})
+        self.assertIn(".NET build", engine.unfit(args))
+        engine.version = lambda: "4.8.stable.mono.official"
+        self.assertIsNone(engine.unfit(args))
+
+    def test_what_was_named_before_the_time_limit_still_counts(self):
+        engine = self.godot({"tests/run.gd": ""})
+        for text, verdict in (("SCRIPT ERROR: Cannot call method 'x' on a null value.", er.FAULT), ("", er.NO_VERDICT)):
+            self.assertEqual(engine.test(self.job(engine, "test", [(0, ""), (None, text)])).code, verdict)
+
+    def test_gdunit4_is_judged_by_its_report(self):
+        engine = self.godot({"addons/gdUnit4/bin/GdUnitCmdTool.gd": ""})
+
+        def suite(code, inner):
+            def write(argv):
+                folder = Path(argv[argv.index("-rd") + 1]) / "report_1"
+                folder.mkdir(parents=True)
+                (folder / "results.xml").write_text("<testsuites><testsuite>%s</testsuite></testsuites>" % inner, encoding="utf-8")
+                return code, ""
+            return write
+        one, bad = '<testcase name="a"/>', '<testcase name="b"><failure/></testcase>'
+        for answer, verdict in (((0, "No test suites found"), er.NO_VERDICT), (suite(0, one), er.PASS),
+                                (suite(101, one), er.PASS), (suite(100, one + bad), er.FAULT)):
+            result = engine.test(self.job(engine, "test", [(0, ""), answer]))
+            shutil.rmtree(Path(tempfile.gettempdir()) / "uabs-engine")
+            self.assertEqual(result.code, verdict, result.lines)
+        with self.assertRaises(er.Stop):
+            engine.test(self.job(engine, "test", [], "--filter", "Shop"))
+
+    def test_the_platform_belongs_to_the_preset_of_that_name(self):
+        engine = self.godot({"export_presets.cfg": '[preset.0]\n\nname="PC"\nplatform="Windows Desktop"\n\n[preset.0.options]\n\n'
+                                                   'application/product_name="Space"\n\n[preset.1]\n\nname="Space"\nplatform="Web"\n'})
+        self.assertEqual(engine.presets(), {"PC": "Windows Desktop", "Space": "Web"})
+
     def test_nothing_is_exported_while_the_check_fails(self):
         engine = self.godot({"export_presets.cfg": PRESET})
         result = engine.build(self.job(engine, "build", [(0, ""), (1, GODOT_BAD_TYPE)], "--out", str(self.tmp / "out")))
@@ -138,7 +228,7 @@ class GodotVerdicts(Case):
 
     def test_an_export_must_leave_the_game_behind(self):
         engine = self.godot({"export_presets.cfg": PRESET})
-        self.assertEqual(engine.presets(), ["PC"])
+        self.assertEqual(list(engine.presets()), ["PC"])
         good, out = [(0, ""), (0, "UABS-CHECKED 4")], ("--out", str(self.tmp / "out"))
 
         def export(argv):
@@ -168,7 +258,7 @@ class GodotVerdicts(Case):
         def record(argv):
             (Path(argv[argv.index("--write-movie") + 1]).parent / "frame00000000.png").write_bytes(png)
             return 0, ""
-        result = engine.shot(self.job(engine, "shot", [record], "--out", str(out)))
+        result = engine.shot(self.job(engine, "shot", [record], "--frames", "1", "--out", str(out)))
         self.assertEqual((result.code, Path(result.files[0]).name), (er.PASS, "frame00000000.png"))
         self.assertIn("640x360", result.lines[0])
         self.assertIn("asked for 1280x720", result.lines[1])
@@ -176,9 +266,24 @@ class GodotVerdicts(Case):
         self.assertEqual(engine.shot(self.job(engine, "shot", [(0, "")], "--out", str(out))).code, er.FAULT)
 
     def test_a_dry_run_leaves_no_trace(self):
-        engine, out = self.godot(), self.tmp / "none"
-        er.Job(engine, er.parse(["shot", str(engine.root), "--out", str(out), "--dry-run"]))
-        self.assertFalse(out.exists())
+        engine, out = self.godot({"export_presets.cfg": PRESET}), self.tmp / "none"
+        for command in ("check", "shot", "build"):
+            job = er.Job(engine, er.parse([command, str(engine.root), "--out", str(out), "--dry-run"]))
+            with contextlib.redirect_stdout(io.StringIO()):
+                getattr(engine, command)(job)
+            self.assertFalse(out.exists() or job.folder.exists())
+
+    def test_a_game_that_ends_early_gives_no_verdict(self):
+        engine, png = self.godot(), b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">II", 1280, 720)
+
+        def frames(count):
+            def record(argv):
+                for index in range(count):
+                    (Path(argv[argv.index("--write-movie") + 1]).parent / ("frame%08d.png" % index)).write_bytes(png)
+                return 0, ""
+            return record
+        for count, verdict in ((90, er.PASS), (89, er.PASS), (40, er.NO_VERDICT)):
+            self.assertEqual(engine.shot(self.job(engine, "shot", [frames(count)], "--out", str(self.tmp / "f"))).code, verdict)
 
     def test_a_report_without_a_test_is_no_verdict(self):
         report = self.tmp / "r.xml"
@@ -188,6 +293,12 @@ class GodotVerdicts(Case):
                           '</testsuite></testsuites>', encoding="utf-8")
         result = er.junit_result(report, 0, [], "GUT")
         self.assertEqual((result.code, result.problems), (er.FAULT, ["failed: a.c"]))
+        pending = '<testcase name="p"><skipped message="pending"/></testcase>'
+        for cases, verdict, said in ((pending * 2, er.NO_VERDICT, "0 of 2"), (pending + '<testcase name="q"/>', er.PASS, "1 of 2 tests passed, 1 skipped")):
+            report.write_text("<testsuites><testsuite>%s</testsuite></testsuites>" % cases, encoding="utf-8")
+            result = er.junit_result(report, 0, [], "GUT")
+            self.assertEqual(result.code, verdict)
+            self.assertIn(said, result.lines[0])
 
 
 class UnityVerdicts(Case):
@@ -222,6 +333,33 @@ class UnityVerdicts(Case):
         self.assertEqual((result.code, result.problems), (er.FAULT, ["failed: T.Bad  Expected: 3"]))
         self.assertEqual(engine.test(self.job(engine, "test", [report(empty, 0), report(empty, 0)])).code, er.NO_VERDICT)
         self.assertEqual(engine.test(self.job(engine, "test", [(6, UNITY_COMPILE)])).code, er.FAULT)
+        skipped = '<test-run total="3" passed="0" skipped="2" inconclusive="1"/>'
+        self.assertEqual(engine.test(self.job(engine, "test", [report(skipped, 0), report(empty, 0)])).code, er.NO_VERDICT)
+        for crash in ((1, "Error: Unity process exited with code 1."), (None, "")):
+            result = engine.test(self.job(engine, "test", [report(UNITY_REPORT, 8), crash]))
+            self.assertEqual((result.code, result.problems[0]), (er.FAULT, "failed: T.Bad  Expected: 3"))
+            self.assertIn("PlayMode: ", result.lines[1])
+
+    def test_an_editor_that_is_not_installed_is_named(self):
+        engine = self.unity()
+        for have, missing in ((["6000.6.8f1"], True), (["6000.6.8f1", "6000.7.0f1"], False), (None, False)):
+            engine._editors = lambda have=have: have
+            self.assertEqual(bool(engine.missing()), missing)
+
+    def test_an_old_game_in_the_folder_is_not_this_runs_result(self):
+        engine, out = self.unity(), self.tmp / "game"
+        out.mkdir()
+        (out / "u.exe").write_bytes(b"old")
+        options = ("--out", str(out), "--target", "StandaloneWindows64")
+
+        def write(argv):
+            (out / "u.exe").write_bytes(b"new")
+            os.utime(out / "u.exe", (1e9, 1e9))      # a copied player keeps its old date
+            return 0, ""
+        self.assertEqual(engine.build(self.job(engine, "build", [(0, "")], *options)).code, er.FAULT)
+        self.assertEqual([(path.name, path.read_bytes()) for path in out.iterdir()], [("u.exe", b"old")])
+        self.assertEqual(engine.build(self.job(engine, "build", [write], *options)).code, er.PASS)
+        self.assertEqual([(path.name, path.read_bytes()) for path in out.iterdir()], [("u.exe", b"new")])
 
 
 class UnrealVerdicts(Case):
@@ -254,6 +392,16 @@ class UnrealVerdicts(Case):
         result = engine.test(self.job(engine, "test", [(255, UNREAL_TESTS)]))
         self.assertEqual((result.code, result.problems[0]), (er.FAULT, "failed: Project.Two"))
 
+    def test_only_the_projects_own_tests_count(self):
+        engine = self.unreal()
+        own = UNREAL_TESTS.splitlines()[0]
+        maps = own.replace("Project.One", "Project.Maps.PIE")
+        for said, code in ((own, er.PASS), (maps, er.NO_VERDICT), (maps + "\n" + own, er.PASS), (maps.replace("Success", "Fail"), er.FAULT)):
+            self.assertEqual(engine.test(self.job(engine, "test", [(0, said)])).code, code)
+        self.assertIn("-ExecCmds=Automation RunTests ^Project.;Quit", self.calls[0])
+        engine.test(self.job(engine, "test", [(0, own)], "--filter", "Shop.Buy+StartsWith:Shop.Sell"))
+        self.assertIn("-ExecCmds=Automation RunTests ^Shop.Buy+StartsWith:Shop.Sell;Quit", self.calls[0])
+
     def test_the_tool_that_runs_powershell_is_named_until_it_is_off(self):
         self.assertIn("+BlockedNames=ShellToolset", self.unreal().notes()[0])
         self.assertEqual(self.unreal([{"Name": "AllToolsets", "Enabled": False}]).notes(), [])
@@ -264,8 +412,45 @@ class UnrealVerdicts(Case):
             game.write_text("[/Script/ToolsetRegistry.ToolsetRegistrySettings]\n%s\n" % line, encoding="utf-8")
             self.assertEqual(len(self.unreal().notes()), notes)
 
+    def code(self, engine):
+        """The same project with C++ code whose targets keep the name they were made with."""
+        source = engine.root / "Source"
+        source.mkdir(exist_ok=True)
+        (source / "First.Target.cs").write_text("Type = TargetType.Game;", encoding="utf-8")
+        (source / "FirstEditor.Target.cs").write_text("Type = TargetType.Editor;", encoding="utf-8")
+        scripts = self.tmp / "UE" / "Engine" / "Build" / "BatchFiles"
+        (scripts / "Linux").mkdir(exist_ok=True)
+        for part in ("Build.bat", "Linux/Build.sh"):
+            (scripts / part).write_text("", encoding="utf-8")
+        engine.targets, engine.has_code = sorted(source.glob("*.Target.cs")), True
+        return engine
+
+    def test_code_is_built_by_its_own_target_name_and_an_open_editor_is_not_its_fault(self):
+        engine = self.code(self.unreal())
+        live = "Unable to build while Live Coding is active. Exit the editor and game, or press Ctrl+Alt+F11."
+        broken = "T.cpp(4): error C2065: 'x': undeclared identifier"
+        for said, verdict in ((live, er.NO_VERDICT), ("Visual Studio 2022 must be installed in order to build", er.NO_VERDICT), (broken, er.FAULT)):
+            self.assertEqual(engine.check(self.job(engine, "check", [(6, said)])).code, verdict)
+        self.assertIn("FirstEditor", self.calls[0])
+
+    def test_a_skipped_test_has_neither_failed_nor_passed(self):
+        engine = self.unreal()
+        skipped = UNREAL_TESTS.replace("Fail", "Skipped")
+        result = engine.test(self.job(engine, "test", [(0, skipped)]))
+        self.assertEqual((result.code, result.problems), (er.PASS, []))
+        self.assertIn("1 of 2 tests passed, 1 skipped", result.lines[0])
+        self.assertEqual(engine.test(self.job(engine, "test", [(0, skipped.replace("Success", "Skipped"))])).code, er.NO_VERDICT)
+
+    def test_an_engine_folder_that_is_none_is_named(self):
+        with mock.patch.dict(os.environ, {"UABS_UNREAL_ROOT": str(self.tmp / "none")}), self.assertRaises(er.Stop) as caught:
+            er.unreal_roots()
+        self.assertEqual(caught.exception.code, er.MISSING)
+
     def test_a_build_without_an_executable_is_a_fault(self):
         engine = self.unreal()
+        old = self.tmp / "o" / "Windows" / "Other.exe"
+        old.parent.mkdir(parents=True)
+        old.write_bytes(b"MZ")
         self.assertEqual(engine.build(self.job(engine, "build", [(0, "")], "--out", str(self.tmp / "o"))).code, er.FAULT)
 
     def test_changed_plugins_make_a_blueprint_project_need_a_compiler(self):
@@ -306,6 +491,88 @@ class Running(Case):
         self.assertIsNone(code)
         self.assertLess(time.time() - begin, 15)
         self.assertIn("up", text)
+
+    def family(self, middle="time.sleep(60)"):
+        """(a program that starts a helper, the file that helper writes to for as long as it lives)"""
+        mark = self.tmp / "mark"
+        helper = ("import os,sys,time\nfor _ in range(200):\n if os.path.exists(sys.argv[1]+'.stop'): break\n"
+                  " open(sys.argv[1],'a').write('x')\n time.sleep(0.1)")
+        return "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c',%r,%r]);time.sleep(1);%s" % (helper, str(mark), middle), mark
+
+    def alive(self, mark):
+        self.assertTrue(mark.exists(), "the helper never started")
+        size = mark.stat().st_size
+        time.sleep(1)
+        return mark.stat().st_size != size
+
+    def test_nothing_the_engine_started_lives_on_after_the_limit(self):
+        program, mark = self.family()
+        self.assertIsNone(er.run([sys.executable, "-c", program], self.tmp / "run.log", 3)[0])
+        self.assertFalse(self.alive(mark))
+
+    def test_a_run_that_ends_well_leaves_its_helpers_alone(self):
+        program, mark = self.family("sys.exit(0)")
+        self.assertEqual(er.run([sys.executable, "-c", program], self.tmp / "run.log", 20)[0], 0)
+        self.assertTrue(self.alive(mark))
+        (self.tmp / "mark.stop").write_text("", encoding="utf-8")
+        time.sleep(0.5)
+
+    def test_the_engine_ends_when_this_tool_is_ended(self):
+        program, mark = self.family()
+        tool = ("import sys,signal;sys.path.insert(0,%r);import engine_run as er;from pathlib import Path\n"
+                "er.WINDOWS or signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))\n"
+                "er.run([sys.executable,'-c',%r],Path(%r),60)") % (str(ROOT / "TOOLS"), program, str(self.tmp / "run.log"))
+        process = subprocess.Popen([sys.executable, "-c", tool])
+        deadline = time.time() + 20
+        while not mark.exists() and time.time() < deadline:
+            time.sleep(0.1)
+        process.terminate()
+        process.wait(20)
+        time.sleep(0.5)
+        self.assertFalse(self.alive(mark))
+
+    def test_a_script_error_ends_a_run_that_never_would(self):
+        begin = time.time()
+        with mock.patch.object(er, "AFTER_ERROR", 1):
+            code, _ = er.run([sys.executable, "-c", "import time;print('SCRIPT ERROR: x',flush=True);time.sleep(60)"],
+                             self.tmp / "run.log", 50, error=er.GODOT_BROKEN)
+        self.assertIsNone(code)
+        self.assertLess(time.time() - begin, 15)
+
+    @unittest.skipUnless(os.name == "nt", "cmd.exe")
+    def test_a_batch_file_gets_an_ampersand_whole_and_a_percent_sign_is_refused(self):
+        script = self.tmp / "echo.bat"
+        script.write_text("@echo off\nsetlocal enabledelayedexpansion\ncall :main %*\nexit /b\n:main\necho [%1] [%2]\n", encoding="utf-8")
+        _, text = er.run([str(script), "-project=C:\\R&D\\T.uproject", "a b"], self.tmp / "run.log", 20)
+        self.assertIn('["-project=C:\\R&D\\T.uproject"] ["a b"]', text)
+        for name in ("50%TEMP%off", "Wow!", "a^b"):
+            with self.assertRaises(er.Stop):
+                er.run([str(script), name], self.tmp / "run.log", 20)
+        with self.assertRaisesRegex(er.Stop, "cannot take one of these"):      # it takes the quotes off again
+            er.command_line([str(self.tmp / "RunUAT.bat"), "-project=C:\\R&D\\Game.uproject"])
+
+    def test_a_program_in_the_current_folder_is_not_taken(self):
+        name = "uabs-planted" + (".bat" if os.name == "nt" else "")
+        (self.tmp / name).write_text("", encoding="utf-8")
+        (self.tmp / name).chmod(0o755)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.tmp)
+        with mock.patch.dict(os.environ, {"PATH": os.pathsep.join((".", ""))}):
+            self.assertIsNone(er.which("uabs-planted"))
+        with mock.patch.dict(os.environ, {"PATH": str(self.tmp)}):
+            self.assertTrue(er.which("uabs-planted"))
+        os.chdir(ROOT)
+
+    def test_two_runs_have_two_work_folders_and_a_failing_tool_blames_nobody(self):
+        args = er.parse(["check"])
+        engine = mock.Mock()
+        engine.name = "game"
+        with mock.patch.object(os, "getpid", return_value=1):
+            first = er.Job(engine, args).folder
+        self.assertNotEqual(first, er.Job(engine, args).folder)
+        with mock.patch.object(er, "project_of", side_effect=RuntimeError("x")), contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(er.main(["check"]), er.NO_VERDICT)
+        self.assertIn("the tool failed, not the project", said.getvalue())
 
     def test_a_second_run_waits_and_then_says_who_holds_the_pc(self):
         first = er.hold_lock("check a", 60, 0)

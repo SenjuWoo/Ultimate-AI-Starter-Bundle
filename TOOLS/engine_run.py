@@ -12,22 +12,25 @@ without a word; its --check-only calls every script that uses an autoload broken
 quarter megabyte of log around one error line. This tool picks the engine the project asks for, runs
 the command that was proven on it, reads the log and prints the verdict with only the lines that matter.
 
-Exit codes: 0 passed, 1 the project has a fault, 2 wrong use, 3 the engine is not installed,
-4 no verdict (time limit, licence, no tests, project open in an editor).
+Exit codes: 0 passed, 1 the project has a fault, 2 wrong use, 3 the engine (or the version the project
+wants) is not installed, 4 no verdict (time limit, licence, no tests, project open in an editor).
 One engine runs at a time on this machine (lock `game-engine`), and `--cores N` limits a heavy build.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
@@ -39,9 +42,12 @@ PASS, FAULT, USAGE, MISSING, NO_VERDICT = 0, 1, 2, 3, 4
 WORD = {PASS: "PASS", FAULT: "FAIL", NO_VERDICT: "NO VERDICT"}
 LIMITS = {"check": 1200, "test": 1800, "build": 7200, "shot": 600}
 SHOWN = 20
+AFTER_ERROR = 20    # seconds a test script gets to end by itself after a script error
 
 # Loads every script, scene and resource inside the running project, so autoloads and class names exist.
+# Godot names a broken picture or model once and is silent from then on, so each import is looked up as well.
 GODOT_CHECK = '''extends SceneTree
+const LISTED := ["tscn", "scn", "tres", "res"]
 var bad: Array[String] = []
 var count := 0
 func _initialize() -> void:
@@ -51,18 +57,41 @@ func _initialize() -> void:
 		print("UABS-BAD ", path)
 	quit(1 if bad else 0)
 func _walk(folder: String) -> void:
-	if FileAccess.file_exists(folder.path_join(".gdignore")):
+	if folder != "res://" and FileAccess.file_exists(folder.path_join(".gdignore")):
 		return
 	for name in DirAccess.get_directories_at(folder):
 		if not name.begins_with("."):
 			_walk(folder.path_join(name))
 	for name in DirAccess.get_files_at(folder):
-		if name.get_extension() in ["gd", "tscn", "scn", "tres", "res"]:
+		var path := folder.path_join(name)
+		if name.get_extension() == "import":
+			_imported(path)
+		elif name.get_extension() == "gd" or name.get_extension() in LISTED:
 			count += 1
-			var path := folder.path_join(name)
+			if name.get_extension() != "gd":
+				for entry in ResourceLoader.get_dependencies(path):
+					_needed(path, entry)
 			var res := ResourceLoader.load(path)
 			if res == null or (res is GDScript and not res.can_instantiate() and not res.is_abstract()):
 				bad.append(path)
+func _imported(path: String) -> void:
+	var source := path.trim_suffix(".import")
+	var facts := ConfigFile.new()
+	if not FileAccess.file_exists(source) or facts.load(path) != OK:
+		return
+	var whole: bool = facts.get_value("remap", "valid", true)
+	for made in facts.get_value("deps", "dest_files", []):
+		whole = whole and FileAccess.file_exists(made)
+	if not whole:
+		bad.append(source + "\\tGodot could not import it")
+func _needed(path: String, entry: String) -> void:
+	var parts := entry.split("::")
+	var id := ResourceUID.text_to_id(parts[0])
+	var target := parts[parts.size() - 1]
+	if id != ResourceUID.INVALID_ID and ResourceUID.has_id(id):
+		target = ResourceUID.get_id_path(id)
+	if not ResourceLoader.exists(target) and not FileAccess.file_exists(target):
+		bad.append(path + "\\tit needs " + target)
 '''
 
 
@@ -83,54 +112,140 @@ def unique(lines):
 
 # ---------------------------------------------------------------- the project
 
+def projects_in(folder):
+    """[(engine, project file or folder, the file that names it)] directly in this folder."""
+    marks = [("godot", folder / "project.godot"), ("unity", folder / "ProjectSettings" / "ProjectVersion.txt")]
+    found = [(kind, folder, mark) for kind, mark in marks if mark.is_file()]
+    return found + [("unreal", mark, mark) for mark in sorted(folder.glob("*.uproject")) if folder != folder.parent]
+
+
 def project_of(start):
-    """(engine, project file or folder): the folder itself, one folder below it, then its parents."""
+    """(engine, project file or folder): the file itself, or the folder, one folder below it, then its parents."""
     start = Path(start).resolve()
     if start.is_file():
+        home = start.parent.parent if start.name == "ProjectVersion.txt" else start.parent
+        named = [found for found in projects_in(home) if found[2] == start]
+        if named:
+            return named[0][:2]
         start = start.parent
     if not start.is_dir():
         raise Stop(USAGE, "no such folder: %s" % start)
     below = sorted(item for item in start.iterdir() if item.is_dir() and not item.name.startswith("."))
-    for folder in [start, *below, *start.parents]:
-        if (folder / "project.godot").is_file():
-            return "godot", folder
-        if (folder / "ProjectSettings" / "ProjectVersion.txt").is_file():
-            return "unity", folder
-        found = sorted(folder.glob("*.uproject")) if folder != folder.parent else []
+    for level in ([start], below, *([folder] for folder in start.parents)):
+        found = [item for folder in level for item in projects_in(folder)]
+        if len(found) > 1:
+            raise Stop(USAGE, "more than one project here; name the one you mean: %s" % ", ".join(str(item[2]) for item in found))
         if found:
-            return "unreal", found[0]
+            return found[0][:2]
     raise Stop(USAGE, "no project.godot, ProjectSettings/ProjectVersion.txt or .uproject in %s" % start)
 
 
 # ---------------------------------------------------------------- running
 
+def which(name):
+    """The program in a folder that PATH names in full. Windows looks in the current folder first,
+    and that can be a project somebody else made."""
+    endings = os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep) if WINDOWS else [""]
+    for folder in os.environ.get("PATH", "").split(os.pathsep):
+        folder = folder.strip('"')
+        if not os.path.isabs(folder) or (WINDOWS and not os.path.splitdrive(folder)[0]):
+            continue
+        for ending in endings:
+            path = os.path.join(folder, name + ending.lower())
+            if os.path.isfile(path) and os.access(path, os.X_OK):
+                return path
+    return None
+
+
+def _windows_job(process=None, group=None, end=True):
+    """A Windows job around the program: when this tool is ended from outside, Windows ends all of it.
+    With `group`, close that job: with everything still in it, or letting that live."""
+    import ctypes
+    kernel, handle = ctypes.WinDLL("kernel32"), ctypes.c_void_p
+    kernel.CreateJobObjectW.restype = handle
+    kernel.CreateJobObjectW.argtypes = (handle, handle)
+    kernel.SetInformationJobObject.argtypes = (handle, ctypes.c_int, handle, ctypes.c_uint32)
+    kernel.AssignProcessToJobObject.argtypes = (handle, handle)
+    kernel.CloseHandle.argtypes = (handle,)
+    limits = ctypes.create_string_buffer(144 if ctypes.sizeof(handle) == 8 else 112)    # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+    struct.pack_into("<I", limits, 16, 0x2000 if end else 0)                            # LimitFlags: KILL_ON_JOB_CLOSE
+    job = group or kernel.CreateJobObjectW(None, None)
+    ready = job and kernel.SetInformationJobObject(job, 9, limits, len(limits))
+    if ready and not group and kernel.AssignProcessToJobObject(job, int(process._handle)):
+        return job
+    if job:
+        kernel.CloseHandle(job)
+    return None
+
+
+def start(argv, **options):
+    """Popen for a program that must not outlive this tool. Follow it with let_go, or kill_tree to stop it."""
+    if not WINDOWS:
+        return subprocess.Popen(argv, start_new_session=True, **options)
+    process = subprocess.Popen(argv, **options)
+    process.group = _windows_job(process)
+    return process
+
+
+def let_go(process, end=False):
+    """The program is done. What it left running on purpose (a licence client, a shader server) may stay."""
+    if getattr(process, "group", None):
+        process.group = _windows_job(group=process.group, end=end)
+
+
 def kill_tree(process):
-    if WINDOWS:
-        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+    if WINDOWS:     # by its full path: Windows looks in the current folder first, here a project
+        taskkill = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "taskkill.exe")
+        subprocess.run([taskkill, "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+        let_go(process, end=True)
     else:
-        process.kill()
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
 
 
-def run(argv, log, limit, cwd=None):
-    """(exit code or None when the time limit hit, everything it printed). The log file keeps it all."""
+def command_line(argv):
+    """cmd.exe reads what a batch file gets a second time. In quotes an & is safe; % ! ^ are not.
+    RunUAT.bat takes the quotes off and would run what stands behind the &."""
+    if not (WINDOWS and argv[0].lower().endswith((".bat", ".cmd"))):
+        return argv
+    unsafe = '%!^"' + ("&" if argv[0].lower().endswith("runuat.bat") else "")
+    for part in argv:
+        if set(part) & set(unsafe):
+            raise Stop(USAGE, "Unreal's own batch file cannot take one of these in a path: %s; move or rename: %s" % (" ".join(unsafe[:3] + unsafe[4:]), part))
+    return " ".join('"%s"' % part if re.search(r"[\s&|<>()]", part) else part for part in argv)
+
+
+def run(argv, log, limit, cwd=None, error=None):
+    """(exit code or None when it was stopped, everything it printed). The log file keeps it all.
+    It is stopped at the time limit, or a little after its output matches `error`."""
     log.parent.mkdir(parents=True, exist_ok=True)
+    line = command_line(argv)
+
+    def said():
+        with open(log, "rb") as handle:
+            handle.seek(begin)
+            return handle.read().decode("utf-8", "replace")
     with open(log, "ab") as out:
-        out.write(("\n$ %s\n" % subprocess.list2cmdline(argv)).encode("utf-8"))
+        out.write(("\n$ %s\n" % (line if isinstance(line, str) else subprocess.list2cmdline(line))).encode("utf-8"))
         out.flush()
-        start = out.tell()
-        process = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=cwd)
+        begin, code, deadline = out.tell(), None, time.monotonic() + limit
+        process = start(line, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=cwd)
         try:
-            code = process.wait(timeout=limit)
-        except subprocess.TimeoutExpired:
-            kill_tree(process)
-            process.wait()
-            code = None
+            while code is None and time.monotonic() < deadline:
+                try:
+                    code = process.wait(timeout=max(0.01, min(2, deadline - time.monotonic())))
+                except subprocess.TimeoutExpired:
+                    if error and error.search(said()):
+                        deadline, error = min(deadline, time.monotonic() + AFTER_ERROR), None
+            if code is None:
+                kill_tree(process)
+                process.wait()
         except BaseException:
             kill_tree(process)
             raise
-    with open(log, "rb") as handle:
-        handle.seek(start)
-        return code, handle.read().decode("utf-8", "replace")
+        finally:
+            let_go(process)
+    return code, said()
 
 
 def limit_cores(count):
@@ -152,6 +267,13 @@ COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 GODOT_PROBLEM = re.compile(r"SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed loading resource|Failed to load script|^ERROR: ")
 
 
+GODOT_BROKEN = re.compile(r"SCRIPT ERROR|Parse Error|Failed to load script")
+
+
+def last_lines(text):
+    return [line for line in COLOUR.sub("", text).splitlines() if line.strip()][-8:]
+
+
 def godot_problems(text):
     """Each error with the place it names on the next line."""
     lines, out = COLOUR.sub("", text).splitlines(), []
@@ -171,13 +293,15 @@ class Godot:
         self.name = project.name
         text = (project / "project.godot").read_text(encoding="utf-8", errors="replace")
         found = re.search(r'config/features=PackedStringArray\("(\d+\.\d+)', text)
-        self.wanted = found.group(1) if found else ""
+        layout = re.search(r"(?m)^config_version=(\d+)", text)
+        self.wanted = found[1] if found else "3" if layout and int(layout[1]) < 5 else ""
+        self.quiet = re.search(r"(?m)^run/disable_std(?:err|out)=true", text)
         self.exe = self._find()
 
     @staticmethod
     def _find():
         named = os.environ.get("GODOT_PATH") or ""
-        return named if os.path.isfile(named) else shutil.which("godot") or shutil.which("godot4")
+        return named if os.path.isfile(named) else which("godot") or which("godot4")
 
     def missing(self):
         return None if self.exe else "Godot was not found: set GODOT_PATH, or install it and run `uabs paths --fix`"
@@ -186,18 +310,36 @@ class Godot:
         text = subprocess.run([self.exe, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
         return text.splitlines()[-1] if text else "unknown"
 
-    def notes(self):
+    def _other(self):
+        """The installed version, when the project was saved by another one."""
         have = re.match(r"\d+\.\d+", self.version())
-        if self.wanted and have and have.group(0) != self.wanted:
-            return ["the project was last saved with Godot %s; opening it in %s changes its files" % (self.wanted, have.group(0))]
-        return []
+        return have[0] if have and self.wanted and have[0] != self.wanted else None
+
+    def notes(self):
+        return ["the project was saved by Godot %s; opening it in %s changes its files" % (self.wanted, self._other())] if self._other() else []
+
+    def unfit(self, args):
+        """Why this Godot must not open the project."""
+        if self._other() and not args.upgrade:
+            return ("the project was saved by Godot %s and this is %s, which rewrites files of the project when it opens it. Set GODOT_PATH to a "
+                    "Godot %s, or commit first and add --upgrade" % (self.wanted, self._other(), self.wanted))
+        if any(self.root.glob("*.csproj")) and ".mono." not in self.version():
+            return "a C# project needs the .NET build of Godot; installed is the standard build (%s)" % self.version()
+        return None
 
     def presets(self):
+        """{name: platform}, in the order of the file."""
         try:
             text = (self.root / "export_presets.cfg").read_text(encoding="utf-8", errors="replace")
         except OSError:
-            return []
-        return re.findall(r'(?m)^\[preset\.\d+\]\s*\n(?:(?!\[).*\n)*?name="([^"]+)"', text)
+            return {}
+        found = {}
+        for block in re.split(r"(?m)^\[preset\.\d+\]\s*$", text)[1:]:
+            block = re.split(r"(?m)^\[", block, maxsplit=1)[0]
+            name, platform = (re.search(r'(?m)^%s="([^"]+)"' % key, block) for key in ("name", "platform"))
+            if name:
+                found[name[1]] = platform[1] if platform else name[1]
+        return found
 
     def runner(self):
         """(name, arguments) of the project's tests, or None."""
@@ -222,79 +364,101 @@ class Godot:
     def _base(self):
         return [self.exe, "--headless", "--path", str(self.root)]
 
+    def _import(self, job):
+        """(what the editor named while it imported, the result when it did not get through)."""
+        code, text = job.run(self._base() + ["--import"])
+        problems = godot_problems(text)
+        if code is None:
+            return problems, job.timed_out(problems)
+        # A step it began and never finished: the editor died, whatever its exit code says.
+        plain = COLOUR.sub("", text)
+        died = set(re.findall(r"(?m)^\[ +\d+% \] (\w+) \|", plain)) - set(re.findall(r"(?m)^\[ DONE \] (\w+)", plain))
+        if code or died:
+            return problems, Result(FAULT if problems else NO_VERDICT, ["Godot's editor stopped with exit %s while it opened the project" % code],
+                                    problems or last_lines(text))
+        return problems, None
+
     def check(self, job):
         solutions = sorted(self.root.glob("*.csproj"))
         if solutions:
-            dotnet = shutil.which("dotnet")
+            dotnet = which("dotnet")
             if not dotnet:
                 return Result(NO_VERDICT, ["a C# project needs the .NET SDK (10 or newer for Godot 4.8)"])
             code, text = job.run([dotnet, "build", str(solutions[0]), "-nologo", "-v", "q"])
             if code != 0:
                 return Result(FAULT if code else NO_VERDICT, ["C# does not build"], re.findall(r".*error [A-Z]+\d+.*", text))
-        code, text = job.run(self._base() + ["--import"])
+        problems, stopped = self._import(job)
+        if stopped:
+            return stopped
+        script = job.folder / "uabs-check.gd"
+        if not job.args.dry_run:
+            script.write_text(GODOT_CHECK, encoding="utf-8")
+        code, text = job.run(self._base() + ["-s", str(script).replace("\\", "/")])
+        problems += [line for line in godot_problems(text) if "uabs-check" not in line]
         if code is None:
-            return job.timed_out()
-        problems = godot_problems(text)
-        handle, script = tempfile.mkstemp(suffix=".gd", prefix="uabs-check-")
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as out:
-                out.write(GODOT_CHECK)
-            code, text = job.run(self._base() + ["-s", script.replace("\\", "/")])
-        finally:
-            os.unlink(script)
-        if code is None:
-            return job.timed_out()
-        problems += [line for line in godot_problems(text) if "uabs-check-" not in line]
+            return job.timed_out(problems)
         count = re.search(r"UABS-CHECKED (\d+)", text)
-        bad = re.findall(r"UABS-BAD (\S.*)", text)
-        problems += ["does not load: " + path for path in bad if not any(path.strip() in line for line in problems)]
+        bad = [line.partition("\t") for line in re.findall(r"UABS-BAD (\S.*)", text)]
+        for path, _, why in bad:
+            if not any(path.strip() in line for line in problems):
+                problems.append("does not load: " + path.strip() + ("  (%s)" % why.strip() if why else ""))
         if not count:
-            return Result(NO_VERDICT, ["the check script did not finish"], problems)
-        return Result(FAULT if problems or bad or code else PASS,
-                      ["%s scripts, scenes and resources loaded" % count.group(1),
-                       "not covered: shaders (they compile only with a window: use `shot`)"], problems)
+            return Result(NO_VERDICT, ["the check script did not finish" + (" (the project hides its output: run/disable_stdout)" if self.quiet else "")], problems)
+        lines = ["%s scripts, scenes and resources loaded" % count.group(1), "not covered: shaders (they compile only with a window: use `shot`)"]
+        if self.quiet:
+            lines.append("not covered: errors of scripts while they start; the project hides them (run/disable_stderr)")
+        return Result(FAULT if problems or bad or code else PASS if int(count[1]) else NO_VERDICT, lines, problems)
 
     def test(self, job):
         runner = self.runner()
         if not runner:
             return Result(NO_VERDICT, ["no tests: add GUT or gdUnit4, or a SceneTree script tests/run.gd that ends in quit(1) on failure"])
         name, args = runner
+        if job.args.filter and name != "GUT":
+            raise Stop(USAGE, "%s takes no --filter here; without it all tests run" % name)
         report = job.folder / "results.xml"
         if name == "GUT":
             args = [*args, "-gjunit_xml_file=" + str(report).replace("\\", "/")]
             if job.args.filter:
                 args.append("-gunit_test_name=" + job.args.filter)
-        report.unlink(missing_ok=True)
-        job.run(self._base() + ["--import"])
-        code, text = job.run(self._base() + args)
+        if name == "gdUnit4":
+            args = [*args, "-rd", str(job.folder / "report").replace("\\", "/")]
+        _, stopped = self._import(job)
+        if stopped:
+            return stopped
+        # A script that stops on an error never reaches its quit().
+        code, text = job.run(self._base() + args, None if name in ("GUT", "gdUnit4") else GODOT_BROKEN)
+        problems = [line for line in godot_problems(text) if GODOT_BROKEN.search(line)]
         if code is None:
-            return job.timed_out()
-        problems = [line for line in godot_problems(text) if "SCRIPT ERROR" in line or "Parse Error" in line or "Failed to load script" in line]
+            return job.timed_out(problems)
         if name == "GUT":
             return junit_result(report, code, problems, name)
-        return Result(FAULT if code or problems else PASS, ["%s, exit %s" % (name, code)],
-                      problems or ([] if not code else COLOUR.sub("", text).splitlines()[-8:]))
+        if name == "gdUnit4":
+            # 101 is its warning: tests passed and left nodes behind. Without any test it exits 0.
+            reports = sorted((job.folder / "report").glob("**/results.xml"))
+            result = junit_result(reports[-1] if reports else report, 0 if code == 101 else code, problems, name)
+            if code == 101:
+                result.lines.append("gdUnit4 warns: tests left nodes behind that nobody freed")
+            return result
+        return Result(FAULT if code or problems else PASS, ["%s, exit %s" % (name, code)], problems or (last_lines(text) if code else []))
 
     def build(self, job):
         presets = self.presets()
-        preset = job.args.preset or (presets[0] if presets else None)
+        preset = job.args.preset or next(iter(presets), None)
         if preset not in presets:
             raise Stop(USAGE, "export preset %s; this project has: %s" % ("missing" if not preset else '"%s" not found' % preset, ", ".join(presets) or "none"))
         checked = self.check(job)
         if checked.code != PASS and not job.args.dry_run:
             checked.lines.insert(0, "not exported: Godot would have packed the faults below and reported success")
             return checked
-        cfg = (self.root / "export_presets.cfg").read_text(encoding="utf-8", errors="replace")
-        block = cfg.split('name="%s"' % preset, 1)[1].split("[preset.", 1)[0]
-        platform = (re.search(r'platform="([^"]+)"', block) or [None, preset])[1]
-        ending = {"Windows Desktop": ".exe", "Linux": "", "macOS": ".zip", "Android": ".apk", "iOS": ".ipa"}.get(platform, "")
-        target = job.out / ("index.html" if platform == "Web" else self.name + ending)
-        before = time.time()
-        code, text = job.run(self._base() + ["--export-debug" if job.args.debug else "--export-release", preset, str(target)])
-        if code is None:
-            return job.timed_out()
+        ending = {"Windows Desktop": ".exe", "Linux": "", "macOS": ".zip", "Android": ".apk", "iOS": ".ipa"}.get(presets[preset], "")
+        target = job.out / ("index.html" if presets[preset] == "Web" else self.name + ending)
+        with set_aside(job, [target]):
+            code, text = job.run(self._base() + ["--export-debug" if job.args.debug else "--export-release", preset, str(target)])
+            made = target.is_file()
         problems = godot_problems(text)
-        made = target.is_file() and target.stat().st_mtime >= before - 2
+        if code is None:
+            return job.timed_out(problems)
         return Result(PASS if code == 0 and made and not problems else FAULT,
                       ["preset %s" % preset, "the shader baker does not run in a headless export"], problems,
                       [target] if made else [])
@@ -306,6 +470,28 @@ class Godot:
         return frames_result(job, code, sorted(job.folder.glob("frame*.png")), godot_problems(text))
 
 
+@contextlib.contextmanager
+def set_aside(job, paths):
+    """The programs of an earlier build wait under another name, so what has theirs afterwards is new.
+    One that was not made again gets its name back."""
+    kept = []
+    try:
+        for path in () if job.args.dry_run else paths:
+            old = path.with_name(path.name + ".uabs-old")
+            try:
+                if path.is_file():
+                    os.replace(path, old)
+            except OSError as exc:
+                raise Stop(NO_VERDICT, "the earlier build in --out is in use: %s" % exc) from exc
+            if old.is_file():
+                kept.append((old, path))
+        yield
+    finally:
+        for old, path in kept:
+            with contextlib.suppress(OSError):
+                old.unlink() if path.exists() else os.replace(old, path)
+
+
 def png_size(path):
     head = path.read_bytes()[:24]
     return "%dx%d" % struct.unpack(">II", head[16:24]) if head[:8] == b"\x89PNG\r\n\x1a\n" and len(head) == 24 else "unreadable"
@@ -313,29 +499,41 @@ def png_size(path):
 
 def frames_result(job, code, frames, problems):
     """Only the frames of this run are moved to the user's folder; nothing in it is cleared."""
+    if job.args.dry_run:
+        return None
     frames = [Path(shutil.move(str(path), str(job.out / path.name))) for path in frames]
     if code is None:
-        return job.timed_out()
+        return job.timed_out(problems)
     if not frames:
         return Result(FAULT, ["no frame was written (exit %s)" % code], problems)
-    size = png_size(frames[-1])
+    size, asked = png_size(frames[-1]), job.args.frames
     lines = ["%d frames, %s at 30 fps; look at the last one, not the first" % (len(frames), size)]
     if size != job.args.size:
         lines.append("asked for %s: the project's own window size decided" % job.args.size)
-    return Result(FAULT if problems or code or size == "unreadable" else PASS, lines, problems, [frames[-1]])
+    short = len(frames) < asked - max(2, asked // 10)
+    if short:
+        lines.append("asked for %d frames: the game ended before that" % asked)
+    return Result(FAULT if problems or code or size == "unreadable" else NO_VERDICT if short else PASS, lines, problems, [frames[-1]])
 
 
 def junit_result(report, code, problems, name):
     try:
         root = ElementTree.parse(report).getroot()
     except (OSError, ElementTree.ParseError):
-        return Result(NO_VERDICT if not problems else FAULT, ["%s wrote no report (exit %s)" % (name, code)], problems)
+        return Result(FAULT if problems else NO_VERDICT, ["%s wrote no report (exit %s)" % (name, code)], problems)
     cases = list(root.iter("testcase"))
     failed = [case for case in cases if case.find("failure") is not None or case.find("error") is not None]
+    skipped = [case for case in cases if case.find("skipped") is not None and case not in failed]
     if not cases:
-        return Result(NO_VERDICT, ["%s ran no test" % name], problems)
-    return Result(FAULT if failed or problems or code else PASS, ["%s: %d of %d tests passed" % (name, len(cases) - len(failed), len(cases))],
+        return Result(FAULT if problems else NO_VERDICT, ["%s ran no test" % name], problems)
+    return Result(*counted(name + ": ", len(cases) - len(failed) - len(skipped), len(skipped), len(cases), failed or problems or code),
                   ["failed: %s" % ".".join(filter(None, (case.get("classname"), case.get("name")))) for case in failed] + problems)
+
+
+def counted(name, passed, skipped, total, faults):
+    """(verdict, lines) of a test run: a skipped test has not passed, and with none that passed there is no verdict."""
+    line = "%s%d of %d tests passed" % (name, passed, total) + (", %d skipped" % skipped if skipped else "")
+    return FAULT if faults else PASS if passed else NO_VERDICT, [line]
 
 
 # ---------------------------------------------------------------- Unity
@@ -349,10 +547,23 @@ class Unity:
         found = re.search(r"m_EditorVersion:\s*(\S+)", text)
         self.wanted = found.group(1) if found else ""
         local = os.path.expandvars(r"%LOCALAPPDATA%\Unity\bin\unity.exe") if WINDOWS else ""
-        self.exe = shutil.which("unity") or (local if os.path.isfile(local) else None)
+        self.exe = which("unity") or (local if os.path.isfile(local) else None)
+
+    def _editors(self):
+        """The installed editor versions, or None when the unity command did not say."""
+        try:
+            said = subprocess.run([self.exe, "editors", "-i", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60).stdout
+            return [str(item["version"]) for item in json.loads(said)["data"]["items"] if item.get("installed")]
+        except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+            return None
 
     def missing(self):
-        return None if self.exe else "Unity's command line tool `unity` was not found; Unity's page: https://docs.unity.com/en-us/unity-cli"
+        if not self.exe:
+            return "Unity's command line tool `unity` was not found; Unity's page: https://docs.unity.com/en-us/unity-cli"
+        have = self._editors()
+        if self.wanted and have is not None and self.wanted not in have:
+            return "Unity %s, which this project was saved with, is not installed (installed: %s)" % (self.wanted, ", ".join(have) or "none")
+        return None
 
     def version(self):
         return self.wanted
@@ -362,7 +573,7 @@ class Unity:
 
     def info(self):
         cli = subprocess.run([self.exe, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
-        return {"unity command": cli, "live editor": "`unity command --query <word>` once `unity pipeline install` added the package",
+        return {"unity command": cli, "live editor": "`unity command --query <word>` once `unity pipeline install --project-path <project>` added the package",
                 "official guides": "`unity skill show --skill unity-cli` (also unity-pipeline, create-ui, light-scene ...)"}
 
     def _args(self, job):
@@ -387,7 +598,7 @@ class Unity:
     def test(self, job):
         report = job.folder / "results.xml"
         modes = [job.args.mode] if job.args.mode else ["EditMode", "PlayMode"]
-        lines, problems, total = [], [], 0
+        lines, problems, ran, good = [], [], 0, 0
         for mode in modes:
             report.unlink(missing_ok=True)
             argv = [self.exe, "test", str(self.root), "--mode", mode, "-o", str(report), *self._args(job)]
@@ -397,30 +608,37 @@ class Unity:
             except (OSError, ElementTree.ParseError):
                 if job.args.dry_run:
                     continue
-                return self._outcome(code, text)
-            count, passed = int(root.get("total") or 0), int(root.get("passed") or 0)
-            total += count
-            lines.append("%s: %d of %d tests passed" % (mode, passed, count))
+                early = self._outcome(code, text)
+                return Result(FAULT if problems else early.code, lines + ["%s: %s" % (mode, line) for line in early.lines], problems + early.problems)
+            total, passed, skipped, unsure = (int(root.get(key) or 0) for key in ("total", "passed", "skipped", "inconclusive"))
+            ran, good = ran + total, good + passed
+            lines += counted(mode + ": ", passed, skipped + unsure, total, False)[1]
             for case in root.iter("test-case"):
                 if case.get("result") == "Failed":
                     message = (case.findtext("failure/message") or "").strip().splitlines()
                     problems.append("failed: %s%s" % (case.get("fullname"), "  " + message[0].strip() if message else ""))
             if code != 0 and not problems:
                 problems.append("%s ended with exit %s" % (mode, code))
-        return Result(FAULT if problems else PASS if total else NO_VERDICT, lines if total else lines + ["the project has no tests"], problems)
+        return Result(FAULT if problems else PASS if good else NO_VERDICT, lines if ran else lines + ["the project has no tests"], problems)
 
     def build(self, job):
         target = job.args.target or ("StandaloneWindows64" if WINDOWS else "StandaloneOSX" if sys.platform == "darwin" else "StandaloneLinux64")
         ending = {"StandaloneWindows64": ".exe", "StandaloneOSX": ".app", "Android": ".apk"}.get(target, "")
         what = ["--profile", job.args.preset] if job.args.preset else ["--target", target]
         output = job.out / (self.name + ending)
-        code, text = job.run([self.exe, "build", str(self.root), *what, "-o", str(output), "--no-tail", *self._args(job)])
-        if code == 0 and output.exists():
+        begin = time.time()
+        with set_aside(job, [output]):
+            code, text = job.run([self.exe, "build", str(self.root), *what, "-o", str(output), "--no-tail", *self._args(job)])
+            # Some targets make a folder; that one is new when a file in it is.
+            made = output.is_file() or any(path.stat().st_mtime >= begin - 2 for path in output.rglob("*") if path.is_file())
+        if code == 0 and made:
             return Result(PASS, [" ".join(what)], files=[output])
+        if code == 0:
+            return Result(FAULT, ["Unity reported success and wrote no game to %s" % output])
         return self._outcome(code, text)
 
     def shot(self, job):
-        raise Stop(USAGE, "Unity has no unattended capture without its Pipeline package. Once: unity pipeline install \"%s\". "
+        raise Stop(USAGE, "Unity has no unattended capture without its Pipeline package. Once: unity pipeline install --project-path \"%s\". "
                           "Then with the editor open: unity command capture game_view --output-path shot.png --project-path \"%s\"" % (self.root, self.root))
 
 
@@ -439,6 +657,8 @@ def unreal_roots():
     """{version or build id: engine folder} from the launcher's list and the registry of source builds."""
     named = os.environ.get("UABS_UNREAL_ROOT")
     if named:
+        if not (Path(named) / "Engine" / "Build" / "Build.version").is_file():
+            raise Stop(MISSING, "UABS_UNREAL_ROOT names no engine folder (it holds a folder `Engine`): %s" % named)
         return {"UABS_UNREAL_ROOT": Path(named)}
     roots = {}
     listing = Path(os.environ.get("ProgramData") or "/nowhere") / "Epic" / "UnrealEngineLauncher" / "LauncherInstalled.dat"
@@ -461,6 +681,11 @@ def unreal_roots():
     return {name: root for name, root in roots.items() if (root / "Engine" / "Build" / "Build.version").is_file()}
 
 
+# What stops a C++ build before it reads the project's code: the PC, not the project.
+UNREAL_NOT_THE_CODE = re.compile(r"(?i)Live Coding is active|conflicting instance|(?:visual studio|visual c\+\+|compiler|toolchain|windows sdk|dotnet sdk)"
+                                 r"[^\n]*(?:not found|not installed|must be installed|missing)|unable to find (?:an install|a valid|valid)[^\n]*|no space left|not enough space")
+
+
 def unreal_map(name):
     """The engine's own name of a map. Git Bash turns /Game/X into C:/Program Files/Git/Game/X, and people pass the .umap file."""
     name = name.replace("\\", "/")
@@ -469,6 +694,9 @@ def unreal_map(name):
         return "/Game/" + inside[1]
     drive = re.match(r"(?:[A-Za-z]:/(?:.*?/)?)?(Game/.+)$", name)
     return "/" + drive[1] if drive else name
+
+
+UNREAL_TEST = r"Test Completed\. Result=\{(\w+)\} Name=\{[^}]*\} Path=\{([^}]*)\}"
 
 
 class Unreal:
@@ -483,7 +711,8 @@ class Unreal:
         self.wanted = str(self.data.get("EngineAssociation") or "")
         self.roots = unreal_roots()
         self.engine = self.roots.get(self.wanted) or self.roots.get("UABS_UNREAL_ROOT")
-        self.has_code = (self.root / "Source").is_dir()
+        self.targets = sorted((self.root / "Source").glob("*.Target.cs"))
+        self.has_code = bool(self.targets)
 
     def missing(self):
         if self.engine:
@@ -507,7 +736,7 @@ class Unreal:
         return []
 
     def info(self):
-        return {"C++ code": "yes" if self.has_code else "no", "tests": "Automation filter `Project` (use --filter for another)",
+        return {"C++ code": "yes" if self.has_code else "no", "tests": "Automation tests that start with `Project.` (--filter takes another start)",
                 "engine folder": str(self.engine)}
 
     def _tool(self, *parts):
@@ -519,14 +748,28 @@ class Unreal:
     def _editor(self):
         return [self._tool("Binaries", "Win64", "UnrealEditor-Cmd.exe") if WINDOWS else self._tool("Binaries", "Linux", "UnrealEditor-Cmd"), str(self.file)]
 
+    def _editor_target(self):
+        """The name in Source/<name>.Target.cs. It stays the same when the project file is renamed."""
+        names = [path.name[:-len(".Target.cs")] for path in self.targets
+                 if re.search(r"TargetType\.Editor\b", path.read_text(encoding="utf-8-sig", errors="replace"))]
+        usual = self.name + "Editor"
+        return usual if usual in names or not names else names[0]
+
     def _compile(self, job):
         if not self.has_code:
             return None
         script = self._tool("Build", "BatchFiles", "Build.bat") if WINDOWS else self._tool("Build", "BatchFiles", "Linux", "Build.sh")
-        code, text = job.run([script, self.name + "Editor", "Win64" if WINDOWS else "Linux", "Development", "-Project=%s" % self.file, "-WaitMutex"])
+        code, text = job.run([script, self._editor_target(), "Win64" if WINDOWS else "Linux", "Development", "-Project=%s" % self.file, "-WaitMutex"])
         if code == 0:
             return None
-        return job.timed_out() if code is None else Result(FAULT, ["the C++ code does not build"], unreal_problems(text) or text.splitlines()[-8:])
+        problems = unreal_problems(text)
+        if code is None:
+            return job.timed_out(problems)
+        other = UNREAL_NOT_THE_CODE.search(text)
+        if other and not re.search(r"\berror (C|LNK)\d+|: error: ", text):
+            why = "the project is open in the editor (Live Coding)" if "live coding" in other[0].lower() else "Unreal could not start the C++ build on this PC"
+            return Result(NO_VERDICT, [why], problems or last_lines(text))
+        return Result(FAULT, ["the C++ code does not build"], problems or last_lines(text))
 
     def _epic_folders(self):
         """The engine plugins' content folders: their Blueprints are Epic's to check."""
@@ -546,7 +789,7 @@ class Unreal:
         code, text = job.run([*self._editor(), "-run=CompileAllBlueprints", "-IgnoreFolder=" + ",".join(self._epic_folders()),
                               "-unattended", "-nullrhi", "-nosplash", "-stdout"])
         if code is None:
-            return job.timed_out()
+            return job.timed_out(unreal_problems(text)[-8:])
         done = re.search(r"Compiling Completed with (\d+) errors and (\d+) warnings and (\d+) blueprints that failed to load", text)
         problems = unreal_problems(text)
         if not done:
@@ -560,19 +803,28 @@ class Unreal:
         failed = self._compile(job)
         if failed:
             return failed
-        wanted = job.args.filter or "Project"
+        # A bare name matches anywhere, and dozens of the engine's own tests have "Project" somewhere in theirs. ^ is "starts with".
+        wanted = "+".join(part if part.startswith(("^", "StartsWith:", "Group:")) else "^" + part
+                          for part in (job.args.filter or "Project.").split("+"))
         code, text = job.run([*self._editor(), "-ExecCmds=Automation RunTests %s;Quit" % wanted, "-ReportExportPath=%s" % (job.folder / "report"),
                               "-unattended", "-nullrhi", "-nosplash", "-stdout", "-FullStdOutLogOutput"])
+        failed = [path for result, path in re.findall(UNREAL_TEST, text) if result not in ("Success", "Skipped")]
         if code is None:
-            return job.timed_out()
+            stopped = job.timed_out(["failed: " + path for path in failed])
+            stopped.code = FAULT if failed else NO_VERDICT
+            return stopped
         if "No automation tests matched" in text:
             return Result(NO_VERDICT, ["no automation test matches `%s`" % wanted])
-        results = re.findall(r"Test Completed\. Result=\{(\w+)\} Name=\{[^}]*\} Path=\{([^}]*)\}", text)
-        failed = [path for result, path in results if result != "Success"]
+        results = re.findall(UNREAL_TEST, text)
         if not results:
             return Result(NO_VERDICT, ["the editor stopped with exit %s and ran no test" % code], unreal_problems(text)[-8:])
-        return Result(FAULT if failed or code else PASS, ["%d of %d tests passed" % (len(results) - len(failed), len(results)),
-                                                         "not covered: tests that need a picture (this run has no graphics)"],
+        skipped = sum(result == "Skipped" for result, _ in results)
+        verdict, lines = counted("", len(results) - len(failed) - skipped, skipped, len(results), failed or code)
+        lines.append("not covered: tests that need a picture (this run has no graphics)")
+        if verdict == PASS and {path for result, path in results if result == "Success"} == {"Project.Maps.PIE"}:
+            return Result(NO_VERDICT, ["the project has no tests of its own that start with `Project.` (--filter takes another start)",
+                                       "the engine's own check passed: the project's maps open and play"])
+        return Result(verdict, lines,
                       ["failed: " + path for path in failed] + ([line for line in unreal_problems(text) if "Automation" in line] if failed else []))
 
     def build(self, job):
@@ -581,16 +833,21 @@ class Unreal:
                 "-clientconfig=%s" % ("Development" if job.args.debug else "Shipping"), "-cook", "-stage", "-pak", "-archive",
                 "-archivedirectory=%s" % job.out, "-unattended", "-utf8output", "-nop4"]
         lines = ["%s build" % ("Development" if job.args.debug else "Shipping")]
-        code, text = job.run(argv + (["-build"] if self.has_code else []))
-        # A project without code still needs a compiled target when its plugins differ from the engine's defaults. The
-        # engine gives the reason once; later runs only miss a file. The target it wrote for itself is there each time.
-        if code and not self.has_code and any((self.root / "Intermediate" / "Source").glob("*.Target.cs")):
-            reason = re.search(r"is being treated as a code-based project .* because: (.+?)\.? Creating", text)
-            lines.append("no code of its own, but it needs a C++ compiler: %s" % (reason[1] if reason else "its plugins differ from the engine's defaults"))
-            code, text = job.run(argv + ["-build"])
+
+        def games():
+            return sorted(path for path in job.out.glob("*/*") if path.suffix.lower() in (".exe", ".sh", ".apk"))
+        left = [path.with_suffix("") for path in job.out.glob("*/*.uabs-old")]      # by a run that was ended from outside
+        with set_aside(job, dict.fromkeys(games() + left)):
+            code, text = job.run(argv + (["-build"] if self.has_code else []))
+            # A project without code still needs a compiled target when its plugins differ from the engine's defaults. The
+            # engine gives the reason once; later runs only miss a file. The target it wrote for itself is there each time.
+            if code and not self.has_code and any((self.root / "Intermediate" / "Source").glob("*.Target.cs")):
+                reason = re.search(r"is being treated as a code-based project .* because: (.+?)\.? Creating", text)
+                lines.append("no code of its own, but it needs a C++ compiler: %s" % (reason[1] if reason else "its plugins differ from the engine's defaults"))
+                code, text = job.run(argv + ["-build"])
+            made = games()
         if code is None:
-            return job.timed_out()
-        made = sorted(path for path in job.out.glob("*/*") if path.suffix.lower() in (".exe", ".sh", ".apk"))
+            return job.timed_out(unreal_problems(text)[-8:])
         return Result(PASS if code == 0 and made else FAULT, lines,
                       unreal_problems(text) if code or not made else [], made)
 
@@ -614,11 +871,10 @@ class Job:
     def __init__(self, engine, args):
         self.args = args
         self.limit = args.timeout or LIMITS[args.command]
-        self.folder = Path(tempfile.gettempdir()) / "uabs-engine" / re.sub(r"[^\w.-]+", "-", "%s-%s" % (engine.name, args.command))
-        shutil.rmtree(self.folder, ignore_errors=True)
-        self.folder.mkdir(parents=True, exist_ok=True)
+        name = re.sub(r"[^\w.-]+", "-", "%s-%s-%d" % (engine.name, args.command, os.getpid()))
+        self.folder = Path(tempfile.gettempdir()) / "uabs-engine" / name
         self.log = self.folder / "run.log"
-        self.out = None
+        self.out, self.cut = None, False
         if args.command in ("build", "shot"):
             if not args.out:
                 raise Stop(USAGE, "--out FOLDER is needed: where the %s go%s" % (("game", "es") if args.command == "build" else ("frames", "")))
@@ -626,16 +882,35 @@ class Job:
             if self.out == engine.root or (isinstance(engine, Godot) and engine.root in self.out.parents):
                 raise Stop(USAGE, "--out must be outside the project folder, or the engine imports its own output")
             if not args.dry_run:
-                self.out.mkdir(parents=True, exist_ok=True)
+                try:
+                    self.out.mkdir(parents=True, exist_ok=True)
+                except OSError as exc:
+                    raise Stop(USAGE, "--out is not a folder that can be made: %s" % exc) from exc
 
-    def run(self, argv):
+    def begin(self):
+        """This run's own work folder, once the PC is ours. The ones of last week go."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        for old in self.folder.parent.iterdir():
+            with contextlib.suppress(OSError):
+                if old.stat().st_mtime < time.time() - 7 * 86400:
+                    shutil.rmtree(old, ignore_errors=True)
+
+    def run(self, argv, error=None):
+        argv = [str(part) for part in argv]
         if self.args.dry_run:
-            print("  " + subprocess.list2cmdline([str(part) for part in argv]))
+            line = command_line(argv)
+            print("  " + (line if isinstance(line, str) else subprocess.list2cmdline(line)))
             return 0, ""
-        return run([str(part) for part in argv], self.log, self.limit)
+        begin = time.monotonic()
+        code, text = run(argv, self.log, self.limit, error=error)
+        self.cut = code is None and time.monotonic() - begin < self.limit
+        return code, text
 
-    def timed_out(self):
-        return Result(NO_VERDICT, ["stopped at the time limit of %d s; raise it with --timeout" % self.limit])
+    def timed_out(self, problems=()):
+        """What the engine had already named still counts."""
+        why = "stopped: after a script error the run never came to its end" if self.cut else (
+            "stopped at the time limit of %d s; raise it with --timeout" % self.limit)
+        return Result(FAULT if any(GODOT_BROKEN.search(line) for line in problems) else NO_VERDICT, [why], problems)
 
 
 def hold_lock(name, seconds, wait):
@@ -658,7 +933,7 @@ def parse(argv):
     ap.add_argument("command", choices=("info", *LIMITS))
     ap.add_argument("project", nargs="?", default=".", help="project folder (default: here)")
     ap.add_argument("--out", help="build, shot: folder for the result, outside the project")
-    ap.add_argument("--filter", help="test: only tests whose name matches")
+    ap.add_argument("--filter", help="test: only tests whose name matches (Unreal: starts with this)")
     ap.add_argument("--mode", choices=("EditMode", "PlayMode"), help="test, Unity: one mode only (default: both)")
     ap.add_argument("--preset", help="build: Godot export preset or Unity build profile (default: the first preset)")
     ap.add_argument("--target", help="build: Unity target or Unreal platform (default: this system)")
@@ -666,14 +941,15 @@ def parse(argv):
     ap.add_argument("--scene", help="shot: scene (Godot) or map such as /Game/Maps/Main (Unreal); default: the start scene")
     ap.add_argument("--frames", type=int, default=90, help="shot: frames to render at 30 fps (default 90)")
     ap.add_argument("--size", default="1280x720", help="shot: WIDTHxHEIGHT")
+    ap.add_argument("--upgrade", action="store_true", help="Godot: open a project of another version, which changes its files")
     ap.add_argument("--timeout", type=int, help="seconds per engine start (default: %s)" % ", ".join("%s %d" % pair for pair in LIMITS.items()))
     ap.add_argument("--cores", type=int, help="use only this many processor threads")
     ap.add_argument("--wait", type=int, default=1800, help="seconds to wait while another engine run holds the PC")
     ap.add_argument("--dry-run", action="store_true", help="print the engine commands, run nothing")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
-    if not re.fullmatch(r"[1-9]\d*x[1-9]\d*", args.size) or args.frames < 1 or (args.cores is not None and args.cores < 1):
-        ap.error("--size is WIDTHxHEIGHT; --frames and --cores are at least 1")
+    if not re.fullmatch(r"[1-9]\d*x[1-9]\d*", args.size) or min(args.frames, args.cores or 1, args.timeout or 1) < 1 or 0 in (args.cores, args.timeout):
+        ap.error("--size is WIDTHxHEIGHT; --frames, --cores and --timeout are at least 1")
     return args
 
 
@@ -700,6 +976,8 @@ def main(argv=None):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     args = parse(argv)
+    if not WINDOWS:     # ended from outside: the way out stops the engine and frees the lock
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     holder = None
     try:
         kind, project = project_of(args.project)
@@ -708,7 +986,7 @@ def main(argv=None):
         if reason:
             raise Stop(MISSING, reason)
         if args.command == "info":
-            facts = {"engine": engine.title, "version": engine.version(), "project": str(engine.root), "project wants": engine.wanted or "any",
+            facts = {"engine": engine.title, "version": engine.version(), "project": str(project), "project wants": engine.wanted or "any",
                      **engine.info(), "notes": engine.notes()}
             if args.json:
                 print(json.dumps(facts, indent=1))
@@ -717,13 +995,17 @@ def main(argv=None):
                     for item in value if isinstance(value, list) else [value]:
                         print("%-15s %s" % (key, item))
             return PASS
+        unfit = engine.unfit(args) if kind == "godot" else None
+        if unfit:
+            raise Stop(MISSING, unfit)
         job = Job(engine, args)
         if args.dry_run:
             getattr(engine, args.command)(job)
             return PASS
         if args.cores:
             limit_cores(args.cores)
-        holder = hold_lock("%s %s" % (args.command, engine.name), job.limit * 3 + 60, args.wait)
+        holder = hold_lock("%s %s" % (args.command, engine.name), job.limit * 5 + 60, args.wait)
+        job.begin()
         begin = time.time()
         result = getattr(engine, args.command)(job)
         show(args, engine, result, time.time() - begin, job.log)
@@ -731,6 +1013,10 @@ def main(argv=None):
     except Stop as exc:
         print(str(exc), file=sys.stderr)
         return exc.code
+    except Exception as exc:  # exit 1 says the project has a fault, and this is not one
+        where = traceback.extract_tb(exc.__traceback__)[-1]
+        print("NO VERDICT  the tool failed, not the project: %s: %s (%s:%d)" % (type(exc).__name__, exc, Path(where.filename).name, where.lineno), file=sys.stderr)
+        return NO_VERDICT
     finally:
         if holder:
             machine_lock.release("game-engine", holder)

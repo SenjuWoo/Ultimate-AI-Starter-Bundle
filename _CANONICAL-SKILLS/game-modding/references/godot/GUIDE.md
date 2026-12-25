@@ -41,8 +41,17 @@ is for reading and patching: never publish it.
 3. **A pack that overrides files**: `ProjectSettings.load_resource_pack("res://mod.pck")` puts your files over the ones
    with the same path. Make the pack with the matching editor (`--export-pack "<preset>" mod.pck`) and only your files.
    Something has to call it: a mod loader, or step 4.
-4. **`override.cfg` beside the exe** changes project settings without touching the game; an `[autoload]` entry there
-   starts your script when it lies in a pack the game loads.
+4. **`override.cfg` beside the exe** changes project settings without touching the game, and starts a script of yours that
+   lies there as a plain file. Tried on a game exported from 4.8, with `loader.gd` and `mod.pck` beside the exe:
+
+   ```ini
+   [autoload]
+   Loader="*res://loader.gd"
+   ```
+
+   and in `loader.gd` (`extends Node`): `func _init(): ProjectSettings.load_resource_pack("res://mod.pck")`. An autoload
+   that lies only inside `mod.pck` is not found: nothing has loaded the pack yet. A game can switch `override.cfg` off
+   (`application/config/disable_project_settings_override`).
 5. **Replacing the game's own pack** breaks with every update and every other mod: only for personal tests.
 
 ## Prove it

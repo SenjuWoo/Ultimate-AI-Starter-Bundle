@@ -23,20 +23,21 @@ cannot be used by a second one: drive the open editor instead.
 
 ## Drive the open editor
 
-Once per project: `unity pipeline install <dir>` (package `com.unity.pipeline`, Unity 6.0 or newer). Then, always with
+Once per project: `unity pipeline install --project-path <dir>` (package `com.unity.pipeline`, Unity 6.0 or newer). Then, always with
 `--project-path <dir>`:
 
 ```
 unity status --until-ready                 the editor is connected
 unity command --query <word>               find a command; do not guess names
 unity recompile                            compile and list the errors
-unity command script eval '<C#>'           run C# in the editor
+unity command script eval --file <file.cs>  run C# in the editor (Windows PowerShell 5.1 breaks quotes in inline code)
 unity command capture game_view --output-path shot.png
 unity command console status               errors since the last look
 ```
 
-An agent with a shell uses these directly. A host without one: `unity mcp configure <client>` (add
-`--exclude-annotations destructive` to hide the tools that delete or run code). The third-party Unity-MCP of the
+An agent with a shell uses these directly. A host without one: `unity mcp configure <client>`. To hide the tools that
+delete or run code, add `--exclude-annotations` and `destructive` by hand to the arguments of the entry it wrote, so the
+server starts as `unity mcp --exclude-annotations destructive`; `configure` itself refuses that option. The third-party Unity-MCP of the
 `engine-unity` profile stays as the alternative; Unity's older MCP server inside its AI Assistant package is retired.
 A broken script opens the editor in Safe Mode, where the package does not load: fix the compile errors first.
 
@@ -68,7 +69,7 @@ Read the one that fits before working in that area: they are written for the ins
 | 6.5 | the editor log in `<project>/Logs/Editor.log` | the one in `%LOCALAPPDATA%` |
 | 6.4 | URP or HDRP; custom URP passes through render graph | the built-in pipeline for a new game, `ScriptableRenderPass.Execute` |
 
-The scripting runtime of 6.7 is still Mono or IL2CPP: no .NET 10 features. An `Awaitable` may be awaited once.
+Scripts run on Mono or IL2CPP, so no .NET 10 features; the CoreCLR back end 6.7 adds is experimental, not for a game you ship. An `Awaitable` may be awaited once.
 Upgrade pages: <https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67>.
 
 ## Making it good

@@ -1301,6 +1301,35 @@ try {
     if (-not $RemoveState) {
       if (Test-Path -LiteralPath $StateRoot -PathType Container) { Add-Left 'state' $StateRoot 'kept by default (ledgers, logs, backups)' 'Run with -Apply -RemoveState to clear it.' }
     } elseif (Test-Path -LiteralPath $StateRoot -PathType Container) {
+      # A server built into this folder (TOOLS\pinned_mcp.py) goes with it, so the project entries
+      # that start it go first, while the record of them is still here.
+      $builtServers = Join-Path $StateRoot 'mcp-servers'
+      if (Test-Path -LiteralPath $builtServers -PathType Container) {
+        $record = $null
+        try { $record = ([IO.File]::ReadAllText((Join-Path $StateRoot 'mcp-profiles.json')) | ConvertFrom-Json).profiles } catch { }
+        $defined = ([IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\PROFILES.json')) | ConvertFrom-Json).profiles
+        $builtProfiles = @($defined | Where-Object {
+          @($_.servers | Where-Object { ($_.args -join ' ') -like '*\Ultimate-AI-Starter-Bundle\mcp-servers\*' }).Count -and
+          $record -and @($record.PSObject.Properties.Name) -contains $_.id
+        } | ForEach-Object { [string]$_.id })
+        if ($builtProfiles.Count) {
+          $builtConfigs = @(foreach ($id in $builtProfiles) {
+            $known = $record.$id.projects
+            foreach ($project in @(if ($known) { $known.PSObject.Properties.Name })) {
+              foreach ($prov in 'Claude', 'Grok', 'Codex', 'Antigravity') { (Get-UabsProviderProjectTarget -Provider $prov -ProjectPath $project).Path }
+            }
+          }) + @((Get-UabsMcpTargets).Values | ForEach-Object { $_.Path }) | Select-Object -Unique
+          [void](Register-Change -rcKind 'run-tool' -rcPath ('TOOLS\Set-McpProfile.ps1 -Disable ' + ($builtProfiles -join ',')) -rcDetail 'remove the project entries of MCP servers built into the state folder' -rcBackups $builtConfigs -rcAction {
+            & (Join-Path $PackRoot 'TOOLS\Set-McpProfile.ps1') -Disable $builtProfiles -PackRoot $PackRoot 6>&1 | Out-Null
+          })
+        }
+        $hRoot = Get-ProviderHomePath 'Hermes'
+        foreach ($y in @((Join-Path $hRoot 'config.yaml')) + @(Get-HermesProfileDirs | ForEach-Object { Join-Path $_.FullName 'config.yaml' })) {
+          if ((Test-Path -LiteralPath $y -PathType Leaf) -and ([IO.File]::ReadAllText($y) -replace '[\\/]+', '/').Contains('/Ultimate-AI-Starter-Bundle/mcp-servers/')) {
+            Add-Left 'mcp' $y 'Hermes starts an MCP server from the state folder, and only Hermes itself may rewrite its YAML config' 'With Hermes installed: hermes -p <profile> mcp remove godot'
+          }
+        }
+      }
       # Kept even with -RemoveState: compilers, plugin sources the apps load,
       # companion folders and the companion registry.
       $alwaysKeep = @('toolchains', 'plugins-src', 'hermes-plugin-src', 'codex-plugin-src', 'codex-marketplace', 'forge-src', 'spookys-automod-toolkit', 'BUNDLED-TOOLS')

@@ -563,8 +563,17 @@ try {
   }
   # A server with `match` changed its launcher, not only its version (an npm package became a local build).
   $built = 'C:\state\mcp-servers\docs\0123\index.js'
+  # Launches that only look like it. Every one of them is the user's.
+  $lookalikes = @(
+    @('node', 'C:\mine\docs-mcp\index.js'), @('node', 'D:\mcp-servers\docs\index.js'), @('node', 'D:\mcp-servers\docs\0123\index.js'),
+    @('node', 'C:\state\mcp-servers\docs\0123\other.js'), @('node', '--inspect', 'C:\state\mcp-servers\docs\0123\index.js'),
+    @('node', 'C:\state\mcp-servers\docs\0123\index.js', '--read-only'),
+    @('npx', '-y', '@team/docs-mcp-extended@1.0.0'), @('npx', '-y', '@team/docs-mcp'), @('npx', '@team/docs-mcp@1.0.0'),
+    @('npx', '-y', '@team/docs-mcp@1.0.0', '--read-only'), @('cmd', '/c', 'npx', '-y', '@team/docs-mcp@1.0.0'),
+    @('mcp-proxy', '--port', '9', 'npx', '-y', '@team/docs-mcp@1.0.0'), @('npx -y @team/docs-mcp@1.0.0')
+  )
   $moved = @{ id = 'docs'; command = 'node'; args = @($built); env_static = @{ APP = 'C:\app.exe' }; note = 'fixture'; key = $null
-              match = @('@team/docs-mcp', '/mcp-servers/docs/') }
+              match = @('npx\n-y\n@team/docs-mcp@\d[\w.+-]*', 'node\n.+/state/mcp-servers/docs/\w+/index\.js') }
   foreach ($provider in @('Codex', 'Grok')) {
     $write = @{ Section = 'mcp_servers'; Servers = @($moved); Provider = $provider; Refresh = $true; KeepUserState = $true }
     Case "$provider moves the bundle's own entry to a new launcher" {
@@ -592,6 +601,29 @@ try {
         Assert ([IO.File]::ReadAllText($path) -ceq $text) 'the file was changed'
       }
     }
+    Case "$provider takes no look-alike for the bundle's own entry, neither to refresh nor to remove" {
+      $forget = @{ Section = 'mcp_servers'; Ids = @('docs'); Servers = @($moved); Provider = $provider }
+      foreach ($launch in $lookalikes) {
+        $list = @($launch | Select-Object -Skip 1 | ForEach-Object { ConvertTo-UabsTomlString $_ }) -join ', '
+        # The app sorts the rows: arguments first.
+        foreach ($rows in @("command = `"$($launch[0])`"`nargs = [$list]`n", "args = [$list]`ncommand = '$($launch[0])'`n")) {
+          $text = "[mcp_servers.docs]`n$rows`n[mcp_servers.other]`ncommand = `"x`"`n"
+          $path = New-Fixture $text
+          foreach ($refresh in $true, $false) {
+            $script:UabsKeptEntries.Clear()
+            Assert (-not @(Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($moved) -Provider $provider -Refresh:$refresh).Count) ('a change was reported for ' + ($launch -join ' '))
+            Assert (-not @(Select-UabsBundleServers $provider @($moved)).Count) ('counted as the bundle''s: ' + ($launch -join ' '))
+          }
+          Assert (-not @(Remove-UabsMcpToml -Path $path @forget).Count) ('removed: ' + ($launch -join ' '))
+          Assert ([IO.File]::ReadAllText($path) -ceq $text) ('the file was changed for ' + ($launch -join ' '))
+        }
+      }
+      $path = New-Fixture "[mcp_servers.docs]`nargs = ['-y', '@team/docs-mcp@1.0.0']`ncommand = 'npx'`n`n[mcp_servers.other]`ncommand = `"x`"`n"
+      Assert ((@(Remove-UabsMcpToml -Path $path @forget) -join ',') -ceq 'docs' -and -not (Read-Toml $path).docs -and (Read-Toml $path).other) 'the bundle''s own entry was not removed'
+      # A table that names nothing to start is damaged: the refresh repairs it.
+      $path = New-Fixture "[mcp_servers.docs]`nenabled_tools = [`"read`"]`n"
+      Assert (@(Add-UabsMcpToml -Path $path @write) -contains 'docs' -and (Read-Toml $path).docs.command -eq 'node') 'a damaged entry was not repaired'
+    }
   }
   Case 'JSON moves the bundle''s own entry to a new launcher and leaves one of the user''s alone' {
     $write = @{ Section = 'mcpServers'; Servers = @($moved); Provider = 'Claude'; Refresh = $true; KeepUserState = $true }
@@ -607,6 +639,27 @@ try {
     $path = New-Fixture $text
     Assert (-not @(Add-UabsMcpJson -Path $path @write).Count) 'a change was reported'
     Assert ([IO.File]::ReadAllText($path) -ceq $text) 'the file was changed'
+  }
+  Case 'JSON takes no look-alike for the bundle''s own entry, neither to refresh nor to remove' {
+    $write = @{ Section = 'mcpServers'; Servers = @($moved); Provider = 'Antigravity' }
+    $entries = @(foreach ($launch in $lookalikes) { ConvertTo-Json -Compress -InputObject @{ command = $launch[0]; args = @($launch | Select-Object -Skip 1) } })
+    # A server on the web, in the spelling of each app.
+    $entries += @('url', 'serverUrl', 'httpUrl' | ForEach-Object { '{"' + $_ + '":"https://docs.example.test/mcp","headers":{"A":"1"}}' })
+    foreach ($entry in $entries) {
+      $text = '{"mcpServers":{"docs":' + $entry + '}}'
+      $path = New-Fixture $text
+      foreach ($refresh in $true, $false) {
+        $script:UabsKeptEntries.Clear()
+        Assert (-not @(Add-UabsMcpJson -Path $path @write -Refresh:$refresh).Count) ('a change was reported for ' + $entry)
+        Assert (-not @(Select-UabsBundleServers 'Antigravity' @($moved)).Count) ('counted as the bundle''s: ' + $entry)
+      }
+      Assert (-not @(Remove-UabsMcpJson -Path $path -Section 'mcpServers' -Ids @('docs') -Servers @($moved) -Provider 'Antigravity').Count) ('removed: ' + $entry)
+      Assert ([IO.File]::ReadAllText($path) -ceq $text) ('the file was changed for ' + $entry)
+    }
+    $path = New-Fixture '{"mcpServers":{"docs":{"command":"npx","args":["-y","@team/docs-mcp@1.0.0"]},"other":{"command":"x"}}}'
+    Assert ((@(Remove-UabsMcpJson -Path $path -Section 'mcpServers' -Ids @('docs') -Servers @($moved) -Provider 'Claude') -join ',') -ceq 'docs') 'the bundle''s own entry was not removed'
+    $path = New-Fixture '{"mcpServers":{"docs":{"disabledTools":["write"]}}}'
+    Assert (@(Add-UabsMcpJson -Path $path @write -Refresh) -contains 'docs' -and [IO.File]::ReadAllText($path) -match '"command"') 'a damaged entry was not repaired'
   }
   Case 'A web server that becomes a command loses its web settings in JSON too' {
     $path = New-Fixture '{"mcpServers":{"docs":{"type":"http","url":"https://example.test/mcp","headers":{"A":"1"},"note":"mine"}}}'
@@ -836,6 +889,31 @@ def save_config(cfg):
     $env:UABS_TEST_HERMES_CONFIG = New-Fixture $text
     Assert (-not @(Add-UabsMcpHermes -Servers @($moved) -Refresh -KeepUserState).Count) 'a change was reported'
     Assert ([IO.File]::ReadAllText($env:UABS_TEST_HERMES_CONFIG) -ceq $text) 'the file was changed'
+  }
+  Case 'Hermes takes no look-alike for the bundle''s own entry, neither to refresh nor to remove' {
+    # All in one start of its Python: one server per look-alike, and one that is the bundle's.
+    $entries = [ordered]@{ s99 = @{ command = 'npx'; args = @('-y', '@team/docs-mcp@1.0.0') } }
+    for ($i = 0; $i -lt $lookalikes.Count; $i++) { $entries["s$i"] = @{ command = $lookalikes[$i][0]; args = @($lookalikes[$i] | Select-Object -Skip 1) } }
+    $entries['sweb'] = @{ url = 'https://docs.example.test/mcp' }
+    $many = @($entries.Keys | ForEach-Object { $one = $moved.Clone(); $one['id'] = $_; $one })
+    # As Hermes' config.yaml spells a server, so that the lookup by name finds it.
+    $text = "{`n  `"mcp_servers`": {}`n}"
+    $env:UABS_TEST_HERMES_CONFIG = New-Fixture $text
+    $json = $text | ConvertFrom-Json
+    $json.mcp_servers = $entries
+    Set-Utf8NoBom -Path $env:UABS_TEST_HERMES_CONFIG -Text ($json | ConvertTo-Json -Depth 6)
+    $script:UabsKeptEntries.Clear()
+    Assert ((@(Add-UabsMcpHermes -Servers $many -Refresh) -join ',') -ceq 's99') 'a look-alike was refreshed, or the bundle''s own was not'
+    Assert ((@(Select-UabsBundleServers 'Hermes' $many | ForEach-Object { $_['id'] }) -join ',') -ceq 's99') 'a look-alike counts as the bundle''s'
+    $keep = [IO.File]::ReadAllText($env:UABS_TEST_HERMES_CONFIG)
+    function Test-HermesNames { return @((([IO.File]::ReadAllText($env:UABS_TEST_HERMES_CONFIG)) | ConvertFrom-Json).mcp_servers.PSObject.Properties.Name) }
+    # config.yaml writes the name without quotes, and the remover looks for that.
+    $yaml = New-Fixture (($entries.Keys | ForEach-Object { "  ${_}:" }) -join "`n")
+    $saved = ${function:Get-UabsHermesPaths}
+    function Get-UabsHermesPaths { return @{ Home = $fixture; Config = $yaml; Exe = 'hermes' } }
+    Assert ((@(Remove-UabsMcpHermes -Ids @($entries.Keys) -Servers $many) -join ',') -ceq 's99') 'the wrong servers were removed'
+    Assert ((Test-HermesNames).Count -eq $entries.Count - 1 -and (Test-HermesNames) -notcontains 's99') ($keep)
+    Set-Item function:Get-UabsHermesPaths $saved
   }
   Case 'Hermes switches the server on for an explicit enable' {
     $env:UABS_TEST_HERMES_CONFIG = New-Fixture $hermesJson

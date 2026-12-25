@@ -1195,7 +1195,7 @@ New-Item -ItemType Directory -Force -Path (Split-Path -Parent $mvFile) | Out-Nul
 Set-Utf8NoBom -Path $mvFile -Text '// stub'
 $mvNew = 'node ' + $mvFile
 $mvOld = 'npx -y @coding-solo/godot-mcp@0.1.1'
-$mvOwn = 'node C:/mine/godot-mcp/build/index.js'
+$mvOwn = 'node C:/mine/mcp-servers/godot-mcp/build/index.js'
 $mvRun = @{ Box = $mvbox; ProviderList = 'Claude,Codex,Grok' }
 function Get-MvLaunch([string]$Dir) {
   # What each provider starts for this project, read back by a parser.
@@ -1245,6 +1245,23 @@ try {
   Is-Launch $mvbox.Proj $mvNew 'an update moves the entry of the older release'
   Is-Launch $mvbox.Other $mvOwn 'an entry that starts something else stays with its owner'
   Is ($out -match 'so it is yours and stays') $true 'and the run says so'
+  # It was recorded before the user changed it. Turning the profile off must not take it along.
+  [void](Invoke-UabsProfile @mvRun -Arguments @('-Disable', 'engine-godot', '-Path', $mvbox.Other))
+  Is-Launch $mvbox.Other $mvOwn 'turning the profile off leaves an entry of the user'
+  [void](Invoke-UabsProfile @mvRun -Arguments @('-Enable', 'engine-godot', '-Path', $mvbox.Other))
+  $mvLedger = Join-Path $mvbox.Local 'Ultimate-AI-Starter-Bundle\mcp-profiles.json'
+  $mvKnown = @((([IO.File]::ReadAllText($mvLedger)) | ConvertFrom-Json).profiles.'engine-godot'.projects.PSObject.Properties.Name)
+  Is ($mvKnown -join ',') $mvbox.Proj 'and enabling it again does not record that entry as the bundle''s'
+  Is-Launch $mvbox.Other $mvOwn 'which is still there'
+
+  # The build is missing here. Offline nothing is started for it, and online one failure is enough.
+  Remove-Item -LiteralPath $mvFile -Force
+  [void](Invoke-UabsProfile @mvRun -Arguments @('-Enable', 'engine-godot', '-Path', $mvbox.Proj, '-NoInstall', '*'))
+  $out = Invoke-UabsProfile @mvRun -Arguments @('-Repair', '-NoInstall', 'other,godot-mcp')
+  Is ($out -match 'not installing godot in this run') $true 'an offline run does not build the server'
+  Is ($out -match 'installing: ') $false 'and starts no program for it'
+  Is-Launch $mvbox.Proj $mvNew 'the entry stays as it is'
+  Set-Utf8NoBom -Path $mvFile -Text '// stub'
 
   # The same id in a project the bundle never wrote to.
   $free = Join-Path $mvbox.Root 'free'

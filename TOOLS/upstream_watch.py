@@ -218,6 +218,11 @@ def _auditor(bundle_root=None):
     return audit_catalog_versions
 
 
+def _why(exc):
+    hidden = "404" in str(exc)
+    return _short(f"{type(exc).__name__}: {exc}", 140 if hidden else 200) + (" (gone, or not visible to this GitHub account)" if hidden else "")
+
+
 def fetch_json(url, timeout):
     """One registry document over HTTPS (the catalog auditor's fetch when it is present)."""
     aud = _auditor()
@@ -234,6 +239,8 @@ def gh_api(path, timeout):
     if not shutil.which("gh"):
         raise GhMissing("gh is not installed")
     code, out, err = run(["gh", "api", path], timeout)
+    if code == 4 or (code and "gh auth login" in (err or out)):
+        raise GhMissing("gh is not signed in")
     if code != 0:
         raise RuntimeError(f"gh api {path}: {_short(err or out, 160)}")
     return json.loads(out)
@@ -487,7 +494,7 @@ def check_upstream(up, owner, root, timeout, offline):
         # Gone or yanked upstream: a range pin has nothing left to satisfy it.
         row.update(status="pending" if row.get("range") else "unknown", reason=_short(str(exc), 200))
     except Exception as exc:  # noqa: BLE001 - any failure is unknown, never current
-        row.update(status="unknown", reason=_short(f"{type(exc).__name__}: {exc}", 200))
+        row.update(status="unknown", reason=_why(exc))
     return _apply_hold(row, up)
 
 
@@ -601,7 +608,7 @@ def check_self(owner, root, timeout, offline):
     try:
         _by_version(row, tag, latest_release(source, timeout))
     except Exception as exc:  # noqa: BLE001 - one failing check is reported, never fatal
-        row.update(status="unknown", reason=_short(f"{type(exc).__name__}: {exc}", 200))
+        row.update(status="unknown", reason=_why(exc))
     return row
 
 

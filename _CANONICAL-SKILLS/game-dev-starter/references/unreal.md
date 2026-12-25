@@ -13,13 +13,14 @@ prints only the verdict and the errors. `ED` is `<engine>/Engine/Binaries/Win64/
 |---|---|---|
 | Everything compiles | `uabs engine check <project>`; raw: `ED <x.uproject> -run=CompileAllBlueprints -unattended -nullrhi` | exit code = Blueprints with errors; the raw form also compiles every engine plugin's Blueprints |
 | C++ | `<engine>/Engine/Build/BatchFiles/Build.bat <Name>Editor Win64 Development -Project=<x.uproject> -WaitMutex` | there is no separate syntax check |
-| Edit assets and levels by script | `ED <x.uproject> "-ExecutePythonScript=<abs>.py" -unattended -nullrhi -nosplash -stdout` | full editor; exits 1 when the script fails |
+| Edit assets and levels by script | `ED <x.uproject> "-ExecutePythonScript=<abs>.py" -unattended -nullrhi -nosplash -stdout -FullStdOutLogOutput` | full editor; exits 1 when the script fails. Without the last switch its `print()` lines are only in `Saved/Logs/<Name>.log` |
 | Light asset scripts | `ED <x.uproject> -run=pythonscript "-script=<abs>.py" -unattended` | editor subsystems can be missing: use the form above when one is `None` |
-| Tests | `uabs engine test <project> [--filter Project.Combat]`; raw: `-ExecCmds="Automation RunTests <filter>;Quit" -ReportExportPath=<dir>` | a filter that matches nothing fails; picture tests must run without `-nullrhi` |
+| Tests | `uabs engine test <project> [--filter Project.Combat]`; raw: `ED <x.uproject> "-ExecCmds=Automation RunTests ^Project.;Quit" -ReportExportPath=<dir> -unattended -nullrhi -stdout` | name your tests `Project.<Area>.<What>`. Without `^` the filter matches anywhere, and dozens of Epic's tests contain "Project". A filter that matches nothing fails; picture tests must run without `-nullrhi` |
 | Pictures, no window | `uabs engine shot <project> --out <folder> [--scene /Game/Maps/Main]`; raw: `ED <x.uproject> <map> -game -RenderOffScreen -ResX=1280 -ResY=720 -ForceRes -benchmark -fps=30 -benchmarkseconds=3 -dumpmovie` | frames land in `Saved/Screenshots/WindowsEditor/MovieFrame*.png`; the first ones show unfinished shaders and streaming. In Git Bash a raw `/Game/...` turns into a Windows path and the map is not found: run it in PowerShell |
 | The game itself | `uabs engine build <project> --out <folder> --cores 8`; raw: `RunUAT.bat BuildCookRun -project=<x.uproject> -platform=Win64 -clientconfig=Shipping -build -cook -stage -pak -archive -archivedirectory=<dir>` | a Blueprint-only project packages without `-build` and without a compiler, until its plugins differ from the engine's defaults: then it needs both, and `uabs engine` adds `-build` itself; the first cook compiles shaders on every core unless `--cores` limits it |
 
-A Python script needs the `PythonScriptPlugin` enabled in the `.uproject`. The engine's Python is 3.13. A new level by
+`-ExecutePythonScript` switches Python on by itself; for Python inside an editor you open normally, enable
+`PythonScriptPlugin` in the `.uproject`. The engine's Python is 3.13. A new level by
 script: `unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).new_level("/Game/Maps/Main")`, actors through
 `EditorActorSubsystem`, then `EditorAssetLibrary.save_directory("/Game")`.
 
@@ -56,9 +57,9 @@ editor console writes a client's entry. Epic's own guide for agents:
 | 5.9 | `OnActivated` / `OnDeactivated` in Mover layered moves and modifiers | `OnStart` / `OnEnd` overrides: they compile and may never be called |
 | 5.9 | `r.Lumen.HardwareRayTracing` alone | the per-feature Lumen hardware switches |
 | 5.9 | `r.LightCulling.*` | `r.MegaLights.MinSampleWeight`, `.LightAttenuationFalloff` |
-| 5.9 | `-ReportExportPath` | `-ReportOutputPath` |
 | 5.9 | Python 3.13 wheels | wheels built for 3.11 |
 | 5.8 | cooked output lives in the Zen store | looking for loose cooked files |
+| 5.1 | `-ReportExportPath` | `-ReportOutputPath`: still read, with a warning |
 | 5.5 | import FBX and glTF through Interchange | `FbxImportUI` options, which may be ignored |
 | any | enable `StateTree`, `MovieRenderPipeline`, `PythonScriptPlugin` yourself | assuming they are on; `PCG` is |
 

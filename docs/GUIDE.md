@@ -472,8 +472,11 @@ uabs engine build '<project>' --out '<folder>'
 
 `check` finds what does not compile or load, `test` runs the project's own tests,
 `shot` writes real frames to look at (Godot and Unreal), and `build` makes the
-game itself. The project decides the engine and its version. Each engine has a
-page with its commands and the habits that no longer work in the current version:
+game itself. The project decides the engine and its version: a Godot project of
+another version is opened only with `--upgrade`, because that changes its files.
+The exit code is 0 passed, 1 the project has a fault, 2 wrong use, 3 the engine or
+version is not installed, 4 no verdict (for example no tests, or the project is
+open in an editor). Each engine has a page with its commands and the habits that no longer work in the current version:
 `game-dev-starter/references/godot.md`, `unity.md` and `unreal.md`; changing a
 finished game is in `game-modding/references/`.
 

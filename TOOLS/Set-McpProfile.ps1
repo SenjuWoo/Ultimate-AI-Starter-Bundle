@@ -80,7 +80,11 @@ param(
   [switch]$CheckOnly,
   # With -Enable: bring the entries up to date but leave a server the user
   # switched off switched off. -Repair passes it; -Auto and -Task always do so.
-  [switch]$KeepUserState
+  [switch]$KeepUserState,
+  # Servers not to build or download now, by id or catalog component; '*' is all of them.
+  # An offline install passes '*'; -Repair adds one whose install failed, so that a second
+  # project does not wait for the same failure.
+  [string[]]$NoInstall = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -99,6 +103,10 @@ if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 # powershell.exe -File produces) and -Providers @('Claude','Codex').
 if ($Providers.Count -eq 1 -and $Providers[0] -match ',') { $Providers = $Providers[0] -split ',' }
 $Providers = @($Providers | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$NoInstall = @($NoInstall | Where-Object { $_ } | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() })
+# Servers this run registered as the bundle's, and those it found taken by an entry of the user.
+$script:bundleServers = @{}
+$script:userServers = @{}
 
 $profilesPath = Join-UabsPath $PackRoot 'BUNDLED-TOOLS\PROFILES.json'
 if (-not (Test-UabsPath -LiteralPath $profilesPath -PathType Leaf)) {
@@ -388,6 +396,15 @@ function Get-ClaudeDeclared {
   return @()
 }
 
+function Select-UabsRegistered([string]$Provider, [object[]]$Servers) {
+  <# The servers a writer did not leave to an entry of the user. Both kinds are noted:
+     what is not the bundle's is not recorded, so nothing later repairs or removes it. #>
+  $own = @(Select-UabsBundleServers $Provider $Servers)
+  foreach ($s in $own) { $script:bundleServers[$s['id']] = $true }
+  foreach ($s in $Servers) { if (-not $script:bundleServers.ContainsKey($s['id'])) { $script:userServers[$s['id']] = $true } }
+  return $own
+}
+
 function Invoke-UabsProfileWrite {
   <# Writes (or removes) one group of servers and returns the providers that
      actually changed.
@@ -407,13 +424,14 @@ function Invoke-UabsProfileWrite {
     })
     if (-not $providerServers.Count) { continue }
     $providerIds = @($providerServers | ForEach-Object { $_['id'] })
+    $script:UabsKeptEntries.Clear()
 
     # -- Hermes keeps its servers behind its own Python config API.
     if ($prov -eq 'Hermes') {
       $hpaths = Get-UabsHermesPaths
       if (-not (Test-UabsPath -LiteralPath $hpaths.Exe -PathType Leaf)) { Write-Skip 'Hermes  not installed'; continue }
       if ($Remove) {
-        $done = @(Remove-UabsMcpHermes -Ids $providerIds -CheckOnly:$CheckOnly)
+        $done = @(Remove-UabsMcpHermes -Ids $providerIds -Servers $providerServers -CheckOnly:$CheckOnly)
         if ($done.Count) { Write-Ok ("Hermes  removed {0}" -f ($done -join ', ')); $touched += 'Hermes' }
         continue
       }
@@ -429,8 +447,9 @@ function Invoke-UabsProfileWrite {
         }).Count) { Write-Skip 'Hermes: personal/unowned entry left intact'; continue }
       }
       $done = @(Add-UabsMcpHermes -Servers $providerServers -Refresh:($null -eq $taskPlan) -KeepUserState:$script:keepSwitchedOff -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -Scope 'global')
+      $mine = @(Select-UabsRegistered 'Hermes' $providerServers)
       if ($done.Count) { Write-Ok ("Hermes  {0}  (machine-wide)" -f ($done -join ', ')); $touched += 'Hermes' }
-      elseif (@($providerServers | Where-Object { -not (Test-UabsHermesServerDeclared -Id $_['id']) }).Count -eq 0) {
+      elseif ($mine.Count -and -not @($mine | Where-Object { -not (Test-UabsHermesServerDeclared -Id $_['id']) }).Count) {
         Write-Skip 'Hermes  already registered'; $touched += 'Hermes'
       } else { Write-Skip 'Hermes  no change' }
       continue
@@ -473,15 +492,15 @@ function Invoke-UabsProfileWrite {
         if ($tgt.Style -eq 'json') {
           $keys = if ($tgt.ProjectKey) { @(Get-UabsClaudeProjectKeys -ProjectPath $tgt.ProjectKey -ConfigPath $tgt.Path) } else { @('') }
           foreach ($k in $keys) {
-            $done += @(Remove-UabsMcpJson -Path $tgt.Path -Section $tgt.Section -Ids $providerIds -CheckOnly:$CheckOnly -ProjectKey $k)
+            $done += @(Remove-UabsMcpJson -Path $tgt.Path -Section $tgt.Section -Ids $providerIds -Servers $providerServers -Provider $prov -CheckOnly:$CheckOnly -ProjectKey $k)
           }
         } else {
-          $done += @(Remove-UabsMcpToml -Path $tgt.Path -Section $tgt.Section -Ids $providerIds -CheckOnly:$CheckOnly)
+          $done += @(Remove-UabsMcpToml -Path $tgt.Path -Section $tgt.Section -Ids $providerIds -Servers $providerServers -Provider $prov -CheckOnly:$CheckOnly)
         }
       }
       if ($machineTarget.Desktop -and (-not $OwnedScope -or $Machine)) {
         $desktop = Get-ClaudeDesktopConfigPath
-        if ($desktop) { $done += @(Remove-UabsMcpJson -Path $desktop -Section 'mcpServers' -Ids $providerIds -CheckOnly:$CheckOnly) }
+        if ($desktop) { $done += @(Remove-UabsMcpJson -Path $desktop -Section 'mcpServers' -Ids $providerIds -Servers $providerServers -Provider $prov -CheckOnly:$CheckOnly) }
       }
       $done = @($done | Select-Object -Unique)
       if ($done.Count) { Write-Ok ("{0,-7} removed {1}" -f $prov, ($done -join ', ')); $touched += $prov }
@@ -549,6 +568,8 @@ function Invoke-UabsProfileWrite {
       $done = @(Add-UabsMcpToml -Path $target.Path -Section $target.Section -Servers $write -Provider $prov `
                   -Refresh:($null -eq $taskPlan) -KeepUserState:$script:keepSwitchedOff -CheckOnly:$CheckOnly -ProjectPath $ProjectPath -GrokTimeout:($prov -eq 'Grok') -Scope $scope)
     }
+    $write = @(Select-UabsRegistered $prov $write)
+    if (-not $write.Count) { continue }
     if ($done.Count) {
       $where = if ($Machine) { 'machine-wide' } else { 'this project only' }
       Write-Ok ("{0,-7} {1} -> {2}  ({3})" -f $prov, ($done -join ', '), $target.Path, $where)
@@ -631,6 +652,10 @@ function Invoke-UabsAutoInstall {
   param($Server, [string]$ProjectPath)
   if (-not $Server.Contains('auto_install') -or -not $Server['auto_install']) { return $false }
   $spec = $Server['auto_install']
+  if (@($NoInstall | Where-Object { $_ -in @('*', $Server['id'], $Server['catalog_component']) }).Count) {
+    Write-Skip ("not installing {0} in this run (offline, or it failed already)" -f $Server['id'])
+    return $false
+  }
   if ($spec.Contains('requires_command') -and $spec['requires_command']) {
     if (-not (Test-UabsCommandAvailable -Command $spec['requires_command'] -ProjectPath $ProjectPath)) {
       Write-Skip ("cannot auto-install {0}: {1} is not available" -f $Server['id'], $spec['requires_command'])
@@ -645,6 +670,7 @@ function Invoke-UabsAutoInstall {
     $exe = Expand-UabsTemplate -Text $step['command'] -ProjectPath $ProjectPath
     $stepArgs = @(@($step['args']) | ForEach-Object { Expand-UabsTemplate -Text ([string]$_) -ProjectPath $ProjectPath })
     $stepArgs = @(Resolve-UabsUvPythonArgs -Command $exe -Arguments $stepArgs)
+    if ($exe -eq 'python') { $exe = Get-UabsPythonExecutable }
     Write-Host ("      installing: {0} {1}" -f $exe, ($stepArgs -join ' ')) -ForegroundColor DarkGray
     if ($CheckOnly) { continue }
     # Redirecting a native command's stderr into the pipeline turns each line
@@ -655,9 +681,11 @@ function Invoke-UabsAutoInstall {
     # code, not the stream.
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
+    # Not from the project's folder: a program or a settings file in there is not part of the install.
+    Push-Location -LiteralPath $PackRoot
     try {
       & $exe @stepArgs 2>&1 | ForEach-Object { Write-Host ("        " + $_) -ForegroundColor DarkGray }
-    } finally { $ErrorActionPreference = $prevEap }
+    } finally { Pop-Location; $ErrorActionPreference = $prevEap }
     if ($LASTEXITCODE -ne 0) {
       Write-Skip ("auto-install step failed with exit code {0}: {1}" -f $LASTEXITCODE, $exe)
       return $false
@@ -962,9 +990,13 @@ if ($PSCmdlet.ParameterSetName -eq 'Repair') {
     $invoke = @{
       Enable = @($job.Id); Providers = @($job.Providers); PackRoot = $PackRoot
       GrokMcpBudget = $GrokMcpBudget; CheckOnly = $CheckOnly.IsPresent; KeepUserState = $true
+      NoInstall = $NoInstall
     }
     if ($job.Global) { $invoke['Global'] = $true } else { $invoke['Path'] = $job.Path }
     & $PSCommandPath @invoke
+    foreach ($s in @((Get-UabsProfile $job.Id)['servers'] | Where-Object { $_['auto_install'] })) {
+      if (-not (Test-UabsServerRequirement -Server $s -ProjectPath $job.Path).Ok) { $NoInstall += $s['id'] }
+    }
   }
   return
 }
@@ -1131,7 +1163,7 @@ foreach ($id in $wanted) {
   $previousServers = if ($previous) { @($previous['servers']) } else { @() }
   $record = @{
     enabled_utc = [DateTime]::UtcNow.ToString('o')
-    servers     = @(@($previousServers) + @($usable | ForEach-Object { $_['id'] }) | Where-Object { $_ } | Select-Object -Unique)
+    servers     = @(@($previousServers) + @($usable | ForEach-Object { $_['id'] } | Where-Object { $script:bundleServers.ContainsKey($_) -or -not $script:userServers.ContainsKey($_) }) | Where-Object { $_ } | Select-Object -Unique)
     providers   = @(@($previousProviders) + $written | Where-Object { $_ } | Select-Object -Unique)
   }
   if ($Global) { $state['profiles'][$id]['global'] = $record }

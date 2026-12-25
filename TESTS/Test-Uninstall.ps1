@@ -430,12 +430,29 @@ try {
   Check 'second -Apply is a no-op (exit 0, zero actions, zero bytes)' (($again.Code -eq 0) -and ($againReport.summary.actions -eq 0) -and ($diff2.Count -eq 0)) (($diff2 -join '; ') + ' ' + (($againReport.actions | ForEach-Object { $_.path }) -join '; '))
 
   # =========================================================== -RemoveState
+  # A server built into the state folder goes with it, and so do the entries that start it.
+  $godotDef = Get-UabsServerDefinition 'godot'
+  $ownProject = Join-Path $T 'godot-own'; $bundleProject = Join-Path $T 'godot-bundle'
+  Write-Text (Join-Path $state ('mcp-servers\' + ([string]$godotDef.args[0] -split '\\mcp-servers\\')[1])) '// built'
+  Write-Text (Join-Path $bundleProject '.codex\config.toml') "model = `"x`"`n"
+  [void](Add-UabsMcpToml -Path (Join-Path $bundleProject '.codex\config.toml') -Section 'mcp_servers' -Servers @($godotDef) -Provider 'Codex')
+  Write-Text (Join-Path $ownProject '.codex\config.toml') "[mcp_servers.godot]`ncommand = `"node`"`nargs = ['C:\mine\godot.js']`n"
+  $ownText = [IO.File]::ReadAllText((Join-Path $ownProject '.codex\config.toml'))
+  $record = @{ enabled_utc = 'x'; servers = @('godot'); providers = @('Codex') }
+  Write-Text (Join-Path $state 'mcp-profiles.json') (ConvertTo-Json -Depth 8 @{ schema = 2; profiles = @{ 'engine-godot' = @{ projects = @{ $ownProject = $record; $bundleProject = $record } } } })
+  Write-Text (Join-Path $hermes 'profiles\godot\config.yaml') "mcp_servers:`n  godot:`n    command: node`n    args:`n    - $($godotDef.args[0].Replace('%LOCALAPPDATA%', $L))`n"
   $rs = Invoke-Uninstall @('-Apply', '-RemoveState', '-ReportPath', (Join-Path $reports 'remove-state.json'))
   $rsReport = Read-Report (Join-Path $reports 'remove-state.json')
   $remaining = @(Get-ChildItem -LiteralPath $state -Force | ForEach-Object Name | Sort-Object)
   Check '-RemoveState empties the state folder except backups, logs, toolchains and plugin sources' (($rs.Code -eq 0) -and ($rsReport.summary.failed -eq 0) -and (($remaining -join ',') -eq 'backups,plugins-src,toolchains')) ($remaining -join ',')
   $movedLedgers = Join-Path ([string]$rsReport.backup_dir) 'state\managed-skills'
   Check '-RemoveState moved the state into its backup' (Test-Path -LiteralPath $movedLedgers)
+  $bundleText = [IO.File]::ReadAllText((Join-Path $bundleProject '.codex\config.toml'))
+  Check '-RemoveState takes the entry of a server it moves away' ($bundleText -notmatch 'godot' -and $bundleText -match 'model = "x"') $bundleText
+  $toolRow = @($rsReport.actions | Where-Object { $_.path -like '*Set-McpProfile.ps1 -Disable*' })
+  Check '-RemoveState saves the config files it changes that way' ($toolRow.Count -eq 1 -and @($toolRow[0].backup | Where-Object { $_ }).Count -ge 2) (($toolRow | ConvertTo-Json -Depth 6 -Compress))
+  Check '-RemoveState leaves an entry of the user with that name' ([IO.File]::ReadAllText((Join-Path $ownProject '.codex\config.toml')) -ceq $ownText)
+  Check '-RemoveState names a Hermes profile that still starts such a server' (@($rsReport.left_in_place | Where-Object { $_.path -like '*profiles\godot\config.yaml' -and $_.hint -like '*mcp remove godot*' }).Count -eq 1)
   $snap2 = Get-Snapshot
   $rs2 = Invoke-Uninstall @('-Apply', '-RemoveState', '-ReportPath', (Join-Path $reports 'remove-state-2.json'))
   $rs2Report = Read-Report (Join-Path $reports 'remove-state-2.json')

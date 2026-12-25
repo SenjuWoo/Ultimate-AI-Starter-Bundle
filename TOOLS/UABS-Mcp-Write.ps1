@@ -34,9 +34,11 @@
                        (a name in env_passthrough can hold a key the user typed: it stays)
     project_args       appended when written project-scoped (path is known)
     global_args        appended instead when written machine-wide (-Global)
-    match              what the bundle's own entries of this id launch, older ones included
-                       (/ and \ are the same). An entry that launches something else is the
-                       user's: a refresh leaves it alone. Set it when the launcher changed.
+    match              every launch the bundle has ever written for this id, one regular
+                       expression each for the WHOLE launch: command and arguments, one per
+                       line, with / for \. Any other entry of that name is the user's, a fork,
+                       a wrapper or an extra argument included: it is never refreshed, recorded
+                       or removed. Set it when the launcher changed.
     requires           optional preconditions (see Test-UabsServerRequirement)
     scope              'project' (default) or 'global'
 
@@ -830,7 +832,8 @@ function Get-UabsJsonSection {
 }
 
 function Remove-UabsMcpJson {
-  param([string]$Path, [string]$Section, [string[]]$Ids = @(), [string[]]$MatchLiterals = @(), [switch]$CheckOnly, [string]$ProjectKey)
+  <# With -Servers (the definitions behind -Ids), an entry the user made under such a name stays. #>
+  param([string]$Path, [string]$Section, [string[]]$Ids = @(), [string[]]$MatchLiterals = @(), [switch]$CheckOnly, [string]$ProjectKey, [object[]]$Servers = @(), [string]$Provider)
   if (-not (Test-UabsPath -LiteralPath $Path -PathType Leaf)) { return @() }
   $doc = Read-UabsJsonDocument -Path $Path
   $sectionMap = Get-UabsJsonSection -Container (Get-UabsJsonScopeContainer -Json $doc -ProjectKey $ProjectKey) -Section $Section
@@ -838,6 +841,10 @@ function Remove-UabsMcpJson {
   $dropped = @()
   foreach ($name in @($sectionMap.Keys)) {
     $hit = ($Ids -ccontains $name)
+    if ($hit -and $sectionMap[$name] -is [System.Collections.IDictionary]) {
+      $server = @($Servers | Where-Object { $_ -and $_['id'] -ceq $name }) | Select-Object -First 1
+      if ($server -and -not (Test-UabsBundleLaunch -Server $server -Launch (Get-UabsEntryLaunch $sectionMap[$name]))) { Write-UabsOwnEntryKept $Provider $name; continue }
+    }
     if (-not $hit -and $MatchLiterals.Count) {
       $hit = Test-UabsTextMatchesAny -Text (ConvertTo-UabsJsonText $sectionMap[$name] -Compress) -Literals $MatchLiterals
     }
@@ -907,9 +914,20 @@ function Remove-UabsTomlServerText {
 }
 
 function Remove-UabsMcpToml {
-  param([string]$Path, [string]$Section, [string[]]$Ids = @(), [string[]]$MatchLiterals = @(), [switch]$CheckOnly)
+  <# -Servers as in Remove-UabsMcpJson. #>
+  param([string]$Path, [string]$Section, [string[]]$Ids = @(), [string[]]$MatchLiterals = @(), [switch]$CheckOnly, [object[]]$Servers = @(), [string]$Provider)
   if (-not (Test-UabsPath -LiteralPath $Path -PathType Leaf)) { return @() }
-  $r = Remove-UabsTomlServerText -Text ([IO.File]::ReadAllText($Path)) -Section $Section -Ids $Ids -MatchLiterals $MatchLiterals
+  $text = [IO.File]::ReadAllText($Path)
+  foreach ($server in @($Servers | Where-Object { $_ -and $_['match'] -and $Ids -ccontains $_['id'] })) {
+    $held = Protect-UabsTomlText $text
+    $table = Find-UabsTomlServer -Text $held.Text -Section $Section -Id $server['id']
+    if ($table.Success -and -not (Test-UabsBundleLaunch -Server $server -Launch (Get-UabsTomlLaunch $table.Value $held))) {
+      Write-UabsOwnEntryKept $Provider $server['id']
+      $Ids = @($Ids | Where-Object { $_ -cne $server['id'] })
+    }
+  }
+  if (-not $Ids.Count -and -not $MatchLiterals.Count) { return @() }
+  $r = Remove-UabsTomlServerText -Text $text -Section $Section -Ids $Ids -MatchLiterals $MatchLiterals
   if (-not $r.Names.Count -or $CheckOnly) { return $r.Names }
   [void](Backup-UabsMcpFile -Path $Path)
   Set-Utf8NoBom -Path $Path -Text $r.Text
@@ -930,17 +948,47 @@ function Get-UabsForeignTransportKeys {
   return @('http_headers', 'env_http_headers', 'http_headers_helper', 'http_headers_helper_env_vars', 'headers', 'bearer_token', 'bearer_token_env_var', 'auth', 'scopes', 'oauth', 'oauth_resource', 'transport')
 }
 
-function Test-UabsBundleLaunch {
-  <# Did the bundle write the entry with this command, args or url? See `match` above.
-     An entry without any of them is damaged, not someone's choice. #>
-  param($Server, [string]$Launch)
-  if (-not $Server.Contains('match') -or -not $Server['match'] -or -not $Launch.Trim()) { return $true }
-  $said = $Launch -replace '[\\/]+', '/'
-  return [bool]@($Server['match'] | Where-Object { $said.IndexOf(([string]$_ -replace '[\\/]+', '/'), [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count
+function Get-UabsEntryLaunch($Entry) {
+  <# What an entry starts, one part per line: command and arguments, or the address
+     (Antigravity and others spell that key differently). #>
+  $names = @($Entry.Keys)
+  return (@(foreach ($key in 'command', 'args', 'url', 'serverUrl', 'httpUrl') { if ($names -ccontains $key) { $Entry[$key] } }) -join "`n")
 }
 
+function Test-UabsBundleLaunch {
+  <# Did the bundle write the entry with this launch? See `match` above.
+     An entry that names nothing to start is damaged, not someone's choice. #>
+  param($Server, [string]$Launch)
+  if (-not $Server['match'] -or -not $Launch.Trim()) { return $true }
+  $said = $Launch -replace '[\\/]+', '/'
+  return [bool]@($Server['match'] | Where-Object { [regex]::IsMatch($said, '\A(?:' + $_ + ')\z', 'IgnoreCase, CultureInvariant') }).Count
+}
+
+function Get-UabsServerDefinition([string]$Id) {
+  <# The bundle's own definition of a profile server, as a hashtable. #>
+  if (-not $script:UabsServerDefinitions) {
+    $script:UabsServerDefinitions = @{}
+    $catalog = [IO.File]::ReadAllText((Join-UabsPath (Split-Path -Parent $PSScriptRoot) 'BUNDLED-TOOLS\PROFILES.json')) | ConvertFrom-Json
+    foreach ($server in @($catalog.profiles | ForEach-Object { $_.servers })) {
+      $row = @{}
+      foreach ($property in $server.PSObject.Properties) { $row[$property.Name] = $property.Value }
+      $script:UabsServerDefinitions[[string]$server.id] = $row
+    }
+  }
+  return $script:UabsServerDefinitions[$Id]
+}
+
+# The entries this run left to the user, as "provider|id". A caller that records what the
+# bundle registered clears it first and asks Select-UabsBundleServers afterwards.
+$script:UabsKeptEntries = @{}
+
 function Write-UabsOwnEntryKept([string]$Provider, [string]$Id) {
+  $script:UabsKeptEntries["$Provider|$Id"] = $true
   Write-Host ("{0,-7} {1} starts something else than the bundle's server, so it is yours and stays as it is" -f $Provider, $Id) -ForegroundColor Yellow
+}
+
+function Select-UabsBundleServers([string]$Provider, [object[]]$Servers) {
+  return @($Servers | Where-Object { -not $script:UabsKeptEntries.ContainsKey("$Provider|$($_['id'])") })
 }
 
 function Merge-UabsJsonServerEntry {
@@ -999,12 +1047,12 @@ function Add-UabsMcpJson {
       if ($envBlock.Count) { $entry['env'] = $envBlock }
     }
     if ($sectionMap.ContainsKey($s['id'])) {
+      $was = $sectionMap[$s['id']]
+      $keyed = $was -is [System.Collections.IDictionary]
+      if ($keyed -and -not (Test-UabsBundleLaunch -Server $s -Launch (Get-UabsEntryLaunch $was))) { Write-UabsOwnEntryKept $Provider $s['id']; continue }
       if (-not $Refresh) { continue }
-      if ($sectionMap[$s['id']] -is [System.Collections.IDictionary]) {
-        $was = $sectionMap[$s['id']]
-        $launch = @(foreach ($key in 'command', 'args', 'url') { if ($was.ContainsKey($key)) { $was[$key] } }) -join ' '
-        if (-not (Test-UabsBundleLaunch -Server $s -Launch $launch)) { Write-UabsOwnEntryKept $Provider $s['id']; continue }
-        $entry = Merge-UabsJsonServerEntry -Existing $sectionMap[$s['id']] -Entry $entry -KeepUserState:$KeepUserState -Server $s
+      if ($keyed) {
+        $entry = Merge-UabsJsonServerEntry -Existing $was -Entry $entry -KeepUserState:$KeepUserState -Server $s
       }
       # Rewriting a byte-identical entry is not a change. Reporting it as one is
       # noise; taking a timestamped backup for it is litter.
@@ -1026,6 +1074,16 @@ function Get-UabsTomlHeaderLines([string]$Text) {
     [void]$lines.Add($Text.Substring(0, $m.Index).Split("`n").Count - 1)
   }
   return , $lines
+}
+
+function Get-UabsTomlStrings([string]$Text) {
+  <# Every "basic" and 'literal' string in the text, as the program reads it. #>
+  return @([regex]::Matches($Text, '"(?:\\.|[^"\\])*"|''[^'']*''') | ForEach-Object {
+    $value = $_.Value
+    if ($value.StartsWith("'")) { $value = $value.Substring(1, $value.Length - 2) }
+    else { try { $value = $value | ConvertFrom-Json } catch { } }
+    [string]$value
+  })
 }
 
 function Get-UabsTomlTableFingerprint([string]$Text) {
@@ -1060,12 +1118,7 @@ function Get-UabsTomlTableFingerprint([string]$Text) {
   })
   $meaning = @(foreach ($row in $rows) {
     # Whitespace inside quoted paths/arguments is data, not TOML formatting.
-    $strings = @([regex]::Matches($row, $quoted) | ForEach-Object {
-      $value = $_.Value
-      if ($value.StartsWith("'")) { $value = $value.Substring(1, $value.Length - 2) }
-      else { try { $value = $value | ConvertFrom-Json } catch { } }
-      ConvertTo-Json -InputObject ([string]$value) -Compress
-    })
+    $strings = @(Get-UabsTomlStrings $row | ForEach-Object { ConvertTo-Json -InputObject $_ -Compress })
     # Compare syntax separately from string data; TOML arrays allow a trailing comma.
     $shape = [regex]::Replace($row, $quoted, 'STRING') -replace '\s+', '' -replace ',\]', ']' -replace '=(-?\d+)\.0+$', '=$1'
     if ($shape -match '\|(enabled=true|args=\[\])$') { continue }
@@ -1206,6 +1259,22 @@ function Get-UabsTomlLaunchRows([string]$Table) {
   return @([regex]::Matches($body, '(?m)' + (Get-UabsTomlRowPattern '(?<key>command|args|url)')))
 }
 
+function Get-UabsTomlLaunch([string]$Table, $Held) {
+  <# Get-UabsEntryLaunch for a table; the app may have sorted its rows. #>
+  $rows = @(Get-UabsTomlLaunchRows $Table)
+  return (@(foreach ($key in 'command', 'args', 'url') {
+    foreach ($row in $rows) {
+      if ($row.Groups['key'].Value -ceq $key) { Get-UabsTomlStrings (Restore-UabsTomlText (Remove-UabsTomlComments $row.Groups['v'].Value) $Held) }
+    }
+  }) -join "`n")
+}
+
+function Find-UabsTomlServer([string]$Text, [string]$Section, [string]$Id) {
+  <# A declared server: its table, the comments above it and the tables that follow as its own. #>
+  $family = [regex]::Escape($Section) + '\.' + (Get-UabsTomlNamePattern $Id)
+  return [regex]::Match($Text, '(?ms)' + (Get-UabsTomlNotePattern).Replace('?<note>', '?<own>') + '^[ \t]*\[' + $family + '\].*?(?=' + (Get-UabsTomlNotePattern) + '^(?![ \t]*\[' + $family + '\.)' + (Get-UabsTomlHeaderPattern) + '|\z)')
+}
+
 function ConvertTo-UabsTomlString {
   <# A TOML basic string. Escaping only the backslash left an argument that
      carries a double quote (inline JSON, a quoted filter) as invalid TOML,
@@ -1232,7 +1301,12 @@ function Add-UabsMcpToml {
     $header = "[$Section.$($s['id'])]"
     $cmdToml = ''
     $declared = Test-UabsTomlTableDeclared -Text $text -Section $Section -Id $s['id']
-    if ($declared -and -not $Refresh) { continue }
+    if ($declared) {
+      $existing = Find-UabsTomlServer -Text $text -Section $Section -Id $s['id']
+      $launch = Get-UabsTomlLaunch $existing.Value $held
+      if (-not (Test-UabsBundleLaunch -Server $s -Launch $launch)) { Write-UabsOwnEntryKept $Provider $s['id']; continue }
+      if (-not $Refresh) { continue }
+    }
     if (Test-UabsTomlServerRow -Text $text -Section $Section -Id $s['id']) {
       # A table of the same name beside `docs = { .. }` would keep the whole file from loading.
       Write-Host ("{0,-7} {1} is written as a row, not as a [{2}.{1}] table; left as it is" -f $Provider, $s['id'], $Section) -ForegroundColor Yellow
@@ -1242,11 +1316,8 @@ function Add-UabsMcpToml {
     $says = "# $($s['note'])`r`n"
     if ($declared) {
       $family = [regex]::Escape($Section) + '\.' + (Get-UabsTomlNamePattern $s['id'])
-      $existing = [regex]::Match($text, '(?ms)' + (Get-UabsTomlNotePattern).Replace('?<note>', '?<own>') + '^[ \t]*\[' + $family + '\].*?(?=' + (Get-UabsTomlNotePattern) + '^(?![ \t]*\[' + $family + '\.)' + (Get-UabsTomlHeaderPattern) + '|\z)')
       # Comments someone wrote above the server stay with it.
       if ($existing.Groups['own'].Value) { $says = $existing.Groups['own'].Value }
-      $launch = Restore-UabsTomlText (Remove-UabsTomlComments (@(Get-UabsTomlLaunchRows $existing.Value | ForEach-Object { $_.Groups['v'].Value }) -join "`n")) $held
-      if (-not (Test-UabsBundleLaunch -Server $s -Launch $launch)) { Write-UabsOwnEntryKept $Provider $s['id']; continue }
     }
     if ($s.Contains('url') -and $s['url']) {
       # HTTP MCP endpoint (Codex and Grok TOML): no command, no args.
@@ -1300,7 +1371,7 @@ function Add-UabsMcpToml {
       # Same rule as JSON: an identical rewrite is not a change, and taking a
       # backup for it drops a .bak file into the user's project every run.
       if ($existing.Success -and (Get-UabsTomlTableFingerprint $table) -ceq (Get-UabsTomlTableFingerprint $block)) { continue }
-      if ($Provider -eq 'Codex' -and $existing.Success -and $policy.Tuned) {
+      if ($Provider -eq 'Codex' -and $existing.Success -and $policy.Tuned -and $launch.Trim()) {
         # A table the user tuned keeps its launcher and arguments; only a pinned
         # npm package moves to the catalog version, in place. Comments behind its last
         # row belong to what follows. With `match` the launcher is known to be the bundle's.
@@ -1476,9 +1547,25 @@ save_config(cfg)
 # its mtime) alone. Keys this writer does not own (a tools filter the user
 # added), the user's time limits and further variables are kept rather than
 # dropped by the refresh.
-$script:UabsHermesAddManyScript = @'
-import json, os
+$script:UabsHermesOwnerScript = @'
+import json, os, re
 from hermes_cli.config import load_config, save_config
+match = json.loads(os.environ.get("UABS_HERMES_MCP_MATCH_JSON") or "{}")
+kept = []
+def ours(sid, entry):
+    """Test-UabsBundleLaunch, for Hermes' own config."""
+    parts = []
+    for key in ("command", "args", "url", "serverUrl", "httpUrl"):
+        value = entry.get(key)
+        parts += value if isinstance(value, (list, tuple)) else [] if value is None else [value]
+    said = re.sub(r"[\\/]+", "/", "\n".join(str(part) for part in parts))
+    if not said.strip() or not match.get(sid) or any(re.fullmatch(one, said, re.IGNORECASE) for one in match[sid]):
+        return True
+    kept.append(sid)
+    return False
+'@
+
+$script:UabsHermesAddManyScript = $script:UabsHermesOwnerScript + "`n" + @'
 OWNED = ("command", "args", "url", "env", "timeout", "enabled", "connect_timeout")
 def plain(value):
     if isinstance(value, dict):
@@ -1488,12 +1575,6 @@ def plain(value):
     return value
 wanted = json.loads(os.environ["UABS_HERMES_MCP_ENTRIES_JSON"])
 managed = json.loads(os.environ.get("UABS_HERMES_MCP_MANAGED_JSON") or "{}")
-match = json.loads(os.environ.get("UABS_HERMES_MCP_MATCH_JSON") or "{}")
-def ours(sid, entry):
-    args = entry.get("args") or []
-    said = " ".join(str(part) for part in [entry.get("command"), *(args if isinstance(args, (list, tuple)) else [args]), entry.get("url")] if part)
-    said = said.replace("\\", "/").lower()
-    return not said or not match.get(sid) or any(one.replace("\\", "/").lower() in said for one in match[sid])
 check_only = os.environ.get("UABS_HERMES_MCP_CHECK_ONLY") == "1"
 keep_state = os.environ.get("UABS_HERMES_MCP_KEEP_STATE") == "1"
 cfg = load_config()
@@ -1504,7 +1585,6 @@ changed = []
 for sid, entry in wanted:
     current = servers.get(sid)
     if isinstance(current, dict) and not ours(sid, current):
-        print("Hermes  %s starts something else than the bundle's server, so it is yours and stays as it is" % sid)
         continue
     desired = {k: v for k, v in current.items() if k not in OWNED} if isinstance(current, dict) else {}
     desired.update(entry)
@@ -1523,18 +1603,36 @@ for sid, entry in wanted:
 if changed and not check_only:
     cfg["mcp_servers"] = servers
     save_config(cfg)
+print("UABS_HERMES_MCP_KEPT=" + json.dumps(kept))
 print("UABS_HERMES_MCP_CHANGED=" + json.dumps(changed))
 '@
 
-$script:UabsHermesRemoveScript = @'
-import json, os
-from hermes_cli.config import load_config, save_config
+$script:UabsHermesRemoveScript = $script:UabsHermesOwnerScript + "`n" + @'
 cfg = load_config()
 servers = cfg.get("mcp_servers") or {}
+gone = []
 for name in json.loads(os.environ["UABS_HERMES_MCP_IDS_JSON"]):
-    servers.pop(name, None)
-save_config(cfg)
+    if name in servers and (not isinstance(servers[name], dict) or ours(name, servers[name])):
+        gone.append(name)
+        del servers[name]
+if gone:
+    save_config(cfg)
+print("UABS_HERMES_MCP_KEPT=" + json.dumps(kept))
+print("UABS_HERMES_MCP_CHANGED=" + json.dumps(gone))
 '@
+
+function Read-UabsHermesResult([object[]]$Lines) {
+  <# The ids a config script changed; the ones it left to the user are reported here. #>
+  $found = @{}
+  foreach ($name in 'KEPT', 'CHANGED') {
+    $marker = @($Lines | Where-Object { ([string]$_).StartsWith("UABS_HERMES_MCP_$name=") }) | Select-Object -Last 1
+    if (-not $marker) { throw 'Hermes MCP config update returned no result line.' }
+    $ids = ([string]$marker).Substring("UABS_HERMES_MCP_$name=".Length) | ConvertFrom-Json
+    $found[$name] = @($ids | Where-Object { $_ } | ForEach-Object { [string]$_ })
+  }
+  foreach ($id in $found['KEPT']) { Write-UabsOwnEntryKept 'Hermes' $id }
+  return $found['CHANGED']
+}
 
 function Add-UabsMcpHermes {
   param([object[]]$Servers, [switch]$Refresh, [switch]$CheckOnly, [string]$ProjectPath, [string]$Scope = 'global', [switch]$KeepUserState)
@@ -1577,10 +1675,7 @@ function Add-UabsMcpHermes {
     UABS_HERMES_MCP_CHECK_ONLY   = $(if ($CheckOnly) { '1' } else { '' })
     UABS_HERMES_MCP_KEEP_STATE   = $(if ($KeepUserState) { '1' } else { '' })
   })
-  $marker = @($lines | Where-Object { ([string]$_).StartsWith('UABS_HERMES_MCP_CHANGED=') }) | Select-Object -Last 1
-  if (-not $marker) { throw 'Hermes MCP config update returned no result line.' }
-  $changed = ([string]$marker).Substring('UABS_HERMES_MCP_CHANGED='.Length) | ConvertFrom-Json
-  return @($changed | ForEach-Object { [string]$_ })
+  return @(Read-UabsHermesResult $lines)
 }
 
 function Test-UabsHermesRetired {
@@ -1597,7 +1692,7 @@ function Remove-UabsMcpHermes {
      Deciding WHICH ids is the caller's job -- an earlier version folded the
      retired-literal test in here and ended up deleting every id it was handed
      on every run, rewriting a healthy config for no reason. #>
-  param([string[]]$Ids, [switch]$CheckOnly)
+  param([string[]]$Ids, [switch]$CheckOnly, [object[]]$Servers = @())
   $paths = Get-UabsHermesPaths
   if (-not (Test-UabsPath -LiteralPath $paths.Config -PathType Leaf)) { return @() }
   $text = [IO.File]::ReadAllText($paths.Config)
@@ -1606,9 +1701,11 @@ function Remove-UabsMcpHermes {
     if ($text -match ('(?m)^[ \t]{2,}' + [regex]::Escape($id) + '[ \t]*:')) { $targets += $id }
   }
   if (-not $targets.Count -or $CheckOnly) { return $targets }
+  $match = @{}
+  foreach ($s in @($Servers | Where-Object { $_ -and $_['match'] })) { $match[[string]$s['id']] = @($s['match']) }
   [void](Backup-UabsMcpFile -Path $paths.Config)
-  Invoke-UabsHermesConfig -Script $script:UabsHermesRemoveScript -EnvVars @{
-    UABS_HERMES_MCP_IDS_JSON = (ConvertTo-UabsJsonArray @($targets))
-  }
-  return $targets
+  return @(Read-UabsHermesResult @(Invoke-UabsHermesConfig -Script $script:UabsHermesRemoveScript -EnvVars @{
+    UABS_HERMES_MCP_IDS_JSON   = (ConvertTo-UabsJsonArray @($targets))
+    UABS_HERMES_MCP_MATCH_JSON = (ConvertTo-Json -InputObject $match -Depth 4 -Compress)
+  }))
 }

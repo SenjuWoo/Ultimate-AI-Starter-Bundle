@@ -882,8 +882,8 @@
             "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\godot-mcp\\1209744fad78f3998f98c7394fd0f6ef50da5281\\build\\index.js"
           ],
           "match": [
-            "@coding-solo/godot-mcp",
-            "/mcp-servers/godot-mcp/"
+            "npx\n-y\n@coding-solo/godot-mcp@\\d[\\w.+-]*",
+            "node\n.+/Ultimate-AI-Starter-Bundle/mcp-servers/godot-mcp/[0-9a-f]{40}/build/index\\.js"
           ],
           "note": "run Godot projects, read scene trees, capture runtime errors",
           "key": null,

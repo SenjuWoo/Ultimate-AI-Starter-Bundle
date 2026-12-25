@@ -16,7 +16,7 @@ The engine version is in the properties of `<Game>-Win64-Shipping.exe`. `.pak` a
 |---|---|---|
 | Lua and C++ mods, SDK and mappings dump | UE4SS 4.0.0 | up to 5.8; 5.9 only in its `experimental-latest` build |
 | Browse and export assets | FModel | 5.9 needs a current QA build, not the November release |
-| The same from a script | CUE4Parse (.NET library) | 5.9 on its main branch |
+| The same from a script | CUE4Parse (.NET library) | up to 5.9 (release 1.2.2.202612) |
 | Pack and unpack `.pak` | repak 0.2.3 | documented to 5.3, later versions untested; reads encrypted packs with a key, cannot write them |
 | Pack and unpack IoStore | retoc 0.1.5 | up to 5.7: do not pass 5.8 or 5.9 |
 | Edit cooked assets | UAssetGUI / UAssetAPI 1.1.0 | up to 5.7, 5.8 fixes on the main branch |

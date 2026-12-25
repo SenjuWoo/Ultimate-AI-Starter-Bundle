@@ -422,18 +422,33 @@ try {
     Assert (@($script:UabsCallTimes | Where-Object { $_.command -like 'lesson.py init*' }).Count -eq 1) 'no timing was recorded'
   }
   Case 'Servers with a pinned commit are built before their entries are refreshed, never offline' {
-    $step = [scriptblock]::Create((Get-Step "if (`$Mode -ne 'BundledOnly') {`n      try {`n        `$pinPython" '$providerList = $Providers -join'))
+    $step = [scriptblock]::Create((Get-Step "`$noInstall = @(if (`$Mode -eq 'BundledOnly')" '# Tool installers register their MCP server').TrimEnd().TrimEnd(',') + "`n)`n")
+    $providers = @('Claude'); $told = @()
     $PackRoot = Join-Path $fixture 'pinned-pack'
     $catalog = '{"components":[{"id":"demo","install":"mcp-git-build","build_when_env":"UABS_TEST_NOT_SET"}]}' | ConvertFrom-Json
     $calls = Join-Path $fixture 'pinned-calls.txt'
     foreach ($exit in 0, 1) {
       Write-Fixture (Join-Path $PackRoot 'TOOLS\pinned_mcp.py') ("import sys`nopen(r'$calls', 'a').write(' '.join(sys.argv[1:]) + ';')`nprint('demo: npm is not installed')`nsys.exit($exit)`n")
-      foreach ($Mode in 'BundledOnly', 'BundledFirst') { $script:said.Clear(); & $step }
+      foreach ($Mode in 'BundledOnly', 'BundledFirst') { $script:said.Clear(); . $step; $told += (@($profileSteps[0].Args) -join ' ') -replace '^.*?(-NoInstall|$)', '$1' }
       Assert ($script:said.Count -eq $exit) ('said: ' + ($script:said -join ' | '))
     }
     Assert ($script:said[0] -like 'WARN*older entry stays*npm is not installed') $script:said[0]
     Assert ([IO.File]::ReadAllText($calls) -ceq '--due;--due;') ('calls: ' + [IO.File]::ReadAllText($calls))
+    # What was not built is not tried again for every project; an offline run downloads nothing.
+    Assert (($told -join '|') -ceq '-NoInstall *||-NoInstall *|-NoInstall demo') ('the profile step is told: ' + ($told -join '|'))
     Assert ($installer.IndexOf("'TOOLS\pinned_mcp.py'") -lt $installer.IndexOf("'Set-McpProfile -Repair'")) 'the entries are refreshed first'
+  }
+  Case 'The toolbox gets its server list, from the pack itself when Python fails' {
+    $step = [scriptblock]::Create((Get-Step "try {`n  `$toolboxPython" '# Upstream watch: one scan now'))
+    $PackRoot = Join-Path $fixture 'toolbox-pack'; $stateDir = Join-Path $fixture 'toolbox-state'
+    New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
+    Write-Fixture (Join-Path $PackRoot 'BUNDLED-TOOLS\PROFILES.json') '{"from":"pack"}'
+    foreach ($exit in 0, 1) {
+      Write-Fixture (Join-Path $PackRoot 'TOOLS\pinned_mcp.py') ("import sys`nassert sys.argv[1:] == ['--toolbox']`nopen(r'" + (Join-Path $stateDir 'toolbox-profiles.json') + "', 'w').write('tool')`nsys.exit($exit)`n")
+      $script:said.Clear(); & $step
+      Assert (-not $script:said.Count) ($script:said -join ' | ')
+      Assert ([IO.File]::ReadAllText((Join-Path $stateDir 'toolbox-profiles.json')) -ceq @('tool', '{"from":"pack"}')[$exit]) "exit $exit"
+    }
   }
   Case 'The bundled houseCARL archive is handed over only when the Forge pins it' {
     $forge = Join-Path $fixture 'forge'; $zip = Join-Path $fixture 'houseCARL.zip'

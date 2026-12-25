@@ -10,13 +10,16 @@ if ($errors.Count) { throw 'Hermes profile migrator does not parse.' }
 # Load real planning code without executing the migrator's live-profile entry point.
 foreach ($name in @('ConvertTo-UabsPlain', 'Copy-UabsValue', 'Get-UabsFallbackSignature', 'Get-MoaModelId',
     'Get-MoaMigrationPlan', 'Get-DelegationMigrationPlan', 'Ensure-UabsProfilePrefs', 'Add-UabsPlan', 'Add-UabsLedger',
-    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Ensure-UabsServer', 'Select-UabsTaskServers', 'Get-UabsUnityServerArgs')) {
+    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Ensure-UabsServer', 'Select-UabsTaskServers', 'Remove-UabsServer', 'Get-UabsUnityServerArgs')) {
   $definition = $ast.Find({ param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
   }, $true)
   if (-not $definition) { throw "Missing migrator function: $name" }
   . ([scriptblock]::Create($definition.Extent.Text))
 }
+# The ownership rule is the shared one of TOOLS\UABS-Mcp-Write.ps1.
+. (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
+. (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')
 foreach ($variable in @('$script:UabsSupersededChains', '$script:UabsRetiredMoaAggregators',
     '$script:UabsInheritedMoaReferences', '$script:UabsMoaReferenceModels',
     '$script:UabsMoaPresetName', '$script:UabsDelegationModelMap')) {
@@ -31,7 +34,7 @@ $script:UabsModelAliases = @{}
 $script:UabsRetiredModels = @()
 $script:UabsDiscouragedPlugins = @()
 $script:UabsSharedPlugins = @()
-$script:Ledger = @{ kept = (New-Object 'System.Collections.Generic.List[string]'); untouched = (New-Object 'System.Collections.Generic.List[string]'); migrated = (New-Object 'System.Collections.Generic.List[string]') }
+$script:Ledger = @{ kept = (New-Object 'System.Collections.Generic.List[string]'); untouched = (New-Object 'System.Collections.Generic.List[string]'); removed = (New-Object 'System.Collections.Generic.List[string]'); migrated = (New-Object 'System.Collections.Generic.List[string]') }
 $script:Plan = New-Object 'System.Collections.Generic.List[object]'
 $script:Failures = New-Object 'System.Collections.Generic.List[string]'
 $script:Checked = 0
@@ -83,9 +86,9 @@ Assert-FallbackOwnership @(@{ provider = 'openrouter'; model = 'OPENROUTER/FREE'
 Assert-FallbackOwnership @(@{ provider = 'openrouter'; model = 'my/custom-model' }) $false 'custom model'
 # ---- Godot: the npm entry moves to the local build, a user's own entry stays ----
 function Assert-That([bool]$Ok, [string]$Name) { $script:Checked++; if (-not $Ok) { $script:Failures.Add($Name) } }
-$built = 'C:\Users\x\AppData\Local\Ultimate-AI-Starter-Bundle\mcp-servers\godot-mcp\0123\build\index.js'
+$built = 'C:\Users\x\AppData\Local\Ultimate-AI-Starter-Bundle\mcp-servers\godot-mcp\' + ('0123' * 10) + '\build\index.js'
 $items = @(@{ Id = 'godot'; Family = 'godot'; Spec = @{ command = 'node'; args = @($built); enabled = $true; env = @{ GODOT_PATH = 'C:\new.exe' } } })
-foreach ($old in @(@{ command = 'npx'; args = @('-y', '@coding-solo/godot-mcp@0.1.1') }, @{ command = 'node'; args = @($built.Replace('0123', 'older')) })) {
+foreach ($old in @(@{ command = 'npx'; args = @('-y', '@coding-solo/godot-mcp@0.1.1') }, @{ command = 'node'; args = @($built.Replace('0123', 'abcd')) })) {
   $map = @{ godot = ($old + @{ enabled = $false; env = @{ GODOT_PATH = 'C:\old.exe'; MINE = '1' } }) }
   $taken = @(Select-UabsTaskServers 'godot' $map $items)
   Assert-That ($taken.Count -eq 1) 'the bundle''s own Godot entry is not recognised'
@@ -96,6 +99,18 @@ foreach ($old in @(@{ command = 'npx'; args = @('-y', '@coding-solo/godot-mcp@0.
 $own = @{ godot = @{ command = 'node'; args = @('C:\mine\godot-mcp\build\index.js'); enabled = $true } }
 Assert-That (@(Select-UabsTaskServers 'godot' $own $items).Count -eq 0) 'a user''s own Godot entry would be overwritten or stop the migration'
 Assert-That (@($script:Ledger['untouched'] | Where-Object { $_ -match 'godot' }).Count -eq 1) 'the report does not name the entry it left alone'
+foreach ($launch in @(@('node', 'C:\Users\x\mcp-servers\godot-mcp\build\index.js'), @('node', ('C:\Users\x\mcp-servers\godot-mcp\' + ('0123' * 10) + '\build\index.js')),
+                      @('npx', '-y', '@coding-solo/godot-mcp-extended@1.0.0'), @('npx', '-y', '@coding-solo/godot-mcp'), @('npx', '-y', '@coding-solo/godot-mcp@0.1.1', '--verbose'),
+                      @('cmd', '/c', 'npx', '-y', '@coding-solo/godot-mcp@0.1.1'))) {
+  $own = @{ godot = @{ command = $launch[0]; args = @($launch | Select-Object -Skip 1); enabled = $true } }
+  Assert-That (@(Select-UabsTaskServers 'godot' $own $items).Count -eq 0) ('taken for the bundle''s Godot entry: ' + ($launch -join ' '))
+  # The profiles for other work take the bundle's Godot entry out, and only that one.
+  Remove-UabsServer 'web' $own 'godot' 'godot'
+  Assert-That $own.ContainsKey('godot') ('removed from another profile: ' + ($launch -join ' '))
+}
+$old = @{ godot = @{ command = 'npx'; args = @('-y', '@coding-solo/godot-mcp@0.1.1'); enabled = $true } }
+Remove-UabsServer 'web' $old 'godot' 'godot'
+Assert-That (-not $old.ContainsKey('godot')) 'the bundle''s own Godot entry stays in a profile for other work'
 Assert-That (@(Select-UabsTaskServers 'godot' @{} $items).Count -eq 1) 'a missing entry is not created'
 
 # ---- Unity: the Hermes server comes from the catalog, where the version check sees it ----
@@ -105,6 +120,15 @@ Assert-That (@($unityArgs | Where-Object { $_ -match '^mcpforunityserver@\d+\.\d
 $refused = $false
 try { [void](Get-UabsUnityServerArgs ([pscustomobject]@{ components = @() })) } catch { $refused = $true }
 Assert-That $refused 'a catalog without the Unity server is not an error'
+
+# ---- creative: a name the user gave to a server of their own does not stop the migration ----
+$from = $ast.Extent.Text.IndexOf("  if (`$creativeAvailable) {", $ast.Extent.Text.IndexOf('$creativeServers = @(Select-UabsTaskServers') - 60)
+$to = $ast.Extent.Text.IndexOf("`n  }", $from) + 4
+$choose = [scriptblock]::Create($ast.Extent.Text.Substring($from, $to - $from))
+$creativeAvailable = $true; $blenderSpec = @{ command = 'uvx'; args = @('mcp-for-blender@2.0.0') }; $unitySpec = @{ command = 'uvx'; args = @('mcpforunityserver@1') }
+$maps = @{ creative = @{ blender = @{ command = 'node'; args = @('C:\mine\blender.js') } } }
+. $choose
+Assert-That ((@($creativeServers | ForEach-Object { $_.Id }) -join ',') -ceq 'unity') 'a user''s own Blender server is overwritten or stops the creative profile'
 
 # ---- MoA: on-demand preset, never a permanent multi-model main ----
 function Assert-MoaPlan($Moa, [bool]$VendorDefault, [bool]$ExpectPlan, [string]$Name) {

@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "TOOLS"))
 sys.path.insert(0, str(ROOT / "TOOLS" / "hooks"))
 
 uw = importlib.import_module("upstream_watch")
+GH_API = uw.gh_api      # the tests replace it, so that nothing asks GitHub
 
 GIT_ID = ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
 
@@ -227,6 +228,14 @@ class RegistryTests(WatchCase):
         missing = self.check(rel, gh_api={"side_effect": uw.GhMissing("no gh")},
                              fetch_json={"return_value": {"tag_name": "v1.9"}})
         self.assertEqual(missing["status"], "current", "without gh the HTTPS API answers")
+        signed_out = (4, "", "To get started with GitHub CLI, please run:  gh auth login")
+        with mock.patch.object(uw, "gh_api", GH_API), mock.patch.object(uw, "run", return_value=signed_out), \
+                mock.patch("shutil.which", return_value="gh"), \
+                mock.patch.object(uw, "fetch_json", return_value={"tag_name": "v1.9"}) as public:
+            self.assertEqual(uw.latest_release("octo/tool", 5), "v1.9", "a gh that nobody signed in is no gh")
+            public.assert_called_once()
+        gone = self.check(rel, gh_api={"side_effect": RuntimeError("gh api x: gh: Not Found (HTTP 404)")})
+        self.assertIn("not visible to this GitHub account", gone["reason"])
         pypi = {"id": "p", "kind": "pypi", "source": "demo", "tested": "2.0"}
         self.assertEqual(self.check(pypi, fetch_json={"return_value": {"info": {"version": "2.0.0"}}})["status"],
                          "current")
