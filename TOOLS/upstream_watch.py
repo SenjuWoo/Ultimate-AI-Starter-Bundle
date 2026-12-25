@@ -193,12 +193,23 @@ def run(argv, timeout, cwd=None):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GH_PROMPT_DISABLED="1",
                GH_NO_UPDATE_NOTIFIER="1", GIT_ASKPASS="", SSH_ASKPASS="")
     flags = CREATE_NO_WINDOW if os.name == "nt" else 0
+    proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True,
+                            errors="replace", cwd=cwd, env=env, creationflags=flags, start_new_session=os.name != "nt")
     try:
-        done = subprocess.run(argv, check=False, capture_output=True, text=True, errors="replace", timeout=timeout,
-                              cwd=cwd, env=env, stdin=subprocess.DEVNULL, creationflags=flags)
+        out, err = proc.communicate(timeout=timeout)
+        return proc.returncode, out, err
     except subprocess.TimeoutExpired:
+        # git's network helper is a child of git and holds the same pipes: ending git alone waits for the helper.
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], check=False, capture_output=True, creationflags=flags)
+        else:
+            import signal
+            os.killpg(proc.pid, signal.SIGKILL)
+        try:
+            proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
         return 124, "", f"timed out after {timeout}s"
-    return done.returncode, done.stdout, done.stderr
 
 
 def _auditor(bundle_root=None):
@@ -584,6 +595,15 @@ def _entrypoint(value):
     return str(value) if value else ""
 
 
+def _contains_release(root, source, tag, timeout):
+    """True when the checkout holds the commit of this release, also when its tag was never fetched."""
+    ref = "refs/tags/" + tag
+    code, out, _ = run(["git", "ls-remote", f"https://github.com/{source}.git", ref, ref + "^{}"], timeout)
+    shas = [line.split()[0] for line in out.splitlines() if line.strip()] if code == 0 else []
+    # An annotated tag lists its commit last.
+    return bool(shas) and run(["git", "-C", root, "merge-base", "--is-ancestor", shas[-1], "HEAD"], timeout)[0] == 0
+
+
 def check_self(owner, root, timeout, offline):
     """The forge's own newest local tag against its latest GitHub release; None when it has neither."""
     doc = _companion(root)
@@ -607,6 +627,9 @@ def check_self(owner, root, timeout, offline):
         return row
     try:
         _by_version(row, tag, latest_release(source, timeout))
+        # A release workflow makes the tag on GitHub, so the checkout it was made from may not have it.
+        if row["status"] == "pending" and _contains_release(root, source, row["latest"], timeout):
+            row.update(status="current", tested=row["latest"], reason="the checkout contains this release")
     except Exception as exc:  # noqa: BLE001 - one failing check is reported, never fatal
         row.update(status="unknown", reason=_why(exc))
     return row

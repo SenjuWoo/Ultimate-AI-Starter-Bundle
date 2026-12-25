@@ -2037,3 +2037,8 @@ Follows the Skyrim Forge pin. Release zip from `Avick3110/houseCARL`, 18,475,968
 GitHub's digest and to the Forge pin; GPL-3.0; 307 entries, none of the 301 in 2.2.1 is gone. The server was
 started and its tool list measured: 30 tools, 216,039 bytes; Lean 27 tools, 177,601 (18% less); ReadOnly
 17 tools, 118,411 (45% less). Verdict: adopted.
+
+## 2026-12-25 — Context7 4.9.19 -> 4.9.20
+
+`python TOOLS/audit_catalog_versions.py --verify context7` started both servers and compared them: PASS, the
+same 2 tools. Verdict: adopted.

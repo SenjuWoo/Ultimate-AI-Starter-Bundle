@@ -201,6 +201,28 @@ class GitCloneTests(WatchCase):
         self.assertEqual((rows[0]["status"], rows[0]["tested"], rows[0]["latest"], rows[0]["adopt"]),
                          ("pending", "v1.0.0", "v1.2.0", "Update.ps1"))
 
+    def test_self_release_whose_tag_was_not_fetched_is_current(self):
+        root = self.base / "own"
+        git("clone", "-q", str(self.remote), str(root))
+        write(root / "uabs-companion.json", {"schema": 1, "id": "demo-forge", "entry": {"repo": "https://github.com/octo/Demo-Forge"}})
+        self.advance("v1.2.0")
+        real = uw.run
+
+        def run(cmd, timeout):
+            return real([str(self.remote) if part == "https://github.com/octo/Demo-Forge.git" else part for part in cmd], timeout)
+
+        def status():
+            with mock.patch.object(uw, "gh_api", return_value={"tag_name": "v1.2.0"}), mock.patch.object(uw, "run", run):
+                row = uw.check_self("demo-forge", str(root), 30, False)
+            return row["status"], row["tested"]
+        self.assertEqual(status(), ("pending", "v1.0.0"), "the release is not in this checkout yet")
+        git("fetch", "-q", "--no-tags", "origin", "main", cwd=root)
+        git("merge", "-q", "--ff-only", "FETCH_HEAD", cwd=root)
+        self.assertEqual(status(), ("current", "v1.2.0"), "the commit is here, only the tag is not")
+        git("tag", "-fam", "release", "v1.2.0", cwd=self.work)
+        git("push", "-qf", "origin", "v1.2.0", cwd=self.work)
+        self.assertEqual(status(), ("current", "v1.2.0"), "an annotated tag")
+
 
 class RegistryTests(WatchCase):
     def check(self, up, **patches):
@@ -580,6 +602,17 @@ class BundleManifestTests(WatchCase):
             self.assertNotIn(row["source"].lower(), pinned, "one owner per item: " + row["id"])
             self.assertRegex(row["note"], r"^(Run here|Not run)", row["id"] + ": the note says what `tested` stands for")
             self.assertTrue((ROOT / row["adopt"]).is_file(), row["id"] + ": " + row["adopt"])
+
+
+class TimeLimitTests(unittest.TestCase):
+    def test_a_time_limit_ends_the_whole_process_tree(self):
+        # As git and its network helper: the child keeps the pipes open after its parent is ended.
+        child = "import time; time.sleep(40)"
+        parent = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {child!r}])"
+        started = time.monotonic()
+        code, _, err = uw.run([sys.executable, "-c", parent], 3)
+        self.assertEqual((code, err), (124, "timed out after 3s"))
+        self.assertLess(time.monotonic() - started, 20)
 
 
 class RobustnessTests(WatchCase):

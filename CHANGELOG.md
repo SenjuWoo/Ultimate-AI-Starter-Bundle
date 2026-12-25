@@ -1,3 +1,10 @@
+## 9.10.2 (2026-12-25)
+
+- **`uabs upstream scan` no longer says a project is behind its own release.** A release made on GitHub leaves its tag there, and a checkout that had not fetched it was listed as outdated. The check now asks whether the checkout contains the released commit.
+- The scan's time limits hold on Windows. A server that took a request and never answered could keep it waiting far beyond them.
+- Context7 4.9.20 replaces 4.9.19, with the same 2 tools.
+- 66 canonical skills total shipped.
+
 ## 9.10.1 (2026-12-25)
 
 Tested with Unity 6000.7.1f1, and `uabs engine check` finds damaged files it used to miss.
