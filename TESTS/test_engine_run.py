@@ -64,7 +64,7 @@ class Case(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.tmp = Path(tmp.name)
+        self.tmp = Path(tmp.name).resolve()  # as the command does; a PC may name its temp folder RUNNER~1
         patch = mock.patch.dict(os.environ, {"UABS_LOCK_DIR": str(self.tmp / "locks")})
         patch.start()
         self.addCleanup(patch.stop)
