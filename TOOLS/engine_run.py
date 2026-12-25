@@ -45,7 +45,8 @@ SHOWN = 20
 AFTER_ERROR = 20    # seconds a test script gets to end by itself after a script error
 
 # Loads every script, scene and resource inside the running project, so autoloads and class names exist.
-# Godot names a broken picture or model once and is silent from then on, so each import is looked up as well.
+# Godot names a broken picture or model once and is silent from then on, so each import is looked up as well. Some damaged
+# files it stores without a word: a picture without a size (the third number of the stored file) or a sound without a length.
 GODOT_CHECK = '''extends SceneTree
 const LISTED := ["tscn", "scn", "tres", "res"]
 var bad: Array[String] = []
@@ -80,10 +81,20 @@ func _imported(path: String) -> void:
 	if not FileAccess.file_exists(source) or facts.load(path) != OK:
 		return
 	var whole: bool = facts.get_value("remap", "valid", true)
+	var empty := false
 	for made in facts.get_value("deps", "dest_files", []):
-		whole = whole and FileAccess.file_exists(made)
+		var stored := FileAccess.open(made, FileAccess.READ)
+		whole = whole and stored != null
+		if stored != null and made.get_extension() == "ctex" and stored.get_length() > 12:
+			stored.seek(8)
+			empty = empty or stored.get_32() == 0
+	if whole and str(facts.get_value("remap", "type", "")).begins_with("AudioStream"):
+		var sound := ResourceLoader.load(source) as AudioStream
+		empty = sound == null or sound.get_length() == 0.0
 	if not whole:
 		bad.append(source + "\\tGodot could not import it")
+	elif empty:
+		bad.append(source + "\\tnothing is in it after the import: the file is damaged")
 func _needed(path: String, entry: String) -> void:
 	var parts := entry.split("::")
 	var id := ResourceUID.text_to_id(parts[0])
@@ -583,14 +594,15 @@ def counted(name, passed, skipped, total, faults):
 
 # What Unity 6000.7 says about a file it cannot import. It exits 0 all the same. These stand between "Importing" and
 # "Imported" of that file; anywhere else the same words are a message of the project's own code.
-UNITY_UNREAD = re.compile(r"Could not create asset from |Unable to parse file |Unknown error occurred while loading |FreeType error: |Couldn't read file |"
+UNITY_UNREAD = re.compile(r"Could not create asset from |Unable to parse file |Unknown error occurred while loading |FreeType error: |Couldn't (?:read|import) file |"
+                          r"The font .* could not be imported|FREEIMAGE MSG : .*?(?:Premature end of |Warning: parsing error)|"
                           r"Errors during import of |Error while reading movie: |Asset import failed|: Syntax - Xml is not valid|(?:Assets|Packages)/.*?: error: ")
 # These it says later, or before the imports begin.
 UNITY_UNREAD_LATER = re.compile(r"JSON parse error: .*\((?:Assets|Packages)/|Unknown error occurred while loading '(?:Assets|Packages)/|"
                                 r"Shader error in '|Compute shader .* was not imported")
 UNITY_IMPORTING = re.compile(r"(?m)^Importing 'GUID: \w+ - Path: (.+?)' with importer")
 UNITY_BLIND = ("not covered: broken or missing references inside scenes and prefabs, shader code outside surface shaders (Unity compiles it when it is "
-               "drawn), and files an earlier editor session failed to import")
+               "drawn), a cut-off picture, sound or .obj model that Unity loads without a word, and files an earlier editor session failed to import")
 
 
 def unity_path(root, name):
@@ -637,6 +649,15 @@ def unity_shader_file(root, said, imported):
     return mine or [name for name in everywhere() if (compute or shader[1]) and fits(name)][:1]
 
 
+def unity_lines(text):
+    """The log with every message on its own line. Unity's picture library ends none of its lines, so what the editor says
+    next stands right behind it; what is wrong with the picture then goes behind the file's name."""
+    def apart(match):
+        why = "; ".join(part.strip() for part in match[1].split("FREEIMAGE MSG : ") if part.strip())
+        return "%s (%s)" % (match[2], why) if match[2].startswith("Could not") else "FREEIMAGE MSG : %s\n%s" % (why, match[2])
+    return re.sub(r"(?m)^(FREEIMAGE MSG : .*?)(Could not create asset from .*|Import(?:ed|ing) 'GUID: .*|Crash!!!.*)$", apart, text)
+
+
 def unity_unread(text, root):
     """{what Unity said: the files it is about, the broken one first}."""
     home, now, found, lines = root.as_posix() + "/", None, {}, text.splitlines()
@@ -675,7 +696,7 @@ def unity_unread(text, root):
             files = list(dict.fromkeys(([now] if now else []) + named))
         if not files and older or files and files[0].startswith("Packages/com.unity."):
             continue
-        found[line if named or not now else now + line] = files
+        found[line if named or not now else now + ("" if line.startswith(":") else ": ") + line] = files
     return found
 
 
@@ -742,7 +763,7 @@ class Unity:
         if not text and shared.is_file() and shared.stat().st_mtime >= begin - 1:
             text = shared.read_text(encoding="utf-8", errors="replace")
             text = text if self.root.as_posix().lower() in text.replace("\\", "/").lower() else ""
-        return text
+        return unity_lines(text)
 
     def _unread(self, job, begin):
         """The files Unity could not import. It names each one once and is silent from then on, so what it named is kept
@@ -796,7 +817,12 @@ class Unity:
         if code is None:
             return Result(NO_VERDICT, ["stopped at the time limit; a first import is slow, raise --timeout"])
         tail = [line for line in text.splitlines() if re.search(r"(?i)^\s*(error|\[crash\])|licen[cs]e.*(not|no |expired|invalid)|already open|another unity", line)]
-        return Result(NO_VERDICT, ["Unity stopped with exit %s before it could tell" % code], tail[-6:])
+        lines = ["Unity stopped with exit %s before it could tell" % code]
+        # The import that was under way when it crashed: begun and not ended.
+        last = re.findall(r"(?m)^Import(?:ing|ed) 'GUID: \w+(?: - Path: (.+?)' with importer)?", said.partition("\nCrash!!!")[0])
+        if "\nCrash!!!" in said and last and last[-1]:
+            lines.append("it crashed while it imported %s: save that file again from the program that made it, or take it out, and run this again" % last[-1])
+        return Result(NO_VERDICT, lines, tail[-6:])
 
     def check(self, job):
         begin = time.time()

@@ -7,15 +7,16 @@ and keep it unless the user wants the upgrade.
 ## Commands
 
 Unity's own command line tool `unity` is the first route: it finds the right editor, passes the right flags and turns
-the result into an exit code. Every line below was run with version 1.4.0 on 6000.7.0f1.
+the result into an exit code. Every line below was run with version 1.4.0 on 6000.7.0f1; `run`, `test`, `build` and all of
+`uabs engine` again on 6000.7.1f1.
 
 | Need | Command | Result |
 |---|---|---|
-| All scripts compile, assets import | `uabs engine check <project>`; raw: `unity run <dir> --no-tail --log-file <file>` | exit 6 and the `error CS` lines when a script is broken. **A picture, model, sound or material it cannot import exits 0** and is named in the log once, in the run that tries it; `check`, `test` and `build` keep naming it until it changes |
+| All scripts compile, assets import | `uabs engine check <project>`; raw: `unity run <dir> --no-tail --log-file <file>` | exit 6 and the `error CS` lines when a script is broken. **A picture, model, sound or material it cannot import exits 0** and is named in the log once, in the run that tries it; `check`, `test` and `build` keep naming it until it changes. A damaged `.obj` comes in empty and Unity says nothing |
 | Run an editor method | `unity run <dir> --log-file <file> -- -executeMethod Class.Method` | `-batchmode`, `-quit` and `-projectPath` are added for you and refused after `--` |
 | Tests | `uabs engine test <project>`; raw: `unity test <dir> --mode EditMode -o results.xml` | exit 8 = a test failed; exit 6 = no verdict (often a compile error) and no report |
 | The game | `uabs engine build <project> --out <folder>`; raw: `unity build <dir> --target StandaloneWindows64 -o <folder>/Game.exe` | `--list-targets`, `--profile <name>` for a build profile |
-| Editors | `unity editors`, `unity releases`, `unity install <version> --dry-run` | an editor is about 4 GB: ask first |
+| Editors | `unity editors`, `unity releases`, `unity install <version> --dry-run` | an editor is about 4 GB: ask first. Never `--resume` beside `--dry-run`: version 1.4.0 then installed the editor for real |
 | Update the tool | `unity self-update` | its guides below follow its version |
 
 The first run of a project builds its `Library` and takes minutes; later runs take seconds. A project open in an editor

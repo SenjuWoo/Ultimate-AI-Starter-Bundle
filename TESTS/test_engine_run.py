@@ -393,6 +393,54 @@ class UnityVerdicts(Case):
         self.assertEqual(check("", mended).code, er.PASS)
         self.assertEqual(check("").code, er.PASS)
 
+    def test_what_the_picture_library_says_hides_no_file(self):
+        """It ends none of its lines (Unity 6000.6 and 6000.7), so Unity's own sentence stands behind it."""
+        engine = self.unity()
+        seen = {
+            "cut.png": ("FREEIMAGE MSG : Read error: invalid or corrupted PNG fileCould not create asset from Assets/cut.png: File could not be read\n",
+                        "Could not create asset from Assets/cut.png: File could not be read (Read error: invalid or corrupted PNG file)"),
+            "sig.jpg": ("FREEIMAGE MSG : Premature end of JPEG fileFREEIMAGE MSG : JPEG datastream contains no image"
+                        "Could not create asset from Assets/sig.jpg: File could not be read\n",
+                        "Could not create asset from Assets/sig.jpg: File could not be read (Premature end of JPEG file; JPEG datastream contains no image)"),
+            "half.jpg": ("FREEIMAGE MSG : Premature end of JPEG file", "Assets/half.jpg: FREEIMAGE MSG : Premature end of JPEG file"),
+            "half.tif": ("FREEIMAGE MSG : Warning: parsing error. Image may be incomplete or contain invalid data !",
+                         "Assets/half.tif: FREEIMAGE MSG : Warning: parsing error. Image may be incomplete or contain invalid data !"),
+            "two.jpg": ("FREEIMAGE MSG : Unknown markerFREEIMAGE MSG : Premature end of JPEG file",
+                        "Assets/two.jpg: FREEIMAGE MSG : Unknown marker; Premature end of JPEG file"),
+            "fine.jpg": ("FREEIMAGE MSG : Corrupt JPEG data: 2 extraneous bytes before marker 0xd9", None),
+            "sound.png": ("", None),
+            "half.fbx": ("ImportFBX Errors:\nCouldn't import file %s/Assets/half.fbx.\nFile is corrupted: 'half.fbx'\n\n" % engine.root.as_posix(),
+                         "Couldn't import file Assets/half.fbx."),
+            "none.ttf": ("The font Assets/none.ttf could not be imported because the file is empty.\n",
+                         "The font Assets/none.ttf could not be imported because the file is empty."),
+            "last.jpg": ("FREEIMAGE MSG : RGBE read error", None),
+        }
+        for name in ("Library", "Assets"):
+            (engine.root / name).mkdir()
+        log = "".join("Importing 'GUID: 1a - Path: Assets/%s' with importer (X)\n%sImported 'GUID: 1a' -> (x)\n" % (name, said) for name, (said, _) in seen.items())
+        for name in seen:
+            (engine.root / "Assets" / name).write_text("x", encoding="utf-8")
+
+        def write(argv):
+            # A game's own message after the last import belongs to no file.
+            Path(argv[argv.index("--log-file") + 1]).write_text(log + "Couldn't read file save.dat\n", encoding="utf-8")
+            return 0, ""
+        result = engine.check(self.job(engine, "check", [write]))
+        self.assertEqual((result.code, sorted(result.problems)), (er.FAULT, sorted(want for _, want in seen.values() if want)))
+
+    def test_a_crash_names_the_file_that_was_being_imported(self):
+        engine = self.unity()
+        done = "Importing 'GUID: 1a - Path: Assets/a.png' with importer (TextureImporter)\n%sImported 'GUID: 1a' -> (x)\n"
+        begun = "Importing 'GUID: 2a - Path: Assets/b (1).exr' with importer (TextureImporter)\n"
+        for log, named in ((done % "" + begun, True), (begun + "FREEIMAGE MSG : Premature end of JPEG file", True), (done % "", False), (done % "FREEIMAGE MSG : RGBE read error", False), ("", False)):
+            with self.subTest(log=log):
+                def write(argv):
+                    Path(argv[argv.index("--log-file") + 1]).write_text("Start\n" + log + "Crash!!!\n0x1 (Unity) x\n", encoding="utf-8")
+                    return 6, "  [crash] Crash!!!\nError: Unity process exited with code -529697949.\n"
+                result = engine.check(self.job(engine, "check", [write]))
+                self.assertEqual((result.code, any("Assets/b (1).exr" in line for line in result.lines), any("while it imported" in line for line in result.lines)),
+                                 (er.NO_VERDICT, named, named))
+
     def shaders(self):
         """A project with a sound shader and one that is broken; both were imported in this run."""
         engine = self.unity()

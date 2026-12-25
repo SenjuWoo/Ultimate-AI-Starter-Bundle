@@ -3,7 +3,7 @@
   "owner": "bundle",
   "upstreams": [
     {"id": "godot", "kind": "github-release", "source": "godotengine/godot", "tested": "4.8-stable", "adopt": "_CANONICAL-SKILLS/game-dev-starter/references/godot.md", "note": "Run here: scripts, scenes, tests, export and pictures."},
-    {"id": "unity", "kind": "unity", "source": "editor", "tested": "6000.7.0f1", "adopt": "_CANONICAL-SKILLS/game-dev-starter/references/unity.md", "note": "Run here: compile, tests and build without a person."},
+    {"id": "unity", "kind": "unity", "source": "editor", "tested": "6000.7.1f1", "adopt": "_CANONICAL-SKILLS/game-dev-starter/references/unity.md", "note": "Run here: compile, tests and build without a person."},
     {"id": "unity-cli", "kind": "unity", "source": "cli", "tested": "1.4.0", "adopt": "_CANONICAL-SKILLS/game-dev-starter/references/unity.md", "note": "Run here together with the editor."},
     {"id": "unity-pipeline", "kind": "unity", "source": "com.unity.pipeline", "tested": "1.2.0", "adopt": "_CANONICAL-SKILLS/game-dev-starter/references/unity.md", "note": "Not run here: the version current when the Unity page was written."},
     {"id": "unity-skills", "kind": "github-commit", "source": "Unity-Technologies/skills", "tested": "e1193de643289528359b5a59369f51e9ec9e2db5", "adopt": "_CANONICAL-SKILLS/game-dev-starter/references/unity.md", "note": "Not run here: linked, not copied. The commit that was read; every push counts as an update."},

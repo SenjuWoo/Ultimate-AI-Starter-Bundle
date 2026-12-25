@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "TOOLS"))
@@ -110,6 +111,36 @@ class CompanionHealthTests(unittest.TestCase):
             self.assertEqual(by_name["good-mcp"]["tool_count"], 1)
             self.assertFalse(by_name["bad-mcp"]["ok"])
             self.assertTrue(by_name["bad-mcp"]["reason"])
+
+    def test_a_server_that_ran_out_of_time_is_asked_once_more(self) -> None:
+        late, silent = "no initialize response within 25s", "initialized but never answered tools/list"
+        good = {"ok": True, "tool_count": 3}
+        # seconds until the answer, the answer; a server that ends at once gives the same reason as one that is late
+        answers = {"busy": [(25, {"ok": False, "reason": late}), (2, good)], "slow": [(25, {"ok": False, "reason": silent}), (2, good)],
+                   "dead": [(25, {"ok": False, "reason": late})] * 2, "gone": [(0.2, {"ok": False, "reason": late})],
+                   "wrong": [(1, {"ok": False, "reason": "invalid initialize response"})], "fine": [(24, good)]}
+        asked, clock = [], [1000.0]
+
+        def probe(command, args, timeout):
+            asked.append(command)
+            seconds, answer = answers[command].pop(0)
+            clock[0] += seconds
+            return answer
+
+        def smoke(*names):
+            entries = [{"command": name, "args": [], "provider": "P", "server": name} for name in names]
+            with mock.patch.object(ch.mcp_handshake, "probe", probe), mock.patch.object(ch.time, "monotonic", lambda: clock[0]):
+                return {row["server"]: row for row in ch.smoke_test_mcps(entries, timeout=25)}
+        rows = smoke("busy", "slow", "dead", "gone", "wrong", "fine")
+        self.assertEqual(asked, ["busy", "slow", "dead", "gone", "wrong", "fine", "busy", "slow", "dead"])
+        self.assertEqual({name: row["ok"] for name, row in rows.items()},
+                         {"busy": True, "slow": True, "dead": False, "gone": False, "wrong": False, "fine": True})
+        self.assertEqual((rows["busy"]["tool_count"], rows["dead"]["reason"]), (3, late))
+        # The doctor waits 300 seconds for the whole list, so late servers are not asked again near its end.
+        names, asked[:] = ["late%d" % number for number in range(9)], []
+        answers.update({name: [(25, {"ok": False, "reason": late})] * 2 for name in names})
+        smoke(*names)
+        self.assertEqual(asked, names)
 
 
 if __name__ == "__main__":

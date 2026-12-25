@@ -8,7 +8,7 @@ Versions read from the makers' own pages on 2026-12-24. "Run" means started here
 |---|---|
 | Godot 4.8 exports a project with a broken script, exits 0 and prints no error (run) | `uabs engine build` loads every script and scene first and refuses to export while one fails |
 | Godot's `--check-only` fails a correct script that uses an autoload (run); the starter skill recommended it | replaced by `uabs engine check` |
-| Unity runs unattended through its own command line tool: compile, tests and build give clear exit codes (run on 6000.7.0f1, tool 1.4.0) | first route in the Unity page and in `uabs engine`; the third-party MCP stays for hosts without a shell |
+| Unity runs unattended through its own command line tool: compile, tests and build give clear exit codes (run on 6000.7.0f1 and 6000.7.1f1, tool 1.4.0) | first route in the Unity page and in `uabs engine`; the third-party MCP stays for hosts without a shell |
 | Unreal 5.9: a Blueprint check, tests, Python scripts and off-screen pictures work with nobody at the PC (run) | `uabs engine check`, `test`, `shot` |
 | Unreal's built-in MCP server has no password, and one of its tools runs PowerShell: a harmless test command ran (run) | one line in the project's `Config/DefaultGame.ini` takes that tool away and leaves the rest (run); the Unreal page, the recipe and `uabs engine check` name it |
 | Turning Unreal's toolset plugins off instead makes a project without code need a C++ compiler to package (run) | the page advises against it; `uabs engine build` notices the case and compiles |

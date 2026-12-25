@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -261,8 +262,19 @@ def collect_registered_forge_mcps(
 
 def smoke_test_mcps(entries: list[dict], timeout: int = 10) -> list[dict]:
     results: list[dict] = []
-    for entry in entries:
-        probe = mcp_handshake.probe(entry["command"], entry["args"], timeout=timeout)
+    begin = time.monotonic()
+    probes, late = [], []
+    for index, entry in enumerate(entries):
+        asked = time.monotonic()
+        probes.append(mcp_handshake.probe(entry["command"], entry["args"], timeout=timeout))
+        if not probes[index].get("ok") and time.monotonic() - asked >= timeout * 0.9:
+            late.append(index)
+    # Right after an install the PC is busy and a sound server can run out of time: it is asked once more.
+    # The doctor waits 300 seconds for all of this.
+    for index in late:
+        if time.monotonic() - begin < 240 - timeout:
+            probes[index] = mcp_handshake.probe(entries[index]["command"], entries[index]["args"], timeout=timeout)
+    for entry, probe in zip(entries, probes):
         results.append(
             {
                 "companion": entry.get("companion", ""),
