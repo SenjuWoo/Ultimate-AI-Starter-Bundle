@@ -1579,7 +1579,8 @@ function Protect-UabsTomlText([string]$Text) {
       $head.Groups[1].Value + [regex]::Replace($head.Groups[2].Value, '(' + $string + ')|[ \t]+', '$1') + $m.Value.Substring($head.Length)
     })
   }
-  $Text = $Text -creplace '(?m)^([ \t]*\[\[?)(["''])mcp_servers\2(?=[.\]])', '$1mcp_servers'
+  # The header pattern keeps a list entry that looks the same, [ "mcp_servers" ], as it is.
+  $Text = $Text -creplace ('(?m)^(?=[ \t]*\[\[?["'']mcp_servers["''][.\]])(?=' + (Get-UabsTomlHeaderPattern) + ')([ \t]*\[\[?)(["''])mcp_servers\2'), '$1mcp_servers'
   return [pscustomobject]@{ Text = $Text; Mark = $mark; Parts = $parts }
 }
 

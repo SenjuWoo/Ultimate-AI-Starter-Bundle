@@ -542,6 +542,14 @@ try {
           Assert ([IO.File]::ReadAllText($path) -ceq $was) ('the block writer, ' + $id + ': ' + [IO.File]::ReadAllText($path))
         }
       }
+      foreach ($list in "x = [`n  [`"mcp_servers`"]`n]", "x = [`n['mcp_servers'], # one`n  [`"mcp_servers`"],`n  [`"a`"]`n]", "x = [`n [[`"mcp_servers`"]]`n # end`n]") {
+        foreach ($writer in 'first', 'block') {
+          $path = New-Fixture ($list + "`n`n[mcp_servers.docs]`ncommand = `"npx`"`nargs = [`"-y`", `"docs-mcp@1.0.0`"]`n")
+          if ($writer -eq 'first') { [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null) }
+          else { Update-UabsGrokMcpBlock -Name 'docs' -Command 'npx' -ArgList @('-y', 'docs-mcp@2.0.0') -EnvMap @{ N = 'n' } -SkipIfPresent -ConfigPath $path 6>$null }
+          Assert ([IO.File]::ReadAllText($path).StartsWith($list) -and (Read-Toml $path).docs.command -eq 'npx') ($writer + ': ' + [IO.File]::ReadAllText($path))
+        }
+      }
       foreach ($writer in 'first', 'block') {
         $path = New-Fixture "[`"mcp_servers`".docs]`ncommand = `"npx`"`nargs = [`"-y`", `"docs-mcp@1.0.0`"]`nnote = `"mine`"`n`n[mine]`nx = 1`n"
         if ($writer -eq 'first') { [void](Add-UabsMcpToml -Path $path -Section 'mcp_servers' -Servers @($docs) -Provider $provider -Refresh -KeepUserState 6>$null) }

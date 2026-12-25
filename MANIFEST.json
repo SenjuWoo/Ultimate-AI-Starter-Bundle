@@ -4557,7 +4557,7 @@
  {
   "path": "QUALITY.md",
   "size": 12518,
-  "sha256": "fecb183a5c99d9ac0d61c9c8f90cacbefb8ed42a7a4822d6b32f63f3f2ad5f7a"
+  "sha256": "0b11020cddc6c9fa8264760d79a34b00774255ece8da5b829cf9707137f097e0"
  },
  {
   "path": "README.md",
@@ -4756,8 +4756,8 @@
  },
  {
   "path": "TESTS/Test-McpUserState.ps1",
-  "size": 67451,
-  "sha256": "24dbf26a6ecf68bc3d327efde7a70da9552c2adfe6c71752e2bfa7bca6d04cd0"
+  "size": 68308,
+  "sha256": "796e0802eabfd92d849cf192aac3a37365c26cac7ea1d9a92baffccb7df65789"
  },
  {
   "path": "TESTS/Test-NpmDuplicate.ps1",
@@ -5596,8 +5596,8 @@
  },
  {
   "path": "TOOLS/UABS-Common.ps1",
-  "size": 271641,
-  "sha256": "498680245467328e97c425830cdd7371b2a28ba0444e7d0fbe3a57b1467be91c"
+  "size": 271806,
+  "sha256": "6f147e2ec9db8a46b73ef13737c2f84785cdcc1409cdf2641b9279e512446224"
  },
  {
   "path": "TOOLS/UABS-Mcp-Park.ps1",
