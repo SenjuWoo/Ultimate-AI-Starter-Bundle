@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.11.0, tag at `6b2b3e0c` (Freefall v0.3.1 opt-in integration across all providers, `sequential-thinking` 2.2.2, companion pin refreshes & 6 skill refinements, 271 bloat files / 1.82 MB pruned; CI 51913862453, CodeQL 51913862306, Release 51915112445). Assets 9/9, digests match, attestation verified, Latest. Installed here from the same tree: INSTALL COMPLETE, doctor PASS, `freefall` active as `on-request` in `toolbox-profiles.json`. Alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here |
+| Released | v9.11.0, tag at `6b2b3e0c` (Freefall opt-in integration across all providers, `sequential-thinking` refresh, companion pin updates & skill refinements, bloat pruning; CI 51913862453, CodeQL 51913862306, Release 51915112445). Assets 9/9, digests match, attestation verified, Latest. Installed here from the same tree: INSTALL COMPLETE, doctor PASS, `freefall` active as `on-request` in `toolbox-profiles.json`. Alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
