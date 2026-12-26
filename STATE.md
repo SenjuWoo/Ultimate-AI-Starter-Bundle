@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.10.3, tag at `89fbd88c` (`uabs wait` holds on until a push's checks are listed; CI 51854144987, CodeQL 51854144960, Release 51855413170). Assets 9/9, digests match, attestation verified. Installed here from the same commit: INSTALL COMPLETE, doctor PASS, sync proof PASS. Alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here |
+| Released | v9.11.0, tag at `6b2b3e0c` (Freefall v0.3.1 opt-in integration across all providers, `sequential-thinking` 2.2.2, companion pin refreshes & 6 skill refinements, 271 bloat files / 1.82 MB pruned; CI 51913862453, CodeQL 51913862306, Release 51915112445). Assets 9/9, digests match, attestation verified, Latest. Installed here from the same tree: INSTALL COMPLETE, doctor PASS, `freefall` active as `on-request` in `toolbox-profiles.json`. Alerts: one Dependabot entry without a fixed version, GHSA-rr9w-vmjp-9cg9, not reachable here |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: none; 9.10.3 is released, installed and backed up
+CURRENT TASK: none; 9.11.0 is released, installed and backed up
 NEXT ACTION: plain maintenance. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: 89fbd88c
+SHA: 6b2b3e0c
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
 ## Map
