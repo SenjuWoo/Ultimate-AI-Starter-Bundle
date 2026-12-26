@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.10.3 -->
-# Ultimate AI Starter Bundle v9.10.3
+<!-- Ultimate AI Starter Bundle v9.11.0 -->
+# Ultimate AI Starter Bundle v9.11.0
 
 <div align="center">
 
@@ -220,6 +220,8 @@ commits and compatibility holds belong in [CATALOG.json](BUNDLED-TOOLS/CATALOG.j
 | `rtk` | [RTK](https://github.com/rtk-ai/rtk) | Default CLI; narrow routing |
 | `omni` | [OMNI, now Contexere](https://github.com/fajarhide/contexere) | Catalog/evaluation only; not installed |
 | `windows-mcp` | [Windows MCP](https://github.com/CursorTouch/Windows-MCP) | Manual opt-in; OFF by default |
+| `freefall` | [Freefall](https://github.com/walidboulanouar/freefall) | Opt-in model-agnostic voice + screen agent MCP (Skydive alternative, MIT); OFF by default, invoked via toolbox or `-Enable freefall -Global` |
+| `sequential-thinking` | [Sequential Thinking MCP](https://github.com/modelcontextprotocol/servers) | Opt-in (`reasoning` profile, `-Enable reasoning -Global`); 2.2.2, 2,801 schema bytes |
 | `super-mcp-router` | [Super MCP Router](https://github.com/mindstone/Super-MCP) | Evaluated catalog entry; no default router wiring |
 | `playwright-cli` | [Playwright CLI](https://github.com/microsoft/playwright-cli) | Default CLI; browser installation separate |
 | `comfy-cli` | [ComfyUI CLI](https://github.com/Comfy-Org/comfy-cli) | Optional user-managed tool; not installed by default |
@@ -237,7 +239,7 @@ Additional canonical payloads without separate tool-catalog entries:
 | `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Installed by its own CLI (`npx img2threejs install`); owned by AssetForge, not shipped in this bundle |
 | AssetForge | [SenjuWoo/AssetForge](https://github.com/SenjuWoo/AssetForge) | Owns 2D/3D asset production, validation and engine export (MIT). Detected by the companion registry; optional providers (Blender, glTF-Transform, comfy-forge) are discovered, never installed by the bundle |
 | `mattpocock/skills`, `addyosmani/agent-skills` | [mattpocock/skills](https://github.com/mattpocock/skills), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Built in: twelve engineering guides adapted as references of `software-design`, `reliability-engineering` and `token-efficiency` (MIT, pinned; [notices](_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md)). Nothing to install; the install cleanup removes copies the old opt-in installer left |
-| `awesome-gamedev-agent-skills` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Optional engine pack (Apache-2.0, pinned `38c4a02`, 2026-12-07). Not vendored and never installed by the bundle: the detector reports it, routing picks the engine, and [the review](docs/RECOMMENDED-GAME-DEV-SKILLS.md) covers install, precedence and removal |
+| `awesome-gamedev-agent-skills` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Optional engine pack (Apache-2.0, pinned `2edd54a`, 2026-12-26). Not vendored and never installed by the bundle: the detector reports it, routing picks the engine, and [the review](docs/RECOMMENDED-GAME-DEV-SKILLS.md) covers install, precedence and removal |
 | `skill-creator`, `build-mcp-server`, `build-mcpb`, `build-mcp-app` (folded into `writing-skills` and `build-mcp-server`) | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Selected cross-provider skills, not the entire marketplace |
 | Hermes native Unity bridge | [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp) | Existing Coplay editor backend, isolated in `unity`/`creative`; distinct from the IvanMurzak project route |
 

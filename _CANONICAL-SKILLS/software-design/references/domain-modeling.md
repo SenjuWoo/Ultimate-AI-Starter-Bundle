@@ -23,6 +23,9 @@ task does; this reference is for changing the model, not consuming it.
    Y. Which is it?"
 2. **Sharpen fuzzy words.** Propose one canonical term for a vague or overloaded
    one ("account": the Customer or the User?).
+   **Qualify generic nouns** within one context when bare words collide
+   (**Message Action**, not **Action**); leave them bare across contexts where
+   the context already qualifies them.
 3. **Probe with concrete scenarios.** Invent edge cases that force a precise
    boundary between two concepts.
 4. **Cross-check the code.** When the user states how something works, check

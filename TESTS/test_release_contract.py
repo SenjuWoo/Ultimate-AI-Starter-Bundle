@@ -2799,7 +2799,8 @@ def test_profile_package_pins_follow_the_component_catalog() -> None:
             expected = str(components[component_id].get(field) or "")
             assert expected, f"catalog component {component_id} has no {field} to bind"
             executable_surface = " ".join(
-                [str(x) for x in server.get("args", [])]
+                [str(server.get("command") or "")]
+                + [str(x) for x in server.get("args", [])]
                 + [str(server.get("editor_side") or "")]
             )
             pins = _exact_pins(executable_surface)
@@ -2814,7 +2815,7 @@ def test_profile_package_pins_follow_the_component_catalog() -> None:
 
     expected_links = {
         "playwright-mcp", "chrome-devtools-mcp", "shadcn-mcp", "blender-mcp",
-        "godot-mcp", "unity-mcp", "windows-mcp",
+        "godot-mcp", "unity-mcp", "windows-mcp", "sequential-thinking", "freefall",
     }
     assert expected_links <= seen, (
         "versioned profile components are not bound to the catalog: "
@@ -4943,14 +4944,15 @@ def test_a_machine_controlling_server_is_never_swept_by_calling_its_tools() -> N
         "over tool names is the blocklist this replaced"
     )
 
-    # And the catalog has to actually mark the one server that needs it.
+    # And the catalog has to actually mark every server that controls the desktop.
     catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
-    win = [c for c in catalog["components"] if c["id"] == "windows-mcp"]
-    assert win, "windows-mcp left the catalog"
-    assert win[0].get("controls_machine") is True, (
-        "windows-mcp is no longer flagged controls_machine, so the sweep will "
-        "call Click, Type, PowerShell and Registry on the operator's desktop"
-    )
+    for comp_id in ("windows-mcp", "freefall"):
+        entry = [c for c in catalog["components"] if c["id"] == comp_id]
+        assert entry, f"{comp_id} left the catalog"
+        assert entry[0].get("controls_machine") is True, (
+            f"{comp_id} is no longer flagged controls_machine, so the sweep could "
+            "invoke desktop actions on the operator's machine"
+        )
 
 
 def test_desktop_control_can_never_be_switched_on_by_detection() -> None:
@@ -4988,6 +4990,21 @@ def test_desktop_control_can_never_be_switched_on_by_detection() -> None:
         "the windows-mcp cost figures changed without a re-measurement; run "
         "TOOLS/Measure-McpSchemaCost.ps1 -Command 'uvx windows-mcp@0.8.5 serve'"
     )
+    # Same safety boundary for freefall: on-request, keyless, no detection markers.
+    ff = [p for p in profiles["profiles"] if p["id"] == "freefall"]
+    assert ff, "the freefall profile is gone"
+    ff = ff[0]
+    assert ff.get("toolbox") == "on-request", "freefall must stay on-request in toolbox"
+    ff_detect = ff.get("detect") or {}
+    for key in ("files", "globs", "json"):
+        assert not ff_detect.get(key), f"the freefall profile grew a {key} detection marker"
+    assert ff.get("detect_note"), "freefall profile lost its detect_note"
+    ff_server = ff["servers"][0]
+    assert ff_server["id"] == "freefall"
+    assert not ff_server.get("key"), "freefall must stay keyless"
+    assert ff_server.get("measured_cost", {}).get("tools") == 9
+    assert ff_server.get("measured_cost", {}).get("schema_bytes") == 4726
+
     # Pinned, for the reason every other npx/uvx entry here is pinned.
     assert any("@" in str(a) for a in server["args"]), (
         "windows-mcp lost its version pin; an unpinned uvx server can change "

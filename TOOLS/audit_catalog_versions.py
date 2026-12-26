@@ -218,7 +218,7 @@ def latest_version(source: tuple[str, str], timeout: int, tag_prefix: str | None
 
 
 def version_targets(component: dict) -> list[tuple[str, str, tuple[str, str] | None]]:
-    if component.get("source_commit") and component.get("github"):
+    if component.get("source_commit") and component.get("github") and not (component.get("release_tag") and component.get("version")):
         github = component["github"]
         return [(f"{component['id']}:source", component["source_commit"],
                  ("github-commit", f"{github['owner']}/{github['repo']}"))]

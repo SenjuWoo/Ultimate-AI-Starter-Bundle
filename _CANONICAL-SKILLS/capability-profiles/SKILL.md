@@ -193,8 +193,7 @@ operation, target and permissions.
 `context7`, `headroom` and `toolbox` are the small core; `github` joins only where
 `gh` is not signed in. Keep optional servers
 scoped to task evidence. Windows desktop control stays off by default.
-`sequential-thinking` remains opt-in (`reasoning`, no auto-detection markers):
-its historical 4,590 schema bytes are not evidence of better answers.
+`sequential-thinking` (`reasoning`) and `freefall` (model-agnostic voice + screen agent, alternative to OpenAI Skydive) stay opt-in with no auto-detection markers; see `references/capability-routing.md` for Freefall usage.
 
 ## Profiles
 
@@ -211,7 +210,8 @@ its historical 4,590 schema bytes are not evidence of better answers.
 | `engine-blender` | live Blender scene control | Blender + its addon running; alternatives forge-provisioned by AssetForge (Blender Lab MCP addon 1.0.3 — official docs search, shares socket 9876 with mcp-for-blender, no safe-mode guard — and DCC-MCP Blender (version pinned by AssetForge) behind its 9765 gateway) |
 | `engine-godot` | run projects, read scene trees, capture runtime errors | `GODOT_PATH` (set automatically by `uabs paths` from the detected console exe; override to change) |
 | `engine-unity` | live Unity editor control | the Unity package installed in that project |
-| `engine-unreal` | Unreal Engine 5.9 built-in Unreal MCP (Experimental): actors, Blueprints, widgets, materials, MetaSounds, PCG, Niagara, Sequencer, profiling, automation tests; Unreal Assistant panel runs Claude Code/Codex/Cursor/OpenCode/ACP in-editor | `*.uproject` marker + Unreal Engine 5.9's `ModelContextProtocol` and `Toolsets/AllToolsets` plugins under the engine root (`UABS_UNREAL_ROOT` or LauncherInstalled.dat); editor open for the loopback HTTP endpoint `http://127.0.0.1:8000/mcp` to answer. Project-scoped; `-Global` is refused. |
+| `engine-unreal` | UE 5.9 built-in Unreal MCP (Experimental) + Unreal Assistant panel | `*.uproject` + UE 5.9 `ModelContextProtocol` & `Toolsets/AllToolsets`; `http://127.0.0.1:8000/mcp`, project-scoped only |
+| `freefall` | Model-agnostic voice + screen agent MCP (Freefall v0.3.1, MIT) | Opt-in (`uabs pinned_mcp.py freefall`), never auto-detected; see `references/capability-routing.md` |
 
 `code-intel` was called `code-deep` before 7.9.6. The old id still resolves.
 

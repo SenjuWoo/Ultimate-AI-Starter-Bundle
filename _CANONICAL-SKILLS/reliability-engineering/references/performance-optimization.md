@@ -60,7 +60,9 @@ experiment, so a failed idea is not tried again.
 
 - **N+1 queries**: fetch the relation in the same query (join, include, batch
   load), not one query per row.
-- **Unbounded fetching**: every list paginates with a limit and a stable order.
+- **Unbounded fetching**: every list paginates with a limit and a stable order
+  (include a unique ID tie-breaker beside timestamps so equal timestamps never
+  repeat across one page and disappear from the next).
 - **Indexes**: read the query plan before and after (`EXPLAIN ANALYZE` in
   PostgreSQL). A sequential scan where an index was expected, row estimates off
   by an order of magnitude (stale statistics: re-analyse before indexing), or a
@@ -81,7 +83,9 @@ experiment, so a failed idea is not tried again.
 - **Caching**: only what is expensive and read far more than written. Pick the
   layer (in-process, shared, CDN) deliberately. Checklist: the call was measured
   as expensive first; the key includes every input the response varies on
-  (tenant, viewer, locale, permissions, flags); one invalidation strategy (TTL,
+  (tenant, viewer, locale, permissions, flags; use `Cache-Control: private` for
+  viewer-dependent API responses and `public` only for identical shared
+  responses); one invalidation strategy (TTL,
   event or tag, versioned keys) with the staleness window written down; stampede
   protection on hot keys (coalesce concurrent misses, a lock, or
   serve-stale-while-revalidating); negative results cached with a shorter TTL,

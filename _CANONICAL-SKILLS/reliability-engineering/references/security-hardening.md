@@ -70,7 +70,9 @@ A feature whose trust boundaries cannot be named is not ready to secure.
   between check and connect: for high-risk surfaces connect to the pinned
   resolved IP or put a filtering proxy in front.
 - **Destructive operations on derived paths.** Before delete, move or overwrite,
-  require all three: the symlink-resolved target is under an allowlisted root;
+  require all three: the symlink-resolved target is under an allowlisted root
+  (resolve the allowed roots with `realpath` too, or a symlinked root such as
+  `/var` or `/tmp` fails containment against a resolved target);
   it is at least one level below that root; ownership evidence was read before
   the operation. On refusal log the target and stop; never fall back to a
   broader default. Limits: an in-tree marker is self-attestation unless the

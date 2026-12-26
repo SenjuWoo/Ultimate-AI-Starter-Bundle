@@ -174,19 +174,113 @@ class Builds(unittest.TestCase):
         self.assertEqual(pm.main(["other"] + common), 1, "not a component this tool builds")
 
 
+class UvVenvBuilds(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(temp.cleanup)
+        self.temp = Path(temp.name)
+        self.source, self.state = self.temp / "source", self.temp / "state folder"
+        self.source.mkdir()
+        git(self.source, "init", "-q")
+        git(self.source, "config", "uploadpack.allowAnySHA1InWant", "true")
+        (self.source / "pyproject.toml").write_text("[project]\nname = 'demo-py'\nversion = '0.1.0'\n", encoding="utf-8")
+        git(self.source, "add", "-A")
+        git(self.source, "commit", "-q", "-m", "one")
+        self.row = {
+            "id": "demo-py", "install": "mcp-git-build", "builder": "uv-venv",
+            "package_name": "demo-py", "opt_in": True,
+            "entry": ".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python",
+            "source_commit": git(self.source, "rev-parse", "HEAD"),
+            "github": {"owner": "demo", "repo": "demo-py"},
+        }
+        self.uv_calls, self.fail_on = [], None
+        self.real_run = pm.run
+        for patch in (mock.patch.object(pm, "run", self.run_stub),
+                      mock.patch.object(pm, "source_url", lambda row: str(self.source)),
+                      mock.patch.object(pm, "which", lambda name: name)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_stub(self, command, cwd):
+        if command[0] != "uv":
+            return self.real_run(command, cwd)
+        self.uv_calls.append(command[1:])
+        if command[1] == self.fail_on:
+            raise pm.BuildError("uv %s failed" % command[1])
+        if command[1] == "venv":
+            py = Path(cwd) / self.row["entry"]
+            py.parent.mkdir(parents=True, exist_ok=True)
+            py.write_text("py", encoding="utf-8")
+
+    def test_uv_venv_builds_from_pinned_commit_with_binary_only_deps(self):
+        built = pm.build(self.row, self.state)
+        self.assertEqual(built, self.state / "mcp-servers" / "demo-py" / self.row["source_commit"] / self.row["entry"])
+        self.assertEqual([c[0] for c in self.uv_calls], ["venv", "pip"])
+        pip_args = self.uv_calls[1]
+        self.assertIn("--only-binary", pip_args)
+        self.assertIn(":all:", pip_args)
+        self.assertIn("--no-binary", pip_args)
+        self.assertIn("demo-py", pip_args)
+        self.assertFalse((built.parents[2] / ".git").exists())
+
+    def test_uv_venv_failed_build_cleans_up(self):
+        for step in ("venv", "pip"):
+            self.fail_on = step
+            with self.assertRaises(pm.BuildError):
+                pm.build(self.row, self.state)
+            self.assertIsNone(pm.built(self.row, self.state))
+            self.assertEqual(list((self.state / "mcp-servers" / "demo-py").iterdir()), [], step)
+
+    def test_opt_in_skipped_by_due_and_check_but_built_explicitly(self):
+        catalog = self.temp / "CATALOG.json"
+        catalog.write_text(json.dumps({"components": [self.row]}), encoding="utf-8")
+        common = ["--catalog", str(catalog), "--state-root", str(self.state)]
+        self.assertEqual(pm.main(["--due"] + common), 0)
+        self.assertEqual(pm.main(["--check"] + common), 0)
+        self.assertEqual(self.uv_calls, [])
+        self.assertEqual(pm.main(["demo-py"] + common), 0)
+        self.assertTrue(pm.built(self.row, self.state).is_file())
+
+    def test_write_toolbox_checks_command_as_well_as_args(self):
+        catalog, profiles, listed = self.temp / "CATALOG.json", self.temp / "PROFILES.json", self.state / pm.TOOLBOX
+        catalog.write_text(json.dumps({"components": [self.row]}), encoding="utf-8")
+        rel = "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\" + pm.relative_entry(self.row).replace("/", "\\")
+        srv = {"id": "demo-py", "catalog_component": "demo-py", "note": "DemoPy", "command": rel, "args": ["-I", "-B", "-m", "demo"]}
+        profiles.write_text(json.dumps({"profiles": [{"id": "p", "servers": [srv]}]}), encoding="utf-8")
+        old_commit = "b" * 40
+        old_entry = self.state / "mcp-servers" / "demo-py" / old_commit / self.row["entry"]
+        old_entry.parent.mkdir(parents=True, exist_ok=True)
+        old_entry.write_text("old", encoding="utf-8")
+        old_srv = dict(srv, command="%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\demo-py\\" + old_commit + "\\" + self.row["entry"].replace("/", "\\"))
+        listed.parent.mkdir(parents=True, exist_ok=True)
+        listed.write_text(json.dumps({"profiles": [{"id": "p", "servers": [old_srv]}]}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pm.main(["--toolbox", "--catalog", str(catalog), "--profiles", str(profiles), "--state-root", str(self.state)]), 0)
+        got = json.loads(listed.read_text(encoding="utf-8"))["profiles"][0]["servers"][0]
+        self.assertEqual(got, old_srv, "existing runnable command path stays until the new commit is built")
+
+
 class ShippedPins(unittest.TestCase):
     def test_every_profile_starts_the_file_this_tool_builds(self):
         rows = pm.components()
         self.assertIn("godot-mcp", rows)
+        self.assertIn("freefall", rows)
         profiles = json.loads((ROOT / "BUNDLED-TOOLS" / "PROFILES.json").read_text(encoding="utf-8"))["profiles"]
         servers = {s["catalog_component"]: s for p in profiles for s in p["servers"] if s.get("catalog_component") in rows}
         self.assertEqual(set(servers), set(rows))
         for name, server in servers.items():
             path = "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\" + pm.relative_entry(rows[name]).replace("/", "\\")
-            self.assertEqual((server["command"], server["args"]), ("node", [path]))
-            self.assertEqual(server["requires"]["any_path"], [path])
-            self.assertEqual(server["requires"]["env"], rows[name]["build_when_env"])
-            self.assertEqual(server["auto_install"]["requires_env"], rows[name]["build_when_env"])
+            if rows[name].get("builder") == "uv-venv":
+                self.assertEqual(server["command"], path)
+                self.assertEqual(server["args"], ["-I", "-B", "-m", "freefall.cli", "mcp"])
+                self.assertEqual(server["requires"]["any_path"], [path])
+                self.assertEqual(server["requires"]["command"], "uv")
+                self.assertEqual(server["auto_install"]["requires_command"], "uv")
+            else:
+                self.assertEqual((server["command"], server["args"]), ("node", [path]))
+                self.assertEqual(server["requires"]["any_path"], [path])
+                self.assertEqual(server["requires"]["env"], rows[name]["build_when_env"])
+                self.assertEqual(server["auto_install"]["requires_env"], rows[name]["build_when_env"])
 
 
 if __name__ == "__main__":

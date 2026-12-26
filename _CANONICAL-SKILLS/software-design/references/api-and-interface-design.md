@@ -54,7 +54,9 @@ the client now believes retry is safe.
   wait, or 202 with a status URL. Never let the second caller through because
   the first "seems stuck".
 - Every call has three outcomes: success, failure, unknown. Record the intent
-  before calling out so a crash leaves evidence to reconcile.
+  before calling out so a crash leaves evidence to reconcile. Record a final
+  declined outcome as `failed` so retries replay it; leave ambiguous outcomes
+  (timeout, dropped connection) `in_progress` to reconcile.
 - Retain keys longer than the longest re-delivery path (dead-letter replay,
   dispute windows), not as long as disk cost suggests.
 - Queues are at-least-once across a consumer crash; design for idempotent

@@ -23,7 +23,7 @@ Facts that arrive mid-session reopen their branch: a confirmation or answer that
 
 ## Done when
 
-The session is done when the frontier is empty **and** every fact the decisions rest on is verified, or names what blocks checking it now (no access, data that does not exist yet). A bare "not verified" item stays on the frontier — writing it down does not finish it. The user then confirms the resulting plan captures what they want (this confirmation can ride the normal checkpoint).
+The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up and verified (or naming what blocks checking it now: no access, data that does not exist yet), and nothing left silently assumed. A bare "not verified" item stays on the frontier — writing it down does not finish it. The user then confirms the resulting plan captures what they want (this confirmation can ride the normal checkpoint).
 
 ## Bundle tuning
 

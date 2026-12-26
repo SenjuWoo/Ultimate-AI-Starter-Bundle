@@ -63,7 +63,8 @@ new code run at once. Never rename or retype a column in place.
    statement over millions of rows locks the table.
 4. **Switch reads** to the new column while still writing both. Deploy and bake.
 5. **Contract:** stop writing the old column, then drop it in a separate, later
-   deploy.
+   deploy. If the old column is `NOT NULL`, make it nullable before the app
+   stops writing it; otherwise every insert fails until the drop.
 
 Rules: additive changes may ship anywhere; destructive ones (drop, rename) ship
 alone after no code references the old shape. Every migration has a down path

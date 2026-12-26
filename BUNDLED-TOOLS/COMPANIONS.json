@@ -1247,7 +1247,7 @@
     "awesome-gamedev-agent-skills": {
       "title": "awesome-gamedev-agent-skills",
       "repo": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
-      "pin": "38c4a0267b7fc7e454a53186992ba30d209f04ac",
+      "pin": "2edd54a2af7234030770e862b155057df79988be",
       "license": "Apache-2.0",
       "engines": [
         "godot",
@@ -1269,7 +1269,7 @@
     "mattpocock-skills": {
       "title": "mattpocock/skills",
       "repo": "https://github.com/mattpocock/skills",
-      "pin": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+      "pin": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
       "license": "MIT",
       "adapted_from": "f72828b1963140a33111a18bb3c4c64ebac305bc",
       "adapted_into": [
@@ -1290,7 +1290,7 @@
     "addyosmani-agent-skills": {
       "title": "addyosmani/agent-skills",
       "repo": "https://github.com/addyosmani/agent-skills",
-      "pin": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "pin": "702dac3bb2282d8c88c003acb15070e21331cd08",
       "license": "MIT",
       "adapted_from": "301b02b12bff98e4688e6984af6556802322bbde",
       "adapted_into": [

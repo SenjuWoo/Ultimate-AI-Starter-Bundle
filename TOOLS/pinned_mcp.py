@@ -58,7 +58,8 @@ def relative_entry(row: dict) -> str:
     commit, entry = str(row.get("source_commit") or ""), str(row.get("entry") or "")
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise BuildError("%s: source_commit must be a full 40 character commit, not %r" % (row.get("id"), commit))
-    if not re.fullmatch(r"[\w-][\w.-]*(/[\w-][\w.-]*)*", entry):
+    parts = entry.split("/")
+    if not parts or any(part in ("", ".", "..") or not re.fullmatch(r"[\w.-]+", part) for part in parts):
         raise BuildError("%s: entry must be a path inside the repository, not %r" % (row.get("id"), entry))
     return "/".join(("mcp-servers", row["id"], commit, entry))
 
@@ -132,7 +133,14 @@ def build(row: dict, state: Path) -> Path:
 
 
 def _build(row: dict, state: Path, target: Path) -> Path:
-    tools = {name: which(name) for name in ("git", "node", "npm")}
+    builder = str(row.get("builder") or "npm")
+    if builder == "uv-venv":
+        needed = ("git", "uv")
+    elif builder == "npm":
+        needed = ("git", "node", "npm")
+    else:
+        raise BuildError("%s: unknown builder %r" % (row.get("id"), builder))
+    tools = {name: which(name) for name in needed}
     for name, path in tools.items():
         if not path:
             raise BuildError("%s: %s is not installed" % (row["id"], name))
@@ -151,9 +159,20 @@ def _build(row: dict, state: Path, target: Path) -> Path:
         run(git + ["fetch", "-q", "--depth", "1", source_url(row), row["source_commit"]], work)
         run(git + ["checkout", "-q", "--detach", row["source_commit"]], work)
         _remove(work / ".git")
-        run([tools["npm"], "ci", "--include=dev"] + quiet, work)
-        run([tools["npm"], "run", "build"], work)
-        run([tools["npm"], "prune", "--omit=dev"] + quiet, work)
+        if builder == "uv-venv":
+            base_py = user_env("UABS_PYTHON") or sys.executable
+            venv_dir = work / ".venv"
+            venv_cmd = [tools["uv"], "venv", str(venv_dir), "--python", base_py]
+            if Path(base_py).is_file():
+                venv_cmd.append("--no-python-downloads")
+            run(venv_cmd, work)
+            pkg = str(row.get("package_name") or row["id"])
+            py_exe = venv_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+            run([tools["uv"], "pip", "install", "--python", str(py_exe), "--only-binary", ":all:", "--no-binary", pkg, str(work)], work)
+        else:
+            run([tools["npm"], "ci", "--include=dev"] + quiet, work)
+            run([tools["npm"], "run", "build"], work)
+            run([tools["npm"], "prune", "--omit=dev"] + quiet, work)
         if not (work / row["entry"]).is_file():
             raise BuildError("%s: the build finished without %s" % (row["id"], row["entry"]))
         for attempt in range(5):
@@ -193,7 +212,7 @@ def write_toolbox(state: Path, catalog: Path = CATALOG, profiles: Path = PROFILE
             pass
 
     def starts(server: dict) -> bool:
-        parts = [re.split(r"[\\/]mcp-servers[\\/]", str(arg), maxsplit=1) for arg in server.get("args") or []]
+        parts = [re.split(r"[\\/]mcp-servers[\\/]", str(arg), maxsplit=1) for arg in [server.get("command")] + list(server.get("args") or []) if arg]
         return all((state / "mcp-servers" / part[1]).is_file() for part in parts if len(part) == 2)
 
     waiting = []
@@ -251,6 +270,9 @@ def main(argv: list[str] | None = None) -> int:
     failed = False
     for name, row in sorted(rows.items()):
         if args.id not in (None, name):
+            continue
+        if args.id is None and row.get("opt_in") is True:
+            print("%s: opt-in (build with uabs pinned_mcp.py %s)" % (name, name))
             continue
         needs = row.get("build_when_env")
         if not args.id and needs and not user_env(needs):

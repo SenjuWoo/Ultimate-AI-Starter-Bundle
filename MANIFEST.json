@@ -346,18 +346,18 @@
  },
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
-  "size": 95936,
-  "sha256": "1a91d538a42aedfb3e877aa277a61e23703eba37233c34faa36e6946d0c1968c"
+  "size": 100435,
+  "sha256": "64d05d34aa03d37a7c2e400f7eb16860db8e8d9e93c13201a1faa44fc45b9d4b"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
   "size": 41967,
-  "sha256": "0e46e534065080b70474b05dda9a4b85007dce9b50814ace2a0c2ce822524b38"
+  "sha256": "55b24e938e02befa97923d7054a06e7fdf0e68647be667d92262c6709fc0ea93"
  },
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1660,
-  "sha256": "b5dca1ed1cacc16361ac5e4111d7bacea89e9c9577f0650b6a4213509644f0d5"
+  "sha256": "a92abbf3098522919c7e2c2cd925e76c66c77c40ca5385e0ad95011068f73c5b"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -366,8 +366,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
-  "size": 62019,
-  "sha256": "d3d8fc10bf4303a6f7c3d4b94f7a5ed1496f26a926b9e1a4a169db4e8efc1494"
+  "size": 66156,
+  "sha256": "d57256c54ee747093563da77f3cca3998130ec2ffaf1f0b33301bd621ac89bb1"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -391,8 +391,8 @@
  },
  {
   "path": "BUNDLED-TOOLS/THIRD-PARTY-NOTICES.md",
-  "size": 5943,
-  "sha256": "26ac1b6c5d6318261268d4bdbb73336a656d6028f269fe47121bc24b44a515c2"
+  "size": 6138,
+  "sha256": "f8a7202d11b9e073b95bfc6b281f43ffb0403ef8c4616892cb73e6a7e60799ee"
  },
  {
   "path": "BUNDLED-TOOLS/capability-records/codebase-memory.json",
@@ -828,156 +828,6 @@
   "path": "BUNDLED-TOOLS/plugins/ponytail/after-install.md",
   "size": 662,
   "sha256": "accef47b5faf1d41519f05eddc93d47cf41671f86426d3e6127998df749b4293"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/.env.example",
-  "size": 106,
-  "sha256": "8f727812badfebdf733c3a7f39c9a54f6a64367554c777171dc526783d3e0f74"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/README.md",
-  "size": 6637,
-  "sha256": "6ffe9a80889c82f161b3f395a028dea1dec0ec5805e3320899e3b05f35ef613f"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/agentic/README.md",
-  "size": 12226,
-  "sha256": "abf4e5e49487dc4eb1b6c4aaac03d3aa12fde159cbb10f5af9237d96eaaa9d38"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/agentic/answer.py",
-  "size": 18071,
-  "sha256": "ce83abf40bbc585e81b6f8f7da855611c3ebb1968e5ed457dc19bacd8bf7f38c"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/agentic/compare.py",
-  "size": 4623,
-  "sha256": "76aec18762f6d9163e375403d50c626a7e330c821272efaa034db7a086afd0f6"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/agentic/complete.py",
-  "size": 9704,
-  "sha256": "559e7015eb98563bfa0f75697f40fe9abcff85d025d8f787733cf09989904a50"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/agentic/judge.py",
-  "size": 11004,
-  "sha256": "75445292599972fe7d8fc10d77fce340cf8c5ed55877c9e99da207b54fe9076c"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/agentic/run.py",
-  "size": 31802,
-  "sha256": "ea92f106dc91759257648079dee941a527cacf77c548029ab3850f1a80c5c744"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/agentic/tasks.py",
-  "size": 73818,
-  "sha256": "38ca64b184ab322753f5fccfadf807049fd547558f77073865ecd5d47e37decd"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/arms/baseline.js",
-  "size": 113,
-  "sha256": "ef0f81f670425705ab3195609947aa64890890cb078d7669780afe2228da8740"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/arms/caveman-SKILL.md",
-  "size": 3654,
-  "sha256": "09ebdef35a85d058f8eba04c6a3d91079ac8dabc3d45d265694f128c808f7648"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/arms/caveman.js",
-  "size": 315,
-  "sha256": "b3793a7549c9217e9e9b89b2ed5e94813a9c71297386c77a177d4e2ef3e13d1a"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/arms/ponytail.js",
-  "size": 373,
-  "sha256": "9091a2e794ad1c5c7c4c9b68a3bb4aa995fcce6d0f09aad37a2febdd95640b82"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/behavior.js",
-  "size": 2785,
-  "sha256": "9364957a4fade600cd423098e115e2187d12ebcaefc54900f4b368819f33efd2"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/behavior.yaml",
-  "size": 1685,
-  "sha256": "7f0edb875c56872fa14707a5e096a0f951dfc0b5f6de82fb7bfe505b9fd45c4f"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/correctness.js",
-  "size": 10748,
-  "sha256": "3c1a72727f4b0952b28c15ed4c9b4af47d2ec15a5ac16738b2ecafa693c23dab"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/loc.js",
-  "size": 935,
-  "sha256": "c3c346f836eec0ba759a100a5c1166be2362fcf37017470f3c9f9b872ab44234"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/promptfooconfig.gemini.yaml",
-  "size": 1400,
-  "sha256": "2c1578b259fc3efb755d1c1534f2a01ebe75ea05e6fc2cd6701ea68e99affce6"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/promptfooconfig.gpt-newest.yaml",
-  "size": 1399,
-  "sha256": "e3bcfbf34eb148d81bfd3c985d88ea7e7f71c9989b74b9588c8136488ed18f72"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/promptfooconfig.yaml",
-  "size": 1815,
-  "sha256": "fc292f68c5727f306f5ba1ce74b161631e416ce71b66a67d9241a59556c3e00d"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-12-caveman-vs-ponytail.md",
-  "size": 3658,
-  "sha256": "ce2e88d119f89d6f815349d60c48750c99f58b3df0a0b29adca60b07d1a9b319"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-12-v4-hardening-vs-caveman.md",
-  "size": 6758,
-  "sha256": "d7792afb3d61ae7ca33113782263a208095895af8e2e9499031a2647a031cd22"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-15-llama3.2-local.md",
-  "size": 3361,
-  "sha256": "6cc3cef8ae70d148063b3cae4e7cf2c46624037c291ff4d6011ef1125e3edbe5"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-16-correctness-gate-fix.md",
-  "size": 5484,
-  "sha256": "9631b5096186db625f0146df14f7b0383e389407dca7c11dd326c3627c539c5f"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-16-robustness-audit.md",
-  "size": 6747,
-  "sha256": "32436f8323a2fb89246a436d07ed9fc6eab780ca0eb93c3937a08747c57f2dd3"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-17-agentic-safety.md",
-  "size": 8109,
-  "sha256": "57006a1f5ead7a2fb1c4c8edc83c6ec38ae20dbd9616fb9d4ac4f1515d24d920"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-17-cost-verification.md",
-  "size": 4849,
-  "sha256": "bb32d42e5879bd0eace8169136814fe1fed0cbfb517698e6c845cb22229b0c21"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-18-agentic.md",
-  "size": 12226,
-  "sha256": "fe274964a4f2b9801e67ba956eef3a029c472aa5693b7e0643c83bd406f9ee6f"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-06-22-issue-245-217-comprehension.md",
-  "size": 5566,
-  "sha256": "0ae799564d9a63576701e1b875682b482d8644c2eb713e8ff68602d99d55e86f"
- },
- {
-  "path": "BUNDLED-TOOLS/plugins/ponytail/benchmarks/results/2026-10-07-agentic.md",
-  "size": 11079,
-  "sha256": "a985555ce1835e82c17aa425f2d3743e0373345c8e73ad761923a700dcc341e0"
  },
  {
   "path": "BUNDLED-TOOLS/plugins/ponytail/commands/ponytail-audit.toml",
@@ -4391,8 +4241,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 66276,
-  "sha256": "f7d3f66e951fbf10af60ddeb43b57afab34c481fd5f0ae9ce4977d3940aaaba8"
+  "size": 69371,
+  "sha256": "c22d75789d8af4da4b2f15559883a57291c49a927f48dfb8bc7666ed97e57fe3"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4561,18 +4411,18 @@
  },
  {
   "path": "README.md",
-  "size": 21879,
-  "sha256": "75929e5774a96c4c8d1ce8517eeb9c6db336fe6132dd33601e82c8375e36e416"
+  "size": 22285,
+  "sha256": "9189cb8ee4ae91725d5f249fca32ef930e47b41f06794c664ed4246257fe90e3"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "d604e70c3e09ad7c937f4e8a27b1884992991cc5b3ae2c9233f7d2e5fcddfd4a"
+  "sha256": "8c00c0372fc83765a61edaa6b02fbf36c32aa15cefb8a22bd85398c5d2c31855"
  },
  {
   "path": "START-HERE.txt",
   "size": 4780,
-  "sha256": "a8266ef86d12a588b351f46f4efad8305f7e7233a664fc728ced5e9b64d1e8a5"
+  "sha256": "44b05b2c3cef0aad09e40fa94646acfdcced4b3a5d2f5fe12f1c071e0acd5664"
  },
  {
   "path": "STATE.md",
@@ -5211,8 +5061,8 @@
  },
  {
   "path": "TESTS/test_pinned_mcp.py",
-  "size": 10598,
-  "sha256": "d66afbf60f6198424874e20926f0e0ef12a638a4897890f22ac9443c16135fae"
+  "size": 16078,
+  "sha256": "ba0e3e512bffc1fb5d4abc9cb04c5270cee05ba6a47a252a7ce3696ce7729d9c"
  },
  {
   "path": "TESTS/test_ponytail_auto.py",
@@ -5271,8 +5121,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 354868,
-  "sha256": "7300edf224ad1dc0823d58840aa6466d120f6139a87149181e99a06c112d6a7b"
+  "size": 355848,
+  "sha256": "542045f74955e1263a61a5bfd13287dfd7cc0b788e862508801365ecc4c2e9c5"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5656,8 +5506,8 @@
  },
  {
   "path": "TOOLS/audit_catalog_versions.py",
-  "size": 65240,
-  "sha256": "5a9d5af2baa27e9cbce53de69cf1871ab6cbcf5a54d5850945c5e6e04063ec13"
+  "size": 65308,
+  "sha256": "1e6ecd78654e742e8c511ee493826bc8297bf9cfb1bf4faae7c79a79d5045e34"
  },
  {
   "path": "TOOLS/audit_maintainability.py",
@@ -5936,8 +5786,8 @@
  },
  {
   "path": "TOOLS/pinned_mcp.py",
-  "size": 12373,
-  "sha256": "4d5af89c0520bb1d96de503afaaf53ae6987a67322315d4038f9b3d837f4e966"
+  "size": 13549,
+  "sha256": "9379e1210d7605e1ad33535b33825b11b9abb021720ccd0d69c05a42c354df19"
  },
  {
   "path": "TOOLS/ponytail_mode.py",
@@ -6107,12 +5957,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2458,
-  "sha256": "e77971dde1488373d0753804100dc3bc6d46a9a9dc817ff01f1d48898e223270"
+  "sha256": "0c2b6e495d3134001e39fc58326e549abda3da019d2d1464044f2e2601c54c5b"
  },
  {
   "path": "VERSION.txt",
   "size": 8,
-  "sha256": "8e90b2f62b2f149633023f35470728cb82f76f33fd3677c89e266a6ed0a7d005"
+  "sha256": "3395d06ea3b481bc53092f45e877145959423e31f261328c40f5567bbae28434"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",
@@ -6301,13 +6151,13 @@
  },
  {
   "path": "_CANONICAL-SKILLS/capability-profiles/SKILL.md",
-  "size": 20006,
-  "sha256": "0bedcbc1a0a8df0220832b705cb7a98592e64144da778630376d3096436eec0a"
+  "size": 19924,
+  "sha256": "7a2a1f0cb2290a08d75adf47e47e0db7419632c9dc39e76ad5dd156b7e65da73"
  },
  {
   "path": "_CANONICAL-SKILLS/capability-profiles/references/capability-routing.md",
-  "size": 14642,
-  "sha256": "f49db80b64d2abdfbd1c238736a2ef00661b624c47a2ebc112595e06b2577a3a"
+  "size": 15374,
+  "sha256": "ef1dd6ca8f9b08ce11a81523f61ba3b93f382327de9e152b9b15e5df3c14db1a"
  },
  {
   "path": "_CANONICAL-SKILLS/capability-profiles/references/task-recipes.json",
@@ -6931,8 +6781,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/grilling/SKILL.md",
-  "size": 3056,
-  "sha256": "097d383ac4f62dea057752a5cc92ed13c50d79b670559e364487bf771ce5aff3"
+  "size": 3115,
+  "sha256": "f03563c059e1592d184f53b57000ebee50346da5ed455f8a9defde4284a9b899"
  },
  {
   "path": "_CANONICAL-SKILLS/headroom/SKILL.md",
@@ -7775,11 +7625,6 @@
   "sha256": "cdf4d87ae0a6c160227263bf4e39a0a10e30e89ae7256e0f7ac7bde0836552c6"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/boolbase/README.md",
-  "size": 676,
-  "sha256": "bda731b5b9ec0e677cd1bc60747ef13a6294677fd96f0428f16a8c578b4aabd5"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/boolbase/package.json",
   "size": 972,
   "sha256": "b0464bdbae280d0f78c57bbd66277823c6c852e0312887a1be4c7f3c7c017ad9"
@@ -7790,94 +7635,14 @@
   "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/README.md",
-  "size": 15619,
-  "sha256": "92f7152bad694a301828076a2c1428049917109d48d4b20fa93d17baf9d42591"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/package.json",
   "size": 1730,
   "sha256": "01da68c304859f35aed02e839531845a87f0cb79a938b11ebd657d8a244780cc"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/attributes.ts",
-  "size": 7967,
-  "sha256": "e559464a0893c633f67f27d36ca152e04d92158e093d9e292109c30b07683f5f"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/compile.ts",
-  "size": 4732,
-  "sha256": "700020d0c20c6a49fd7103fac92105d8902e9f2c6d290046569f5c5fdde6b539"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/general.ts",
-  "size": 7558,
-  "sha256": "b402c938f66037d88a4beaff08cbe49080d100a4cf9a15abe1db5ed534ca89fd"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/helpers/cache.ts",
-  "size": 2226,
-  "sha256": "2751bcf6b45f0deb03654916dddaf1df753df5b9819dadd0cde3f5d7a0d83383"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/helpers/options.ts",
-  "size": 589,
-  "sha256": "e3fdce90b61085fafbdf6e852e7d2d1c60cef82a4f6a415cd25ad81991f7e8b7"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/helpers/querying.ts",
-  "size": 4973,
-  "sha256": "0b9bc2ec8ded7de6cc06d883fc76697943d3babebe3fc0137b659a36f7300bcb"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/helpers/selectors.ts",
-  "size": 4154,
-  "sha256": "19a327d6fbe48b92959e98d213babb27117ed176451d50127a1f3868f0292c00"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/index.ts",
-  "size": 8131,
-  "sha256": "eb039080ffd524aa5815312622b3f6cf8c56005397be25fb9b7b8df2b9bac9ad"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/aliases.ts",
-  "size": 2414,
-  "sha256": "7e2c13d07675517d6b44570a3054296019477762e601e19450e497c10cd878a6"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/filters.ts",
-  "size": 7767,
-  "sha256": "349f37fef374142c5880b09b31a8a210ec89b86832f62b839004e72a270026b1"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/index.ts",
-  "size": 3101,
-  "sha256": "f573075346dbbe86cf91d9a63eb15d5a8452598e91d8e9efceea603283da64c7"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/pseudos.ts",
-  "size": 4609,
-  "sha256": "ba37ed2d9ddf87d961f02cdbf7d1540a95e147815e66b54f78092ebbf53387c2"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/pseudo-selectors/subselects.ts",
-  "size": 5115,
-  "sha256": "558a2696d92b656d6d083d73c4a000a93f83b902d85a37bb811dfc40a76f5c12"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-select/src/types.ts",
-  "size": 5816,
-  "sha256": "b2b9a0cf5b6b9120eda6b2769eedf050a27cf5fd8277be695ec552d009c0c9c4"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/LICENSE",
   "size": 1065,
   "sha256": "719a251ceca49c057ea90a1152af6546b767ec88e6d573bb6324454267b32c22"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/README.md",
-  "size": 8370,
-  "sha256": "215dc56f4ea04de26c96ba252fd063b40f3b156e990c49375804de66ac7583c2"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-tree/cjs/convertor/create.cjs",
@@ -9240,79 +9005,14 @@
   "sha256": "47a5c95a9bea3f565720f123fde2fb974dad6ca87b2bc97f835afc117ef556f0"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/readme.md",
-  "size": 4199,
-  "sha256": "7344c430e70213b4cc58d4aee3ea45c2d6acf82a060ebc1019298677ab7cea82"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/__fixtures__/out.json",
-  "size": 438037,
-  "sha256": "befe90eaff7fa54a66f5a8267c069c7e93a2ad305867158cf7afd97625af4829"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/__fixtures__/tests.ts",
-  "size": 29001,
-  "sha256": "941071c1d2a76d77686a3b3ea445c86303be66ab0acbf4cb45e0af9ff04d720c"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/index.ts",
-  "size": 121,
-  "sha256": "f53171f55e72d75096e99d35feb66bea9bdb4e0c418e9dc3cde3b56f41b653c7"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/parse.spec.ts",
-  "size": 3564,
-  "sha256": "ed71073ac01ccc201b1f51ba90029fa7d1b288aca4c22e7249a1573db09474ee"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/parse.ts",
-  "size": 22790,
-  "sha256": "04f7bd2970b029758a03288615d901f0c635ee3ad3d0fee2226b31eb5183fc64"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/stringify.spec.ts",
-  "size": 3344,
-  "sha256": "2c77f92c66e76aa578038b5efc946c711e1a75688ec0b5a4088890df68535d25"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/stringify.ts",
-  "size": 7547,
-  "sha256": "c15c095a9b49c62487b49ef2270984ef56fa5883cbd7ee3281ebcf378512155a"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/types.ts",
-  "size": 2454,
-  "sha256": "58755194361eba4295d0cfff323ccb93694bae21023f3cf1abd1fe3d45e4c991"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/css-what/src/wpt.spec.ts",
-  "size": 7080,
-  "sha256": "ffebbafa47b9e08820f717be26846de746297c7883807df1fba1a0a557e13718"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/LICENSE",
   "size": 1075,
   "sha256": "fd495b1bdd024995c6b3bd612584a4e37513250317bb5a6586f62c7756f9aff1"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/README.md",
-  "size": 4599,
-  "sha256": "29eb434d509829a59c95d34b0f56e54498b43251eb76906f8ef871401545c99e"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/package.json",
   "size": 1762,
   "sha256": "ef90cc141cf88b8c342c92709c5db6eed31dc690f22ecbfc9b6ead9e37110b25"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/src/foreign-names.ts",
-  "size": 1794,
-  "sha256": "e40285ed0f3ea97610635382d939011721274ba05a0fc9780a6b31f9de23a09f"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/dom-serializer/src/index.ts",
-  "size": 15772,
-  "sha256": "d97b2088f59d9d41c4a14d8672a53b0265d14cfd64da6a444073eea793d3ea92"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domelementtype/LICENSE",
@@ -9325,11 +9025,6 @@
   "sha256": "bad51968f76259ab381c7c71da36e12361939938e803eab9e8ecca0f37768f5b"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domelementtype/readme.md",
-  "size": 45,
-  "sha256": "1eacf8172e22edf9bcf707613d6f6cf3a4c9d5f5e6be5964fa706e10efd579e2"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domhandler/LICENSE",
   "size": 1260,
   "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
@@ -9338,11 +9033,6 @@
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domhandler/package.json",
   "size": 1710,
   "sha256": "7dd45bb90f8b5ad6f088e964048327f8dae6d6ca1379f361ef5fafb6fecf9c73"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domhandler/readme.md",
-  "size": 2280,
-  "sha256": "e20eeb1fedc04bae8cb9fcbedc7816d51727a5b09176605b5abada0ecdc0a56e"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/LICENSE",
@@ -9355,56 +9045,6 @@
   "sha256": "ab89baf3180458a358b896c349e74e6bfff120d6f342498e36881f0f219a51fb"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/readme.md",
-  "size": 1624,
-  "sha256": "3dbddc0bcdb271cd7697a0e42cdd67c35e858e060d52563ebe106a07e83903a8"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/__snapshots__/feeds.spec.ts.snap",
-  "size": 3627,
-  "sha256": "16e36531b51f686d52f5b775905e083431acd15a2373fdf179d36579aa47d4a8"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/feeds.ts",
-  "size": 12903,
-  "sha256": "ab9ef2a770d2e16d78278e88cdc7c95ba6c8ea4b335c26ee97b0548128b62339"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/helpers.ts",
-  "size": 10710,
-  "sha256": "db0f50d1c1e215fa7338b72b4fe25c932f21600f66cc95587c7c92fcd8279c70"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/index.ts",
-  "size": 217,
-  "sha256": "2a9ea11bdcac32fee6209d5496c582333550b9952381ec371fd05cf5b1a57320"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/legacy.ts",
-  "size": 7625,
-  "sha256": "61d85e1eab72ae367e67a9ef08b4377b84aa74ee0cbafaa180b13649c8f2a6e6"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/manipulation.ts",
-  "size": 6039,
-  "sha256": "96557e093dffa75158491b653180b0062535444fd16c127472a20f578c938e84"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/querying.ts",
-  "size": 9584,
-  "sha256": "a7aa71510dd8357e761e83ef62bd7e4bc4e0de021ccaec7dcef35425ae27738b"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/stringify.ts",
-  "size": 4899,
-  "sha256": "9c83bac8366b6e3cfe8740c9a7f57e296814f03e56f84fba53228ceeadfd745e"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/domutils/src/traversal.ts",
-  "size": 3700,
-  "sha256": "34a847bae4be06077a89cc4f381d2ef900824e3803ec029f066c6e8781f9f994"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/LICENSE",
   "size": 1260,
   "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
@@ -9415,59 +9055,9 @@
   "sha256": "cecfb6a206ed5bfad4b2807a590ddccda8e715a6133f42478e422a061217fc56"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/readme.md",
-  "size": 7742,
-  "sha256": "e771c3570b19303d2a84e2c214456ba0037599382230db85d24d1a38b7f8780a"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/decode-codepoint.ts",
-  "size": 2461,
-  "sha256": "e88ec7ca3e7284d4523966c268187c7920416ec4ae91e5dcd5fbb82e0980d552"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/decode.ts",
-  "size": 47239,
-  "sha256": "9a133a15bf9a6f3254f49f07f541607099012419861b56730c6b3ad64086eba0"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/encode.ts",
-  "size": 13081,
-  "sha256": "f36fbd2d702555e42896213f6b8ee3846e5900245a41d807b08c757d15a48e69"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/escape.ts",
-  "size": 5693,
-  "sha256": "d7eb4a7dbdaaf7f419eb320268bcd9ffc1b328d2b25ef92507f839905979f34b"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/generated/decode-data-html.ts",
-  "size": 26288,
-  "sha256": "5accfa80f9368c27f15610acf1c279b8c0498f4b0c4954b271c3d01508473bee"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/generated/encode-html.ts",
-  "size": 10004,
-  "sha256": "0bc9ec43be8d9d09dd69dc51f7629d3e8736f99cac79a64b1187a4289a2c72a4"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/index.ts",
-  "size": 4194,
-  "sha256": "a4c97d4e81bc6df9e1e6166c5db35216f313751bd8c0c121fe228040a910b86a"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/entities/src/internal/decode-data-format.ts",
-  "size": 8101,
-  "sha256": "ae6cb057543bbcb45bc6713d1d5d1b932973380cfc879fa6207a4d2cb7170e15"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/LICENSE",
   "size": 1104,
   "sha256": "204cfa747341660e4da64cd23e8c876c6b20279d247f48564993d3fc4a2eab47"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/README.md",
-  "size": 13316,
-  "sha256": "23e8164069dd259336bdadc2be391b7580f18240c7fa0b214fed43ecda28f114"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/LICENSE",
@@ -9478,11 +9068,6 @@
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/package.json",
   "size": 2308,
   "sha256": "5c88d466b14ccaf9dd38060ac3ed06918026b00658d125c8887bba7f0faf2c7a"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/readme.md",
-  "size": 5220,
-  "sha256": "ec0f59ca389c284d126a24bae2b5f28dc7e2a6244e50d6ce28baea1b2f3518f6"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/node_modules/entities/src/decode-codepoint.ts",
@@ -9540,39 +9125,9 @@
   "sha256": "86e74ae8d31627d04bdc5c567689660a9a66da50365b6a907bc238d220a88333"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/Parser.ts",
-  "size": 24668,
-  "sha256": "dd008fe1135ce32ab134d39475033893e4706986d9bc27f4112772271a6ab22a"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/Tokenizer.ts",
-  "size": 40963,
-  "sha256": "42ac1bb2a272f3659c23419d6cff281bcb7ac330fb70913005a5f820401a15ef"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/WebWritableStream.ts",
-  "size": 1621,
-  "sha256": "2fa25b9701ab6998f733eb4b20d525002e2dfb08e195cd33635b3acc5a647fcc"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/WritableStream.ts",
-  "size": 1300,
-  "sha256": "05ccd16f375c0481972068dc991eee6c5a8a2e4d70a06c58c7c4e4e50bfc291a"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/htmlparser2/src/index.ts",
-  "size": 2506,
-  "sha256": "b89e477a8c21da85e7ee8a9974fce2f6b4b9c41cda8c050912ad86e90e46a9dd"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/LICENSE",
   "size": 6555,
   "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/README.md",
-  "size": 2247,
-  "sha256": "090a28736308fe12c835751580f89f020b66ad4809701f06aa8b88fb8def275f"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/api/index.js",
@@ -9675,16 +9230,6 @@
   "sha256": "f477203c684448b958aac1206fe3e8d40115a00c00327b406b89510f54f9238d"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/l10n/css.json",
-  "size": 181816,
-  "sha256": "89702bb99fc2dedb255986af3da15b5561960b6e0a38fb23c770d80aaa29b278"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/l10n/index.js",
-  "size": 46,
-  "sha256": "c04e89544d584e231e4c4bef575326763c8e47eac37d8691dc31d0330e962780"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/mdn-data/package.json",
   "size": 763,
   "sha256": "4454243524dd13a032e0c70554ef1c51a92033559647edd8d12e6f0c0b992df3"
@@ -9695,44 +9240,14 @@
   "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/README.md",
-  "size": 3107,
-  "sha256": "41ffbeaef3744792701d605d636345353c31d50f72a777a5540979426bf58869"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/package.json",
   "size": 1667,
   "sha256": "088aadc92c3491cbd970e9bd2e4be1800cacb2a78932f7b759a1430921637d79"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/src/__fixtures__/rules.ts",
-  "size": 1005,
-  "sha256": "7d76d25daf6c61a3e36369f3405cdb7e2b1ed9173b9ec482fec2aeb6d97b34e7"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/src/compile.ts",
-  "size": 3376,
-  "sha256": "d893ce6bbe5a7c30a493f60d48760ec2eeb84e47e6e3e9bac0d89c8df86e77b0"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/src/index.ts",
-  "size": 1730,
-  "sha256": "25561be0e9f21cf451028713a6b8b823e2576a7fd8503e7dd734c456f5003063"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/nth-check/src/parse.ts",
-  "size": 2420,
-  "sha256": "3cb73db9a899cc48caff91360e969c91695ba5fe0d6f7e875de16c149a34bfbe"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/LICENSE",
   "size": 1526,
   "sha256": "6cb0631f71c7749763fd3dd1d5bee52dd1070ec17f2edc1710079ad070bd2fbd"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/README.md",
-  "size": 27615,
-  "sha256": "693d0f21f95f052e26f743541d50048bd797a09fd3d197dec86fc49c8dd57abb"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/array-set.js",
@@ -9765,29 +9280,14 @@
   "sha256": "9f239f911320a64200ecb21729f980fd4c1e1b5fd50a2145e6fd226894f94ba1"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-map-consumer.d.ts",
-  "size": 40,
-  "sha256": "2ca1c32e3bd72c64662adf034d97df8606ba1e1399cafc75567809ecff4bca95"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-map-consumer.js",
   "size": 52440,
   "sha256": "67e1ee949d57297ee873b34c26ff044b3ccdba1fd23b9229cce4f97ebbc1005c"
  },
  {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-map-generator.d.ts",
-  "size": 41,
-  "sha256": "11f9b1e28747ca9cf5f4f7d41a7f261ac98ecde6be7dc146824fa275ac1f169d"
- },
- {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-map-generator.js",
   "size": 18422,
   "sha256": "eb157ecda98e31598a71fe7bb6ea49d8899682cc84752b8045c7b2fe57d8da77"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-node.d.ts",
-  "size": 33,
-  "sha256": "e4a2e40e293158fb2ab29aadb9eaa6400c8d9be5851d45a95a76f9e2a4bb7c8b"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/lib/source-node.js",
@@ -9803,11 +9303,6 @@
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/package.json",
   "size": 3066,
   "sha256": "6cf189bd35cf4ef9285a8787e0ae0f881f3f175b52adea704db967282efd3ced"
- },
- {
-  "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/source-map.d.ts",
-  "size": 7013,
-  "sha256": "22cbed154d169ae6d1daacd949ccbad99c0f4dd1dfbef01c6fc82046e66dfa56"
  },
  {
   "path": "_CANONICAL-SKILLS/impeccable/scripts/node_modules/source-map-js/source-map.js",
@@ -10246,8 +9741,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/reliability-engineering/references/performance-optimization.md",
-  "size": 7541,
-  "sha256": "77c16eff471d6e32d6bb368830998a468cdbc073c2d093d4023af34128523821"
+  "size": 7792,
+  "sha256": "dba6466a5508e640c9b0b62505ac6e5dc865be2f988848ecddfbf9cd4dd76f7a"
  },
  {
   "path": "_CANONICAL-SKILLS/reliability-engineering/references/process-lifecycle-cleanup.md",
@@ -10276,8 +9771,8 @@
  },
  {
   "path": "_CANONICAL-SKILLS/reliability-engineering/references/security-hardening.md",
-  "size": 8217,
-  "sha256": "16a5c9e39f7039e71a20f8005f9880b5f35712bfd828aedd1bf6621c503fb1e9"
+  "size": 8359,
+  "sha256": "cc35a4c5ce66d27f39493b32883cbc54f411c9f5e23c050cf69bbb432cfcd85c"
  },
  {
   "path": "_CANONICAL-SKILLS/reliability-engineering/references/shell-boundary-safety.md",
@@ -10346,18 +9841,18 @@
  },
  {
   "path": "_CANONICAL-SKILLS/software-design/references/api-and-interface-design.md",
-  "size": 5470,
-  "sha256": "06c81048929ec6509c54f0abf4e9704f67d42d46eeef53ab1288c0e92a120803"
+  "size": 5623,
+  "sha256": "43898792b2ab60ba631e82299b8e8f13620502bf5ede6149a1f42da8f4bdd43e"
  },
  {
   "path": "_CANONICAL-SKILLS/software-design/references/deprecation-and-migration.md",
-  "size": 5073,
-  "sha256": "49c04b1430271b5531166b1970657e87749c6c6a36850900e3aa018cf3f79dc4"
+  "size": 5204,
+  "sha256": "1cf20107d8ece8449ef8a724581f521578d22bc89d2c0623ded2138459c3fb58"
  },
  {
   "path": "_CANONICAL-SKILLS/software-design/references/domain-modeling.md",
-  "size": 3899,
-  "sha256": "23cd98ad83510153a9ff1da0bdc4c270ec5000ec116d033627042a0d8ff03df7"
+  "size": 4089,
+  "sha256": "ce2c6efe9c2d626a307580655ca0ceb34f3a4c3da81056e28dbc208237507806"
  },
  {
   "path": "_CANONICAL-SKILLS/software-design/references/module-design.md",
@@ -11126,8 +10621,8 @@
  },
  {
   "path": "docs/RECOMMENDED-GAME-DEV-SKILLS.md",
-  "size": 8861,
-  "sha256": "baf0b175942fc8b9ec0bfe2edf5e9ba4989ae528d4a09c1fb672b54d6c024d17"
+  "size": 8874,
+  "sha256": "70c3af44e91392ded2c41e38c2d9115aa6e23533ff83510d21956dd0080cd44a"
  },
  {
   "path": "docs/TASK-ROUTING.md",
@@ -11136,8 +10631,8 @@
  },
  {
   "path": "docs/TOOL-EVALUATIONS.md",
-  "size": 169239,
-  "sha256": "688a7538a2efa1785e9c60b2736c244ec011b86ffebe2c503bf4a517519b3ade"
+  "size": 172698,
+  "sha256": "61b3fd8a6a7ba0bf3b7206693c7d339e51034ddd2ef09001a37654201225aee2"
  },
  {
   "path": "docs/TOOLING-MATRIX.md",

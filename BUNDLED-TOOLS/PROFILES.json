@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "catalog_version": "9.10.3",
-  "pack_version": "9.10.3",
-  "updated_utc": "2026-12-14",
+  "catalog_version": "9.11.0",
+  "pack_version": "9.11.0",
+  "updated_utc": "2026-12-26",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
   "always_on_note": "The always-on core is context7 and headroom (github too, where the gh CLI is not signed in; see global_scope_guard), in TOOLS/Add-Reasoning-MCPs.ps1, not here. They earn permanent slots for current documentation and context inspection/compression. sequential-thinking is the opt-in reasoning profile after measurement showed its permanent schema cost. Playwright is in the web profile; Firecrawl and Perplexity register only when their keys exist.",
@@ -247,6 +247,7 @@
       { "ids": ["unreal-mcp"], "launches": ["http:/127\\.0\\.0\\.1:8000/mcp"] },
       { "ids": ["sequential-thinking"], "launches": ["npx\n-y\n@modelcontextprotocol/server-sequential-thinking@\\d[\\w.+-]*"] },
       { "ids": ["windows-mcp"], "launches": ["uvx\n(?:--python\n.+\n(?:--no-python-downloads\n)?)?windows-mcp@\\d[\\w.+-]*\nserve"] },
+      { "ids": ["freefall"], "launches": [".+/Ultimate-AI-Starter-Bundle/mcp-servers/freefall/[0-9a-f]{40}/\\.venv/Scripts/python\\.exe\n-I\n-B\n-m\nfreefall\\.cli\nmcp"] },
       { "ids": ["firecrawl-mcp", "firecrawl"], "launches": ["npx\n-y\nfirecrawl-mcp@\\d[\\w.+-]*"] },
       { "ids": ["perplexity-mcp", "perplexity"], "launches": ["npx\n-y\n@perplexity-ai/mcp-server@\\d[\\w.+-]*"] },
       { "ids": ["super-mcp-router", "super-mcp"], "launches": ["npx\n-y\nsuper-mcp-router@\\d[\\w.+-]*"] }
@@ -1041,22 +1042,23 @@
       "servers": [
         {
           "id": "sequential-thinking",
+          "catalog_component": "sequential-thinking",
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2026.7.4"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.2"
           ],
-          "note": "explicit step-by-step decomposition (~1,146 schema tokens at bytes/4; actual loaded/cached/billed tokens are host-dependent)",
+          "note": "explicit step-by-step decomposition (~700 schema tokens at bytes/4; actual loaded/cached/billed tokens are host-dependent)",
           "key": null,
           "requires": {
             "command": "npx"
           },
           "measured_cost": {
             "tools": 1,
-            "schema_bytes": 4587,
-            "approx_tokens_per_turn": 1146,
+            "schema_bytes": 2801,
+            "approx_tokens_per_turn": 700,
             "method": "real MCP initialize -> tools/list over stdio, tools array serialized compactly",
-            "measured_utc": "2026-08-21"
+            "measured_utc": "2026-12-26"
           }
         }
       ],
@@ -1106,6 +1108,88 @@
         }
       ],
       "use_when": "Control native Windows apps through UI Automation - click, type, shortcuts, registry, filesystem - when no CLI or API exists."
+    },
+    {
+      "id": "freefall",
+      "title": "Voice and screen desktop agent (Freefall, model-agnostic Skydive alternative)",
+      "keywords": [
+        "freefall",
+        "skydive",
+        "screen agent",
+        "voice agent",
+        "desktop agent",
+        "screen observe",
+        "observe screen",
+        "desktop"
+      ],
+      "toolbox": "on-request",
+      "scope": "global",
+      "why": "Model-agnostic open-source alternative to OpenAI Skydive (MIT, v0.3.1): observe the screen, ask typed decision questions, and run command batches with any planner (OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM, OpenAI-compatible, or ChatGPT via an existing signed-in Codex CLI). Kept off by default and never auto-detected because it captures the screen and can dispatch desktop actions when paired with the Windows preview client; enable explicitly with -Enable freefall -Global or invoke through the toolbox on request. Standalone MCP keeps run_task/act in dry-run on Windows; live Background mode requires the optional Windows preview MSI client (freefall-brain.cmd + freefall-windows --mode background --private <APP>).",
+      "detect": {
+        "files": [],
+        "globs": []
+      },
+      "detect_note": "Deliberately empty for the same reason as the windows profile: screen capture and desktop control are never implied by project markers. -Auto never enables it; -Enable freefall -Global or an explicit toolbox call is the only way in.",
+      "servers": [
+        {
+          "id": "freefall",
+          "catalog_component": "freefall",
+          "command": "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\88520b21c6afdb85ad616d3486ca6cf988a40eeb\\.venv\\Scripts\\python.exe",
+          "args": [
+            "-I",
+            "-B",
+            "-m",
+            "freefall.cli",
+            "mcp"
+          ],
+          "note": "model-agnostic voice + screen agent MCP (~1,182 schema tokens at bytes/4; standalone Windows MCP is dry-run for acting commands, pair with Freefall-windows-x64.msi for Background mode)",
+          "key": null,
+          "env_passthrough": [
+            "OPENAI_API_KEY",
+            "ANTHROPIC_API_KEY",
+            "GEMINI_API_KEY",
+            "OPENROUTER_API_KEY",
+            "DEEPSEEK_API_KEY",
+            "FREEFALL_PROVIDER",
+            "FREEFALL_DECIDER",
+            "FREEFALL_PORT",
+            "FREEFALL_CONFIG",
+            "FREEFALL_DATA_DIR",
+            "FREEFALL_OLLAMA_BASE_URL",
+            "FREEFALL_LMSTUDIO_BASE_URL",
+            "FREEFALL_OPENAI_COMPATIBLE_BASE_URL",
+            "FREEFALL_POINTER",
+            "FREEFALL_DEXTER_URL"
+          ],
+          "requires": {
+            "command": "uv",
+            "any_path": [
+              "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\88520b21c6afdb85ad616d3486ca6cf988a40eeb\\.venv\\Scripts\\python.exe"
+            ]
+          },
+          "auto_install": {
+            "requires_command": "uv",
+            "why": "Builds Freefall v0.3.1 from its pinned commit into an isolated bundle venv with binary-only dependencies and no UAC elevation.",
+            "steps": [
+              {
+                "command": "python",
+                "args": [
+                  "{pack}\\TOOLS\\pinned_mcp.py",
+                  "freefall"
+                ]
+              }
+            ]
+          },
+          "measured_cost": {
+            "tools": 9,
+            "schema_bytes": 4726,
+            "approx_tokens_per_turn": 1182,
+            "method": "real MCP initialize -> tools/list over stdio, tools array serialized compactly, via TOOLS/mcp_handshake.py",
+            "measured_utc": "2026-12-26"
+          }
+        }
+      ],
+      "use_when": "Observe the Windows screen, run typed screen decisions, or drive apps with any model (local, OpenRouter, Anthropic, Gemini, DeepSeek, or ChatGPT via Codex) without OpenAI Skydive."
     },
     {
       "id": "research-web",
@@ -1199,5 +1283,5 @@
     "project_args": "Appended when the entry is written project-scoped, where the project path is known.",
     "global_args": "Appended instead when the entry is written machine-wide with -Global. A server that needs to know its project must discover it from the session here, because one baked path would be wrong in every other session."
   },
-  "updated": "2026-12-14"
+  "updated": "2026-12-26"
 }

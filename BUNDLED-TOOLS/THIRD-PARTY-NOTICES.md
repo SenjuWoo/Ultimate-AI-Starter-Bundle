@@ -40,7 +40,9 @@ of every dependency. Preserve all included licences and attribution.
 | `rtk` | [RTK (Rust Token Killer)](https://github.com/rtk-ai/rtk) | Apache-2.0 |
 | `omni` | [OMNI, now Contexere (context distillation)](https://github.com/fajarhide/contexere) | Apache-2.0 |
 | `windows-mcp` | [Windows MCP](https://github.com/CursorTouch/Windows-MCP) | MIT |
+| `freefall` | [Freefall](https://github.com/walidboulanouar/freefall) | MIT |
 | `super-mcp-router` | [Super MCP Router](https://github.com/mindstone/Super-MCP) | Apache-2.0 |
+| `sequential-thinking` | [Sequential Thinking MCP Server](https://github.com/modelcontextprotocol/servers) | MIT |
 | `playwright-cli` | [Playwright CLI](https://github.com/microsoft/playwright-cli) | Apache-2.0 |
 | `comfy-cli` | [ComfyUI CLI](https://github.com/Comfy-Org/comfy-cli) | GPL-3.0 |
 | `rea` | [REA](https://github.com/morluto/rea) | MIT; optional CLI, not a bundled tool suite |

@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-24",
-  "pack_version": "9.10.3",
+  "generated": "2026-12-26",
+  "pack_version": "9.11.0",
   "assets": [
     {
       "file": "codebase-memory-mcp-windows-amd64.zip",
@@ -48,5 +48,5 @@
       "sha256": "ff4002eaf57ed8d6d5c1822abd95792cc71b52ef6bfba28e9e772d372f435ba3"
     }
   ],
-  "updated": "2026-10-26"
+  "updated": "2026-12-26"
 }
