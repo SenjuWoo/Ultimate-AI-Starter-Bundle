@@ -50,19 +50,111 @@ def _catalog_rows(
     return rows
 
 
+def _call_fallback(
+    fallback: Callable[..., list[tuple[str, str]]],
+    /,
+    **kwargs: Any,
+) -> list[tuple[str, str]]:
+    """Invoke *fallback* passing only the keyword arguments its signature accepts."""
+    sig = inspect.signature(fallback)
+    if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()):
+        return fallback(**kwargs)
+    filtered = {k: v for k, v in kwargs.items() if k in sig.parameters}
+    return fallback(**filtered)
+
+
+def _read_disk_snapshot(models: Any) -> Any:
+    reader = getattr(models, "_read_openrouter_catalog_disk", None)
+    if not callable(reader):
+        return None
+    try:
+        return reader()
+    except Exception:
+        return None
+
+
+def _write_disk_snapshot(models: Any, rows: list[tuple[str, str]]) -> None:
+    writer = getattr(models, "_write_openrouter_catalog_disk", None)
+    if not callable(writer):
+        return
+    try:
+        from hermes_cli.model_catalog import manifest_written_at
+        manifest_at = manifest_written_at()
+    except Exception:
+        manifest_at = 0.0
+    try:
+        writer(rows, manifest_at)
+    except Exception:
+        pass
+
+
+def _trigger_swr_refresh(models: Any) -> None:
+    spawner = getattr(models, "_spawn_swr_refresh", None)
+    if not callable(spawner):
+        return
+    try:
+        spawner("openrouter")
+    except Exception:
+        pass
+
+
+_live_catalog_cache: list[tuple[str, str]] | None = None
+
+
 def install() -> None:
     """Patch the dedicated Hermes process; safe to call more than once."""
+    global _live_catalog_cache
     import hermes_cli.models as models
 
     if getattr(models, "_uabs_live_openrouter_catalog", False):
         return
 
+    _live_catalog_cache = None
     fallback: Callable[..., list[tuple[str, str]]] = models.fetch_openrouter_models
 
+    def _get_cached() -> list[tuple[str, str]] | None:
+        if _live_catalog_cache is not None:
+            return _live_catalog_cache
+        if hasattr(models, "_openrouter_catalog_cache"):
+            cached = getattr(models, "_openrouter_catalog_cache")
+            if cached is not None:
+                return cached
+        return None
+
+    def _set_cached(rows: list[tuple[str, str]] | None) -> None:
+        global _live_catalog_cache
+        _live_catalog_cache = rows
+        if hasattr(models, "_openrouter_catalog_cache"):
+            models._openrouter_catalog_cache = rows
+
     @functools.wraps(fallback)
-    def fetch_openrouter_models(timeout: float = 8.0, *, force_refresh: bool = False) -> list[tuple[str, str]]:
-        if models._openrouter_catalog_cache is not None and not force_refresh:
-            return list(models._openrouter_catalog_cache)
+    def fetch_openrouter_models(
+        timeout: float = 8.0,
+        *,
+        force_refresh: bool = False,
+        cache_only: bool = False,
+        **extra_kwargs: Any,
+    ) -> list[tuple[str, str]]:
+        if not force_refresh:
+            cached = _get_cached()
+            if cached is not None:
+                return list(cached)
+        if cache_only and not force_refresh:
+            snapshot = _read_disk_snapshot(models)
+            if snapshot is not None:
+                if not getattr(snapshot, "in_ttl", True) or not getattr(snapshot, "matches_manifest", True):
+                    _trigger_swr_refresh(models)
+                curated = list(snapshot.curated)
+                _set_cached(curated)
+                return list(curated)
+            _trigger_swr_refresh(models)
+            return _call_fallback(
+                fallback,
+                timeout=timeout,
+                force_refresh=force_refresh,
+                cache_only=True,
+                **extra_kwargs,
+            )
         try:
             request = urllib.request.Request(
                 models._OPENROUTER_CATALOG_URL,
@@ -74,23 +166,43 @@ def install() -> None:
             if not isinstance(live_items, list):
                 raise ValueError("OpenRouter catalog data is not a list")
 
-            seeded = models._seed_reasoning_caps(models._OPENROUTER_CATALOG_URL, live_items)
-            if models._openrouter_reasoning_caps_cache is None and seeded is not None:
-                models._openrouter_reasoning_caps_cache = seeded
+            seeder = getattr(models, "_seed_reasoning_caps", None)
+            if callable(seeder) and hasattr(models, "_openrouter_reasoning_caps_cache"):
+                seeded = seeder(models._OPENROUTER_CATALOG_URL, live_items)
+                if getattr(models, "_openrouter_reasoning_caps_cache") is None and seeded is not None:
+                    models._openrouter_reasoning_caps_cache = seeded
             rows = _catalog_rows(
                 live_items,
                 silent_default=models.get_preferred_silent_default_model("openrouter"),
             )
             if not rows:
                 raise ValueError("OpenRouter returned no tool-capable models")
-            models._openrouter_catalog_cache = rows
+            _set_cached(rows)
+            _write_disk_snapshot(models, rows)
             return list(rows)
         except Exception:
-            return fallback(timeout=timeout, force_refresh=force_refresh)
+            return _call_fallback(
+                fallback,
+                timeout=timeout,
+                force_refresh=force_refresh,
+                cache_only=cache_only,
+                **extra_kwargs,
+            )
 
     fetch_openrouter_models._uabs_live_catalog = True  # type: ignore[attr-defined]
     models.fetch_openrouter_models = fetch_openrouter_models
     models._uabs_live_openrouter_catalog = True
+
+    original_clear = getattr(models, "clear_provider_models_cache", None)
+    if callable(original_clear) and not getattr(original_clear, "_uabs_clears_live_catalog", False):
+        @functools.wraps(original_clear)
+        def clear_provider_models_cache(provider: str | None = None) -> None:
+            if provider is None or str(provider).strip().lower() == "openrouter":
+                _set_cached(None)
+            original_clear(provider)
+
+        clear_provider_models_cache._uabs_clears_live_catalog = True  # type: ignore[attr-defined]
+        models.clear_provider_models_cache = clear_provider_models_cache
 
     try:
         import hermes_cli.model_switch_providers as model_switch

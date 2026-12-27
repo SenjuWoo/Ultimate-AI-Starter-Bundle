@@ -1157,7 +1157,7 @@
       "evaluation": "2026-12-26: v0.3.1 (88520b21c6afdb85ad616d3486ca6cf988a40eeb, MIT) installed in 17s into an isolated Windows Python 3.14 venv via uv pip install --only-binary :all: --no-binary freefall. MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (freefall_observe, freefall_run_task, freefall_task_status, freefall_tasks, freefall_act, freefall_point, freefall_decide, freefall_stop, freefall_set_mode), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate). freefall doctor PASS on Windows (2560x1440 screen capture ok, input injection limited without elevation). Re-checked 15 commits on main after v0.3.1; pin stays at the tagged v0.3.1 release."
     }
   ],
-  "pack_version": "9.11.0",
+  "pack_version": "9.11.1",
   "updated_utc": "2026-12-26",
   "providers": {
     "Grok": {
@@ -1241,7 +1241,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "9.11.0",
+  "catalog_version": "9.11.1",
   "updated": "2026-12-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

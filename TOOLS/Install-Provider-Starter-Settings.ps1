@@ -538,7 +538,7 @@ function Install-UabsHermesOpenRouterCatalogShim {
       Move-Item -LiteralPath $pthTmp -Destination $pthDest -Force
     }
 
-    $probe = (Invoke-UabsHermesPython -HermesExe $exe -PythonArgs @('-c',"import hermes_cli.models as m; print(bool(getattr(m.fetch_openrouter_models, '_uabs_live_catalog', False))); m.clear_provider_models_cache('openrouter')") 2>&1 | Out-String).Trim()
+    $probe = (Invoke-UabsHermesPython -HermesExe $exe -PythonArgs @('-c',"import hermes_cli.models as m; ok=bool(getattr(m.fetch_openrouter_models, '_uabs_live_catalog', False)); rows=m.fetch_openrouter_models(cache_only=True); assert isinstance(rows, list); m.clear_provider_models_cache('openrouter'); print(ok)") 2>&1 | Out-String).Trim()
     if ($script:UabsHermesPythonError) { $probe = (($probe, $script:UabsHermesPythonError) -join "`n").Trim() }
     if ($LASTEXITCODE -ne 0 -or $probe -notmatch '(?m)^True$') {
       throw ('Hermes full OpenRouter discovery shim verification failed: ' + $probe)

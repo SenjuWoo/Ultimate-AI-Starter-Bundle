@@ -2171,6 +2171,114 @@ def test_hermes_openrouter_picker_uses_the_live_tool_catalog() -> None:
             module.install()
             assert picker.list_picker_providers is installed_picker
 
+    # Hermes v1.1.1+ removes _openrouter_catalog_cache, passes cache_only=True,
+    # and persists the curated catalog via disk snapshot + SWR refresh helpers.
+    import contextlib
+    import io
+
+    package = types.ModuleType("hermes_cli")
+    package.__path__ = []
+    models = types.ModuleType("hermes_cli.models")
+    catalog_mod = types.ModuleType("hermes_cli.model_catalog")
+    catalog_mod.manifest_written_at = lambda: 42.0
+
+    disk_store: dict[str, object] = {"snapshot": None, "writes": []}
+    swr_calls: list[str] = []
+    fallback_calls: list[dict] = []
+    clear_calls: list[str | None] = []
+    live_fetches: list[str] = []
+
+    class _Snapshot:
+        def __init__(self, curated, in_ttl=True, matches_manifest=True):
+            self.curated = curated
+            self.in_ttl = in_ttl
+            self.matches_manifest = matches_manifest
+
+    def modern_fallback(timeout=8.0, *, force_refresh=False, cache_only=False):
+        fallback_calls.append({"timeout": timeout, "force_refresh": force_refresh, "cache_only": cache_only})
+        return [("fallback/model", "")]
+
+    def fake_urlopen(req, timeout=8.0):
+        live_fetches.append(req.full_url)
+        body = json.dumps(
+            {
+                "data": [
+                    {"id": "live/one", "supported_parameters": ["tools"], "pricing": {"prompt": "0", "completion": "0"}},
+                    {"id": "live/image", "supported_parameters": ["images"], "pricing": {}},
+                ]
+            }
+        ).encode()
+        return contextlib.nullcontext(io.BytesIO(body))
+
+    models._OPENROUTER_CATALOG_URL = "https://example.invalid/models"
+    models._urlopen_model_catalog_request = fake_urlopen
+    models._seed_reasoning_caps = lambda url, items: {"live/one": {"effort": True}}
+    models._openrouter_reasoning_caps_cache = None
+    models.get_preferred_silent_default_model = lambda provider: "live/one"
+    models._read_openrouter_catalog_disk = lambda: disk_store["snapshot"]
+    models._write_openrouter_catalog_disk = lambda rows, manifest_at: disk_store["writes"].append((list(rows), manifest_at))
+    models._spawn_swr_refresh = lambda key: swr_calls.append(key)
+    models.fetch_openrouter_models = modern_fallback
+    models.clear_provider_models_cache = lambda provider=None: clear_calls.append(provider)
+    picker = types.ModuleType("hermes_cli.model_switch_providers")
+    picker.list_picker_providers = lambda *, max_models=None: []
+
+    with patch.dict(
+        sys.modules,
+        {
+            "hermes_cli": package,
+            "hermes_cli.models": models,
+            "hermes_cli.model_catalog": catalog_mod,
+            "hermes_cli.model_switch_providers": picker,
+            "hermes_cli.model_switch": types.ModuleType("hermes_cli.model_switch"),
+        },
+    ):
+        module.install()
+        # Cold disk cache: cache_only=True triggers SWR and falls back without AttributeError/TypeError.
+        assert models.fetch_openrouter_models(cache_only=True) == [("fallback/model", "")]
+        assert swr_calls == ["openrouter"]
+        assert fallback_calls[-1]["cache_only"] is True
+        # Unknown future kwargs must not raise TypeError.
+        assert models.fetch_openrouter_models(cache_only=True, future_flag=True) == [("fallback/model", "")]
+        # Live fetch populates memory + disk cache, then cache_only=True serves it without network.
+        live_rows = models.fetch_openrouter_models(cache_only=False)
+        assert live_rows == [("live/one", "default")]
+        assert disk_store["writes"] == [([("live/one", "default")], 42.0)]
+        assert len(live_fetches) == 1
+        assert models.fetch_openrouter_models(cache_only=True) == [("live/one", "default")]
+        assert len(live_fetches) == 1
+        # Clear resets memory cache; stale disk snapshot is returned and schedules SWR.
+        models.clear_provider_models_cache("openrouter")
+        assert clear_calls == ["openrouter"]
+        disk_store["snapshot"] = _Snapshot([("disk/model", "free")], in_ttl=False, matches_manifest=True)
+        swr_calls.clear()
+        assert models.fetch_openrouter_models(cache_only=True) == [("disk/model", "free")]
+        assert swr_calls == ["openrouter"]
+
+    # Legacy fallback without cache_only parameter must also work cleanly.
+    legacy_models = types.ModuleType("hermes_cli.models")
+    legacy_calls: list[dict] = []
+
+    def legacy_fallback(timeout=8.0, *, force_refresh=False):
+        legacy_calls.append({"timeout": timeout, "force_refresh": force_refresh})
+        return [("legacy/model", "")]
+
+    legacy_models.fetch_openrouter_models = legacy_fallback
+    legacy_picker = types.ModuleType("hermes_cli.model_switch_providers")
+    legacy_picker.list_picker_providers = lambda *, max_models=None: []
+    with patch.dict(
+        sys.modules,
+        {
+            "hermes_cli": package,
+            "hermes_cli.models": legacy_models,
+            "hermes_cli.model_switch_providers": legacy_picker,
+            "hermes_cli.model_switch": types.ModuleType("hermes_cli.model_switch"),
+        },
+    ):
+        module.install()
+        assert legacy_models.fetch_openrouter_models(cache_only=True, future_flag=True) == [("legacy/model", "")]
+        assert legacy_calls == [{"timeout": 8.0, "force_refresh": False}]
+
 
 def test_a_profile_scoped_hermes_home_resolves_to_the_real_home() -> None:
     r"""Hermes desktop points HERMES_HOME at the ACTIVE PROFILE for its children.

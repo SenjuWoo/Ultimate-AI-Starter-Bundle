@@ -347,7 +347,7 @@
  {
   "path": "BUNDLED-TOOLS/CATALOG.json",
   "size": 100435,
-  "sha256": "64d05d34aa03d37a7c2e400f7eb16860db8e8d9e93c13201a1faa44fc45b9d4b"
+  "sha256": "d30e5eb0e266a2a31dedd60a07192eb347f75704141a3f45145f4aa2fc85f7e2"
  },
  {
   "path": "BUNDLED-TOOLS/COMPANIONS.json",
@@ -357,7 +357,7 @@
  {
   "path": "BUNDLED-TOOLS/OFFLINE-MANIFEST.json",
   "size": 1660,
-  "sha256": "a92abbf3098522919c7e2c2cd925e76c66c77c40ca5385e0ad95011068f73c5b"
+  "sha256": "db0ba09d10e23539f282d9cfcc951e9a78434793d7628eb7848a0f1606349f56"
  },
  {
   "path": "BUNDLED-TOOLS/PACKS.json",
@@ -367,7 +367,7 @@
  {
   "path": "BUNDLED-TOOLS/PROFILES.json",
   "size": 66156,
-  "sha256": "d57256c54ee747093563da77f3cca3998130ec2ffaf1f0b33301bd621ac89bb1"
+  "sha256": "d71d898e8a95e1b05ac55c8055c84a972c1bada1a05fad4604196ff76db76f5a"
  },
  {
   "path": "BUNDLED-TOOLS/README.md",
@@ -4241,8 +4241,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 69371,
-  "sha256": "c22d75789d8af4da4b2f15559883a57291c49a927f48dfb8bc7666ed97e57fe3"
+  "size": 70348,
+  "sha256": "bb8dbd5ef43117d8894d983c796ad38be978093c03b9bd06f2e2c5f034662f11"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4412,17 +4412,17 @@
  {
   "path": "README.md",
   "size": 22285,
-  "sha256": "9189cb8ee4ae91725d5f249fca32ef930e47b41f06794c664ed4246257fe90e3"
+  "sha256": "95631f85d5d620202556122a2fd752ce29d3a2da2aa671d915786659359e7da9"
  },
  {
   "path": "START-HERE.bat",
   "size": 1281,
-  "sha256": "8c00c0372fc83765a61edaa6b02fbf36c32aa15cefb8a22bd85398c5d2c31855"
+  "sha256": "33106f39c521553579a912a3021d905133ebe2dfd77adba9cff1c1f1bd142737"
  },
  {
   "path": "START-HERE.txt",
   "size": 4780,
-  "sha256": "44b05b2c3cef0aad09e40fa94646acfdcced4b3a5d2f5fe12f1c071e0acd5664"
+  "sha256": "d8734b85dbdbe1f53ad7b950d910430005f13dff5b2cba8fc5218078840724c0"
  },
  {
   "path": "STATE.md",
@@ -5121,8 +5121,8 @@
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 355848,
-  "sha256": "542045f74955e1263a61a5bfd13287dfd7cc0b788e862508801365ecc4c2e9c5"
+  "size": 361112,
+  "sha256": "3214d2e6448789b75745ddda827ee199cf9994866bc8bbe56db24ea40bc981d9"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5356,8 +5356,8 @@
  },
  {
   "path": "TOOLS/Install-Provider-Starter-Settings.ps1",
-  "size": 32671,
-  "sha256": "e170a6358cff4ccd967750aa34026439057f40a130094d9c76a88ad0ba5a8bb6"
+  "size": 32758,
+  "sha256": "b8e6170bb2c47759d5cd8bd40f62428e298a007fc8097dba219cc712941bf7c8"
  },
  {
   "path": "TOOLS/Install-ReverseThis.ps1",
@@ -5891,8 +5891,8 @@
  },
  {
   "path": "TOOLS/uabs_hermes_openrouter_catalog.py",
-  "size": 4780,
-  "sha256": "7de69182c7599d961b22565dae4f8ddc49f1367c83e1b1a241c410c49c0fb342"
+  "size": 8590,
+  "sha256": "5d999ec73a731b23c14c36857861ac2780f80bdedd6800904bb47dc632195193"
  },
  {
   "path": "TOOLS/uabs_launch.py",
@@ -5957,12 +5957,12 @@
  {
   "path": "VALIDATION.json",
   "size": 2458,
-  "sha256": "0c2b6e495d3134001e39fc58326e549abda3da019d2d1464044f2e2601c54c5b"
+  "sha256": "c2599b13b8df0e852c9215b55d7b93f0983dfaeef0ca42cc30a4d248b72beed3"
  },
  {
   "path": "VERSION.txt",
   "size": 8,
-  "sha256": "3395d06ea3b481bc53092f45e877145959423e31f261328c40f5567bbae28434"
+  "sha256": "4174999307dd024e60a1b501ad5794af728433ec9741379b262e4c15e9285f48"
  },
  {
   "path": "WINDOWS-PATH-MAP.md",

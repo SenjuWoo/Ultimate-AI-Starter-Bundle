@@ -1,3 +1,9 @@
+## 9.11.1 (2026-12-26)
+
+- **Fixed Hermes v1.1.1 model-list crash (HTTP 500 `Failed to list model options`).** Updated `TOOLS/uabs_hermes_openrouter_catalog.py` to accept `cache_only` and forward-compatible `**kwargs`, stop requiring the removed `models._openrouter_catalog_cache` attribute, integrate with Hermes v1.1.1's disk snapshot and SWR refresh helpers (`_read_openrouter_catalog_disk`, `_write_openrouter_catalog_disk`, `_spawn_swr_refresh`), filter fallback kwargs by signature for older and newer Hermes versions, and wrap `clear_provider_models_cache` so the in-memory live catalog clears properly.
+- **Strengthened Hermes catalog shim verification.** `TOOLS/Install-Provider-Starter-Settings.ps1` now invokes `fetch_openrouter_models(cache_only=True)` during install instead of only checking an attribute flag, and `TESTS/test_release_contract.py` covers Hermes v1.1.1 disk/SWR, unknown kwargs, and legacy fallback signatures.
+- 66 canonical skills total shipped.
+
 ## 9.11.0 (2026-12-26)
 
 - **Freefall v0.3.1 is integrated as an opt-in, model-agnostic desktop/screen agent (`freefall`).** It works with Claude, Codex, Grok, Kimi, Hermes and Antigravity through the on-demand toolbox (or `uabs mcp -Enable freefall -Global`) and runs with OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM, OpenAI-compatible servers or `chatgpt:` via an existing signed-in Codex CLI—no OpenAI Skydive plan needed. It is never auto-detected, is built once from the pinned v0.3.1 commit into an isolated `uv` virtual environment with binary-only dependencies, and is started through `python.exe -I -B -m freefall.cli mcp` so the environment stays relocatable. On Windows, standalone MCP captures the screen, runs `freefall_observe`/`freefall_decide`, and keeps acting tools in `dry-run`; live Background mode requires pairing with the optional preview Windows MSI (`freefall-brain.cmd` + `freefall-windows --mode background --private <APP>`).
