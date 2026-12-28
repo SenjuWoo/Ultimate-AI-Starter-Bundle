@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.11.2 -->
-# Ultimate AI Starter Bundle v9.11.2
+<!-- Ultimate AI Starter Bundle v9.12.0 -->
+# Ultimate AI Starter Bundle v9.12.0
 
 <div align="center">
 
@@ -70,7 +70,7 @@ Install by hand: copy the file for your app from `INSTRUCTION-FILES/` (see its R
 
 | | |
 |---|---|
-| **66 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
+| **67 general skills per AI** | planning, review, debugging, modding routes, publishing, research — loaded only when a task needs them |
 | **Base MCPs** | `context7`, `headroom`, `toolbox` everywhere; code-intel in the code profile |
 | **Compilers** | Go, Rust, GCC, .NET, CMake/Ninja, Xmake, MSVC and the Windows SDK |
 | **Verification** | pack gate, installed-state doctor, RTK routing, evidence rules |
@@ -78,7 +78,7 @@ Install by hand: copy the file for your app from `INSTRUCTION-FILES/` (see its R
 | **`eyeproof model`** | checks a 3D asset from twelve sides: a picture pasted over simple geometry, smeared or stretched texture, holes, clipping, and skin that tears when it moves |
 | **`uabs`** | one command for the pack's own tools: `uabs` in a new terminal lists them, `uabs doctor` checks the install |
 | **`uabs engine`** | runs the installed Godot, Unity or Unreal Engine unattended on a project: does everything load, do the tests pass, what does it look like, does it build; only the verdict and the errors come back |
-| **Project state** | `PLAN.md`/`STATE.md` templates plus a deterministic task controller |
+| **Project state** | `PROJECT-MAP.md`/`PLAN.md`/`STATE.md` templates, `uabs map check` and a deterministic task controller |
 | **Intent handling** | prompts read loose wording for the goal, flag a mistake or better way before building, and preview one real sample before slow or hard-to-undo steps |
 | **Free routes** | local models, free tiers and local asset generators; no paid component is required |
 
@@ -117,9 +117,12 @@ the bundle pins no version and never reimplements an owner's tools.
 
 ## Projects, skills and private settings
 
-- `TOOLS/Initialize-Workspace.ps1` seeds a project with `PLAN.md` (task table with IDs,
-  dependencies, verification, evidence), `STATE.md` (goal, current task, next
-  action, blockers), `VISION.md` and `WORKSPACE_OWNERSHIP.md`.
+- `TOOLS/Initialize-Workspace.ps1` seeds a project with `PROJECT-MAP.md` (the
+  structural map agents read before exploring: entry points, files, wiring,
+  commands) and `uabs map check --root .` to verify its paths and coverage,
+  `PLAN.md` (task table with IDs, dependencies, verification, evidence),
+  `STATE.md` (goal, current task, next action, blockers), `VISION.md` and
+  `WORKSPACE_OWNERSHIP.md`.
 - With a task table present, a small controller answers "what next" without a
   model call: `next`, `status`, `resume [--fix]`, `handoff`. Its absolute path is
   recorded in `MACHINE-MAP.md`, so it works from any project folder.

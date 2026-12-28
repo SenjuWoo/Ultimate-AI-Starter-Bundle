@@ -355,6 +355,8 @@ function Get-UabsHermesEfficiencyDefaults {
   # MCP entries, or deliberate values.
   # agent.verbose left this list in 8.15.0: current Hermes reports it as
   # "not a recognized config key", so filling it did nothing.
+  # compression.micro_compact retired in Hermes 1.1.2 (its config set warns
+  # "not a recognized config key"); the starter keeps false for older builds.
   return [ordered]@{
     'compression.enabled'                     = 'true'
     'compression.threshold_tokens'            = '320000'
@@ -363,7 +365,6 @@ function Get-UabsHermesEfficiencyDefaults {
     'compression.min_tail_user_messages'      = '3'
     'compression.proactive_prune_tokens'      = '80000'
     'compression.proactive_prune_min_reclaim_tokens' = '32768'
-    'compression.micro_compact'               = 'false'
     'compression.abort_on_summary_failure'    = 'true'
     'compression.idle_compact_after_seconds'  = '0'
     'prompt_caching.cache_ttl'                 = '1h'
@@ -512,16 +513,17 @@ function Install-UabsHermesOpenRouterCatalogShim {
   $pythonExists = $python -and ((Test-Path -LiteralPath $python -PathType Leaf) -or ($python -match '(?i)[\\/]WindowsApps[\\/]'))
   if (-not $sitePackages -or -not $pythonExists -or
       -not (Test-Path -LiteralPath $sitePackages -PathType Container) -or
-      -not (Test-Path -LiteralPath $src -PathType Leaf)) {
+      -not (Test-Path -LiteralPath $src -PathType Leaf) -or
+      -not (Test-Path -LiteralPath $hookSrc -PathType Leaf)) {
     Write-UabsWarn 'Hermes full OpenRouter discovery shim skipped; official Hermes venv or bundle source is missing'
     return
   }
 
-  # Choose where the shim can be written. In the Microsoft Store (MSIX) build the
-  # payload site-packages lives under Program Files\WindowsApps and is read-only,
-  # and its .pth would run before hermes_cli is importable. There the shim goes
-  # into the writable interpreter site-packages together with a meta-path hook
-  # that loads the catalog by file path once hermes_cli.models exists.
+  # Always use the lazy meta-path hook. On the read-only MSIX payload the shim
+  # goes into the writable interpreter site-packages; on a writable PM venv it
+  # goes into its own site-packages. The hook imports only stdlib during
+  # site.addsitedir, so uv's editable .pth cannot poison sys.modules from a
+  # stale build-time workspace snapshot before hermes_cli is on sys.path.
   $canWrite = {
     param([string]$Dir)
     try {
@@ -532,9 +534,8 @@ function Install-UabsHermesOpenRouterCatalogShim {
     } catch { return $false }
   }
   $targetSite = $sitePackages
-  $useHook = $false
   $writable = & $canWrite $targetSite
-  if (-not $writable -and $exe -and (Test-Path -LiteralPath $hookSrc -PathType Leaf)) {
+  if (-not $writable) {
     try {
       $runtime = Get-UabsHermesRuntime -HermesExe $exe -Module 'runpy'
       $runtimePy = [string]$runtime[0]
@@ -543,24 +544,23 @@ function Install-UabsHermesOpenRouterCatalogShim {
         if ($pySite) { $pySite = ([string]$pySite).Trim() }
         if ($pySite -and (Test-Path -LiteralPath $pySite -PathType Container) -and (& $canWrite $pySite)) {
           $targetSite = $pySite
-          $useHook = $true
         }
       }
     } catch { }
   }
-  if (-not $writable -and -not $useHook) {
+  if (-not (& $canWrite $targetSite)) {
     Write-UabsWarn 'Hermes full OpenRouter discovery shim skipped: no writable site-packages for the shim'
     return
   }
 
   $moduleDest = Join-Path $targetSite 'uabs_hermes_openrouter_catalog.py'
+  $hookDest = Join-Path $targetSite 'uabs_hermes_openrouter_hook.py'
   $pthDest = Join-Path $targetSite 'uabs_hermes_openrouter_catalog.pth'
   $enc = New-Object System.Text.UTF8Encoding($false)
   $newModule = [IO.File]::ReadAllBytes($src)
-  $pthLine = if ($useHook) { 'import uabs_hermes_openrouter_hook' } else { 'import uabs_hermes_openrouter_catalog; uabs_hermes_openrouter_catalog.install()' }
-  $newPth = $enc.GetBytes($pthLine + [Environment]::NewLine)
-  $files = @(@{ Path = $moduleDest; Bytes = $newModule }, @{ Path = $pthDest; Bytes = $newPth })
-  if ($useHook) { $files += @{ Path = (Join-Path $targetSite 'uabs_hermes_openrouter_hook.py'); Bytes = [IO.File]::ReadAllBytes($hookSrc) } }
+  $newHook = [IO.File]::ReadAllBytes($hookSrc)
+  $newPth = $enc.GetBytes('import uabs_hermes_openrouter_hook' + [Environment]::NewLine)
+  $files = @(@{ Path = $moduleDest; Bytes = $newModule }, @{ Path = $hookDest; Bytes = $newHook }, @{ Path = $pthDest; Bytes = $newPth })
   $saved = @{}
   foreach ($file in $files) {
     $saved[$file.Path] = if (Test-Path -LiteralPath $file.Path -PathType Leaf) { [IO.File]::ReadAllBytes($file.Path) } else { $null }

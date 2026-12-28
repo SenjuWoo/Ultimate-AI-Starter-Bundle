@@ -313,7 +313,7 @@ if(-not $SkipSkills){
     Restore-UabsConsoleTitle  # a provider's version probe can rename the window (Kimi does)
     if($versionExit -ne 0){Err "$provider executable failed its local startup probe."}
     if ($provider -eq 'Hermes' -and ($startupProbe -join "`n") -match 'Error processing line[^\r\n]*uabs_hermes_openrouter_catalog\.pth') {
-      Err 'Hermes starts with a failing bundle-owned catalog hook; repair its editable package metadata before treating the startup as healthy.'
+      Err 'Hermes starts with a failing bundle-owned catalog hook; rerun the starter installer to refresh the hook and its .pth, or repair its site-packages (a stale editable workspace can poison the import).'
     }
 
     # PowerShell variable names are case-insensitive; $HOME is a read-only

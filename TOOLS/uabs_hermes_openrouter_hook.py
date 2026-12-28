@@ -1,11 +1,11 @@
 """Load the UABS Hermes OpenRouter catalog shim when hermes_cli.models is imported.
 
-In the Microsoft Store (MSIX) Hermes payload the interpreter starts before the
-Hermes package is on sys.path, and hermes_bootstrap later replaces sys.path, so
-a .pth file cannot import hermes_cli or the catalog module by name.  This small
-module only installs a meta-path hook and loads the catalog beside itself by
-file path once hermes_cli.models exists.  It is installed beside
-uabs_hermes_openrouter_catalog.py in the writable interpreter site-packages.
+In every Hermes layout the interpreter can run site-packages .pth files before
+hermes_cli is importable, and the editable .pth can point at a stale build-time
+workspace snapshot.  This small module only installs a meta-path hook and loads
+the catalog beside itself by file path once hermes_cli.models exists, so it is
+safe to import during site.addsitedir.  It is installed beside
+uabs_hermes_openrouter_catalog.py and imported by the catalog's .pth file.
 """
 import importlib.machinery
 import importlib.util

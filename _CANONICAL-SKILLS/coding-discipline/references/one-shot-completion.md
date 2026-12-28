@@ -15,6 +15,7 @@ Before finalizing:
 - verify every criterion with direct evidence;
 - open/run the actual deliverable when possible;
 - check sibling surfaces affected by the same change;
+- if files, entry points, callers, config keys or commands changed, update `PROJECT-MAP.md` and run `uabs map check --root .` (`project-map` skill);
 - remove manual cleanup that can be automated;
 - state any criterion that remains unverified.
 

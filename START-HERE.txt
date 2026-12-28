@@ -1,4 +1,4 @@
-Ultimate AI Starter Bundle V9.11.2 - START HERE
+Ultimate AI Starter Bundle V9.12.0 - START HERE
 ================================================
 
 WHAT THIS IS
@@ -29,7 +29,9 @@ INSTALL IN 3 STEPS
 3. When the window says INSTALL COMPLETE, close and reopen your AI apps.
 
 That is all. Then tell your AI what you want to build or mod; it starts the
-project tools a task needs by itself.
+project tools a task needs by itself. New projects get a `PROJECT-MAP.md`
+structure map and `uabs map check` keeps it honest; new chats read that map,
+`STATE.md` and `PLAN.md` before exploring.
 
 The installer leaves running AI apps open. If Hermes is open, native plugin
 refresh and profile migration are deferred; existing plugins and skills stay.

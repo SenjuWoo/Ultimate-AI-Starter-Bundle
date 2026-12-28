@@ -1,10 +1,10 @@
 # State
 
-Read this first. It answers "where am I, where is everything, how do I run it"
-so a fresh session (any model, any app) starts from one file instead of
-re-exploring. One home per fact: the task list lives in `PLAN.md`, the art
-direction in `VISION.md`. Replace or delete a line the moment it stops being
-true; a stale line costs every later session.
+Read this first. It answers "where am I, what is next, what is known good" so
+a fresh session (any model, any app) starts from one file instead of
+re-exploring. One home per fact: the structure map lives in `PROJECT-MAP.md`,
+the task list in `PLAN.md`, the art direction in `VISION.md`. Replace or delete
+a line the moment it stops being true; a stale line costs every later session.
 
 GOAL:
 CURRENT TASK: (task ID from PLAN.md; task_state.py fills it)
@@ -16,25 +16,20 @@ SHA:
 
 ## Map
 
-Where things are. Fill it once, keep it current; it replaces re-reading the tree.
+Structure lives in `PROJECT-MAP.md`: entry points, files, wiring, commands and
+edit targets. Read it before exploring; keep it current there instead of
+copying it here. `uabs map check --root .` names stale paths and unmapped
+top-level entries.
 
-| What | Path | Note |
-|---|---|---|
-| Entry point | | |
-| Core modules | | |
-| Tests | | |
-| Build output | | never edited by hand |
-| Logs | | |
-| User-owned config | | never overwritten |
-| Shared asset hub | `ASSETS.lock.json` | read-only originals; verify and stage copies only for delivery |
-| Shared toolchains and caches | | machine-wide; never copied into the project |
+- Workspace folder map: `WORKSPACE.md` (when the folder holds several projects)
+- Owner record: `WORKSPACE_OWNERSHIP.md`
+- Shared asset hub: `ASSETS.lock.json` — read-only originals; verify and stage copies only for delivery
+- Shared toolchains and caches: machine-wide; never copied into the project
 
 ## Commands
 
-- Build:
-- Test:
-- Run:
-- Release:
+Exact build, test, run and release commands live in `PROJECT-MAP.md` under
+Commands. Record here only a session-specific variant you actually proved.
 
 ## Known good
 

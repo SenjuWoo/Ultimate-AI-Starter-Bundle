@@ -20,9 +20,11 @@ paths and recovery commands. Fill project-specific facts from files and the
 user's scope; use relative paths where possible. An arbitrary timestamp, folder
 name or another agent's private memory is not ownership proof.
 
-`WORKSPACE.md` maps several projects; `STATE.md` records progress; `AGENTS.md`
-and `CLAUDE.md` carry instructions. None substitutes for the canonical project
-ownership file. Existing `OWNERSHIP.md`/`PROJECT_OWNERSHIP.md` records stay intact;
+`WORKSPACE.md` maps several projects; a project's `PROJECT-MAP.md` maps its
+structure, wiring and edit targets; `STATE.md` records progress; `PLAN.md` holds
+tasks and decisions; `AGENTS.md` and `CLAUDE.md` carry instructions. None
+substitutes for the canonical project ownership file. Existing
+`OWNERSHIP.md`/`PROJECT_OWNERSHIP.md` records stay intact;
 the canonical file points to them. Conflicting owners require resolution before
 editing. Reuse the same owner across providers and sessions.
 
@@ -68,6 +70,9 @@ propose one path, label it as a proposal, and keep it easy to move.
   WORKSPACE.md     optional map when this folder contains several projects
   <Project Name>\
     WORKSPACE_OWNERSHIP.md  mandatory project owner; source metadata only
+    PROJECT-MAP.md  structure, wiring, commands and edit targets for agents
+    STATE.md        progress and handoff
+    PLAN.md         live task table and decisions
     src\          source where the stack uses it; Git stays at the project root
     build\        compiled output (git-ignored) - also dist\ or bin\ by stack
     docs\         notes, plans, changelogs
@@ -91,6 +96,15 @@ propose one path, label it as a proposal, and keep it easy to move.
 - Game mods add a package/release layer and path-dependent FOMOD folders: use
   [mod-workspace-organization](references/mod-workspace-organization.md) and `uabs workspace <root>` before
   reorganizing one.
+
+## Project structure map
+
+A project's `PROJECT-MAP.md` is the structural map the next session reads before
+exploring: entry points, file roles, wiring (callers, loaders, hooks, config
+keys), commands and edit targets. Create it with `uabs map init --root .` when
+it is missing and fill it from the code (`project-map` skill); update rows when
+files or wiring move and check with `uabs map check --root . --strict`. Keep
+status in `STATE.md`, tasks in `PLAN.md` and only the multi-project index here.
 
 ## The workspace memory file
 

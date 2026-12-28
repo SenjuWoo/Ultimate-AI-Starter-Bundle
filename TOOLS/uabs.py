@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = os.name == "nt"
 TOOLS = {
     "task": ("task_state.py", "next ready PLAN.md task, project status, resume and handoff"),
+    "map": ("project_map.py", "PROJECT-MAP.md: init | scan | check | stamp the structural map"),
     "route": ("task_route.py", "which skills and tools fit a request"),
     "inbox": ("repo_inbox.py", "open issues, pull requests, alerts and CI of a repository"),
     "reuse": ("verify_cache.py", "run -- <command>: skip a check that already passed on this exact tree"),

@@ -224,7 +224,7 @@ One distinction explains almost everything about how this pack behaves:
 | **INSTALLED** | A CLI/server payload exists on disk | A disconnected server adds no MCP schema; installed skills/plugins have separate discovery and hook behavior. |
 | **ENABLED** | Registered in a provider's config | Available in that scope after trust/connection checks; schema loading and billing depend on the provider. |
 
-The 66 general skills (plus Forge's pack when Skyrim is on) use a compact discovery index and load their bodies on demand. MCPs can also support deferred discovery or native filters; the installer measures houseCARL's schema live, and schema bytes are not a measured charge per turn. Profiles keep optional capabilities relevant and the default surface small.
+The 67 general skills (plus Forge's pack when Skyrim is on) use a compact discovery index and load their bodies on demand. MCPs can also support deferred discovery or native filters; the installer measures houseCARL's schema live, and schema bytes are not a measured charge per turn. Profiles keep optional capabilities relevant and the default surface small.
 
 Claude Code always lists every skill name but drops descriptions past a budget
 of 1% of the context window, least-used skills first, and a skill without its
@@ -283,6 +283,35 @@ Transcripts hold whatever you pasted, keys included: keep that folder private an
 exclude the provider folders from cleaners.
 
 ---
+
+## Project memory and `PROJECT-MAP.md`
+
+A fresh chat in any supported app gets the same always-loaded rule: read the
+project's memory files before exploring. Each file has one job, so nothing is
+copied twice:
+
+| File | What it owns | When it is read |
+|---|---|---|
+| `PROJECT-MAP.md` | Current structure: entry points, file roles, who calls or loads whom (Wiring), data flow, commands, edit targets, invariants | Before exploring a codebase or crossing files |
+| `STATE.md` | Progress and handoff: current task, next action, proven command, dead ends | On resume or handoff |
+| `PLAN.md` | Intended work: live task table with IDs, dependencies, verification, evidence; decisions and assumptions | When planning |
+| `WORKSPACE.md` | Multi-project folder map | At a workspace root |
+| `WORKSPACE_OWNERSHIP.md` | Source owner, publication boundary | Before substantive writes |
+
+`PROJECT-TEMPLATE/PROJECT-MAP.md` ships the template. Agents create it with
+`uabs map init --root .` (never overwrites; optional `uabs map scan --root .`
+gives a quick inventory), fill it from the real files, and update it whenever
+files, entry points, callers, config keys, hooks, commands or external calls
+change — including before finishing such a change. `uabs map stamp --root .`
+records the date and Git SHA after a real read-through.
+
+`uabs map check --root .` is the deterministic check: it exits 2 when the map is
+missing, 1 for a missing required section or a broken path in the Entry points,
+File map or Edit here tables, and lists unmapped top-level entries. Add
+`--strict` to make unmapped entries and the 250-line budget errors. Keep the map
+under about 150 lines: link files instead of pasting code, leave status in
+`STATE.md` and tasks in `PLAN.md`. The design notes and sources are in
+[`project-map/references/research.md`](../_CANONICAL-SKILLS/project-map/references/research.md).
 
 ## AI preamble (`0-NATIVE-REASONING/AIO-INSTRUCTION.md`)
 
@@ -417,7 +446,7 @@ for diagnostics, validation scope and persistent GitHub setup.
 ### Google Antigravity (Gemini 4 Argon)
 
 Antigravity is a first-class provider: the same SOUL + AIO contract, the same
-66 general skills (plus Forge's pack when Skyrim is on) and the pack's always-on MCP servers, written where Antigravity
+67 general skills (plus Forge's pack when Skyrim is on) and the pack's always-on MCP servers, written where Antigravity
 actually reads them — verified against the app's own `agy-customizations` guide
 and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 
@@ -425,7 +454,7 @@ and `antigravity.google/docs/rules|skills|mcp`, not recalled:
 |---|---|---|
 | Global rules | `~/.gemini/config/AGENTS.md` | 24,000-byte cap per file, 20,000-token shared budget, so the bundle keeps whole paragraphs under 24 KB and puts overflow plus operator profile into on-demand skills (`uabs-contract-tail`, `uabs-operator-profile`) instead of a second always-on `~/.gemini/AGENTS.md` |
 | Workspace rules | — | `AGENTS.md`, `GEMINI.md`, `.agents/AGENTS.md`, `.agents/rules/*.md` in your projects; the installer never writes there |
-| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 66 general skills (plus Forge's Skyrim pack when on), `uabs-operator-profile`, and `uabs-contract-tail`, one level deep, exactly the layout its scanner expects |
+| Global skills | `~/.gemini/config/skills/<name>/SKILL.md` | 67 general skills (plus Forge's Skyrim pack when on), `uabs-operator-profile`, and `uabs-contract-tail`, one level deep, exactly the layout its scanner expects |
 | Plugins | — (Marketplace/UI managed) | Canonical skills install directly into `~/.gemini/config/skills/`. The installer never hand-edits `~/.gemini/config/config.json` or writes a synthetic root `plugin.json`; native Marketplace plugins you enable yourself still deduplicate against copied skills |
 | MCP servers | `~/.gemini/config/mcp_config.json` | `mcpServers`, stdio or Streamable HTTP; legacy SSE is unsupported — plus per-project `.agents/mcp_config.json`, untouched |
 
@@ -842,7 +871,7 @@ tools appear -- three surprises for one double-click, so it moved behind a flag:
 
 ## What gets installed
 
-**Current source:** one-click setup, 66 general skills plus Forge's auto-detected
+**Current source:** one-click setup, 67 general skills plus Forge's auto-detected
 Skyrim skill pack, a small MCP core and project-specific tools. See [published packages](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/releases/latest),
 [the changelog](../CHANGELOG.md) and [evaluated component pins](../BUNDLED-TOOLS/CATALOG.json).
 
@@ -862,7 +891,7 @@ personal source edits and settings remain protected. Each release attaches a
 
 Use [Skyrim Forge](https://github.com/SenjuWoo/SkyrimForge) for Skyrim-only tools and its specialist skill pack; use [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) for reverse-engineering tools and REA. All three release independently: the bundle installs each companion's latest release, so a companion release never needs a bundle release. See [who owns what](../README.md#ownership). Disabling bundle integration leaves independently owned specialist content intact.
 
-- **Provider skills** — 66 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
+- **Provider skills** — 67 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
 - **Native plugins** — Ponytail uses each provider's own plugin system where there is one. Superpowers' 15 skills are plain copies in every app but Kimi, whose plugin adds a Kimi tool map; the plugin holds the same skills and would list them twice (`-WithSuperpowersPlugin` loads it in Claude and Grok, `-WithCodexNativePlugins` in Codex); Claude-only `claude-mem` installs Bun automatically when needed.
 - **MCP servers** — context7 and Headroom are the always-on core (the official GitHub server too, where `gh` is not signed in); servers a tool's own installer registers machine-wide are parked per project. Hermes isolates codebase-memory and Serena in `code`, the official Studio MCP in `roblox`, and houseCARL in `skyrim`; the remaining browser/editor/game profiles stay off outside matching projects, and credentialed servers stay off until their key exists.
 - **houseCARL** MCP + MO2 instance or Vortex shim setup (Skyrim pack)
@@ -918,7 +947,7 @@ Its MCP remains task scoped. `-ForgeRoot` selects the deployment directory;
 the default is `%LOCALAPPDATA%/Skyrim-Tools/Skyrim-Forge`.
 
 Forge alone writes its specialist skills and ownership ledgers. The bundle
-alone writes 66 general skills and its own ledgers. Legacy ownership proof is
+alone writes 67 general skills and its own ledgers. Legacy ownership proof is
 read without rewriting another product's state. The general `ai-tooling-stack`
 and Skyrim-specific `skyrim-tooling-stack` have distinct names; only digest-proven
 managed legacy copies migrate automatically. Edited copies are preserved.
@@ -1017,7 +1046,7 @@ INSTRUCTION-FILES/                 each app's complete instruction file, for ins
 BUNDLED-TOOLS/offline/             shipped tool zips/wheels
 BUNDLED-TOOLS/plugins/             Superpowers + Ponytail
 BUNDLED-TOOLS/CATALOG.json         component registry
-PROJECT-TEMPLATE/                  PLAN/STATE/ownership/vision starter (-WorkspaceRoot seeds it)
+PROJECT-TEMPLATE/                  PROJECT-MAP/PLAN/STATE/ownership/vision starter (-WorkspaceRoot seeds it)
 PROMPTS/                           start, plan, build, resume and upgrade prompts
 0-NATIVE-REASONING/                no-holds prompt library
 2-PREAMBLES/                      SOUL + AIO preamble for every agent

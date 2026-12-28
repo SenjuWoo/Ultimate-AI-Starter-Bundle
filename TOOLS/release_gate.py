@@ -152,6 +152,8 @@ def checks(root=ROOT):
         Check("version declarations agree", [py, ".github/scripts/check_versions.py"]),
         T("release contracts", "test_release_contract.py", inputs=None, slow=True),
         T("task controller", "test_task_state.py", ("STATE.md", "PLAN.md")),
+        T("project map", "test_project_map_tool.py",
+          ("PROJECT-MAP.md", "PROJECT-TEMPLATE/PROJECT-MAP.md")),
         T("lesson ledger", "test_lesson.py", ("LESSONS.md",)),
         T("provider routing safety", "test_provider_routing.py"),
         T("companion registry", "test_companion_registry.py"),

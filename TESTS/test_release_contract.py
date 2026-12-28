@@ -467,6 +467,9 @@ def test_hermes_cost_contract() -> None:
         assert re.search(r"(?m)^\s*proactive_prune_min_reclaim_tokens:\s*32768\s*$", cfg), path
         assert re.search(r"(?m)^\s*micro_compact:\s*false\s*$", cfg), path
         assert re.search(r"(?m)^\s*idle_compact_after_seconds:\s*0\s*$", cfg), path
+        defaults = read(ROOT / "TOOLS" / "Install-Provider-Starter-Settings.ps1")
+        assert "'compression.micro_compact'" not in defaults, (
+            "Hermes 1.1.2 retired compression.micro_compact; filling it through config set warns")
 
         assert re.search(r"(?m)^\s*transient_retries:\s*1\s*$", cfg), path
         assert re.search(r"(?m)^\s*cost_threshold_usd:\s*0\.01\s*$", cfg), path
@@ -3362,6 +3365,7 @@ def main() -> int:
         test_install_prompt_scope_backups_and_shared_asset_convention,
         test_unreal_builtin_mcp_profile_and_assetforge_routes,
         test_git_owns_line_endings,
+        test_project_map_rule_and_lazy_hermes_hook_are_shipped,
     ]
     failed = []
     skipped = []
@@ -6368,6 +6372,29 @@ Write-Output 'install went on'
     ran = [line.rsplit(" ", 1)[-1] for line in said if "hook ran for" in line]
     assert ran == ["full", "skills", "failing"], f"the local hook ran for {ran}"
     assert any(line.startswith("warn failing") and "3" in line for line in said), done.stdout
+
+
+def test_project_map_rule_and_lazy_hermes_hook_are_shipped() -> None:
+    """Every new chat is told the project map exists, and every Hermes layout gets the lazy hook."""
+    aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
+    for needle in ("PROJECT-MAP.md", "uabs map init --root .", "uabs map check --root .",
+                   "before finishing such a change", "status in `STATE.md`"):
+        assert needle in aio, f"always-on contract lost the project-map rule: {needle!r}"
+    for name in ("CLAUDE.md", "Codex-AGENTS.md", "Grok-AGENTS.md", "Kimi-AGENTS.md",
+                 "Hermes-SOUL.md", "Antigravity-AGENTS.md"):
+        text = read(ROOT / "INSTRUCTION-FILES" / name)
+        assert "PROJECT-MAP.md" in text and "uabs map check --root ." in text, (
+            f"{name} does not carry the project-map rule")
+    starter = read(ROOT / "TOOLS" / "Install-Provider-Starter-Settings.ps1")
+    assert "import uabs_hermes_openrouter_hook" in starter
+    assert "$hookDest = Join-Path $targetSite 'uabs_hermes_openrouter_hook.py'" in starter
+    assert "uabs_hermes_openrouter_catalog.install()" not in starter, (
+        "a writable Hermes layout still gets the eager .pth shim")
+    hook = read(ROOT / "TOOLS" / "uabs_hermes_openrouter_hook.py")
+    assert "every Hermes layout" in hook and "site.addsitedir" in hook
+    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    assert "failing bundle-owned catalog hook" in doctor
+    assert "stale editable workspace" in doctor
 
 
 if __name__ == "__main__":

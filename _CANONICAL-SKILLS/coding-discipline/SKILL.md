@@ -42,7 +42,7 @@ in Papyrus/INI, `--` in Lua/SQL, `<!-- -->` in XML/HTML, `'`/`Rem` in batch/VB).
 - Never comment out dead code and leave it; delete it (git keeps it). JSON has no comments; put the explanation in the README or a sibling `.md`.
 - Keep comments true: when you change a section, change its comment in the same edit.
 
-Anything you build also gets a toggleable debug log (`reliability-engineering` -> `references/observability-first/GUIDE.md`) and a `STATE.md` recovery note (`state-resumption`, "Handoff for what you build").
+Anything you build also gets a toggleable debug log (`reliability-engineering` -> `references/observability-first/GUIDE.md`), a `STATE.md` recovery note (`state-resumption`, "Handoff for what you build"), and a `PROJECT-MAP.md` structure map when it has more than one file or any wiring (`project-map`; `uabs map check --root .`).
 
 ## No hard blockers
 

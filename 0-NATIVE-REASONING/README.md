@@ -44,7 +44,7 @@ layers — stacking two costs tokens and contradicts itself.
   are paste-only.
 - **Skills (`_CANONICAL-SKILLS/`, installed into each provider's skill root)**
   — the deep procedures, loaded on demand: `tool-discovery`,
-  `verification-discipline`, `coding-discipline`, `agent-team`,
+  `verification-discipline`, `coding-discipline`, `project-map`, `agent-team`,
   `workspace-organization`, `token-efficiency`, `reasoning-discipline`,
   `blocked-recovery` and the rest. A rule that matters only for one kind of
   task belongs in its skill, not in the always-on contract.

@@ -14,6 +14,7 @@ Write implementation plans for an engineer who has not seen this codebase or thi
 **Save plans to:** `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md`
 - (User preferences for plan location override this default)
 - When the project keeps a `PLAN.md` task table (`ID | Task | Status | Depends on | Verify | Evidence`), add a row per task there too, with `cmd:<command>` or `file:<path>` in Verify: `uabs task next --root .` and `uabs task resume --root .` read it.
+- Before writing the plan, read the project's `PROJECT-MAP.md` (create it with the `project-map` skill when missing) and `STATE.md`; name the files the plan will edit and the wiring it will touch rather than re-describing the tree.
 
 ## Scope Check
 

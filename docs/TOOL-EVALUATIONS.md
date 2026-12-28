@@ -1,5 +1,13 @@
 # Tool evaluations
 
+## 2026-12-28 — Hermes lazy OpenRouter hook, unity-mcp 2.3.0 and PROJECT-MAP (v9.12.0)
+
+| Item | Version / Change | Verdict | Evidence |
+|---|---|---|---|
+| `IvanMurzak/Unity-MCP` (`unity-mcp`) | `2.2.1` -> `2.3.0` | **Adopted** | `audit_catalog_versions.py --verify --apply` PASS (minor, publisher unchanged); `unity-mcp-cli@2.3.0` on npm resolves; README at tag `2.3.0` keeps `<project>/Library/mcp-server/win-x64/gamedev-mcp-server.exe` with `port=<port>`, `client-transport=stdio`; live Unity Editor handshake not run. `install_command` and `editor_side` moved to 2.3.0. |
+| Hermes OpenRouter catalog hook | always lazy `.pth` (`import uabs_hermes_openrouter_hook`) | **Fixed** | Hermes 1.1.2 editable-install update poisoned `sys.modules` from a stale workspace snapshot when the eager shim ran inside `site.addsitedir`; the lazy meta-path hook installs the catalog after `hermes_cli.models` imports, on writable and read-only layouts alike. `hermes --version` / gateway probe clean; live `.pth` is `import uabs_hermes_openrouter_hook` with the hook beside it; `TESTS/test_hermes_openrouter_hook.py` covers the hook. Hermes 1.1.2 also retired `compression.micro_compact`; removed from the installer's fill map (starter keeps `false` for older builds) so updates no longer warn per profile. |
+| `PROJECT-MAP.md` workflow | new `project-map` skill, `uabs map` helper, template and always-on rule | **Added** | Research: Claude Code memory docs (short every-session memory, procedures to skills/path-scoped rules), AGENTS.md (README for agents), Chroma Context Rot (performance degrades with longer input), Cline Memory Bank (`systemPatterns` vs `activeContext`), Aider repo map (compact structural index). `python TESTS/test_project_map_tool.py` PASS; bundle map passes `uabs map check --strict`. |
+
 ## 2026-12-27 — Pin refresh and MSIX/field fixes (v9.11.2)
 
 | Item | Version / Change | Verdict | Evidence |

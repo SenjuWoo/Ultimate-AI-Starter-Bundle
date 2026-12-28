@@ -14,12 +14,14 @@ TEMPLATE = ROOT / "PROJECT-TEMPLATE"
 
 class ProjectTemplate(unittest.TestCase):
     def test_state_is_the_single_handoff_with_a_map(self):
-        # 8.57.0: the five-file MEMORY folder folded into STATE.md (Map, Known
-        # good, Dead ends, Handoff) and PLAN.md (Decisions, Assumptions): one
-        # file a fresh session reads first instead of five plus a code graph.
+        # 9.12.0: structure moved to PROJECT-MAP.md; STATE keeps progress and
+        # points at the map instead of duplicating it. One home per fact.
         state = (TEMPLATE / "STATE.md").read_text(encoding="utf-8")
         for section in ("## Map", "## Commands", "## Known good", "## Dead ends", "## Handoff"):
             self.assertIn(section, state, f"STATE.md template lost {section}")
+        self.assertIn("PROJECT-MAP.md", state, "STATE.md does not point at the structure map")
+        self.assertIn("uabs map check", state, "STATE.md does not name the map check")
+        self.assertNotIn("| Entry point |", state, "STATE.md duplicates the PROJECT-MAP file map")
         for rule in ("One home per fact", "Evidence, not vibes", "supersede, do not sprout"):
             self.assertIn(rule, state, f"STATE.md template lost the rule: {rule}")
         plan = (TEMPLATE / "PLAN.md").read_text(encoding="utf-8")
@@ -27,6 +29,24 @@ class ProjectTemplate(unittest.TestCase):
             self.assertIn(section, plan, f"PLAN.md template lost {section}")
         for gone in ("MEMORY", "CURRENT.txt", "VALIDATION.md", ".cbmignore"):
             self.assertFalse((TEMPLATE / gone).exists(), f"{gone} is back in the template")
+
+    def test_project_map_template_has_required_sections_and_rules(self):
+        path = TEMPLATE / "PROJECT-MAP.md"
+        self.assertTrue(path.is_file(), "the project template has no PROJECT-MAP.md")
+        text = path.read_text(encoding="utf-8")
+        for section in ("## Entry points", "## File map", "## Wiring", "## Commands", "## Edit here"):
+            self.assertIn(section, text, f"PROJECT-MAP.md template lost {section}")
+        self.assertIn("Last verified:", text)
+        self.assertIn("uabs map check", text)
+        self.assertIn("status log", text)
+        self.assertIn("task list", text)
+        self.assertIn("do not paste code", text.lower())
+        template_check = ROOT / "_CANONICAL-SKILLS" / "project-map" / "SKILL.md"
+        self.assertTrue(template_check.is_file())
+        skill = template_check.read_text(encoding="utf-8")
+        self.assertIn("uabs map init", skill)
+        self.assertIn("uabs map check", skill)
+        self.assertIn("references/research.md", skill)
 
     def test_vision_contract_records_corrections(self):
         vision = TEMPLATE / "VISION.md"
