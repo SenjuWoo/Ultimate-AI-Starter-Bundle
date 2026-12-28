@@ -1,15 +1,7 @@
 goal: live work only - completed rows leave the table at their release's evidence step (CHANGELOG + git are the archive); STATE.md holds current truth.
 
 ## Active request
-Owner (2026-12-27/28): add a comprehensive `PROJECT-MAP.md` for AI agents (structure, wiring, edit targets) that agents create/update when structure changes or is unmapped, without bloating context; research harness best practice; full one-click install audit; process new lessons; release and install.
-
-| ID | Task | Status | Depends on | Verify | Evidence |
-|---|---|---|---|---|---|
-| T1 | Fold new bundle lessons: unity-mcp 2.3.0 and the lazy Hermes OpenRouter hook for every writable layout | pending | - | `cmd:python TOOLS/audit_catalog_versions.py --verify unity-mcp --apply` | - |
-| T2 | Build the PROJECT-MAP workflow: `uabs map` tool, template, skill, always-on contract rule, bundle map and docs | pending | - | `cmd:python TESTS/test_project_map_tool.py` | - |
-| T3 | Audit the one-click install end to end (START-HERE, PATH, SOUL, instructions, provider wiring, Hermes 1.1.2) and fix gaps | pending | - | `cmd:python TOOLS/release_gate.py --jobs 3` | - |
-| T4 | Bump 9.12.0, changelog, skill counts, docs, quality record and manifest | pending | T1,T2,T3 | `cmd:python TOOLS/verify_docs.py` | - |
-| T5 | Full gate from final tree, install and doctor, commit, push, CI, Release, evidence commit | pending | T4 | `cmd:gh run list --commit <sha>` | - |
+None. Standing constraints: scope wording, personal settings and model choices change only on the owner's word; a companion repository is released only when its product files changed. 9.12.0 shipped 2026-12-28 (PROJECT-MAP workflow, lazy Hermes hook, one-click audit); live rows removed per the standing rule.
 
 ## Decisions (9.5.0)
 - D26: Claude tiers move to Opus 5.6 (top: planner/advisor/implementer; AA 65 at $4/$20) and Sonnet 5.6 (daily driver; AA 59 at $2/$10); Fable 5.2 (AA 62 at $8/$40) retired from the routing. Agents stay on family aliases, which resolve to 5.6 on Claude Code 2.1.354+; the doctor warns below 2.1.354.

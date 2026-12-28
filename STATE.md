@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.11.2, tag at `079604f9` (MSIX/field install fixes; every Hermes model slot follows the profile main model; always-on toolbox/freefall discovery; unity-mcp 2.2.1, freefall 0.3.2, mcp-for-unity 10.4.0, codeburn 0.10.1, assetripper 2.1.0; CI 52200335463, CodeQL 52200335441, Release 52201349374). Assets 9/9, digests match, Latest. Installed here from the same tree: INSTALL COMPLETE, doctor PASS, post-install private sync 0 differ, live toolbox `find` shows freefall with tool names and `describe` returns its schemas; Hermes was running, so native plugin refresh/profile migration deferred. Alerts: Dependabot 643, GHSA-rr9w-vmjp-9cg9 (Pillow, no fixed release, unreachable here); code and secret scanning 0 |
+| Released | v9.12.0, tag at `e9458e5d` (`PROJECT-MAP.md` workflow with `uabs map` + `project-map` skill, always-lazy Hermes OpenRouter hook for 1.1.2, retired `compression.micro_compact` no longer refilled, unity-mcp 2.3.0; CI 52258757026, CodeQL 52258757017, Release 52260711265). Assets 9/9, digests match, Latest. Installed here from the same tree through `START-HERE.bat`: INSTALL COMPLETE, doctor PASS, 67 canonical skills, post-install private sync 0 differ, prompt mirrors 0 of 24, project-map in all six provider instruction files and skill dirs, workspace seeding includes `PROJECT-MAP.md`, live Hermes v1.1.2 lazy `.pth` probe True; Hermes was running, so native plugin refresh/profile migration deferred. Alerts: Dependabot 643, GHSA-rr9w-vmjp-9cg9 (Pillow, no fixed release, unreachable here); code and secret scanning 0 |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: none; 9.11.2 is released, installed and backed up
+CURRENT TASK: none; 9.12.0 is released, installed and backed up
 NEXT ACTION: plain maintenance. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: 079604f9
+SHA: e9458e5d
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
 ## Map
@@ -25,7 +25,8 @@ INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643
 | Installed-state doctor | `TOOLS/Test-Installed-State.ps1` | last installer step |
 | Skills (source of truth) | `_CANONICAL-SKILLS/<name>/SKILL.md` | copied into every provider |
 | Paste-ready prompts | `PROMPTS/GENERAL-*.txt` | Bare templates: Task, Must not change, steps; standing rules single-homed in the installed contract; private mirrors live beside the repo |
-| Project template | `PROJECT-TEMPLATE/` (STATE with Map, PLAN, ownership, vision) | seeded by `TOOLS/Initialize-Workspace.ps1` |
+| Project template | `PROJECT-TEMPLATE/` (PROJECT-MAP.md, STATE with Map, PLAN, ownership, vision) | seeded by `TOOLS/Initialize-Workspace.ps1`; `uabs map check --root .` verifies the map |
+| Project structure map | `PROJECT-MAP.md` at each project root; `uabs map` (`TOOLS/project_map.py`); `_CANONICAL-SKILLS/project-map/` | init/scan/check/stamp; always-on rule in the AIO contract; bundle's own map passes `--strict` |
 | Catalog and pins | `BUNDLED-TOOLS/CATALOG.json`, `PROFILES.json`, `COMPANIONS.json`, `OFFLINE-MANIFEST.json` | audit: `TOOLS/audit_catalog_versions.py` |
 | Which MCP entries are the bundle's | `shipped_launches` in `BUNDLED-TOOLS/PROFILES.json`, read by `Test-UabsBundleLaunch` (`TOOLS/UABS-Common.ps1`); a changed command or argument needs a new expression beside the old one | `TESTS/Test-McpProfiles.ps1` fails when a launch is missing |
 | Game engines | `TOOLS/engine_run.py` (`uabs engine`), guides in `_CANONICAL-SKILLS/game-dev-starter/references/{godot,unity,unreal}.md`, modding in `_CANONICAL-SKILLS/game-modding/references/`, watched versions in `upstreams.json` | real-engine runs take the `game-engine` lock |
