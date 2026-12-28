@@ -1004,6 +1004,30 @@ if (-not $SkipRuntimes -and -not $SkillsOnly) {
     Refresh-ProcessPath
     $manager = Get-Command pymanager -ErrorAction Stop
     if (-not (Invoke-UabsNative $manager.Source @('install','--yes','default'))) { throw 'Default stable Python installation failed.' }
+    Refresh-ProcessPath
+    # The install manager can update itself while it installs (seen on a fresh PC:
+    # manager 26.5 dropped the runtime tag the run had just registered, and
+    # `python` fell back to the Store stub). Prove a base Python answers before
+    # the shared-runtime step, and install 3.14 again if it does not.
+    $newRuntimeWorks = $false
+    try {
+      $newProbe = @(Get-UabsNativeStdout -Exe 'python' -CmdArgs @('-I','-c','import json,sys;print(json.dumps(dict(exe=sys.executable,base=sys.base_prefix,prefix=sys.prefix)))'))
+      if ($LASTEXITCODE -eq 0 -and $newProbe.Count) {
+        try { $newInfo = ($newProbe -join '') | ConvertFrom-Json; $newRuntimeWorks = ($newInfo.base -ceq $newInfo.prefix) } catch { }
+      }
+    } catch { }
+    if (-not $newRuntimeWorks) {
+      Write-UabsWarn 'Python install manager left no working default runtime (it may have updated itself during install); installing Python 3.14'
+      if (-not (Invoke-UabsNative $manager.Source @('install','--yes','3.14'))) { throw 'Python 3.14 installation through the manager failed.' }
+      Refresh-ProcessPath
+      try {
+        $newProbe = @(Get-UabsNativeStdout -Exe 'python' -CmdArgs @('-I','-c','import json,sys;print(json.dumps(dict(exe=sys.executable,base=sys.base_prefix,prefix=sys.prefix)))'))
+        if ($LASTEXITCODE -eq 0 -and $newProbe.Count) {
+          try { $newInfo = ($newProbe -join '') | ConvertFrom-Json; $newRuntimeWorks = ($newInfo.base -ceq $newInfo.prefix) } catch { }
+        }
+      } catch { }
+      if (-not $newRuntimeWorks) { throw 'Python install manager installed 3.14 but no base Python answers `python`. Open a new shell and run START-HERE again.' }
+    }
   } else { Write-UabsOk 'Python present' }
   Measure-UabsPart 'shared Python probe' $partClock
   # One user-owned base interpreter for all agents; uv keeps dependencies isolated.
@@ -1843,7 +1867,7 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
           break
         }
         $gitCmd = Get-Command git -EA SilentlyContinue
-        $hermesDesktop = Get-Process -Name 'Hermes' -ErrorAction SilentlyContinue
+        $hermesDesktop = Get-Process -Name 'Hermes','Hermes Agent' -ErrorAction SilentlyContinue
         $gatewayWasRunning = $false
         # Never inherited: only this run's own answer below may set it.
         Remove-Item -Path Env:UABS_HERMES_GATEWAY_LIVE -ErrorAction SilentlyContinue
@@ -3336,7 +3360,10 @@ if (-not $SkillsOnly) {
                   }
                 }
               }
-              if (-not $uvSkippedInUse -and -not $ok -and $env:UABS_PYTHON) {
+              # Only a serious uv failure is final: when uv is absent the pip and
+              # wheel fallbacks below are the intended route (a fresh PC has the
+              # shared Python but no uv).
+              if (-not $uvSkippedInUse -and -not $ok -and $env:UABS_PYTHON -and $uv) {
                 throw "${id}: installation failed with the selected shared Python. No alternate interpreter was downloaded and no packages were added to the base runtime."
               }
               if (-not $uvSkippedInUse -and -not $ok -and $asset -and $asset.EndsWith('.whl') -and $py) {
@@ -4298,7 +4325,7 @@ if (-not $ToolsOnly) {
   if (-not $SkillsOnly -and -not $SkipMcpWire -and ($Providers -contains 'Hermes') -and (Test-Path -LiteralPath $hermesProfiles)) {
     try {
       # The migrator's defer guard protects a live desktop/gateway without ending sessions.
-      $hermesUp = Get-Process -Name 'Hermes' -ErrorAction SilentlyContinue
+      $hermesUp = Get-Process -Name 'Hermes','Hermes Agent' -ErrorAction SilentlyContinue
       $gwUp = $false
       if (-not $hermesUp -and -not $script:UabsHermesLive -and -not $script:UabsHermesGatewayChecked) {
         $hermesGw = Get-UabsHermesExecutable
@@ -4331,12 +4358,11 @@ if (-not $ToolsOnly) {
     } catch {
       Write-UabsWarn ('Hermes native profiles: ' + $_.Exception.Message)
     }
-    # Model routing convergence (main/advisor/vision on the pinned DeepSeek
-    # model, utility work on the free model). Per-field fingerprint migration
-    # via TOOLS/set_hermes_routing.py: backs up, writes through Hermes' own
-    # config API, re-reads every profile, restores on failure. Safe while a
-    # gateway is live (files only; running sessions keep their routing until
-    # reset). See docs/HERMES-MODELS.md.
+    # Model routing convergence (every Hermes model slot follows the profile's
+    # main model). Per-field fingerprint migration via TOOLS/set_hermes_routing.py:
+    # backs up, writes through Hermes' own config API, re-reads every profile,
+    # restores on failure. Safe while a gateway is live (files only; running
+    # sessions keep their routing until reset). See docs/HERMES-MODELS.md.
     $routingPy = Join-Path $PackRoot 'TOOLS\set_hermes_routing.py'
     if (-not $SkipHermesConfig -and (Test-Path -LiteralPath $routingPy -PathType Leaf)) {
       try {

@@ -128,6 +128,19 @@ class ShadowedByAWrapper(unittest.TestCase):
         self.assertTrue(app_paths.same(after["apps"][0]["resolves_to"], exe))
         self.assertTrue(any("hermes -p blender" in line for line in lines))
 
+    def test_a_profile_wrapper_does_not_hold_the_name_before_the_app_is_installed(self):
+        box = Box(self)
+        wrapper = touch(os.path.join(box.bin, "blender.bat"), "@echo off\r\nhermes -p blender %*\r\n")
+        before = box.survey()
+        self.assertEqual(before["apps"][0]["status"], "missing")
+        self.assertEqual(before["apps"][0]["shadow"]["profile"], "blender")
+        self.assertEqual([a["kind"] for a in before["actions"]], ["rename-wrapper"])
+        _, lines, after = box.fix()
+        self.assertFalse(os.path.exists(wrapper))
+        self.assertTrue(os.path.isfile(os.path.join(box.bin, "hermes-blender.bat")))
+        self.assertEqual(after["pending"], 0)
+        self.assertTrue(any("hermes -p blender" in line for line in lines))
+
     def test_a_wrapper_that_is_not_a_profile_launcher_is_reported_and_left_alone(self):
         box = Box(self)
         touch(os.path.join(box.tools, "blender-5", "blender.exe"))

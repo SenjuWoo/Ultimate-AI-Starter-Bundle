@@ -46,6 +46,11 @@ $ErrorActionPreference = 'Stop'
 # environment; the gate itself owns a clean import path.
 Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
 Remove-Item Env:PYTHONHOME -ErrorAction SilentlyContinue
+# Same reason: an MSYS/git-bash parent's path-conversion switches make native
+# git mangle file:///C:/ URLs, failing the Hermes plugin bridge test cases.
+foreach ($msysVar in @('MSYS2_ARG_CONV_EXCL', 'MSYS_NO_PATHCONV', 'MSYS2_PATH_TYPE')) {
+  Remove-Item ('Env:' + $msysVar) -ErrorAction SilentlyContinue
+}
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
 $fail = 0
 $pythonExe = if ($TestPython) { (Resolve-Path -LiteralPath $TestPython -ErrorAction Stop).ProviderPath } else { Get-UabsPythonExecutable }

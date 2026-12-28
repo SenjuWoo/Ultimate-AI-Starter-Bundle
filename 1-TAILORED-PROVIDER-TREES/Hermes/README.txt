@@ -8,8 +8,10 @@ nothing was watching.
 
 - Main model: deepseek/deepseek-v4.1-flash-1214 (OpenRouter), reasoning_effort: high, max_turns: null (unlimited)
 - Compression threshold_tokens: 320000, lean tail (tool-result prune from 80000)
-- Auxiliary tasks: vision, compression, approval, mcp and curator pin the main model;
-  skills_hub is openrouter/free; title generation is off
+- Auxiliary tasks: vision, compression, skills_hub, approval, mcp and curator inherit the main model
+  (provider auto); title generation is off
+- Delegation: built-in default backend inherits the main model (empty model/provider);
+  MoA preset ships disabled and every slot names the main model
 - No fallback_providers chain ships; a weaker text-only model must not silently replace the main one
   The retired free Ling endpoint is repaired narrowly; other models stay unchanged.
   Current choices and limits: docs/HERMES-MODELS.md in the bundle.

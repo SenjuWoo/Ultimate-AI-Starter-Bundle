@@ -27,9 +27,19 @@ try {
   & (Join-Path $PackRoot 'TOOLS\Set-SharedPython.ps1') -Python $python -Apply -Scope Process | Out-Null
   if($env:Path -cne $first){throw 'Repeated selection duplicated PATH entries.'}
   $env:UABS_PYTHON=Join-Path $fixture 'missing.exe'
-  $refused=$false
-  try{$null=Get-UabsPythonExecutable}catch{$refused=$_.Exception.Message -match 'Configured UABS_PYTHON'}
-  if(-not $refused){throw 'Missing selected runtime silently fell back to another Python.'}
+  $userShared = [Environment]::GetEnvironmentVariable('UABS_PYTHON','User')
+  if ($userShared -and (Test-Path -LiteralPath $userShared -PathType Leaf)) {
+    # A process value whose file is gone falls back to the verified User value
+    # (a long-lived desktop shell outlives an upgrade or a repaired runtime).
+    if ((Get-UabsPythonExecutable) -ine $userShared -or $env:UABS_PYTHON -ine $userShared) {
+      throw 'Stale process UABS_PYTHON did not fall back to the User shared runtime.'
+    }
+  } else {
+    $refused=$false
+    try{$null=Get-UabsPythonExecutable}catch{$refused=$_.Exception.Message -match 'Configured UABS_PYTHON'}
+    if(-not $refused){throw 'Missing selected runtime silently fell back to another Python.'}
+  }
+  $env:UABS_PYTHON = Join-Path $fixture 'missing.exe'
   # An explicit repair follows working PATH without trusting a stale binding.
   & (Join-Path $PackRoot 'TOOLS\Set-SharedPython.ps1') -Apply -Scope Process | Out-Null
   if ($env:UABS_PYTHON -ine $python) { throw 'Shared runtime repair did not recover the working user Python.' }
@@ -67,6 +77,45 @@ $global:LASTEXITCODE = 0
   if ($LASTEXITCODE -ne 0 -or $output[-1] -cne 'space + Unicode ☃') { throw 'Modern Hermes runtime adapter changed arguments.' }
   $null = Invoke-UabsHermesPython -HermesExe $fakeHermes -PythonArgs @('-c','raise SystemExit(7)')
   if ($LASTEXITCODE -ne 7) { throw 'Hermes runtime adapter lost the child failure exit code.' }
+
+  # Microsoft Store (MSIX) layout: the launcher does not answer
+  # --print-runtime-command, so the runtime is derived from the payload named
+  # by `--version` and the writable store Python under hermes\tools.
+  $savedLocal = $env:LOCALAPPDATA; $savedHermesHome = $env:HERMES_HOME
+  $msixJunction = $null
+  try {
+    $msix = Join-Path $fixture 'msix'
+    $payload = Join-Path $msix 'agent-payload'
+    $agentDir = Join-Path $payload 'hermes-agent'
+    $siteDir = Join-Path $payload 'venv\Lib\site-packages'
+    New-Item -ItemType Directory -Force -Path $agentDir,$siteDir | Out-Null
+    [IO.File]::WriteAllText((Join-Path $agentDir 'hermes_bootstrap.py'), '')
+    $storePy = Join-Path $msix 'local\hermes\tools\python-3.14-fixture'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $storePy) | Out-Null
+    New-Item -ItemType Junction -Path $storePy -Target (Split-Path -Parent $python) | Out-Null
+    $msixJunction = $storePy
+    $env:LOCALAPPDATA = Join-Path $msix 'local'
+    $env:HERMES_HOME = Join-Path $msix 'hermes-home'
+    $msixLauncher = Join-Path $msix 'hermes-msix.ps1'
+    $msixScript = @'
+$a = $args -join ' '
+if ($a -match '--version') { Write-Output ('Install directory: ' + '__AGENT__'); exit 0 }
+if ($a -match '--print-runtime-command') { Write-Output 'hermes: error: unrecognized arguments: --print-runtime-command'; exit 2 }
+exit 0
+'@
+    [IO.File]::WriteAllText($msixLauncher, $msixScript.Replace('__AGENT__', $agentDir), (New-Object Text.UTF8Encoding $true))
+    $msixOut = @(Invoke-UabsHermesPython -HermesExe $msixLauncher -PythonArgs @('-c','import sys; print(2 + 3)'))
+    if ($LASTEXITCODE -ne 0 -or $msixOut -notcontains '5') { throw ('MSIX Hermes runtime did not run a script in the payload layout: ' + ($msixOut -join ' | ')) }
+    $rt = Get-UabsHermesRuntime -HermesExe $msixLauncher
+    if ($rt.Count -lt 4 -or $rt[0] -ine (Join-Path $storePy 'python.exe') -or $rt[1] -ine '-I' -or $rt[2] -ine '-c') { throw ('MSIX Hermes runtime did not choose the store Python and bootstrap: ' + (@($rt[0]) -join ' | ')) }
+    if ($rt[-1] -notmatch 'runpy\.run_path\(sys\.argv\.pop\(1\)') { throw 'MSIX Hermes runtime bootstrap was not adapted for a script file.' }
+  } finally {
+    $env:LOCALAPPDATA = $savedLocal; $env:HERMES_HOME = $savedHermesHome
+    if ($msixJunction -and (Test-Path -LiteralPath $msixJunction)) {
+      if ((Get-Item -LiteralPath $msixJunction).LinkType -ne 'Junction') { throw 'Unexpected MSIX runtime alias type; cleanup refused.' }
+      [IO.Directory]::Delete($msixJunction)
+    }
+  }
 
   # Exercise the full User branch with an in-memory registry boundary. Never
   # write the test runner's real User environment or a real Hermes config.

@@ -60,11 +60,9 @@ $HermesHome = [IO.Path]::GetFullPath($HermesHome)
 $HermesHome = Get-UabsHermesHomeRoot $HermesHome
 
 if (-not $HermesExe) {
-  $HermesExe = @(
-    (Join-Path $HermesHome 'bin\hermes.exe'),
-    (Join-Path $env:LOCALAPPDATA 'hermes\bin\hermes.exe'),
-    (Join-Path $HermesHome 'hermes-agent\venv\Scripts\hermes.exe')
-  ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+  # Get-UabsHermesExecutable also finds a hermes.cmd/alias on PATH, which is how
+  # the Microsoft Store (MSIX) build exposes its launcher (no bin\hermes.exe).
+  $HermesExe = Get-UabsHermesExecutable
 }
 if (-not $HermesExe -or -not (Test-Path -LiteralPath $HermesExe -PathType Leaf)) {
   throw "Hermes executable not found. Pass -HermesExe and -HermesHome explicitly."
@@ -664,9 +662,9 @@ function Ensure-UabsProfilePluginPayload([string]$Profile, [string]$HermesRoot, 
 # advisor that fails wherever Codex is not signed in. `profile create
 # --clone-from default` copied it once and nothing ever converged the copies.
 #
-# The pack ships MoA as one on-demand preset (DeepSeek advisor, Particle
-# aggregator) and never as the regular main model. This migration materializes
-# an explicit block when the profile still carries the vendor default
+# The pack ships MoA as one on-demand preset whose every slot is the main
+# model, and never as the regular main model. This migration materializes an
+# explicit block when the profile still carries the vendor default
 # fingerprint. A block whose aggregator or advisors the owner changed does not
 # match and is left alone.
 $script:UabsRetiredMoaAggregators = @(
@@ -681,14 +679,10 @@ $script:UabsInheritedMoaReferences = @(
   'deepseek/deepseek-v4-pro'
   'deepseek-v4-pro'
 )
-# Cheap advisors for the explicit block. Both are OpenRouter models already in
-# the pack's alias list, so a later `moa on` cannot reach a premium endpoint or
-# a provider the user never authenticated. (Owner pick 2026-12-14: the pair is
-# the cheap DeepSeek checkpoint plus the free Muse model; the aggregator runs
-# the profile's main model, now deepseek-v4.1-flash-1214.)
+# Every MoA slot names the profile's main model. (Owner pick 2026-12-27:
+# every Hermes model follows the main model; no free or side-model pins.)
 $script:UabsMoaReferenceModels = @(
-  @{ provider = 'openrouter'; model = 'deepseek/deepseek-v4.1-flash-1017'; enabled = $true; reasoning_effort = 'high' }
-  @{ provider = 'openrouter'; model = 'openrouter/free'; enabled = $true; reasoning_effort = 'high' }
+  @{ provider = 'openrouter'; model = 'deepseek/deepseek-v4.1-flash-1214'; enabled = $true; reasoning_effort = 'high' }
 )
 # The one shipped on-demand preset. The aggregator acts; references advise
 # once per user turn, so the worker's cached prefix survives and ordinary chat
@@ -739,50 +733,34 @@ function Get-MoaMigrationPlan([object]$Moa, [bool]$IsVendorDefault = $false, [st
 
   $provider = if ($MainProvider) { $MainProvider } else { 'openrouter' }
   $model = Get-MoaModelId $MainModel
-  if (-not $model) { $model = 'openrouter/auto' }
+  if (-not $model) { $model = 'deepseek/deepseek-v4.1-flash-1214' }
   return @{
-    enabled = $true
+    enabled = $false
     default_preset = $script:UabsMoaPresetName
     preset = @{
       name = $script:UabsMoaPresetName
-      enabled = $true
+      enabled = $false
       fanout = 'user_turn'
       aggregator = @{ provider = $provider; model = $model; reasoning_effort = 'high' }
-      reference_models = (Copy-UabsValue $script:UabsMoaReferenceModels)
+      reference_models = @(@{ provider = $provider; model = $model; enabled = $true; reasoning_effort = 'high' })
     }
   }
 }
 
 # ---------------------------------------------------------------------------
-# Delegation routes (v8.30.5; models updated 2026-12-14)
+# Delegation defaults
 #
-# The pack's default delegation backend is a two-route model map: `execute`
-# (bulk implementation) on the free Muse model at medium effort, `research`
-# (the advisor route) on the main DeepSeek model at high effort. Only an
-# untouched block (backend `default` and no model map) is migrated; a profile
-# the owner routed to `model_map`, `profile_routes` or a plugin keeps it.
-# Existing pack-routed profiles are converged by TOOLS/set_hermes_routing.py.
+# The pack's default delegation backend is Hermes' built-in `default`: with an
+# empty model/provider every subagent inherits the profile's main model and
+# credentials. Only an untouched block (backend `default` and no model map) is
+# migrated; a profile the owner routed to `model_map`, `profile_routes` or a
+# plugin keeps it. Existing pack-routed profiles are converged by
+# TOOLS/set_hermes_routing.py.
 # ---------------------------------------------------------------------------
-$script:UabsDelegationModelMap = [ordered]@{
-  options = @(
-    @{
-      name = 'execute'
-      description = 'Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.'
-      provider = 'openrouter'; model = 'openrouter/free'; reasoning_effort = 'medium'
-    }
-    @{
-      name = 'research'
-      description = 'Investigate complex bugs, research unfamiliar systems, compare technical approaches, and design architectures. Return evidence and actionable plans.'
-      provider = 'openrouter'; model = 'deepseek/deepseek-v4.1-flash-1214'; reasoning_effort = 'high'
-    }
-  )
-  default = 'execute'
-}
-
 function Get-DelegationMigrationPlan([object]$Delegation) {
   <#
     Returns $null when the profile already has delegation routing of its own,
-    or a hashtable describing the two-route model map when it does not.
+    or a hashtable describing the main-model-inheriting default when it does not.
   #>
   $plain = ConvertTo-UabsPlain $Delegation
   if ($plain -is [System.Collections.IDictionary]) {
@@ -796,8 +774,9 @@ function Get-DelegationMigrationPlan([object]$Delegation) {
     if ($backend -and $backend -ne 'default') { return $null }
   }
   return @{
-    backend = 'model_map'
-    model_map = (Copy-UabsValue $script:UabsDelegationModelMap)
+    backend = 'default'
+    provider = ''
+    model = ''
     max_concurrent_children = 2
   }
 }
@@ -816,29 +795,30 @@ function Ensure-UabsProfilePrefs([string]$Profile) {
   }
 
   # Inherited MoA default: replace the retired Opus 4.8 aggregator with the
-  # on-demand DeepSeek->Particle preset. Only the vendor-default fingerprint is
-  # touched (see Get-MoaMigrationPlan), so a profile the owner configured is
-  # kept verbatim.
+  # disabled on-demand preset whose slots all name the profile's main model. Only
+  # the vendor-default fingerprint is touched (see Get-MoaMigrationPlan), so a
+  # profile the owner configured is kept verbatim.
   $moaMigration = Get-MoaMigrationPlan -Moa $current.moa `
     -IsVendorDefault $current.moa_vendor_default `
     -MainProvider ([string]$current.model['provider']) -MainModel ([string]$current.model['default'])
   if ($moaMigration) {
     Add-UabsPlan -Kind 'SetPrefs' -Profile $Profile -Id 'moa' -Key 'moa' -Value $moaMigration `
-      -Detail "add on-demand $($script:UabsMoaPresetName) preset; replace the retired Opus 4.8 aggregator"
+      -Detail "add disabled on-demand $($script:UabsMoaPresetName) preset using the main model; replace the retired Opus 4.8 aggregator"
     $wanted['moa'] = $moaMigration
-    Add-UabsLedger 'migrated' "$Profile MoA: on-demand $($script:UabsMoaPresetName) preset, Opus 4.8 aggregator replaced"
+    Add-UabsLedger 'migrated' "$Profile MoA: disabled on-demand $($script:UabsMoaPresetName) preset on the main model, Opus 4.8 aggregator replaced"
   } else {
     Add-UabsLedger 'kept' "$Profile MoA settings are a user choice"
   }
 
-  # Delegation: only an untouched backend is routed. A profile already using
-  # model_map, profile_routes or a plugin backend is the owner's choice.
+  # Delegation: only an untouched backend is migrated to the inheriting default.
+  # A profile already using model_map, profile_routes or a plugin backend is
+  # the owner's choice; set_hermes_routing converges pack-routed profiles.
   $delegationMigration = Get-DelegationMigrationPlan -Delegation $current.delegation
   if ($delegationMigration) {
     Add-UabsPlan -Kind 'SetPrefs' -Profile $Profile -Id 'delegation' -Key 'delegation' -Value $delegationMigration `
-      -Detail 'route subagents: execute on the free model, research (advisor) on the main model; concurrency 2'
+      -Detail 'delegation follows the main model (default backend, empty model/provider); concurrency 2'
     $wanted['delegation'] = $delegationMigration
-    Add-UabsLedger 'migrated' "$Profile delegation: execute=openrouter/free, research=deepseek/deepseek-v4.1-flash-1214, concurrency 2"
+    Add-UabsLedger 'migrated' "$Profile delegation: main model inherited, concurrency 2"
   } else {
     Add-UabsLedger 'kept' "$Profile delegation routing is a user choice"
   }
@@ -1020,6 +1000,9 @@ if delegation_pref:
     delegation = dict(cfg.get("delegation") or {})
     if delegation_pref.get("backend"):
         delegation["backend"] = delegation_pref["backend"]
+    for field in ("provider", "model"):
+        if field in delegation_pref:
+            delegation[field] = delegation_pref[field]
     model_map = delegation_pref.get("model_map")
     if model_map:
         backends = dict(delegation.get("backends") or {})
@@ -1559,7 +1542,7 @@ try {
     return
   }
 
-  if (Get-Process -Name 'Hermes' -ErrorAction SilentlyContinue) {
+  if (Get-Process -Name 'Hermes','Hermes Agent' -ErrorAction SilentlyContinue) {
     if ($DeferLiveGateway) {
       Write-UabsWarn 'Hermes is running; profile migration deferred until the next restart. MCP fallbacks still run.'
       return
@@ -1600,6 +1583,17 @@ try {
       }
       [void](Invoke-UabsHermes -Arguments @('profile', 'create', $item.Profile, '--clone-from', 'default', '--description', $description))
       [void]$script:CreatedProfiles.Add($item.Profile)
+      # A profile named after a program (blender, unity, godot) makes Hermes
+      # write ~/.local/bin/<name>.bat; use hermes-<name> from the start so a
+      # real program installed later is not shadowed by the profile launcher.
+      if ($item.Profile -in @('blender', 'unity', 'godot')) {
+        try {
+          [void](Invoke-UabsHermes -Arguments @('profile', 'alias', $item.Profile, '--remove') -AllowMissing)
+          [void](Invoke-UabsHermes -Arguments @('profile', 'alias', $item.Profile, '--name', ('hermes-' + $item.Profile)))
+        } catch {
+          Write-UabsWarn ("Hermes profile alias for " + $item.Profile + " was left unchanged: " + $_.Exception.Message)
+        }
+      }
     }
     foreach ($item in $script:Plan | Where-Object { $_.Kind -eq 'LinkPlugins' }) {
       $link = Join-Path (Join-Path $profileDirs $item.Profile) 'plugins'

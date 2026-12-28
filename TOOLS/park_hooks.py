@@ -22,6 +22,7 @@ import datetime as _dt
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 # rule id -> substring of the hook command that marks the group as that tool's.
@@ -52,7 +53,16 @@ def _read(path: Path):
 def _write(path: Path, doc) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    # Windows: a scanner or indexer can hold the freshly written target for a
+    # few milliseconds; os.replace then fails with access denied (WinError 5).
+    for attempt in range(6):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.05 * (attempt + 1))
 
 
 def _is_hit(hook, needles) -> bool:

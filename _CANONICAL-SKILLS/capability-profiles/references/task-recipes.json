@@ -544,8 +544,9 @@
     },
     {
       "id": "desktop",
-      "when": "The task genuinely requires Windows app UI control unavailable natively",
+      "when": "The task genuinely requires Windows app UI control unavailable natively, screen observation, or voice-driven desktop work",
       "profiles": [
+        "freefall",
         "windows"
       ],
       "skills": [
@@ -559,7 +560,7 @@
         "Discover actual window/control, bounded operation and observed UI result"
       ],
       "notes": [
-        "Windows MCP remains off by default. Hermes uses native computer tools or an explicitly configured desktop profile; no silent global opt-in"
+        "Prefer freefall (via toolbox find then describe/call a freefall.<tool> name, or -Enable freefall -Global) for screen observation, typed decisions and voice-driven desktop work; use windows (windows-mcp) when UI Automation reaches native controls. Both stay off by default so no silent global opt-in; Hermes uses native computer tools or an explicitly configured desktop profile."
       ]
     }
   ]

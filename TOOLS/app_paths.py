@@ -647,6 +647,14 @@ def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, st
                "status": "missing", "others": [path for path, _ in found[1:]]}
         report["apps"].append(row)
         if not found:
+            # A Hermes profile wrapper (`hermes -p blender`) must not hold an
+            # app's plain name before that app is installed: a later Blender
+            # install would be shadowed by the old wrapper on PATH.
+            hit = resolve(app["command"], dirs)
+            if hit and hermes_wrapper(hit):
+                row["shadow"] = {"path": hit, "profile": hermes_wrapper(hit)}
+                actions.append({"kind": "rename-wrapper", "path": hit, "profile": hermes_wrapper(hit),
+                                "command": app["command"]})
             continue
         real, row["source"] = found[0]
         row["path"] = real

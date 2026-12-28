@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.11.1 -->
-# Ultimate AI Starter Bundle v9.11.1
+<!-- Ultimate AI Starter Bundle v9.11.2 -->
+# Ultimate AI Starter Bundle v9.11.2
 
 <div align="center">
 
@@ -134,9 +134,11 @@ the bundle pins no version and never reimplements an owner's tools.
 ## Models
 
 The starter ships **`deepseek/deepseek-v4.1-flash-1214`** at high
-reasoning effort for the main and advisor routes, with bulk execution on
-`openrouter/free`; the MoA presets are defined but disabled. Routing sorts
-by price with `require_parameters: true` and hardcodes no provider list.
+reasoning effort as the main model, and every Hermes model role follows it:
+auxiliaries and delegation inherit the main model, and every MoA slot names
+it; the MoA presets are defined but disabled. No free or utility side model
+ships. Routing sorts by price with `require_parameters: true` and hardcodes no
+provider list.
 
 ```
 python TOOLS/refresh-provider-routing.py          # today's cheapest cache-read providers

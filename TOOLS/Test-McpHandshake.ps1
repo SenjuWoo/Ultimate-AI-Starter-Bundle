@@ -345,6 +345,28 @@ $resolvedSpecs = @()
 $specKeys = @()
 $uncachedIndices = @()
 $uncachedServers = @()
+
+function Clear-UabsBrokenNpxCaches {
+  <# npm's libnpmexec reads _npx\<hash>\package.json and dies with ENOENT when
+     an interrupted install left the folder without one. Clear such folders so a
+     half-made cache cannot fail a handshake. #>
+  $cacheDir = $env:UABS_NPX_CACHE_DIR
+  if (-not $cacheDir) { $cacheDir = Join-UabsPath $env:LOCALAPPDATA 'npm-cache\_npx' }
+  if (-not $cacheDir -or -not (Test-UabsPath -LiteralPath $cacheDir -PathType Container)) { return }
+  foreach ($entry in @(Get-ChildItem -LiteralPath $cacheDir -Directory -Force -ErrorAction SilentlyContinue)) {
+    if ($entry.Name -notmatch '^[0-9a-fA-F]{16}$') { continue }
+    $pkgJson = Join-UabsPath $entry.FullName 'package.json'
+    $broken = -not (Test-UabsPath -LiteralPath $pkgJson -PathType Leaf)
+    if (-not $broken) {
+      try { [void]([IO.File]::ReadAllText($pkgJson) | ConvertFrom-Json -ErrorAction Stop) } catch { $broken = $true }
+    }
+    if ($broken) {
+      try { Remove-Item -LiteralPath $entry.FullName -Recurse -Force -ErrorAction SilentlyContinue } catch { }
+    }
+  }
+}
+Clear-UabsBrokenNpxCaches
+
 for ($i = 0; $i -lt $servers.Count; $i++) {
   $sp = Resolve-McpCommandSpec -Command $servers[$i].command -Arguments $servers[$i].args -TimeoutSeconds $TimeoutSeconds
   $resolvedSpecs += $sp
@@ -367,6 +389,27 @@ for ($i = 0; $i -lt $servers.Count; $i++) {
 }
 
 if ($uncachedServers.Count -gt 1) {
+  # Warm npx-backed servers one at a time: several first-time npx starts at
+  # once race npm's shared _npx cache, and a half-made folder makes later starts
+  # die on a missing package.json. Clear a broken folder and retry once.
+  $batchIndices = @(); $batchServers = @()
+  for ($j = 0; $j -lt $uncachedIndices.Count; $j++) {
+    $srv = $uncachedServers[$j]
+    if ($srv.command -ne 'npx') { $batchIndices += $uncachedIndices[$j]; $batchServers += $srv; continue }
+    $warm = $null
+    try { $warm = Invoke-McpHandshake -Command $srv.command -Arguments $srv.args -TimeoutSeconds $TimeoutSeconds }
+    catch { $warm = @{ Ok = $false; Reason = $_.Exception.Message } }
+    if (-not $warm.Ok) {
+      Clear-UabsBrokenNpxCaches
+      try { $warm = Invoke-McpHandshake -Command $srv.command -Arguments $srv.args -TimeoutSeconds $TimeoutSeconds }
+      catch { $warm = @{ Ok = $false; Reason = $_.Exception.Message } }
+    }
+    $results[$uncachedIndices[$j]] = $warm
+  }
+  $uncachedIndices = $batchIndices
+  $uncachedServers = $batchServers
+}
+if ($uncachedServers.Count -gt 1) {
   try {
     $uncachedResults = @(Invoke-McpHandshakeBatch -Servers $uncachedServers -TimeoutSeconds $TimeoutSeconds)
   } catch {
@@ -381,6 +424,10 @@ if ($uncachedServers.Count -gt 1) {
   $s0 = $servers[$idx0]
   try {
     $results[$idx0] = Invoke-McpHandshake -Command $s0.command -Arguments $s0.args -TimeoutSeconds $TimeoutSeconds
+    if (-not $results[$idx0].Ok -and $s0.command -eq 'npx') {
+      Clear-UabsBrokenNpxCaches
+      $results[$idx0] = Invoke-McpHandshake -Command $s0.command -Arguments $s0.args -TimeoutSeconds $TimeoutSeconds
+    }
   } catch {
     $results[$idx0] = @{ Ok = $false; Reason = $_.Exception.Message }
   }

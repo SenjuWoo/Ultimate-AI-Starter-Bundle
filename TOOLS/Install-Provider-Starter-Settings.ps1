@@ -508,34 +508,73 @@ function Install-UabsHermesOpenRouterCatalogShim {
     $sitePackages = (Invoke-UabsHermesPython -HermesExe $exe -PythonArgs @('-c','from pathlib import Path; import ruamel.yaml; p=Path(ruamel.yaml.__file__).resolve(); print(next(x for x in p.parents if x.name.lower()=="site-packages"))') | Out-String).Trim()
   }
   $src = Join-Path $PackRoot 'TOOLS\uabs_hermes_openrouter_catalog.py'
-  if (-not $sitePackages -or -not (Test-Path -LiteralPath $python -PathType Leaf) -or
+  $hookSrc = Join-Path $PackRoot 'TOOLS\uabs_hermes_openrouter_hook.py'
+  $pythonExists = $python -and ((Test-Path -LiteralPath $python -PathType Leaf) -or ($python -match '(?i)[\\/]WindowsApps[\\/]'))
+  if (-not $sitePackages -or -not $pythonExists -or
       -not (Test-Path -LiteralPath $sitePackages -PathType Container) -or
       -not (Test-Path -LiteralPath $src -PathType Leaf)) {
     Write-UabsWarn 'Hermes full OpenRouter discovery shim skipped; official Hermes venv or bundle source is missing'
     return
   }
 
-  $moduleDest = Join-Path $sitePackages 'uabs_hermes_openrouter_catalog.py'
-  $pthDest = Join-Path $sitePackages 'uabs_hermes_openrouter_catalog.pth'
+  # Choose where the shim can be written. In the Microsoft Store (MSIX) build the
+  # payload site-packages lives under Program Files\WindowsApps and is read-only,
+  # and its .pth would run before hermes_cli is importable. There the shim goes
+  # into the writable interpreter site-packages together with a meta-path hook
+  # that loads the catalog by file path once hermes_cli.models exists.
+  $canWrite = {
+    param([string]$Dir)
+    try {
+      $probeFile = Join-Path $Dir ('uabs-catalog-probe-' + [guid]::NewGuid().ToString('N') + '.tmp')
+      [IO.File]::WriteAllBytes($probeFile, [byte[]]@(48))
+      Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+      return $true
+    } catch { return $false }
+  }
+  $targetSite = $sitePackages
+  $useHook = $false
+  $writable = & $canWrite $targetSite
+  if (-not $writable -and $exe -and (Test-Path -LiteralPath $hookSrc -PathType Leaf)) {
+    try {
+      $runtime = Get-UabsHermesRuntime -HermesExe $exe -Module 'runpy'
+      $runtimePy = [string]$runtime[0]
+      if ($runtimePy -and (Test-Path -LiteralPath $runtimePy -PathType Leaf)) {
+        $pySite = @(Get-UabsNativeStdout -Exe $runtimePy -CmdArgs @('-I','-c',"import sysconfig; print(sysconfig.get_paths()['purelib'])")) | Select-Object -Last 1
+        if ($pySite) { $pySite = ([string]$pySite).Trim() }
+        if ($pySite -and (Test-Path -LiteralPath $pySite -PathType Container) -and (& $canWrite $pySite)) {
+          $targetSite = $pySite
+          $useHook = $true
+        }
+      }
+    } catch { }
+  }
+  if (-not $writable -and -not $useHook) {
+    Write-UabsWarn 'Hermes full OpenRouter discovery shim skipped: no writable site-packages for the shim'
+    return
+  }
+
+  $moduleDest = Join-Path $targetSite 'uabs_hermes_openrouter_catalog.py'
+  $pthDest = Join-Path $targetSite 'uabs_hermes_openrouter_catalog.pth'
   $enc = New-Object System.Text.UTF8Encoding($false)
-  $moduleTmp = $moduleDest + '.tmp'
-  $pthTmp = $pthDest + '.tmp'
-  $hadModule = Test-Path -LiteralPath $moduleDest -PathType Leaf
-  $hadPth = Test-Path -LiteralPath $pthDest -PathType Leaf
-  $oldModule = if ($hadModule) { [IO.File]::ReadAllBytes($moduleDest) } else { $null }
-  $oldPth = if ($hadPth) { [IO.File]::ReadAllBytes($pthDest) } else { $null }
   $newModule = [IO.File]::ReadAllBytes($src)
-  $newPth = $enc.GetBytes('import uabs_hermes_openrouter_catalog; uabs_hermes_openrouter_catalog.install()' + [Environment]::NewLine)
+  $pthLine = if ($useHook) { 'import uabs_hermes_openrouter_hook' } else { 'import uabs_hermes_openrouter_catalog; uabs_hermes_openrouter_catalog.install()' }
+  $newPth = $enc.GetBytes($pthLine + [Environment]::NewLine)
+  $files = @(@{ Path = $moduleDest; Bytes = $newModule }, @{ Path = $pthDest; Bytes = $newPth })
+  if ($useHook) { $files += @{ Path = (Join-Path $targetSite 'uabs_hermes_openrouter_hook.py'); Bytes = [IO.File]::ReadAllBytes($hookSrc) } }
+  $saved = @{}
+  foreach ($file in $files) {
+    $saved[$file.Path] = if (Test-Path -LiteralPath $file.Path -PathType Leaf) { [IO.File]::ReadAllBytes($file.Path) } else { $null }
+  }
   try {
     # Compare before write: an installed shim with the same bytes is left alone
     # (the verification below still runs every install).
-    if (-not $hadModule -or [Convert]::ToBase64String($oldModule) -cne [Convert]::ToBase64String($newModule)) {
-      [IO.File]::WriteAllBytes($moduleTmp, $newModule)
-      Move-Item -LiteralPath $moduleTmp -Destination $moduleDest -Force
-    }
-    if (-not $hadPth -or [Convert]::ToBase64String($oldPth) -cne [Convert]::ToBase64String($newPth)) {
-      [IO.File]::WriteAllBytes($pthTmp, $newPth)
-      Move-Item -LiteralPath $pthTmp -Destination $pthDest -Force
+    foreach ($file in $files) {
+      $old = $saved[$file.Path]
+      if ($null -eq $old -or [Convert]::ToBase64String($old) -cne [Convert]::ToBase64String($file.Bytes)) {
+        $tmp = $file.Path + '.tmp'
+        [IO.File]::WriteAllBytes($tmp, $file.Bytes)
+        Move-Item -LiteralPath $tmp -Destination $file.Path -Force
+      }
     }
 
     $probe = (Invoke-UabsHermesPython -HermesExe $exe -PythonArgs @('-c',"import hermes_cli.models as m; ok=bool(getattr(m.fetch_openrouter_models, '_uabs_live_catalog', False)); rows=m.fetch_openrouter_models(cache_only=True); assert isinstance(rows, list); m.clear_provider_models_cache('openrouter'); print(ok)") 2>&1 | Out-String).Trim()
@@ -545,13 +584,14 @@ function Install-UabsHermesOpenRouterCatalogShim {
     }
     Write-UabsOk 'Hermes: live tool-capable OpenRouter catalog enabled; curated allowlist and picker cap bypassed'
   } catch {
-    if ($hadModule) { [IO.File]::WriteAllBytes($moduleDest, $oldModule) }
-    else { Remove-Item -LiteralPath $moduleDest -Force -ErrorAction SilentlyContinue }
-    if ($hadPth) { [IO.File]::WriteAllBytes($pthDest, $oldPth) }
-    else { Remove-Item -LiteralPath $pthDest -Force -ErrorAction SilentlyContinue }
+    foreach ($file in $files) {
+      $old = $saved[$file.Path]
+      if ($null -ne $old) { [IO.File]::WriteAllBytes($file.Path, $old) }
+      else { Remove-Item -LiteralPath $file.Path -Force -ErrorAction SilentlyContinue }
+    }
     throw
   } finally {
-    Remove-Item -LiteralPath $moduleTmp,$pthTmp -Force -ErrorAction SilentlyContinue
+    foreach ($file in $files) { Remove-Item -LiteralPath ($file.Path + '.tmp') -Force -ErrorAction SilentlyContinue }
   }
 }
 

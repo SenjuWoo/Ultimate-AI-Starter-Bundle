@@ -163,6 +163,7 @@ def checks(root=ROOT):
         T("Hermes memory", "test_hermes_memory.py"),
         T("skill listing scope", "test_skill_scope.py"),
         T("Hermes config no-op", "test_hermes_config_noop.py"),
+        T("Hermes OpenRouter catalog hook", "test_hermes_openrouter_hook.py"),
         T("Codex config defaults", "test_codex_config_defaults.py",
           ("1-TAILORED-PROVIDER-TREES/Codex/COPY-TO-PROVIDER-HOME/config.toml",)),
         T("parallel skill sync", "test_sync_skills.py"),

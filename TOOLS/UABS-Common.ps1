@@ -381,17 +381,28 @@ function Get-UabsPythonExecutable {
   $candidates = @()
   # An explicitly selected shared runtime wins over app PATH and legacy Forge
   # hints. Fail visibly if it was purged; never choose a different Python silently.
-  if ($env:UABS_PYTHON) {
+  # A long-lived app (Hermes desktop or a shell opened before an upgrade) can
+  # still carry a process value whose file is gone; the installer wrote the
+  # verified shared runtime to the User registry, so use that before refusing.
+  $selectedPython = [string]$env:UABS_PYTHON
+  if ($selectedPython -and -not (Test-Path -LiteralPath $selectedPython -PathType Leaf)) {
+    $userSelected = [Environment]::GetEnvironmentVariable('UABS_PYTHON', 'User')
+    if ($userSelected -and (Test-Path -LiteralPath $userSelected -PathType Leaf)) {
+      $env:UABS_PYTHON = $userSelected
+      $selectedPython = [string]$userSelected
+    }
+  }
+  if ($selectedPython) {
     # One probe per selected runtime and module set per process: the installer
     # asks dozens of times and each probe started a Python (measured ~0.3 s each).
     # A cached answer is reused only while that interpreter file still exists.
-    $cacheKey = [string]$env:UABS_PYTHON + '|' + (@($RequiredModules) -join ',')
+    $cacheKey = $selectedPython + '|' + (@($RequiredModules) -join ',')
     if (-not (Get-Variable UabsPythonProbeCache -Scope Script -ErrorAction SilentlyContinue)) { $script:UabsPythonProbeCache = @{} }
     if ($script:UabsPythonProbeCache.ContainsKey($cacheKey) -and (Test-Path -LiteralPath $script:UabsPythonProbeCache[$cacheKey] -PathType Leaf)) {
       $global:LASTEXITCODE = 0
       return [string]$script:UabsPythonProbeCache[$cacheKey]
     }
-    try { $selected = @(Get-UabsNativeStdout -Exe $env:UABS_PYTHON -CmdArgs (@('-I','-c', 'import importlib,json,sys;[importlib.import_module(n) for n in sys.argv[1:]];print(json.dumps(sys.executable))') + @($RequiredModules))) }
+    try { $selected = @(Get-UabsNativeStdout -Exe $selectedPython -CmdArgs (@('-I','-c', 'import importlib,json,sys;[importlib.import_module(n) for n in sys.argv[1:]];print(json.dumps(sys.executable))') + @($RequiredModules))) }
     catch { throw 'Configured UABS_PYTHON is unavailable; repair the selected shared runtime.' }
     # ASCII JSON survives PS 5.1/OEM pipes even when the user path is Unicode.
     if ($LASTEXITCODE -eq 0 -and $selected.Count) {
@@ -460,6 +471,99 @@ function Get-UabsHermesExecutable {
   return $null
 }
 
+function ConvertTo-UabsPythonStringLiteral([string]$Value) {
+  if ($null -eq $Value) { $Value = '' }
+  return "'" + $Value.Replace('\', '\\').Replace("'", "\'") + "'"
+}
+
+function Get-UabsHermesPayloadLayout {
+  <# The Microsoft Store (MSIX) Hermes build keeps its payload in a read-only
+     package folder and its launcher does not answer --print-runtime-command.
+     Locate that payload and the writable store Python beside hermes\tools.
+     Returns $null on the normal source install or when no payload is found. #>
+  param([string]$HermesExe)
+  $candidates = New-Object System.Collections.Generic.List[string]
+  if ($HermesExe) {
+    try {
+      $versionOut = @(Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('--version') -TimeoutSeconds 30)
+      foreach ($line in $versionOut) {
+        if ([string]$line -match '^\s*Install directory:\s*(.+?)\s*$') {
+          $installDir = $Matches[1].Trim()
+          $parent = Split-Path -Parent $installDir
+          if ($parent) { $candidates.Add($parent) }
+          if ($installDir) { $candidates.Add($installDir) }
+        }
+      }
+    } catch { }
+  }
+  foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+    if (-not $base) { continue }
+    $windowsApps = Join-Path $base 'WindowsApps'
+    if (-not (Test-Path -LiteralPath $windowsApps -PathType Container)) { continue }
+    foreach ($package in @(Get-ChildItem -LiteralPath $windowsApps -Directory -Filter 'NousResearch.HermesBundled_*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
+      $candidates.Add((Join-Path $package.FullName 'app\resources\agent-payload'))
+    }
+  }
+  foreach ($candidate in $candidates) {
+    if (-not $candidate) { continue }
+    $agent = Join-Path $candidate 'hermes-agent'
+    $site = Join-Path $candidate 'venv\Lib\site-packages'
+    if (-not (Test-Path -LiteralPath $agent -PathType Container)) { continue }
+    if (-not (Test-Path -LiteralPath $site -PathType Container)) { continue }
+    $python = $null
+    $tools = Join-Path $env:LOCALAPPDATA 'hermes\tools'
+    if (Test-Path -LiteralPath $tools -PathType Container) {
+      foreach ($dir in @(Get-ChildItem -LiteralPath $tools -Directory -Filter 'python-3*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
+        $exe = Join-Path $dir.FullName 'python.exe'
+        if (Test-Path -LiteralPath $exe -PathType Leaf) { $python = $exe; break }
+      }
+    }
+    if (-not $python -and $HermesExe) {
+      $sibling = Join-Path (Split-Path -Parent $HermesExe) 'python.exe'
+      if (Test-Path -LiteralPath $sibling -PathType Leaf) { $python = $sibling }
+    }
+    if (-not $python) { continue }
+    return [pscustomobject]@{
+      Root = [IO.Path]::GetFullPath($candidate)
+      Agent = [IO.Path]::GetFullPath($agent)
+      SitePackages = [IO.Path]::GetFullPath($site)
+      Python = [IO.Path]::GetFullPath($python)
+    }
+  }
+  return $null
+}
+
+function Get-UabsHermesMsixRuntime {
+  <# The interpreter command line the Store launcher would print for -Module:
+     repo on sys.path, the payload venv site-packages added, hermes_bootstrap
+     imported, then the module run through runpy. #>
+  param([string]$HermesExe, [string]$Module = 'runpy')
+  $layout = Get-UabsHermesPayloadLayout -HermesExe $HermesExe
+  if (-not $layout) { return $null }
+  $rootLiteral = ConvertTo-UabsPythonStringLiteral $layout.Agent
+  $siteLiteral = ConvertTo-UabsPythonStringLiteral $layout.SitePackages
+  $bootstrap = "import os, sys, site, runpy; os.environ.pop('PYTHONHOME', None); os.environ.pop('PYTHONPATH', None); os.environ.pop('VIRTUAL_ENV', None); sys.path.insert(0, $rootLiteral); site.addsitedir($siteLiteral); sys._hermes_pin_default_home = True; import hermes_bootstrap; os.environ.get('HERMES_HOME') or os.environ.__setitem__('HERMES_HOME', str(__import__('hermes_constants').get_default_hermes_root())); runpy.run_module('$Module', run_name='__main__', alter_sys=True)"
+  return @($layout.Python, '-I', '-c', $bootstrap)
+}
+
+function Ensure-UabsHermesCodeProfile {
+  <# Create the Hermes `code` profile from `default` when it is missing. Safe
+     while the Hermes desktop or gateway runs (unlike the migrator's file
+     rewrites), so a deferred profile migration still has its code profile. #>
+  param([string]$HermesExe)
+  if (-not $HermesExe) { $HermesExe = Get-UabsHermesExecutable }
+  $homeRoot = Get-UabsProviderHome -Provider 'Hermes' -Catalog (Get-UabsCatalog)
+  $codeConfig = Join-Path $homeRoot 'profiles\code\config.yaml'
+  if (Test-Path -LiteralPath $codeConfig -PathType Leaf) { return $codeConfig }
+  if (-not $HermesExe) { throw 'Hermes launcher not found.' }
+  Write-Host 'Hermes code profile missing; creating it from the default profile...'
+  $createOut = (Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('profile','create','code','--clone-from','default','--description','Code exploration with project graph memory.')) -join "`n"
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $codeConfig -PathType Leaf)) {
+    throw ('Hermes code profile could not be created: ' + $createOut.Trim())
+  }
+  return $codeConfig
+}
+
 function Get-UabsHermesRuntime {
   <# The interpreter command line Hermes' launcher uses for -Module, resolved once
      per process. For runpy the bootstrap runs a script file through run_path, so
@@ -473,6 +577,14 @@ function Get-UabsHermesRuntime {
     $raw = @(Get-UabsNativeStdout -Exe $HermesExe -CmdArgs @('--print-runtime-command','--module',$Module))
     $runtime = $null
     if ($LASTEXITCODE -eq 0) { try { $runtime = ($raw -join '') | ConvertFrom-Json } catch { } }
+    if ($runtime -isnot [array] -or $runtime.Count -lt 2 -or -not (Test-Path -LiteralPath $runtime[0] -PathType Leaf)) {
+      # The Store/MSIX bundled launcher ends in argparse for this flag; derive
+      # its runtime from the payload instead of selecting the WindowsApps Python
+      # stub beside the alias (which has no Hermes packages).
+      $runtime = $null
+      try { $runtime = @(Get-UabsHermesMsixRuntime -HermesExe $HermesExe -Module $Module) } catch { $runtime = $null }
+      if (-not $runtime -or $runtime.Count -lt 2 -or -not $runtime[0]) { $runtime = $null }
+    }
     if ($runtime -isnot [array] -or $runtime.Count -lt 2 -or -not (Test-Path -LiteralPath $runtime[0] -PathType Leaf)) {
       $legacy = Join-Path (Split-Path -Parent $HermesExe) 'python.exe'
       if (-not (Test-Path -LiteralPath $legacy -PathType Leaf)) { throw 'Hermes cannot resolve its active Python environment.' }

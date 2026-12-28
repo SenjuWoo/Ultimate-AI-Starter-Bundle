@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "catalog_version": "9.11.1",
-  "pack_version": "9.11.1",
-  "updated_utc": "2026-12-26",
+  "catalog_version": "9.11.2",
+  "pack_version": "9.11.2",
+  "updated_utc": "2026-12-27",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
   "always_on_note": "The always-on core is context7 and headroom (github too, where the gh CLI is not signed in; see global_scope_guard), in TOOLS/Add-Reasoning-MCPs.ps1, not here. They earn permanent slots for current documentation and context inspection/compression. sequential-thinking is the opt-in reasoning profile after measurement showed its permanent schema cost. Playwright is in the web profile; Firecrawl and Perplexity register only when their keys exist.",
@@ -979,7 +979,7 @@
             "project_rel": "Library\\mcp-server\\win-x64\\gamedev-mcp-server.exe",
             "unity_local_stdio": true
           },
-          "editor_side": "npx -y unity-mcp-cli@2.2.0 install-plugin \"{project}\" --plugin-version 2.2.0, open the project in Unity once, then Window > AI Game Dev: Connection Custom, Transport stdio",
+          "editor_side": "npx -y unity-mcp-cli@2.2.1 install-plugin \"{project}\" --plugin-version 2.2.1, open the project in Unity once, then Window > AI Game Dev: Connection Custom, Transport stdio",
           "requires_note": "Unity-MCP does not ship a machine-wide server. The executable is generated inside the project's Library folder by the Unity package, so there is no global registration to write -- the entry is project-scoped by construction, and the command is the resolved absolute path for that one project. Until the package is installed the exe does not exist, and the profile refuses rather than writing a path that is not there.",
           "port_note": "Unity-MCP gives each project a port derived from its path and stores it in UserSettings/AI-Game-Developer-Config.json; the agent-started server must listen on it, or it advertises no tools. {unity_port} and {unity_timeout_ms} are read from that file when the entry is written. A new project defaults to the vendor's cloud relay; the entry is written only once the project is set to Custom and stdio."
         }
@@ -1058,7 +1058,7 @@
             "schema_bytes": 2801,
             "approx_tokens_per_turn": 700,
             "method": "real MCP initialize -> tools/list over stdio, tools array serialized compactly",
-            "measured_utc": "2026-12-26"
+            "measured_utc": "2026-12-27"
           }
         }
       ],
@@ -1120,21 +1120,34 @@
         "desktop agent",
         "screen observe",
         "observe screen",
-        "desktop"
+        "desktop",
+        "desktop automation",
+        "computer use",
+        "screen capture",
+        "screenshot",
+        "screen",
+        "click",
+        "type",
+        "typing",
+        "keyboard",
+        "mouse",
+        "voice",
+        "speak",
+        "app control"
       ],
       "toolbox": "on-request",
       "scope": "global",
-      "why": "Model-agnostic open-source alternative to OpenAI Skydive (MIT, v0.3.1): observe the screen, ask typed decision questions, and run command batches with any planner (OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM, OpenAI-compatible, or ChatGPT via an existing signed-in Codex CLI). Kept off by default and never auto-detected because it captures the screen and can dispatch desktop actions when paired with the Windows preview client; enable explicitly with -Enable freefall -Global or invoke through the toolbox on request. Standalone MCP keeps run_task/act in dry-run on Windows; live Background mode requires the optional Windows preview MSI client (freefall-brain.cmd + freefall-windows --mode background --private <APP>).",
+      "why": "Model-agnostic open-source alternative to OpenAI Skydive (MIT, v0.3.2): observe the screen, ask typed decision questions, and run command batches with any planner (OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM, OpenAI-compatible, or ChatGPT via an existing signed-in Codex CLI). Kept off by default and never auto-detected because it captures the screen and can dispatch desktop actions when paired with the Windows preview client; the always-on toolbox lists it on request (find then describe or call a freefall.<tool> name) or enable it explicitly with -Enable freefall -Global. Standalone MCP keeps run_task/act in dry-run on Windows; live Background mode requires the optional Windows preview MSI client (freefall-brain.cmd + freefall-windows --mode background --private <APP>).",
       "detect": {
         "files": [],
         "globs": []
       },
-      "detect_note": "Deliberately empty for the same reason as the windows profile: screen capture and desktop control are never implied by project markers. -Auto never enables it; -Enable freefall -Global or an explicit toolbox call is the only way in.",
+      "detect_note": "Deliberately empty for the same reason as the windows profile: screen capture and desktop control are never implied by project markers. -Auto never enables it; the toolbox freefall set (find/describe/call) or -Enable freefall -Global is the only way in.",
       "servers": [
         {
           "id": "freefall",
           "catalog_component": "freefall",
-          "command": "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\88520b21c6afdb85ad616d3486ca6cf988a40eeb\\.venv\\Scripts\\python.exe",
+          "command": "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\23c2f77a6c980ef8a0a006e224c8325723bce5bb\\.venv\\Scripts\\python.exe",
           "args": [
             "-I",
             "-B",
@@ -1164,12 +1177,12 @@
           "requires": {
             "command": "uv",
             "any_path": [
-              "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\88520b21c6afdb85ad616d3486ca6cf988a40eeb\\.venv\\Scripts\\python.exe"
+              "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\23c2f77a6c980ef8a0a006e224c8325723bce5bb\\.venv\\Scripts\\python.exe"
             ]
           },
           "auto_install": {
             "requires_command": "uv",
-            "why": "Builds Freefall v0.3.1 from its pinned commit into an isolated bundle venv with binary-only dependencies and no UAC elevation.",
+            "why": "Builds Freefall v0.3.2 from its pinned commit into an isolated bundle venv with binary-only dependencies and no UAC elevation.",
             "steps": [
               {
                 "command": "python",
@@ -1185,11 +1198,11 @@
             "schema_bytes": 4726,
             "approx_tokens_per_turn": 1182,
             "method": "real MCP initialize -> tools/list over stdio, tools array serialized compactly, via TOOLS/mcp_handshake.py",
-            "measured_utc": "2026-12-26"
+            "measured_utc": "2026-12-27"
           }
         }
       ],
-      "use_when": "Observe the Windows screen, run typed screen decisions, or drive apps with any model (local, OpenRouter, Anthropic, Gemini, DeepSeek, or ChatGPT via Codex) without OpenAI Skydive."
+      "use_when": "Prefer freefall for screen/voice desktop work: call freefall.freefall_observe, freefall.freefall_decide, freefall.freefall_point, freefall.freefall_run_task, freefall.freefall_act, freefall.freefall_stop or freefall.freefall_set_mode to observe the Windows screen, ask typed decisions, point or drive apps with any model (local, OpenRouter, Anthropic, Gemini, DeepSeek, or ChatGPT via Codex) without OpenAI Skydive; use the windows set only when Windows UI Automation is specifically needed."
     },
     {
       "id": "research-web",

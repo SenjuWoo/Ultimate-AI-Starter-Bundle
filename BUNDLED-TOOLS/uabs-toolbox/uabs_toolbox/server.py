@@ -204,7 +204,8 @@ def tool_list(catalog: Catalog) -> list[types.Tool]:
             description=(
                 "Find project tools that are switched off to save tokens and start them on demand: "
                 "game and mod tools, 3D and game editors, browser automation, code graph, GitHub API, "
-                "Melty mashups and more. Give the task in a few words, e.g. 'build my RimWorld mod'. "
+                "screen/voice desktop agent (freefall), Windows UI Automation, Melty mashups and more. "
+                "Give the task in a few words, e.g. 'build my RimWorld mod'. "
                 "Returns matching tool sets with their tools; no restart or config change is needed. "
                 "Available now: " + (available or "none") + "."),
             inputSchema={"type": "object", "properties": {
@@ -298,7 +299,7 @@ async def do_find(mgr: Manager, query: str, project: str | None) -> str:
         # a word like "build" would otherwise spawn a server nobody asked for.
         if ts.on_request:
             lines.append(f"- {ts.id}: {ts.title}{use} [controls this PC; starts only when you describe or call "
-                         f"one of its tools for something the user asked]")
+                         f"one of its tools for something the user asked; tool names are in its use when text]")
             continue
         if score < top or started == 3:
             lines.append(f"- {ts.id}: {ts.title}{use} [ready; find '{ts.id}' lists its tools]")
@@ -402,7 +403,8 @@ def build_server(catalog: Catalog) -> Server:
         "Project tools kept switched off to save tokens, started here on demand"
         + (f" ({available})" if available else "")
         + ". When a task needs one, call find with the task, then describe and call; "
-        "no restart or config change. Prefer a tool the chat already shows directly.")
+        "no restart or config change. Prefer a tool the chat already shows directly. "
+        "Screen/voice desktop work uses freefall; native Windows controls use windows.")
 
     @asynccontextmanager
     async def lifespan(_server: Server):

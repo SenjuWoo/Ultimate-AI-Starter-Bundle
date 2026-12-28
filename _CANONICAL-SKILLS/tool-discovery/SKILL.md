@@ -152,7 +152,9 @@ ELSE:  only when no toolbox is connected, run it yourself:
 
 Profiles worth naming: `code-intel` (Serena), `code-graph` (opt-in
 codebase-memory, never auto-detected), `web`
-(Chrome DevTools/shadcn when relevant; Playwright CLI is separate), and the
+(Chrome DevTools/shadcn when relevant; Playwright CLI is separate), `freefall`
+(screen/voice desktop agent, on request through the toolbox; `find` names its
+`freefall.<tool>` tools) and `windows` (native Windows UI Automation), and the
 game/engine profiles (`game-*`, `engine-*`) that activate a game's own Forge or
 editor MCP only inside a matching project. `-List` marks each server
 `REGISTERED for the project above` or `ready, but NOT registered`; the second

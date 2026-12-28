@@ -1,5 +1,15 @@
 # Tool evaluations
 
+## 2026-12-27 — Pin refresh and MSIX/field fixes (v9.11.2)
+
+| Item | Version / Change | Verdict | Evidence |
+|---|---|---|---|
+| `IvanMurzak/Unity-MCP` (`unity-mcp`) | `2.2.0` -> `2.2.1` | **Adopted** | `audit_catalog_versions.py --verify --apply` PASS (patch, publisher unchanged); `unity-mcp-cli@2.2.1` on npm and the OpenUPM package 2.2.1 both resolve; README at tag `2.2.1` keeps `<project>/Library/mcp-server/win-x64/gamedev-mcp-server.exe` with `port=<port>`, `client-transport=stdio`; live Unity Editor handshake not run. `install_command` and `editor_side` moved to 2.2.1. |
+| `walidboulanouar/freefall` | `v0.3.1` -> `v0.3.2` (`23c2f77a6c980ef8a0a006e224c8325723bce5bb`) | **Adopted (opt-in)** | `audit_catalog_versions.py --verify --apply` PASS (patch); built from the v0.3.2 tag commit with `TOOLS/pinned_mcp.py freefall`; MCP handshake PASS: protocol 2025-06-18, 9 tools (same names), 4,726 compact UTF-8 schema bytes; launch command unchanged. Release MSI `Freefall-windows-x64.msi` v0.3.2 digest `146223ce08cc334e49f388a767fa00d15088e561caff42fd3ade8ce24e6e2e19` (unsigned). |
+| `mcp-for-unity` | `10.3.0` -> `10.4.0` | **Adopted** | `audit_catalog_versions.py --verify --apply` PASS (minor; licence/author unchanged); handshake tools/list 48 -> 49, new `manage_sprite`; schema bytes 114,040 -> 119,671. |
+| `codeburn` | `0.9.29` -> `0.10.1` | **Adopted** | `audit_catalog_versions.py --verify --apply` PASS (minor; npm integrity signed; maintainers and MIT licence unchanged; no install scripts). |
+| `pillow` (`universal-modder` Dependabot #643) | `13.0.0` (`GHSA-rr9w-vmjp-9cg9`) | **Unchanged (no upstream fix)** | Pillow 13.0.0 remains latest on PyPI; no Python file in the bundle uses `ImageMath`. |
+
 ## 2026-12-26 — Freefall v0.3.1, sequential-thinking 2.2.2, pin re-audits and bloat pruning (v9.11.0)
 
 | Item | Version / Change | Verdict | Evidence |

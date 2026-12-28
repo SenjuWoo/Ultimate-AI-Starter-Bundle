@@ -34,14 +34,13 @@ tier at 272,000 tokens: $4 / $15. Cached input, reasoning output, search and
 provider routing can change the bill. These are dated catalog rates, not task
 quotes. None was benchmarked or promoted to a default by this update.
 
-## Pinned default: quality core, free utility work
+## Pinned default: one model for every Hermes role
 
-Catalog check: **2026-12-21** (`deepseek/deepseek-v4.1-flash-1214` and
-`openrouter/free` verified in the live catalog; `meta/muse-ember-1.1:free` and
-`meta/muse-spark-1.2-contributor` left the catalog and migrate automatically). Owner pick 2026-12-14,
-superseding the earlier `openrouter/auto` default: one strong paid model
-does the thinking, the free model does bulk and utility work, and nothing
-automatic reaches a premium endpoint.
+Catalog check: **2026-12-21** (`deepseek/deepseek-v4.1-flash-1214` verified in
+the live catalog). Owner pick 2026-12-27, superseding the 2026-12-14 free-utility
+split: every Hermes model slot follows the profile's main model, so a single
+model does the thinking, the auxiliary tasks, delegation and MoA. Nothing
+automatic reaches a premium endpoint and no free or utility side model ships.
 
 - **Main model:** `deepseek/deepseek-v4.1-flash-1214`, reasoning effort
   `high`. Every ordinary turn is single-model.
@@ -50,29 +49,19 @@ automatic reaches a premium endpoint.
   amputates long work mid-task; `hermes setup` writes 150, and older pack
   templates shipped 50 — the installer's routing pass turns those (and the
   temporary 1000) back to null; any other owner-chosen number is kept.
-- **Delegation:** `backend: model_map`. `research` (the advisor route) runs
-  the main model at `high`; `execute` (bulk implementation) and the
-  fallback route (`delegation.model`, used when a child misses the map)
-  run `openrouter/free`. Default route: `execute`.
-- **Quality auxiliaries — vision, approvals, MCP discovery, compression,
-  curator — pin the main model** (`openrouter` +
-  `deepseek/deepseek-v4.1-flash-1214`): native image input for vision,
-  same cache family for the cheap shared-prefix calls, and quality where
-  a wrong call costs more than the tokens. Compaction builds its own
-  `[system, user]` summarizer request, so the conversation's hot cache
-  does **not** carry into it; but the summarizer input is capped at 160k
-  chars (~40k tokens) with at most 10k output tokens, roughly $0.01 per
-  compaction, and it is rare while its summary steers the rest of the
-  session — so it is worth the cent rather than handing the session
-  summary to the free model. The curator's LLM pass only runs on an
-  explicit `--consolidate` (weekly, off by default).
-- **skills_hub** is a leftover slot Hermes no longer calls with an aux
-  model; it is pinned to `openrouter/free` (no cost either way).
-  Automatic title generation and background review are **off**.
-- **MoA:** the `deepseek_particle` preset is kept but disabled
-  (`moa.enabled: false`, `default_preset: ''`). References are the cheap
-  pair (DeepSeek V4.1 Flash 1017 + `openrouter/free`); the aggregator runs the
-  main model. Enabling it is a deliberate user choice, never a default.
+- **Auxiliaries: every role inherits the main model.** `vision`,
+  `compression`, `skills_hub`, `approval`, `mcp` and `curator` use Hermes'
+  `provider: auto` with an empty model, which resolves through the profile's
+  main runtime. Changing the main model changes every side task with it. The
+  curator's LLM pass only runs on an explicit `--consolidate` (weekly, off by
+  default); automatic title generation and background review are **off**.
+- **Delegation: inherits the main model.** `backend: default` with empty
+  `provider` and `model`; every subagent and fallback child uses the parent's
+  model and credentials. No separate execute/research route ships.
+- **MoA: all slots name the main model, disabled by default.** The
+  `deepseek_particle` preset is kept but disabled (`moa.enabled: false`,
+  `default_preset: ''`). Its reference and aggregator slots all name the main
+  model. Enabling it is a deliberate user choice, never a default.
 - Dated comparisons of other models live in the 8.37.8 `CHANGELOG.md` entry
   and the release notes, not on this page;
   prices move weekly and a landing page should not carry them.
@@ -96,10 +85,9 @@ mode.
 No automatic route reaches GPT, Claude, Gemini, Grok, Crouton Alpha or any
 premium endpoint. Existing user model choices and manual aliases survive an
 upgrade; `TOOLS/set_hermes_routing.py` migrates only pack-shipped values
-(main `meta/muse-ember-1.1:free` / `openrouter/auto`, research
-`deepseek-v4.1-flash-1017` / `openrouter/auto`, unset aux pins, the free
-aux pins an earlier 2026-12-14 pack pass wrote, pack MoA aggregators) and
-leaves anything else, including local-model profiles, exactly as it is.
+(main `meta/muse-ember-1.1:free` / `openrouter/auto`, delegation free/auto
+routes, pack aux pins, pack MoA models including Particle and 1017) and leaves
+anything else, including local-model profiles, exactly as it is.
 
 If an aux, MoA or delegation model changes, update the starter config, this
 guide and `TESTS/test_release_contract.py` together. The sillytavern starter

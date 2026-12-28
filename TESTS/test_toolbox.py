@@ -71,6 +71,7 @@ def write_state(state: Path) -> None:
              "servers": [{"id": "projfake", "command": py, "args": [fake, "--root", "{project}"],
                           "note": "needs a project"}]},
             {"id": "desk-profile", "title": "Desktop fixture", "keywords": ["deskthing"], "toolbox": "on-request",
+             "use_when": "deskfake.echo echoes text for a desktop task",
              "servers": [{"id": "deskfake", "command": py, "args": [fake, "--desk"]}]},
             {"id": "missing-profile", "title": "Missing editor", "keywords": ["missingthing"],
              "servers": [{"id": "missingfake", "command": py, "args": [fake],
@@ -153,6 +154,8 @@ async def run_gate(state: Path, project: Path) -> None:
             desk = text_of(await session.call_tool("find", {"query": "deskthing"}))
             check("controls this PC" in desk and "deskfake.echo:" not in desk,
                   f"find auto-started an on-request (desktop control) set:\n{desk}")
+            check("deskfake.echo" in desk and "tool names are in its use when" in desk,
+                  f"find hid the on-request set's tool names:\n{desk}")
             desk_call = await session.call_tool("call", {"tool": "deskfake.echo", "arguments": {"text": "asked"}})
             check(text_of(desk_call) == "asked", "an explicit call could not start an on-request set")
 

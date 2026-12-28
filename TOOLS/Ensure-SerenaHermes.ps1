@@ -35,7 +35,7 @@ if (-not (Test-Path -LiteralPath $SerenaExe -PathType Leaf)) {
 
 # The code profile's config already declares serena under mcp_servers: that is
 # what `hermes -p code mcp list` would print, without a ~4 s Hermes start.
-$codeConfig = Join-Path (Get-UabsProviderHome -Provider 'Hermes' -Catalog (Get-UabsCatalog)) 'profiles\code\config.yaml'
+$codeConfig = Ensure-UabsHermesCodeProfile -HermesExe $HermesExe
 if (Test-Path -LiteralPath $codeConfig -PathType Leaf) {
   $block = [regex]::Match([IO.File]::ReadAllText($codeConfig), '(?ms)^mcp_servers:[ \t]*\r?\n(.*?)(?=^\S|\z)')
   if ($block.Success -and $block.Groups[1].Value -match '(?m)^[ \t]{1,}serena[ \t]*:') {

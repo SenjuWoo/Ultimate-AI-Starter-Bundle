@@ -1,8 +1,10 @@
 # Portable Hermes starter config. Ships provider/model preferences only.
 # Default model: deepseek/deepseek-v4.1-flash-1214 (verified in the live
-# OpenRouter catalog 2026-12-21; revisit when it rotates). Utility work
-# (delegation execute/fallback, unused skills_hub slot, MoA reference) runs on
-# openrouter/free; see docs/HERMES-MODELS.md for the full routing and rationale.
+# OpenRouter catalog 2026-12-21; revisit when it rotates). Every Hermes model
+# slot follows the profile's main model: auxiliary tasks and delegation inherit
+# it (provider auto / empty model), and the MoA preset pins the main model in
+# each slot. No free or utility side model ships. See docs/HERMES-MODELS.md for
+# the full routing and rationale.
 # provider_routing sorts by price with require_parameters: true and hardcodes no
 # provider list. OpenRouter's quantization filter (e.g. excluding fp4) is not a
 # Hermes routing key - set it on the OpenRouter side if needed.
@@ -121,40 +123,34 @@ openrouter:
   response_cache_ttl: 300
   min_coding_score: 0.65
 auxiliary:
-  # Quality roles (vision, approvals, MCP discovery, compression, curator)
-  # pin the main model and share its cache family; the summarizer request is
-  # its own [system, user] shape so the hot conversation cache does not carry
-  # into it, but compaction is rare and bounded (~40k tokens in, <=10k out,
-  # about $0.01) and its summary steers the rest of the session.
-  # skills_hub is a leftover slot Hermes no longer calls; it stays free.
+  # Every auxiliary role follows the profile's main model: Hermes resolves
+  # provider: auto with an empty model through the main runtime, so changing the
+  # main model changes every side task with it. No side-model pins ship.
   # See docs/HERMES-MODELS.md.
   transient_retries: 1
   vision:
-    provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1214
+    provider: auto
+    model: ''
   compression:
-    provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1214
+    provider: auto
+    model: ''
     timeout: 600
-    extra_body:
-      provider:
-        require_parameters: true
   skills_hub:
-    provider: openrouter
-    model: openrouter/free
+    provider: auto
+    model: ''
   approval:
-    provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1214
+    provider: auto
+    model: ''
   mcp:
-    provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1214
+    provider: auto
+    model: ''
   title_generation:
     enabled: false
     provider: auto
     model: ''
   curator:
-    provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1214
+    provider: auto
+    model: ''
   background_review:
     enabled: false
 display:
@@ -187,28 +183,13 @@ memory:
   nudge_interval: 10
   flush_min_turns: 6
 delegation:
-  # On-demand Advanced Delegation routes. Ordinary turns stay single-model;
-  # subagents run only when the task genuinely warrants delegation. Research
-  # (the advisor route) runs the main model; execute and the fallback route
-  # run the free model. See docs/HERMES-MODELS.md.
-  backend: model_map
-  backends:
-    model_map:
-      options:
-      - name: execute
-        description: Implement features, write and refactor code, run tests, and fix well-understood bugs. Follow existing plans and verify the results.
-        provider: openrouter
-        model: openrouter/free
-        reasoning_effort: medium
-      - name: research
-        description: Investigate complex bugs, research unfamiliar systems, compare technical approaches, and design architectures. Return evidence and actionable plans.
-        provider: openrouter
-        model: deepseek/deepseek-v4.1-flash-1214
-        reasoning_effort: high
-      default: execute
-  provider: openrouter
-  model: openrouter/free
+  # Subagents follow the main model: Hermes' built-in default backend with an
+  # empty model/provider inherits the parent model and credentials. No separate
+  # execute/research/fallback models ship. See docs/HERMES-MODELS.md.
+  backend: default
   reasoning_effort: high
+  provider: ''
+  model: ''
   # Unlimited child iterations (Hermes default; null = unlimited). A finite
   # cap amputates long delegated work mid-task, so never ship a number here.
   max_iterations: null
@@ -216,18 +197,14 @@ delegation:
   max_spawn_depth: 1
 moa:
   # On-demand MoA: reference models advise once per user turn; the aggregator
-  # acts. Ordinary chat stays single-model. References stay on the cheap pair;
-  # the aggregator runs the main model. See docs/HERMES-MODELS.md.
+  # acts. Ordinary chat stays single-model. Every slot names the main model;
+  # the preset ships disabled. See docs/HERMES-MODELS.md.
   presets:
     deepseek_particle:
       enabled: false
       reference_models:
       - provider: openrouter
-        model: deepseek/deepseek-v4.1-flash-1017
-        enabled: true
-        reasoning_effort: high
-      - provider: openrouter
-        model: openrouter/free
+        model: deepseek/deepseek-v4.1-flash-1214
         enabled: true
         reasoning_effort: high
       aggregator:
@@ -240,7 +217,7 @@ moa:
       enabled: false
       reference_models:
       - provider: openrouter
-        model: openrouter/auto
+        model: deepseek/deepseek-v4.1-flash-1214
         enabled: false
       aggregator:
         provider: openrouter
@@ -249,11 +226,7 @@ moa:
       fanout: user_turn
   reference_models:
   - provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1017
-    enabled: true
-    reasoning_effort: high
-  - provider: openrouter
-    model: openrouter/free
+    model: deepseek/deepseek-v4.1-flash-1214
     enabled: true
     reasoning_effort: high
   aggregator:

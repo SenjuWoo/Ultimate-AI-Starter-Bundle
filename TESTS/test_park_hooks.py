@@ -96,6 +96,22 @@ class ParkHooks(unittest.TestCase):
             self.assertEqual(ph.main(["park"]), 1)
         self.assertIn("StudioMCPHook", self.claude.read_text(encoding="utf-8"), "a failed park removed the hook")
 
+    def test_write_retries_a_transient_replace_denial(self):
+        doc = {"hooks": {"Stop": []}}
+        real = os.replace
+        calls = {"n": 0}
+
+        def flaky(src, dst):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise PermissionError(13, "Access is denied")
+            return real(src, dst)
+
+        with mock.patch.object(ph.os, "replace", side_effect=flaky):
+            ph._write(self.claude, doc)
+        self.assertEqual(calls["n"], 2)
+        self.assertEqual(self.read(self.claude), doc)
+
 
 if __name__ == "__main__":
     unittest.main()

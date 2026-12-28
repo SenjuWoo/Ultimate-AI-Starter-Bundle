@@ -90,10 +90,10 @@
       "name": "UABS Toolbox (project tools on demand)",
       "kind": "mcp-python",
       "install": "pip-or-wheel",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "license": "MIT",
       "source_dir": "BUNDLED-TOOLS/uabs-toolbox",
-      "offline_asset": "uabs_toolbox-1.0.7-py3-none-any.whl",
+      "offline_asset": "uabs_toolbox-1.0.8-py3-none-any.whl",
       "cli": "uabs-toolbox",
       "cli_env": "UABS_TOOLBOX_CMD",
       "python": "3.14",
@@ -112,7 +112,7 @@
         "on-demand-project-tools"
       ],
       "scope_note": "Bundle-owned, always-on MCP server with three tools (find, describe, call). Task servers stay out of every chat; the toolbox starts the one a task needs on first use, in the same chat, from the bundle's own catalog (toolbox-profiles.json, a copy of PROFILES.json) and the exact entries Set-McpProfile.ps1 -Park saved (parked-mcp.json). Nothing is written to any provider config at call time. Credentials in a parked entry start its server and are never printed. Gate: TESTS/test_toolbox.py (fixture child server; find/describe/call, env pass-through without secret output, project-bound sets, crash restart, TOML parked entries, duplicate suppression).",
-      "sha256": "af9e6b80c26e2d8689db106c908e4d0cb3f5d967ef57bd90125a4f8fff5c62dd"
+      "sha256": "402220b6d4ede5912a8b41e1bf94263ffbb91ab687912f4d6c9df678d92365f5"
     },
     {
       "github": {
@@ -316,15 +316,15 @@
         "owner": "getagentseal"
       },
       "name": "CodeBurn",
-      "version": "0.9.29",
-      "evaluation": "2026-12-15: 0.9.29 adopted after audit_catalog_versions.py --verify (published 2026-12-14, 0.4 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; patch jump).",
+      "version": "0.10.1",
+      "evaluation": "2026-12-15: 0.9.29 adopted after audit_catalog_versions.py --verify (published 2026-12-14, 0.4 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; patch jump). 2026-12-27: 0.10.1 adopted after audit_catalog_versions.py --verify (published 2026-12-27, 0.2 days old (age reported, not gated); npm integrity present, signed; maintainers unchanged; no install script; licence MIT unchanged; not deprecated; minor jump).",
       "offline_asset": null,
       "license": "see-upstream",
       "required_for": [
         "ai-cost"
       ],
-      "npm_spec": "codeburn@0.9.29",
-      "npm_integrity": "sha512-EpPK5M/39HYb352uT68f+jiMW/v8jSsu94iLo774q8UKFjwOeveEhVpGGryOLZlJYIDw6+Y+1AyfIqVYlJf3pg==",
+      "npm_spec": "codeburn@0.10.1",
+      "npm_integrity": "sha512-o1sRajtt1K7OoCtO8z/hCnQmt04Hye7W70M/xJMTINxtQvwm6iy8FDOM+sMGIAXXPmZch1Ff9EG45chS5oi5TA==",
       "npm_args": [
         "--ignore-scripts"
       ]
@@ -833,7 +833,8 @@
       "kind": "mcp-uvx",
       "mcp": true,
       "license": "MIT",
-      "version": "10.3.0",
+      "version": "10.4.0",
+      "evaluation": "2026-12-27: 10.4.0 adopted after audit_catalog_versions.py --verify (published 2026-12-27, 1.0 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; minor jump; tools/list 48 -> 49 tools; added: manage_sprite; schema bytes 114,040 -> 119,671).",
       "github": {
         "owner": "CoplayDev",
         "repo": "unity-mcp"
@@ -844,7 +845,7 @@
         "--python",
         "3.14",
         "--from",
-        "mcpforunityserver@10.3.0",
+        "mcpforunityserver@10.4.0",
         "mcp-for-unity",
         "--transport",
         "stdio"
@@ -862,13 +863,13 @@
       "kind": "mcp-project-binary",
       "mcp": true,
       "license": "Apache-2.0",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "github": {
         "owner": "IvanMurzak",
         "repo": "Unity-MCP"
       },
       "install": "unity-package",
-      "install_command": "npx -y unity-mcp-cli@2.2.0 install-plugin \"<project>\" --plugin-version 2.2.0",
+      "install_command": "npx -y unity-mcp-cli@2.2.1 install-plugin \"<project>\" --plugin-version 2.2.1",
       "exe_rel": "Library\\mcp-server\\win-x64\\gamedev-mcp-server.exe",
       "profile": "engine-unity",
       "auto_register": false,
@@ -877,7 +878,7 @@
         "unity-editor-control"
       ],
       "scope_note": "There is no machine-wide Unity MCP server. The executable is generated inside the project's Library folder by the Unity package, so the entry is project-scoped by construction and its command is the resolved absolute path for that one project. Until the package is installed the exe does not exist, and the profile refuses rather than writing a path that is not there.",
-      "evaluation": "2026-11-13: checked live with Unity 6000.6.8f1 in a throwaway project. install-plugin 1.11.1 resolves the package from OpenUPM; the plugin downloads GameDev-MCP-Server 9.5.1 to Library/mcp-server/win-x64 on editor load. A new 1.x project defaults to connection Cloud (the editor talks to the vendor relay); set Custom and stdio in Window > AI Game Dev for a local entry. The stdio server needs the project's port: started with only client-transport=stdio it advertised 0 tools, with port, plugin-timeout and authorization=none it advertised 13 tools (38,627 schema bytes). The profile reads the port from UserSettings/AI-Game-Developer-Config.json. 2026-12-03:2.0.1 not adopted (published 2026-12-02, 1.9 days old (minimum 3); major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-07: re-verified with audit_catalog_versions.py --verify - still HOLD (major jump 1.11.1 -> 2.0.1 needs --allow-major and a manual check; handshake still impossible without a Unity project with the plugin installed). Not adopted. 2026-12-15: 2.1.0 not adopted (major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-21: 2.1.1 adopted per owner direction: GitHub release 2.1.1 published 2026-12-20 by github-actions[bot] (Apache-2.0 unchanged), npm unity-mcp-cli@2.1.1 --help exit 0, README at 2.1.1 confirms <project>/Library/mcp-server/win-x64/gamedev-mcp-server.exe with port=<port> and client-transport=stdio unchanged; live Unity Editor handshake NOT RUN in this session. 2026-12-23: 2.2.0 adopted after audit_catalog_versions.py --verify (published 2026-12-23, 0.5 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; minor jump; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). npm unity-mcp-cli@2.2.0 (Apache-2.0) and the OpenUPM package 2.2.0 both resolve; the README at 2.2.0 keeps the same server path, port=<port> and client-transport=stdio as 2.1.1; live Unity Editor handshake NOT RUN."
+      "evaluation": "2026-11-13: checked live with Unity 6000.6.8f1 in a throwaway project. install-plugin 1.11.1 resolves the package from OpenUPM; the plugin downloads GameDev-MCP-Server 9.5.1 to Library/mcp-server/win-x64 on editor load. A new 1.x project defaults to connection Cloud (the editor talks to the vendor relay); set Custom and stdio in Window > AI Game Dev for a local entry. The stdio server needs the project's port: started with only client-transport=stdio it advertised 0 tools, with port, plugin-timeout and authorization=none it advertised 13 tools (38,627 schema bytes). The profile reads the port from UserSettings/AI-Game-Developer-Config.json. 2026-12-03:2.0.1 not adopted (published 2026-12-02, 1.9 days old (minimum 3); major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-07: re-verified with audit_catalog_versions.py --verify - still HOLD (major jump 1.11.1 -> 2.0.1 needs --allow-major and a manual check; handshake still impossible without a Unity project with the plugin installed). Not adopted. 2026-12-15: 2.1.0 not adopted (major jump: needs --allow-major and a manual check; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). 2026-12-21: 2.1.1 adopted per owner direction: GitHub release 2.1.1 published 2026-12-20 by github-actions[bot] (Apache-2.0 unchanged), npm unity-mcp-cli@2.1.1 --help exit 0, README at 2.1.1 confirms <project>/Library/mcp-server/win-x64/gamedev-mcp-server.exe with port=<port> and client-transport=stdio unchanged; live Unity Editor handshake NOT RUN in this session. 2026-12-23: 2.2.0 adopted after audit_catalog_versions.py --verify (published 2026-12-23, 0.5 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; minor jump; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). npm unity-mcp-cli@2.2.0 (Apache-2.0) and the OpenUPM package 2.2.0 both resolve; the README at 2.2.0 keeps the same server path, port=<port> and client-transport=stdio as 2.1.1; live Unity Editor handshake NOT RUN. 2026-12-27: 2.2.1 adopted after audit_catalog_versions.py --verify (published 2026-12-26, 1.7 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; patch jump; handshake not possible: needs a Unity project with the plugin installed; the server executable is generated inside that project's Library folder). npm unity-mcp-cli@2.2.1 and the OpenUPM package 2.2.1 both resolve; the README at 2.2.1 keeps the same server path, port=<port> and client-transport=stdio as 2.2.0; live Unity Editor handshake NOT RUN."
     },
     {
       "id": "rtk",
@@ -1125,9 +1126,9 @@
       "opt_in": true,
       "mcp": true,
       "license": "MIT",
-      "version": "0.3.1",
-      "release_tag": "v0.3.1",
-      "source_commit": "88520b21c6afdb85ad616d3486ca6cf988a40eeb",
+      "version": "0.3.2",
+      "release_tag": "v0.3.2",
+      "source_commit": "23c2f77a6c980ef8a0a006e224c8325723bce5bb",
       "github": {
         "owner": "walidboulanouar",
         "repo": "freefall"
@@ -1153,12 +1154,12 @@
         "voice-screen-agent",
         "desktop-automation"
       ],
-      "scope_note": "Opt-in model-agnostic alternative to OpenAI Skydive built once from the pinned v0.3.1 tag commit into an isolated bundle uv venv with binary-only dependencies (no PyPI name collision: PyPI 'freefall' is an unrelated package). Started via python.exe -I -B -m freefall.cli mcp so the venv stays relocatable after atomic move. Works with any model string: openrouter:, anthropic:, gemini:, deepseek:, ollama:, lmstudio:, vllm:, openai-compatible:, or chatgpt: via an already signed-in Codex CLI (no Skydive Pro tier). Available to Claude, Codex, Grok, Kimi, Hermes and Antigravity via the toolbox on explicit request or -Enable freefall -Global; never auto-detected. On Windows, standalone freefall mcp captures the screen via mss, runs freefall_observe and freefall_decide, and keeps freefall_run_task/freefall_act in dry-run; live Background mode via MCP requires pairing with the optional preview Windows MSI Freefall-windows-x64.msi v0.3.1 (SHA-256 b77bcde14680b6ed3bdc911cbbb604e88d149e8f4d581507bfbb9a40cf45cddc, unsigned) running freefall-brain.cmd + freefall-windows --mode background --private <APP>. Drive mode is refused in freefall-windows; CLI freefall run --live uses Python SendInput. Optional voice/local-stt extras are not installed by default.",
-      "evaluation": "2026-12-26: v0.3.1 (88520b21c6afdb85ad616d3486ca6cf988a40eeb, MIT) installed in 17s into an isolated Windows Python 3.14 venv via uv pip install --only-binary :all: --no-binary freefall. MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (freefall_observe, freefall_run_task, freefall_task_status, freefall_tasks, freefall_act, freefall_point, freefall_decide, freefall_stop, freefall_set_mode), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate). freefall doctor PASS on Windows (2560x1440 screen capture ok, input injection limited without elevation). Re-checked 15 commits on main after v0.3.1; pin stays at the tagged v0.3.1 release."
+      "scope_note": "Opt-in model-agnostic alternative to OpenAI Skydive built once from the pinned v0.3.2 tag commit into an isolated bundle uv venv with binary-only dependencies (no PyPI name collision: PyPI 'freefall' is an unrelated package). Started via python.exe -I -B -m freefall.cli mcp so the venv stays relocatable after atomic move. Works with any model string: openrouter:, anthropic:, gemini:, deepseek:, ollama:, lmstudio:, vllm:, openai-compatible:, or chatgpt: via an already signed-in Codex CLI (no Skydive Pro tier). Available to Claude, Codex, Grok, Kimi, Hermes and Antigravity via the toolbox on explicit request or -Enable freefall -Global; never auto-detected. On Windows, standalone freefall mcp captures the screen via mss, runs freefall_observe and freefall_decide, and keeps freefall_run_task/freefall_act in dry-run; live Background mode via MCP requires pairing with the optional preview Windows MSI Freefall-windows-x64.msi v0.3.2 (SHA-256 146223ce08cc334e49f388a767fa00d15088e561caff42fd3ade8ce24e6e2e19, unsigned) running freefall-brain.cmd + freefall-windows --mode background --private <APP>. Drive mode is refused in freefall-windows; CLI freefall run --live uses Python SendInput. Optional voice/local-stt extras are not installed by default.",
+      "evaluation": "2026-12-26: v0.3.1 (88520b21c6afdb85ad616d3486ca6cf988a40eeb, MIT) installed in 17s into an isolated Windows Python 3.14 venv via uv pip install --only-binary :all: --no-binary freefall. MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (freefall_observe, freefall_run_task, freefall_task_status, freefall_tasks, freefall_act, freefall_point, freefall_decide, freefall_stop, freefall_set_mode), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate). freefall doctor PASS on Windows (2560x1440 screen capture ok, input injection limited without elevation). Re-checked 15 commits on main after v0.3.1; pin stays at the tagged v0.3.1 release. 2026-12-27: 0.3.2 adopted after audit_catalog_versions.py --verify (published 2026-12-26, 1.4 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; patch jump; handshake not possible: no stdio launch command known for this install kind). Built v0.3.2 (23c2f77a6c980ef8a0a006e224c8325723bce5bb, MIT) with pinned_mcp.py into the bundle venv; MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (same names), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate); launch command unchanged (python.exe -I -B -m freefall.cli mcp)."
     }
   ],
-  "pack_version": "9.11.1",
-  "updated_utc": "2026-12-26",
+  "pack_version": "9.11.2",
+  "updated_utc": "2026-12-27",
   "providers": {
     "Grok": {
       "skills": "skills",
@@ -1241,7 +1242,7 @@
   "provider_config_schemas": {
     "Hermes": 44
   },
-  "catalog_version": "9.11.1",
+  "catalog_version": "9.11.2",
   "updated": "2026-12-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi needs explicit global opt-in. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

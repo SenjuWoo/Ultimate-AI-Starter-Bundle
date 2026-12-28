@@ -1511,22 +1511,22 @@ if ($helperStart -lt 0 -or $helperEnd -le $helperStart -or $moaStart -lt 0 -or $
     )
     presets = @{ default = @{ enabled = $true } }
   }
-  $plan = Get-MoaMigrationPlan -Moa $vendorMoa -IsVendorDefault $true -MainProvider 'openrouter' -MainModel 'deepseek/deepseek-v4.1-flash-1017'
-  if ($null -ne $plan -and $plan['enabled'] -eq $true -and $plan['default_preset'] -eq 'deepseek_particle') {
-    Good 'the vendor default is replaced by the on-demand preset'
+  $plan = Get-MoaMigrationPlan -Moa $vendorMoa -IsVendorDefault $true -MainProvider 'openrouter' -MainModel 'deepseek/deepseek-v4.1-flash-1214'
+  if ($null -ne $plan -and $plan['enabled'] -eq $false -and $plan['default_preset'] -eq 'deepseek_particle') {
+    Good 'the vendor default is replaced by the disabled on-demand preset'
   } else {
     Bad 'the vendor MoA default was left in place'
   }
   $preset = $plan['preset']
-  Is ([string]$preset['aggregator']['model']) 'deepseek/deepseek-v4.1-flash-1017' 'the acting model becomes the aggregator'
+  Is ([string]$preset['aggregator']['model']) 'deepseek/deepseek-v4.1-flash-1214' 'the main model becomes the aggregator'
   Is ([string]$preset['aggregator']['provider']) 'openrouter' 'the aggregator keeps the profile provider'
   Is ([string]$preset['aggregator']['reasoning_effort']) 'high' 'the aggregator thinks at high effort'
   Is ([string]$preset['fanout']) 'user_turn' 'the advisor runs once per user turn'
   $planRefs = @($preset['reference_models'] | ForEach-Object { [string]$_['model'] })
-  if ($planRefs.Count -eq 2 -and $planRefs[0] -eq 'deepseek/deepseek-v4.1-flash-1017' -and $planRefs[1] -eq 'openrouter/free') {
-    Good 'the cheap advisor pair replaces the vendor references'
+  if ($planRefs.Count -eq 1 -and $planRefs[0] -eq 'deepseek/deepseek-v4.1-flash-1214') {
+    Good 'the main model replaces the vendor references'
   } else {
-    Bad ('advisor list is not the cheap pair: ' + ($planRefs -join ', '))
+    Bad ('advisor list is not the main model: ' + ($planRefs -join ', '))
   }
 
   $customRef = @{

@@ -633,7 +633,7 @@ if (-not $SkipForge -and -not $SkipSkills -and $state -and (@($state.content_pac
     if ($forgeCheckExit -ne 0) { Err "$provider Forge-owned skill check failed." }
   } }
 }
-if(-not $SkipForge){
+if(-not $SkipForge -and $state -and (@($state.content_packs) -contains 'skyrim')){
   $forge=[Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT','User'); if(-not $forge){$forge=$env:SKYRIM_FORGE_ROOT}
   if(-not $forge -or -not(Test-Path -LiteralPath $forge -PathType Container)){Err 'SKYRIM_FORGE_ROOT missing after bundled Forge install.'}
   else{

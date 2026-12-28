@@ -23,7 +23,7 @@ $script:UserServers = @{}
 . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')
 foreach ($variable in @('$script:UabsSupersededChains', '$script:UabsRetiredMoaAggregators',
     '$script:UabsInheritedMoaReferences', '$script:UabsMoaReferenceModels',
-    '$script:UabsMoaPresetName', '$script:UabsDelegationModelMap')) {
+    '$script:UabsMoaPresetName')) {
   $assignment = $ast.Find({ param($node)
     $node -is [Management.Automation.Language.AssignmentStatementAst] -and
     $node.Left.Extent.Text -eq $variable
@@ -169,23 +169,24 @@ $maps = @{ creative = @{ blender = @{ command = 'node'; args = @('C:\mine\blende
 . $choose
 Assert-That ((@($creativeServers | ForEach-Object { $_.Id }) -join ',') -ceq 'unity') 'a user''s own Blender server is overwritten or stops the creative profile'
 
-# ---- MoA: on-demand preset, never a permanent multi-model main ----
+# ---- MoA: disabled on-demand preset whose every slot names the main model ----
 function Assert-MoaPlan($Moa, [bool]$VendorDefault, [bool]$ExpectPlan, [string]$Name) {
-  $plan = Get-MoaMigrationPlan -Moa $Moa -IsVendorDefault $VendorDefault -MainProvider 'openrouter' -MainModel 'particle-ai/particle-1'
+  $plan = Get-MoaMigrationPlan -Moa $Moa -IsVendorDefault $VendorDefault -MainProvider 'openrouter' -MainModel 'deepseek/deepseek-v4.1-flash-1214'
   if ($ExpectPlan) {
     if (-not $plan) { $script:Failures.Add("$Name : expected a MoA plan"); $script:Checked++; return }
     $preset = $plan['preset']
-    if (-not $plan['enabled'] -or $plan['default_preset'] -ne 'deepseek_particle') {
-      $script:Failures.Add("$Name : preset is not enabled on demand")
+    if ($plan['enabled'] -or $plan['default_preset'] -ne 'deepseek_particle') {
+      $script:Failures.Add("$Name : preset is not disabled on demand")
     }
+    if ($preset['enabled']) { $script:Failures.Add("$Name : preset is enabled") }
     if ($preset['fanout'] -ne 'user_turn') { $script:Failures.Add("$Name : fanout is not user_turn") }
     $refs = @($preset['reference_models'])
-    if ($refs.Count -ne 2) { $script:Failures.Add("$Name : expected exactly two references") }
-    elseif (($refs | ForEach-Object { $_['model'] }) -join ',' -ne 'deepseek/deepseek-v4.1-flash-1017,openrouter/free') {
-      $script:Failures.Add("$Name : references are not the cheap pair")
+    if ($refs.Count -ne 1) { $script:Failures.Add("$Name : expected exactly one reference") }
+    elseif (($refs | ForEach-Object { $_['model'] }) -join ',' -ne 'deepseek/deepseek-v4.1-flash-1214') {
+      $script:Failures.Add("$Name : reference is not the main model")
     }
-    if ($preset['aggregator']['model'] -ne 'particle-ai/particle-1') {
-      $script:Failures.Add("$Name : aggregator is not Particle-1")
+    if ($preset['aggregator']['model'] -ne 'deepseek/deepseek-v4.1-flash-1214') {
+      $script:Failures.Add("$Name : aggregator is not the main model")
     }
     if ($preset['aggregator']['reasoning_effort'] -ne 'high' -or ($refs.Count -and $refs[0]['reasoning_effort'] -ne 'high')) {
       $script:Failures.Add("$Name : expected high reasoning on both slots")
@@ -205,25 +206,14 @@ Assert-MoaPlan @{ presets = @{ default = @{ aggregator = @{ provider = 'openrout
 Assert-MoaPlan @{ aggregator = @{ provider = 'anthropic'; model = 'claude-opus-4.8' }; reference_models = @(@{ provider = 'openrouter'; model = 'my/advisor' }) } $true $false 'owner advisor'
 Assert-MoaPlan $null $true $false 'missing MoA block'
 
-# ---- Delegation: two routes on an untouched backend, user choices kept ----
+# ---- Delegation: inherits the main model on an untouched backend, user choices kept ----
 function Assert-DelegationPlan($Delegation, [bool]$ExpectPlan, [string]$Name) {
   $plan = Get-DelegationMigrationPlan -Delegation $Delegation
   if ($ExpectPlan) {
     if (-not $plan) { $script:Failures.Add("$Name : expected a delegation plan"); $script:Checked++; return }
-    if ($plan['backend'] -ne 'model_map') { $script:Failures.Add("$Name : backend is not model_map") }
-    $map = $plan['model_map']
-    $options = @($map['options'])
-    $names = @($options | ForEach-Object { $_['name'] })
-    if (($names -join ',') -ne 'execute,research') { $script:Failures.Add("$Name : routes are $($names -join ',')") }
-    $execute = @($options | Where-Object { $_['name'] -eq 'execute' })
-    $research = @($options | Where-Object { $_['name'] -eq 'research' })
-    if ($execute.Count -eq 1 -and ($execute[0]['model'] -ne 'openrouter/free' -or $execute[0]['reasoning_effort'] -ne 'medium')) {
-      $script:Failures.Add("$Name : execute route is wrong")
-    }
-    if ($research.Count -eq 1 -and ($research[0]['model'] -ne 'deepseek/deepseek-v4.1-flash-1214' -or $research[0]['reasoning_effort'] -ne 'high')) {
-      $script:Failures.Add("$Name : research route is wrong")
-    }
-    if ($map['default'] -ne 'execute') { $script:Failures.Add("$Name : default route is not execute") }
+    if ($plan['backend'] -ne 'default') { $script:Failures.Add("$Name : backend is not default") }
+    if ($plan['provider'] -ne '' -or $plan['model'] -ne '') { $script:Failures.Add("$Name : delegation does not inherit the main model") }
+    if ($plan.ContainsKey('model_map')) { $script:Failures.Add("$Name : delegation still ships a model map") }
     if ($plan['max_concurrent_children'] -ne 2) { $script:Failures.Add("$Name : concurrency is not 2") }
   } elseif ($plan) {
     $script:Failures.Add("$Name : a user delegation block was migrated")

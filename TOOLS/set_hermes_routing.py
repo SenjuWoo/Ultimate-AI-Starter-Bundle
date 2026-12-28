@@ -2,21 +2,19 @@
 
 usage: python set_hermes_routing.py --home <hermes-root> [--check]
 
-Routing (owner pick, 2026-12-14; dead Muse IDs updated 2026-12-21; see docs/HERMES-MODELS.md):
+Routing (owner pick, 2026-12-27; supersedes the 2026-12-14 free-utility split;
+see docs/HERMES-MODELS.md):
   main model     deepseek/deepseek-v4.1-flash-1214   (quality core, native vision)
+  every other role follows the profile's main model:
+    - auxiliary.* slots: provider auto + empty model (Hermes inherits the main
+      model through its runtime; no side model pins)
+    - delegation.*: backend default + empty model/provider (subagents inherit
+      the main model); pack model_map routes are rewritten to the main model
+      and the backend is switched to default
+    - moa.* aggregator/reference slots and presets: the profile's main
+      provider/model; MoA ships disabled by default
   agent.max_turns + delegation.max_iterations = null (unlimited: Hermes setup
       writes 150 and older pack templates wrote 50; both amputate long work)
-  delegation research ("advisor")  deepseek/deepseek-v4.1-flash-1214 @ high
-  delegation execute + fallback    openrouter/free (bulk work, $0)
-  auxiliary vision/approval/mcp    deepseek/deepseek-v4.1-flash-1214 (quality)
-  auxiliary compression/curator    deepseek/deepseek-v4.1-flash-1214
-      Compaction builds its own [system, user] summarizer request, so the
-      conversation's hot prompt cache does NOT carry into it; but its input
-      is capped at 160k chars (~40k tokens) plus <=10k output, about $0.01
-      per compaction on 1214. Compaction is rare and its summary steers the
-      rest of the session, so quality wins over the free model here.
-  auxiliary skills_hub             openrouter/free (unused by Hermes; leftover slot)
-  MoA aggregator (top + deepseek_particle preset)        deepseek-v4.1-flash-1214
   model.aliases.muse               openrouter/deepseek/deepseek-v4.1-flash-1214
 
 Only pack-shipped values migrate (per field): a profile carrying an
@@ -42,14 +40,19 @@ MUSE_ALIAS_MODEL = "openrouter/deepseek/deepseek-v4.1-flash-1214"
 PROVIDER = "openrouter"
 
 MAIN_FINGERPRINT = {"meta/muse-ember-1.1:free", "openrouter/auto"}
-EXECUTE_FINGERPRINT = {"openrouter/auto", "meta/muse-ember-1.1:free"}
+EXECUTE_FINGERPRINT = {"openrouter/auto", "meta/muse-ember-1.1:free", "openrouter/free"}
 RESEARCH_FINGERPRINT = {
     "deepseek/deepseek-v4.1-flash-1017",
+    "deepseek/deepseek-v4.1-flash-1214",
     "openrouter/auto",
     "nvidia/nemotron-3.5-lightning:free",
 }
 AGGREGATOR_FINGERPRINT = {
     "deepseek/deepseek-v4.1-flash-1017",
+    "deepseek/deepseek-v4.1-flash-1214",
+    "particle-ai/particle-1",
+    "particle-ai/particle-1:free",
+    "openrouter/free",
     "openrouter/auto",
     "meta/muse-ember-1.1:free",
     "thinkingmachines/inkling-2-small:free",
@@ -59,15 +62,35 @@ RETIRED_FREE_REFS = {
     "thinkingmachines/inkling-2-small:free",
     "baidu/ernie-5.5-flash-preview:free",
     "inclusionai/ling-3.2-flash:free",
+    "particle-ai/particle-1",
     "particle-ai/particle-1:free",
     "recursive/flint-v1.0:free",
+}
+# Every model id the pack has ever shipped in a side slot. A profile carrying
+# one of these is converged to the main model; any other id is an owner choice.
+PACK_SIDE_MODELS = {
+    MAIN_MODEL,
+    FREE_MODEL,
+    "openrouter/auto",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "particle-ai/particle-1",
+    "particle-ai/particle-1:free",
+    "meta/muse-ember-1.1:free",
+    "meta/muse-spark-1.2-contributor",
+    "meta/muse-spark-1.3",
+    "thinkingmachines/inkling-2-small:free",
+    "baidu/ernie-5.5-flash-preview:free",
+    "inclusionai/ling-3.2-flash:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "recursive/flint-v1.0:free",
+    "inclusionai/ling-3.0-flash-vl:free",
+    "openrouter/inclusionai/ling-3.0-flash-vl:free",
 }
 RETIRED_MUSE_ALIASES = {"meta/muse-spark-1.2-contributor", "meta/muse-spark-1.3"}
 LING_RETIRED = {
     "inclusionai/ling-3.0-flash-vl:free",
     "openrouter/inclusionai/ling-3.0-flash-vl:free",
 }
-AUX_FREE_KEYS = ("skills_hub",)
 LOCAL_PROVIDERS = {"lmstudio", "ollama", "local", "llamacpp", "llama.cpp"}
 # Finite turn caps that came from Hermes setup (150, hermes_cli/setup.py
 # _apply_default_agent_settings) or from the old pack template (50 for child
@@ -107,6 +130,11 @@ def _cap_number(value):
     return n if n > 0 else None
 
 
+def _is_pack_model(value):
+    """True when the model id is one this pack has shipped in a side slot."""
+    return isinstance(value, str) and _in(value, PACK_SIDE_MODELS)
+
+
 def plan_changes(raw):
     """Pure fingerprint decision on raw (declared) config values.
 
@@ -126,8 +154,16 @@ def plan_changes(raw):
     def add(path, to):
         changes.append({"path": path, "to": to})
 
+    # The profile's main target: every side slot converges to this provider/model.
+    target_provider = str(model.get("provider") or "").strip()
+    if not target_provider or target_provider == "auto":
+        target_provider = PROVIDER
+    target_model = default.strip() if isinstance(default, str) and default.strip() else MAIN_MODEL
+
     # Main model: pack default (free / routed auto / unset) -> pinned 1214.
     if default is None or default == "" or _in(default, MAIN_FINGERPRINT):
+        target_model = MAIN_MODEL
+        target_provider = PROVIDER
         if _norm(default) != _norm(MAIN_MODEL):
             add("model.default", MAIN_MODEL)
             if provider in ("auto", ""):
@@ -139,12 +175,15 @@ def plan_changes(raw):
         add("model.aliases.muse", MUSE_ALIAS_MODEL)
 
     delegation = raw.get("delegation") if isinstance(raw.get("delegation"), dict) else {}
-    # Fallback child route: unset/auto/retired pack free model follows FREE_MODEL, never a
-    # premium vendor default (a child missing the map lands here).
+    # Subagent fallback: pack free/auto/empty values inherit the main model
+    # (empty model + provider in Hermes means inherit parent).
     dmodel = delegation.get("model")
-    if dmodel is None or dmodel in ("", "auto") or _in(dmodel, RETIRED_FREE_REFS):
-        add("delegation.model", FREE_MODEL)
-        add("delegation.provider", PROVIDER)
+    dprov = delegation.get("provider")
+    if dmodel in (None, "", "auto") or _is_pack_model(dmodel):
+        if dmodel not in (None, ""):
+            add("delegation.model", "")
+        if dprov not in (None, ""):
+            add("delegation.provider", "")
 
     # Turn caps: Hermes setup writes max_turns 150 and the old pack template
     # wrote max_iterations 50; both amputate long work. Fingerprint-era finite
@@ -155,85 +194,83 @@ def plan_changes(raw):
     if isinstance(delegation, dict) and _cap_number(delegation.get("max_iterations")) in CAP_FINGERPRINT:
         add("delegation.max_iterations", None)
 
+    # Pack delegation routes: both routes become the main model, and the
+    # built-in default backend inherits it. Owner-written routes stay untouched.
     backends = delegation.get("backends") if isinstance(delegation.get("backends"), dict) else {}
     mmap = backends.get("model_map") if isinstance(backends.get("model_map"), dict) else {}
     options = mmap.get("options") if isinstance(mmap.get("options"), list) else []
-    for i, opt in enumerate(options):
-        if not isinstance(opt, dict):
-            continue
-        name = opt.get("name")
-        base = "delegation.backends.model_map.options.%d" % i
-        if name == "execute" and _in(opt.get("model"), EXECUTE_FINGERPRINT):
-            add(base + ".model", FREE_MODEL)
-            add(base + ".provider", PROVIDER)
-            add(base + ".reasoning_effort", "medium")
-        elif name == "research" and _in(opt.get("model"), RESEARCH_FINGERPRINT):
-            add(base + ".model", MAIN_MODEL)
-            add(base + ".provider", PROVIDER)
-            add(base + ".reasoning_effort", "high")
+    if options:
+        pack_map = all(
+            isinstance(opt, dict)
+            and (opt.get("model") in (None, "", "auto") or _is_pack_model(opt.get("model")))
+            for opt in options
+        )
+        if pack_map:
+            if delegation.get("backend") == "model_map":
+                add("delegation.backend", "default")
+            for i, opt in enumerate(options):
+                base = "delegation.backends.model_map.options.%d" % i
+                if opt.get("model") != target_model:
+                    add(base + ".model", target_model)
+                if opt.get("provider") != target_provider:
+                    add(base + ".provider", target_provider)
 
+    # Every auxiliary task follows the main model through Hermes' provider:
+    # auto + empty model. Only pack-pinned/free values are migrated.
     aux = raw.get("auxiliary") if isinstance(raw.get("auxiliary"), dict) else {}
-
-    def aux_pin(key, target, also_free=False):
-        block = aux.get(key) if isinstance(aux.get(key), dict) else {}
+    for key, block in aux.items():
+        if not isinstance(block, dict) or ("model" not in block and "provider" not in block):
+            continue
         prov = block.get("provider")
         mdl = block.get("model")
-        if key == "compression" and mdl in LING_RETIRED:
-            add("auxiliary.%s.model" % key, target)
-            add("auxiliary.%s.provider" % key, PROVIDER)
-            return
-        if also_free and prov == PROVIDER and _norm(mdl) in {_norm(FREE_MODEL), "meta/muse-ember-1.1:free"}:
-            if _norm(mdl) != _norm(target):
-                add("auxiliary.%s.model" % key, target)
-            return
-        if key in AUX_FREE_KEYS and _in(mdl, RETIRED_FREE_REFS):
-            add("auxiliary.%s.model" % key, target)
-            add("auxiliary.%s.provider" % key, PROVIDER)
-            return
         if prov in (None, "", "auto") and mdl in (None, ""):
-            add("auxiliary.%s.model" % key, target)
-            add("auxiliary.%s.provider" % key, PROVIDER)
-
-    aux_pin("vision", MAIN_MODEL)
-    # Quality-sensitive aux roles ride the main model. Their fingerprint also
-    # accepts the free pin an earlier pack run wrote (2026-12-14 first pass),
-    # so a profile stuck on that pin converges forward; an owner's own choice
-    # (anything else) still stops the migration.
-    # - approval / mcp: infrequent, small, a wrong call costs more than tokens
-    # - compression: summarizer input is bounded (~40k tokens, ~$0.01); the
-    #   summary steers the rest of the session, so quality matters
-    # - curator: LLM only on an explicit consolidate pass (weekly, optional)
-    aux_pin("approval", MAIN_MODEL, also_free=True)
-    aux_pin("mcp", MAIN_MODEL, also_free=True)
-    aux_pin("compression", MAIN_MODEL, also_free=True)
-    aux_pin("curator", MAIN_MODEL, also_free=True)
-    for key in AUX_FREE_KEYS:
-        aux_pin(key, FREE_MODEL)
+            continue
+        if _is_pack_model(mdl) or (prov == PROVIDER and mdl in (None, "")):
+            if prov != "auto":
+                add("auxiliary.%s.provider" % key, "auto")
+            if mdl != "":
+                add("auxiliary.%s.model" % key, "")
 
     moa = raw.get("moa") if isinstance(raw.get("moa"), dict) else {}
 
-    def agg_pin(path, holder):
-        agg = holder.get("aggregator") if isinstance(holder.get("aggregator"), dict) else {}
-        if _in(agg.get("model"), AGGREGATOR_FINGERPRINT):
-            add(path + ".model", MAIN_MODEL)
-            add(path + ".provider", PROVIDER)
+    def fix_slot(path, holder, key):
+        slot = holder.get(key) if isinstance(holder, dict) else None
+        if not isinstance(slot, dict) or not _is_pack_model(slot.get("model")):
+            return False
+        if slot.get("model") != target_model:
+            add(path + ".model", target_model)
+        if slot.get("provider") != target_provider:
+            add(path + ".provider", target_provider)
+        return True
 
-    def refs_pin(path, holder):
-        refs = holder.get("reference_models")
+    def fix_refs(path, holder):
+        refs = holder.get("reference_models") if isinstance(holder, dict) else None
         if not isinstance(refs, list):
-            return
+            return False
+        touched = False
         for idx, ref in enumerate(refs):
-            if isinstance(ref, dict) and _in(ref.get("model"), RETIRED_FREE_REFS):
-                add("%s.reference_models.%d.model" % (path, idx), FREE_MODEL)
+            if not isinstance(ref, dict) or not _is_pack_model(ref.get("model")):
+                continue
+            touched = True
+            if ref.get("model") != target_model:
+                add("%s.reference_models.%d.model" % (path, idx), target_model)
+            if ref.get("provider") != target_provider:
+                add("%s.reference_models.%d.provider" % (path, idx), target_provider)
+        return touched
 
-    agg_pin("moa.aggregator", moa)
-    refs_pin("moa", moa)
+    any_pack = fix_slot("moa.aggregator", moa, "aggregator")
+    any_pack = fix_refs("moa", moa) or any_pack
     presets = moa.get("presets") if isinstance(moa.get("presets"), dict) else {}
     for pname, preset in presets.items():
-        if isinstance(preset, dict):
-            if pname == "deepseek_particle":
-                agg_pin("moa.presets.%s.aggregator" % pname, preset)
-            refs_pin("moa.presets.%s" % pname, preset)
+        if not isinstance(preset, dict):
+            continue
+        touched = fix_slot("moa.presets.%s.aggregator" % pname, preset, "aggregator")
+        touched = fix_refs("moa.presets.%s" % pname, preset) or touched
+        if touched and preset.get("enabled") is True:
+            add("moa.presets.%s.enabled" % pname, False)
+        any_pack = any_pack or touched
+    if any_pack and moa.get("enabled") is True:
+        add("moa.enabled", False)
 
     return changes, ""
 
@@ -389,6 +426,8 @@ def _verify(exe, name, profile_dir, changes):
             got = _get_path(saved, path)
             if exp is None and path in ("agent.max_turns", "delegation.max_iterations"):
                 ok = _cap_number(got) is None
+            elif isinstance(exp, bool) or exp is None or isinstance(exp, (int, float)):
+                ok = got == exp
             else:
                 ok = _norm(got) == _norm(exp)
             if not ok:

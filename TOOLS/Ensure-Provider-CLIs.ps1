@@ -92,6 +92,11 @@ if (-not $CheckOnly) {
   if (-not $git) { throw 'Git installer completed but git is still not resolvable.' }
   & git --version | Out-Host
   if ($LASTEXITCODE -ne 0) { throw 'git --version failed.' }
+  # Git's installer puts only Git\cmd on PATH; the hook shells live in
+  # Git\bin. Add it to the user PATH here so the installer's own doctor, which
+  # runs in this parent process after Refresh-ProcessPath, sees sh and bash
+  # without a second installer run.
+  Repair-UabsHookShellPath
 }
 
 $installers = @{

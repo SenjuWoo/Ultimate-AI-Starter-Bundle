@@ -5,6 +5,12 @@
 [CmdletBinding()]
 param([string]$PackRoot)
 $ErrorActionPreference = 'Stop'
+# An MSYS/git-bash parent exports these; native git then mangles file:///C:/
+# bridge URLs, so the Hermes plugin bridge cases fail only when an agent shell
+# runs the suite. INSTALL-AIO.ps1 scrubs them too.
+foreach ($msysVar in @('MSYS2_ARG_CONV_EXCL', 'MSYS_NO_PATHCONV', 'MSYS2_PATH_TYPE')) {
+  Remove-Item ('Env:' + $msysVar) -ErrorAction SilentlyContinue
+}
 if (-not $PackRoot) { $PackRoot = Split-Path -Parent $PSScriptRoot }
 . (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1')
 . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Write.ps1')

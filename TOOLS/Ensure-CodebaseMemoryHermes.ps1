@@ -25,6 +25,9 @@ if (-not (Test-Path -LiteralPath $CodebaseMemoryExe -PathType Leaf)) {
   exit 0
 }
 
+# A deferred profile migration can leave the code profile missing; create it
+# (safe while Hermes runs) before asking `hermes -p code mcp list`.
+$null = Ensure-UabsHermesCodeProfile -HermesExe $HermesExe
 # Stdout only. Any Hermes warning (a plugin manifest it cannot read, an update
 # hint) arrives on stderr, and Windows PowerShell 5.1 turns a redirected stderr
 # line into an ErrorRecord -- with $ErrorActionPreference='Stop' that aborts this

@@ -39,16 +39,19 @@ stack launched to read a static JSON file.
 5. Computer use (screenshots plus mouse and keyboard on the desktop) last: it is
    slow, takes over the operator's input, and misreads small text. Use it only
    when nothing above reaches the app, keep screenshots at full resolution, and
-   finish with it quickly. Opt-in options: `windows` (`windows-mcp`, UI
-   Automation) or `freefall` (v0.3.1, model-agnostic Skydive alternative for
-   Claude, Codex, Grok, Kimi, Hermes and Antigravity via `toolbox` on request or
-   `uabs mcp -Enable freefall -Global` — supports OpenRouter, Anthropic, Gemini,
-   DeepSeek, Ollama, LM Studio, vLLM and `chatgpt:` via an existing signed-in
-   Codex CLI). On Windows, standalone `freefall mcp` runs
-   `freefall_observe`/`freefall_decide` and keeps acting tools in `dry-run`;
-   live Background mode requires pairing with the optional unsigned preview
-   `Freefall-windows-x64.msi` (`freefall-brain.cmd` + `freefall-windows --mode
-   background --private <APP>`). Drive mode is refused in `freefall-windows`.
+   finish with it quickly. For screen, voice or general desktop work prefer
+   `freefall` (v0.3.2, model-agnostic Skydive alternative for Claude, Codex,
+   Grok, Kimi, Hermes and Antigravity; reach it through `toolbox` `find` ->
+   `freefall.freefall_observe` / `freefall.freefall_decide` / `freefall.freefall_set_mode`
+   or enable directly with `uabs mcp -Enable freefall -Global` — supports
+   OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM and
+   `chatgpt:` via an existing signed-in Codex CLI). Use `windows` (`windows-mcp`,
+   UI Automation) when native Windows controls are needed rather than pixels. On
+   Windows, standalone `freefall mcp` runs `freefall_observe`/`freefall_decide`
+   and keeps acting tools in `dry-run`; live Background mode requires pairing
+   with the optional unsigned preview `Freefall-windows-x64.msi`
+   (`freefall-brain.cmd` + `freefall-windows --mode background --private <APP>`).
+   Drive mode is refused in `freefall-windows`.
 
 Pick the tool with the best fit, coverage, verification access and overhead — not
 the first item. A CLI wins for bulk work, an MCP for live state, and one workflow
