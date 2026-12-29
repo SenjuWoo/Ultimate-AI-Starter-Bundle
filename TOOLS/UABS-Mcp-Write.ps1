@@ -23,7 +23,7 @@
     args               argument array
     url                HTTP endpoint for an editor-side server (no command/args):
                        JSON hosts get {type: http, url}, TOML gets url = ...,
-                       Hermes gets url with enabled/connect_timeout
+                       Hermes gets url with enabled
     project_only       true when -Global must refuse this server
     args_by_provider   optional per-provider override of args
     note               one-line comment written above TOML entries
@@ -366,28 +366,49 @@ function Get-UabsAppDataRoot {
   return $resolved
 }
 
-function Get-ClaudeDesktopConfigPath {
-  # Claude Desktop ships as either a normal install (%APPDATA%\Claude) or a
-  # Microsoft Store package. Its MCP surface is claude_desktop_config.json;
-  # ~/.claude.json only feeds Claude Code CLI sessions, so a desktop-only user
-  # would otherwise get no servers at all.
-  #
-  # Both roots are checked for emptiness before use. "Claude Desktop is not
-  # installed" is the right answer when a folder does not resolve; a crash
-  # inside this helper is not.
-  $roaming = Get-UabsAppDataRoot -Which 'Roaming'
-  if ($roaming) {
-    $normal = Join-UabsPath $roaming 'Claude\claude_desktop_config.json'
-    if (Test-UabsPath -LiteralPath $normal -PathType Leaf) { return $normal }
-  }
+function Get-ClaudeDesktopConfigPaths {
+  <# Every claude_desktop_config.json the desktop app reads on this PC, the live
+     one first. Its MCP servers are not the ones in ~/.claude.json, which feeds
+     Claude Code only. The Store build moved the file out of its package folder
+     in October 2026 (https://code.claude.com/docs/en/desktop) and leaves a
+     .user-data-left.* marker in the folder it moved away from: that folder is
+     never read again, so nothing may be written there.
+
+     Both roots are checked for emptiness before use. "Claude Desktop is not
+     installed" is the right answer when a folder does not resolve; a crash
+     inside this helper is not. #>
+  $dirs = New-Object System.Collections.Generic.List[string]
+  if ($env:CLAUDE_USER_DATA_DIR) { $dirs.Add($env:CLAUDE_USER_DATA_DIR) }
   $local = Get-UabsAppDataRoot -Which 'Local'
-  if (-not $local) { return $null }
-  $packages = Join-UabsPath $local 'Packages'
-  if (-not (Test-UabsPath -LiteralPath $packages)) { return $null }
-  return Get-ChildItem -LiteralPath $packages -Directory -Filter 'Claude_*' -ErrorAction SilentlyContinue |
-    ForEach-Object { Join-UabsPath $_.FullName 'LocalCache\Roaming\Claude\claude_desktop_config.json' } |
-    Where-Object { Test-UabsPath -LiteralPath $_ -PathType Leaf } |
-    Select-Object -First 1
+  if ($local) {
+    $data = Join-UabsPath $local 'Claude-Data'
+    if (Test-UabsPath -LiteralPath $data) {
+      foreach ($dir in @(Get-ChildItem -LiteralPath $data -Directory -Filter 'claude_*' -ErrorAction SilentlyContinue)) { $dirs.Add($dir.FullName) }
+      $dirs.Add($data)
+    }
+    $dirs.Add((Join-UabsPath $local 'Claude-3p'))
+    $packages = Join-UabsPath $local 'Packages'
+    if (Test-UabsPath -LiteralPath $packages) {
+      foreach ($dir in @(Get-ChildItem -LiteralPath $packages -Directory -Filter 'Claude_*' -ErrorAction SilentlyContinue)) {
+        $dirs.Add((Join-UabsPath $dir.FullName 'LocalCache\Roaming\Claude'))
+      }
+    }
+  }
+  $roaming = Get-UabsAppDataRoot -Which 'Roaming'
+  if ($roaming) { $dirs.Add((Join-UabsPath $roaming 'Claude')) }
+  $found = New-Object System.Collections.Generic.List[string]
+  foreach ($dir in $dirs) {
+    $file = Join-UabsPath $dir 'claude_desktop_config.json'
+    if (-not (Test-UabsPath -LiteralPath $file -PathType Leaf) -or $found -contains $file) { continue }
+    if (@(Get-ChildItem -LiteralPath $dir -Filter '.user-data-left.*' -Force -ErrorAction SilentlyContinue).Count) { continue }
+    $found.Add($file)
+  }
+  return $found.ToArray()
+}
+
+function Get-ClaudeDesktopConfigPath {
+  # The config the running desktop app uses, or $null.
+  return (@(Get-ClaudeDesktopConfigPaths) | Select-Object -First 1)
 }
 
 function Get-UabsMcpTargets {
@@ -418,10 +439,11 @@ function Get-UabsProviderProjectTarget {
        Codex   <project>\.codex\config.toml, loaded only in trusted projects.
                Verified with codex-cli 0.152.0 in isolated trusted/untrusted homes.
                Never grant project trust from an installer.
-       Kimi    none found. `kimi doctor` in a project holding .kimi-code/mcp.json
-               reported only the home configs.
+       Kimi    <project>\.kimi-code\mcp.json, read only in a workspace the user
+               trusts (resolveMcpJsonPaths in kimi 2.5.3, and its docs). `kimi
+               doctor` never lists it: it checks config.toml and tui.toml only.
        Hermes  native named profiles exist, but they are not bound to a project
-               path; Migrate-HermesProfiles.ps1 owns default/code/roblox/skyrim/creative.
+               path; Migrate-HermesProfiles.ps1 owns them.
        Antigravity <project>\.agents\mcp_config.json (per-workspace mcpServers). #>
   param([string]$Provider, [string]$ProjectPath)
   if ([string]::IsNullOrEmpty($ProjectPath)) { return $null }
@@ -447,6 +469,14 @@ function Get-UabsProviderProjectTarget {
         Style      = 'toml'
         Path       = (Join-UabsPath $ProjectPath '.codex\config.toml')
         Section    = 'mcp_servers'
+        ProjectKey = ''
+      }
+    }
+    'Kimi' {
+      return @{
+        Style      = 'json'
+        Path       = (Join-UabsPath $ProjectPath '.kimi-code\mcp.json')
+        Section    = 'mcpServers'
         ProjectKey = ''
       }
     }
@@ -486,8 +516,7 @@ function Get-UabsProviderNoProjectScope {
      rather than a capability that silently went missing. #>
   param([string]$Provider)
   switch ($Provider) {
-    'Kimi'   { return 'kimi-code reads only %USERPROFILE%\.kimi-code\mcp.json' }
-    'Hermes' { return 'Hermes has native named profiles, but no project-path MCP scope; use Migrate-HermesProfiles.ps1 for default/code/roblox/skyrim/creative' }
+    'Hermes' { return 'Hermes has native named profiles, but no project-path MCP scope; Migrate-HermesProfiles.ps1 gives each task its own profile' }
   }
   return ('{0} has no project-scoped MCP config' -f $Provider)
 }
@@ -1495,34 +1524,6 @@ function Invoke-UabsHermesConfig {
   }
 }
 
-$script:UabsHermesAddScript = @'
-import json, os
-from hermes_cli.config import load_config, save_config
-cfg = load_config()
-servers = cfg.setdefault("mcp_servers", {})
-if os.environ.get("UABS_HERMES_MCP_URL"):
-    entry = {
-        "url": os.environ["UABS_HERMES_MCP_URL"],
-        "enabled": True,
-        "connect_timeout": 30,
-    }
-else:
-    entry = {
-        "command": os.environ["UABS_HERMES_MCP_COMMAND"],
-        "args": json.loads(os.environ["UABS_HERMES_MCP_ARGS_JSON"]),
-        "enabled": True,
-        "connect_timeout": 30,
-    }
-env = json.loads(os.environ.get("UABS_HERMES_MCP_ENV_JSON") or "{}")
-if env:
-    entry["env"] = env
-# Tool-call limit for a server that passes long calls through (the toolbox).
-if os.environ.get("UABS_HERMES_MCP_TIMEOUT"):
-    entry["timeout"] = int(os.environ["UABS_HERMES_MCP_TIMEOUT"])
-servers[os.environ["UABS_HERMES_MCP_ID"]] = entry
-save_config(cfg)
-'@
-
 # Every server for one config in one Hermes start (each start costs ~2.5 s),
 # and compare before write: an entry whose parsed value already equals the
 # wanted one is not saved again, so a repeat install leaves config.yaml (and
@@ -1572,6 +1573,9 @@ for sid, entry in wanted:
     desired.update(entry)
     if isinstance(current, dict):
         desired.update({k: current[k] for k in ("timeout", "connect_timeout") if k in current})
+        # 30 is what the bundle wrote until 9.12; Hermes deprecated the key and its own limit is longer.
+        if desired.get("connect_timeout") == 30:
+            del desired["connect_timeout"]
         if "url" not in entry and isinstance(current.get("env"), dict):
             own = {k: v for k, v in current["env"].items() if k not in (managed.get(sid) or [])}
             if own or "env" in entry:
@@ -1639,7 +1643,6 @@ function Add-UabsMcpHermes {
       if ($null -eq $entry['args']) { $entry['args'] = @() }
     }
     $entry['enabled'] = $true
-    $entry['connect_timeout'] = 30
     $envBlock = Resolve-UabsServerEnv -Server $s
     if ($envBlock -and $envBlock.Count) { $entry['env'] = $envBlock }
     # Tool-call limit for a server that passes long calls through (the toolbox).

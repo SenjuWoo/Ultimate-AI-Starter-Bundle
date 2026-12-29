@@ -4,8 +4,8 @@ model_verbosity = "low"
 service_tier = "default"
 
 [features]
-js_repl = false
 memories = true
+omit_skill_descriptions = false
 
 [windows]
 sandbox = "elevated"
@@ -20,5 +20,4 @@ generate_memories = true
 use_memories = true
 
 [agents]
-max_depth = 1
-max_threads = 6
+max_concurrent_threads_per_session = 6

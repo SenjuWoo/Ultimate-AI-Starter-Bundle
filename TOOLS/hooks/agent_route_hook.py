@@ -48,6 +48,10 @@ CREATIVE_WORK = re.compile(
 # Explore and runner never write: an edit request is a mis-route by itself.
 EDITS = re.compile(r"(?i)(\bfix\b|\bedit\b|\bmodify\b|\bdelete\b|\brename\b|"
                    r"\b(?:write|create|change|add)\s+(?:a|an|the|new)\b)")
+# "Do not edit any file" is the opposite of an edit request.
+NEGATED = re.compile(r"(?i)\b(?:do not|don'?t|never|no|not|without|must not|cannot|can'?t)\s+(?:\w+\s+){0,2}?"
+                     r"(?:fix|edit|modify|change|delete|rename|refactor|implement|debug|write|create|add|decide|design)"
+                     r"(?:e?s|ing|ed)?\b(?:(?:,|\s+(?:or|and|nor))\s+\w+)*")
 # Which brief signals each lower tier must not be handed. Verifier is the gate
 # for any change, so it is not in this map.
 LOW_TIER = {
@@ -63,6 +67,7 @@ def brief_signal(sub: str, brief: str) -> str:
     """The Opus-reserved word a lower-tier brief asks for, '' when none."""
     if not brief or sub not in LOW_TIER:
         return ""
+    brief = NEGATED.sub(" ", brief)
     for pattern in LOW_TIER[sub]:
         found = pattern.search(brief)
         if found:
@@ -132,8 +137,8 @@ def decide(payload: dict) -> str:
     tool_input = payload.get("tool_input") or {}
     if not isinstance(tool_input, dict):
         return ""
-    if tool_input.get("subagent_type") == "fork":
-        return ""
+    if tool_input.get("subagent_type") == "fork" or tool_input.get("model"):
+        return ""  # a fork is meant to share the model; a named model is a decision already made
     main = main_model(payload.get("transcript_path") or "")
     brief = " ".join(str(tool_input.get(k) or "") for k in ("description", "prompt"))
     return advice(main, tool_input.get("subagent_type") or "", brief)
@@ -158,10 +163,6 @@ def hook() -> int:
 MATCHER = "Agent|Task"
 
 
-def _quote(value) -> str:
-    return '"%s"' % str(value)
-
-
 def _owns(command, script: Path) -> bool:
     m = re.fullmatch(r'\s*(?:"[^"]+"|\S+)\s+"([^"]+)"\s+hook\s*', str(command))
     return bool(m and os.path.normcase(os.path.abspath(m[1])) == os.path.normcase(str(script.resolve())))
@@ -172,6 +173,8 @@ def wire_claude(enable=True, settings=None, script=None) -> list:
     settings = Path(settings) if settings else Path(
         os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "settings.json"
     script = Path(script or __file__).resolve()
+    # Imported here: the hook itself runs on every subagent start and needs neither.
+    from ponytail_auto import claude_handler, handler_text
     original = settings.read_bytes() if settings.exists() else b""
     data = json.loads(original.decode("utf-8-sig")) if original else {}
     if not isinstance(data, dict):
@@ -181,7 +184,9 @@ def wire_claude(enable=True, settings=None, script=None) -> list:
     hooks = data.setdefault("hooks", {})
     if not isinstance(hooks, dict) or not isinstance(hooks.get("PreToolUse", []), list):
         raise ValueError("Claude hooks have an unsupported shape; left untouched")
-    wanted = {"type": "command", "command": "%s %s hook" % (_quote(sys.executable), _quote(script)), "timeout": 10}
+    mine = [h for group in hooks.get("PreToolUse", []) if isinstance(group, dict) for h in group.get("hooks") or []
+            if isinstance(h, dict) and _owns(handler_text(h), script)]
+    wanted = claude_handler(script, ["hook"], 10, mine)
     # The owned group keeps its place. Removing and re-appending it moved it
     # behind the gate dispatcher's group, which the gate installer then moved
     # back: settings.json was rewritten, and backed up, twice on every install
@@ -192,7 +197,7 @@ def wire_claude(enable=True, settings=None, script=None) -> list:
     for group in hooks.get("PreToolUse", []):
         if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
             raise ValueError("Claude hook group has an unsupported shape; left untouched")
-        owned = [isinstance(h, dict) and _owns(h.get("command", ""), script) for h in group["hooks"]]
+        owned = [isinstance(h, dict) and _owns(handler_text(h), script) for h in group["hooks"]]
         if owned and all(owned) and set(group) <= {"matcher", "hooks"}:
             if enable and not placed:
                 groups.append(group if group == own_group else own_group)
@@ -279,12 +284,18 @@ def selftest() -> int:
         settings = Path(tmp) / "settings.json"
         keep = {"matcher": "Bash", "hooks": [{"type": "command", "command": "mine.exe --x"}]}
         settings.write_text(json.dumps({"model": "sonnet", "hooks": {"PreToolUse": [keep]}}), encoding="utf-8")
+        os.environ["UABS_CLAUDE_DIRECT_HOOKS"] = "0"
         wire_claude(True, settings)
+        os.environ["UABS_CLAUDE_DIRECT_HOOKS"] = "1"  # an upgrade replaces the shell line in place
+        wire_claude(True, settings)
+        os.environ.pop("UABS_CLAUDE_DIRECT_HOOKS")  # run by hand: the form it has stays
         second = wire_claude(True, settings)
         data = json.loads(settings.read_text(encoding="utf-8"))
         pre = data["hooks"]["PreToolUse"]
         if data.get("model") != "sonnet" or pre[0] != keep or len(pre) != 2 or "current" not in second[0]:
             failures.append("wire not idempotent or lost a user hook")
+        if pre[-1]["hooks"][0].get("args") != [str(Path(__file__).resolve()), "hook"]:
+            failures.append("wire did not start the program directly")
         wire_claude(False, settings)
         data = json.loads(settings.read_text(encoding="utf-8"))
         if data["hooks"]["PreToolUse"] != [keep]:

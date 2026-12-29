@@ -36,11 +36,3 @@ If your harness appears here, read its reference file for tool-name mapping:
 ## Precedence
 
 User instructions (CLAUDE.md, AGENTS.md, GEMINI.md, direct requests) take precedence over skills, and skills over default behaviour.
-
----
-
-## Bundle note
-
-This skill is bundled so every provider can follow it as markdown.
-For native slash commands / hooks, install upstream: https://github.com/obra/superpowers
-If the plugin is not installed, still follow this SKILL.md text.

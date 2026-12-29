@@ -112,7 +112,9 @@ def source_changes_since(root: Path, commit: str) -> list[str] | None:
     if not commit:
         return None
     # The files decide, not the history: a squash merge leaves the assessed commit off the branch.
-    code, out = git(root, "diff", "--name-only", commit)
+    # Patches a project applies inside a vendored submodule are not a source change; a
+    # submodule moved to another commit is.
+    code, out = git(root, "diff", "--name-only", "--ignore-submodules=dirty", commit)
     if code != 0:
         return None
     code2, untracked = git(root, "ls-files", "--others", "--exclude-standard")
@@ -122,13 +124,17 @@ def source_changes_since(root: Path, commit: str) -> list[str] | None:
 
 def parse(text: str) -> dict:
     fields = {k: v.strip() for k, v in FIELD.findall(text)}
-    rows = []
+    rows, scores = [], False
     for line in text.splitlines():
         m = ROW.match(line.strip())
         if not m:
+            scores = False
             continue
         dim, score, evidence = m.groups()
-        if dim.lower() == "dimension" or set(dim) <= set("-: "):
+        if dim.lower() == "dimension":
+            scores = True  # only the table under this header holds scores; others are evidence
+            continue
+        if not scores or set(dim) <= set("-: "):
             continue
         rows.append({"dimension": dim, "score": score, "evidence": evidence})
     sections = {}

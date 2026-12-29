@@ -15,7 +15,7 @@ ladder and the never-invent rules apply here too. Making a new Godot game is ano
 |---|---|
 | Is it Godot? | a `.pck` beside the exe (starts with `GDPC`), or the pack is glued to the exe; `um scan` reads the version |
 | Which version? | the pack header, or the first line of the game's log. Godot 4.7 and 4.8 write pack format 4: a tool that knows only format 2 or 3 cannot open it |
-| Script or C#? | a `data_*` folder with `<Game>.dll` means C#: patch it like any .NET game (`references/unity/references/dotnet-harmony-patching.md` for the patch rules) |
+| Script or C#? | a `data_*` folder with `<Game>.dll` means C#: patch it like any .NET game (`references/unity/GUIDE.md`, "Harmony", for the patch rules) |
 | Encrypted? | GDRE Tools says so. It needs the key (`--key=<64 hex>`); look at the game's mod policy first |
 | Where are the saves and logs? | `%APPDATA%\Godot\app_userdata\<Project>\`, or a folder named by the project |
 

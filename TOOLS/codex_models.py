@@ -31,11 +31,14 @@ MAIN = "gpt-6.3-astra"
 FLOOR = (6, 3)
 STAMP = "uabs-managed: agent-tier"
 # What an agent runs on MAIN. build_provider_agents.py writes these into the shipped files.
-BASE = {"worker": "medium", "verifier": "medium", "researcher": "medium", "explorer": "medium", "runner": "low"}
+# "" writes no effort: Codex then uses agents.default_subagent_reasoning_effort (medium) and the
+# main session can ask for more on a hard package. A written effort cannot be raised at spawn time.
+BASE = {"worker": "", "verifier": "", "researcher": "medium", "explorer": "medium", "runner": "low"}
 # Families a role may move to, best fit first: Sol builds, Terra reads pages and pictures, Luna is quick.
 # MAIN is always the fallback, and a role that is not here never leaves it.
 SIBLINGS = {"worker": ("sol",), "researcher": ("terra", "sol"), "explorer": ("luna", "terra", "sol"), "runner": ("luna",)}
 SIBLING_EFFORT = {"worker": "high"}   # a smaller model thinks a little longer about a build; the rest use medium
+OPEN = "effort per spawn"
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra")
 SLUG = re.compile(r"^gpt-(\d+(?:\.\d+)*)-([a-z]+)$")
 
@@ -72,7 +75,7 @@ def effort_for(record: dict, wanted: str) -> str:
     rows = record.get("supported_reasoning_levels")
     levels = [level.get("effort") if isinstance(level, dict) else level for level in (rows if isinstance(rows, list) else [])]
     known = [e for e in EFFORTS if e in levels]
-    if not known or wanted in known:
+    if not wanted or not known or wanted in known:
         return wanted
     below = [e for e in known if EFFORTS.index(e) < EFFORTS.index(wanted)]
     return below[-1] if below else known[0]
@@ -140,10 +143,10 @@ def plan(home: Path, cache=None, owner=None) -> dict:
             want["state"] = "not installed"
             continue
         found = {key: rx.search(text) for key, rx in LINES.items()}
-        if STAMP not in text or not all(found.values()):
+        if STAMP not in text or not found["model"]:
             want["state"] = "your own file"
             continue
-        want["now"] = {key: m.group(1) for key, m in found.items()}
+        want["now"] = {key: m.group(1) if m else "" for key, m in found.items()}
         if not result["known"] and want["why"] != "your choice":
             want.update(want["now"], why="as it is")
         want["state"] = "current" if (want["now"]["model"], want["now"]["effort"]) == (want["model"], want["effort"]) else "change"
@@ -158,18 +161,20 @@ def apply(home: Path | None = None, cache=None, owner=None) -> dict:
     for role, want in result["roles"].items():
         if want["state"] != "change":
             continue
-        if not re.fullmatch(r"[\w.:-]+", want["model"]) or not re.fullmatch(r"\w+", want["effort"]):
+        if not re.fullmatch(r"[\w.:-]+", want["model"]) or not re.fullmatch(r"\w*", want["effort"]):
             result["notes"].append("%s: not a model and effort name, left alone" % role)
             continue
         path = home / "agents" / (role + ".toml")
         text = path.read_bytes().decode("utf-8")
-        text = LINES["model"].sub('model = "%s"' % want["model"], text, count=1)
-        text = LINES["effort"].sub('model_reasoning_effort = "%s"' % want["effort"], text, count=1)
+        nl = "\r\n" if "\r\n" in text else "\n"
+        text = re.sub(LINES["effort"].pattern + r"\r?\n", "", text, count=1)
+        lines = ['model = "%s"' % want["model"]] + (['model_reasoning_effort = "%s"' % want["effort"]] if want["effort"] else [])
+        text = LINES["model"].sub(nl.join(lines), text, count=1)
         spare = path.with_name(path.name + ".tmp")
         spare.write_bytes(text.encode("utf-8"))
         os.replace(spare, path)
         want["state"] = "current"
-        result["changed"].append("%s: %s -> %s (%s)" % (role, want["now"]["model"], want["model"], want["effort"]))
+        result["changed"].append("%s: %s -> %s (%s)" % (role, want["now"]["model"], want["model"], want["effort"] or OPEN))
     return result
 
 
@@ -188,8 +193,8 @@ def main(argv=None) -> int:
         print("main session  %s (yours to change in config.toml)" % MAIN)
         for role, want in result["roles"].items():
             was = want.get("now", {})
-            moved = "  (now %s, %s)" % (was["model"], was["effort"]) if want["state"] == "change" else ""
-            print("%-12s  %s, %s  [%s; %s]%s" % (role, want["model"], want["effort"], want["why"], want["state"], moved))
+            moved = "  (now %s, %s)" % (was["model"], was["effort"] or OPEN) if want["state"] == "change" else ""
+            print("%-12s  %s, %s  [%s; %s]%s" % (role, want["model"], want["effort"] or OPEN, want["why"], want["state"], moved))
         for line in result.get("changed", []):
             print("changed  " + line)
         for note in result["notes"]:

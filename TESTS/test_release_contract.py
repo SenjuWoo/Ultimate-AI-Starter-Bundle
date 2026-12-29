@@ -15,7 +15,6 @@ import unittest
 from collections import Counter
 import json
 import re
-import sqlite3
 import subprocess
 import sys
 import zipfile
@@ -108,57 +107,18 @@ def doctor_fields() -> set[str] | None:
 SKILLS = {
     "ci-convergence": ("pushed sha", "required checks", "terminal"),
     "one-shot-completion": ("acceptance criteria", "implied deliverables", "verify"),
-    "fresh-install-proof": ("empty", "unicode", "idempotent"),
     "artifact-proof": ("built artifact", "extract", "entrypoint"),
-    "failure-recovery-loop": ("root cause", "smallest reproducer", "full gate"),
     "state-resumption": ("reconstruct", "actual files", "ledger"),
-    "dependency-capability-check": ("version", "capability", "fallback"),
-    "assumption-audit": ("assumption", "verify", "unknown"),
-    "regression-sweep": ("sibling", "regression", "changed boundary"),
-    "config-preservation": ("backup", "merge", "round-trip"),
     "path-portability": ("spaces", "unicode", "absolute"),
-    "version-sync": ("single source", "version", "drift"),
-    "side-effect-safety": ("irreversible", "scope", "rollback"),
     "real-boundary-testing": ("real boundary", "mock", "integration"),
-    "source-of-truth": ("authority", "derived", "drift"),
-    "requirements-traceability": ("requirement", "evidence", "coverage"),
-    "evidence-calibration": ("fact", "inference", "confidence"),
     "research-verification": ("primary source", "freshness", "corroborate"),
-    "edge-case-matrix": ("boundary", "empty", "malformed"),
     "reproducible-builds": ("deterministic", "toolchain", "hash"),
-    "migration-rollback": ("migration", "rollback", "backup"),
-    "security-boundaries": ("trust boundary", "least privilege", "untrusted"),
     "secret-hygiene": ("secret", "credential", "redact"),
-    "performance-evidence": ("profile", "baseline", "measure"),
-    "automation-first": ("manual step", "automate", "fallback"),
-    "api-compatibility": ("contract", "backward", "consumer"),
     "data-integrity": ("serialization", "atomic", "validate"),
-    "concurrency-safety": ("race", "lock", "idempotent"),
     "observability-first": ("logs", "diagnostic", "correlation"),
-    "condition-based-waiting": ("poll", "terminal state", "timeout"),
-    "failure-injection-testing": ("permission", "network", "partial"),
-    "upgrade-path-testing": ("previous version", "fresh install", "preserve"),
-    "process-lifecycle-cleanup": ("child process", "cleanup", "exit"),
     "shell-boundary-safety": ("quoting", "exit code", "powershell"),
-    "ambiguity-resolution": ("ambiguity", "assumption", "material"),
-    "contradiction-detection": ("conflict", "authority", "reconcile"),
-    "invariant-driven-design": ("invariant", "boundary", "violation"),
-    "adversarial-self-review": ("falsify", "counterexample", "evidence"),
-    "minimal-reproducer": ("smallest", "reproduce", "variable"),
-    "transactional-updates": ("atomic", "backup", "commit"),
-    "partial-success-accounting": ("partial", "status", "failure"),
-    "supply-chain-verification": ("provenance", "hash", "signature"),
-    "artifact-provenance": ("commit", "toolchain", "provenance"),
-    "numerical-sanity-check": ("units", "range", "magnitude"),
-    "fallback-degradation": ("fallback", "capability", "silent"),
-    "retry-idempotency": ("retry", "idempotent", "backoff"),
-    "error-taxonomy": ("transient", "permanent", "configuration"),
     "user-intent-lock": ("user intent", "acceptance", "optimization"),
-    "test-oracle-quality": ("oracle", "false positive", "mutation"),
-    "deterministic-selection": ("order", "tie-break", "deterministic"),
-    "compatibility-matrix": ("matrix", "platform", "version"),
     "environment-parity": ("environment", "ci", "production"),
-    "schema-evolution": ("schema", "migration", "backward"),
 }
 
 
@@ -426,19 +386,13 @@ def test_hermes_cost_contract() -> None:
     for path in (ROOT / "1-TAILORED-PROVIDER-TREES" / "Hermes" / "COPY-TO-PROVIDER-HOME" / "config.yaml",):
         cfg = read(path)
         # DeepSeek must actually execute/verify and long tasks must not die at an
-        # arbitrary turn ceiling. OpenRouter already retries provider backends,
-        # so keep Hermes' whole-request retry layer bounded.
+        # arbitrary turn ceiling.
         for token in (
             "max_turns: null",
             "max_iterations: null",
             "reasoning_effort: high",
-            "api_max_retries: 2",
             "tool_use_enforcement: true",
-            "execution_guidance: true",
             "intent_ack_continuation: true",
-            "stall_guards: true",
-            "task_completion_guidance: true",
-            "parallel_tool_call_guidance: true",
             "verify_on_stop: true",
             "abort_on_summary_failure: true",
             "auto_reload_on_config_change: false",
@@ -451,8 +405,6 @@ def test_hermes_cost_contract() -> None:
         # ~524k, which is a long, expensive turn past the range where most
         # models hold quality. Prune only when the reclaim is material.
         assert re.search(r"(?m)^\s*threshold_tokens:\s*320000\s*$", cfg), path
-        assert re.search(r"(?m)^\s*target_ratio:\s*0\.20\s*$", cfg), path
-        assert re.search(r"(?m)^\s*protect_last_n:\s*20\s*$", cfg), path
         assert re.search(r"(?m)^\s*min_tail_user_messages:\s*3\s*$", cfg), path
         assert re.search(r"(?m)^\s*max_attempts:\s*4\s*$", cfg), path
         # Proactive tool-result pruning must stay ON. It is the only mechanism
@@ -465,13 +417,11 @@ def test_hermes_cost_contract() -> None:
         # larger cache invalidation) and summarizes reasoning, not just blobs.
         assert re.search(r"(?m)^\s*proactive_prune_tokens:\s*80000\s*$", cfg), path
         assert re.search(r"(?m)^\s*proactive_prune_min_reclaim_tokens:\s*32768\s*$", cfg), path
-        assert re.search(r"(?m)^\s*micro_compact:\s*false\s*$", cfg), path
-        assert re.search(r"(?m)^\s*idle_compact_after_seconds:\s*0\s*$", cfg), path
-        defaults = read(ROOT / "TOOLS" / "Install-Provider-Starter-Settings.ps1")
-        assert "'compression.micro_compact'" not in defaults, (
-            "Hermes 1.1.2 retired compression.micro_compact; filling it through config set warns")
-
-        assert re.search(r"(?m)^\s*transient_retries:\s*1\s*$", cfg), path
+        # Keys Hermes no longer reads, and limits set below its own defaults: a
+        # starter must not hold a new user under what the host does by itself.
+        for gone in ("micro_compact", "flush_min_turns", "tirith", "skills_hub", "api_max_retries",
+                     "transient_retries", "hard_stop_enabled", "tool_output", "file_read_max_chars"):
+            assert gone not in cfg, (path, gone)
         assert re.search(r"(?m)^\s*cost_threshold_usd:\s*0\.01\s*$", cfg), path
         assert re.search(r"(?ms)^  background_review:\s*\n\s+enabled:\s*false\s*$", cfg), path
         # Compression inherits the main model: the summarizer prompt is its
@@ -490,7 +440,6 @@ def test_hermes_cost_contract() -> None:
 
         assert re.search(r"(?m)^\s*cache_ttl:\s*1h\s*$", cfg), path
         assert "response_cache: false" in cfg, path
-        assert "response_cache_ttl: 300" in cfg, path
         # Never globally auto-trust future third-party hooks.
         assert not re.search(r"(?m)^hooks_auto_accept:\s*true\s*$", cfg), path
     # Keep both distributable surfaces identical, not a raw local export.
@@ -973,41 +922,32 @@ def test_new_skill_descriptions_are_front_loaded() -> None:
 
 
 def test_megapack_consolidation_kept_every_game() -> None:
-    """Consolidation is structural. Losing a game to it would be a silent regression.
+    """Every game the 73 absorbed skills covered is still reachable from the router.
 
-    73 hand-installed skills became 8. 67 of them were single-file and 56% of the
-    pack's 188 KB was byte-identical boilerplate, so the entries were nearly free
-    to remove -- but the CONTENT was not, and it is carried verbatim into tier-3
-    reference files that cost nothing in the index.
+    9.13.0 replaced 48 pages of general advice with one table (`games.md`) that holds
+    the source of truth and the known trap per game, plus one page per engine.
     """
-    routers = {
-        CANON / "game-modding": 19,
-        CANON / "game-modding" / "references" / "paradox": 5,
-        CANON / "game-modding" / "references" / "unity": 7,
-        CANON / "game-modding" / "references" / "unreal": 3,
-        CANON / "game-modding" / "references" / "bethesda": 2,
-    }
-    for d, least in routers.items():
-        entry = d / ("GUIDE.md" if d.parent.name == "references" else "SKILL.md")
-        assert entry.is_file(), "%s router is missing" % d.name
-        refs = list((d / "references").glob("*.md"))
-        assert len(refs) >= least, (
-            "%s has %d reference(s), expected at least %d -- a game or workflow "
-            "reference was lost in consolidation" % (d.name, len(refs), least)
-        )
-
-    # Named games that must remain reachable, one per family, plus the auxiliary
-    # payloads that are easy to drop when moving trees around.
+    game_dir = CANON / "game-modding"
+    router = read(game_dir / "SKILL.md")
+    table = read(game_dir / "references" / "games.md")
+    # A page may belong to another skill the router names beside it.
+    homes = {"game-modding"} | set(re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)+)`", router))
+    for page in re.findall(r"`(references/[\w./-]+\.md)`", router):
+        assert any((CANON / home / page).is_file() for home in homes), (
+            "game-modding routes to a missing page: %s" % page)
+    for game in ("Stellaris", "Crusader Kings III", "Hearts of Iron IV", "Victoria 3", "Europa Universalis IV",
+                 "Starfield", "The Witcher 3", "Baldur's Gate 3", "Divinity: Original Sin 2", "Factorio",
+                 "Don't Starve Together", "Noita", "Garry's Mod", "Barotrauma", "Cities: Skylines II",
+                 "BeamNG.drive", "Arma 3", "DayZ", "Bannerlord", "Stardew Valley", "Terraria", "Valheim",
+                 "Subnautica", "Lethal Company", "Oxygen Not Included", "Kerbal Space Program", "Palworld",
+                 "Satisfactory", "XCOM 2"):
+        assert game in table, "%s lost its row in games.md" % game
+    for game in ("Slay the Spire", "No Man's Sky", "Project Zomboid", "Space Engineers", "Fallout 4",
+                 "Cyberpunk 2077", "Unity", "Unreal", "Godot"):
+        assert game in router, "%s is no longer routed" % game
     for rel in (
-        "game-modding/references/factorio.md",
-        "game-modding/references/cyberpunk2077.md",
         "game-modding/references/MODDING-LAWS.md",
-        "game-modding/references/ERROR-REGISTRY.json",
         "game-modding/references/new_version.py",
-        "game-modding/references/stardew-valley.md",
-        "game-modding/references/unity/references/valheim-jotunn.md",
-        "game-modding/references/unreal/references/palworld.md",
-        "game-modding/references/bethesda/references/starfield.md",
         "release-checklist/references/docs-heavy-repo-sweep.md",
         "mcp-server-diagnostics/references/provider-cli-ops.md",
     ):
@@ -1135,12 +1075,12 @@ def test_hermes_starter_every_model_follows_the_main_model() -> None:
         "the starter ships a fallback chain again; a weaker text-only model must "
         "not silently replace the main model")
     assert "fallback_chain:" not in text, (
-        "auxiliary.vision.fallback_chain is not a recognized Hermes key; it does nothing")
+        "the starter ships a vision fallback chain; every role follows the main model")
 
     aux_start = text.index("auxiliary:")
     aux_end = text.index("\ndisplay:", aux_start)
     aux = text[aux_start:aux_end]
-    for task in ("vision", "compression", "skills_hub", "approval", "mcp", "title_generation", "curator"):
+    for task in ("vision", "compression", "approval", "mcp", "curator"):
         m = re.search(r"(?ms)^  %s:\n(.*?)(?=^  [a-z_]+:|\Z)" % task, aux)
         assert m, "auxiliary.%s block missing" % task
         block = m.group(1)
@@ -1362,10 +1302,9 @@ def test_hermes_starter_carries_no_machine_state() -> None:
     assert "rimworld/config.yaml" in migration and "$maps['rimworld'] = $rimworldMap" in migration
     assert "$context7.args = @($context7.args" in migration
     repair = read(ROOT / "TOOLS/Install-Provider-Starter-Settings.ps1")
-    for key, value in (("compression.threshold_tokens", "320000"),
-                       ("compression.target_ratio", "0.20"),
-                       ("openrouter.response_cache", "false")):
-        assert re.search(r"'%s'\s*=\s*'%s'" % (re.escape(key), re.escape(value)), repair)
+    caps = re.search(r"(?m)^\$script:UabsHermesCaps = \[ordered\]@\{(.*)\}$", repair).group(1)
+    assert dict(re.findall(r"'([^']+)' = '([^']+)'", caps)) == {
+        "compression.threshold_tokens": "320000", "compression.proactive_prune_tokens": "80000"}
 
 
 def test_hermes_profile_prefs_converge_without_clobbering_user_choice() -> None:
@@ -2078,64 +2017,6 @@ def test_every_v5_helper_called_actually_exists() -> None:
     assert not missing, "undefined shared helper(s): " + "; ".join(sorted(missing))
 
 
-def test_hermes_stale_session_provider_migration() -> None:
-    migration = ROOT / "TOOLS" / "migrate_hermes_state_provider.py"
-    assert migration.is_file(), "Hermes state.db provider migration is missing"
-    with tempfile.TemporaryDirectory() as td:
-        root = Path(td)
-        db_path = root / "state.db"
-        db = sqlite3.connect(db_path)
-        db.execute(
-            "create table sessions (id text primary key, model_config text, billing_provider text)"
-        )
-        db.executemany(
-            "insert into sessions values (?, ?, ?)",
-            (
-                ("legacy", json.dumps({"model": "demo/model", "provider": "openrouter-extra"}), "openrouter-extra"),
-                ("legacy-prefixed", json.dumps({"model": "demo/model", "provider": "custom:openrouter-extra"}), "custom"),
-                ("current", json.dumps({"model": "demo/model", "provider": "openrouter"}), "openrouter"),
-            ),
-        )
-        db.commit()
-        db.close()
-
-        first = subprocess.run(
-            [sys.executable, str(migration), str(db_path)],
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        assert first.returncode == 0, first.stderr or first.stdout
-        db = sqlite3.connect(db_path)
-        rows = {
-            row[0]: (json.loads(row[1]), row[2])
-            for row in db.execute("select id, model_config, billing_provider from sessions")
-        }
-        db.close()
-        assert rows["legacy"] == ({"model": "demo/model", "provider": "openrouter"}, "openrouter")
-        assert rows["legacy-prefixed"] == ({"model": "demo/model", "provider": "openrouter"}, "custom")
-        assert rows["current"] == ({"model": "demo/model", "provider": "openrouter"}, "openrouter")
-        backups = list(root.glob("state.db.uabs-openrouter-extra-*.json"))
-        assert len(backups) == 1, "migration did not leave one targeted rollback record"
-        rollback = json.loads(backups[0].read_text(encoding="utf-8"))
-        assert all("model_config" not in row for row in rollback["rows"]), (
-            "targeted rollback copied the whole session config instead of only the changed fields"
-        )
-        assert {row["provider"] for row in rollback["rows"]} == {
-            "openrouter-extra", "custom:openrouter-extra"
-        }
-
-        second = subprocess.run(
-            [sys.executable, str(migration), str(db_path)],
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        assert second.returncode == 0, second.stderr or second.stdout
-        assert "migrated=0" in second.stdout
-        assert len(list(root.glob("state.db.uabs-openrouter-extra-*.json"))) == 1
-
-
 def test_hermes_openrouter_picker_uses_the_live_tool_catalog() -> None:
     shim = ROOT / "TOOLS" / "uabs_hermes_openrouter_catalog.py"
     assert shim.is_file(), "Hermes full OpenRouter catalog shim is missing"
@@ -2422,9 +2303,8 @@ def test_superpowers_loads_once_in_claude_and_grok() -> None:
     """Its 15 skills ship as copies; the starters must not switch the plugin on beside them."""
     trees = ROOT / "1-TAILORED-PROVIDER-TREES"
     claude = json.loads(read(trees / "Claude" / "COPY-TO-PROVIDER-HOME" / "settings.json"))
-    for key in ("enabledPlugins", "extraKnownMarketplaces"):
-        assert not [k for k in claude[key] if "superpowers" in k], f"the Claude starter still names Superpowers in {key}"
-    assert claude["enabledPlugins"]["ponytail@ponytail"] is False, "Ponytail is off until its mode is set"
+    assert not [k for k in claude["extraKnownMarketplaces"] if "superpowers" in k], "the Claude starter still names the Superpowers marketplace"
+    assert "enabledPlugins" not in claude, "the starter switches plugins on; the installer never merged that key and the choice is the user's"
     grok = read(trees / "Grok" / "COPY-TO-PROVIDER-HOME" / "config.toml").replace("\r\n", "\n")
     assert '\n[plugins]\ndisabled = ["superpowers"]\n' in grok + "\n" and grok.count("superpowers") == 1
 
@@ -2616,16 +2496,17 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
     saints = by_id["game-saints-row"]["detect"]
     assert saints.get("json"), "Saints Row detection fell back to every generic project.json"
     # Size budget for the wired instruction file. The limits, each read from the
-    # tool itself on 2026-12-10: Codex reads at most 32 KiB (32,768 BYTES) of
-    # instruction content (DEFAULT_PROJECT_DOC_MAX_BYTES) and cuts the rest;
+    # tool itself: Codex cuts PROJECT AGENTS.md files at 32 KiB, loads the global
+    # file this pack writes in full and warns when both together pass 32,768 bytes
+    # (project_doc_max_bytes, rust-v0.179.0);
     # Hermes cuts the middle out of a context file past max(20,000, window
     # tokens x 4 x 0.06) characters; Claude Code has no cap and warns past
-    # 40,000 characters per file; Grok loads files in full. 32,768 is therefore
-    # a hard limit in bytes for the Codex file and the pack's own budget in
-    # characters for the Claude file, which also carries the agent-team block.
+    # 40,000 characters per file; Grok loads files in full. 32,768 bytes is
+    # therefore the pack's own budget for the Codex file: a longer one still loads
+    # but leaves a project file no room before that warning.
     # Budget raised to 34,816 with the measured probe-campaign folds
-    # (2026-12-10); Claude warns past 40,000 chars/file. The Codex byte
-    # limit below stays hard at 32,768.
+    # (2026-12-10); Claude warns past 40,000 chars/file. The Codex
+    # budget below stays at 32,768 bytes.
     # Both carry the capped personal profile (6,000 max by design).
     def _len_norm(text: str) -> str:
         return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
@@ -2644,7 +2525,7 @@ def test_aio_prompt_cache_ci_and_game_profile_contract() -> None:
         f"union {len(_union)} + team {len(_team)} + profile allowance 6300"
     )
     assert len(_union.encode("utf-8")) + len(_codex_team.encode("utf-8")) + 6300 <= 32768, (
-        f"wired AGENTS.md would exceed Codex's 32 KiB instruction limit and be cut: "
+        f"wired AGENTS.md would exceed the pack's 32 KiB budget for the global Codex file: "
         f"union {len(_union.encode('utf-8'))} + codex_team {len(_codex_team.encode('utf-8'))} bytes + profile allowance 6300"
     )
 
@@ -3146,34 +3027,29 @@ def test_companion_registry_uses_the_published_owner_contracts() -> None:
 
 
 def test_pre_tool_gates_share_one_process() -> None:
-    """Four PreToolUse registrations were four Python starts per shell call; each could fail alone."""
+    """One Python start per shell command that a gate can act on, and none for the others."""
     hooks = ROOT / "TOOLS" / "hooks"
     dispatcher = read(hooks / "pre_tool_hook.py")
     prefilter = dispatcher.index("os._exit(0)")
     assert dispatcher.index("import json") > prefilter, "the dispatcher imports before its prefilter can leave"
     assert "subprocess" not in dispatcher, "the dispatcher must run the gates in-process"
-    for name in ("completeness_gate", "assumption_gate", "rtk_safe_hook", "hermes_gateway_guard"):
+    for name in ("completeness_gate", "hermes_gateway_guard"):
         assert '"%s": (' % name in dispatcher, name + " is not run by the dispatcher"
         assert "def answer_pre(" in read(hooks / (name + ".py")), name + " lost its in-process entry"
     wiring = ps_code(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")
     block = wiring.split("function New-HookBlock", 1)[1].split("\nif ($Uninstall)", 1)[0]
-    assert "$dispatcher.Name" in block and "--pre'" in block and "$g.Matcher" not in block, (
-        "PreToolUse is again registered once per gate")
+    assert block.count("$dispatcher.Name") == 2 and "$g.Matcher" not in block, "PreToolUse is again registered once per gate"
+    assert "$claudeRules[$tool]" in block and "'git *'" in wiring, "Claude Code starts the hook for every shell command again"
     assert "foreach ($gate in @($gates) + @($dispatcher) + @($postHook) + @($retiredHooks))" in wiring, (
         "an upgrade can no longer recognise the old per-gate entries, the dispatcher and retired hooks as bundle-owned")
     assert "'--stop-only'" in wiring and "--stop-only" in read(hooks / "hermes_wire.py"), (
         "Hermes keeps its per-gate pre_tool_call entries next to the dispatcher")
-    template = json.loads(read(hooks / "ultimate-bundle.json"))
-    commands = [h["command"] for g in template["hooks"]["PreToolUse"] for h in g["hooks"]]
-    assert commands == ['<PYTHON> "<HOOKS>/pre_tool_hook.py" --pre'], commands
-    post = [h["command"] for g in template["hooks"]["PostToolUse"] for h in g["hooks"]]
-    assert post == ['<PYTHON> "<HOOKS>/post_tool_hook.py" --post'], post
     assert "PostToolUse = $post" in block and "'PreToolUse','PostToolUse','Stop'" in wiring, (
         "the post-tool hook is no longer wired or no longer recognised on upgrade/uninstall")
-    # The line-ending guard is retired (.gitattributes gives endings to git): an
-    # install removes its provider entries and its installed copy.
-    assert not (hooks / "eol_guard.py").exists(), "the retired line-ending guard ships again"
-    assert "$retiredHooks = @(@{ Name = 'eol_guard.py' })" in wiring, "an upgrade no longer removes eol_guard.py"
+    # A retired hook ships no script, and an install removes its entries and its copy.
+    for retired in ("eol_guard.py", "assumption_gate.py", "rtk_safe_hook.py"):
+        assert not (hooks / retired).exists(), retired + " ships again"
+        assert "@{ Name = '%s' }" % retired in wiring, "an upgrade no longer removes " + retired
     post_run = subprocess.run([sys.executable, str(hooks / "post_tool_hook.py"), "--selftest"],
                               cwd=str(ROOT), capture_output=True, text=True, timeout=120)
     assert post_run.returncode == 0 and post_run.stdout.strip().endswith("PASS"), post_run.stdout + post_run.stderr
@@ -3300,7 +3176,6 @@ def main() -> int:
         test_no_age_adjudication_wording_ships_anywhere_live,
         test_no_skill_script_hardcodes_a_machine_path,
         test_every_v5_helper_called_actually_exists,
-        test_hermes_stale_session_provider_migration,
         test_hermes_openrouter_picker_uses_the_live_tool_catalog,
         test_a_profile_scoped_hermes_home_resolves_to_the_real_home,
         test_preamble_has_stable_ownership_boundaries,
@@ -3320,7 +3195,7 @@ def main() -> int:
         test_root_changelog_stays_small_and_points_at_its_archive,
         test_no_shipped_text_file_carries_a_stray_control_character,
         test_rtk_catalog_entry_keeps_its_windows_caveat,
-        test_rtk_safe_hook_is_default_narrow_and_self_testing,
+        test_rtk_is_a_command_and_never_a_rewrite_hook,
         test_migrator_converges_plugins_additively_and_proves_the_payload,
         test_readme_does_not_promise_a_web_backend_the_pack_never_installs,
         # v8.6.2 -- the Codex skills index, counted instead of inferred.
@@ -3792,10 +3667,6 @@ def test_retired_github_package_cannot_become_live_config() -> None:
         CANON / "mcp-server-diagnostics" / "references" / "provider-cli-ops.md",
     ):
         assert retired not in read(path), f"retired GitHub npm server is still recommended by {path}"
-    toolbelt = ps_code(ROOT / "TOOLS" / "Build-Toolbelt.ps1")
-    assert "Test-UabsGrokInheritsClaudeMcp" in toolbelt, (
-        "the toolbelt reports Claude MCPs as active in Grok even when the bundle disables that import"
-    )
 
 
 def test_hermes_readme_matches_the_shipped_starter() -> None:
@@ -3850,6 +3721,13 @@ def test_hermes_starter_declares_the_catalog_schema() -> None:
         "the Hermes starter schema drifted from CATALOG.json; a fresh install "
         "would immediately need a runtime migration"
     )
+    # An older stamp makes Hermes migrate a brand-new home as if it were an old one.
+    source = Path(os.environ.get("LOCALAPPDATA", "")) / "hermes" / "hermes-agent" / "hermes_cli" / "config_defaults.py"
+    if source.is_file():
+        current = re.search(r'(?m)^    "_config_version": (\d+),', source.read_text(encoding="utf-8"))
+        assert not current or int(current.group(1)) == schema, (
+            f"the installed Hermes is at config version {current.group(1)}, the starter at {schema}: "
+            "check what its migrations would change, then update CATALOG.json and the starter")
 
 
 def test_starter_installer_refuses_the_shape_not_the_symptoms() -> None:
@@ -4204,10 +4082,9 @@ def test_rtk_catalog_entry_keeps_its_windows_caveat() -> None:
         "rtk's measured rewrite table includes wrong-answer and mutating paths; "
         "the catalog must keep the broad upstream hook off"
     )
-    safe = rtk.get("safe_hook_policy") or {}
-    assert safe.get("enabled") is True and safe.get("broad_upstream_hook") is False, (
-        "the catalog no longer distinguishes the bundle allowlist from RTK's "
-        "broad upstream hook"
+    assert "safe_hook_policy" not in rtk, (
+        "the catalog lists an rtk hook again; the bundle's own was retired in 9.13.0 "
+        "because none of 38,301 recorded commands qualified for it"
     )
     discouraged = (rtk.get("discouraged_provider_plugins") or {}).get("Hermes") or []
     assert "rtk-rewrite" in discouraged, (
@@ -4282,38 +4159,13 @@ def test_rtk_catalog_entry_keeps_its_windows_caveat() -> None:
     )
 
 
-def test_rtk_safe_hook_is_default_narrow_and_self_testing() -> None:
-    """Default RTK must never mean enabling its broad rewrite table."""
-    hook = ROOT / "TOOLS" / "hooks" / "rtk_safe_hook.py"
-    catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
-    rtk_version = next(c["version"] for c in catalog["components"] if c.get("id") == "rtk")
-    source = read(hook)
-    assert f'EXPECTED_RTK_VERSION = "{rtk_version}"' in source, (
-        "the safe hook is not pinned to the RTK rewrite table measured by CATALOG"
-    )
-    result = subprocess.run(
-        [sys.executable, str(hook), "--selftest"],
-        cwd=str(ROOT), capture_output=True, text=True, timeout=20,
-    )
-    assert result.returncode == 0 and "SELFTEST: PASS" in result.stdout, (
-        "rtk_safe_hook.py rejected its allow/deny matrix:\n" +
-        (result.stdout + result.stderr)
-    )
-
+def test_rtk_is_a_command_and_never_a_rewrite_hook() -> None:
+    """RTK ships as a command; nothing rewrites a model's commands behind its back."""
     installer = read(ROOT / "INSTALL-AIO.ps1")
     default = re.search(r"\[string\[\]\]\$Components\s*=\s*@\((.*?)\),", installer, re.S)
     assert default and "'rtk'" in default.group(1), "rtk is no longer in the default install"
     assert "rtk init" not in installer, "the installer re-enabled RTK's broad upstream hook"
-
-    wiring = read(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")
-    assert "rtk_safe_hook.py" in wiring and "Stop = $false" in wiring, (
-        "the narrow hook is missing or was accidentally wired as a Stop gate"
-    )
-    assert "--pre-only" in wiring and "--pre-only" in read(ROOT / "TOOLS" / "hooks" / "hermes_wire.py"), (
-        "Hermes no longer keeps RTK routing out of pre_verify"
-    )
-    dispatcher = read(ROOT / "TOOLS" / "hooks" / "pre_tool_hook.py")
-    assert '"rtk_safe_hook": (' in dispatcher, "the PreToolUse dispatcher lost safe RTK routing"
+    assert "updatedInput" not in read(ROOT / "TOOLS" / "hooks" / "pre_tool_hook.py"), "a hook rewrites commands again"
 
     preamble = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
     for raw_surface in ("diff/show/log/find/search/read/curl/gh", "mutating Git", "machine-readable"):
@@ -4632,9 +4484,8 @@ def test_rtk_is_documented_as_a_git_tool_not_a_general_filter() -> None:
     # And the hook decision has to stay attached to its evidence.
     rtk_section = readme.split("### rtk:", 1)[1].split("\n### ", 1)[0]
     assert "not rewritten" in rtk_section, (
-        "the README dropped the rewrite table showing that `npm test`, `curl` "
-        "and `python x.py` are NOT rewritten -- which is why the hook does not "
-        "deliver the only strong non-git rows"
+        "the README dropped the row saying that RTK's own table leaves `npm test` "
+        "and `python x.py` alone -- the commands where a filter would save most"
     )
 
 def test_retired_marketplaces_are_unregistered_not_just_undeployed() -> None:
@@ -5279,7 +5130,9 @@ def test_new_creative_skills_are_pinned_and_single_writer() -> None:
     # real skill as `img2threejs` into every app. A bundle pointer of the same
     # name collided with that link and aborted the install, so it is retired.
     assert not (CANON / "img2threejs").exists(), "the img2threejs pointer is back; AssetForge owns the skill"
-    assert "npx img2threejs install" in read(CANON / "ai-tooling-stack" / "SKILL.md")
+    # Its npx installer does not support Windows (upstream docs/INSTALL.md, v2.6.1).
+    stack = read(CANON / "ai-tooling-stack" / "SKILL.md")
+    assert "img2threejs" in stack and "npx img2threejs install" not in stack
     ui_skill = read(CANON / "impeccable" / "SKILL.md")
     assert impeccable["version"] == "3.6.1" and impeccable["skill_version"] == "4.1.3"
     assert impeccable["skill_asset_sha256"] == "fdcb41a24ddfb613786e3141bc7bb8466a406ffbd437a2e302f4ca70181bed9f"
@@ -5506,7 +5359,7 @@ def test_maintenance_catalog_targets_remain_scoped() -> None:
     doctor = read(ROOT / "TOOLS/Test-Installed-State.ps1")
     assert "$startupProbe" in doctor and "failing bundle-owned catalog hook" in doctor
     wire = read(ROOT / "TOOLS/Install-Completeness-Gate.ps1")
-    assert "Get-UabsPythonExecutable" in wire and "Invoke-UabsHermesPython -HermesExe $hx -PythonArgs $args" in wire
+    assert "Get-UabsPythonExecutable" in wire and "Invoke-UabsHermesPython -HermesExe $hx -PythonArgs $wireArgs" in wire
     starter = read(ROOT / "TOOLS/Install-Provider-Starter-Settings.ps1")
     inventory = starter.split("function Remove-UabsHermesLegacyOpenRouterExtra", 1)[1].split("function Install-UabsHermesOpenRouterCatalogShim", 1)[0]
     assert "$_ -isnot [System.Management.Automation.ErrorRecord]" in inventory
@@ -5938,8 +5791,8 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
         assert "Creative scope" not in text, f"{path}: carries a copy of the creative-scope paragraph"
     import tomllib
     codex_expected = {
-        "worker": ("gpt-6.3-astra", "medium"),
-        "verifier": ("gpt-6.3-astra", "medium"),
+        "worker": ("gpt-6.3-astra", None),
+        "verifier": ("gpt-6.3-astra", None),
         "researcher": ("gpt-6.3-astra", "medium"),
         "explorer": ("gpt-6.3-astra", "medium"),
         "runner": ("gpt-6.3-astra", "low"),
@@ -5947,12 +5800,14 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
     for path in (folder / "Codex").glob("*.toml"):
         data = tomllib.loads(read(path))
         want_keys = {"name", "description", "model", "model_reasoning_effort", "model_verbosity", "developer_instructions"}
+        if codex_expected[path.stem][1] is None:  # a written effort cannot be raised at spawn time
+            want_keys.remove("model_reasoning_effort")
         if path.stem == "explorer":
             want_keys.add("sandbox_mode")
             assert data.get("sandbox_mode") == "read-only"
         assert set(data) == want_keys, path.name
         assert data["name"] != "default", f"{path.name} replaces Codex default"
-        assert (data["model"], data["model_reasoning_effort"]) == codex_expected[path.stem], path.name
+        assert (data["model"], data.get("model_reasoning_effort")) == codex_expected[path.stem], path.name
         assert data["model_verbosity"] == "low", path.name
     def front(path):
         return dict(line.split(": ", 1) for line in read(path).split("---")[1].strip().splitlines()
@@ -5980,8 +5835,12 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
     assert "if ($tierOurs) { Remove-Item" in step, "-SkipProviderAgents can delete a user's file"
     assert (ROOT / "BUNDLED-TOOLS" / "codex-team" / "AGENT-TEAM.md").is_file()
     codex_team = read(ROOT / "BUNDLED-TOOLS" / "codex-team" / "AGENT-TEAM.md")
+    codex_cfg_features = tomllib.loads(read(ROOT / "1-TAILORED-PROVIDER-TREES" / "Codex" / "COPY-TO-PROVIDER-HOME" / "config.toml"))["features"]
     assert "The main session runs `gpt-6.3-astra`; never switch it" in codex_team and "never put an agent on anything below 6.3" in codex_team, \
         "Codex routing no longer keeps the main session on gpt-6.3-astra and its agents on 6.3 or newer"
+    # Codex 0.172 replaced send_input, and a spawn copies the whole chat unless told not to.
+    assert 'fork_turns: "none"' in codex_team and "followup_task" in codex_team and "send_input" not in codex_team
+    assert codex_cfg_features.get("omit_skill_descriptions") is False, "Codex hides every skill description again"
     assert "uabs codex-models" in codex_team and "eyeproof model" in codex_team and "**Every side.**" in codex_team
     for old_model in ("gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"):
         assert old_model not in codex_team and old_model not in read(ROOT / "INSTRUCTION-FILES" / "Codex-AGENTS.md"), \
@@ -5992,7 +5851,7 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
     codex_cfg = tomllib.loads(read(ROOT / "1-TAILORED-PROVIDER-TREES" / "Codex" / "COPY-TO-PROVIDER-HOME" / "config.toml"))
     assert codex_cfg.get("model") == "gpt-6.3-astra" and codex_cfg.get("model_reasoning_effort") == "high"
     assert codex_cfg.get("model_verbosity") == "low" and codex_cfg.get("service_tier") == "default"
-    assert codex_cfg.get("agents") == {"max_depth": 1, "max_threads": 6}
+    assert codex_cfg.get("agents") == {"max_concurrent_threads_per_session": 6}
     # Grok reads Claude's instruction file and agents unless told not to: the
     # contract then loads twice and the agents carry model names Grok cannot route.
     common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
@@ -6015,7 +5874,8 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     read_only = {"Read", "Grep", "Glob"}
     tiers = {  # name: (model, effort, tools or None for all, omitClaudeMd)
         "planner": ("opus", "high", read_only | {"WebFetch", "WebSearch", "Write", "Edit"}, True),
-        "implementer": ("opus", "high", read_only | {"Edit", "Write", "Bash", "PowerShell", "WebFetch", "WebSearch"}, True),
+        "implementer": ("opus", "high", read_only | {"Edit", "Write", "Bash", "PowerShell", "WebFetch", "WebSearch",
+                                                         "mcp__toolbox__*", "mcp__context7__*"}, True),
         "worker": ("sonnet", "medium", read_only | {"Edit", "Write", "Bash", "PowerShell"}, True),
         "verifier": ("sonnet", "high", read_only | {"Bash", "PowerShell", "WebFetch"}, True),
         "researcher": ("sonnet", "medium", read_only | {"WebFetch", "WebSearch"}, True),
@@ -6038,6 +5898,13 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
         else:
             assert {t.strip() for t in found.group(1).split(",")} == tools, f"{name} tools drift: {found.group(1)}"
         assert "uabs-managed: claude-agent-tier" in agent
+        # The builder waits minutes on builds and lost a five-minute cache each time; the others do not gain.
+        assert ("cacheTtl: 1h" in front) == (name == "implementer"), f"{name}: cache lifetime drift"
+        # 2.1.354 attaches the advisor to every subagent whatever disallowedTools says (254 calls in 8 days).
+        assert "Never call the `advisor` tool" in agent.split("---", 2)[2], f"{name} is not told to leave the advisor alone"
+        body = agent.split("---", 2)[2]
+        for tool in ("Monitor", "ToolSearch"):
+            assert not re.search(rf"\b{tool}\b", body) or (tools and tool in tools), f"{name} is told to use {tool}, which its tools list removes"
     worker = read(folder / "worker.md").split("---")[1]
     # 2026-12-02: with no tools list the builders inherited every app UI tool
     # (Artifact, the in-app browser, widgets, session cards) and started at ~75k
@@ -6059,8 +5926,7 @@ def test_claude_subagent_tiers_match_model_to_work() -> None:
     # 2026-12-21: Opus 5.6 replaced Fable 5.2 as the top tier (AA 65 vs 62 at
     # half the price) and Sonnet 5.6 is the daily driver. No agent pins fable.
     assert "model: fable" not in "".join(read(p) for p in folder.glob("*.md")), "an agent still runs the retired Fable tier"
-    # 109 of 148 logged advisor calls came from subagents (~187k uncached tokens
-    # each). A tools allowlist does not remove the advisor; only disallowedTools does.
+    # The denylist entry stays for the day the host honours it; the body line above does the work now.
     for agent in ("Explore", "implementer", "planner", "researcher", "runner", "verifier", "worker"):
         head = read(folder / (agent + ".md")).split("---")[1]
         banned = [line for line in head.splitlines() if line.startswith("disallowedTools:")]
@@ -6377,8 +6243,8 @@ Write-Output 'install went on'
 def test_project_map_rule_and_lazy_hermes_hook_are_shipped() -> None:
     """Every new chat is told the project map exists, and every Hermes layout gets the lazy hook."""
     aio = read(ROOT / "0-NATIVE-REASONING" / "AIO-INSTRUCTION.md")
-    for needle in ("PROJECT-MAP.md", "uabs map init --root .", "uabs map check --root .",
-                   "before finishing such a change", "status in `STATE.md`"):
+    for needle in ("PROJECT-MAP.md", "uabs map init --root .", "uabs map check --root . --strict",
+                   "Update it in the change that moves files", "No status, tasks"):
         assert needle in aio, f"always-on contract lost the project-map rule: {needle!r}"
     for name in ("CLAUDE.md", "Codex-AGENTS.md", "Grok-AGENTS.md", "Kimi-AGENTS.md",
                  "Hermes-SOUL.md", "Antigravity-AGENTS.md"):

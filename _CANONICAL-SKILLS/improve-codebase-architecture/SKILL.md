@@ -1,7 +1,6 @@
 ---
 name: improve-codebase-architecture
 description: "Architecture scan for module deepening opportunities, interactive HTML diagram output, and design review."
-disable-model-invocation: true
 ---
 
 # Improve Codebase Architecture

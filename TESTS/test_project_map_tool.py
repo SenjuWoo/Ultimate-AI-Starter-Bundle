@@ -89,6 +89,81 @@ class ProjectMapCheck(unittest.TestCase):
         self.assertEqual(project_map.init(self.root), 1)
         self.assertTrue(target.read_text(encoding="utf-8").endswith("custom\n"))
 
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=", *args],
+                       check=True, capture_output=True, text=True, timeout=60)
+
+    def commit_map(self, text):
+        """A repo whose map is stamped with the commit that holds the project files."""
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "files")
+        (self.root / "PROJECT-MAP.md").write_text(text, encoding="utf-8")
+        self.assertEqual(project_map.stamp(self.root), 0)
+
+    def test_a_fresh_map_is_prefilled_and_fails_until_it_is_filled(self):
+        self.assertEqual(project_map.init(self.root), 0)
+        text = (self.root / "PROJECT-MAP.md").read_text(encoding="utf-8")
+        self.assertIn("| `src/` | unverified | - |", text)
+        self.assertIn("| `src/app.py` | unverified | - |", text)
+        code, result = project_map.check(self.root)
+        self.assertEqual(code, 1)
+        self.assertEqual(result["unverified_rows"], 4, text)   # one entry point, three top-level names
+        self.assertEqual(result["empty_sections"], ["Commands"])
+        self.assertTrue(any("template text" in error for error in result["errors"]))
+
+    def test_a_blank_template_is_not_a_map(self):
+        template = (ROOT / "PROJECT-TEMPLATE" / "PROJECT-MAP.md").read_text(encoding="utf-8")
+        (self.root / "PROJECT-MAP.md").write_text(template, encoding="utf-8")
+        code, result = project_map.check(self.root)
+        self.assertEqual(code, 1)
+        self.assertEqual(result["empty_sections"], list(project_map.FILLED_SECTIONS))
+
+    def test_wiring_and_command_paths_are_checked(self):
+        text = valid_map().replace("| `src/app.py` | tests | import | both rows |",
+                                   "| `src/app.py` | `Run-Thing`, `settings.json`, `src/gone.py` | `~/.x/y.json` | `lib/` |")
+        text = text.replace("- Test: pytest", "- Test: `python tests/test_app.py`\n- Sub: `cd tests && python test_app.py`\n- Build: `python tools/none.py --out <file.py>`")
+        (self.root / "PROJECT-MAP.md").write_text(text, encoding="utf-8")
+        _, result = project_map.check(self.root)
+        self.assertEqual([(b["section"], b["path"]) for b in result["broken_paths"]],
+                         [("wiring", "src/gone.py"), ("wiring", "lib/"), ("commands", "tools/none.py")])
+
+    def test_files_added_after_the_stamp_are_named(self):
+        self.commit_map(valid_map())
+        (self.root / "src" / "db.py").write_text("x = 1\n", encoding="utf-8")
+        (self.root / "tests" / "test_app.py").write_text("pass\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "more")
+        code, result = project_map.check(self.root)
+        self.assertEqual(code, 0, result["errors"])
+        self.assertIn("src/db.py", " ".join(result["warnings"]))
+        code, result = project_map.check(self.root, strict=True)
+        self.assertEqual(code, 1)
+        self.assertEqual(result["drift"]["uncovered"], ["src/db.py"])
+        # A row for the folder covers what is added to it.
+        path = self.root / "PROJECT-MAP.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("| `README.md` |", "| `src/` | code | - |\n| `README.md` |"), encoding="utf-8")
+        code, result = project_map.check(self.root, strict=True)
+        self.assertEqual(code, 0, result["errors"])
+        self.assertTrue(any("confirm the rows" in warning for warning in result["warnings"]))
+
+    def test_an_unknown_stamp_only_warns(self):
+        self.commit_map(valid_map())
+        path = self.root / "PROJECT-MAP.md"
+        path.write_text(valid_map(), encoding="utf-8")   # stamped abcdef123456, not in this repo
+        code, result = project_map.check(self.root, strict=True)
+        self.assertEqual(code, 0, result["errors"])
+        self.assertTrue(any("not in this clone" in warning for warning in result["warnings"]))
+
+    def test_local_only_and_template_folders_need_no_row(self):
+        (self.root / "_PROJECT-TEMPLATE").mkdir()
+        (self.root / "private-notes").mkdir()
+        (self.root / "private-notes" / "a.txt").write_text("x", encoding="utf-8")
+        (self.root / ".gitignore").write_text("private-notes/\n", encoding="utf-8")
+        self.commit_map(valid_map())
+        self.assertEqual(project_map.top_level_entries(self.root), ["PROJECT-MAP.md", "README.md", "src/", "tests/"])
+
     def test_valid_map_passes_strict(self):
         (self.root / "PROJECT-MAP.md").write_text(valid_map(), encoding="utf-8")
         code, result = project_map.check(self.root, strict=True)

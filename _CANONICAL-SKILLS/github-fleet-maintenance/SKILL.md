@@ -63,11 +63,9 @@ Some of the user's repos (SkyrimForge, Ultimate-AI-Starter-Bundle) gate tracked 
 
 ## Security alerts cleanup
 
-On every repository you create or update, query the open alerts and fix the cause in the same turn. Run `uabs alerts -Repo OWNER/REPO`, or `gh api` `repos/{o}/{r}/dependabot/alerts?state=open`, `/code-scanning/alerts?state=open`, and `/secret-scanning/alerts?state=open`, plus `GET /repos/{o}/{r}/code-quality/setup` and `code-quality/findings?state=open`. A secret row is number, `secret_type`, and url. `code_quality=unavailable` (403 or 404) is not an empty clean scan and is not a switch to turn on. A failed query is `flags=unknown`, not zero. Do not dismiss an alert. Do not PATCH code quality, validity checks, or non-provider patterns on. Validity checks and non-provider patterns need organization Secret Protection. Code Quality spends Actions minutes and needs a paid plan.
+After a push, a new repository or a dependency update, clear the open alerts: `release-checklist` (`references/ci-convergence/references/github-alerts.md`, `uabs alerts`). Code Quality spends Actions minutes and needs a paid plan; validity checks and non-provider patterns need organization Secret Protection: leave them off.
 
-Fix a Dependabot alert by updating or replacing that dependency. Fix a code-scanning alert at the path and line it names. Remove a secret from the tree and rotate it. Push the fix and query again. Do not rewrite a vendored third-party tree just to silence a scanner.
-
-A fleet pass uses the same allowlist. Code-scanning location fields live at `.most_recent_instance.location.{path,start_line}` (shortcut fields return null on list endpoints). Never print a secret body.
+Fix a Dependabot alert by updating or replacing that dependency. Fix a code-scanning alert at the path and line it names (`.most_recent_instance.location.{path,start_line}`; the shortcut fields are null on list endpoints). Remove a secret from the tree and rotate it. Do not rewrite a vendored third-party tree just to silence a scanner.
 
 **ReDoS in PowerShell string regexes (CodeQL py/redos)** — vulnerable shape `` r'"(?:`.|[^"\r\n])*"' ``: backtick matches BOTH alternation branches → exponential backtracking. Correct fix makes branches DISJOINT by excluding the backtick from the class: `` r'"(?:[^"`\r\n]|`.)*"' ``. Two failed shortcuts to never repeat:
 1. Reordering alternation alone is NOT enough — `` [^"\r\n] `` still admits the backtick; CodeQL re-flags and it stays exponential on unterminated strings.

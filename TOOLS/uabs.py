@@ -30,10 +30,11 @@ TOOLS = {
     "lesson": ("lesson.py", "drop <owner|project> --title ...: hand a finding to its owner"),
     "report": ("field_report.py", "<owner> --title ...: record a defect in a forge"),
     "upstream": ("upstream_watch.py", "newer versions of what the forges build on"),
-    "lock": ("machine_lock.py", "take turns on a shared resource (GPU, a game, a heavy build)"),
+    "lock": ("machine_lock.py", "run <gpu|cpu|screen> -- <command>: take turns on a shared resource across all sessions"),
     "prune": ("prune_backups.py", "<project>: keep the current version and one rollback"),
-    "paths": ("app_paths.py", "--fix: make installed apps and forges answer by name"),
-    "owners": ("companion_registry.py", "--verify: every forge on this machine, its id and folder"),
+    "backup": ("release_backup.py", "[--apply]: keep the newest release archive of each of your repositories in one folder"),
+    "paths": ("app_paths.py", "--fix: make installed apps and forges answer by name, with their skill in every AI app"),
+    "owners": ("companion_registry.py", "--verify: every forge on this machine, its id, folder and installed skill"),
     "forges": ("companion_doctor.py", "run the installed forges' own health checks"),
     "mcp": ("Set-McpProfile.ps1", "-Auto -Path <project>: turn on the MCP servers a project needs"),
     "handshake": ("Test-McpHandshake.ps1", "start a configured MCP server and list its tools"),
@@ -50,6 +51,10 @@ TOOLS = {
     "install": ("Ensure-Tools.ps1", "find or install the bundle's command-line tools"),
     "doctor": ("Test-Installed-State.ps1", "check this machine's bundle install"),
 }
+
+# These work on the whole pack, so they run from its folder only. The installer copies
+# every other tool, with what it imports, so it outlives the folder a ZIP was unpacked in.
+NEEDS_PACK = {"mcp", "handshake", "install", "doctor"}
 
 
 def folders():

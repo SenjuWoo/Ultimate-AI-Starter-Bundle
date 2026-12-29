@@ -54,6 +54,21 @@ file, which is the case that matters. Converge the new SHA (ci-convergence /
 Wait-External) and read its verdict back before calling the manifest fixed: a
 fix-push whose own CI was never read is an assumption, not a repair.
 
+## Publishing
+
+Bundle releases publish themselves: `.github/workflows/release.yml` runs after
+CI passes on a main commit whose `VERSION.txt` has no tag yet, waits for every
+other check, builds twice, requires identical bytes, attaches checksums, a build
+receipt, an SBOM and the observed checks, attests, publishes and re-downloads to
+compare. Manual fallback: `TOOLS/Build-Release.ps1`.
+
+## Evidence commit
+
+This bundle records a release's CI, Release and alert read-backs in an evidence commit
+(STATE, QUALITY, PLAN). That push starts a second full CI run on the evidence commit: wait
+for its exact-SHA checks and alerts before reporting done, and report them in the session.
+Never commit that second read-back, or every evidence commit would need its own.
+
 ## Architecture decisions
 
 `docs/decisions/` holds one ADR per decision a future maintainer could undo by

@@ -90,7 +90,7 @@ voice) with verified code and weight licenses, read `references/free-creative-to
 | Photogrammetry / scan cleanup | **Meshroom**, **COLMAP** | textured mesh |
 | UI mockups and design handoff | **Penpot** | design file, SVG |
 | Fonts | **Google Fonts** (OFL/Apache) | TTF/WOFF2 |
-| Image-to-3D base mesh | **img2threejs** (AssetForge-owned; `npx img2threejs install` links its own skill) | Three.js factory or GLB; judge it with `eyeproof model FILE --reference PICTURE` (`visual-verification`, "A 3D asset is judged from every side") |
+| Image-to-3D base mesh | **img2threejs** (AssetForge-owned; Windows: `git clone --branch <release tag> https://github.com/img2threejs/img2threejs` into `~/.claude/skills` and `~/.agents/skills`; macOS and Linux: its npx installer) | Three.js factory or GLB; judge it with `eyeproof model FILE --reference PICTURE` (`visual-verification`, "A 3D asset is judged from every side") |
 | Generative sketches and textures | p5.js or a seeded canvas/NumPy script | canvas/PNG |
 | Free finished assets | **Kenney**, **Poly Haven**, **ambientCG**, **Quaternius** | CC0 models, textures, audio, UI |
 

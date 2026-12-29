@@ -8,7 +8,7 @@ nothing was watching.
 
 - Main model: deepseek/deepseek-v4.1-flash-1214 (OpenRouter), reasoning_effort: high, max_turns: null (unlimited)
 - Compression threshold_tokens: 320000, lean tail (tool-result prune from 80000)
-- Auxiliary tasks: vision, compression, skills_hub, approval, mcp and curator inherit the main model
+- Auxiliary tasks: vision, compression, approval, mcp and curator inherit the main model
   (provider auto); title generation is off
 - Delegation: built-in default backend inherits the main model (empty model/provider);
   MoA preset ships disabled and every slot names the main model

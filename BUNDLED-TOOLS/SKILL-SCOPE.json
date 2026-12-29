@@ -1,71 +1,170 @@
 {
   "schema": 1,
-  "note": "Domain skill families that only matter for one kind of work. Claude lists them by name only (skillOverrides name-only: still callable, no description in every request). Hermes named profiles disable the families that are not theirs (skills.disabled). The default Hermes profile and every other provider are left as they are. TOOLS/skill_scope.py applies this; --undo removes only what it added.",
+  "note": "Domain skill families that only matter for one kind of work. Claude lists them by name only (skillOverrides name-only: still callable, no description in every request). Hermes named profiles disable the families that are not theirs (skills.disabled). Codex shortens its own listing to a fixed budget and cannot call a disabled skill at all, so nothing is disabled there. The default Hermes profile and every other provider are left as they are. TOOLS/skill_scope.py applies this; --undo removes only what it added.",
   "protected": "(?i)adult|nsfw|unrestrain|sexlab|ostim|lewd|erotic|sillytavern",
   "families": {
     "roblox": {
       "owner": "roblox-forge",
-      "prefixes": ["roblox-"],
-      "keep_described": ["roblox-game-development"]
+      "prefixes": [
+        "roblox-"
+      ],
+      "keep_described": [
+        "roblox-game-development"
+      ]
     },
     "skyrim": {
       "owner": "skyrim-forge",
-      "prefixes": ["skyrim-"],
+      "prefixes": [
+        "skyrim-"
+      ],
       "names_from_pack": "skyrim",
-      "keep_described": ["skyrim-tool-router", "skyrim-memory"]
+      "keep_described": [
+        "skyrim-tool-router",
+        "skyrim-memory"
+      ]
     },
     "unity-official": {
       "owner": "Unity's published agent skills (installed outside the bundle)",
       "names": [
-        "2d-pixel-perfect", "asset-transformer-toolkit", "audio-setup-mixers", "build-gtk", "build-live-game",
-        "craft-game-floors", "create-2d-physics", "create-tile-palette-or-rule-tiles", "generate-editor-search-query",
-        "implement-in-app-purchases", "initialize-ai-navigation", "levelplay-unity-integration", "localization",
-        "manage-sprite-atlas", "migrate-birp-to-urp", "new-unity-project", "optimize-audio", "optimize-text-mesh-pro",
-        "optimize-web", "physics-3d-collision", "project-auditor-fixes", "setup-multiplayer-services",
-        "setup-vivox-voice-chat", "shader-graph-create-custom-node", "sprite-editor", "sprite-segment-3x3grid", "ui",
-        "ui-imgui", "ui-ugui", "ui-uitk", "unity-cli", "unity-package-management", "unity-pipeline",
-        "urp-postprocessing", "validate-urp-render-graph-renderer-feature"
+        "build-gtk",
+        "build-live-game",
+        "build-multiplayer-game",
+        "configure-2d-pixel-perfect",
+        "craft-game-floors",
+        "create-2d-physics",
+        "create-tile-palette-or-rule-tiles",
+        "create-ui",
+        "create-xr",
+        "fix-3d-physics-collisions",
+        "generate-editor-search-query",
+        "implement-in-app-purchases",
+        "import-and-optimize-cad-models",
+        "initialize-ai-navigation",
+        "instrument-game-telemetry",
+        "levelplay-unity-integration",
+        "light-scene",
+        "localize-unity-project",
+        "manage-cloud-build",
+        "manage-sprite-atlas",
+        "migrate-birp-to-urp",
+        "new-unity-project",
+        "optimize-audio",
+        "optimize-text-mesh-pro",
+        "optimize-web",
+        "project-auditor-fixes",
+        "route-audio-to-mixer-groups",
+        "setup-vivox-voice-chat",
+        "shader-graph-create-custom-node",
+        "sprite-editor",
+        "sprite-segment-3x3grid",
+        "transform-cli",
+        "unity-cli",
+        "unity-package-management",
+        "unity-pipeline",
+        "urp-postprocessing",
+        "validate-urp-render-graph-renderer-feature"
       ],
-      "keep_described": ["unity-cli", "new-unity-project", "ui"]
+      "keep_described": [
+        "unity-cli",
+        "new-unity-project",
+        "create-ui"
+      ]
     },
     "replica": {
       "owner": "Replica skills (Reverse THIS! catalog, copied by hand)",
-      "prefixes": ["replica-"],
-      "keep_described": ["replica-recon"]
-    },
-    "claude-built-in-duplicates": {
-      "owner": "bundle copies of skills Claude already ships (anthropic-skills:skill-creator)",
-      "names": [],
-      "keep_described": []
+      "prefixes": [
+        "replica-"
+      ],
+      "keep_described": [
+        "replica-recon"
+      ]
     },
     "obsidian": {
       "owner": "obsidianmd/obsidian-skills (consolidated into obsidian-markdown; optional extras with -WithObsidianSkills)",
-      "names": ["obsidian-headless", "knap"],
-      "keep_described": ["obsidian-markdown"]
+      "names": [
+        "obsidian-headless",
+        "knap"
+      ],
+      "keep_described": [
+        "obsidian-markdown"
+      ]
     },
     "forge-games": {
-      "owner": "per-game forges (cyberpunk-forge, darkestdungeon-forge, fallout4-forge, gpu-forge, gta-forge, gta6-save-forge, illusion-forge, wallpaper-forge, marvelrivals-forge, monsterhunter-forge, rimworld-forge, ror2-forge)",
-      "names": ["cyberpunk-forge", "darkestdungeon-forge", "fallout4-forge", "gpu-forge", "gta-forge", "gta6-save-forge", "illusion-forge", "wallpaper-forge", "marvelrivals-forge", "monsterhunter-forge", "rimworld-forge", "ror2-forge"],
+      "optional": true,
+      "owner": "per-game forges (cyberpunk-forge, darkestdungeon-forge, fallout4-forge, fivem-forge, gpu-forge, gta-forge, gta6-save-forge, illusion-forge, marvelrivals-forge, minecraft-forge, monsterhunter-forge, rimworld-forge, ror2-forge, wallpaper-forge)",
+      "names": [
+        "cyberpunk-forge",
+        "darkestdungeon-forge",
+        "fallout4-forge",
+        "fivem-forge",
+        "gpu-forge",
+        "gta-forge",
+        "gta6-save-forge",
+        "illusion-forge",
+        "marvelrivals-forge",
+        "minecraft-forge",
+        "monsterhunter-forge",
+        "rimworld-forge",
+        "ror2-forge",
+        "wallpaper-forge"
+      ],
       "keep_described": []
     },
     "modding-frameworks": {
       "owner": "bundle canonical modding skills (name-only in the Claude listing; still callable by name)",
-      "names": ["game-modding", "universal-modder"],
+      "names": [
+        "game-modding",
+        "universal-modder"
+      ],
+      "keep_described": []
+    },
+    "claude-housekeeping": {
+      "owner": "Claude's own upkeep skills and phone widget builders; they ship with the app, so there is no folder to look for",
+      "host": true,
+      "names": [
+        "anthropic-skills:android-widget-builder",
+        "anthropic-skills:iphone-widget-builder",
+        "claude-approvals",
+        "eval-builder",
+        "fewer-permission-prompts",
+        "keybindings-help",
+        "steward"
+      ],
       "keep_described": []
     }
   },
   "claude": {
-    "name_only": ["roblox", "skyrim", "unity-official", "replica", "claude-built-in-duplicates", "obsidian", "forge-games", "modding-frameworks"]
+    "name_only": [
+      "roblox",
+      "skyrim",
+      "unity-official",
+      "replica",
+      "obsidian",
+      "forge-games",
+      "modding-frameworks",
+      "claude-housekeeping"
+    ]
   },
   "codex": {
-    "disabled": ["roblox", "skyrim", "unity-official", "replica"]
+    "disabled": []
   },
   "hermes": {
-    "families": ["roblox", "skyrim", "unity-official", "replica"],
+    "families": [
+      "roblox",
+      "skyrim",
+      "unity-official",
+      "replica"
+    ],
     "profiles": {
-      "roblox": ["roblox"],
-      "skyrim": ["skyrim"],
-      "unity": ["unity-official"]
+      "roblox": [
+        "roblox"
+      ],
+      "skyrim": [
+        "skyrim"
+      ],
+      "unity": [
+        "unity-official"
+      ]
     }
   }
 }

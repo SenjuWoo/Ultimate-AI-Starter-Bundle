@@ -11,7 +11,7 @@ missed because they're not in the mental model: the Store-app desktop config
 | Surface | File |
 |---|---|
 | Claude Code | `~/.claude.json` → `mcpServers` |
-| **Claude Desktop app** | `claude_desktop_config.json` — glob `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\` (Store install; package folder is hash-suffixed, never hardcode) or `%APPDATA%\Claude\` (normal install) |
+| **Claude Desktop app** | `claude_desktop_config.json` — current builds: `%LOCALAPPDATA%\Claude-Data\claude_*\` (glob, the suffix differs per package); older ones: `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\` or `%APPDATA%\Claude\`. A folder holding a `.user-data-left.*` marker is dead |
 | Codex | `~/.codex/config.toml` |
 | Grok | `~/.grok/config.toml` → `[mcp_servers.<name>]` (the bundle disables Claude MCP compatibility; inspect both files only on machines that re-enabled it) |
 | Kimi | `~/.kimi-code/mcp.json` |
@@ -27,7 +27,8 @@ grep -rl '<OLD-TOOL-NAME>' \
   ~/.codex/config.toml \
   ~/.grok/config.toml \
   ~/AppData/Local/hermes/config.yaml \
-  "$(ls -d ~/AppData/Local/Packages/Claude_*/LocalCache/Roaming/Claude/claude_desktop_config.json 2>/dev/null)" \
+  ~/AppData/Local/Claude-Data/claude_*/claude_desktop_config.json \
+  ~/AppData/Local/Packages/Claude_*/LocalCache/Roaming/Claude/claude_desktop_config.json \
   2>/dev/null
 # plus: for s in claude codex grok kimi hermes; do
 #   grep -l '<OLD-TOOL-NAME>' ~/.$s/skills/*/INSTALLATION.json 2>/dev/null

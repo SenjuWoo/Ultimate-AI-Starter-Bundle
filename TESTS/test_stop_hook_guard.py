@@ -1,15 +1,16 @@
 """A Stop gate may block a turn once, never again while its own block is in flight.
 
 Claude Code and Codex send `stop_hook_active` (snake_case) on the Stop fire that a
-previous block caused. Both bundle gates only read `stopHookActive`, so a finished
+previous block caused. The gate once read only `stopHookActive`, so a finished
 turn that still had a finding was blocked again and again until the host's
 consecutive-block cap (8 on Claude) ended it: wasted turns and tokens on every
-inconsistent repository. Real payloads, real gate processes, temp repositories.
+inconsistent repository. Real payloads, real gate processes, temp repositories, and
+a temp state folder: the gate records each finding it has reported.
 """
 
 import json
+import os
 import shutil
-import string
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOKS = ROOT / "TOOLS" / "hooks"
+WRITERS, FINDINGS = 4, 25
 
 
 def git(cwd, *args):
@@ -31,20 +33,24 @@ def repo(tmp):
     git(tmp, "config", "commit.gpgsign", "false")
 
 
-def stop(gate, cwd, **extra):
+def stop(cwd, state, **extra):
     payload = {"hook_event_name": "Stop", "session_id": "t", "cwd": str(cwd), **extra}
-    out = subprocess.run([sys.executable, str(HOOKS / gate), "--stop"], cwd=cwd,
-                         input=json.dumps(payload), capture_output=True, text=True, timeout=60)
+    out = subprocess.run([sys.executable, str(HOOKS / "completeness_gate.py"), "--stop"], cwd=cwd,
+                         input=json.dumps(payload), capture_output=True, text=True, timeout=60,
+                         env=dict(os.environ, LOCALAPPDATA=str(state)))
     assert out.returncode == 0, out.stderr
     return out.stdout.strip()
 
 
-def missing_drive():
-    import os
-    for letter in reversed(string.ascii_uppercase):
-        if not os.path.exists(letter + ":\\"):
-            return letter
-    raise RuntimeError("every drive letter exists")
+def parallel_writers(state):
+    """Sessions ending together must not lose each other's findings; returns the number kept."""
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import completeness_gate as g; "
+            "[g.first_report('t', sys.argv[2] + '-' + str(n)) for n in range(int(sys.argv[3]))]")
+    env = dict(os.environ, LOCALAPPDATA=str(state))
+    running = [subprocess.Popen([sys.executable, "-c", code, str(HOOKS), str(w), str(FINDINGS)], env=env)
+               for w in range(WRITERS)]
+    assert not any(p.wait(timeout=60) for p in running), "a writer failed"
+    return len(list((state / "Ultimate-AI-Starter-Bundle" / "state" / "stop-gate-seen").iterdir()))
 
 
 def main():
@@ -64,23 +70,18 @@ def main():
         git(rel, "add", "-A")
         git(rel, "commit", "-qm", "bump")
 
-        # Assumption gate: an uncommitted script naming a drive that does not exist.
-        paths = tmp / "paths"
-        paths.mkdir()
-        repo(paths)
-        (paths / "README.md").write_text("x\n", encoding="utf-8")
-        git(paths, "add", "-A")
-        git(paths, "commit", "-qm", "init")
-        (paths / "run.ps1").write_text('copy "%s:\\tools\\x.exe" .\n' % missing_drive(), encoding="utf-8")
-
-        for gate, cwd in (("completeness_gate.py", rel), ("assumption_gate.py", paths)):
-            first = stop(gate, cwd, stop_hook_active=False)
-            if '"block"' not in first:
-                failures.append("%s: fixture produced no first block (%r)" % (gate, first))
-            for key in ("stop_hook_active", "stopHookActive"):
-                again = stop(gate, cwd, **{key: True})
-                if again:
-                    failures.append("%s blocked again with %s=true: %s" % (gate, key, again))
+        state = tmp / "state"
+        first = stop(rel, state, stop_hook_active=False)
+        if '"block"' not in first:
+            failures.append("the fixture produced no first block (%r)" % first)
+        for key in ("stop_hook_active", "stopHookActive"):
+            # A fresh state folder, so silence comes from the flag and not from the record.
+            again = stop(rel, tmp / key, **{key: True})
+            if again:
+                failures.append("blocked again with %s=true: %s" % (key, again))
+        kept = parallel_writers(tmp / "parallel")
+        if kept != WRITERS * FINDINGS:
+            failures.append("%d of %d findings survived parallel writers" % (kept, WRITERS * FINDINGS))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

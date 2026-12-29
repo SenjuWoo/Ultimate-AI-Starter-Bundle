@@ -16,35 +16,11 @@ NEXT ACTION: plain maintenance. Commit ids recorded before 2026-12-22 changed wh
 SHA: e9458e5d
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
-## Map
+## Map and commands
 
-| What | Path | Note |
-|---|---|---|
-| Always-loaded contract | `2-PREAMBLES/SOUL.md` + `0-NATIVE-REASONING/AIO-INSTRUCTION.md` (Compact/Web variants beside it) | installer drops SOUL-duplicate AIO paragraphs at assembly |
-| Installer | `INSTALL-AIO.ps1` (entry `START-HERE.bat`), shared functions `TOOLS/UABS-Common.ps1` | logs `%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\logs` |
-| Installed-state doctor | `TOOLS/Test-Installed-State.ps1` | last installer step |
-| Skills (source of truth) | `_CANONICAL-SKILLS/<name>/SKILL.md` | copied into every provider |
-| Paste-ready prompts | `PROMPTS/GENERAL-*.txt` | Bare templates: Task, Must not change, steps; standing rules single-homed in the installed contract; private mirrors live beside the repo |
-| Project template | `PROJECT-TEMPLATE/` (PROJECT-MAP.md, STATE with Map, PLAN, ownership, vision) | seeded by `TOOLS/Initialize-Workspace.ps1`; `uabs map check --root .` verifies the map |
-| Project structure map | `PROJECT-MAP.md` at each project root; `uabs map` (`TOOLS/project_map.py`); `_CANONICAL-SKILLS/project-map/` | init/scan/check/stamp; always-on rule in the AIO contract; bundle's own map passes `--strict` |
-| Catalog and pins | `BUNDLED-TOOLS/CATALOG.json`, `PROFILES.json`, `COMPANIONS.json`, `OFFLINE-MANIFEST.json` | audit: `TOOLS/audit_catalog_versions.py` |
-| Which MCP entries are the bundle's | `shipped_launches` in `BUNDLED-TOOLS/PROFILES.json`, read by `Test-UabsBundleLaunch` (`TOOLS/UABS-Common.ps1`); a changed command or argument needs a new expression beside the old one | `TESTS/Test-McpProfiles.ps1` fails when a launch is missing |
-| Game engines | `TOOLS/engine_run.py` (`uabs engine`), guides in `_CANONICAL-SKILLS/game-dev-starter/references/{godot,unity,unreal}.md`, modding in `_CANONICAL-SKILLS/game-modding/references/`, watched versions in `upstreams.json` | real-engine runs take the `game-engine` lock |
-| MCP servers built from a commit | `TOOLS/pinned_mcp.py` (rows with `install: mcp-git-build` in `CATALOG.json`) | a new commit keeps the old start command recognized: see `shipped_launches` above |
-| Commands on PATH | `TOOLS/uabs.py` (one dispatcher for the bundle tools), `eyeproof` (`_CANONICAL-SKILLS/visual-verification/scripts/eyeproof.py`), launchers from `TOOLS/app_paths.py` | text shipped to other projects names `uabs <tool>`, never `python TOOLS/...` |
-| Hooks | `TOOLS/hooks/` (wiring `ultimate-bundle.json`); git hooks `.githooks/` | prompt router, pre-tool gates, completeness gate, PostToolUse guard (line endings + findings at cause); git: pre-commit checks, commit-msg and pre-push attribution guard |
-| Gate and tests | `TOOLS/release_gate.py`; `TESTS/` (contracts `test_release_contract.py`, pack gate `Test-Pack.ps1` in 4 timed shards) | |
-| Release | `TOOLS/build_release.py`, `.github/workflows/release.yml` | Release workflow tags after exact-SHA CI |
-| Evidence base | `docs/TOOL-EVALUATIONS.md`, `docs/decisions/` | read before re-litigating a tool decision |
-
-## Commands
-
-- Gate: `python TOOLS/release_gate.py --jobs 3` (`--quick`, `--reuse`, `--json`)
-- Build: `python TOOLS/build_release.py`
-- Install from this tree: `powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1 -Unattended` (no UAC prompt while the operator is away; log to a file; `cmd //c START-HERE.bat` from git-bash may never fire)
-- Doctor: `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Test-Installed-State.ps1`
-- Sync proof (source = installed = remote, one verdict): `python TOOLS/sync_proof.py --remote`
-- CI and alerts: `TOOLS/Wait-External.ps1`, `TOOLS/Get-GitHubFlags.ps1`
+`PROJECT-MAP.md`: entry points, files, wiring, commands and edit targets.
+`uabs map check --root . --strict` names stale rows. The local install runs with
+`-Unattended` and logs to a file: `cmd //c START-HERE.bat` from Git Bash may never start.
 
 ## Release order
 
@@ -84,7 +60,7 @@ release tag.
   sentence and never deletes. Doctor skill-stale lines from stripping are no
   longer expected. Machine detail lives in the private profile HANDOFF only.
 - Attribution: three layers - host setting off (`claude_settings_defaults.py`, tracked `.claude/settings.json`), PreToolUse deny (`completeness_gate.py`), git hooks (`attribution_guard.py`: commit-msg strips, pre-push refuses; `--install <repo>` for other repositories). Published history before 2026-10-29 still carries old trailers (not rewritten).
-- Instruction-file limits (read from each tool 2026-12-10): Codex 32 KiB bytes, Hermes max(20,000, window x 0.24) chars, Claude warns past 40,000 chars, Grok none; details in `docs/TOOL-EVALUATIONS.md`.
+- Instruction-file limits (read from each tool 2026-12-10): Codex 32 KiB for project files (global file in full), Hermes max(20,000, window x 0.24) chars, Claude warns past 40,000 chars, Grok none; details in `docs/TOOL-EVALUATIONS.md`.
 - Line endings: git owns them (`.gitattributes`: `* text=auto eol=lf`, bat/cmd CRLF). Write either ending; nothing to restore.
 - Gotchas: PowerShell 5.1 - hoist `-replace` out of method-call arguments; parse-check
   .ps1 after scripted edits. Native exes need

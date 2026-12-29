@@ -178,6 +178,7 @@ if (Test-Path -LiteralPath $retiredPath -PathType Leaf) {
 
 $script:OwnerStamped = @{}
 $script:OwnerStampedCount = 0
+$script:OwnerLinked = @{}
 if (-not $SkipSkills -and $retired.Count) {
   # Ownership receipts written by Sync-UabsProviderSkills: provider -> name -> tree digest.
   $skillLedger = @{}
@@ -221,7 +222,7 @@ if (-not $SkipSkills -and $retired.Count) {
       # A linked folder belongs to whatever made the link (img2threejs links its
       # own checkout under its retired pointer's name); never delete through it.
       if ((Get-Item -LiteralPath $target -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        [void]$script:Reported.Add("$provider/$name is a link owned by its own installer - left alone")
+        $script:OwnerLinked[$name] = 1 + [int]$script:OwnerLinked[$name]
         continue
       }
       # It must look like a skill this pack copied, not a coincidence.
@@ -254,6 +255,9 @@ if (-not $SkipSkills -and $retired.Count) {
       }
       Add-CleanTarget -Kind "skill/$provider" -Path $target -Why $successor
     }
+  }
+  foreach ($name in @($script:OwnerLinked.Keys | Sort-Object)) {
+    [void]$script:Reported.Add(("{0} is a link of its own installer in {1} skill folder(s) - left alone" -f $name, $script:OwnerLinked[$name]))
   }
   if ($script:OwnerStampedCount) {
     $named = @($script:OwnerStamped.Keys | Sort-Object | ForEach-Object { "$_ ($($script:OwnerStamped[$_]))" }) -join ', '
@@ -420,6 +424,9 @@ foreach ($set in @(
   @{ Dir = (Join-Path $backupsRoot 'bash-profile'); Filter = '*' }
   @{ Dir = (Join-Path $backupsRoot 'bash-tool-path'); Filter = '*.sh' }
   @{ Dir = (Join-Path $backupsRoot 'parked-skills'); Filter = '*' }
+  # UNINSTALL.ps1 reads the oldest: the Python variables before the bundle.
+  @{ Dir = (Join-Path $backupsRoot 'shared-python'); Filter = '*.json' }
+  @{ Dir = (Join-Path $hermesHome 'backups'); Filter = 'routing-*' }
 )) {
   if (-not (Test-Path -LiteralPath $set.Dir -PathType Container)) { continue }
   $copies = @(Get-ChildItem -LiteralPath $set.Dir -Filter $set.Filter -Force -ErrorAction SilentlyContinue |
@@ -485,13 +492,50 @@ foreach ($snapRoot in $snapshotRoots) {
 # a file is only removed when its replacement is present.
 $supersededState = @(
   @{ Name = 'ponytail-mode.json'; ReplacedBy = 'ponytail-mode\state.json'; Since = '8.37.21' }
+  @{ Name = 'state\stop-gate-seen.json'; ReplacedBy = 'state\stop-gate-seen'; Since = '9.13.0' }
 )
 foreach ($s in $supersededState) {
   $oldFile = Join-Path $uabsRoot $s.Name
   if ((Test-Path -LiteralPath $oldFile -PathType Leaf) -and
-      (Test-Path -LiteralPath (Join-Path $uabsRoot $s.ReplacedBy) -PathType Leaf)) {
+      (Test-Path -LiteralPath (Join-Path $uabsRoot $s.ReplacedBy))) {
     Add-CleanTarget -Kind 'superseded' -Path $oldFile -Why ("replaced by {0} in {1}" -f $s.ReplacedBy, $s.Since)
   }
+}
+# Written by steps the bundle no longer has; nothing reads them.
+foreach ($gone in @(
+  @{ Path = 'TOOLBELT.md'; Why = 'the inventory step was removed in 9.13; MACHINE-MAP.md is the map agents read' }
+  @{ Path = 'toolchains\go-current.zip'; Why = 'the Go archive that is already unpacked; an update downloads its own' }
+)) {
+  $goneFile = Join-Path $uabsRoot $gone.Path
+  if (Test-Path -LiteralPath $goneFile -PathType Leaf) { Add-CleanTarget -Kind 'retired-file' -Path $goneFile -Why $gone.Why }
+}
+# Spooky's AutoMod Toolkit was a component until Skyrim-Forge replaced it. The folder is the
+# unpacked release archive; one file written after that, or a variable that still names it, keeps it.
+$spooky = Join-Path $uabsRoot 'spookys-automod-toolkit'
+if ((Test-Path -LiteralPath $spooky -PathType Container) -and -not ((Get-Item -LiteralPath $spooky -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+  $unpacked = (Get-Item -LiteralPath $spooky).CreationTimeUtc.AddHours(1)
+  try { $later = @(Get-ChildItem -LiteralPath $spooky -Recurse -Force -File -ErrorAction Stop | Where-Object { $_.LastWriteTimeUtc -gt $unpacked } | Select-Object -First 1).Count } catch { $later = 1 }
+  $named = [Environment]::GetEnvironmentVariable('SPOOKY_AUTOMOD_ROOT', 'User')
+  if ($later -or $named) { [void]$script:Reported.Add('spookys-automod-toolkit is a retired component, but it is in use or was changed after it was unpacked - left alone') }
+  else { Add-CleanTarget -Kind 'retired-component' -Path $spooky -Why 'replaced by Skyrim-Forge; untouched since it was unpacked' }
+}
+# Python's cache of an installed script that is gone.
+foreach ($folder in @('hooks', 'tools')) {
+  foreach ($pyc in @(Get-ChildItem -LiteralPath (Join-Path $uabsRoot "$folder\__pycache__") -Filter '*.pyc' -File -ErrorAction SilentlyContinue)) {
+    $script = Join-Path $uabsRoot ($folder + '\' + ($pyc.Name -split '\.')[0] + '.py')
+    if (-not (Test-Path -LiteralPath $script)) { Add-CleanTarget -Kind 'superseded' -Path $pyc.FullName -Why ('cache of a script that is gone: ' + (Split-Path -Leaf $script)) }
+  }
+}
+# Quarantine and backup folders whose content went back or was pruned. One file
+# anywhere inside, a link, or an unreadable folder keeps the whole tree.
+foreach ($folder in @('graph-store-backups', 'parked\ponytail', 'ponytail-mode\parked')) {
+  $tree = Join-Path $uabsRoot $folder
+  if (-not (Test-Path -LiteralPath $tree -PathType Container)) { continue }
+  try {
+    $inside = @(Get-ChildItem -LiteralPath $tree -Recurse -Force -ErrorAction Stop |
+                Where-Object { -not $_.PSIsContainer -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) })
+  } catch { continue }
+  if (-not $inside.Count) { Add-CleanTarget -Kind 'empty-folder' -Path $tree -Why 'no file anywhere inside' }
 }
 
 # TOOLS\refusal_probe.py runs the Claude CLI in a temp folder named uabs-probe-*,
@@ -562,14 +606,13 @@ if (Test-Path -LiteralPath $parkRoot -PathType Container) {
   }
 }
 
-# Go archives under the pre-8.24 name (go<version>.zip). Since 8.24 the download
-# cache is toolchains\go-current.zip, so the old archive is never read. Only
+# Go archives under the pre-8.24 name (go<version>.zip); nothing reads them. Only
 # files are considered: directories hold the live SDK and its backups.
 $toolchainsDir = Join-Path $uabsRoot 'toolchains'
 if (Test-Path -LiteralPath $toolchainsDir -PathType Container) {
   foreach ($zip in @(Get-ChildItem -LiteralPath $toolchainsDir -File -ErrorAction SilentlyContinue |
                      Where-Object { $_.Name -match '^go\d+(\.\d+)+\.zip$' })) {
-    Add-CleanTarget -Kind 'stale-toolchain' -Path $zip.FullName -Why 'pre-8.24 Go archive name; the cache is go-current.zip'
+    Add-CleanTarget -Kind 'stale-toolchain' -Path $zip.FullName -Why 'Go archive of an older bundle version, already unpacked'
   }
 }
 

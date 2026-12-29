@@ -1038,6 +1038,13 @@ if (-not $SkipRuntimes -and -not $SkillsOnly) {
     Write-UabsWarn 'Node not found (CodeBurn + reasoning MCPs) - attempting winget LTS'
     if (-not (Install-UabsWinget @('OpenJS.NodeJS.LTS'))) { throw 'Node LTS installation failed.' }
   } else { Write-UabsOk "Node $(node -v)" }
+  # Serena and the Blender, Unity, Windows and Freefall tool servers start through uv.
+  if (-not (Get-Command uv -CommandType Application -EA SilentlyContinue)) {
+    Write-UabsWarn 'uv not found (Serena, Blender, Unity, Windows and Freefall tools start through it) - installing it with winget'
+    if (Install-UabsWinget @('astral-sh.uv')) { Refresh-ProcessPath }
+    if (Get-Command uv -CommandType Application -EA SilentlyContinue) { Write-UabsOk 'uv installed' }
+    else { Write-UabsWarn 'uv is still missing: those tools stay off until it is installed (winget install astral-sh.uv)' }
+  } else { Write-UabsOk 'uv present' }
   if (($Components -contains 'claude-mem') -and ($Providers -contains 'Claude')) {
     $bunExe = Find-UabsBunExecutable
     if (-not $bunExe) {
@@ -1508,8 +1515,7 @@ if ($Providers -contains 'Claude' -and -not $ToolsOnly) {
       Write-UabsOk ('Claude: subagent tier ' + $agentSrc.BaseName + ' -> ' + $agentDst)
     }
     # The routing rules that tell the orchestrator when to use which tier. Claude
-    # only: no other provider has these agents, and Codex's AGENTS.md sits near
-    # its 32 KiB cap. Replaced in place on every run, removed with the agents.
+    # only: no other provider has these agents. Replaced in place on every run, removed with the agents.
     $teamSrc = Join-Path $PackRoot 'BUNDLED-TOOLS\claude-team\AGENT-TEAM.md'
     $claudeInst = $catalog.providers.Claude.instructions
     if (-not $claudeInst) { $claudeInst = 'CLAUDE.md' }
@@ -1529,7 +1535,7 @@ if ($Providers -contains 'Claude' -and -not $ToolsOnly) {
 # are replaced or removed: an agent of the user's with the same name is kept.
 if (-not $ToolsOnly) {
   $tierStamp = 'uabs-managed: agent-tier'
-  $tierModelLine = '(?m)^[ \t]*(model|model_reasoning_effort)[ \t]*=[ \t]*(?:"[^"\r\n]*"|''[^''\r\n]*'')'
+  $tierModelLine = '(?m)^[ \t]*(model|model_reasoning_effort)[ \t]*=[ \t]*(?:"[^"\r\n]*"|''[^''\r\n]*'')[ \t]*\r?\n'
   $codexModels = Join-Path $PackRoot 'TOOLS\codex_models.py'
   foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
     if ($Providers -notcontains $tierProvider) { continue }
@@ -1549,7 +1555,7 @@ if (-not $ToolsOnly) {
           # Which model a Codex agent runs is decided on this machine (the step
           # below), not by the pack's copy: that alone is no reason to replace it.
           if ($tierProvider -eq 'Codex' -and (Test-Path -LiteralPath $codexModels -PathType Leaf)) {
-            $tierHave = $tierHave -replace $tierModelLine, '$1 = ""'; $tierWant = $tierWant -replace $tierModelLine, '$1 = ""'
+            $tierHave = $tierHave -replace $tierModelLine, ''; $tierWant = $tierWant -replace $tierModelLine, ''
           }
           if ($tierHave -ceq $tierWant) { continue }
         }
@@ -1557,9 +1563,10 @@ if (-not $ToolsOnly) {
         $tierKept = if ($tierOurs -and $tierProvider -eq 'Codex') { @([regex]::Matches([IO.File]::ReadAllText($tierDst), $tierModelLine)) } else { @() }
         New-Item -ItemType Directory -Force -Path $tierDir | Out-Null
         Copy-Item -LiteralPath $tierSrc.FullName -Destination $tierDst -Force
-        if ($tierKept.Count) {
+        if (@($tierKept | Where-Object { $_.Groups[1].Value -eq 'model' }).Count) {
           $tierText = [IO.File]::ReadAllText($tierDst)
-          foreach ($line in $tierKept) { $tierText = [regex]::Replace($tierText, '(?m)^' + $line.Groups[1].Value + ' = "[^"\r\n]*"', $line.Value.Replace('$', '$$')) }
+          $tierAt = [regex]::Match($tierText, $tierModelLine).Index
+          $tierText = [regex]::Replace($tierText, $tierModelLine, '').Insert($tierAt, (@($tierKept | ForEach-Object { $_.Value }) -join ''))
           Set-Utf8NoBom -Path $tierDst -Text $tierText
         }
         Write-UabsOk ($tierProvider + ': helper agent ' + $tierSrc.BaseName + ' -> ' + $tierDst)
@@ -2122,6 +2129,20 @@ if (-not $ToolsOnly -and -not $SkipNativePlugins) {
         }
         if ($skippedCanonEnable) {
           Write-UabsOk ("Hermes: canonical-skills already enabled across {0} managed profile(s)" -f $skippedCanonEnable)
+        }
+        # Earlier releases linked the plugin into every profile. One the bundle does not manage
+        # has no using-superpowers skill, so all it did there was log a warning at each start.
+        # Only our own link goes; its target is the default home's plugin and stays.
+        $managedNames = @($hermesManaged | ForEach-Object { $_.Name })
+        foreach ($pf in @(Get-ChildItem -LiteralPath (Join-Path $providerHome 'profiles') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin $managedNames })) {
+          $strayLink = Get-Item -LiteralPath (Join-Path $pf.FullName 'plugins\canonical-skills') -Force -ErrorAction SilentlyContinue
+          if (-not $strayLink -or $strayLink.LinkType -ne 'Junction') { continue }
+          if (Test-Path -LiteralPath (Join-Path $pf.FullName 'skills\using-superpowers\SKILL.md') -PathType Leaf) { continue }
+          try {
+            [void](Invoke-UabsNative $hermesExe @('-p', $pf.Name, 'plugins', 'disable', 'canonical-skills'))
+            [IO.Directory]::Delete($strayLink.FullName)
+            Write-UabsOk ("Hermes profile {0}: removed the unused canonical-skills link" -f $pf.Name)
+          } catch { Write-UabsWarn ("Hermes profile {0}: canonical-skills link stays: {1}" -f $pf.Name, $_.Exception.Message) }
         }
         } finally {
           # Restore the operator's scanner setting; running Hermes was deferred above.
@@ -2770,13 +2791,16 @@ try {
   $stateDir = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
   $taskDir = Join-Path $stateDir 'tools'
   New-Item -ItemType Directory -Force -Path $taskDir | Out-Null
-  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'upstream_watch.py', 'machine_lock.py', 'engine_run.py', 'prune_backups.py', 'recent_signal.py', 'codex_models.py')) {
+  foreach ($taskTool in @('uabs.py', 'task_state.py', 'task_route.py', 'repo_inbox.py', 'verify_cache.py', 'quality_record.py', 'lesson.py', 'lesson_inbox.py', 'field_report.py', 'companion_registry.py', 'owner_skills.py', 'upstream_watch.py', 'machine_lock.py', 'engine_run.py', 'prune_backups.py', 'release_backup.py', 'recent_signal.py', 'codex_models.py',
+      'project_map.py', 'app_paths.py', 'uabs_launch.py', 'msix_redirect.py', 'companion_doctor.py', 'free_game_tools.py', 'asset_hub.py',
+      'workspace_doctor.py', 'presentation_check.py', 'usage_report.py', 'Wait-External.ps1', 'Get-GitHubFlags.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\' + $taskTool)) -Destination (Join-Path $taskDir $taskTool) -Force
   }
   Copy-Item -LiteralPath (Join-Path $PackRoot '_CANONICAL-SKILLS\visual-verification\scripts\eyeproof.py') -Destination (Join-Path $taskDir 'eyeproof.py') -Force
   Copy-Item -LiteralPath (Join-Path $PackRoot '_CANONICAL-SKILLS\visual-verification\scripts\eyeproof_model.py') -Destination (Join-Path $taskDir 'eyeproof_model.py') -Force
-  # companion_registry resolves its registry beside the installed tools folder.
-  New-Item -ItemType Directory -Force -Path (Join-Path $stateDir 'BUNDLED-TOOLS') | Out-Null
+  # companion_registry and project_map find their data beside the installed tools folder.
+  New-Item -ItemType Directory -Force -Path (Join-Path $stateDir 'BUNDLED-TOOLS'), (Join-Path $stateDir 'PROJECT-TEMPLATE') | Out-Null
+  Copy-Item -LiteralPath (Join-Path $PackRoot 'PROJECT-TEMPLATE\PROJECT-MAP.md') -Destination (Join-Path $stateDir 'PROJECT-TEMPLATE\PROJECT-MAP.md') -Force
   Copy-Item -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\COMPANIONS.json') -Destination (Join-Path $stateDir 'BUNDLED-TOOLS\COMPANIONS.json') -Force
 } catch { Write-UabsWarn ('State tools copy failed: ' + $_.Exception.Message) }
 
@@ -4111,22 +4135,7 @@ if (-not $SkipMcpWire -and -not $SkillsOnly) {
   }
 }
 
-# ---------- Discover + state ----------
-Write-UabsStep "Post-install discovery"
-$disc = Join-Path $PackRoot 'TOOLS\discover_tools.ps1'
-if (Test-Path $disc) {
-  # The table goes to the details log; TOOLBELT.md is the readable inventory.
-  $discExit = Invoke-UabsChildScript -Title 'discover_tools' -File $disc
-  if ($discExit -eq 0) {
-    Write-UabsOk 'Installed tools located'
-  } else {
-    # Discovery is diagnostic, not a gate: say so once, plainly, and keep the
-    # failure in the receipt and the doctor instead of printing a clean install.
-    $script:Degraded += 'tool discovery failed (exit ' + $discExit + '); tool states are unknown'
-    Write-UabsWarn ('DEGRADED: tool discovery failed (exit {0}); the install is complete but the tool inventory is unknown' -f $discExit)
-  }
-}
-
+# ---------- State ----------
 $stateDir = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
 New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
 # The toolbox reads the bundle's server catalog from here, so it keeps working
@@ -4221,16 +4230,15 @@ if ($script:Degraded.Count) { $state.degraded = @($script:Degraded) }
 $state | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $stateDir 'install-state.json') -Encoding UTF8
 $log | Set-Content (Join-Path $stateDir 'install-log.txt') -Encoding UTF8
 
-# Completeness + assumption gates, plus narrow RTK output routing. Every
-# provider's prose already says 'be thorough' and 'do not assume'; the first
-# two can actually refuse, while RTK only modifies commands on its allowlist.
+# The release gate, the download rule and the Hermes gateway guard. Every provider's
+# prose already says 'be thorough'; these can actually refuse.
 if (-not $ToolsOnly) {
   Write-UabsStep 'Connecting everything to your AI apps'
   $gateInstaller = Join-Path $PackRoot 'TOOLS\Install-Completeness-Gate.ps1'
   $providerList = $Providers -join ','
   if (Test-Path -LiteralPath $gateInstaller) {
     if ((Invoke-UabsChildScript -Title 'Completeness gates' -File $gateInstaller -ArgList @('-Providers', $providerList)) -eq 0) {
-      Write-UabsOk 'Completeness + assumption gates and safe RTK routing installed'
+      Write-UabsOk 'Hooks installed: release gate, download rule, Hermes gateway guard, owner-skill hint'
     } else { throw 'Required gate installation failed. See the tool output log; installation is incomplete.' }
   } else {
     throw 'Required TOOLS\Install-Completeness-Gate.ps1 is missing from the pack.'
@@ -4351,7 +4359,7 @@ if (-not $ToolsOnly) {
       $evaluatedProfiles = @('default') + @(Get-ChildItem -LiteralPath (Join-Path $profileHome 'profiles') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '.*' } | Select-Object -ExpandProperty Name)
       $installed['hermes-native-profiles'] = @{ status=$(if ($hermesLive) { 'deferred-live-gateway' } else { 'evaluated' }); profiles=$evaluatedProfiles; skyrim_toolset=$(if ($SkyrimToolset) { $SkyrimToolset } else { 'default (Lean)' }) }
       if ($hermesLive) {
-        Write-UabsWarn 'Hermes profile migration deferred; existing profiles are preserved. Run installation with Hermes closed when profile changes are needed.'
+        Write-UabsOk 'Hermes is running: the MCP servers of its profiles are up to date; new sessions use them. A setting that has to wait is named in the details log.'
       } else {
         Write-UabsOk ('Hermes profiles ready ({0}): task tools start on demand through the toolbox' -f $evaluatedProfiles.Count)
       }
@@ -4473,13 +4481,6 @@ if (-not $ToolsOnly) {
     } else { Write-UabsWarn 'MCP path repair reported an error (Tool output log)' }
   }
 
-  $toolbelt = Join-Path $PackRoot 'TOOLS\Build-Toolbelt.ps1'
-  if (Test-Path -LiteralPath $toolbelt) {
-    if ((Invoke-UabsChildScript -Title 'Toolbelt inventory' -File $toolbelt) -eq 0) {
-      Write-UabsOk 'Toolbelt inventory written'
-    } else { Write-UabsWarn 'Toolbelt inventory reported an error (Tool output log)' }
-  }
-
   # Chat transcripts: copied to the user's history folder when one is configured
   # (UABS_HISTORY_DIR or HISTORY-DIR.txt in the profile folder); a no-op otherwise.
   $historyBackup = Join-Path $PackRoot 'TOOLS\Backup-AiHistory.ps1'
@@ -4493,7 +4494,7 @@ if (-not $ToolsOnly) {
     $probe = Join-Path $PackRoot 'TOOLS\Test-McpHandshake.ps1'
     if (-not (Test-Path -LiteralPath $probe -PathType Leaf)) { throw 'MCP handshake probe missing.' }
     $coreMcp = @()
-    if (Get-Command npx -ErrorAction SilentlyContinue) { $coreMcp += 'context7' }
+    if (Get-Command node -ErrorAction SilentlyContinue) { $coreMcp += 'context7' }
     # The registrar leaves the GitHub server out where gh is signed in; expecting it here
     # would fail the install on exactly the machines that chose the cheaper setup.
     if ((Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\github-mcp-server\github-mcp-server.exe') -PathType Leaf) -and -not (Test-UabsGithubMcpParked)) { $coreMcp += 'github' }
@@ -4764,7 +4765,9 @@ if ($null -ne $toolboxReady) {
 }
 if ($Providers -contains 'Claude' -and -not $SkipClaudeAgents) {
   Write-Host '  3. Claude Code: pick the model per chat, the helpers are automatic.'
-  Write-Host '     Daily chats: Sonnet 5.6 at High with Opus 5.6 as advisor. Hard, new'
+  # Claude Code switches the advisor off on that day unless the variable is set.
+  $advisorNote = if ((Get-Date) -lt [datetime]'2027-01-05' -or $env:CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR -eq '1') { ' with Opus 5.6 as advisor' } else { '' }
+  Write-Host ('     Daily chats: Sonnet 5.6 at High' + $advisorNote + '. Hard, new')
   Write-Host '     or creative work: Opus 5.6 at High. Details: PROMPTS\README.md'
 }
 Set-UabsConsoleTitle ('Ultimate AI Starter Bundle v' + $BundleVersion + ' - install finished')

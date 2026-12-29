@@ -58,6 +58,11 @@ def command_for(entry, args):
         # that pair; /v:off keeps a '!' in a path or an argument literal.
         line = " ".join(quote(part) for part in [path] + list(args))
         return '"%s" /d /v:off /s /c "%s"' % (os.environ.get("COMSPEC") or "cmd.exe", line)
+    if kind == "vsdev":
+        # VsDevCmd.bat sets PATH, INCLUDE and LIB for the command that follows it.
+        line = " ".join(quote(part) for part in args)
+        return '"%s" /d /v:off /s /c "call "%s" -no_logo -arch=amd64 -host_arch=amd64 && %s"' % (
+            os.environ.get("COMSPEC") or "cmd.exe", path, line)
     if kind == "ps1":
         shell = entry.get("shell") or "powershell.exe"
         return [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path] + list(args)
@@ -99,8 +104,16 @@ def main(argv=None):
         print("%s: its target is gone: %s\nIt was moved or removed. Repair the table with: %s"
               % (name, entry["path"], repair), file=sys.stderr)
         return 127
+    if entry.get("kind") == "vsdev" and not args:
+        print("usage: %s <command> [arguments...], for example: %s cl /nologo hello.c" % (name, name), file=sys.stderr)
+        return 2
+    env = None
+    if entry.get("kind") == "vsdev":
+        # Its own scripts call vswhere.exe by name; the installer keeps that off PATH.
+        finder = os.path.join(os.environ.get("ProgramFiles(x86)", ""), "Microsoft Visual Studio", "Installer")
+        env = dict(os.environ, PATH=os.environ.get("PATH", "") + os.pathsep + finder)
     try:
-        return subprocess.call(command_for(entry, args))
+        return subprocess.call(command_for(entry, args), env=env)
     except KeyboardInterrupt:
         return 130
     except OSError as exc:

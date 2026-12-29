@@ -2,15 +2,12 @@
 
 RTK is a local CLI, not an MCP server. Read the current pin in CATALOG.json;
 historical benchmarks do not select the installed version.
-Use the pack's `TOOLS/hooks/rtk_safe_hook.py` policy, not upstream's broad
-rewrite hook. The installer registers the supported native adapter; other
-hosts receive concise manual guidance. Do not run `rtk init` over that setup.
+Type it yourself where it is worth it; no hook rewrites commands. Do not run
+`rtk init`: it installs upstream's broad rewrite hook.
 
 The safe set is standalone `git status` and human-facing pytest/cargo/go test
-commands accepted by the hook's parser. Arguments matter: exact output,
-machine-readable modes, shell operators and ambiguous commands pass through.
-Consult the installed hook and its regression tests for the actual supported
-grammar; never infer coverage from this abbreviated list.
+commands. Exact output, machine-readable modes, shell operators and compound
+commands stay raw.
 
 Keep `diff`, `show`, `log`, `find`, search, file reads, `curl`, `gh`, mutating
 Git, pipelines and redirection raw. Native Read/Grep/Glob tools do not pass
@@ -24,7 +21,7 @@ numbers do not justify enabling diff compression today. Compound `find` and
 other non-Git cases also demonstrated correctness failures.
 
 Inspect `rtk gain` for recorded command reductions, but compare the raw and
-filtered result on a representative task before broadening the allowlist.
+filtered result on a representative task before using it more widely.
 Check failed as well as successful commands. Preserve a route to full output
 and verify the exit status. Keep RTK telemetry disabled unless requested.
 

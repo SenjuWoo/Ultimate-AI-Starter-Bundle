@@ -24,11 +24,11 @@ Where tool sets come from (both written by the bundle installer into
   in every chat (`TOOLS/Set-McpProfile.ps1 -Park`); credentials in them are used
   to start the server and never printed
 
-Diagnostics: `uabs-toolbox --list` prints what this PC can start. Set
+Diagnostics: `uabs-toolbox --list` prints what this PC can start; `--help` lists the options. Set
 `UABS_TOOLBOX_DEBUG=1` for a full log in `...\Ultimate-AI-Starter-Bundle\logs\toolbox.log`;
 each started server's own stderr goes to `toolbox-<set>.log` beside it.
 
-Gate: `TESTS/test_toolbox.py` (needs a Python with `mcp==1.30.0`).
+Gate: `TESTS/test_toolbox.py` (needs a Python with `mcp==2.4.1`).
 
 Lost replies are retried only for tools explicitly marked read-only. For a write,
 the toolbox reports an unknown outcome so the agent checks before repeating it.

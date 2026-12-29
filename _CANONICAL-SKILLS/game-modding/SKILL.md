@@ -30,76 +30,49 @@ in `references/MODDING-LAWS.md`: read the installed Reverse THIS! encyclopedia a
 the behavior. Tier 4-6 needs `docs/CONTRACT.md` and a passing offline harness before a live game executable; tier 6
 starts with `game-mashup-passthrough`.
 
-## Pick the family first
+## Pick the page
 
-| Game family | Skill |
+| Game | Read |
 |---|---|
-| Paradox grand strategy | `references/paradox/GUIDE.md` (sub-guides in `references/paradox/references/`) |
-| Unity / BepInEx / Harmony | `references/unity/GUIDE.md` (sub-guides in `references/unity/references/`) |
-| Unreal Engine / UE4SS | `references/unreal/GUIDE.md` (sub-guides in `references/unreal/references/`) |
+| Has an owner forge (Skyrim, Cyberpunk 2077, Fallout 4, GTA V, FiveM, Marvel Rivals, Monster Hunter, Darkest Dungeon, Risk of Rain 2, Roblox, Minecraft NeoForge, RimWorld, Saints Row 3/4, VRChat avatars) | the forge registry in `ai-tooling-stack`; use the forge's own skill and CLI |
+| Unity (BepInEx, Harmony, MelonLoader) | `references/unity/GUIDE.md` |
+| Unreal Engine (UE4SS, pak, IoStore) | `references/unreal/GUIDE.md` |
 | Godot 3 and 4 (a `.pck` file) | `references/godot/GUIDE.md` |
-| Starfield (Fallout 4 has an owner forge, below) | `references/bethesda/GUIDE.md` (`references/bethesda/references/starfield.md`) |
-| Has an owner forge (Skyrim, Cyberpunk 2077, Fallout 4, GTA V, Marvel Rivals, Monster Hunter, Risk of Rain 2, Roblox, Minecraft NeoForge, RimWorld, Saints Row 3/4, VRChat avatars) | the forge registry in `ai-tooling-stack`; use the forge's own skill and CLI |
-
-## Games covered here
-
-| Game | Reference |
-|---|---|
-| Fallout 4 | owner forge Fallout4-Forge: `f4forge`, skill `fallout4-forge`; `references/bethesda/references/fallout4.md` only while the forge is not installed |
-| Cyberpunk 2077 | owner forge Cyberpunk Forge: `cpforge doctor`, then `cpforge plan "<task>"`, skill `cyberpunk-forge`; `references/cyberpunk2077.md` only while the forge is not installed |
-| The Witcher 3 | `references/witcher3-redkit.md` |
-| Baldur's Gate 3 | `references/baldurs-gate3.md` |
-| Divinity: Original Sin 2 | `references/divinity-original-sin2.md` |
-| Factorio | `references/factorio.md` |
-| Terraria | `references/terraria-tmodloader.md` |
-| Project Zomboid | `references/project-zomboid.md` |
-| Don't Starve Together | `references/dont-starve-together.md` |
-| Noita | `references/noita.md` |
-| Garry's Mod | `references/garrys-mod.md` |
-| Slay the Spire | `references/slay-the-spire.md` |
-| Barotrauma | `references/barotrauma.md` |
-| Cities: Skylines II | `references/cities-skylines2.md` |
-| BeamNG.drive | `references/beamng.md` |
-| Arma 3 | `references/arma3.md` |
-| DayZ | `references/dayz.md` |
-| Space Engineers | `references/space-engineers.md` |
-| Mount & Blade II: Bannerlord | `references/bannerlord.md` |
+| Slay the Spire 1 or 2 | `references/slay-the-spire.md` |
 | No Man's Sky | `references/no-mans-sky.md` |
-| Stardew Valley (SMAPI) | `references/stardew-valley.md` |
-
-If the game is not listed, read `references/game-mod-unknown-game-fallback.md`
-and do not guess an API.
+| Project Zomboid | `references/project-zomboid.md` |
+| Space Engineers 1 or 2 | `references/space-engineers.md` |
+| Paradox titles (Stellaris, CK3, HOI4, Victoria 3, EU4, EU5), Starfield, The Witcher 3, Baldur's Gate 3, Divinity: Original Sin 2, Factorio, Don't Starve Together, Noita, Garry's Mod, Barotrauma, Cities: Skylines II, BeamNG.drive, Arma 3, DayZ, Bannerlord, Stardew Valley, Terraria, Valheim, Subnautica, Lethal Company, Oxygen Not Included, Kerbal Space Program, Palworld, Satisfactory, XCOM 2 | the game's row in `references/games.md` |
+| Anything else | `um scan "<game folder>" --json` (engine, runtime, anti-cheat, loaders; `universal-modder`) and `re-triage <file-or-folder>` (what a file is and which installed analyzer reads it; `reverse-engineering`), then the engine page. Missing evidence means research first, never guessed files |
 
 For installed-game/engine discovery, local sprite processing, gameplay video
 editing or field-note lookup, use `universal-modder`. Its CLI complements these
 engine references; it does not replace their version or release gates.
 
-## Cross-game workflow
+## Every mod
+
+- Truth, in this order: the installed game and loader files, the framework source for that exact version, its docs, a
+  known-good local mod, then community examples.
+- One working slice in the running game first, then the rest. A loader that finds the mod proves nothing about what it does.
+- After a game patch, compare the loader's file date with the game executable's: an older loader is the usual cause of a
+  crash at start.
+- Debugging starts from the last version that worked and the smallest set of changes since. Where each engine writes its
+  log: `reliability-engineering` (`references/observability-first/references/game-mod-logging.md`).
+- Reworking somebody's mod: list its features, options and optional integrations first and compare against that list at the
+  end. Say why anything is gone.
+- Test on a copy: an old save, the mod removed again, each optional dependency absent, and host plus client when the game
+  has multiplayer.
+- Assets: `assetforge probe <file>` reports triangles, textures, rig and budgets and names the recipe to run. Prove the
+  result in the game with numbers: `eyeproof compare` from the same camera, `eyeproof model FILE --reference PICTURE` for
+  every side, `eyeproof record out.mp4 --window "Title" --seconds 5` and then `video` or `track` for motion
+  (`visual-verification`, `references/prove-it.md`).
+- Generated patch sets: generate, parse every output, and count what each line matched. A filter that matches too much
+  looks like success.
+- Judge the final archive, not the staging folder: unpack it and check the roots, the manifest and that no secret, cache
+  or source ledger is inside.
+- A finding that holds beyond this project goes to the owner of the tool or page: `uabs lesson drop`.
 
 | Task | Reference |
 |---|---|
-| Start a new mod or major feature | `references/game-mod-development.md` |
-| Repair, modernize, or extend an existing mod | `references/game-mod-reworking.md` |
-| The game or loader is unfamiliar | `references/game-mod-unknown-game-fallback.md` |
-| Resolve a version-sensitive fact from installed truth | `references/game-mod-facts.md` |
-| Cross-game error registry and lessons | `references/game-mod-memory.md` |
-| Versioned workspace and rollback | `references/game-mod-versioned-workspace.md` |
-| Read-only review of mod source | `references/game-mod-code-review.md` |
+| Snapshot-based projects only: version folders and rollback | `references/game-mod-versioned-workspace.md` |
 | Final release gate | `references/game-mod-ship-gate.md` |
-
-## Engineering
-
-| Task | Reference |
-|---|---|
-| Native / managed runtime plugins, loaders, hooks | `references/game-mod-native-plugin.md` |
-| Data, reflection, script, config, runtime patches | `references/game-mod-runtime-patching.md` |
-| Textures, meshes, materials, animation, audio, UI | `references/game-mod-assets.md` |
-| Roots, manifests, dependencies, optional branches | `references/game-mod-packaging.md` |
-| Dependency graph, load order, patch precedence | `references/game-mod-load-order-compatibility.md` |
-| Startup failures, crashes, loader and script errors | `references/game-mod-crash-diagnostics.md` |
-| Toggleable debug log and where each engine writes it | `reliability-engineering` (`references/observability-first/references/game-mod-logging.md`) |
-| CPU, GPU, memory, I/O, startup cost | `references/game-mod-performance-profiling.md` |
-| Prove how the mod looks or moves in the running game | `eyeproof record out.mp4 --window "Title" --seconds 5`, then `eyeproof video`, `frames`, `track` or `compare`; which one proves what: `visual-verification` (`references/prove-it.md`) |
-
-The cross-game error registry is `references/ERROR-REGISTRY.json`; read it
-before substantial repair, packaging, or release work.

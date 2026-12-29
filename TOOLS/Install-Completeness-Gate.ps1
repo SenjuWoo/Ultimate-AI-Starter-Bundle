@@ -1,30 +1,18 @@
 <#
 .SYNOPSIS
-  Install the completeness gate, assumption gate, narrow RTK output hook,
-  and the Hermes multiplex guard using each provider's real hook mechanism.
+  Install the release gate, the download rule and the Hermes gateway guard
+  using each provider's real hook mechanism.
 
 .DESCRIPTION
-  Four controls. The first three stay precise, cheap, and fail open.
-  The multiplex guard fails open on every other command and fails closed
-  only for a named-profile `gateway run --replace`.
-
-  PreToolUse is ONE registration: pre_tool_hook.py reads the payload once and
-  runs all four checks in-process (shell tools: all four; file writers: the
-  assumption gate). Four registrations meant four Python starts per shell
-  command, and each start was one more chance for the host to report a hook
-  that gave no usable answer. Stop stays per gate. An upgrade removes the old
-  per-gate PreToolUse entries; personal hooks are never touched.
+  Three deterministic checks on shell commands. Each stays precise, cheap and
+  fails open; the gateway guard fails closed only for the one command it names.
 
     completeness_gate.py  refuses a push, and refuses to end a turn, while a
                           release is internally inconsistent - a version bumped
                           without a changelog entry, a README left declaring the
                           old version, source changes left uncommitted.
-    assumption_gate.py    refuses a path nobody verified and code nobody read -
-                          a drive letter that does not exist on this machine,
-                          another user's home directory hardcoded into a script,
-                          remote content piped straight into a shell.
-    rtk_safe_hook.py      rewrites only exact status and standalone
-                          human-facing pytest/cargo/go tests. It never blocks.
+    pre_tool_hook.py      runs the gates in one process and refuses remote
+                          content piped straight into a shell.
     hermes_gateway_guard.py
                           refuses `hermes --profile <name> gateway run --replace`.
                           That argv kills the multiplex host and the replacement
@@ -32,6 +20,13 @@
                           Also installs a sitecustomize into Hermes's store Python,
                           which is the process Desktop and `hermes update` actually
                           spawn. `--force` and a default-profile replace still pass.
+
+  PreToolUse runs pre_tool_hook.py only: one Python start per command, and one
+  chance for the host to report a hook that gave no answer. A Claude Code that
+  supports it starts that program directly, without a shell, and only for the
+  commands a check can act on (git, gh, hermes, downloads, nested shells); every
+  other shell call starts nothing. An upgrade removes entries of older releases;
+  personal hooks are never touched.
 
   v6.8.0 wired every provider by dropping the same JSON into
   `~/.<provider>/hooks/`. That was an assumption, and it was wrong for three of
@@ -68,13 +63,12 @@
                                              carries a hook engine - PreToolUse,
                                              PostToolUse and Stop - fed from
                                              `config.hooks` plus every enabled
-                                             plugin's own hooks. What is NOT
-                                             established is the exact config
-                                             schema those entries take, so this
-                                             script does not write one: guessing
-                                             it would corrupt a working
-                                             config.toml. Kimi gets the skills
-                                             and the native plugin, not the gate.
+                                             plugin's own hooks, with a documented
+                                             config schema. The bundle wires
+                                             nothing there: the git hooks of
+                                             attribution_guard.py cover commits
+                                             and pushes made from Kimi. Kimi gets
+                                             the skills and the native plugin.
                                              ~/.kimi-code/hooks is still not a
                                              path Kimi reads, so files dropped
                                              there are still removed.
@@ -83,7 +77,7 @@
   Report what would change and exit.
 
 .PARAMETER Uninstall
-  Remove all four bundle controls from the selected providers.
+  Remove every bundle hook from the selected providers.
 #>
 [CmdletBinding()]
 param(
@@ -126,31 +120,33 @@ if (-not $Uninstall) {
   foreach ($issue in @(Repair-UabsHookShellPath -CheckOnly:$CheckOnly)) { Write-Host $issue }
 }
 
-# Every gate the pack ships, with the tools each one needs to see.
+# The gates. Stop marks the ones that also judge the end of a turn.
 $gates = @(
-  @{ Name = 'completeness_gate.py'; Matcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command'; AllTools = $false; Stop = $true }
-  @{ Name = 'assumption_gate.py';   Matcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command|Write|Edit|MultiEdit|NotebookEdit|write_file|create_file|str_replace.*'; AllTools = $true; Stop = $true }
-  @{ Name = 'rtk_safe_hook.py';     Matcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command'; AllTools = $false; Stop = $false }
-  @{ Name = 'hermes_gateway_guard.py'; Matcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command'; AllTools = $false; Stop = $false }
+  @{ Name = 'completeness_gate.py'; Stop = $true }
+  @{ Name = 'hermes_gateway_guard.py'; Stop = $false }
 )
-# PreToolUse runs every gate above through this one dispatcher. Its matcher is
-# the union of the gates' matchers; it scopes each gate by tool name itself.
-$dispatcher = @{
-  Name    = 'pre_tool_hook.py'
-  Matcher = (@($gates | ForEach-Object { $_.Matcher -split '\|' } | Select-Object -Unique) -join '|')
-}
-# PostToolUse: say a Stop gate's finding at the call that caused it (a release
-# left inconsistent by a commit, a missing path in a shell-written file). Never
-# blocks. Shell tools only: PreToolUse already checked what a file tool writes.
-$postHook = @{
-  Name    = 'post_tool_hook.py'
-  Matcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command'
+# PreToolUse runs every gate above through this one dispatcher. PostToolUse says
+# the Stop gate's finding at the commit that caused it and never blocks.
+$dispatcher = @{ Name = 'pre_tool_hook.py' }
+$postHook = @{ Name = 'post_tool_hook.py' }
+# Shell tools only: no gate looks at a file write.
+$shellMatcher = 'Bash|Shell|Terminal|PowerShell|run_command|execute_command'
+# The commands a gate can act on, as Claude Code permission rules. A rule also
+# matches inside a compound command and after `cd x &&`; when Claude Code cannot
+# split a command it starts the hook anyway. `git push *` would be too narrow:
+# it misses `git -C <folder> push`.
+$nestedShells = @('bash *','sh *','powershell *','pwsh *','cmd *')
+$claudeRules = @{
+  Bash       = @('git *','gh *','hermes *','npm publish*','twine upload*','cargo publish*','curl *','wget *') + $nestedShells
+  PowerShell = @('git *','gh *','hermes *','npm publish*','twine upload*','cargo publish*','curl *','wget *','iwr *','irm *','Invoke-WebRequest *','Invoke-RestMethod *') + $nestedShells
 }
 # Hooks an older release wired and this one no longer ships. Their provider
 # entries are recognised as the bundle's, so a merge removes them, and their
-# installed copies are deleted. eol_guard.py restored line endings after
-# writes; .gitattributes gives endings to git now.
-$retiredHooks = @(@{ Name = 'eol_guard.py' })
+# installed copies are deleted.
+#   eol_guard.py        .gitattributes gives line endings to git
+#   assumption_gate.py  blocked paths by drive letter; the pipe rule moved to pre_tool_hook.py
+#   rtk_safe_hook.py    0 of 38,301 recorded commands were eligible for its rewrite
+$retiredHooks = @(@{ Name = 'eol_guard.py' }, @{ Name = 'assumption_gate.py' }, @{ Name = 'rtk_safe_hook.py' })
 # Git-level attribution guard (commit-msg / pre-push). Not wired into a provider:
 # git runs it, for commits no agent tool call made. Installed so any repository
 # can arm it: python <hooks>\attribution_guard.py --install <repo>
@@ -255,8 +251,8 @@ function Test-EntireBundleHookDocument($Document) {
     foreach ($group in @($event.Value)) {
       if (@($group.PSObject.Properties.Name | Where-Object { $_ -notin @('matcher','hooks') }).Count) { return $false }
       foreach ($handler in @($group.hooks)) {
-        if (@($handler.PSObject.Properties.Name | Where-Object { $_ -notin @('type','command','timeout') }).Count -or
-            $handler.type -ne 'command' -or -not (Test-BundleHookCommand $handler.command)) { return $false }
+        if (@($handler.PSObject.Properties.Name | Where-Object { $_ -notin @('type','command','args','if','timeout') }).Count -or
+            $handler.type -ne 'command' -or -not (Test-BundleHookCommand (Get-UabsHookHandlerText $handler))) { return $false }
         $count++
       }
     }
@@ -280,7 +276,7 @@ function Merge-ProviderHookDocument($Document, $NewBlock) {
     if ($Document.hooks.PSObject.Properties.Name -contains $evt) {
       foreach ($group in @($Document.hooks.$evt)) {
         if ($group.PSObject.Properties.Name -notcontains 'hooks') { $remainingGroups += $group; continue }
-        $remaining = @($group.hooks | Where-Object { -not (Test-BundleHookCommand $_.command) })
+        $remaining = @($group.hooks | Where-Object { -not (Test-BundleHookCommand (Get-UabsHookHandlerText $_)) })
         if ($remaining.Count -eq @($group.hooks).Count) { $remainingGroups += $group }
         else {
           $removed = $true
@@ -329,29 +325,34 @@ function Get-HermesExe {
 }
 
 function New-HookBlock {
-  param([string]$Py, [string]$Root, [switch]$CallOperator)
+  param([string]$Py, [string]$Root, [switch]$CallOperator, [switch]$Direct)
+  if ($Direct) {
+    # Claude Code starts the program itself: no shell, so nothing to quote and
+    # no Git Bash needed. One handler per rule, because `if` takes a single rule.
+    $handler = {
+      param([string]$Name, [string]$Mode, [int]$Timeout, [string]$Rule)
+      $made = [ordered]@{ type='command' }
+      if ($Rule) { $made['if'] = $Rule }
+      $made['command'] = $Py; $made['args'] = @((Join-Path $Root $Name), $Mode); $made['timeout'] = $Timeout
+      $made
+    }
+    $pre = @(); $post = @()
+    foreach ($tool in @('Bash','PowerShell')) {
+      $pre  += [ordered]@{ matcher=$tool; hooks=@($claudeRules[$tool] | ForEach-Object { & $handler $dispatcher.Name '--pre' 15 "$tool($_)" }) }
+      $post += [ordered]@{ matcher=$tool; hooks=@(& $handler $postHook.Name '--post' 15 "$tool(git *)") }
+    }
+    $stop = @($gates | Where-Object { $_.Stop } | ForEach-Object { [ordered]@{ hooks=@(& $handler $_.Name '--stop' 30 '') } })
+    return [ordered]@{ PreToolUse = $pre; PostToolUse = $post; Stop = $stop }
+  }
   # Grok executes hook commands through PowerShell, where `"exe" "arg"` is a
   # parse error ("Unexpected token ... At line:1 char:65") because a quoted
-  # command needs the call operator. cmd.exe (Claude Code's shell) chokes on a
-  # leading `&` instead, so only Grok's block gets the `& ` prefix (v7.6.4).
+  # command needs the call operator. Git Bash, which an older Claude Code uses,
+  # chokes on a leading `&` instead, so only Grok's block gets the `& ` prefix.
   $co = if ($CallOperator) { '& ' } else { '' }
-  $pre  = @([ordered]@{
-    matcher = $dispatcher.Matcher
-    hooks   = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --pre' -f $co,$Py,(Join-Path $Root $dispatcher.Name)); timeout=15 })
-  })
-  $stop = @()
-  foreach ($g in $gates) {
-    $script = Join-Path $Root $g.Name
-    if ($g.Stop) {
-      $stop += [ordered]@{
-        hooks = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --stop' -f $co,$Py,$script); timeout=30 })
-      }
-    }
-  }
-  $post = @([ordered]@{
-    matcher = $postHook.Matcher
-    hooks   = @([ordered]@{ type='command'; command=('{0}"{1}" "{2}" --post' -f $co,$Py,(Join-Path $Root $postHook.Name)); timeout=15 })
-  })
+  $line = { param([string]$Name, [string]$Mode, [int]$Timeout) [ordered]@{ type='command'; command=('{0}"{1}" "{2}" {3}' -f $co,$Py,(Join-Path $Root $Name),$Mode); timeout=$Timeout } }
+  $pre  = @([ordered]@{ matcher=$shellMatcher; hooks=@(& $line $dispatcher.Name '--pre' 15) })
+  $post = @([ordered]@{ matcher=$shellMatcher; hooks=@(& $line $postHook.Name '--post' 15) })
+  $stop = @($gates | Where-Object { $_.Stop } | ForEach-Object { [ordered]@{ hooks=@(& $line $_.Name '--stop' 30) } })
   [ordered]@{ PreToolUse = $pre; PostToolUse = $post; Stop = $stop }
 }
 
@@ -398,9 +399,9 @@ if ($Uninstall) {
   $hx = if ($Providers -contains 'Hermes') { Get-HermesExe } else { $null }
   if ($hx -and -not $CheckOnly -and (Test-Path -LiteralPath $wireSrc)) {
     foreach ($g in @($gates) + @($dispatcher)) {
-      $args = @($wireSrc, $hx, $python, (Join-Path $installRoot $g.Name), '--remove')
-      if (-not $g.Stop) { $args += '--pre-only' }
-      Invoke-UabsHermesPython -HermesExe $hx -PythonArgs $args
+      $wireArgs = @($wireSrc, $hx, $python, (Join-Path $installRoot $g.Name), '--remove')
+      if (-not $g.Stop) { $wireArgs += '--pre-only' }
+      Invoke-UabsHermesPython -HermesExe $hx -PythonArgs $wireArgs
       if ($LASTEXITCODE -ne 0) { throw "Hermes hook removal failed for $($g.Name)." }
     }
     if ($python) {
@@ -434,7 +435,7 @@ if ($Uninstall) {
 
 if (-not $CheckOnly) {
   New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
-  # The dispatcher goes last: its self-test imports the four gates it runs.
+  # The dispatcher goes last: its self-test imports the gates it runs.
   $hookList = @($shellWalk) + @($gates) + @($dispatcher) + @($postHook) + @($attributionGuard)
   $destList = @()
   foreach ($g in $hookList) {
@@ -487,6 +488,13 @@ print(json.dumps(res))
 }
 Write-Host "interpreter: $python"
 Remove-DeadDrops
+
+# The prompt and agent hooks wire themselves (Python); both read these two values.
+# Hermes runs its wiring in its own interpreter, whose versioned folder moves with
+# every Hermes update, so the stable user Python is named here.
+$claudeDirect = ($Providers -contains 'Claude') -and (Test-UabsClaudeDirectHooks)
+$env:UABS_HOOK_PYTHON = $python
+$env:UABS_CLAUDE_DIRECT_HOOKS = if ($claudeDirect) { '1' } else { '0' }
 
 # `hermes config path` starts the whole Hermes CLI (~4 s) and its answer does
 # not depend on anything this script writes, so it starts now, in the
@@ -560,7 +568,7 @@ if (-not $CheckOnly -and (Test-Path -LiteralPath $autoSrc)) {
   }
 }
 
-# Task router: the same prompt-time injection point, one line naming the workflow. It
+# Task router: the same prompt-time injection point, one line naming the owner skill. It
 # copies its local dependency so it also runs from the installed folder, away from
 # the repository checkout.
 $routerSrc = Join-Path $hooksSrc 'task_router_hook.py'
@@ -642,7 +650,7 @@ if (-not $CheckOnly -and ($Providers -contains 'Claude') -and (Test-Path -Litera
   Write-Host ('agent route: ' + (@($routeOut) -join ' '))
 }
 
-$block = New-HookBlock -Py $python -Root $installRoot
+$block = New-HookBlock -Py $python -Root $installRoot -Direct:$claudeDirect
 
 foreach ($p in $Providers) {
   switch ($p) {
@@ -659,11 +667,11 @@ foreach ($p in $Providers) {
       $settingsText = $json | ConvertTo-Json -Depth 32
       # A repeat install with nothing to change writes nothing and leaves no backup.
       if ((Test-Path -LiteralPath $target -PathType Leaf) -and $settingsBefore -ceq (ConvertTo-HookCompareText $json)) {
-        Write-Host "Claude  settings.json already carries the $($gates.Count) bundle controls"; break
+        Write-Host 'Claude  settings.json already carries the bundle hooks'; break
       }
       if (Test-Path -LiteralPath $target -PathType Leaf) { Backup-ProviderHookFile $target }
       Set-Utf8NoBom -Path $target -Text $settingsText
-      Write-Host "Claude  merged $($gates.Count) bundle controls into settings.json"
+      Write-Host ('Claude  merged the bundle hooks into settings.json (' + $(if ($claudeDirect) { 'started directly, only for matching commands' } else { 'shell form' }) + ')')
     }
 
     'Grok' {
@@ -686,7 +694,7 @@ foreach ($p in $Providers) {
       }
       if (Test-Path -LiteralPath $hookFile -PathType Leaf) { Backup-ProviderHookFile $hookFile }
       Set-Utf8NoBom -Path $hookFile -Text $hookText
-      Write-Host "Grok    wired ~/.grok/hooks/ultimate-bundle.json ($($gates.Count) controls, PowerShell call-operator form)"
+      Write-Host 'Grok    wired ~/.grok/hooks/ultimate-bundle.json (PowerShell call-operator form)'
     }
 
     'Codex' {
@@ -747,15 +755,16 @@ foreach ($p in $Providers) {
         else { $env:HERMES_HOME = $savedHermesHome }
       }
       if ($homes.Count -eq 0) { throw 'Hermes config path did not resolve a home to wire.' }
-      # One pre_tool_call entry for every tool (the dispatcher scopes each
-      # gate by tool name), then each gate keeps only its pre_verify entry
-      # or, without one, is removed. The dispatcher is wired first, so a
-      # failure part-way leaves a check doubled, never missing.
-      $hermesWires = @(,@($dispatcher.Name, '--all-tools', '--pre-only'))
+      # One pre_tool_call entry for the terminal tool, then each gate keeps
+      # only its pre_verify entry or, without one, is removed. The dispatcher
+      # is wired first, so a failure part-way leaves a check doubled, never
+      # missing. A retired hook loses both of its entries.
+      $hermesWires = @(,@($dispatcher.Name, '--pre-only'))
       foreach ($g in $gates) {
         if ($g.Stop) { $hermesWires += ,@($g.Name, '--stop-only') }
         else { $hermesWires += ,@($g.Name, '--remove', '--pre-only') }
       }
+      foreach ($g in $retiredHooks) { $hermesWires += ,@($g.Name, '--remove') }
       # Every wiring for every home goes to hermes_wire.py as one plan: a start
       # of Hermes's interpreter costs about 3 s, and one call per wiring took
       # three minutes on a ten-profile machine. The script sets HERMES_HOME per
@@ -811,7 +820,7 @@ foreach ($p in $Providers) {
       $agBefore = ConvertTo-HookCompareText $doc
       $preEntry = [ordered]@{
         PreToolUse = @([ordered]@{
-          matcher = 'run_command|write_file|edit_file'
+          matcher = 'run_command'
           hooks   = @([ordered]@{
             type    = 'command'
             command = ('"' + $python + '" "' + (Join-Path $installRoot $dispatcher.Name) + '" --pre')
@@ -840,8 +849,6 @@ foreach ($p in $Providers) {
 }
 
 Write-Host ''
-Write-Host 'Kimi    gate not wired - Kimi has a plugin system (installed by the AIO run) and a'
-Write-Host '        hook engine, but its hook config schema is not established, so nothing is'
-Write-Host '        guessed into config.toml. Skills and the native plugin are installed.'
+Write-Host 'Kimi    no hook wired: its skills and native plugin are installed, and the git hooks cover commits and pushes.'
 Write-Host ''
 Write-Host 'Restart each app. Verify: hermes hooks doctor. Codex uses skill/native-plugin enforcement without an executable trust prompt.'

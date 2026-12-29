@@ -111,6 +111,9 @@ try {
   [IO.File]::WriteAllText((Join-Path $park 'ponytail__abc1234567\SKILL.md'), 'same', $utf8)
   [IO.File]::WriteAllText((Join-Path $park '_duplicates\ponytail__20260101T000000Z\SKILL.md'), 'same', $utf8)
   [IO.File]::WriteAllText((Join-Path $park '_duplicates\ponytail__20260102T000000Z\SKILL.md'), 'edited', $utf8)
+  # A cache of a script that is gone, and a quarantine tree without a file.
+  New-Item -ItemType Directory -Force -Path (Join-Path $stateRoot 'hooks\__pycache__'), (Join-Path $stateRoot 'parked\ponytail\Grok\skills'), (Join-Path $stateRoot 'state\stop-gate-seen') | Out-Null
+  foreach ($n in @('hooks\live.py','hooks\__pycache__\live.cpython-314.pyc','hooks\__pycache__\gone.cpython-314.pyc','state\stop-gate-seen.json')) { [IO.File]::WriteAllText((Join-Path $stateRoot $n), 'x', $utf8) }
   $claudeDir = Join-Path $fixture '.claude'; New-Item -ItemType Directory -Force -Path $claudeDir | Out-Null
   $deadPlugin = Join-Path $fixture 'gone-pack-v1\BUNDLED-TOOLS\plugins\ponytail'
   $deadOther = Join-Path $fixture 'gone-elsewhere\my-market'
@@ -130,8 +133,14 @@ try {
     Assert (-not (Test-Path -LiteralPath (Join-Path $dl 'Skyrim-Forge-1.0.0.zip'))) 'A superseded companion archive survived.'
     Assert ((Test-Path -LiteralPath (Join-Path $dl 'Skyrim-Forge-1.0.1.zip')) -and (Test-Path -LiteralPath (Join-Path $dl 'Other-Tool-2.0.0.zip'))) 'The recorded or an unrecorded archive was removed.'
     Assert (-not (Test-Path -LiteralPath (Join-Path $tc 'go1.2.3.zip'))) 'The pre-8.24 Go archive survived.'
-    Assert ((Test-Path -LiteralPath (Join-Path $tc 'go-current.zip')) -and (Test-Path -LiteralPath (Join-Path $tc 'go1.2.3\go.backup-x'))) 'The Go cache, SDK folder or its backup was removed.'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $tc 'go-current.zip'))) 'The unpacked Go archive stayed.'
+    Assert (Test-Path -LiteralPath (Join-Path $tc 'go1.2.3\go.backup-x')) 'The Go SDK folder or its backup was removed.'
     Assert (-not (Test-Path -LiteralPath (Join-Path $stateRoot 'ponytail-mode.json'))) 'The superseded ponytail-mode.json survived.'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $stateRoot 'hooks\__pycache__\gone.cpython-314.pyc'))) 'The cache of a removed script survived.'
+    Assert (Test-Path -LiteralPath (Join-Path $stateRoot 'hooks\__pycache__\live.cpython-314.pyc')) 'The cache of an installed script was removed.'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $stateRoot 'parked\ponytail'))) 'An empty quarantine tree survived.'
+    Assert (Test-Path -LiteralPath $park) 'A quarantine tree that still holds files was removed.'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $stateRoot 'state\stop-gate-seen.json'))) 'The superseded Stop-gate ledger survived.'
     $after = [IO.File]::ReadAllText((Join-Path $claudeDir 'settings.json')) | ConvertFrom-Json
     Assert ($after.extraKnownMarketplaces.ponytail.source.path -eq (Join-Path $PackRoot 'BUNDLED-TOOLS\plugins\ponytail')) 'A dead bundled marketplace path was not repointed.'
     Assert ($after.extraKnownMarketplaces.mine.source.path -eq $deadOther -and $after.theme -eq 'dark') 'An unrelated marketplace or setting was changed.'

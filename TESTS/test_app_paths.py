@@ -174,6 +174,42 @@ class VersionedProgramName(unittest.TestCase):
         self.assertEqual(after["pending"], 0)
 
 
+class DeveloperTools(unittest.TestCase):
+    """2026-12-29: cl, msbuild and Git's bash did not answer by name, and `bash` led to an empty WSL."""
+
+    def test_vsdev_runs_a_command_inside_the_developer_environment(self):
+        [app] = [app for app in app_paths.APPS if app["id"] == "vsdev"]
+        with tempfile.TemporaryDirectory(prefix="vs dev ") as folder:
+            bat = touch(os.path.join(folder, "VsDevCmd.bat"), "@echo off\r\nset \"INCLUDE=%*\"\r\n")
+            entry = app_paths.app_entry(app, bat)
+            line = uabs_launch.command_for(entry, ["cl", "/Fe:a b.exe", "x&y.c"])
+            self.assertIn('"/Fe:a b.exe" "x&y.c"', line)
+            app_paths.write_launchers(folder, {"vsdev": entry})
+            self.assertEqual(app_paths.cmd_shim("vsdev", entry), app_paths.CMD_SHIM.format(name="vsdev"))
+            launch = [sys.executable, os.path.join(folder, "uabs_launch.py"), "vsdev"]
+            self.assertEqual(subprocess.run(launch, capture_output=True, timeout=60).returncode, 2, "no command named")
+            if os.name == "nt":
+                probe = "import os, sys; print(os.environ['INCLUDE'], sys.argv[1:]); sys.exit(5)"
+                done = subprocess.run(launch + [sys.executable, "-c", probe, "a b"], capture_output=True, text=True, timeout=60)
+                self.assertEqual((done.returncode, done.stdout.strip()),
+                                 (5, "-no_logo -arch=amd64 -host_arch=amd64 ['a b']"), done.stderr)
+
+    def test_git_bash_leaves_slash_options_alone_for_compilers_only(self):
+        """`cl /nologo` arrived as C:/Program Files/Git/nologo."""
+        plain, slashed = ({"path": "x", "kind": "exe"}, {"path": "x", "kind": "exe", "slash_options": True})
+        self.assertNotIn("MSYS2_ARG_CONV_EXCL", app_paths.sh_shim("blender", plain))
+        self.assertIn("export MSYS2_ARG_CONV_EXCL\nexec ", app_paths.sh_shim("vsdev", slashed))
+        marked = {app["id"] for app in app_paths.APPS if app.get("slash_options")}
+        self.assertEqual(marked, {"msbuild", "vsdev"})
+
+    def test_git_bash_is_never_taken_from_path_where_wsl_answers_first(self):
+        [app] = [app for app in app_paths.APPS if app["id"] == "gitbash"]
+        box = Box(self)
+        touch(os.path.join(box.bin, "bash.exe"))
+        self.assertEqual(box.survey((app,))["apps"][0]["status"], "missing")
+        self.assertTrue(all("System32" not in pattern for pattern in app["globs"]))
+
+
 class ShippedGodotPath(unittest.TestCase):
     """The engine-godot profile is gated on GODOT_PATH; app_paths sets it like BLENDER_EXE."""
 
@@ -204,7 +240,7 @@ class ShippedGodotPath(unittest.TestCase):
 
 
 class ShippedUnrealEngine(unittest.TestCase):
-    """Epic's launcher file names the engines; they are reported, nothing on the machine changes."""
+    """Epic's launcher file names the engines; the newest gets a launcher, its folder never joins PATH."""
 
     def shipped(self):
         return tuple(app for app in app_paths.APPS if app["id"] == "unreal")
@@ -220,7 +256,7 @@ class ShippedUnrealEngine(unittest.TestCase):
         box.epic_listing = touch(os.path.join(box.root, "epic", "LauncherInstalled.dat"), json.dumps(
             {"InstallationList": [{"InstallLocation": root, "AppName": "UE"} for root in roots]}))
 
-    def test_the_newest_listed_engine_is_reported_and_nothing_is_changed(self):
+    def test_the_newest_listed_engine_answers_by_name_through_a_launcher(self):
         apps = self.shipped()
         self.assertEqual(len(apps), 1, "the shipped table declares Unreal Engine")
         box = Box(self)
@@ -231,11 +267,12 @@ class ShippedUnrealEngine(unittest.TestCase):
         _, _, report = box.fix(apps)
         row = report["apps"][0]
         self.assertTrue(app_paths.same(row["path"], new))
-        self.assertEqual((row["version"], row["status"], row["source"]), ("5.10.0", "recorded", "installed"))
+        self.assertEqual((row["version"], row["status"], row["source"]), ("5.10.0", "ok", "installed"))
         self.assertEqual(len(row["others"]), 1)
         self.assertTrue(app_paths.same(row["others"][0], old))
-        self.assertEqual(report["actions"], [])
-        self.assertEqual(box.store().user, box.bin, "PATH is untouched")
+        self.assertEqual(report["pending"], 0)
+        self.assertTrue(app_paths.same(uabs_launch.load(box.shims)[1]["UnrealEditor-Cmd"]["path"], new))
+        self.assertNotIn(os.path.dirname(new), app_paths.split_path(box.store().user), "only the launcher folder joins PATH")
         self.assertEqual(box.store().vars, {}, "no variable is written")
 
     def test_uabs_unreal_root_is_the_only_root_when_set(self):
@@ -386,6 +423,18 @@ class PruneDeadEntries(unittest.TestCase):
         self.assertFalse(app_paths._is_dead(os.path.join(os.path.expanduser("~"), ".dotnet", "tools")),
                          "a folder a tool creates on first use is not dead")
         self.assertFalse(os.path.exists(lazy))
+
+    @unittest.skipUnless(os.name == "nt", "Windows paths")
+    def test_a_variable_that_points_nowhere_is_named_and_left_alone(self):
+        box = Box(self)
+        box.write_store(box.bin)
+        gone = os.path.join(box.root, "removed-engine")
+        for name, value in (("OLD_ENGINE", gone), ("GOOD", box.bin), ("LEVEL", "3"), ("LIST", gone + ";" + gone)):
+            box.store().set_env(name, value)
+        report = box.survey(())
+        self.assertEqual(report["path"]["variables_dead"], {"OLD_ENGINE": gone})
+        self.assertIn('SetEnvironmentVariable("OLD_ENGINE", $null, "User")', app_paths.render(report))
+        self.assertEqual(report["pending"], 0, "a variable the bundle does not own became a pending change")
 
     def test_an_old_tool_cache_that_only_looks_like_a_lazy_folder_is_dead(self):
         box = Box(self)

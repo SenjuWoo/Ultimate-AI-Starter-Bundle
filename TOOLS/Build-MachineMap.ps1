@@ -155,15 +155,16 @@ if ($python -and (Test-Path -LiteralPath $appScript -PathType Leaf)) {
   $prevApp = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   try { $appJson = @(& $python $appScript '--json' 2>$null) -join "`n" } finally { $ErrorActionPreference = $prevApp }
   try { $appReport = $appJson | ConvertFrom-Json } catch { $appReport = $null }
-  $byName = @(); $byPath = @()
+  $byName = @(); $byPath = @(); $bashNote = ''
   if ($appReport) {
-    $byName = @(); $byPath = @()
+    # An agent that types `bash` in PowerShell gets Windows' WSL starter.
+    if (@($appReport.apps | Where-Object { $_.command -eq 'gitbash' -and $_.path }).Count) { $bashNote = '; bash = WSL, use gitbash' }
     foreach ($app in @($appReport.apps | Where-Object { $_.path })) {
       # This text rides on every request: a name that works needs no path.
       $label = $app.command + $(if ($app.version) { ' ' + $app.version } else { '' })
-      if ($app.status -eq 'ok') { $byName += $label } else { $byPath += ($label + ' = ' + (Short $app.path)) }
+      if ($app.status -eq 'ok') { $byName += $label } else { $byPath += ($label + ' = ' + $(if ($app.note) { $app.note } else { Short $app.path })) }
     }
-    Add 'Apps on PATH (user PATH; curated shells: app_paths - never download a second copy)' $byName
+    Add ('Apps on PATH (user PATH; curated shells: app_paths - never download a second copy' + $bashNote + ')') $byName
     Add 'Apps not on PATH (run by path)' $byPath
     # Names come from each owner's registry row or in-repo uabs-companion.json; no
     # version is written (the owner's tag is the source). Action verbs such as
@@ -223,7 +224,7 @@ if ($text.Length -gt $budget -and $packShort.Length -gt 10) {
 if ($text.Length -gt $budget -and ($byName.Count -or $byPath.Count)) {
   for ($i = 0; $i -lt $lines.Count; $i++) {
     if ($lines[$i].StartsWith('- Apps on PATH')) {
-      $lines[$i] = '- Apps on PATH (user PATH; curated shells: app_paths): ' + (($byName | ForEach-Object { ($_ -split ' ', 2)[0] }) -join ';')
+      $lines[$i] = '- Apps on PATH (user PATH; curated shells: app_paths' + $bashNote + '): ' + (($byName | ForEach-Object { ($_ -split ' ', 2)[0] }) -join ';')
     }
     if ($lines[$i].StartsWith('- Apps not on PATH')) {
       $lines[$i] = '- Apps not on PATH: ' + (($byPath | ForEach-Object { $pair = $_ -split ' = ', 2; (($pair[0] -split ' ', 2)[0] + ' = ' + $pair[1]) }) -join '; ')

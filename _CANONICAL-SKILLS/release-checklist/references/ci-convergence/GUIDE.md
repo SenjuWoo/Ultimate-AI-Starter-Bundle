@@ -52,11 +52,8 @@ and `-Apply` deletes only proven merged branches; prove ancestry with
 `git merge-base --is-ancestor BRANCH main`. Squash/superseded work needs patch
 review, never forced deletion.
 
-Bundle releases publish themselves: `.github/workflows/release.yml` runs after
-CI passes on a main commit whose `VERSION.txt` has no tag yet, waits for every
-other check, builds twice, requires identical bytes, attaches checksums, a build
-receipt, an SBOM and the observed checks, attests, publishes and re-downloads to
-compare. Manual fallback: `TOOLS/Build-Release.ps1`.
+Where a release workflow exists it owns the tag: push main and let it tag. A pushed tag
+without a release is a stop: delete the tag and rerun the workflow, never force a release onto it.
 
 ## Security gate
 
@@ -65,4 +62,3 @@ Run `uabs alerts -Repo OWNER/REPO`, otherwise `gh api` per
 and secret-scanning must be clean (that file names the one exception).
 `flags=unknown` is not zero; fix the cause, push, reconverge and query again. Do
 not dismiss alerts. Do not print secrets. `code_quality=unavailable` stays off.
-Learned lessons: [references/learned.md](references/learned.md).

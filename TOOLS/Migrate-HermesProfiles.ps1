@@ -238,6 +238,16 @@ function Add-UabsPlan([string]$Kind, [string]$Profile, [string]$Id, [string]$Key
   })
 }
 
+function Split-UabsLivePlan([object[]]$Plan) {
+  <# What may be written while Hermes runs: MCP servers of profiles that exist. Hermes reads that
+     map when a session starts, and the always-on servers are refreshed the same way. New
+     profiles, plugin links and model settings wait: Hermes holds those in memory and would
+     save its older copy back. #>
+  $born = @($Plan | Where-Object { $_.Kind -eq 'CreateProfile' } | ForEach-Object { $_.Profile })
+  $now = @($Plan | Where-Object { $_.Kind -in @('SetEntry', 'SetLeaf', 'RemoveLeaf', 'RemoveEntry') -and $born -notcontains $_.Profile })
+  return @{ Now = $now; Later = @($Plan | Where-Object { $now -notcontains $_ }); Born = $born }
+}
+
 function Test-UabsServerFamily($Entry, [string]$Family) {
   if (-not $Entry) { return $false }
   $launch = Get-UabsEntryLaunch $Entry
@@ -324,6 +334,13 @@ function Ensure-UabsServer([string]$Profile, [hashtable]$Map, [string]$Id, [hash
       $entry[$field] = Copy-UabsValue $want
       $changed = $true
     }
+  }
+  # The bundle wrote 30 until 9.12. Hermes deprecated the key, warns about it on
+  # every start, and its own limit is longer; any other number is the user's.
+  if (-not $Desired.ContainsKey('connect_timeout') -and $entry.ContainsKey('connect_timeout') -and [string]$entry['connect_timeout'] -eq '30') {
+    Add-UabsPlan -Kind 'RemoveLeaf' -Profile $Profile -Id $Id -Key "mcp_servers.$Id.connect_timeout" -Value $null -Detail 'remove the deprecated 30 s limit'
+    [void]$entry.Remove('connect_timeout')
+    $changed = $true
   }
   if ($changed) { Add-UabsLedger 'migrated' "$Profile MCP '$Id'" }
   else { Add-UabsLedger 'kept' "$Profile MCP '$Id'" }
@@ -1123,7 +1140,7 @@ try {
     try { $catalog = [IO.File]::ReadAllText($catalogPath) | ConvertFrom-Json }
     catch { Write-Warning "CATALOG.json is unreadable at $catalogPath - using the previous known-good Context7 pin and no houseCARL tool budget." }
   }
-  $context7Args = @('-y', '@upstash/context7-mcp@4.4.2')
+  $context7Args = @('-y', '@upstash/context7-mcp@4.9.21')
   if ($catalog) {
     foreach ($comp in @($catalog.components | Where-Object { $_.hook_policy -eq 'off' -and $_.discouraged_provider_plugins })) {
       $providerBlock = $comp.discouraged_provider_plugins.PSObject.Properties['Hermes']
@@ -1138,7 +1155,7 @@ try {
     if (@($fromCatalog | Where-Object { $_ -like '*context7-mcp@*' }).Count) { $context7Args = $fromCatalog }
   }
   $context7 = Get-UabsCoreSpec $maps['default'] 'context7' @('context-7') @{
-    command = 'npx'; args = $context7Args; enabled = $true; connect_timeout = 30
+    command = 'npx'; args = $context7Args; enabled = $true
   } 'context7'
   # Keep custom launcher/options, but do not let yesterday's default-profile
   # package pin override today's catalog in every specialist profile.
@@ -1148,25 +1165,31 @@ try {
       if ($_ -like '@upstash/context7-mcp@*') { $catalogPin } else { $_ }
     })
   }
+  # The bundle's own launch, whichever form it had, becomes the installed copy, or npx without one.
+  if (Test-UabsBundleLaunch -Server @{ id = 'context7' } -Launch (Get-UabsEntryLaunch $context7)) {
+    $localLaunch = Get-UabsLocalPackageLaunch $context7Comp
+    if (-not $localLaunch) { $localLaunch = @{ command = 'npx'; args = $context7Args } }
+    $context7.command = $localLaunch.command; $context7.args = @($localLaunch.args)
+  }
   $github = Get-UabsCoreSpec $maps['default'] 'github' @('github-mcp-server') @{
     command = (Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\github-mcp-server\github-mcp-server.exe')
-    args = @('stdio', '--toolsets', 'context,repos,pull_requests,actions,issues'); enabled = $true; connect_timeout = 30
+    args = @('stdio', '--toolsets', 'context,repos,pull_requests,actions,issues'); enabled = $true
   } 'github'
   # The same headroom.exe every other writer registers (Get-UabsHeadroomCommand).
   $headroomCommand = Get-UabsHeadroomCommand
   if (-not $headroomCommand) { $headroomCommand = 'headroom' }
   $headroom = Get-UabsCoreSpec $maps['default'] 'headroom' @('headroom-mcp') @{
-    command = $headroomCommand; args = @('mcp', 'serve'); enabled = $true; connect_timeout = 30
+    command = $headroomCommand; args = @('mcp', 'serve'); enabled = $true
   } 'headroom'
 
   $robloxStudio = @{
-    command = 'cmd.exe'; args = @('/c', $robloxBat); enabled = $true; connect_timeout = 30
+    command = 'cmd.exe'; args = @('/c', $robloxBat); enabled = $true
   }
 
   # Blender and Unity are uvx-served stdio MCP servers; both speak initialize
   # and tools/list without their editors running, but only a tool call that
   # reaches the live scene/editor proves the editor half is up.
-  $blenderArgs = @('--python', '3.14', 'mcp-for-blender@2.0.0')
+  $blenderArgs = @('--python', '3.14', 'mcp-for-blender@2.7.0')
   if ($catalog) {
     $blenderComp = @($catalog.components | Where-Object { $_.id -eq 'blender-mcp' }) | Select-Object -First 1
     $fromCatalog = if ($blenderComp) { @($blenderComp.npx_args | ForEach-Object { [string]$_ }) } else { @() }
@@ -1264,7 +1287,7 @@ try {
   }
 
   $houseCarlSpec = @{
-    command = $houseCarl; args = @(); enabled = $true; connect_timeout = 30
+    command = $houseCarl; args = @(); enabled = $true
     env = @{ SKYRIM_MO2_INSTANCE = $mo2; HouseCarl__Mo2InstanceDir = $mo2 }
   }
 
@@ -1286,7 +1309,7 @@ try {
   }
   if ($toolboxCommand -and (Test-Path -LiteralPath $toolboxCommand -PathType Leaf)) {
     $toolbox = Get-UabsCoreSpec $maps['default'] 'toolbox' @() @{
-      command = $toolboxCommand; args = @(); enabled = $true; connect_timeout = 30; timeout = 600
+      command = $toolboxCommand; args = @(); enabled = $true; timeout = 600
     } 'toolbox'
     $core += @{ Id = 'toolbox'; Spec = $toolbox; Aliases = @(); Family = 'toolbox' }
   }
@@ -1469,7 +1492,7 @@ try {
       Ensure-UabsServer 'skyrim' $maps['skyrim'] 'skyrim-forge' @{
         # The argv Skyrim Forge writes in its INSTALLATION.json: -P keeps the working
         # folder off sys.path, so a stray skyrim_forge there cannot shadow the install.
-        command = $skyrimForgePython; args = @('-P', '-m', 'skyrim_forge', 'mcp'); enabled = $true; connect_timeout = 30
+        command = $skyrimForgePython; args = @('-P', '-m', 'skyrim_forge', 'mcp'); enabled = $true
       } 'skyrim-forge'
       $forgeCompatSkyrim = $true
     }
@@ -1477,7 +1500,7 @@ try {
       if (-not (Test-Path -LiteralPath $robloxForgeServer -PathType Leaf)) { throw 'RobloxForge compatibility requested but its MCP server is missing.' }
       if (-not $robloxPython -or -not (Test-Path -LiteralPath $robloxPython -PathType Leaf)) { throw 'RobloxForge compatibility requested but no shared Python is available (set UABS_PYTHON with TOOLS\Set-SharedPython.ps1).' }
       Ensure-UabsServer 'roblox' $maps['roblox'] 'robloxforge' @{
-        command = $robloxPython; args = @($robloxForgeServer); enabled = $true; connect_timeout = 30
+        command = $robloxPython; args = @($robloxForgeServer); enabled = $true
       } 'robloxforge'
       $forgeCompatRoblox = $true
     }
@@ -1542,28 +1565,34 @@ try {
     return
   }
 
-  if (Get-Process -Name 'Hermes','Hermes Agent' -ErrorAction SilentlyContinue) {
-    if ($DeferLiveGateway) {
-      Write-UabsWarn 'Hermes is running; profile migration deferred until the next restart. MCP fallbacks still run.'
-      return
-    }
-    throw 'Hermes is running. Close the desktop app before applying this migration so it cannot save stale config over the changes.'
+  $live = ''
+  if (Get-Process -Name 'Hermes','Hermes Agent' -ErrorAction SilentlyContinue) { $live = 'Hermes is running' }
+  else {
+    $gwPrev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    # The installer asked `hermes gateway status` earlier this run; "1" means
+    # running and "0" means confirmed not running, so neither repeats the ~5-20 s call.
+    try {
+      $gwText = if ($env:UABS_HERMES_GATEWAY_LIVE -eq '1') { 'running (seen by the installer this run)' }
+        elseif ($env:UABS_HERMES_GATEWAY_LIVE -eq '0') { 'not running (seen by the installer this run)' }
+        else { (& $HermesExe gateway status 2>&1 | Out-String) }
+    } finally { $ErrorActionPreference = $gwPrev }
+    if ($gwText -match '(?i)running' -and $gwText -notmatch '(?i)not running') { $live = 'The Hermes gateway is running' }
   }
-  $gwPrev = $ErrorActionPreference
-  $ErrorActionPreference = 'Continue'
-  # The installer asked `hermes gateway status` earlier this run; "1" means
-  # running and "0" means confirmed not running, so neither repeats the ~5-20 s call.
-  try {
-    $gwText = if ($env:UABS_HERMES_GATEWAY_LIVE -eq '1') { 'running (seen by the installer this run)' }
-      elseif ($env:UABS_HERMES_GATEWAY_LIVE -eq '0') { 'not running (seen by the installer this run)' }
-      else { (& $HermesExe gateway status 2>&1 | Out-String) }
-  } finally { $ErrorActionPreference = $gwPrev }
-  if ($gwText -match '(?i)running' -and $gwText -notmatch '(?i)not running') {
-    if ($DeferLiveGateway) {
-      Write-UabsWarn 'Hermes gateway is running; profile migration deferred until the next restart. MCP fallbacks still run.'
-      return
+  if ($live -and -not $DeferLiveGateway) {
+    throw "$live. Close the desktop app and stop the gateway before applying this migration, so it cannot save its older config over the changes."
+  }
+  if ($live) {
+    $split = Split-UabsLivePlan $script:Plan.ToArray()
+    if ($split.Later.Count) {
+      Write-UabsWarn ("{0}: {1} profile setting(s) wait for an install with Hermes closed ({2}). MCP servers are updated now." -f $live, $split.Later.Count, (@($split.Later | ForEach-Object { $_.Profile } | Select-Object -Unique) -join ', '))
     }
-    throw 'Hermes gateway is running. Stop it before applying this migration so it cannot save the pre-migration config back over the file.'
+    if (-not $split.Now.Count) { Write-UabsLedger -BackupPath '' -Status 'deferred'; return }
+    $script:Plan.Clear()
+    foreach ($item in $split.Now) { [void]$script:Plan.Add($item) }
+    $script:Prefs = @{}
+    $managedProfiles = @($managedProfiles | Where-Object { $split.Born -notcontains $_ })
+    $existingProfiles = @($existingProfiles | Where-Object { $split.Born -notcontains $_ })
   }
 
   $backup = New-UabsBackup $existingProfiles
@@ -1646,7 +1675,7 @@ try {
         }
       }
     }
-    if ($robloxAvailable) {
+    if ($robloxAvailable -and $managedProfiles -contains 'roblox') {
       $robloxActual = Get-UabsMcpMap 'roblox'
       if ($script:UserServers.ContainsKey('roblox|Roblox_Studio')) { }
       elseif ($robloxActual['Roblox_Studio']['command'] -ne 'cmd.exe' -or @($robloxActual['Roblox_Studio']['args'])[1] -ne $robloxBat) {
@@ -1730,7 +1759,7 @@ try {
     $state = [ordered]@{
       schema = 1; migration = 'hermes-profile-topology-v1'; applied_utc = [DateTime]::UtcNow.ToString('o')
       hermes_home = $HermesHome; backup = $backup; forge_compatibility = [bool]$WithForgeCompatibility
-      skyrim_toolset = $(if ($toolsFilter) { $SkyrimToolset } else { $null })
+      skyrim_toolset = $(if ($toolsFilter) { $SkyrimToolset } else { $null }); mcp_servers_only = [bool]$live
     }
     [IO.File]::WriteAllText((Join-Path $stateDir 'hermes-profile-migration.json'), (($state | ConvertTo-Json -Depth 5) + "`n"), (New-Object Text.UTF8Encoding($false)))
     Write-UabsLedger -BackupPath $backup -Status 'applied'

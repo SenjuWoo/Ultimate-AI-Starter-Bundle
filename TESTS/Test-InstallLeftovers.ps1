@@ -77,6 +77,8 @@ try {
     @{ Dir = (Join-Path $state 'backups\bash-tool-path'); Name = '{0}-000.sh' }
     @{ Dir = (Join-Path $state 'backups'); Name = 'optional-skill-Claude-alpha-{1}'; Folder = $true }
     @{ Dir = (Join-Path $state 'backups\parked-skills'); Name = 'outside-skill-codex-{0}'; Folder = $true }
+    @{ Dir = (Join-Path $state 'backups\shared-python'); Name = '{0}-000.json' }
+    @{ Dir = (Join-Path $hermes 'backups'); Name = 'routing-{0}'; Folder = $true }
     @{ Dir = (Join-Path $state 'backups'); Name = 'grok-plugin-dedupe-{1}'; Folder = $true; Kept = @(6) }
     @{ Dir = (Join-Path $state 'backups'); Name = 'user-path-{1}.json'; Kept = @(1, 2, 3, 4, 5, 6) }
   )
@@ -103,6 +105,11 @@ try {
   New-Item -ItemType Directory -Force -Path (Join-Path $projects 'C--Temp-uabs-probe-empty\memory'), (Join-Path $projects 'C--work-empty') | Out-Null
   Write-Fixture (Join-Path $projects 'C--Temp-uabs-probe-used\memory\session.jsonl') '{}' $null
 
+  Write-Fixture (Join-Path $state 'TOOLBELT.md') 'old inventory' $null
+  Write-Fixture (Join-Path $state 'toolchains\go-current.zip') 'zip' $null
+  Write-Fixture (Join-Path $state 'toolchains\go1.27.3\bin\go.exe') 'sdk' $null
+  $spookyFile = Join-Path $state 'spookys-automod-toolkit\README.md'
+  Write-Fixture $spookyFile 'archive' $null
   $env:USERPROFILE = $userHome
   $env:LOCALAPPDATA = $local
   foreach ($n in @('ANTIGRAVITY_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'HERMES_HOME', 'GROK_HOME', 'KIMI_HOME')) { [Environment]::SetEnvironmentVariable($n, $null, 'Process') }
@@ -124,6 +131,15 @@ try {
     $left = @(1..6 | Where-Object { Test-Path -LiteralPath $f.Paths[$_] })
     Assert (($left -join ',') -eq ($want -join ',')) ('copies kept of ' + $f.Name + ': ' + ($left -join ',') + ' (expected ' + ($want -join ',') + ')')
   }
+  Assert (-not (Test-Path -LiteralPath (Join-Path $state 'TOOLBELT.md'))) 'the retired inventory file is removed'
+  Assert (-not (Test-Path -LiteralPath (Join-Path $state 'toolchains\go-current.zip'))) 'the unpacked Go archive is removed'
+  Assert (Test-Path -LiteralPath (Join-Path $state 'toolchains\go1.27.3\bin\go.exe')) 'the Go SDK itself is kept'
+  Assert ((Test-Path -LiteralPath $spookyFile) -eq [bool][Environment]::GetEnvironmentVariable('SPOOKY_AUTOMOD_ROOT', 'User')) 'an untouched retired component folder is removed'
+  Write-Fixture $spookyFile 'archive' $null
+  Write-Fixture (Join-Path $state 'spookys-automod-toolkit\mine.txt') 'my notes' $null
+  (Get-Item -LiteralPath (Join-Path $state 'spookys-automod-toolkit\mine.txt')).LastWriteTime = (Get-Date).AddHours(3)
+  & $powerShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackRoot 'TOOLS\Clean-StaleState.ps1') -PackRoot $PackRoot -SkipSkills -Apply *> $null
+  Assert (Test-Path -LiteralPath $spookyFile) 'a retired component folder with a later file stays'
   Assert (Test-Path -LiteralPath $lastLog) 'INSTALL-LAST.log is kept'
   $logsLeft = @(Get-ChildItem -LiteralPath (Join-Path $state 'logs') -File | Where-Object { $_.Name -ne 'INSTALL-LAST.log' } | ForEach-Object { $_.Name -replace '(-details)?\.log$', '' } | Group-Object)
   Assert ($logsLeft.Count -eq 5 -and @($logsLeft | Where-Object { $_.Count -ne 2 }).Count -eq 0) ('the newest five installs keep both of their logs (' + (($logsLeft | ForEach-Object { $_.Name + ' x' + $_.Count }) -join ', ') + ')')

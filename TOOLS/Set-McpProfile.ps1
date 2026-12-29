@@ -21,13 +21,13 @@
     Claude   projects["<abs path>"].mcpServers in ~/.claude.json
     Grok     <project>\.grok\config.toml
     Codex    <project>/.codex/config.toml (trusted projects only)
-    Kimi     no project-scoped MCP config exists
+    Kimi     <project>/.kimi-code/mcp.json (trusted workspaces only)
     Hermes   native named profiles, not path-scoped project config
 
-  Kimi and Hermes are skipped with the reason printed rather than registered
-  machine-wide behind a comment that says "project-scoped". -Global is the
-  explicit opt-in, and it says what it costs. Hermes' default/code/roblox/skyrim/creative
-  topology is owned separately by Migrate-HermesProfiles.ps1; Forge MCPs stay
+  Hermes is skipped with the reason printed rather than registered machine-wide
+  behind a comment that says "project-scoped". -Global is the explicit opt-in,
+  and it says what it costs. Hermes' profiles are
+  owned separately by Migrate-HermesProfiles.ps1; Forge MCPs stay
   out of those native profiles unless compatibility is explicitly requested.
 
   A profile whose requirements are not met is skipped with the reason printed,
@@ -551,8 +551,22 @@ function Invoke-UabsProfileWrite {
       if (-not $write.Count) { continue }
     }
 
+    if ($prov -eq 'Kimi' -and -not $Machine) {
+      if (-not (Test-UabsPath -LiteralPath (Split-Path -Parent $machineTarget.Path))) { Write-Skip ("{0,-7} not installed" -f $prov); continue }
+      # Kimi also reads the project's own .mcp.json: a server named there is already available.
+      $shared = Join-UabsPath $ProjectPath '.mcp.json'
+      $write = @($write | Where-Object {
+        if (-not (Test-UabsServerDeclared -Path $shared -Style 'json' -Section 'mcpServers' -Id $_['id'] -ProjectKey '')) { return $true }
+        Write-Skip ("Kimi    reads {0} from this project's .mcp.json (not duplicated)" -f $_['id'])
+        return $false
+      })
+      if (-not $write.Count) { continue }
+      $kimiDir = Split-Path -Parent $target.Path
+      if (-not $CheckOnly -and -not (Test-UabsPath -LiteralPath $kimiDir)) { New-Item -ItemType Directory -Force -Path $kimiDir | Out-Null }
+    }
+
     $parent = Split-Path -Parent $target.Path
-    if ($target.Style -eq 'json' -and -not (Test-UabsPath -LiteralPath $parent)) {
+    if ($target.Style -eq 'json' -and -not ($CheckOnly -and $prov -eq 'Kimi') -and -not (Test-UabsPath -LiteralPath $parent)) {
       Write-Skip ("{0,-7} not installed" -f $prov); continue
     }
 
@@ -577,7 +591,7 @@ function Invoke-UabsProfileWrite {
       # Grok's only project mechanism puts a file inside the project. Better to
       # say so than to have it turn up in `git status` unexplained.
       if (-not $Machine -and $ProjectPath -and $target.Path.StartsWith($ProjectPath, [StringComparison]::OrdinalIgnoreCase)) {
-        $configDir = if ($prov -eq 'Codex') { '.codex/' } else { '.grok/' }
+        $configDir = (Split-Path -Leaf (Split-Path -Parent $target.Path)) + '/'
         Write-Host ("          machine-specific file inside your project; consider ignoring {0} in Git" -f $configDir) -ForegroundColor DarkGray
       }
     } else {
@@ -623,6 +637,9 @@ function Invoke-UabsProfileWrite {
       }
     }
 
+    if ($prov -eq 'Kimi' -and -not $Machine) {
+      Write-Host '          Kimi loads project servers only in a workspace you trust; it asks once. Trust was not changed.' -ForegroundColor Yellow
+    }
     if ($prov -eq 'Codex' -and -not $Machine) {
       Write-Host '          configured, not activation proof: Codex loads project config only after you trust the project. Restart, then verify with codex mcp list from this folder. Trust was not changed.' -ForegroundColor Yellow
     }

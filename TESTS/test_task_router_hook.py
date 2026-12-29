@@ -1,4 +1,4 @@
-"""The prompt-time hook must speak only when routing changes something, and use real I/O.
+"""The prompt-time hook names the owner skill and waiting work, nothing else, over real I/O.
 
 These tests run the hook the way a provider does: JSON on stdin, JSON (or nothing) on
 stdout. They also prove wiring preserves unrelated settings and is idempotent.
@@ -11,29 +11,44 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "TOOLS" / "hooks" / "task_router_hook.py"
-# The checkout is a GitHub work tree, so the once-a-day repo inbox hint would join the
-# routing line. Routing tests run from a folder outside any work tree, with a state root
-# that has no bundle folder, so no hint is shown and no stamp is written to real state.
+# The checkout is a GitHub work tree and the real watch cache may be old, so a run in the
+# real environment would stamp the inbox hint and start a scan that rewrites lessons in
+# every owner's inbox. These runs use a folder outside any work tree and a state root of
+# their own, whose watch cache is current and empty.
 ISOLATED = tempfile.mkdtemp(prefix="uabs-router-")
+STATE = Path(ISOLATED) / "Ultimate-AI-Starter-Bundle"
+WATCH = STATE / "state" / "upstream-watch.json"
+CLAUDE = Path(ISOLATED) / "claude"
 atexit.register(shutil.rmtree, ISOLATED, True)
+WATCH.parent.mkdir(parents=True)
+WATCH.write_text(json.dumps({"schema": 1, "scanned_at": time.time(), "rows": []}), encoding="utf-8")
+for _name in ("rimworld-forge", "game-dev-starter", "game-modding", "gta-forge", "marvelrivals-forge"):
+    (CLAUDE / "skills" / _name).mkdir(parents=True)
+    (CLAUDE / "skills" / _name / "SKILL.md").write_text("---\nname: %s\n---\n" % _name, encoding="ascii")
 
 
 def isolated_env():
     env = os.environ.copy()
-    env["LOCALAPPDATA"] = ISOLATED
+    env.update(LOCALAPPDATA=ISOLATED, CLAUDE_CONFIG_DIR=str(CLAUDE), HERMES_HOME=str(CLAUDE),
+               UABS_NO_SPAWN="1", UABS_GATEWAY_GUARD_REPAIR="0")
     return env
 
 
-def run_hook(prompt, fmt="claude", env=None, session=None):
-    # A fresh session id per call unless a test names one: the hook speaks a given
-    # line once per session (9.1.0), and most tests ask about a single prompt.
-    import uuid
-    payload = json.dumps({"prompt": prompt, "session_id": session or uuid.uuid4().hex, "cwd": ISOLATED})
+def said(output):
+    data = json.loads(output) if output else {}
+    return (data.get("hookSpecificOutput") or {}).get("additionalContext", "") or data.get("context", "")
+
+
+def run_hook(prompt, fmt="claude", env=None, session=None, cwd=None):
+    # A fresh session id per call unless a test names one: a line is said once per session.
+    payload = json.dumps({"prompt": prompt, "session_id": session or uuid.uuid4().hex, "cwd": cwd or ISOLATED})
     out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", fmt],
                          input=payload, capture_output=True, text=True, timeout=60,
                          env=env or isolated_env(), cwd=ISOLATED)
@@ -41,64 +56,58 @@ def run_hook(prompt, fmt="claude", env=None, session=None):
 
 
 class HookTests(unittest.TestCase):
-    def test_hermes_multimodal_keeps_only_request_text_and_complete_skill_names(self):
-        with tempfile.TemporaryDirectory() as td:
-            env = isolated_env()
-            env["HERMES_HOME"] = td
-            for name in ("systematic-debugging", "capability-profiles"):
-                skill = Path(td) / "skills" / name
-                skill.mkdir(parents=True)
-                (skill / "SKILL.md").touch()
-            payload = {"cwd": td, "user_message": [
-                {"type": "image", "text": "publish all, security release"},
-                {"type": "tool_result", "text": "bulk delete"},
-                {"type": "text", "text": "# Files mentioned by the user:\nsecurity.pdf\n# My request:\n"},
-                {"type": "text", "text": "fix the crash in a Skyrim mod then test it"}]}
-            out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", "hermes"],
-                                 input=json.dumps(payload), capture_output=True, text=True,
-                                 timeout=30, env=env, cwd=td, check=True)
-            line = json.loads(out.stdout)["context"]
-            self.assertIn("checks: debug, mod-skyrim", line)
-            self.assertIn("systematic-debugging, capability-profiles", line)
-            self.assertNotIn("lifecycle", line)
-            self.assertNotIn("PREVIEW", line)
-            self.assertLessEqual(len(line), 240)
+    LOUD = "make a RimWorld mod that adds a gun"
 
-    def test_a_trivial_change_stays_silent(self):
-        out, code = run_hook("summarize this paragraph for me")
-        self.assertEqual(code, 0)
-        self.assertEqual(out, "")
+    def test_the_owner_skill_of_a_named_game_is_said(self):
+        for fmt in ("claude", "hermes"):
+            out, code = run_hook(self.LOUD, fmt=fmt)
+            self.assertEqual(code, 0)
+            self.assertEqual(said(out), "Skill that owns this request: rimworld-forge. "
+                                        "Load it before working if it is not loaded yet.")
+        self.assertIn("context", json.loads(out), "Hermes reads a context field")
 
-    def test_debugging_prompt_names_systematic_debugging(self):
-        # Lesson 20261211-171000 (router prototype): HIGH_VALUE now includes
-        # systematic-debugging, so a root-cause debugging request speaks.
-        # HIGH_VALUE membership is the adoption pin; whether the spoken line
-        # also NAMES the resolved skill depends on the machine's installed
-        # skill index, which a clean CI runner does not have.
-        sys.path.insert(0, str(ROOT / "TOOLS" / "hooks"))
-        import task_router_hook as hook_mod
-        self.assertIn("systematic-debugging", hook_mod.HIGH_VALUE)
-        self.assertIn("ci-convergence", hook_mod.HIGH_VALUE)
-        self.assertIn("reverse-engineering", hook_mod.HIGH_VALUE)
-        out, code = run_hook("python inv.py crashes. Find the root cause, fix it, and prove the fix works.")
-        self.assertEqual(code, 0)
-        self.assertNotEqual(out, "")
+    def test_a_skill_that_is_not_installed_is_never_named(self):
+        self.assertEqual(run_hook("make a Fallout 4 settlement mod"), ("", 0))
 
-    def test_the_same_line_is_said_once_per_session(self):
-        os.makedirs(os.path.join(ISOLATED, "Ultimate-AI-Starter-Bundle"), exist_ok=True)
-        prompt = "python inv.py crashes. Find the root cause, fix it, and prove the fix works."
-        first, code = run_hook(prompt, session="same-session")
-        self.assertEqual(code, 0)
-        self.assertNotEqual(first, "")
-        again, _ = run_hook(prompt, session="same-session")
-        self.assertEqual(again, "", "an identical suggestion is not re-injected within one session")
-        other, _ = run_hook(prompt, session="another-session")
-        self.assertNotEqual(other, "")
+    def test_the_project_folder_names_the_owner(self):
+        folder = Path(ISOLATED) / "Marvel-Rivals skins"
+        folder.mkdir()
+        self.assertIn("owns this project: marvelrivals-forge", said(run_hook("fix the texture", cwd=str(folder))[0]))
+        # A plan that mentions another game does not change whose project this is.
+        self.assertIn("rimworld-forge", said(run_hook(self.LOUD, cwd=str(folder))[0]))
+        godot = Path(ISOLATED) / "platformer"
+        godot.mkdir()
+        (godot / "project.godot").touch()
+        self.assertIn("game-dev-starter", said(run_hook("the jump feels floaty", cwd=str(godot))[0]))
+
+    def test_no_workflow_or_methodology_is_suggested(self):
+        for prompt in ("summarize this paragraph for me", "add oauth login with tests before merge",
+                       "python inv.py crashes. Find the root cause, fix it, and prove the fix works.",
+                       "audit the whole release pipeline for security problems across all phases and publish",
+                       "bake the lightmaps for the whole level", "reduce AI token usage in the prompts",
+                       "review and merge the open pull requests, then answer the open issues"):
+            self.assertEqual(run_hook(prompt), ("", 0), prompt)
+
+    def test_the_same_owner_is_said_once_per_session(self):
+        self.assertNotEqual(run_hook(self.LOUD, session="same-session")[0], "")
+        self.assertEqual(run_hook("another RimWorld mod, with a hat", session="same-session")[0], "")
+        self.assertIn("gta-forge", run_hook("now a GTA V script", session="same-session")[0],
+                      "a second owner is news in the same session")
+        self.assertNotEqual(run_hook(self.LOUD, session="another-session")[0], "")
+
+    def test_hermes_multimodal_keeps_only_request_text(self):
+        payload = {"cwd": ISOLATED, "user_message": [
+            {"type": "image", "text": "a Minecraft screenshot"},
+            {"type": "tool_result", "text": "GTA V"},
+            {"type": "text", "text": "# Files mentioned by the user:\nskyrim.pdf\n# My request:\n"},
+            {"type": "text", "text": "fix the crash in my RimWorld mod"}]}
+        out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", "hermes"], input=json.dumps(payload),
+                             capture_output=True, text=True, timeout=60, env=isolated_env(), cwd=ISOLATED, check=True)
+        self.assertIn("owns this request: rimworld-forge.", said(out.stdout))
 
     def test_bom_prefixed_payload_is_read(self):
         """T12: a UTF-8 BOM before the JSON must not silence the hook."""
-        loud = "audit the whole release pipeline for security problems across all phases and publish"
-        raw = b"\xef\xbb\xbf" + json.dumps({"prompt": loud, "session_id": "t"}).encode("utf-8")
+        raw = b"\xef\xbb\xbf" + json.dumps({"prompt": self.LOUD, "session_id": "bom"}).encode("utf-8")
         out = subprocess.run([sys.executable, str(HOOK), "hook", "--format", "claude"],
                              input=raw, capture_output=True, timeout=60, env=isolated_env(), cwd=ISOLATED)
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -106,62 +115,43 @@ class HookTests(unittest.TestCase):
 
     def test_host_traffic_is_not_a_request(self):
         """A finished background task or a local command echo is not a person asking."""
-        loud = "audit the whole release pipeline for security problems across all phases and publish"
-        self.assertNotEqual(run_hook(loud)[0], "", "the control prompt must speak or this test proves nothing")
+        self.assertNotEqual(run_hook(self.LOUD)[0], "", "the control prompt must speak or this test proves nothing")
         for wrapper in ("[SYSTEM NOTIFICATION - NOT USER INPUT] %s",
+                        "This session is being continued from a previous conversation. %s",
                         "<task-notification><summary>%s</summary></task-notification>",
                         "  <local-command-stdout>%s</local-command-stdout>",
                         "<ci-monitor-event>%s</ci-monitor-event>"):
-            out, code = run_hook(wrapper % loud)
-            self.assertEqual((out, code), ("", 0), wrapper)
+            self.assertEqual(run_hook(wrapper % self.LOUD), ("", 0), wrapper)
         # A person quoting such a tag mid-sentence is still a person.
-        self.assertNotEqual(run_hook(loud + " (the log said <task-notification>)")[0], "")
+        self.assertNotEqual(run_hook(self.LOUD + " (the log said <task-notification>)")[0], "")
 
-    def test_a_security_change_names_one_workflow(self):
-        out, _ = run_hook("add oauth login with tests before merge")
-        payload = json.loads(out)
-        text = payload["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("lifecycle", text)
-        self.assertIn("Advisory only", text)
-        self.assertNotIn("checkpoints", text)
-        self.assertLessEqual(len(text), 240)
+    def test_a_story_about_a_game_stays_quiet(self):
+        for fmt in ("hermes", "claude"):
+            self.assertEqual(run_hook("Write a story about a RimWorld colonist", fmt=fmt), ("", 0))
 
-    def test_github_work_names_the_repo_inbox(self):
-        # The hook names only skills the provider can see, so give this Claude one.
-        claude = Path(ISOLATED) / "claude"
-        (claude / "skills" / "repo-inbox").mkdir(parents=True, exist_ok=True)
-        (claude / "skills" / "repo-inbox" / "SKILL.md").write_text("---\nname: repo-inbox\n---\n", encoding="ascii")
-        env = isolated_env()
-        env["CLAUDE_CONFIG_DIR"] = str(claude)
-        out, _ = run_hook("review and merge the open pull requests, then answer the open issues", env=env)
-        self.assertIn("repo-inbox", json.loads(out)["hookSpecificOutput"]["additionalContext"])
+    def test_waiting_project_work_is_said_with_the_first_request_only(self):
+        repo = Path(ISOLATED) / "repo"
+        (repo / ".git").mkdir(parents=True)
+        (repo / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n', encoding="ascii")
+        WATCH.write_text(json.dumps({"schema": 1, "scanned_at": time.time(), "rows": [
+            {"owner": "r", "id": "lib", "tested": "1.0", "latest": "2.0", "status": "pending", "owner_root": str(repo)}]}),
+            encoding="utf-8")
+        try:
+            first = said(run_hook("fix the parser", session="waiting", cwd=str(repo))[0])
+            self.assertIn("run `uabs inbox --json` once for o/r", first)
+            self.assertIn("Run `uabs upstream report`.", first)
+            self.assertNotIn("%", first, "a cmd-style variable does not expand in the other shells")
+            self.assertEqual(run_hook("fix the lexer", session="waiting", cwd=str(repo)), ("", 0))
+        finally:
+            WATCH.write_text(json.dumps({"schema": 1, "scanned_at": time.time(), "rows": []}), encoding="utf-8")
 
-    def test_hermes_shape_is_a_context_field(self):
-        out, _ = run_hook("add oauth login with tests before merge", fmt="hermes")
-        self.assertIn("context", json.loads(out))
-
-    def test_creative_request_with_software_words_stays_quiet(self):
-        out, code = run_hook("Write a story about a security guard with a secret password")
-        self.assertEqual((out, code), ("", 0))
-        for provider in ("hermes", "claude"):
-            out, code = run_hook("Write a story about a crash and save it as `story.pdf`.", fmt=provider)
-            self.assertEqual(code, 0)
-            self.assertIn("checks: document", out)
-            self.assertNotIn("debug", out)
-            self.assertEqual(run_hook("Write a story about a witness who finds a clue in a PDF.",
-                                      fmt=provider), ("", 0))
-
-    def test_a_lock_in_step_gets_one_preview_line(self):
-        # A short ask that names a slow or hard-to-undo step is reminded of the
-        # contract's preview rule; an approval, a small ask, a story and a pasted
-        # spec are not.
-        out, code = run_hook("bake the lightmaps for the whole level")
-        self.assertEqual(code, 0)
-        self.assertIn("PREVIEW BEFORE LOCK-IN", json.loads(out)["hookSpecificOutput"]["additionalContext"])
-        for quiet in ("yes bake it", "looks good, publish", "fix the typo in the readme",
-                      "Write a story where the baker has to bake all night",
-                      "migrate the database. " + "details " * 200):
-            self.assertNotIn("PREVIEW BEFORE LOCK-IN", run_hook(quiet)[0], quiet[:40])
+    def test_no_run_started_a_scan(self):
+        WATCH.unlink()  # no cache at all is the state that starts one
+        try:
+            run_hook("fix the parser")
+        finally:
+            WATCH.write_text(json.dumps({"schema": 1, "scanned_at": time.time(), "rows": []}), encoding="utf-8")
+        self.assertFalse(Path(str(WATCH) + ".scan-started").exists(), "a test started a scan of the real machine")
 
     def test_wiring_preserves_foreign_sibling_and_invalid_settings(self):
         sys.path.insert(0, str(ROOT / "TOOLS" / "hooks"))
@@ -196,14 +186,6 @@ class HookTests(unittest.TestCase):
             pa.wire_claude_script(HOOK, settings=settings)
             self.assertIn(command, [h["command"] for g in json.loads(settings.read_text())["hooks"]["UserPromptSubmit"] for h in g["hooks"]])
 
-    def test_ai_token_cost_does_not_trigger_security(self):
-        out, _ = run_hook("reduce AI token usage in the prompts")
-        self.assertEqual(out, "")
-
-    def test_mixed_request_is_security(self):
-        out, _ = run_hook("Add OAuth login and reduce LLM token usage.")
-        self.assertIn("lifecycle", json.loads(out)["hookSpecificOutput"]["additionalContext"])
-
     def test_wiring_preserves_foreign_hooks_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             settings = Path(tmp) / "settings.json"
@@ -222,6 +204,26 @@ class HookTests(unittest.TestCase):
             text = json.dumps(data["hooks"]["UserPromptSubmit"])
             self.assertIn("other", text, "an unrelated hook must survive")
             self.assertEqual(text.count("task_router_hook.py"), 1, "wire must not duplicate itself")
+
+    def test_a_direct_start_replaces_the_shell_line_and_is_removed_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = Path(tmp) / "settings.json"
+            env = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, UABS_HOOK_PYTHON="C:/py 3/python.exe")
+
+            def wire(direct, *extra):
+                env["UABS_CLAUDE_DIRECT_HOOKS"] = direct
+                subprocess.run([sys.executable, str(HOOK), "wire", "claude", *extra], check=True,
+                               capture_output=True, env=env, timeout=60)
+                hooks = json.loads(settings.read_text(encoding="utf-8")).get("hooks", {})
+                return [h for g in hooks.get("UserPromptSubmit", []) for h in g["hooks"]]
+
+            shell = wire("0")
+            self.assertEqual((len(shell), "args" in shell[0]), (1, False))
+            self.assertTrue(shell[0]["command"].startswith('"C:/py 3/python.exe" "'))
+            direct = wire("1")
+            self.assertEqual(direct, [{"type": "command", "command": "C:/py 3/python.exe", "timeout": 15,
+                                       "args": [str(HOOK), "hook", "--format", "claude"]}])
+            self.assertEqual(wire("1", "--remove"), [])
 
     def test_hermes_wiring_preserves_foreign_hooks_and_approves(self):
         try:

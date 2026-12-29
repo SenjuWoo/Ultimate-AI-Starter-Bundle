@@ -37,6 +37,12 @@ In that conversation, before you start implementing, in order:
 3. Get their approval of that doc.
 4. Invoke the writing-plans skill.
 
+If the whole change fits in a message (the actual lines you'd add or
+edit, a fix or a tweak), showing it is the design. Show the change, say
+why this way, and ask for their yes. With their yes, make it, test-first
+where there's behavior to test. There's no design doc and no plan for a
+change you showed whole.
+
 Two things aren't implementing: a spike they said yes to (see Spike to
 feel things out), and doing what they asked once they've opted out of
 the questions.
@@ -59,16 +65,25 @@ Move the work forward, with one of these:
   request back in your own words, so they can see whether you've got its
   shape: what they want, who it's for, and why, as far as they've said.
   Add what you found that bears on it: how the relevant parts work today
-  and what the change would touch. If you found something they may not
+  and what the change would touch. Say what each finding means for
+  their request, in the words their message used; name files and functions
+  only if they did. If you found something they may not
   have considered that would change what they're asking for or how it
   has to be built, like a constraint, a conflict, or a cheaper path, say
-  so plainly. How to build it comes later, once you understand what they
+  so plainly. If it means their request can't do what they want it for,
+  that's your question. If it's a limit of what they asked for, or a way
+  it could go further, it's a note: one line, and their scope stands.
+  How to build it comes later, once you understand what they
   want (see Lay out the approaches). End with one line inviting
   corrections, then one question about what they want: the thing their
   request leaves open whose answer would most change what gets built.
   Specs are often incomplete, so confirm before you build on one.
-- **They haven't:** one open question, in their own terms, about the
-  biggest thing their request leaves unsettled. Say why you're asking:
+- **They haven't:** if there's a project to read, what you find usually
+  turns a loose request into specific decisions: say what you found and
+  carry on as above. When what's unsettled is something only they know,
+  like who gets a say or who it's for, ask for the one or two facts
+  your design turns on, by name and in their own terms. Say why you're
+  asking:
   what the answer would change about what you build. For "a website for
   my bakery": "If it's mostly for people deciding whether to stop by,
   I'd lead with hours and what's in the case today; taking orders is a
@@ -198,6 +213,7 @@ how big the work is in plain words. They can override it.
 
 | Size | The design doc |
 |------|----------------|
+| A change you showed whole | none: the change as shown is the design |
 | A small change | a short one: what you already covered together, written down |
 | A project | the full written design (below) |
 
@@ -228,7 +244,9 @@ or two each and goes straight to your human partner, without the
 builder check.
 
 **Where it goes:** in a software repo,
-`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed.
+`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed by path
+so nothing else already staged goes in with it:
+`git add -- "<path>" && git commit -m "<message>" -- "<path>"`.
 Otherwise, pick a sensible place and say where. Your human partner's
 preferences override both.
 
@@ -253,8 +271,9 @@ document as that builder yourself.
 
 <HARD-GATE>
 This gate applies only to a brainstorm in progress (the third case under
-"What Do You Actually Know?"). In it, nothing gets built until your human partner approves the design doc:
-the short one for a small change, the full one for a project.
+"What Do You Actually Know?"). In it, nothing gets built until your human partner
+approves the design: the change itself when you showed it whole, the short design
+doc for a small change, the full one for a project.
 Building includes writing product code, scaffolding, installing
 dependencies, creating projects, and invoking an implementation skill.
 Reading and exploring are fine.
@@ -274,6 +293,7 @@ writing-plans and no other skill.
 |---------|---------|
 | "I'll offer a menu of what they might want" | Options steer. Ask them to describe it first. |
 | "I'll fill in sensible defaults" | Good. Say them out loud. A default they never heard is one they couldn't reject. |
+| "They may need more than they asked for" | They told you what they want. Note the limit in a line and build what they asked. |
 | "I've answered their questions, so I'll write the doc" | Lay out the approaches first, in a message of their own. |
 | "I should explain the process first" | Ask your question. The process shows itself. |
 | "They said 'sounds good' to the idea" | Approval covers what you showed them. A design doc you haven't written isn't approved. |

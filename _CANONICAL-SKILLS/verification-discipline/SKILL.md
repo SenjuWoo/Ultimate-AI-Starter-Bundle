@@ -21,28 +21,22 @@ A green run proves only what it actually exercised.
 - Visual or audible work is proven where the user can see or hear it: a real window, an openable artifact, a screenshot or a recording. A headless or log-only pass is evidence for the code path, not for what the user experiences. Measure it with `eyeproof` (`compare`, `measure`, `video`, `track`, `record`); its `--expect "key op value"` makes the look a pass or fail.
 - One preview proves one side of a 3D asset. Judge the export with `eyeproof model FILE --reference PICTURE`, every side opened (`visual-verification`, "A 3D asset is judged from every side").
 - Status wording matches the evidence: a milestone report with work left says "in progress" and names the open steps, so it cannot be read as finished and acted on (pushed, shipped).
+- Before trusting a green test, name one real defect that should turn it red. For a critical fix, revert the fix once and see it fail.
+- A test that compares two pictures needs a no-change control: capture twice with nothing altered and require a match. Without it, temporal anti-aliasing alone made thousands of cells differ, and the test passed with the feature switched off.
+- Test a reaction in the order the program really runs. A game loop that applies the new state before it reports the tick's events broke an effect in every match, while the test that fed the event to a fresh actor passed. Assert what was produced, not that something exists.
+- An installer has four starting points: empty profile, the previous version, a half-finished install, and itself again. Include a path with a space and a non-ASCII letter.
+- Break what can break in the field: no network, a truncated download, a read-only target, a child process that fails, an interruption between backup and commit. The old state must survive.
+- After a fix, search for the same construct elsewhere (other providers, copies, generated files) and confirm the shared cause before editing those.
+- Counts that go into a record (characters, lines, files, tests, bytes) are measured by a tool in the same step as the claim, never read off a truncated view, and measured again after a generator rewrites the file.
+- An untested combination of system, shell, runtime or provider is "unverified", not "supported". A Linux pass says nothing about PowerShell 5.1.
+- A published file is hashed again after the upload and compared with the build record. A moved tag does not change bytes that already exist.
 - The references below are for when the big check cannot settle a claim; read only the row you need.
-
-Pick the row that matches what you are about to claim and read that reference first; it says what evidence the claim needs.
 
 | When | Read |
 |---|---|
 | Deciding which test types a change needs, or a suite that runs everything and proves little | `references/test-type-selection.md` |
-| A test passes but may be checking the wrong signal, mocks its own assumption, snapshots unstable output, or cannot distinguish correct behavior from a broken implementation | `references/test-oracle-quality.md` |
 | Tests mock subprocesses, filesystems, parsers, databases, networks, CLIs, serialization, or OS/provider integration | `references/real-boundary-testing.md` |
-| Changing parsers, installers, APIs, inputs, file handling, state machines, or code with many boundary conditions | `references/edge-case-matrix.md` |
-| A bug is intermittent, complex, cross-layer, or buried in a large application and the causal input or boundary is not yet isolated | `references/minimal-reproducer.md` |
-| A test, build, install, CI job, tool call, or repeated attempt fails and the task must continue reliably | `references/failure-recovery-loop.md` |
-| A bug was fixed or shared behavior, schemas, helpers, installers, or cross-provider integrations changed and sibling regressions may exist | `references/regression-sweep.md` |
-| Software installs, updates, migrates, downloads, writes files, invokes networks, or crosses boundaries where partial failure could corrupt state | `references/failure-injection-testing.md` |
-| Shipping installers, setup scripts, portable bundles, bootstrap flows, or “works on a fresh machine” claims | `references/fresh-install-proof.md` |
-| A release, installer, schema, configuration, or tool must work for both new users and users upgrading from an older version | `references/upgrade-path-testing.md` |
 | Code passes locally but fails in CI, production, a clean machine, another shell, or a user's installation due to environmental differences | `references/environment-parity.md` |
-| Behavior depends on combinations of operating system, shell, architecture, runtime, model/provider, API revision, application version, or optional dependency | `references/compatibility-matrix.md` |
 | Producing a ZIP, installer, executable, wheel, package, release asset, or other built deliverable | `references/artifact-proof.md` |
-| Building, publishing, comparing, debugging, or accepting binaries, archives, generated files, installers, models, or release assets | `references/artifact-provenance.md` |
 | Building release binaries, generated assets, archives, manifests, wheels, native helpers, or supply-chain-sensitive artifacts | `references/reproducible-builds.md` |
-| Bumping versions, publishing packages, rebuilding binaries, changing protocol compatibility, or updating release metadata | `references/version-sync.md` |
-| Optimizing speed, memory, latency, startup time, throughput, token cost, build time, or runtime resource use | `references/performance-evidence.md` |
-| Calculations, pricing, timings, sizes, probabilities, rates, memory limits, token budgets, measurements, or converted values affect a decision | `references/numerical-sanity-check.md` |
 | Independent post-change audit of diffs, real build, validators, and artifact completeness | `references/check-work.md` |

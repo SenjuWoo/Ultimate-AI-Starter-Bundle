@@ -60,9 +60,10 @@ try {
     $testPack = Join-Path $fixture 'pack'
     $common = (Join-Path $PackRoot 'TOOLS\UABS-Common.ps1').Replace("'", "''")
     # The production merge runs unchanged. Disable only persistent PATH repair;
-    # Python is a full executable path captured before the environment is isolated.
-    Put (Join-Path $testPack 'TOOLS\UABS-Common.ps1') (". '$common'`nfunction Repair-UabsHookShellPath { param([switch]`$CheckOnly) }`nfunction Get-UabsPythonExecutable { return `$env:UABS_HOOK_TEST_PYTHON }`n")
-    foreach ($name in @('completeness_gate.py','assumption_gate.py','rtk_safe_hook.py','hermes_gateway_guard.py','pre_tool_hook.py','post_tool_hook.py','attribution_guard.py','shell_walk.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
+    # Python is a full executable path captured before the environment is isolated, and the
+    # Claude Code version is pinned: the real one on this PC must not decide the form.
+    Put (Join-Path $testPack 'TOOLS\UABS-Common.ps1') (". '$common'`nfunction Repair-UabsHookShellPath { param([switch]`$CheckOnly) }`nfunction Get-UabsPythonExecutable { return `$env:UABS_HOOK_TEST_PYTHON }`nfunction Test-UabsClaudeDirectHooks { return `$false }`n")
+    foreach ($name in @('completeness_gate.py','hermes_gateway_guard.py','pre_tool_hook.py','post_tool_hook.py','attribution_guard.py','shell_walk.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
         $destination = Join-Path $testPack ('TOOLS\hooks\' + $name)
         [void][IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
         [IO.File]::Copy((Join-Path $PackRoot ('TOOLS\hooks\' + $name)), $destination)
@@ -110,7 +111,7 @@ try {
     $oldStop = @{ hooks=@(@{type='command';command=('"python.exe" "' + (Join-Path $root 'assumption_gate.py') + '" --stop');timeout=30}) }
     # The retired line-ending guard an older installer wired, and its installed copy.
     $oldPost = @{ matcher='Write'; hooks=@(@{type='command';command=('"python.exe" "' + (Join-Path $root 'eol_guard.py') + '" --post');timeout=15}) }
-    Put (Join-Path $root 'eol_guard.py') '# retired'
+    foreach ($retired in @('eol_guard.py','assumption_gate.py','rtk_safe_hook.py')) { Put (Join-Path $root $retired) '# retired' }
     $initial = [ordered]@{ personal='keep'; hooks=[ordered]@{ PreToolUse=@(
         @{ matcher='Bash'; future='keep'; hooks=@(@{type='command';command=$owned}, @{type='command';command=$personal;future='keep'}) }
     ) + $oldPre; PostToolUse=@($oldPost); Stop=@($oldStop); SessionStart=@(@{hooks=@(@{type='command';command='personal-start.cmd'})}) } } | ConvertTo-Json -Depth 20
@@ -127,13 +128,16 @@ try {
     Run-Gate Claude
     $doc = [IO.File]::ReadAllText($claude) | ConvertFrom-Json
     Assert ((@(Read-Commands $doc) -contains $personal)) 'Custom-home install removed a same-basename personal handler.'
-    Assert (@(Read-Commands $doc | Where-Object { $_ -like ('*' + $root + '*') }).Count -eq 4) ('Custom Claude home did not receive the bundle hooks (1 PreToolUse dispatcher + 2 Stop gates + agent route): ' + $script:lastGateOutput)
+    Assert (@(Read-Commands $doc | Where-Object { $_ -like ('*' + $root + '*') }).Count -eq 3) ('Custom Claude home did not receive the bundle hooks (1 PreToolUse dispatcher + 1 Stop gate + agent route): ' + $script:lastGateOutput)
     $bundlePre = @(foreach ($group in @($doc.hooks.PreToolUse)) { foreach ($h in @($group.hooks)) { if ([string]$h.command -like ('*' + $root + '*')) { [string]$h.command } } })
     Assert ($bundlePre.Count -eq 2 -and @($bundlePre | Where-Object { $_ -like '*pre_tool_hook.py" --pre' }).Count -eq 1 -and @($bundlePre | Where-Object { $_ -like '*agent_route_hook.py*' }).Count -eq 1) ('Upgrade left per-gate PreToolUse entries beside the dispatcher: ' + ($bundlePre -join ' | '))
-    Assert (@(@($doc.hooks.Stop) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*') }).Count -eq 2) 'Upgrade duplicated or lost the Stop gates.'
+    Assert (@(@($doc.hooks.Stop) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*') }).Count -eq 1) 'Upgrade duplicated or lost the Stop gate, or kept a retired one.'
     Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*post_tool_hook.py" --post') }).Count -eq 1) 'The post-tool hook is missing or duplicated after install/upgrade.'
     Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like '*eol_guard.py*' }).Count -eq 0) 'An upgrade kept the retired line-ending guard.'
-    Assert (-not (Test-Path -LiteralPath (Join-Path $root 'eol_guard.py'))) 'An upgrade kept the retired line-ending guard script.'
+    foreach ($retired in @('eol_guard.py','assumption_gate.py','rtk_safe_hook.py')) {
+        Assert (-not (Test-Path -LiteralPath (Join-Path $root $retired))) ('An upgrade kept the retired script ' + $retired)
+        Assert ([IO.File]::ReadAllText($claude) -notlike ('*' + $retired + '*')) ('An upgrade kept an entry of ' + $retired)
+    }
     Assert ($doc.hooks.PreToolUse[0].future -eq 'keep' -and $doc.hooks.PreToolUse[0].hooks[0].future -eq 'keep' -and $doc.personal -eq 'keep') 'Custom sibling or group metadata was changed.'
     Assert ([IO.File]::ReadAllText($defaultClaude) -ceq '{"personal":"default profile"}') 'A custom-home install changed the default Claude profile.'
     # 9.1.0: the Ponytail prompt hook is wired only when Ponytail's mode is AUTO
@@ -149,6 +153,39 @@ try {
     Assert (@(Read-Commands $doc).Count -eq 2 -and @(Read-Commands $doc) -contains $personal) 'Selected uninstall removed personal handlers or retained bundle handlers.'
     Assert (-not $doc.hooks.UserPromptSubmit) 'Selected uninstall retained bundle prompt hooks.'
     Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like '*post_tool_hook.py*' }).Count -eq 0) 'Selected uninstall retained the post-tool hook.'
+    # A Claude Code that starts programs directly: the same upgrade from the shell
+    # form writes `args` and one `if` rule per handler, once, and removes both forms.
+    $directCommon = Join-Path $testPack 'TOOLS\UABS-Common.ps1'
+    $shellCommon = [IO.File]::ReadAllText($directCommon)
+    Put $directCommon ($shellCommon + "`nfunction Test-UabsClaudeDirectHooks { return `$true }`n")
+    Put $claude $initial
+    Run-Gate Claude
+    $doc = [IO.File]::ReadAllText($claude) | ConvertFrom-Json
+    $handlers = @(foreach ($event in $doc.hooks.PSObject.Properties) { foreach ($group in @($event.Value)) { foreach ($h in @($group.hooks)) {
+        if ($h.PSObject.Properties['args']) { [pscustomobject]@{ event=$event.Name; matcher=[string]$group.matcher; rule=[string]$h.if; program=$h.command; script=(Split-Path -Leaf $h.args[0]) } } } } })
+    Assert (@(Read-Commands $doc) -contains $personal -and @(Read-Commands $doc | Where-Object { $_ -like ('*' + $root + '*') }).Count -eq 0) 'The direct form left a shell-form entry behind or lost a personal hook.'
+    Assert (@($handlers | Where-Object { $_.program -cne $python }).Count -eq 0) 'A direct hook does not start the shared Python.'
+    foreach ($tool in @('Bash','PowerShell')) {
+        $rules = @($handlers | Where-Object { $_.event -eq 'PreToolUse' -and $_.matcher -eq $tool })
+        Assert ($rules.Count -ge 12 -and @($rules | Where-Object { $_.script -ne 'pre_tool_hook.py' -or $_.rule -notlike ($tool + '(*)') }).Count -eq 0) ('Wrong direct rules for ' + $tool)
+        foreach ($need in @('git *','gh *','hermes *','curl *','bash *')) { Assert (@($rules | Where-Object { $_.rule -ceq "$tool($need)" }).Count -eq 1) ("Missing or repeated rule: $tool($need)") }
+        Assert (@($handlers | Where-Object { $_.event -eq 'PostToolUse' -and $_.matcher -eq $tool -and $_.rule -ceq "$tool(git *)" }).Count -eq 1) 'The post-commit note is not wired once per shell tool.'
+    }
+    $stops = @($handlers | Where-Object { $_.event -eq 'Stop' })
+    Assert ($stops.Count -eq 1 -and -not $stops[0].rule -and $stops[0].script -eq 'completeness_gate.py') 'The direct Stop gate is missing, doubled or carries a rule that Stop never evaluates.'
+    Assert (@($handlers | Where-Object { $_.event -eq 'UserPromptSubmit' -and $_.script -eq 'task_router_hook.py' }).Count -eq 1) 'The prompt hook is not started directly.'
+    Assert-KeyOrderIsNoChange Claude $claude
+    # Back to an older Claude Code: the shell form replaces the direct one, nothing doubles.
+    Put $directCommon $shellCommon
+    Run-Gate Claude
+    Assert ([IO.File]::ReadAllText($claude) -notlike '*"args"*') 'A downgrade kept direct entries an older Claude Code cannot start.'
+    Put $directCommon ($shellCommon + "`nfunction Test-UabsClaudeDirectHooks { return `$true }`n")
+    Run-Gate Claude
+    Run-Gate Claude -Uninstall
+    $doc = [IO.File]::ReadAllText($claude) | ConvertFrom-Json
+    Assert (@(Read-Commands $doc).Count -eq 2 -and [IO.File]::ReadAllText($claude) -notlike '*"args"*') 'Uninstall kept direct bundle handlers or removed personal ones.'
+    Put $directCommon $shellCommon
+
     Put $claude '{ "personal": "untouched selected profile" }'
     Run-Gate Claude -Uninstall
     Assert ([IO.File]::ReadAllText($claude) -ceq '{ "personal": "untouched selected profile" }') 'Uninstall rewrote a selected file without any bundle hooks.'
@@ -180,6 +217,7 @@ try {
     Put $antigravity '{"personal":{"PreToolUse":[]}}'
     Run-Gate Antigravity
     Assert ([IO.File]::ReadAllText($antigravity) -like '*pre_tool_hook.py*') 'Antigravity did not receive the bundle hook.'
+    Assert ((([IO.File]::ReadAllText($antigravity) | ConvertFrom-Json).'uabs-pre-tool'.PreToolUse[0].matcher) -ceq 'run_command') 'Antigravity starts the hook for file tools no gate looks at.'
     Assert-KeyOrderIsNoChange Antigravity $antigravity
 
     # Hermes must remove hooks through its own dependency runtime, as installation
@@ -203,9 +241,9 @@ function Invoke-UabsHermesPython {
     Run-Gate Hermes -Uninstall
     Assert (Test-Path -LiteralPath $vendorMarker) 'Hermes uninstall bypassed the vendor dependency runtime.'
     $invocations = @([IO.File]::ReadAllLines($vendorMarker) | ForEach-Object { $_ | ConvertFrom-Json })
-    Assert ($invocations.Count -eq 7) 'Hermes uninstall did not remove the four gates, the dispatcher and two prompt hooks.'
-    Assert ($invocations[4].arguments[3] -like '*pre_tool_hook.py' -and $invocations[4].arguments -contains '--pre-only') 'Hermes uninstall left the PreToolUse dispatcher wired.'
-    foreach ($invocation in @($invocations | Select-Object -First 5)) {
+    Assert ($invocations.Count -eq 5) 'Hermes uninstall did not remove the two gates, the dispatcher and two prompt hooks.'
+    Assert ($invocations[2].arguments[3] -like '*pre_tool_hook.py' -and $invocations[2].arguments -contains '--pre-only') 'Hermes uninstall left the PreToolUse dispatcher wired.'
+    foreach ($invocation in @($invocations | Select-Object -First 3)) {
         Assert ($invocation.executable -ceq $modernHermes -and $invocation.arguments[0] -ceq $wireFixture -and $invocation.arguments[1] -ceq $modernHermes -and $invocation.arguments -contains '--remove') 'Hermes uninstall passed the wrong runtime or removal arguments.'
     }
     Put $vendorFailure 'fail'

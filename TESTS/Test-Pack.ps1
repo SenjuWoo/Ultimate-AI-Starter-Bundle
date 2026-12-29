@@ -113,25 +113,29 @@ if ($py) {
     & $py.Source (Join-Path $PackRoot 'TESTS\test_workspace_tools.py')
     if ($LASTEXITCODE -ne 0) { Bad 'Workspace doctor or presentation check failed' }
     else { Good 'Workspace doctor and presentation gate' }
-    # The toolbox gate drives the real server over stdio, so it needs the MCP SDK
-    # (CI installs the version the wheel pins).
-    $mcpPython = $py.Source
+    # The toolbox gate drives the real server over stdio, so it needs exactly the MCP SDK the
+    # toolbox pins: from this Python (CI), the installed toolbox, or a throwaway uv environment.
+    $mcpPin = [regex]::Match([IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\uabs-toolbox\pyproject.toml')), '"mcp==([^"]+)"').Groups[1].Value
     $probeArgs = @('-c', "from importlib.metadata import version; print(version('mcp'))")
-    $mcpSdk = (Get-UabsNativeStdout -Exe $mcpPython -CmdArgs $probeArgs | Out-String).Trim()
-    # Reuse the installed toolbox dependency env; keep the shared base clean.
-    if (-not $mcpSdk -and (Get-Command uv -ErrorAction SilentlyContinue)) {
+    $mcpRunners = New-Object System.Collections.Generic.List[object]
+    $mcpRunners.Add(@{ Exe = $py.Source; Args = @() })
+    if (Get-Command uv -ErrorAction SilentlyContinue) {
       $toolDir = @(Get-UabsNativeStdout -Exe 'uv' -CmdArgs @('tool','dir')) | Select-Object -Last 1
       if ($toolDir) {
         $candidate = Join-Path $toolDir 'uabs-toolbox\Scripts\python.exe'
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-          $mcpPython = $candidate
-          $mcpSdk = (Get-UabsNativeStdout -Exe $mcpPython -CmdArgs $probeArgs | Out-String).Trim()
-        }
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $mcpRunners.Add(@{ Exe = $candidate; Args = @() }) }
       }
+      $mcpRunners.Add(@{ Exe = 'uv'; Args = @('run', '--no-project', '--quiet', '--with', ('mcp==' + $mcpPin), 'python') })
     }
-    if (-not $mcpSdk) { Bad 'toolbox gate needs the installed toolbox environment or mcp==1.30.0 in the test environment' }
+    $mcpSdk = ''
+    foreach ($mcpRunner in $mcpRunners) {
+      $mcpSdk = (Get-UabsNativeStdout -Exe $mcpRunner.Exe -CmdArgs ($mcpRunner.Args + $probeArgs) | Out-String).Trim()
+      if ($mcpSdk -eq $mcpPin) { break }
+    }
+    if ($mcpSdk -ne $mcpPin) { Bad ('toolbox gate needs a Python with mcp==' + $mcpPin) }
     else {
-        $tbOut = & $mcpPython (Join-Path $PackRoot 'TESTS\test_toolbox.py') 2>&1 | Out-String
+        $mcpArgs = @($mcpRunner.Args) + @(Join-Path $PackRoot 'TESTS\test_toolbox.py')
+        $tbOut = & $mcpRunner.Exe @mcpArgs 2>&1 | Out-String
         if ($LASTEXITCODE -ne 0) { Bad ('toolbox gate failed (mcp ' + $mcpSdk + '):' + [Environment]::NewLine + $tbOut.Trim()) }
         else { Good ('On-demand toolbox: find/describe/call, parked entries, project sets, crash restart (mcp ' + $mcpSdk + ')') }
     }
@@ -353,7 +357,7 @@ if ($LASTEXITCODE -eq 0 -and $runtimeVersionOut -match 'FORGE RUNTIME VERSION GA
 
 if (Use-Section '6. Gate self-tests') {
 $gateDir = Join-Path $PackRoot 'TOOLS\hooks'
-foreach ($g in @('shell_walk.py', 'completeness_gate.py', 'assumption_gate.py', 'rtk_safe_hook.py', 'hermes_gateway_guard.py', 'pre_tool_hook.py')) {
+foreach ($g in @('shell_walk.py', 'completeness_gate.py', 'hermes_gateway_guard.py', 'pre_tool_hook.py', 'post_tool_hook.py')) {
     $gp = Join-Path $gateDir $g
     if (-not (Test-Path -LiteralPath $gp)) { Bad "$g missing"; continue }
     if (-not $py) { Bad "python not found; $g --selftest skipped"; continue }

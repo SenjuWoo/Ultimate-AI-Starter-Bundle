@@ -158,9 +158,9 @@ codebase-memory, never auto-detected), `web`
 game/engine profiles (`game-*`, `engine-*`) that activate a game's own Forge or
 editor MCP only inside a matching project. `-List` marks each server
 `REGISTERED for the project above` or `ready, but NOT registered`; the second
-one is always one command away, on providers with project scope. Kimi needs
-explicit global opt-in; Hermes uses native named profiles. See
-`capability-profiles` for supported activation.
+one is always one command away, on providers with project scope. Kimi and
+Codex load project servers only in a folder you trust; Hermes uses native named
+profiles. See `capability-profiles` for supported activation.
 
 ### Missing-tool response template
 
@@ -238,13 +238,13 @@ It prints FOUND / MISSING for each general tool and never modifies the system.
 
 - Process skills under provider skills or Claude plugin cache
 - Install: https://github.com/obra/superpowers
-- If missing: follow pack-bundled copies of the skill markdown; recommend plugin install for hooks/automation
+- Installed as skill copies; do not add the plugin beside them (it lists the same skills twice)
 
 ### Ponytail
 
 - Skills: `ponytail`, `ponytail-review`, `ponytail-audit`, …
 - Install: https://github.com/DietrichGebert/ponytail
-- If missing: use bundled skill text; recommend plugin for native `/ponytail` UX
+- Installed as skill copies; do not add the plugin beside them
 
 ### CodeBurn
 

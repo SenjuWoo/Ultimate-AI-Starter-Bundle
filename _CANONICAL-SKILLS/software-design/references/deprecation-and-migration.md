@@ -4,7 +4,7 @@ Use when replacing or sunsetting a system, API, library or feature, consolidatin
 duplicate implementations, deciding whether to keep maintaining legacy code, or
 changing a production database schema without downtime. For local persisted
 state and installers (backup, idempotent re-run, rollback proof) read
-`reliability-engineering` (`references/migration-rollback.md`).
+`reliability-engineering` ("What gets missed most").
 
 ## Principles
 

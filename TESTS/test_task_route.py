@@ -92,7 +92,7 @@ class RoutingTests(unittest.TestCase):
         for prompt in modding:
             with self.subTest(prompt=prompt):
                 self.assertEqual([r for r in tr.route(prompt)["recipes"] if r != "debug"], ["mod-godot"])
-                self.assertIn("capability-routing", tr.route(prompt)["specialists"])
+                self.assertIn("game-modding", tr.route(prompt)["specialists"])
         for prompt in making:
             with self.subTest(prompt=prompt):
                 self.assertEqual([r for r in tr.route(prompt)["recipes"] if r != "debug"], ["game-godot"])
@@ -251,9 +251,54 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(r["primary"], "lightweight")
         self.assertIn("impeccable", r["specialists"])
 
-    def test_game_task_routes_through_capability_routing(self):
-        r = tr.route("add a stamina system to my Skyrim mod")
-        self.assertIn("capability-routing", r["specialists"])
+    def test_a_named_game_goes_to_the_skill_that_owns_it(self):
+        cases = {
+            "add a stamina system to my Skyrim mod": "skyrim-tool-router",
+            "make a rimworld mod that adds a gun": "rimworld-forge",
+            "my qbcore job does not pay out": "fivem-forge",
+            "write a GTA V FiveM job": "fivem-forge",
+            "ScriptHookV menu for GTA 5": "gta-forge",
+            "edit my GTA VI save": "gta6-save-forge",
+            "fix the obby in Roblox": "roblox-game-development",
+            "Fallout 4 settlement mod": "fallout4-forge",
+            "a Cyberpunk 2077 car": "cyberpunk-forge",
+            "Marvel Rivals skin": "marvelrivals-forge",
+            "Monster Hunter Wilds armour": "monsterhunter-forge",
+            "Risk of Rain 2 survivor": "ror2-forge",
+            "Darkest Dungeon hero class": "darkestdungeon-forge",
+            "a NeoForge mob": "minecraft-forge",
+            "Koikatsu outfit card": "illusion-forge",
+            "a Wallpaper Engine scene": "wallpaper-forge",
+            "undervolt my GPU": "gpu-forge",
+            "turn this image into a 3D model": "img2threejs",
+            "build me an MCP server for my notes": "build-mcp-server",
+            "the MCP does not connect in Claude": "mcp-server-diagnostics",
+            "load a GGUF in LM Studio": "local-model-ops",
+            "make a Unity game with a shop": "game-dev-starter",
+            "mod a packaged Unity game": "game-modding",
+        }
+        for prompt, owner in cases.items():
+            with self.subTest(prompt=prompt):
+                self.assertEqual(tr.owner_skills(prompt)[:1], [owner])
+                self.assertEqual(tr.route(prompt)["specialists"][0], owner)
+        for folder, owner in (("Mods/Marvel-Rivals skins", "marvelrivals-forge"), ("GTA6_saves", "gta6-save-forge"),
+                              ("RimWorldMods/x", "rimworld-forge"), ("work/invoices", "")):
+            self.assertEqual("".join(tr.domain_skills(folder)[:1]), owner, folder)
+        for quiet in ("Write a story about a Minecraft player", "summarize this paragraph", "Looks fine I think",
+                      "the secret base is behind the waterfall", "rust compile error"):
+            self.assertEqual(tr.owner_skills(quiet), [], quiet)
+        self.assertEqual(tr.route("the secret base is behind the waterfall")["primary"], "lightweight")
+
+    def test_shared_skill_folders_count_for_the_hosts_that_read_them(self):
+        with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ, {"LOCALAPPDATA": td}) as env:
+            env.pop("CLAUDE_CONFIG_DIR", None)
+            for folder in (".agents", ".codex"):
+                skill = Path(td) / folder / "skills" / (folder[1:] + "-only")
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").touch()
+            for provider, expected in (("grok", {"agents-only"}), ("kimi", {"agents-only"}), ("antigravity", {"agents-only"}),
+                                       ("codex", {"agents-only", "codex-only"}), ("claude", set())):
+                self.assertEqual(set(tr.available_skills(provider, td)), expected, provider)
 
     def test_mixed_task_still_gets_exactly_one_primary(self):
         r = tr.route("fix the crash, add tests, then update the changelog and ship a release")

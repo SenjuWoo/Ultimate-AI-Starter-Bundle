@@ -174,7 +174,7 @@ def selftest() -> int:
             print("HERMES WIRE SELFTEST: FAIL - absent remove created state")
             return 1
         cfg = base / "config.yaml"
-        gate = base / "rtk_safe_hook.py"
+        gate = base / "sample_gate.py"
         gate.write_text("pass\n", encoding="utf-8")
         command = f'"python" "{gate.as_posix()}" --pre'
         if not update_allowlist(cfg, command, gate, "pre_tool_call", approve=True):
@@ -237,7 +237,7 @@ def selftest() -> int:
                 print('HERMES WIRE SELFTEST: FAIL - unresolved config returned success')
                 return 1
 
-        personal = '"python" "C:/personal/rtk_safe_hook.py" --pre'
+        personal = '"python" "C:/personal/sample_gate.py" --pre'
         chained = command + ' && echo personal-followup'
         original = {"personal": "keep", "hooks": {"pre_tool_call": [
             {"command": command}, {"command": personal, "future": "keep"},
@@ -356,7 +356,7 @@ def selftest() -> int:
                     print("HERMES WIRE SELFTEST: FAIL - hermes_yaml fallback")
                     return 1
             loaded = real_yaml.safe_load(fallback.read_text(encoding="utf-8"))
-            if loaded.get("personal") != "keep" or "rtk_safe_hook.py" not in str(loaded.get("hooks")):
+            if loaded.get("personal") != "keep" or "sample_gate.py" not in str(loaded.get("hooks")):
                 print("HERMES WIRE SELFTEST: FAIL - hermes_yaml fallback merge")
                 return 1
             # Exercise real ruamel node aliases and CRLF comments, not a PyYAML substitute.
@@ -581,7 +581,7 @@ def main() -> int:
     global MARKER
     MARKER = Path(gate).name  # only ever touch the entries for THIS gate
 
-    # The installer wires four gates into every profile. It already asked
+    # The installer wires several hooks into every profile. It already asked
     # Hermes for the primary config and listed the profile homes, so it passes
     # the path here: asking `hermes config path` again cost about 3 s per call
     # (over two minutes on a ten-profile machine). A passed path is accepted

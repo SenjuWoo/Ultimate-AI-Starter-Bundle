@@ -5,10 +5,13 @@ PROJECT-MAP.md is the structural map an agent reads before exploring a codebase:
 entry points, file roles, who calls or loads what, commands and edit targets.
 It is not a status log (STATE.md) or a task list (PLAN.md).
 
-    uabs map init  [--root DIR]                 create the map from the template
+    uabs map init  [--root DIR]                 create the map, prefilled from a scan
     uabs map scan  [--root DIR] [--json]        quick inventory to help fill it
-    uabs map check [--root DIR] [--strict]      verify sections, paths and coverage
+    uabs map check [--root DIR] [--strict]      verify content, paths and coverage
     uabs map stamp [--root DIR]                 record today and the git SHA
+
+`check` fails while a prefilled row still says "unverified" or a core section is
+empty. In a Git project it also compares the stamped commit with HEAD.
 
 Exit codes: 0 ok; 1 the map needs repair (or init refused an existing file);
 2 no PROJECT-MAP.md yet (run `uabs map init`).
@@ -26,15 +29,19 @@ from pathlib import Path
 
 MAP_NAME = "PROJECT-MAP.md"
 REQUIRED_SECTIONS = ("Entry points", "File map", "Wiring", "Commands", "Edit here")
+# A one-file project can have no wiring; it cannot have no files or commands.
+FILLED_SECTIONS = ("Entry points", "File map", "Commands")
+UNVERIFIED = "unverified"
 IGNORE_TOP = {
     ".git", ".hg", ".svn", "node_modules", "venv", ".venv", "env", "__pycache__",
     "dist", "build", "out", "target", "artifacts", ".pytest_cache", ".ruff_cache",
-    ".mypy_cache", ".tox", ".next", ".cache", "_PROJECT-TEMPLATE", "coverage",
+    ".mypy_cache", ".tox", ".next", ".cache", "_project-template", "coverage",
 }
 MANIFEST_NAMES = (
     "package.json", "pyproject.toml", "Cargo.toml", "go.mod", "pom.xml",
     "build.gradle", "Makefile", "CMakeLists.txt", "setup.py", "setup.cfg",
 )
+MANIFEST_NAMES_FOLDED = {name.casefold() for name in MANIFEST_NAMES}
 SOURCE_EXTS = {
     ".py", ".ps1", ".psm1", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
     ".cs", ".c", ".h", ".cpp", ".hpp", ".rs", ".go", ".java", ".kt", ".lua",
@@ -158,8 +165,108 @@ def _path_exists(root: Path, value: str) -> tuple[bool, bool]:
     return True, candidate.exists()
 
 
+def git_output(root: Path, *args: str, stdin: str | None = None) -> str | None:
+    """Text of a read-only Git command, or None when Git or the repo is absent."""
+    try:
+        done = subprocess.run(["git", "--no-optional-locks", "-C", str(root), *args], input=stdin,
+                              capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    # check-ignore answers 1 for "nothing is ignored".
+    return done.stdout if done.returncode == 0 or (args[0] == "check-ignore" and done.returncode == 1) else None
+
+
+def _wiring_paths(cell: str) -> list[str]:
+    """Backticked spans that name a file or folder; bare names there are often functions or keys."""
+    return [span for span in re.findall(r"`([^`]+)`", cell)
+            if re.search(r"[/\\]", span) and " " not in span and not span.startswith(("/", "@"))
+            and re.search(r"(\.\w{1,8}|[/\\])$", span)]
+
+
+def _command_scripts(line: str) -> list[str]:
+    """Script files a command line starts."""
+    words = [word.strip("`'\"(),;") for word in line.split()]
+    return [word for word in words if Path(word).suffix.lower() in SOURCE_EXTS
+            and not word.startswith((".", "-", "/")) or re.match(r"^\.[/\\][\w./\\-]+\.\w+$", word)]
+
+
+def _is_blank(cell: str) -> bool:
+    return cell.strip("` ") in ("", "-", "—", "…", "...")
+
+
+def is_filled(lines: list[str]) -> bool:
+    """False while a section holds only the template's text, dashes and empty labels."""
+    if any(not all(_is_blank(cell) for cell in cells) for _, cells in table_rows(lines)):
+        return True
+    fenced = False
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith("```"):
+            fenced = not fenced
+        elif fenced and line:
+            return True
+        elif re.match(r"^(?:[-*+]|\d+\.)\s+", line):
+            item = re.sub(r"^(?:[-*+]|\d+\.)\s+", "", line)
+            if not _is_blank(item) and not re.fullmatch(r"[^:`]+:", item):
+                return True
+    return False
+
+
+def unverified_rows(sections: dict[str, list[str]]) -> int:
+    """Rows `init` guessed from the file names and nobody has confirmed."""
+    count = 0
+    for lines in sections.values():
+        count += sum(any(cell == UNVERIFIED for cell in cells) for _, cells in table_rows(lines))
+        count += sum(line.rstrip().endswith("(" + UNVERIFIED + ")") for line in lines)
+    return count
+
+
+def structure_drift(root: Path, text: str) -> dict | None:
+    """Files added, removed or renamed since the stamped commit; None without a usable stamp."""
+    stamp_line = last_verified(text) or ""
+    match = re.search(r"@\s*([0-9a-f]{7,40})\b", stamp_line)
+    if not match or git_output(root, "rev-parse", "--verify", "HEAD") is None:
+        return None
+    sha = match.group(1)
+    out = git_output(root, "diff", "--name-status", "--no-renames", "--diff-filter=AD", "-z", "--relative", sha + "..HEAD")
+    if out is None:
+        return {"sha": sha, "known": False, "added": [], "removed": [], "uncovered": []}
+    fields = out.split("\0")
+    added = [name for state, name in zip(fields[0::2], fields[1::2]) if state == "A" and name != MAP_NAME]
+    removed = [name for state, name in zip(fields[0::2], fields[1::2]) if state == "D"]
+    flat = text.replace("\\", "/")
+
+    def covered(name: str) -> bool:
+        parts = name.split("/")
+        if any(part.startswith(".") or part.casefold() in IGNORE_TOP for part in parts):
+            return True
+        if parts[-1] in flat:
+            return True
+        return any("/".join(parts[:depth]) + "/" in flat and
+                   re.search(r"(?<![\w/.-])" + re.escape("/".join(parts[:depth])) + r"/(?![\w.<*-])", flat)
+                   for depth in range(1, len(parts)))
+    return {"sha": sha, "known": True, "added": added, "removed": removed,
+            "uncovered": [name for name in added if not covered(name)]}
+
+
 def validate_paths(root: Path, sections: dict[str, list[str]]) -> list[dict[str, str]]:
     broken: list[dict[str, str]] = []
+    for header, cells in table_rows(sections.get("wiring", [])):
+        for cell in cells:
+            for value in _wiring_paths(cell):
+                is_ref, exists = _path_exists(root, value)
+                if is_ref and not exists:
+                    broken.append({"section": "wiring", "path": value, "row": cells[0][:80]})
+    names: set[str] | None = None
+    for line in sections.get("commands", []):
+        for value in _command_scripts(line):
+            is_ref, exists = _path_exists(root, value)
+            if not is_ref or exists:
+                continue
+            if names is None:   # a command may start in a subfolder
+                names = {item.name.casefold() for item in walk_files(root)}
+            if Path(value.replace("\\", "/")).name.casefold() not in names:
+                broken.append({"section": "commands", "path": value, "row": line.strip()[:80]})
     checks = (
         ("entry points", ("path", "entry"), 0),
         ("file map", ("path", "file"), 0),
@@ -183,13 +290,15 @@ def validate_paths(root: Path, sections: dict[str, list[str]]) -> list[dict[str,
 
 
 def top_level_entries(root: Path) -> list[str]:
-    entries = []
-    for item in sorted(root.iterdir(), key=lambda p: p.name.lower()):
-        name = item.name
-        if name.startswith(".") or name.casefold() in IGNORE_TOP:
-            continue
-        entries.append(name + ("/" if item.is_dir() else ""))
-    return entries
+    """Top-level names a map has to mention; what Git ignores is local to one PC."""
+    items = [item for item in sorted(root.iterdir(), key=lambda p: p.name.lower())
+             if not item.name.startswith(".") and item.name.casefold() not in IGNORE_TOP]
+    ignored: set[str] = set()
+    if items:
+        out = git_output(root, "check-ignore", "-z", "--stdin",
+                         stdin="\0".join(item.name for item in items) + "\0")
+        ignored = set(out.split("\0")) if out else set()
+    return [item.name + ("/" if item.is_dir() else "") for item in items if item.name not in ignored]
 
 
 def unmapped_entries(root: Path, text: str) -> list[str]:
@@ -209,6 +318,7 @@ def check(root: Path, strict: bool = False, max_lines: int = 250,
         "root": str(root), "map": str(path), "status": "ok",
         "lines": 0, "missing_sections": [], "broken_paths": [],
         "unmapped": [], "warnings": [], "errors": [], "last_verified": None,
+        "empty_sections": [], "unverified_rows": 0, "drift": None,
     }
     if text is None:
         result["status"] = "missing_map"
@@ -222,6 +332,17 @@ def check(root: Path, strict: bool = False, max_lines: int = 250,
     result["missing_sections"] = missing
     if missing:
         result["errors"].append("missing required section(s): " + ", ".join(missing))
+    empty = [name for name in FILLED_SECTIONS
+             if normalize_heading(name) in present and not is_filled(sections[normalize_heading(name)])]
+    result["empty_sections"] = empty
+    if empty:
+        result["errors"].append("section(s) not filled in yet: " + ", ".join(empty))
+    result["unverified_rows"] = unverified_rows(sections)
+    if result["unverified_rows"]:
+        result["errors"].append(f"{result['unverified_rows']} row(s) from `uabs map init` still say "
+                                f"{UNVERIFIED}: read the file, write its role, or delete the row")
+    if "<" in (result["last_verified"] or ""):
+        result["errors"].append("Last verified is still the template text; run `uabs map stamp --root .` after reading the code")
     broken = validate_paths(root, sections)
     result["broken_paths"] = broken
     for item in broken:
@@ -234,6 +355,19 @@ def check(root: Path, strict: bool = False, max_lines: int = 250,
             result["errors"].append(message)
         else:
             result["warnings"].append(message)
+    drift = result["drift"] = structure_drift(root, text)
+    if drift and not drift["known"]:
+        result["warnings"].append(f"the stamped commit {drift['sha']} is not in this clone, so changes since then were not compared")
+    elif drift and (drift["added"] or drift["removed"]):
+        uncovered = drift["uncovered"]
+        message = (f"since the stamp ({drift['sha']}) {len(drift['added'])} file(s) were added and "
+                   f"{len(drift['removed'])} removed")
+        if uncovered:
+            shown = ", ".join(uncovered[:8]) + (f" and {len(uncovered) - 8} more" if len(uncovered) > 8 else "")
+            message += "; the map mentions neither these files nor their folders: " + shown
+            (result["errors"] if strict else result["warnings"]).append(message)
+        else:
+            result["warnings"].append(message + "; confirm the rows still hold, then run `uabs map stamp --root .`")
     if result["lines"] > max_lines:
         message = f"{result['lines']} lines exceeds the {max_lines}-line budget; move detail into code links"
         result["warnings"].append(message)
@@ -278,12 +412,12 @@ def scan(root: Path, max_files: int = 200) -> dict:
     entries = sorted({item.relative_to(root).parts[0] for item in files})
     candidates = [str(item.relative_to(root)).replace("\\", "/") for item in files
                   if item.name.casefold() in ("readme.md", "start-here.bat") or
-                  item.name.casefold() in MANIFEST_NAMES or
+                  item.name.casefold() in MANIFEST_NAMES_FOLDED or
                   re.match(r"^(main|index|app|cli|server)\.[^.]+$", item.name, re.I)]
     tests = [str(item.relative_to(root)).replace("\\", "/") for item in files
              if "test" in item.parts or item.name.startswith("test_")][:max_files]
     manifests = [str(item.relative_to(root)).replace("\\", "/") for item in files
-                 if item.name.casefold() in MANIFEST_NAMES]
+                 if item.name.casefold() in MANIFEST_NAMES_FOLDED]
     return {
         "root": str(root), "files": len(files), "top_level": top_level_entries(root),
         "top_entries": entries, "extensions": [{"ext": e, "count": n} for e, n in largest],
@@ -311,14 +445,7 @@ def stamp(root: Path) -> int:
     if text is None:
         print(f"{MAP_NAME} does not exist; run `uabs map init --root .`", file=sys.stderr)
         return 2
-    sha = ""
-    try:
-        done = subprocess.run(["git", "-C", str(root), "rev-parse", "--short=12", "HEAD"],
-                              capture_output=True, text=True, timeout=30)
-        if done.returncode == 0:
-            sha = done.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        pass
+    sha = (git_output(root, "rev-parse", "--short=12", "HEAD") or "").strip()
     line = f"Last verified: {date.today().isoformat()}" + (f" @ {sha}" if sha else "")
     if re.search(r"(?im)^\s*Last verified:.*$", text):
         text = re.sub(r"(?im)^\s*Last verified:.*$", line, text, count=1)
@@ -334,6 +461,39 @@ def stamp(root: Path) -> int:
     return 0
 
 
+def prefill(root: Path, text: str) -> str:
+    """Template text with rows from a scan, each marked unverified until someone reads the file."""
+    data = scan(root)
+    starts = [name for name in data["entry_candidates"]
+              if name.casefold() != "readme.md" and Path(name).name.casefold() not in MANIFEST_NAMES_FOLDED
+              and Path(name).suffix.lower() in SOURCE_EXTS and name not in data["test_candidates"]][:20]
+    rows = {
+        "entry points": [f"| `{name}` | {UNVERIFIED} | - |" for name in starts],
+        "file map": [f"| `{name}` | {UNVERIFIED} | - |" for name in data["top_level"] if name != MAP_NAME],
+    }
+    commands = []
+    package = root / "package.json"
+    if package.is_file():
+        try:
+            scripts = json.loads(package.read_text(encoding="utf-8-sig")).get("scripts") or {}
+        except (ValueError, OSError, AttributeError):
+            scripts = {}
+        commands = [f"- {name}: `npm run {name}` ({UNVERIFIED})" for name in scripts]
+    out, section = [], ""
+    for line in text.splitlines():
+        if line.startswith("## "):
+            section = normalize_heading(line[3:])
+        if rows.get(section) and re.fullmatch(r"\|(?:\s*-\s*\|)+", line.strip()):
+            out.extend(rows.pop(section))
+        elif section == "commands" and commands and re.match(r"^- \w+:\s*$", line):
+            out.extend(commands)
+            commands = []
+            out.append(line)
+        else:
+            out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def init(root: Path) -> int:
     target = root / MAP_NAME
     if target.exists():
@@ -344,8 +504,10 @@ def init(root: Path) -> int:
         print("PROJECT-MAP template is missing from the bundle", file=sys.stderr)
         return 1
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(template.read_bytes().replace(b"\r\n", b"\n"))
-    print(f"created {target}; fill it from the code, then run `uabs map check --root .`")
+    text = prefill(root, template.read_text(encoding="utf-8-sig"))
+    target.write_text(text, encoding="utf-8", newline="\n")
+    print(f"created {target} with the files a scan found. Read the code, replace every \"{UNVERIFIED}\", "
+          "fill Wiring and Commands, then run `uabs map stamp --root .` and `uabs map check --root . --strict`")
     return 0
 
 
@@ -385,7 +547,7 @@ def main(argv: list[str] | None = None) -> int:
             child.add_argument("--max-files", type=int, default=200)
         if name == "check":
             child.add_argument("--strict", action="store_true",
-                               help="unmapped top-level entries and length over budget are errors")
+                               help="unmapped entries, new files the map does not cover and length over budget are errors")
             child.add_argument("--json", action="store_true")
             child.add_argument("--max-lines", type=int, default=250)
             child.add_argument("--max-age-days", type=int, default=0,

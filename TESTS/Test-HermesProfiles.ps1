@@ -10,7 +10,7 @@ if ($errors.Count) { throw 'Hermes profile migrator does not parse.' }
 # Load real planning code without executing the migrator's live-profile entry point.
 foreach ($name in @('ConvertTo-UabsPlain', 'Copy-UabsValue', 'Get-UabsFallbackSignature', 'Get-MoaModelId',
     'Get-MoaMigrationPlan', 'Get-DelegationMigrationPlan', 'Ensure-UabsProfilePrefs', 'Add-UabsPlan', 'Add-UabsLedger',
-    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Test-UabsUserServer', 'Ensure-UabsServer', 'Get-UabsCoreSpec', 'Test-UabsServerWired', 'Select-UabsTaskServers', 'Remove-UabsServer', 'Get-UabsUnityServerArgs')) {
+    'Test-UabsValueEqual', 'Test-UabsServerFamily', 'Test-UabsUserServer', 'Ensure-UabsServer', 'Get-UabsCoreSpec', 'Test-UabsServerWired', 'Select-UabsTaskServers', 'Remove-UabsServer', 'Get-UabsUnityServerArgs', 'Split-UabsLivePlan')) {
   $definition = $ast.Find({ param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
   }, $true)
@@ -265,6 +265,18 @@ foreach ($case in @(@($true,$false,'codebase-memory-mcp'), @($false,$true,'seren
   if ($got -cne $want) { $script:Failures.Add("code profile verification: codebase-memory=$cbmAvailable serena=$serenaAvailable expects '$got', not '$want'") }
   $script:Checked++
 }
+
+# ---- A running Hermes gets its MCP servers now; the rest waits ----
+# The whole migration was "deferred until the next restart" on every install, and nothing ran it.
+
+$mixed = @('SetEntry|code', 'SetLeaf|unity', 'RemoveLeaf|unity', 'RemoveEntry|default', 'SetPrefs|code', 'LinkPlugins|web', 'CreateProfile|godot', 'SetEntry|godot') |
+  ForEach-Object { $kind, $name = $_.Split('|'); [pscustomobject]@{ Kind = $kind; Profile = $name; Id = 'x' } }
+$split = Split-UabsLivePlan $mixed
+$gotNow = @($split.Now | ForEach-Object { $_.Kind + '|' + $_.Profile }) -join ','
+$gotLater = @($split.Later | ForEach-Object { $_.Kind + '|' + $_.Profile }) -join ','
+if ($gotNow -cne 'SetEntry|code,SetLeaf|unity,RemoveLeaf|unity,RemoveEntry|default') { $script:Failures.Add("live plan writes '$gotNow'") }
+if ($gotLater -cne 'SetPrefs|code,LinkPlugins|web,CreateProfile|godot,SetEntry|godot') { $script:Failures.Add("live plan defers '$gotLater'") }
+$script:Checked += 2
 
 if ($script:Failures.Count) { throw ($script:Failures -join "`n") }
 Write-Host "HERMES PROFILE PLANNING: PASS ($script:Checked cases)"

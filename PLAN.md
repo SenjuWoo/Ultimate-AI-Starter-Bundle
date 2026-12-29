@@ -1,7 +1,7 @@
 goal: live work only - completed rows leave the table at their release's evidence step (CHANGELOG + git are the archive); STATE.md holds current truth.
 
 ## Active request
-None. Standing constraints: scope wording, personal settings and model choices change only on the owner's word; a companion repository is released only when its product files changed. 9.12.0 shipped 2026-12-28 (PROJECT-MAP workflow, lazy Hermes hook, one-click audit); live rows removed per the standing rule.
+None. Standing constraints: scope wording, personal settings and model choices change only on the owner's word; a companion repository is released only when its product files changed. 9.13.0 (2026-12-29) is the clean-up of the bundle, the forges and this PC; its rows leave with the release evidence.
 
 ## Decisions (9.5.0)
 - D26: Claude tiers move to Opus 5.6 (top: planner/advisor/implementer; AA 65 at $4/$20) and Sonnet 5.6 (daily driver; AA 59 at $2/$10); Fable 5.2 (AA 62 at $8/$40) retired from the routing. Agents stay on family aliases, which resolve to 5.6 on Claude Code 2.1.354+; the doctor warns below 2.1.354.

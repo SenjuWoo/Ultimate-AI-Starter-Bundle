@@ -69,7 +69,7 @@ def register(ctx):
         return
     skill_md = os.path.join(_home(), "skills", "using-superpowers", "SKILL.md")
     if not os.path.isfile(skill_md):
-        logger.warning("canonical-skills: %s not found; no first-turn skill check in this profile", skill_md)
+        logger.info("canonical-skills: %s not found; no first-turn skill check in this profile", skill_md)
         return
     bootstrap = _build_bootstrap(skill_md)
 

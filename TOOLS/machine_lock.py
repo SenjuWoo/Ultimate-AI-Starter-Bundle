@@ -5,6 +5,8 @@ launched while another agent's client runs steals the mouse and wrecks both runs
 Before a GPU stress/benchmark/overclock run, a full game client launch, or a live
 window capture, take the lock; release it when the run ends.
 
+    python TOOLS/machine_lock.py run gpu -- python render.py             # wait, run, release
+    python TOOLS/machine_lock.py run cpu --slots 3 -- python -m pytest   # at most three at once
     python TOOLS/machine_lock.py acquire gpu --holder "minecraft-forge verify (my-mod)" [--ttl 3600] [--wait 600]
     python TOOLS/machine_lock.py release gpu --holder "minecraft-forge verify (my-mod)"
     python TOOLS/machine_lock.py status [--json]
@@ -22,6 +24,8 @@ import datetime
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -178,6 +182,38 @@ def release(resource: str, holder: str | None = None) -> bool:
     return True
 
 
+def run(resource: str, command: list[str], slots: int = 1, wait: float = 3600, holder: str = "") -> int:
+    """Run one command while holding a slot; its exit code, or 3 when no slot came free.
+
+    The slot belongs to this process, so it is free again however the run ends."""
+    program = shutil.which(command[0])
+    if not program:
+        print("error: %s is not a program on PATH" % command[0], file=sys.stderr)
+        return 2
+    argv: list[str] | str = [program, *command[1:]]
+    if program.lower().endswith((".cmd", ".bat")):
+        import uabs_launch
+        argv = uabs_launch.command_for({"path": program}, command[1:])
+    holder = "%s (pid %d)" % (holder or " ".join(command)[:80], os.getpid())
+    names = [resource] + ["%s-%d" % (resource, n) for n in range(2, slots + 1)]
+    deadline, told = time.time() + wait, False
+    while True:
+        for name in names:
+            ok, info = acquire(name, holder, ttl=7 * 86400, pid=os.getpid())
+            if ok:
+                try:
+                    return subprocess.call(argv)
+                finally:
+                    release(name, holder)
+        if time.time() >= deadline:
+            print("busy: %s is held by %s" % (resource, info.get("holder")), file=sys.stderr)
+            return 3
+        if not told:
+            print("waiting for %s, held by %s" % (resource, info.get("holder")), file=sys.stderr)
+            told = True
+        time.sleep(1)
+
+
 def status() -> list[dict]:
     rows = []
     for path in sorted(lock_dir().glob("*.json")):
@@ -196,15 +232,29 @@ def main(argv=None) -> int:
     p.add_argument("--ttl", type=int, default=3600, help="seconds the lock lasts without renewal")
     p.add_argument("--wait", type=int, default=0, help="seconds to wait for a busy lock")
     p.add_argument("--pid", type=int, default=None, help="process that owns the run; when it exits the lock is free (default: none, TTL only)")
+    p = sub.add_parser("run", help="wait for a slot, run a command, release the slot",
+                       usage="%(prog)s [-h] resource [--slots N] [--wait S] [--holder NAME] -- program [arguments...]")
+    p.add_argument("resource"); p.add_argument("--slots", type=int, default=1, help="how many may run at once (default 1)")
+    p.add_argument("--wait", type=int, default=3600, help="seconds to wait for a slot"); p.add_argument("--holder", default="")
     p = sub.add_parser("release"); p.add_argument("resource"); p.add_argument("--holder")
     p = sub.add_parser("status"); p.add_argument("--json", action="store_true")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    command = []
+    if argv[:1] == ["run"] and "--" in argv:  # what follows belongs to the program, options included
+        cut = argv.index("--")
+        argv, command = argv[:cut], argv[cut + 1:]
     a = ap.parse_args(argv)
-    if a.cmd in ("acquire", "release"):
+    if a.cmd in ("acquire", "release", "run"):
         try:
             _name(a.resource)
         except ValueError:
             print("error: resource name needs a letter or digit, e.g. gpu or screen")
             return 2
+    if a.cmd == "run":
+        if not command:
+            print("error: name the command: run %s -- <program> [arguments]" % a.resource, file=sys.stderr)
+            return 2
+        return run(a.resource, command, max(1, a.slots), a.wait, a.holder)
     if a.cmd == "acquire":
         deadline = time.time() + max(0, a.wait)
         while True:

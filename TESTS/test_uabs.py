@@ -46,6 +46,23 @@ class Dispatch(unittest.TestCase):
             self.assertEqual(run(tool / "uabs.py", "assets", "--help").returncode, 0)
             self.assertEqual(run(tool / "uabs.py", "context_budget.py", "--help").returncode, 0)
 
+    def test_every_copied_tool_starts_without_the_pack(self):
+        text = (ROOT / "INSTALL-AIO.ps1").read_text(encoding="utf-8-sig")
+        copied = re.findall(r"'([^']+)'", re.search(r"foreach \(\$taskTool in @\(([^)]*)\)", text).group(1))
+        with tempfile.TemporaryDirectory() as folder:
+            tools = Path(folder) / "tools"
+            tools.mkdir()
+            for name in copied:
+                shutil.copy2(ROOT / "TOOLS" / name, tools)
+            (Path(folder) / "BUNDLED-TOOLS").mkdir()
+            shutil.copy2(ROOT / "BUNDLED-TOOLS" / "COMPANIONS.json", Path(folder) / "BUNDLED-TOOLS")
+            for name in sorted(set(uabs.TOOLS) - uabs.NEEDS_PACK):
+                if uabs.TOOLS[name][0].endswith(".ps1") and os.name != "nt":
+                    continue
+                done = run(tools / "uabs.py", name, "--help", cwd=folder)
+                self.assertEqual(done.returncode, 0, name + ": " + done.stderr)
+                self.assertNotIn("Traceback", done.stderr, name)
+
     def test_an_unknown_name_is_an_error_and_never_leaves_the_folder(self):
         # Stubs, never the real installer: a broken guard would start it on the machine that runs this test.
         with tempfile.TemporaryDirectory() as folder:
@@ -131,7 +148,10 @@ class OnPath(unittest.TestCase):
         text = (ROOT / "INSTALL-AIO.ps1").read_text(encoding="utf-8-sig")
         copied = re.search(r"foreach \(\$taskTool in @\(([^)]*)\)", text)
         self.assertIn("'uabs.py'", copied.group(1))
-        launchers = text.index("app_paths.py'")
+        # A tool that is neither copied nor marked stops working once the unpacked ZIP is deleted.
+        names = set(re.findall(r"'([^']+)'", copied.group(1)))
+        self.assertEqual({n for n, (file, _) in uabs.TOOLS.items() if file not in names}, uabs.NEEDS_PACK)
+        launchers = text.index("TOOLS\\app_paths.py'")
         self.assertLess(copied.start(), launchers)
         self.assertLess(text.index("scripts\\eyeproof.py"), launchers)
 

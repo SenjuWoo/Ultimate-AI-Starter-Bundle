@@ -9,7 +9,7 @@ One agent per independent problem domain, all dispatched in the same response:
 several dispatch calls in one response run in parallel, one per response runs
 them in sequence.
 
-**Cold-start cost gate:** every agent starts cold — no shared cache, full brief and file re-reads (measured 0.5-0.9M cache-write tokens per same-tier Claude spawn, 2026-12-04 audit). Dispatch only when parallelism or a fresh context pays for that: independent domains, context-flooding recon, or an independent review. Trivial, coupled, or own-model work stays inline; speed alone never justifies a spawn.
+**Cold-start cost gate:** every agent starts cold — no shared cache, full brief and file re-reads (measured on Claude: a whole Opus builder run writes 0.5-0.9M cache tokens, a verifier about 0.2M, a lookup under 0.1M; the first request alone is 10-20k). Dispatch only when parallelism or a fresh context pays for that: independent domains, context-flooding recon, or an independent review. Trivial, coupled, or own-model work stays inline; speed alone never justifies a spawn.
 
 **Independent means:** no shared files, no shared mutable state (one database,
 one port, one build folder, one Git index), and no fix that could change the

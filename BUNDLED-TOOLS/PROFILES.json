@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "catalog_version": "9.12.0",
-  "pack_version": "9.12.0",
+  "catalog_version": "9.13.0",
+  "pack_version": "9.13.0",
   "updated_utc": "2026-12-28",
-  "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Hermes uses native named profiles; Kimi needs explicit global opt-in. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
+  "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Kimi reads .kimi-code/mcp.json in a trusted workspace; Hermes uses native named profiles. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
-  "always_on_note": "The always-on core is context7 and headroom (github too, where the gh CLI is not signed in; see global_scope_guard), in TOOLS/Add-Reasoning-MCPs.ps1, not here. They earn permanent slots for current documentation and context inspection/compression. sequential-thinking is the opt-in reasoning profile after measurement showed its permanent schema cost. Playwright is in the web profile; Firecrawl and Perplexity register only when their keys exist.",
+  "always_on_note": "The always-on core is context7, headroom and the toolbox (github too, where the gh CLI is not signed in; see global_scope_guard), in TOOLS/Add-Reasoning-MCPs.ps1, not here. They earn permanent slots for current documentation, context compression and reaching every parked tool on demand. sequential-thinking is the opt-in reasoning profile after measurement showed its permanent schema cost. Playwright is in the web profile; Firecrawl and Perplexity register only when their keys exist.",
   "global_scope_guard": {
     "why": "A connected MCP server puts its tool list in every chat of a provider, used or not. Tool installers register themselves machine-wide, so unrelated chats pay for tools they never use. -Park saves an exact copy of such an entry and removes it from the machine-wide config; -Auto (or -Unpark) writes the same entry back for one project. Nothing is uninstalled and credentials are never printed. Matching is on what the entry launches, not its name. Opt out per server with UABS_KEEP_GLOBAL_MCP=id1,id2.",
     "rules": [
@@ -225,7 +225,7 @@
   "shipped_launches": {
     "why": "How the bundle knows its own MCP entries. An entry under one of these names is the bundle's only when all it starts (command and arguments, one per line, / for \\) equals one of these regular expressions; one with another program, a wrapper, an extra argument or no version (what a server's own manual says to write) is the user's and is never changed, recorded or removed. Every launch a release ever wrote belongs here: when a server's command or arguments change, keep the old expression and add the new one. A version bump needs nothing. A path in an expression stands for any folder where a program, a browser or a project may lie on a PC: an entry that differs in that path only is the bundle's and moves to the copy the bundle registers.",
     "servers": [
-      { "ids": ["context7", "context-7"], "launches": ["npx\n-y\n@upstash/context7-mcp@\\d[\\w.+-]*"] },
+      { "ids": ["context7", "context-7"], "launches": ["npx\n-y\n@upstash/context7-mcp@\\d[\\w.+-]*", "node\n.+/Ultimate-AI-Starter-Bundle/mcp-servers/context7/\\d[\\w.+-]*/node_modules/@upstash/context7-mcp/dist/index\\.js"] },
       { "ids": ["github", "github-mcp", "github-mcp-server"], "launches": [".+/Ultimate-AI-Starter-Bundle/github-mcp-server/github-mcp-server\\.exe\nstdio\n--toolsets\ncontext,repos,pull_requests,actions,issues", "npx\n-y\n@modelcontextprotocol/server-github(?:@\\d[\\w.+-]*)?"] },
       { "ids": ["headroom", "headroom-mcp"], "launches": ["(?:.+/)?headroom(?:\\.exe)?\nmcp\nserve"] },
       { "ids": ["toolbox"], "launches": [".+/uabs-toolbox(?:\\.exe|\\.cmd)?"] },
@@ -979,7 +979,7 @@
             "project_rel": "Library\\mcp-server\\win-x64\\gamedev-mcp-server.exe",
             "unity_local_stdio": true
           },
-          "editor_side": "npx -y unity-mcp-cli@2.3.0 install-plugin \"{project}\" --plugin-version 2.3.0, open the project in Unity once, then Window > AI Game Dev: Connection Custom, Transport stdio",
+          "editor_side": "npx -y unity-mcp-cli@2.4.0 install-plugin \"{project}\" --plugin-version 2.4.0, open the project in Unity once, then Window > AI Game Dev: Connection Custom, Transport stdio",
           "requires_note": "Unity-MCP does not ship a machine-wide server. The executable is generated inside the project's Library folder by the Unity package, so there is no global registration to write -- the entry is project-scoped by construction, and the command is the resolved absolute path for that one project. Until the package is installed the exe does not exist, and the profile refuses rather than writing a path that is not there.",
           "port_note": "Unity-MCP gives each project a port derived from its path and stores it in UserSettings/AI-Game-Developer-Config.json; the agent-started server must listen on it, or it advertises no tools. {unity_port} and {unity_timeout_ms} are read from that file when the entry is written. A new project defaults to the vendor's cloud relay; the entry is written only once the project is set to Custom and stdio."
         }
@@ -1137,7 +1137,7 @@
       ],
       "toolbox": "on-request",
       "scope": "global",
-      "why": "Model-agnostic open-source alternative to OpenAI Skydive (MIT, v0.3.2): observe the screen, ask typed decision questions, and run command batches with any planner (OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM, OpenAI-compatible, or ChatGPT via an existing signed-in Codex CLI). Kept off by default and never auto-detected because it captures the screen and can dispatch desktop actions when paired with the Windows preview client; the always-on toolbox lists it on request (find then describe or call a freefall.<tool> name) or enable it explicitly with -Enable freefall -Global. Standalone MCP keeps run_task/act in dry-run on Windows; live Background mode requires the optional Windows preview MSI client (freefall-brain.cmd + freefall-windows --mode background --private <APP>).",
+      "why": "Model-agnostic open-source alternative to OpenAI Skydive (MIT, v0.4.0): observe the screen, ask typed decision questions, and run command batches with any planner (OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM, OpenAI-compatible, or ChatGPT via an existing signed-in Codex CLI). Kept off by default and never auto-detected because it captures the screen and can dispatch desktop actions when paired with the Windows preview client; the always-on toolbox lists it on request (find then describe or call a freefall.<tool> name) or enable it explicitly with -Enable freefall -Global. Standalone MCP keeps run_task/act in dry-run on Windows; live Background mode requires the optional Windows preview MSI client (freefall-brain.cmd + freefall-windows --mode background --private <APP>).",
       "detect": {
         "files": [],
         "globs": []
@@ -1147,7 +1147,7 @@
         {
           "id": "freefall",
           "catalog_component": "freefall",
-          "command": "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\23c2f77a6c980ef8a0a006e224c8325723bce5bb\\.venv\\Scripts\\python.exe",
+          "command": "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\e2644207c196d70f737a4a4260e30a34baefe470\\.venv\\Scripts\\python.exe",
           "args": [
             "-I",
             "-B",
@@ -1177,12 +1177,12 @@
           "requires": {
             "command": "uv",
             "any_path": [
-              "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\23c2f77a6c980ef8a0a006e224c8325723bce5bb\\.venv\\Scripts\\python.exe"
+              "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\e2644207c196d70f737a4a4260e30a34baefe470\\.venv\\Scripts\\python.exe"
             ]
           },
           "auto_install": {
             "requires_command": "uv",
-            "why": "Builds Freefall v0.3.2 from its pinned commit into an isolated bundle venv with binary-only dependencies and no UAC elevation.",
+            "why": "Builds Freefall v0.4.0 from its pinned commit into an isolated bundle venv with binary-only dependencies and no UAC elevation.",
             "steps": [
               {
                 "command": "python",
@@ -1286,8 +1286,8 @@
     "Claude": "projects[\"<absolute project path>\"].mcpServers in %USERPROFILE%\\.claude.json -- the same place `claude mcp add --scope local` writes (verified against Claude Code 2.1.237). Chosen over the project's .mcp.json because it adds no file to the user's repository and raises no trust prompt. A team that wants the server checked in should copy the entry into .mcp.json by hand.",
     "Grok": "<project>\\.grok\\config.toml, the `project` scope of `grok mcp add -s project` (verified against grok 1.0.5). This one IS a file inside the project, because it is the only project mechanism grok-cli has.",
     "Codex": "<project>\\.codex\\config.toml, loaded only after the project is trusted. Native codex-cli 0.152.0 verified trusted/untrusted and unrelated-folder isolation plus enabled_tools/disabled_tools filtering and a harmless call. The installer never grants trust. Restart and run codex mcp list --json from that folder; writing the file alone is not activation proof.",
-    "Kimi": "None found. kimi-code reads %USERPROFILE%\\.kimi-code\\mcp.json; a project-local .kimi-code\\mcp.json was not picked up by `kimi doctor`. Not written unless -Global.",
-    "Hermes": "Hermes has native named profiles, each with its own home/config, but no project-path MCP scope. TOOLS/Migrate-HermesProfiles.ps1 owns the default/code/roblox/skyrim/creative topology; this path-based router skips Hermes unless -Global is explicit.",
+    "Kimi": "<project>\\.kimi-code\\mcp.json, read only in a workspace the user trusts (kimi 2.5.3 resolves the home file, <project root>/.mcp.json and this one; the vendor docs describe it). `kimi doctor` does not list it: it checks config.toml and tui.toml only. The installer never grants trust.",
+    "Hermes": "Hermes has native named profiles, each with its own home/config, but no project-path MCP scope. TOOLS/Migrate-HermesProfiles.ps1 owns those profiles; this path-based router skips Hermes unless -Global is explicit.",
     "Antigravity": "<project>\\.agents\\mcp_config.json (per-workspace mcpServers file documented in agy-customizations; global config lives at %USERPROFILE%\\.gemini\\config\\mcp_config.json)."
   },
   "arg_forms": {

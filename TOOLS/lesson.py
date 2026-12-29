@@ -36,7 +36,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
 LEDGER = "LESSONS.md"
 HEADER = """# Lessons
 
@@ -59,7 +58,10 @@ class LessonError(Exception):
 
 
 def _root(arg: str | None) -> Path:
-    return Path(arg).resolve() if arg else ROOT
+    if arg:
+        return Path(arg).resolve()
+    import lesson_inbox
+    return lesson_inbox.pack_root()
 
 
 def _clean(text: str) -> str:
@@ -275,17 +277,8 @@ def cmd_init(a) -> int:
     import lesson_inbox
     root = _root(a.root)
     owners, data = ([a.owner], None) if a.owner else _all_owners()
-    # An installed copy of this tool sits in the state folder, not in the pack:
-    # the bundle's inbox belongs in the checkout the install record names.
-    pack = root
-    if not (root / "BUNDLED-TOOLS" / "CATALOG.json").is_file():
-        pack = None
-        try:
-            import upstream_watch
-            found = upstream_watch.find_bundle_root()
-            pack = Path(found) if found else None
-        except Exception:  # noqa: BLE001 - no pack on this machine: skip the bundle's own inbox
-            pack = None
+    # A copy installed without its pack has no bundle inbox to create.
+    pack = root if (root / "BUNDLED-TOOLS" / "CATALOG.json").is_file() else None
     failed = 0
     for owner in owners:
         try:
@@ -298,6 +291,10 @@ def cmd_init(a) -> int:
                 raise LessonError(str(exc))
             failed += 1
             continue
+        if owner == "bundle":
+            moved = lesson_inbox.adopt(Path(__file__).resolve().parent.parent, where)
+            if moved:
+                print(f"moved {moved} lesson(s) from the installed copy to {where / lesson_inbox.DIR}")
         if state != "present" or not a.quiet:
             print(f"{label:<22} {state:<8} {where / lesson_inbox.DIR}")
     if failed and not a.quiet:

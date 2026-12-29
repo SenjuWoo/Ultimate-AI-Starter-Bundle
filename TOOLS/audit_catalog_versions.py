@@ -487,7 +487,7 @@ def _licence_text(licence) -> str:
 
 
 def judge(component: dict, target: dict, facts: dict, handshake: dict | None, *,
-          now: datetime, min_age_days: float, allow_major=(), allow_licence=()) -> tuple[str, list[dict]]:
+          now: datetime, min_age_days: float, allow_major=(), allow_licence=(), allow_publisher=()) -> tuple[str, list[dict]]:
     """Pure: catalog row + registry facts + handshake -> (verdict, checks)."""
     checks: list[dict] = []
 
@@ -532,7 +532,9 @@ def judge(component: dict, target: dict, facts: dict, handshake: dict | None, *,
 
     # b. registry facts, old vs new
     kind, o, n = facts.get("kind"), facts.get("old") or {}, facts.get("new") or {}
-    lic_ok = bool({str(component.get("id")), str(target.get("id"))} & {str(x) for x in allow_licence})
+    ids = {str(component.get("id")), str(target.get("id"))}
+    lic_ok = bool(ids & {str(x) for x in allow_licence})
+    publisher_ok = bool(ids & {str(x) for x in allow_publisher})
     if kind == "npm":
         add("integrity", "pass" if n.get("integrity") else "hold",
             "npm integrity present" + (", signed" if n.get("signed") else "") if n.get("integrity")
@@ -562,9 +564,10 @@ def judge(component: dict, target: dict, facts: dict, handshake: dict | None, *,
     elif kind == "github":
         state = [x for x in ("draft", "prerelease") if n.get(x)]
         add("release", "hold" if state else "pass", "release is " + " and ".join(state) if state else "published, not a prerelease")
-        add("publisher", "pass" if o.get("publisher") == n.get("publisher") else "hold",
+        add("publisher", "pass" if o.get("publisher") == n.get("publisher") or publisher_ok else "hold",
             f"publisher {n.get('publisher')} unchanged" if o.get("publisher") == n.get("publisher")
-            else f"publisher changed: {o.get('publisher')} -> {n.get('publisher')}")
+            else f"publisher changed: {o.get('publisher')} -> {n.get('publisher')}"
+            + (" (allowed by --allow-publisher)" if publisher_ok else "; the same repository can have several maintainers: check its contributors"))
         patterns = facts.get("asset_patterns") or []
         if patterns:
             names = [a.get("name") or "" for a in n.get("assets") or []]
@@ -783,7 +786,7 @@ def fetch_asset(component: dict, new: str, facts: dict, workdir: Path, timeout: 
 
 
 def verify_target(component: dict, target: dict, *, timeout: int, workdir: Path, min_age_days: float,
-                  allow_major=(), allow_licence=(), now: datetime | None = None, fetch=None,
+                  allow_major=(), allow_licence=(), allow_publisher=(), now: datetime | None = None, fetch=None,
                   do_handshake: bool = True, handshake_timeout: int = 120) -> dict:
     now = now or datetime.now(timezone.utc)
     facts: dict = {}
@@ -809,7 +812,8 @@ def verify_target(component: dict, target: dict, *, timeout: int, workdir: Path,
         if component.get("mcp") and do_handshake and facts.get("kind") in ("npm", "pypi", "github"):
             asset_path = Path(facts["asset"]["path"]) if (facts.get("asset") or {}).get("path") else None
             hs = handshake(component, old, new, workdir, handshake_timeout, asset_path)
-    verdict, checks = judge(component, target, facts, hs, now=now, min_age_days=min_age_days, allow_major=allow_major, allow_licence=allow_licence)
+    verdict, checks = judge(component, target, facts, hs, now=now, min_age_days=min_age_days, allow_major=allow_major,
+                            allow_licence=allow_licence, allow_publisher=allow_publisher)
     out = dict(target, verdict=verdict, checks=checks,
                reasons=[c["detail"] for c in checks if c["result"] != "pass"] or [c["detail"] for c in checks],
                unknown=any(c["result"] == "unknown" for c in checks),
@@ -1123,6 +1127,7 @@ def verify_main(args, catalog: dict, mismatches: list[str], results: list[dict])
                 print(f"verifying {target['id']} {target['pinned']} -> {target.get('latest')} ...", flush=True)
             verdicts.append(verify_target(component, target, timeout=args.timeout, workdir=workdir,
                                           min_age_days=args.min_age_days, allow_major=args.allow_major, allow_licence=args.allow_licence,
+                                          allow_publisher=args.allow_publisher,
                                           do_handshake=not args.skip_handshake,
                                           handshake_timeout=args.handshake_timeout))
         # The row's dated lines use the local calendar day, like the rest of the catalog.
@@ -1197,6 +1202,8 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="with --verify: write PASS rows and HOLD reasons")
     parser.add_argument("--allow-licence", action="append", default=[], metavar="ID",
                     help="let a licence change on this row pass (repeatable)")
+    parser.add_argument("--allow-publisher", action="append", default=[], metavar="ID",
+                        help="let another maintainer of the same repository publish this row's release (repeatable)")
     parser.add_argument("--allow-major", action="append", default=[], metavar="ID",
                         help="let a major jump of this row pass (repeatable)")
     parser.add_argument("--min-age-days", type=float, default=0.0,

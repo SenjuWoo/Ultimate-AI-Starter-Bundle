@@ -20,23 +20,31 @@ import sys
 from contextlib import AsyncExitStack, asynccontextmanager
 
 import anyio
-import httpx
+import httpx2
 from mcp import types
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.client.streamable_http import streamable_http_client
+from mcp.server.caching import CacheHint
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
-try:
-    from mcp.shared.exceptions import McpError
-except ImportError:  # mcp 2.x renamed it to MCPError
-    from mcp.shared.exceptions import MCPError as McpError
+from mcp.shared.exceptions import MCPError
 
 from . import __version__
 from .catalog import Catalog, Toolset, ToolboxError, state_dir, words
 
 START_TIMEOUT = float(os.environ.get("UABS_TOOLBOX_START_TIMEOUT", "180"))
 LIST_LIMIT = 25
+# The three tools never change while a version runs, so an app may keep the list for a day.
+LISTING = CacheHint(ttl_ms=24 * 60 * 60 * 1000)
+USAGE = """usage: uabs-toolbox [--list | --version | --help]
+
+Without an option this is an MCP server: an AI app starts it and talks to it over
+stdin/stdout. Its tools are find, describe and call.
+
+  --list     show every tool set and whether it can start on this PC
+  --version  show the version
+"""
 log = logging.getLogger("uabs_toolbox")
 
 
@@ -106,16 +114,17 @@ class Child:
         try:
             async with AsyncExitStack() as stack:
                 if self.spec["kind"] == "http":
-                    http = await stack.enter_async_context(httpx.AsyncClient(
-                        headers=self.spec["headers"], timeout=httpx.Timeout(30.0, read=300.0)))
-                    read, write, _ = await stack.enter_async_context(
+                    http = await stack.enter_async_context(httpx2.AsyncClient(
+                        headers=self.spec["headers"], timeout=httpx2.Timeout(30.0, read=300.0)))
+                    read, write = await stack.enter_async_context(
                         streamable_http_client(self.spec["url"], http_client=http))
                 else:
                     errlog = _child_errlog(self.toolset.id)
                     params = StdioServerParameters(command=self.spec["command"], args=self.spec["args"],
                                                    env=self.spec["env"], cwd=self.spec["cwd"])
                     read, write = await stack.enter_async_context(stdio_client(params, errlog=errlog))
-                session = await stack.enter_async_context(ClientSession(read, write))
+                session = await stack.enter_async_context(ClientSession(
+                    read, write, validate_tool_results=False))  # a result goes to the chat as the tool gave it
                 init = await session.initialize()
                 self.instructions = init.instructions or ""
                 self.tools = await list_all_tools(session)
@@ -137,9 +146,9 @@ class Child:
 async def list_all_tools(session: ClientSession) -> list[types.Tool]:
     tools, cursor = [], None
     while True:
-        page = await session.list_tools(cursor=cursor)
+        page = await session.list_tools(params=types.PaginatedRequestParams(cursor=cursor))
         tools.extend(page.tools)
-        cursor = page.nextCursor
+        cursor = page.next_cursor
         if not cursor:
             return tools
 
@@ -208,28 +217,28 @@ def tool_list(catalog: Catalog) -> list[types.Tool]:
                 "Give the task in a few words, e.g. 'build my RimWorld mod'. "
                 "Returns matching tool sets with their tools; no restart or config change is needed. "
                 "Available now: " + (available or "none") + "."),
-            inputSchema={"type": "object", "properties": {
+            input_schema={"type": "object", "properties": {
                 "query": {"type": "string", "description": "The task or tool you need. Empty lists every tool set."},
                 "project": PROJECT_ARG}},
-            annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False)),
+            annotations=types.ToolAnnotations(read_only_hint=True, open_world_hint=False)),
         types.Tool(
             name="describe",
             description="Input schemas for toolbox tools, named as find returned them (set.tool).",
-            inputSchema={"type": "object", "required": ["tools"], "properties": {
+            input_schema={"type": "object", "required": ["tools"], "properties": {
                 "tools": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 20},
                 "project": PROJECT_ARG}},
-            annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False)),
+            annotations=types.ToolAnnotations(read_only_hint=True, open_world_hint=False)),
         types.Tool(
             name="call",
             description=("Run one toolbox tool: its name as find returned it (set.tool) and its arguments "
                          "as describe showed them. Returns that tool's own result."),
-            inputSchema={"type": "object", "required": ["tool"], "properties": {
+            input_schema={"type": "object", "required": ["tool"], "properties": {
                 "tool": {"type": "string"},
                 # Keep schema type scalar ("object") for Gemini FunctionDeclaration compatibility;
                 # do_call() still accepts a JSON string at runtime if a model serializes it.
                 "arguments": {"type": "object", "description": "The tool's arguments as describe showed them."},
                 "project": PROJECT_ARG}},
-            annotations=types.ToolAnnotations(openWorldHint=True)),
+            annotations=types.ToolAnnotations(open_world_hint=True)),
     ]
 
 
@@ -254,9 +263,9 @@ def _hints(tool: types.Tool) -> str:
     a = tool.annotations
     if not a:
         return ""
-    if a.readOnlyHint:
+    if a.read_only_hint:
         return " [read-only]"
-    if a.destructiveHint:
+    if a.destructive_hint:
         return " [changes things]"
     return ""
 
@@ -348,9 +357,9 @@ async def do_describe(mgr: Manager, names: list, project: str | None) -> str:
         except ToolboxError as exc:
             out["not_found"][str(full_name)] = str(exc)
             continue
-        entry = {"description": tool.description or "", "inputSchema": tool.inputSchema}
+        entry = {"description": tool.description or "", "inputSchema": tool.input_schema}
         if tool.annotations:
-            entry["annotations"] = tool.annotations.model_dump(exclude_none=True)
+            entry["annotations"] = tool.annotations.model_dump(exclude_none=True, by_alias=True)
         out["tools"][str(full_name)] = entry
     if not out["not_found"]:
         del out["not_found"]
@@ -374,7 +383,7 @@ async def do_call(mgr: Manager, full_name: str, arguments: object, project: str 
             if session is None:
                 raise anyio.ClosedResourceError
             return await session.call_tool(tool.name, arguments)
-        except McpError as exc:
+        except MCPError as exc:
             if exc.error.code != types.CONNECTION_CLOSED:
                 raise ToolboxError(f"{full_name}: {exc.error.message}") from None
         except (anyio.ClosedResourceError, anyio.BrokenResourceError):
@@ -383,7 +392,7 @@ async def do_call(mgr: Manager, full_name: str, arguments: object, project: str 
         child.cancel()
         # Losing a reply is ambiguous: a file write or upload may already have
         # succeeded. Only explicitly read-only tools are safe to repeat.
-        if not (tool.annotations and tool.annotations.readOnlyHint is True):
+        if not (tool.annotations and tool.annotations.read_only_hint is True):
             raise ToolboxError(f"{full_name}: connection lost; outcome unknown. "
                                "Not retried. Check the result before repeating the action.") from None
         if attempt == 2:
@@ -392,15 +401,37 @@ async def do_call(mgr: Manager, full_name: str, arguments: object, project: str 
 
 
 def _text(message: str, error: bool = False) -> types.CallToolResult:
-    return types.CallToolResult(content=[types.TextContent(type="text", text=message)], isError=error)
+    return types.CallToolResult(content=[types.TextContent(type="text", text=message)], is_error=error)
 
 
 # ---- server wiring --------------------------------------------------------------
 
+# Codex shows a chat only the first 139 characters of a server's instructions, so what the
+# toolbox can reach comes first, in the words a task uses. Only what can start here is named.
+HOST_CUT = 139
+KNOWN_FOR = (
+    ("Blender", ("blender", "blender-lab-mcp", "dcc-mcp-blender")), ("Unity", ("unity", "mcp-for-unity")), ("Godot", ("godot",)),
+    ("Roblox", ("roblox-studio", "robloxforge")), ("Skyrim", ("skyrim-forge", "housecarl")),
+    ("GitHub", ("github", "github-mcp")), ("browser", ("playwright-mcp", "chrome-devtools")), ("GIMP", ("gimp-mcp",)),
+    ("Windows UI", ("windows-mcp",)), ("screen control", ("freefall",)), ("reverse engineering", ("rea",)),
+    ("code symbols", ("serena",)), ("RimWorld", ("rimworldforge",)), ("Minecraft", ("minecraft-modding", "blockbench-live")),
+)
+
+
+def known_for(catalog: Catalog) -> str:
+    ready = {ts.id for ts in catalog.toolsets if ts.status(None) is None}
+    end, said = ": find, describe, call.", ""
+    for name, ids in KNOWN_FOR:
+        longer = f"{said}, {name}" if said else name
+        if ready.intersection(ids) and len(longer + end) <= HOST_CUT:
+            said = longer
+    return said + end + " " if said else ""
+
+
 def build_server(catalog: Catalog) -> Server:
     available = ready_ids(catalog)
     instructions = (
-        "Project tools kept switched off to save tokens, started here on demand"
+        known_for(catalog) + "Project tools kept switched off to save tokens, started here on demand"
         + (f" ({available})" if available else "")
         + ". When a task needs one, call find with the task, then describe and call; "
         "no restart or config change. Prefer a tool the chat already shows directly. "
@@ -415,18 +446,15 @@ def build_server(catalog: Catalog) -> Server:
             finally:
                 mgr.close()
 
-    server: Server = Server("toolbox", version=__version__, instructions=instructions, lifespan=lifespan)
-
-    @server.list_tools()
-    async def _list_tools() -> list[types.Tool]:
+    async def list_tools(_ctx, _params) -> types.ListToolsResult:
         catalog.refresh()
-        return tool_list(catalog)
+        return types.ListToolsResult(tools=tool_list(catalog))
 
-    # Disable SDK-level jsonschema input validation so do_call() can still accept
-    # JSON-stringified arguments at runtime while advertising scalar "type": "object".
-    @server.call_tool(validate_input=False)
-    async def _call_tool(name: str, arguments: dict) -> types.CallToolResult:
-        mgr: Manager = server.request_context.lifespan_context
+    # The library checks no arguments here, so do_call() can still accept JSON-stringified
+    # arguments at runtime while advertising scalar "type": "object".
+    async def call_tool(ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
+        mgr: Manager = ctx.lifespan_context
+        name, arguments = params.name, params.arguments or {}
         try:
             project = _project(arguments)
             if name == "find":
@@ -440,7 +468,9 @@ def build_server(catalog: Catalog) -> Server:
             log.info("%s: %s", name, exc)
             return _text(str(exc), error=True)
 
-    return server
+    return Server("toolbox", version=__version__, instructions=instructions, lifespan=lifespan,
+                  cache_hints={"tools/list": LISTING, "server/discover": LISTING},
+                  on_list_tools=list_tools, on_call_tool=call_tool)
 
 
 async def _serve() -> None:
@@ -451,20 +481,28 @@ async def _serve() -> None:
         await server.run(read, write, server.create_initialization_options())
 
 
-def main() -> None:
-    if "--version" in sys.argv[1:]:
+def main() -> int:
+    asked = sys.argv[1:]
+    if not asked:
+        _setup_logging()
+        anyio.run(_serve)
+        return 0
+    if asked in (["--help"], ["-h"]):
+        sys.stdout.write(USAGE)
+        return 0
+    if asked == ["--version"]:
         sys.stderr.write(f"uabs-toolbox {__version__}\n")
-        return
-    if "--list" in sys.argv[1:]:
+        return 0
+    if asked == ["--list"]:
         # Diagnostic only: what this machine can start, written to stderr.
         catalog = Catalog()
         for ts in catalog.toolsets:
             reason = ts.status(None)
             sys.stderr.write(f"{ts.id}\t{'ready' if not reason else reason}\t{ts.source}\n")
-        return
-    _setup_logging()
-    anyio.run(_serve)
+        return 0
+    sys.stderr.write("uabs-toolbox: unknown option " + " ".join(asked) + "\n" + USAGE)
+    return 2
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

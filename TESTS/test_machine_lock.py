@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -57,6 +58,26 @@ def main() -> int:
             check(ok, "a malformed lock record is taken over: " + junk)
             ml.release("odd")
         check(ml.main(["acquire", "!!!", "--holder", "x"]) == 2, "an empty resource name exits 2")
+
+        # `run` holds a slot for one command and gives back its exit code; two slots let two run.
+        tool = [sys.executable, str(ROOT / "TOOLS" / "machine_lock.py"), "run"]
+        mark = str(Path(tmp) / "marks.txt")
+        code = ("import sys, time; f = open(sys.argv[1], 'a'); f.write('+'); f.flush(); time.sleep(0.8); "
+                "f.write('-'); f.close(); sys.exit(7)")
+        def together(*options):
+            Path(mark).write_text("", encoding="utf-8")
+            jobs = [subprocess.Popen(tool + ["load", *options, "--", sys.executable, "-c", code, mark],
+                                     stderr=subprocess.DEVNULL, env=dict(os.environ, UABS_LOCK_DIR=tmp)) for _ in range(2)]
+            codes = [job.wait(60) for job in jobs]
+            return codes, Path(mark).read_text(encoding="utf-8")
+        check(together() == ([7, 7], "+-+-"), "run: one at a time, exit code kept")
+        check(together("--slots", "2")[1] == "++--", "run --slots 2: both at once")
+        check(not [r for r in ml.status() if r["resource"].startswith("load")], "run releases its slot")
+        ml.acquire("load", "someone else")
+        busy = subprocess.run(tool + ["load", "--wait", "0", "--", sys.executable, "-c", ""], capture_output=True,
+                              text=True, env=dict(os.environ, UABS_LOCK_DIR=tmp))
+        check(busy.returncode == 3 and "someone else" in busy.stderr, "run: a busy resource exits 3 and names the holder")
+        ml.release("load")
 
         # Two agents that both saw one stale lock: only one wins the takeover.
         # Several rounds: the old unlink-then-create gap let a second winner

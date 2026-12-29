@@ -21,6 +21,15 @@
       ],
       "reason": "Older Claude templates registered this marketplace and enabled its plugin while the same skills were vendored as canonical skills, so they loaded twice. The template no longer ships either; the skills come from the vendored copies.",
       "retired_utc": "2026-12-11T00:00:00Z"
+    },
+    {
+      "marketplace": "headroom-marketplace",
+      "url": "https://github.com/headroomlabs-ai/headroom.git",
+      "plugins": [
+        "headroom"
+      ],
+      "reason": "The bundle installs Headroom as a command and wires its MCP server itself. The marketplace of its plugin stayed registered with a clone of the whole repository (112 MB) while no plugin from it was installed.",
+      "retired_utc": "2026-12-29T00:00:00Z"
     }
   ]
 }

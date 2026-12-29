@@ -451,13 +451,12 @@ if(-not $SkipSkills){
     if($localOwned){ $ownedNote+=", $localOwned verified local override(s)" }
     Write-UabsOk ("$provider bundled skills accounted: $verified exact file(s), $nativeOwned native-plugin-owned$ownedNote, $($expectedSkills.Count) expected.")
 
-    # Codex renders its skills index into a FIXED block of roughly 22.3 KB and
+    # Codex renders its skills index into a budget (skills.max_context_tokens) and
     # splits it across every entry. Each entry costs its name plus its file path
-    # BEFORE it describes anything, so at high entry counts almost the whole
-    # budget is paths and the descriptions collapse.
+    # BEFORE it describes anything, so with many entries the descriptions shrink.
     #
-    # Measured with `codex debug prompt-input` against throwaway CODEX_HOMEs,
-    # one variable changed per run:
+    # Measured at the default budget with `codex debug prompt-input` against
+    # throwaway CODEX_HOMEs, one variable changed per run:
     #
     #   entries   median visible description
     #   151       80 chars
@@ -467,10 +466,9 @@ if(-not $SkipSkills){
     #   223       32
     #   255       16
     #
-    # At 16 chars every description reads like "Use when buildin" and Codex is
-    # routing on skill NAMES alone. Shortening descriptions does NOT help: the
-    # allowance follows entry COUNT, and cutting every description to 60 chars
-    # measurably gave no entry more room.
+    # Shortening descriptions does NOT help: the allowance follows entry COUNT.
+    # Since 0.176 the default also omits every description
+    # (features.omit_skill_descriptions); codex_config_defaults.py turns that off.
     #
     # DO NOT re-derive the index by walking plugins\cache. Codex indexes only
     # the plugins ENABLED in config.toml, and the cache also holds marketplaces
@@ -590,10 +588,9 @@ if(-not $SkipSkills){
       }
       # Only two things here are actionable, and only those two warn: the
       # duplicates above (the pack's own fault, fixed by the installer) and a
-      # genuinely collapsed width. Newer Codex CLIs intentionally omit skill
-      # descriptions in <skills_instructions> (name + short path only).
+      # collapsed width, of which Codex's name-only default is the extreme case.
       if($codexNameOnlyFormat){
-        Write-UabsOk "Codex skills index: $indexCount entries ($packCount from this pack, $foreign from Codex itself and enabled plugins); name-only format (Codex omits descriptions by design)."
+        Warn "Codex lists its $indexCount skills by name only, so no 'Use when ...' text reaches the model. Run: python TOOLS\codex_config_defaults.py --fix  (or set omit_skill_descriptions = false under [features] in config.toml)"
       } elseif($medianWidth -lt 32){
         Warn $detail
         Warn "  At this width descriptions read like 'Use when buildin' and Codex routes on skill NAMES alone."
@@ -1339,6 +1336,23 @@ if ($hermesPluginIssues.Count -or $hermesDiscouragedPluginIssues.Count -or $herm
   }
 }
 
+# ---- Hermes MCP start on demand ---------------------------------------------
+# Without it ten profiles start ten copies of every always-on server. A Hermes
+# update replaces its environment, and with it the hook, without saying so.
+if ($Providers -contains 'Hermes' -and (Test-Path -LiteralPath $hermesCfgPath -PathType Leaf)) {
+  $lazyTool = Join-Path $PackRoot 'TOOLS\hermes_mcp_lazy.py'
+  $lazyPython = Get-UabsPythonExecutable
+  $lazy = $null
+  if ($lazyPython -and (Test-Path -LiteralPath $lazyTool -PathType Leaf)) {
+    try { $lazy = (@(Get-UabsNativeStdout -Exe $lazyPython -CmdArgs @($lazyTool, '--status', '--json', '--home', $hermesHomeRoot)) -join '') | ConvertFrom-Json } catch { }
+  }
+  if ($lazy -and $lazy.state -eq 'active') { Write-UabsOk 'Hermes: bundle MCP servers start on first use' }
+  elseif ($lazy -and $lazy.why -eq 'off') { Write-UabsOk 'Hermes: MCP start on demand is switched off (UABS_HERMES_MCP_SHIM)' }
+  elseif ($lazy -and $lazy.state -in @('inactive', 'absent')) {
+    Warn 'Hermes starts every MCP server in every profile at launch: the start-on-demand hook does not match this Hermes version (an update replaces it). Run START-HERE.bat again.'
+  }
+}
+
 # Hermes parses every plugin.json one level under plugins/. Superpowers has no
 # root manifest, so Claude/Codex/Cursor/Devin/Kimi adapters in that tree are
 # loaded as Hermes plugins and fail on every gateway start. The shared bundle
@@ -1382,7 +1396,7 @@ if ($Providers -contains 'Hermes') {
     }
     foreach ($pinFile in $pinFiles) {
       $pinText = [IO.File]::ReadAllText($pinFile)
-      $seen = @([regex]::Matches($pinText, '@upstash/context7-mcp@[0-9]+\.[0-9]+\.[0-9]+') | ForEach-Object { $_.Value } | Select-Object -Unique)
+      $seen = @([regex]::Matches($pinText, '(?:@upstash/context7-mcp@|[\\/]mcp-servers[\\/]+context7[\\/]+)([0-9]+\.[0-9]+\.[0-9]+)') | ForEach-Object { '@upstash/context7-mcp@' + $_.Groups[1].Value } | Select-Object -Unique)
       foreach ($foundPin in $seen) {
         if ($foundPin -ne $context7Pin) {
           $rel = $pinFile.Substring($hermesHomeRoot.Length).TrimStart('\')
@@ -1440,7 +1454,7 @@ if ($unregisteredMcp.Count) {
         if (-not $group) { continue }
         foreach ($matcher in @($group)) {
           foreach ($h in @($matcher.hooks)) {
-            if ($h -and $h.command) { [void]$hookCmds.Add([string]$h.command) }
+            if ($h -and $h.command) { [void]$hookCmds.Add((Get-UabsHookHandlerText $h)) }
           }
         }
       }
@@ -1567,8 +1581,7 @@ if ($hookMisdirection.Count) {
 # Git Bash ran a hand-copied 1.3.0 from %USERPROFILE%\bin. Git for Windows'
 # /etc/profile.d/env.sh puts $HOME/bin first and /etc/profile puts Git's own
 # bin folders next, ahead of the Windows PATH, so Get-Command never saw it --
-# yet Claude Code's Bash tool and its hooks run there, and rtk_safe_hook.py's
-# version gate then passed every command through raw.
+# yet Claude Code's Bash tool runs there.
 #
 # Reported with both paths, never repaired: which copy should win is a PATH
 # decision, and this pack does not reorder anyone's PATH.
@@ -1760,6 +1773,10 @@ if ($appNamePython -and (Test-Path -LiteralPath $appNameScript -PathType Leaf)) 
     if ($noLauncher.Count) {
       Warn ('owner forge command(s) without a launcher: ' + ($noLauncher -join ', ') + '. Run `python TOOLS\app_paths.py --fix` in the bundle.')
       $appNameIssues += [ordered]@{ command = ($noLauncher -join ','); path = $appNameReport.shim_dir; status = 'needs-launcher' }
+    }
+    $skillGaps = @($appNameReport.skills | Where-Object { $_ -and $_.state -in 'missing', 'stale', 'double' } | ForEach-Object { '{0} in {1} ({2})' -f $_.skill, $_.host, $_.state })
+    if ($skillGaps.Count) {
+      Warn ('forge skill(s) an app does not have as the forge ships them: ' + ($skillGaps -join ', ') + '. Run `python TOOLS\app_paths.py --fix` in the bundle.')
     }
   }
 }
@@ -1982,6 +1999,7 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
   elseif (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.local\bin\claude.exe') -PathType Leaf) {
     $claudeBin = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
   }
+  $claudeVer = $null
   if ($claudeBin) {
     try {
       $vText = (& $claudeBin '--version' 2>$null | Out-String)
@@ -2004,6 +2022,25 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
       $mainModel = [string]$cs.model; $advisor = [string]$cs.advisorModel
       $line = 'Claude chats start on ' + $(if ($mainModel) { $mainModel } else { 'the account default' }) +
               $(if ($cs.effortLevel) { ' at ' + $cs.effortLevel } else { '' }) + $(if ($advisor) { ', advisor ' + $advisor } else { ', no advisor' })
+      # Effort is kept per model version: a new version starts at its own default and
+      # ignores the plain effortLevel. `/effort status` answers without a model turn.
+      if ($cs.effortLevel -and $claudeBin -and $claudeVer -ge [version]'2.1.354') {
+        $levels = @('low', 'medium', 'high', 'xhigh', 'max')
+        $effortArgs = @('-p', '/effort status', '--no-session-persistence', '--strict-mcp-config', '--output-format', 'json')
+        if ($mainModel) { $effortArgs += @('--model', $mainModel) }
+        $effortRun = Receive-UabsBackgroundProcess -Handle (Start-UabsBackgroundProcess -Exe $claudeBin -ArgList $effortArgs -WorkingDirectory $env:USERPROFILE) -TimeoutSeconds 30
+        $effortNow = ''
+        if ($effortRun) { try { $effortNow = [string]($effortRun.Stdout | ConvertFrom-Json).result } catch { } }
+        $effortHit = [regex]::Match($effortNow, '(?i)(?:currently|level:)\s+(low|medium|high|xhigh|max)\b')
+        if ($effortHit.Success -and $levels.IndexOf($effortHit.Groups[1].Value.ToLowerInvariant()) -lt $levels.IndexOf([string]$cs.effortLevel)) {
+          Warn ('Claude Code runs ' + $(if ($mainModel) { $mainModel } else { 'its default model' }) + ' at ' + $effortHit.Groups[1].Value + ' effort, while settings.json asks for ' + $cs.effortLevel + ': every new model version starts at its own default. In a chat on that model run /effort ' + $cs.effortLevel + ' once.')
+        }
+      }
+      $keepAdvisor = [string]$env:CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR
+      if ($cs.env -and $cs.env.CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR) { $keepAdvisor = [string]$cs.env.CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR }
+      if ($advisor -and $keepAdvisor -ne '1') {
+        Warn ('Claude Code switches the advisor (' + $advisor + ') off on 2027-01-05. To keep it, add CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR = "1" under env in settings.json; otherwise remove advisorModel and run hard work on the stronger model itself.')
+      }
       $mr = & $rank $mainModel; $ar = & $rank $advisor
       if ($mainModel -match 'fable' -or $advisor -match 'fable') {
         Write-UabsInfo ($line + '. Fable 5.2 is retired from the bundle routing: Opus 5.6 scores higher on the Artificial Analysis Intelligence Index (65 vs 62) at half the list price ($4/$20 vs $8/$40).')

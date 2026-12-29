@@ -118,8 +118,7 @@ class CleanInstallSmokeTests(unittest.TestCase):
             self.assertEqual(scope.returncode, 0, scope.stderr or scope.stdout)
             parsed = tomllib.loads((codex_home / "config.toml").read_text(encoding="utf-8"))
             disabled = [row["name"] for row in parsed.get("skills", {}).get("config", []) if row.get("enabled") is False]
-            self.assertIn("skyrim-nif", disabled)
-            self.assertNotIn("adult-character-sheet", disabled)
+            self.assertEqual(disabled, [], "Codex loses a skill for good: it cannot load a disabled one by name")
 
             undo = subprocess.run(
                 [sys.executable, str(TOOLS / "skill_scope.py"), "--undo", "--provider", "codex"],

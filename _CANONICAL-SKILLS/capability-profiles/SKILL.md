@@ -174,8 +174,7 @@ schema estimates for compatibility; they are not billing evidence.
 ## Narrow the tools using native support
 
 - Codex: `enabled_tools` allowlist and `disabled_tools` denylist on the server
-  entry; the denylist applies after the allowlist. Verified with native Codex
-  0.152.0 discovery, filtered registration and a harmless call, without inference.
+  entry; the denylist applies after the allowlist.
 - Hermes: `tools.include` / `tools.exclude`; a custom filter survives normal
   reinstallation. `uabs Migrate-HermesProfiles.ps1 -SkyrimToolset ReadOnly -Apply`
   explicitly selects the packaged set; `Full` removes the filter.
@@ -211,7 +210,7 @@ scoped to task evidence. Windows desktop control stays off by default.
 | `engine-godot` | run projects, read scene trees, capture runtime errors | `GODOT_PATH` (set automatically by `uabs paths` from the detected console exe; override to change) |
 | `engine-unity` | live Unity editor control | the Unity package installed in that project |
 | `engine-unreal` | UE 5.9 built-in Unreal MCP (Experimental) + Unreal Assistant panel | `*.uproject` + UE 5.9 `ModelContextProtocol` & `Toolsets/AllToolsets`; `http://127.0.0.1:8000/mcp`, project-scoped only |
-| `freefall` | Model-agnostic voice + screen agent MCP (Freefall v0.3.2, MIT) | Opt-in (`uabs pinned_mcp.py freefall`), never auto-detected; see `references/capability-routing.md` |
+| `freefall` | Model-agnostic voice + screen agent MCP (Freefall v0.4.0, MIT) | Opt-in (`uabs pinned_mcp.py freefall`), never auto-detected; see `references/capability-routing.md` |
 
 `code-intel` was called `code-deep` before 7.9.6. The old id still resolves.
 
@@ -261,7 +260,7 @@ reason printed.
 | Claude Code | `projects["<abs path>"].mcpServers` in `~/.claude.json` (local scope) |
 | Grok | `<project>\.grok\config.toml` |
 | Codex | `<project>\.codex\config.toml`, loaded only for a trusted project |
-| Kimi | no project scope established; skip unless `-Global` is explicit |
+| Kimi | `<project>/.kimi-code/mcp.json`, loaded in a trusted workspace |
 | Hermes | native named homes via `-p default/code/roblox/skyrim/creative`, not project-path scope |
 
 Use `uabs mcp -Auto -Path <project> -Providers Codex` for matching

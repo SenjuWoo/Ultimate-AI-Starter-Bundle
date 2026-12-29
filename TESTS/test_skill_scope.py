@@ -116,6 +116,27 @@ class Claude(unittest.TestCase):
         self.assertNotIn("roblox-ui", box.settings()["skillOverrides"])
 
 
+    def test_app_skills_are_scoped_without_a_folder(self):
+        policy = dict(POLICY, families=dict(POLICY["families"], app={"host": True, "names": ["steward", "adult-x"], "keep_described": []}),
+                      claude={"name_only": ["roblox", "app"]})
+        box = Box(self)
+        box.write_settings({})
+        with mock.patch.dict(globals(), {"POLICY": policy}):
+            run("--fix")
+        overrides = box.settings()["skillOverrides"]
+        self.assertEqual(overrides["steward"], "name-only")
+        self.assertNotIn("adult-x", overrides)
+
+    def test_renamed_and_unplaced_skills_are_reported(self):
+        policy = json.loads(json.dumps(POLICY))
+        policy["families"]["unity"] = {"names": ["ui", "sprites", "audio"], "keep_described": ["create-ui"]}
+        gone, unplaced = ss.policy_gaps(policy, {"sprites", "audio", "create-ui", "create-xr", "roblox-ui", "mine", "adult-x"}, {"mine"})
+        self.assertEqual(gone, ["ui (unity)"])
+        self.assertEqual(unplaced, ["create-xr"])
+        # A PC without that owner's skills is not told that all of them are gone.
+        self.assertEqual(ss.policy_gaps(policy, {"mine"}, {"mine"}), ([], []))
+
+
 class Hermes(unittest.TestCase):
     def test_each_profile_disables_the_families_that_are_not_its_own(self):
         with tempfile.TemporaryDirectory() as root:
@@ -234,6 +255,22 @@ class Robustness(unittest.TestCase):
 
 
 class Codex(unittest.TestCase):
+    def test_the_shipped_policy_disables_nothing_and_gives_back_what_an_older_one_did(self):
+        """Codex refuses to call a disabled skill even by exact name."""
+        policy = ss.load_policy()
+        self.assertEqual(policy["codex"]["disabled"], [])
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as skills:
+            skill(skills, "roblox-ui")
+            cfg = os.path.join(home, "config.toml")
+            with open(cfg, "w", encoding="utf-8") as handle:
+                handle.write('model = "m"\n\n%s\n[[skills.config]]\nname = "roblox-ui"\nenabled = false\n%s\n' % (ss.CODEX_BEGIN, ss.CODEX_END))
+            receipt = {"codex": {"managed": ["roblox-ui"]}}
+            plan = ss.codex_plan(policy, receipt, home=home, roots=[skills])
+            self.assertEqual((plan["desired"], plan["remove"]), ([], ["roblox-ui"]))
+            ss.codex_apply(plan, receipt)
+            with open(cfg, encoding="utf-8") as handle:
+                self.assertEqual(handle.read(), 'model = "m"\n')
+
     def test_codex_writes_reversible_skills_config_and_keeps_user_entries(self):
         box = Box(self)
         codex_dir = os.path.join(box.root, "codex")

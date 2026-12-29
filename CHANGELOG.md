@@ -1,3 +1,44 @@
+## 9.13.0 (2026-12-29)
+
+A clean-up release: every hook, installer step, skill page and pin was checked for whether it still helps a current model. What got in the way is gone, what was broken is fixed, and the rest starts faster.
+
+### Hooks
+
+- **Hooks stop guessing.** The path hook refused correct edits (all 16 of its last objections were wrong) and the command-rewrite hook never fired in 38,301 recorded commands; both are retired, and an upgrade removes them. The one useful rule, no download piped straight into a shell, stays.
+- **The push check judges the release you push.** Ordinary pushes were blocked and a half-finished release could pass; it now reads the pushed range, and a `git commit && git push` in one line is judged on the tree that will be committed.
+- The prompt router speaks only when a request names something an installed tool owns, and prints project state once per session.
+- Claude hooks start without a shell and only for the commands they judge: about three quarters of the starts are gone, and they work on a PC without Git Bash. Background Git reads no longer lock the index under your own commands.
+
+### Apps
+
+- **Hermes starts its tool servers on first use.** It used to start every server of every profile at launch (197 processes and 5.3 GB on one PC). A small patch, used only when it proves itself on the installed Hermes, lists the tools from a cache and starts a server at the first call. `UABS_HERMES_MCP_SHIM=0` turns it off.
+- **Hermes profiles are updated while Hermes runs.** The profile migration was "deferred until the next restart" on every install and nothing ever ran it. MCP servers are now written at once; only settings Hermes holds in memory wait for an install with Hermes closed.
+- **Context7 runs from a local copy** instead of through npx at every start: one damaged npx folder had kept it down in every app for 13 hours. npx stays the fallback.
+- **Claude:** new command-line sessions run at the effort the starter names (the old key was ignored), long builder agents keep a one-hour prompt cache, and the builder can reach the toolbox and Monitor.
+- **Codex:** skill descriptions reach the model again, no skill is switched off completely, uninstall keeps your own settings, and the team text names the current tools.
+- **Kimi** gets project MCP files, **Claude Desktop's** moved config is found, and **Grok's** read-only helpers can no longer write.
+- The toolbox (1.0.9) runs on MCP library 2.4.1, answers both protocol generations and `--help`. The Hermes starter follows the current schema and no longer repeats the app's own defaults.
+
+### Skills
+
+- 92 reference pages that only repeated what a current model already does are gone; their facts moved into the four routers and one table with the source and the known trap per game.
+- **Skills of installed forges reach every app.** `uabs paths --fix` links or copies each forge's own skill where it is missing and removes it where an app listed it twice.
+- `impeccable` no longer tells the model to stop polishing after two rounds, plan skills no longer forbid working on `main`, and the img2threejs instructions work on Windows.
+- Superpowers 7.1.0 is merged: a finished branch can no longer delete files that were never committed.
+
+### Tools
+
+- **New: `uabs backup`** keeps one folder with the newest release archive of each of your repositories: it says what is behind, downloads and verifies it, and drops the older file.
+- `uabs lock run gpu -- <command>` takes turns on the graphics card, processor or screen across all sessions.
+- `UnrealEditor-Cmd`, `msbuild`, `vsdev` (any command inside the Visual Studio build environment, for example `vsdev cl /nologo a.c`) and `gitbash` answer by name. `uabs paths` names variables and PATH folders that point nowhere.
+- Every `uabs` command except four keeps working after the unpacked ZIP folder is deleted.
+- Findings dropped for the bundle reach its own inbox, with line breaks intact; `uabs quality check` reads only the score table; `uabs map check` no longer passes an empty or outdated map.
+- The installer adds `uv` when it is missing (Serena, Blender, Unity, Windows and Freefall start through it). Two inventory steps nobody read are gone.
+- The cleaner covers more leftovers: retired components, unpacked Go archives, old routing and Python snapshots, a retired plugin marketplace.
+- `uabs upstream` watches the three skill packs the bundle read but does not install.
+- **Pins moved:** Context7 4.9.21, Unity-MCP 2.4.0, Freefall 0.4.0 (opt-in), Superpowers 7.1.0. `mcp-for-blender` 2.7.1 declined: it only adds an affiliate link.
+- 67 canonical skills total shipped.
+
 ## 9.12.0 (2026-12-28)
 
 - **`PROJECT-MAP.md` is now the structure map every new chat reads and keeps current.** The new `project-map` canonical skill and `uabs map` helper (`init`, `scan`, `check`, `stamp`) create the map from a template, verify required sections, real paths in Entry points/File map/Edit here and top-level coverage (with a 250-line budget), and stamp the verified date and Git SHA. The always-on contract now tells every agent to read `PROJECT-MAP.md` with `STATE.md`/`PLAN.md` before exploring, create it when missing and update it when files, entry points, callers, config keys, hooks, commands or other wiring change; `STATE.md` points at it instead of duplicating the map table. The bundle ships its own `PROJECT-MAP.md` and research notes (`_CANONICAL-SKILLS/project-map/references/research.md`, `docs/GUIDE.md`) grounded in Claude Code memory/best-practice docs, AGENTS.md, Chroma's Context Rot, Cline Memory Bank and Aider's repo map.

@@ -122,7 +122,8 @@ function limit(promise, seconds, what) {
 }
 
 function removeFolder(folder) {
-  for (let attempt = 0; attempt < 10; attempt++) {
+  // Helper processes of the browser outlive it and keep files open: 3 s was too short on a busy PC.
+  for (const end = Date.now() + 45000; Date.now() < end;) {
     try { rmSync(folder, { recursive: true, force: true }); } catch { /* still locked by the closing browser */ }
     if (!existsSync(folder)) return true;
     spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 300)']);

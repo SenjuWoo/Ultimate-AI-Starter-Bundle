@@ -8,14 +8,14 @@ the shared Python; optional linters are probes, not requirements.
 
 | Layer | What exists | Gap found |
 |---|---|---|
-| PowerShell syntax | AST parse in `Verify-Fast.ps1` (new) | no linter, only parse |
-| Python syntax | `py_compile` in FAST; full tests in the pack gate | no style lint |
-| JSON | `ConvertFrom-Json` on changed files | schema validation absent |
+| PowerShell syntax | AST parse of every script in `test_audit_regressions.py` | no linter, only parse |
+| Python syntax | pinned Ruff rules (`E9,F`) when Ruff is installed; full tests in the pack gate | no style lint |
+| JSON | parsed by the contract suite | schema validation absent |
 | Workflows | release-provenance contract; no YAML lint | actionlint absent |
 | Docs links | `verify_docs.py` checks local links | external URL checking absent |
 | Tests | contract suite + pack gate; `release_gate.py --quick` selects by changed input | none |
 | Git hooks | `.githooks`: pre-commit (manifest, versions), commit-msg and pre-push (AI attribution) | none |
-| Caching | content-hash cache for FAST (new) | build cache in CI only |
+| Caching | content-hash cache for `release_gate.py --reuse` | build cache in CI only |
 
 ## Adoption matrix
 
@@ -23,7 +23,7 @@ the shared Python; optional linters are probes, not requirements.
 |---|---|---|---|---|---|
 | actionlint | github.com/rhysd/actionlint | MIT | yes (single exe) | **optional probe** | catches workflow schema errors the release contract cannot see |
 | Ruff | github.com/astral-sh/ruff | MIT | yes | **optional probe** | fast Python lint; not installed to keep the base free of a Rust runtime requirement |
-| check-jsonschema | github.com/python-jsonschema/check-jsonschema | Apache-2.0 | yes (Python) | **not adopted** | the only schemas are the pack's own JSON, already parsed by FAST |
+| check-jsonschema | github.com/python-jsonschema/check-jsonschema | Apache-2.0 | yes (Python) | **not adopted** | the only schemas are the pack's own JSON, already parsed by the contract suite |
 | ast-grep | github.com/ast-grep/ast-grep | MIT | yes | **rejected for now** | duplicates grep/rg for every current search need |
 | lychee | github.com/lycheeverse/lychee | check repo | yes | **not adopted** | `verify_docs.py` owns link policy; a second link checker would disagree |
 | hyperfine | github.com/sharkdp/hyperfine | check repo | yes | **manual only** | useful for one-off benchmarks, not a gate |
@@ -39,7 +39,6 @@ official repo before installing. No tool is vendored or auto-installed.
 
 | Tier | Command | Covers | Never replaces |
 |---|---|---|---|
-| FAST | `.\TOOLS\Verify-Fast.ps1` | changed-file PowerShell parse, Python compile, JSON parse, optional linters; content-hash cache in `.uabs-cache/verify` | pack gate |
 | QUICK | `python TOOLS/release_gate.py --quick` | release-gate checks whose inputs changed vs HEAD, plus the always-on ones; prints every check it skipped | the plain release gate |
 | REUSE | `python TOOLS/release_gate.py --reuse` | skips a step that passed with the same command on the identical tree (`TOOLS/verify_cache.py`) | the plain release gate |
 | FULL | `.\TESTS\Test-Pack.ps1` | every regression suite and gate | CI |

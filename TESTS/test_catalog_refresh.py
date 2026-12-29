@@ -105,6 +105,13 @@ def test_verdict_table():
     assert not failures, "\n".join(failures)
 
 
+def test_another_maintainer_can_be_allowed():
+    facts = github(old_publisher="someone")
+    for allowed, verdict in ((("other",), "HOLD"), (("cli",), "PASS")):
+        got, _ = cat.judge(CLI_ROW, target(tid="cli"), facts, None, now=NOW, min_age_days=3, allow_publisher=allowed)
+        assert got == verdict, (allowed, got)
+
+
 def test_unknown_never_passes():
     _, checks = cat.judge(CLI_ROW, target(tid="cli"), npm(published=None), None, now=NOW, min_age_days=3)
     assert any(c["check"] == "age" and c["result"] == "unknown" for c in checks)

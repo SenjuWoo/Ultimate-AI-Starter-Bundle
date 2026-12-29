@@ -2,12 +2,15 @@
   "cleanupPeriodDays": 365,
   "switchModelsOnFlag": true,
   "effortLevel": "high",
-  "skillListingBudgetFraction": 0.02,
-  "enabledPlugins": {
-    "claude-code-setup@claude-plugins-official": true,
-    "headroom@headroom-marketplace": true,
-    "ponytail@ponytail": false
+  "modelSettings": {
+    "claude-sonnet-5-6": {
+      "effortLevel": "high"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "high"
+    }
   },
+  "skillListingBudgetFraction": 0.02,
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
       "source": {
@@ -19,12 +22,6 @@
       "source": {
         "source": "git",
         "url": "https://github.com/DietrichGebert/ponytail.git"
-      }
-    },
-    "headroom-marketplace": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/headroomlabs-ai/headroom.git"
       }
     }
   }

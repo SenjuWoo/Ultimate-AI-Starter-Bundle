@@ -357,7 +357,7 @@ class StateTests(unittest.TestCase):
             self.assertIn("nothing written", out2)
 
     def test_resume_preserves_literal_windows_verification_paths(self):
-        for verify in (r"file:C:\Users\operator\artifact.txt",  # assumption-gate: ok
+        for verify in (r"file:C:\Users\operator\artifact.txt",
                        r"cmd:python .\tests\new_case.py"):
             with self.subTest(verify=verify), tempfile.TemporaryDirectory() as d:
                 root = write(d, "| T1 | verify | pending | - | " + verify + " | - |\n",

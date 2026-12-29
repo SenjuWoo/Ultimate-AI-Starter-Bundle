@@ -458,6 +458,12 @@ def test_a_local_only_forge_without_a_repository_registers():
         assert data["companions"]["demo-forge"]["local_only"] is True
         assert reg.status([tmp], data)["demo-forge"]["state"] == "INSTALLED_UNVERIFIED"
     with tempfile.TemporaryDirectory() as tmp:
+        # 2026-12-29: miforge sits in "Mugen Ikemen Character Forge", so no folder name matched
+        # and it never got a launcher.
+        root = _forge(tmp, folder="Some Other Name", manifest=_manifest(repo=None))
+        row = reg.status([tmp], reg.merge_local(_data(), [tmp]))["demo-forge"]
+        assert (row["state"], row["path"], row["source"]) == ("INSTALLED_UNVERIFIED", root, "self-registered"), row
+    with tempfile.TemporaryDirectory() as tmp:
         _forge(tmp, manifest=_manifest(repo=None, install={"kind": "release_zip", "asset": "x.zip"}))
         assert "demo-forge" not in reg.merge_local(_data(), [tmp])["companions"], "only source_only may omit the repo"
     with tempfile.TemporaryDirectory() as tmp:

@@ -40,7 +40,6 @@ agent:
     - clarify
     - connections
   reasoning_effort: medium
-  verbose: false
 compression:
   enabled: true
   threshold: 0.5

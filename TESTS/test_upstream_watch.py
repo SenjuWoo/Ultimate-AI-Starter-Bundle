@@ -426,7 +426,7 @@ class HintTests(WatchCase):
         self.assertEqual(line.count("\n"), 0)
         self.assertLess(len(line), 300)
         self.assertIn("40 update(s) pending", line)
-        self.assertTrue(line.endswith(" report"), line)
+        self.assertTrue(line.endswith("Run `uabs upstream report`."), line)
 
     def test_hint_never_touches_the_network_and_is_fast(self):
         self.cache_with([pending_row(i) for i in range(200)])

@@ -1,13 +1,16 @@
-"""Prompt-time workflow selection: one line naming the pipeline, injected without a model call.
+"""Prompt-time hints: the skill that owns the job, and what waits in the project.
 
-Phase 2 shipped `task_route.py` as a CLI, which meant nobody used it. This hook is the
-provider-facing half: Claude's `UserPromptSubmit` and Hermes' `pre_llm_call` both pass the
-prompt to a command and inject its stdout as context, so the routing decision reaches the
-model before it starts work.
+Claude's `UserPromptSubmit` and Hermes' `pre_llm_call` both pass the prompt to a
+command and inject its stdout as context. This one says at most:
 
-It stays quiet on ordinary small work and speaks only when the choice actually changes
-something - a lifecycle, an autonomous run, a requirements pass, or a specialist such as
-security or game-modding. One line, no methodology prose, no second router.
+- the installed skill that owns the game, engine or tool the request names, or
+  the project folder names (once per session and skill);
+- on a session's first request, that the repository has not been read for open
+  issues and alerts today, and that a watched upstream moved.
+
+It suggests no workflow and no methodology: measured on 169 real prompts, such
+lines fitted 10 to 12 times and pointed elsewhere 20 to 24 times. `uabs route`
+still answers that question on demand.
 
     python task_router_hook.py hook --format claude   # JSON payload on stdin
     python task_router_hook.py wire all
@@ -28,10 +31,6 @@ sys.path.insert(0, str(HERE.parent))
 
 import task_route as tr  # noqa: E402
 
-HIGH_VALUE = {"capability-routing", "capability-profiles", "impeccable", "release-checklist",
-              "visual-verification", "reliability-engineering", "software-design", "diagram-design",
-              "repo-inbox", "systematic-debugging", "ci-convergence", "reverse-engineering"}
-
 
 def _prompt(payload):
     text = payload.get("prompt") or payload.get("user_message") or ""
@@ -43,81 +42,61 @@ def _prompt(payload):
 
 
 # A host also fires the prompt hook for its own traffic: a finished background
-# task, a CI event, the echo of a local command. Nobody asked for anything there,
-# so a workflow suggestion would be advice about a message no person wrote.
+# task, a CI event, the echo of a local command, the summary of a compacted chat.
 MACHINE_MESSAGE = re.compile(
-    r"^\s*(?:\[SYSTEM NOTIFICATION|<(?:task-notification|ci-monitor-event|side-sessions-event|"
+    r"^\s*(?:\[SYSTEM NOTIFICATION|This session is being continued from a previous|<(?:task-notification|ci-monitor-event|side-sessions-event|"
     r"local-command-[a-z]+|system-reminder|command-name)\b)", re.I)
 
 
-def line_for(prompt, provider=None):
-    """The injection, or '' when the default lightweight path needs no announcement."""
-    if not prompt.strip() or MACHINE_MESSAGE.match(prompt):
-        return ""
-    result = tr.route(prompt, provider=provider)
-    speaks = result["primary"] != "lightweight" or bool(HIGH_VALUE & set(result["specialists"]))
-    if not speaks:
-        return ""
-    parts = ["Workflow suggestion: %s" % result["primary"]]
-    usable = list(dict.fromkeys(x["use"] for x in result["resolved"] if x["use"]))
-    # A keyword classifier cannot know the project's state, permissions or
-    # creative intent. Never inject invented approval checkpoints or mandates.
-    suffix = ". Advisory only; follow the request and project evidence. Preserve creative scope."
-    if result["recipes"]:
-        parts.append("checks: " + ", ".join(result["recipes"][:3]))
-    # Never truncate a skill identifier into the name of a different tool.
-    selected = []
-    for name in usable:
-        candidate = "specialists: " + ", ".join([*selected, name])
-        if len("; ".join([*parts, candidate]) + suffix) <= 240:
-            selected.append(name)
-        if len(selected) == 3:
-            break
-    if selected:
-        parts.append("specialists: " + ", ".join(selected))
-    return "; ".join(parts) + suffix
+def _is_request(prompt):
+    return bool(prompt.strip()) and not MACHINE_MESSAGE.match(prompt)
 
 
-# Preview hint. The contract's PREVIEW BEFORE LOCK-IN rule sits deep in a long
-# instruction file; this says it at the moment a short ask names a slow or
-# hard-to-undo step. It names the rule and stays advisory: the classifier cannot
-# know what was already shown or approved, so it never demands a stop.
-LOCK_IN = re.compile(
-    r"\b(re-?bak(?:e|ing)|bak(?:e|ing)|final render|render (?:the|all|every|out)\b|"
-    r"train(?:ing)? (?:the |a |an |my )?(?:lora|model|checkpoint|embedding)|fine-?tun(?:e|ing)|"
-    r"batch[- ](?:export|convert|process|render|generate)|bulk[- ](?:export|rename|edit|delete|convert)|"
-    r"mass[- ](?:rename|edit|replace|delete)|migrat(?:e|ion)|overwrite|"
-    r"regenerate (?:all|every)|rebuild (?:all|every|the whole)|publish|upload (?:it|this|to)|package (?:it|this|the))\b",
-    re.I)
-# An ask that opens with an approval is the go the preview was shown for.
-APPROVAL = re.compile(
-    r"^\W*(?:yes|yep|yeah|ok(?:ay)?|go(?: ahead)?|do it|approved?|looks? (?:good|great|fine)|lgtm|"
-    r"ship it|continue|proceed|perfect|good)\b", re.I)
-# Past this length the prompt is a pasted spec or template, which carries its own rule.
-PREVIEW_MAX_CHARS = 1200
+def _markers(cwd):
+    """The engine a project file in this folder names, else None (one folder, never a search)."""
+    root = Path(cwd)
+    try:
+        if (root / "project.godot").is_file() or (root / "ProjectSettings" / "ProjectVersion.txt").is_file() \
+                or any(root.glob("*.uproject")):
+            return "game-dev-starter"
+    except OSError:
+        pass
+    return None
 
 
-def preview_hint(prompt):
-    """One line naming the lock-in step a short ask contains, else ''."""
-    if not prompt.strip() or len(prompt) > PREVIEW_MAX_CHARS or MACHINE_MESSAGE.match(prompt):
+OWNER_TEXT = 1500  # what follows in a longer prompt is pasted material
+
+
+def owner_line(prompt, cwd=None, provider=None, session=None, state_dir=None):
+    """One line naming the installed skill that owns this job, or ''.
+
+    A game or tool named in the request decides, then the one the project folder
+    is named after, then the general skill for a game or mod. Only a skill this
+    provider can load is named, and each one once per session.
+    """
+    if not _is_request(prompt) or tr.creative_request(prompt):
         return ""
-    if APPROVAL.match(prompt):
+    named, where = tr.domain_skills(prompt[:OWNER_TEXT]), "this request"
+    folder = tr.domain_skills(str(cwd)) if cwd else []
+    if folder and (not named or folder[0] in named):  # a pasted plan names other games in passing
+        named, where = folder[:1], "this project"
+    if not named:
+        named = tr.owner_skills(prompt[:OWNER_TEXT], cwd) or [m for m in (_markers(cwd) if cwd else None,) if m]
+    if not named:
         return ""
-    if tr.creative_request(prompt):
+    pool = tr.available_skills(provider, None, named)
+    usable = [key for key in (tr._in_pool(name, pool) for name in named[:2]) if key]
+    usable = [name for name in usable
+              if not (isinstance(session, str) and _seen_in_session(session + "#owner:" + name, name, state_dir))]
+    if not usable:
         return ""
-    found = LOCK_IN.search(prompt)
-    if not found:
-        return ""
-    return ("Lock-in step named (%s): show the cheapest real sample of the result and a rough time first, "
-            "unless one was already approved (PREVIEW BEFORE LOCK-IN). Advisory only; small or "
-            "cheap-to-redo work just runs." % found.group(1).lower()[:24])
+    return "Skill that owns %s: %s. Load it before working if it is not loaded yet." % (where, ", then ".join(usable))
 
 
 # Repo inbox hint. Once a day per GitHub repository, tell the agent to read what is
-# waiting there (TOOLS/repo_inbox.py) before it starts. This runs on every prompt, so
-# the steady state is a few stat calls and one small file read: .git/config is read
-# directly (no git process, no network) and the "already hinted" stamp is one file's
-# mtime, so parallel sessions never race on a shared JSON document.
+# waiting there (TOOLS/repo_inbox.py) before it starts. .git/config is read directly
+# (no git process, no network) and the "already hinted" stamp is one file's mtime, so
+# parallel sessions never race on a shared JSON document.
 INBOX_TTL = 24 * 60 * 60
 RE_GIT_ORIGIN = re.compile(r'(?ms)^[ \t]*\[remote[ \t]+"origin"\][ \t]*$(.*?)(?=^[ \t]*\[|\Z)')
 RE_GIT_URL = re.compile(r"(?m)^[ \t]*url[ \t]*=[ \t]*(\S+)")
@@ -188,7 +167,7 @@ def _inbox_tool():
 def inbox_hint(prompt, cwd=None, state_dir=None, now=None):
     """One line naming the inbox tool, at most once per repository per 24 hours, else ''."""
     import time
-    if not prompt.strip() or MACHINE_MESSAGE.match(prompt):
+    if not _is_request(prompt):
         return ""
     # Not work: a creative deliverable (the router's own test). No hint for a story.
     if tr.creative_request(prompt):
@@ -220,16 +199,13 @@ def inbox_hint(prompt, cwd=None, state_dir=None, now=None):
         os.utime(stamp, (now, now))
     except OSError:
         return ""  # unrecorded means it would repeat every prompt; stay quiet instead
-    return ('Repo inbox: before work, run `python "%s" --json` once for %s and handle what is open '
-            "(skill repo-inbox)." % (tool, repo))
+    return ("Repo inbox: before work, run `uabs inbox --json` once for %s and handle what is open "
+            "(skill repo-inbox)." % repo)
 
 
-# Once per session. The same advisory line re-injected on every turn of one job is
-# repeated context the model already has; current Anthropic guidance asks for
-# occasional reminders, not per-turn ones (measured 2026-12-17: one sync session
-# got the identical line on all of its turns). A line is said again only when the
-# suggestion changes. One stamp file per session id, so parallel sessions never
-# race; stamps older than a day are swept on write.
+# Once per session. A line the model already has is repeated context. One stamp file
+# per session and subject, so parallel sessions never race; stamps older than a day
+# are swept on write.
 SESSION_TTL = 24 * 60 * 60
 
 
@@ -297,7 +273,7 @@ def _watch_module():
 def watch_hint(prompt, session=None, state_dir=None, cwd=None):
     """The watch line plus what to do with it, once per session, else ''."""
     try:
-        if not prompt.strip() or MACHINE_MESSAGE.match(prompt) or tr.creative_request(prompt):
+        if not _is_request(prompt) or tr.creative_request(prompt):
             return ""
         mod = _watch_module()
         line = mod.hint_line(cwd=cwd) if mod is not None else ""
@@ -312,6 +288,15 @@ def watch_hint(prompt, session=None, state_dir=None, cwd=None):
         return ""
 
 
+def _guard_hermes():
+    """Put the Hermes gateway guard back when a Hermes update removed it. Silent, never raises."""
+    try:
+        import hermes_gateway_guard
+        hermes_gateway_guard.repair_if_missing()
+    except Exception:  # noqa: BLE001 - a repair failure must never break a prompt
+        pass
+
+
 def emit(raw, fmt="hermes", state_dir=None):
     try:
         payload = json.loads(raw or "{}")
@@ -320,15 +305,17 @@ def emit(raw, fmt="hermes", state_dir=None):
     if not isinstance(payload, dict):
         return ""
     prompt = _prompt(payload)
-    text = line_for(prompt, provider="claude" if fmt == "claude" else "hermes")
     session = payload.get("session_id") or payload.get("sessionId") or payload.get("session")
-    if isinstance(session, str) and _seen_in_session(session, text, state_dir):
-        text = ""
+    session = session if isinstance(session, str) and session else None
     cwd = payload.get("cwd")
-    hint = inbox_hint(prompt, cwd if isinstance(cwd, str) and cwd else None)
-    watch = watch_hint(prompt, session if isinstance(session, str) else None, state_dir,
-                       cwd if isinstance(cwd, str) and cwd else None)
-    text = "\n".join(part for part in (text, preview_hint(prompt), hint, watch) if part)
+    cwd = cwd if isinstance(cwd, str) and cwd else None
+    parts = [owner_line(prompt, cwd, "claude" if fmt == "claude" else "hermes", session, state_dir)]
+    # What waits in the project is said with a session's first real request.
+    if _is_request(prompt) and not tr.creative_request(prompt) and not (
+            session and _seen_in_session(session + "#started", "started", state_dir)):
+        parts += [inbox_hint(prompt, cwd, state_dir), watch_hint(prompt, session, state_dir, cwd)]
+        _guard_hermes()
+    text = "\n".join(part for part in parts if part)
     if not text:
         return ""
     if fmt == "claude":
@@ -413,21 +400,31 @@ def wire_hermes(enable=True):
 
 def self_check():
     """Prove both directions with real payloads, not by inspecting code."""
-    quiet = line_for("summarize this paragraph for me")
-    loud = line_for("add oauth login with tests before merge")
-    oauth_quiet = line_for("reduce AI token usage in the prompts")
-    ok = quiet == "" and "lifecycle" in loud and oauth_quiet == ""
-    ok = ok and "PREVIEW BEFORE LOCK-IN" in preview_hint("bake the lightmaps for the whole level")
-    ok = ok and preview_hint("yes bake it") == "" and preview_hint("fix the typo in the readme") == ""
-    ok = ok and line_for("fix the typo in the readme") == "" and "debug" in line_for("fix the failing test in the parser")
+    import tempfile
+    from unittest import mock
+    with tempfile.TemporaryDirectory(prefix="uabs-router-") as tmp:
+        os.makedirs(os.path.join(tmp, "Ultimate-AI-Starter-Bundle"))
+
+        def said(prompt, cwd=tmp, session="s"):
+            return owner_line(prompt, cwd, "claude", session, os.path.join(tmp, "Ultimate-AI-Starter-Bundle"))
+
+        with mock.patch.object(tr, "available_skills", lambda provider, home, wants: {name: "provider" for name in wants}):
+            checks = {
+                "owner": "rimworld-forge" in said("make a rimworld mod that adds a gun"),
+                "once": said("another rimworld mod please") == "",
+                "folder": "marvelrivals-forge" in said("fix the texture", os.path.join(tmp, "Marvel-Rivals skins")),
+                "plain": said("summarize this paragraph for me") == "" and said("Looks fine I think") == "",
+                "story": said("write a story about a minecraft player", session="t") == "",
+                "machine": said("<task-notification>rimworld</task-notification>", session="t") == "",
+            }
     # Never echo the prompt-derived text: a hook log is not a place for user input.
-    print("PASS" if ok else "FAIL: quiet=%s lifecycle=%s token_quiet=%s"
-          % (quiet == "", "lifecycle" in loud, oauth_quiet == ""))
-    return 0 if ok else 1
+    failed = [name for name, ok in checks.items() if not ok]
+    print("PASS" if not failed else "FAIL: " + ", ".join(failed))
+    return 1 if failed else 0
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Inject the chosen workflow at prompt time")
+    ap = argparse.ArgumentParser(description="Name the owner skill and waiting project work at prompt time")
     ap.add_argument("command", choices=("hook", "wire", "status", "self-check"))
     ap.add_argument("target", nargs="?", default="all", choices=("all", "claude", "hermes"))
     ap.add_argument("--format", default="hermes", choices=("hermes", "claude"))

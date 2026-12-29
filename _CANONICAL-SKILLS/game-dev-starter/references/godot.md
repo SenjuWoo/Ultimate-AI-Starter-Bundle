@@ -22,6 +22,10 @@ Every line below was run on 4.8. Prefer `uabs engine`: it runs them, reads the l
 **Trap 1: `--check-only --script x.gd` lies about autoloads.** It reads one file without the project running, so a
 correct script that uses an autoload ends in `Identifier not found` and exit 1. Use `uabs engine check`.
 **Trap 2: `--quit` and `--import` exit 0 when the main scene or a script does not load.** Judge by the log.
+**Trap 3: a timeout on `godot` from PATH ends only the `.cmd` launcher**; the engine keeps rendering. In your own scripts
+start it with `Popen` and end the tree (`taskkill /PID <pid> /T /F`), or use `uabs engine`, which does.
+**Trap 4: a borderless window parked off-screen does not take the size you ask for**, so frame times and captures come out
+at another resolution. Read `root.get_texture().get_size()` and report it, or render into a `SubViewport` of the wanted size.
 Shaders compile only with a window: a shader error shows in `shot`, never in a headless run. The shader baker is an
 export preset option and does not run in a headless export; make the release that needs it from a normal export.
 
@@ -66,6 +70,10 @@ engine, not with one-line patterns.
 
 - Text files are the project: write `.tscn`, `.tres` and `.gd` directly, then `uabs engine check`, then `shot`.
 - Type everything (`var speed: float`, `-> void`); a type error is found by the check, a wrong name at runtime is not.
+- A release export prints no script error, and a call on a freed object can close the game with an empty log. Check an
+  `--export-debug` build, and ship with `application/run/flush_stdout_on_print=true` so the last lines reach the file.
+- A spatial shader with `render_mode unshaded` writes `ALBEDO` only: the engine drops `EMISSION`, so a marker or ID pass
+  written there reads back black.
 - Movement in `_physics_process`, input in `_unhandled_input`, one scene per thing, signals up and calls down.
 - Live view and control: the `engine-godot` profile (`uabs mcp -Auto -Path <project>`) runs the project, reads scene
   trees and catches runtime errors. The GDScript language server listens on port 6005 and the debugger on 6006 while

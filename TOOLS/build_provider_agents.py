@@ -201,20 +201,21 @@ ANTIGRAVITY_TOOLS = {
     "verifier": ("read_file", "run_command", "manage_task"),
     "worker": ("read_file", "edit_file", "write_file", "run_command", "manage_task"),
 }
-# Grok: the edit tool and nested spawning are removed; an unknown denylist entry is ignored.
-GROK_DENY = ("search_replace", "Agent")
+# Grok: both file-writing tools and nested spawning are removed; an unknown denylist entry is ignored.
+GROK_DENY = ("search_replace", "write", "Agent")
 
 
 def codex(name: str, spec: tuple[str, str, str]) -> str:
     model, effort, verbosity = spec
     role = ROLES[name]
     assert '"""' not in role["body"] and "\\" not in role["body"] and '"' not in role["description"]
+    pinned = f'model_reasoning_effort = "{effort}"\n' if effort else ""
     sandbox = 'sandbox_mode = "read-only"\n' if name == "explorer" else ""
     return (f"# {STAMP}\n"
             f'name = "{name}"\n'
             f'description = "{role["description"]}"\n'
             f'model = "{model}"\n'
-            f'model_reasoning_effort = "{effort}"\n'
+            f"{pinned}"
             f'model_verbosity = "{verbosity}"\n'
             f"{sandbox}"
             f'developer_instructions = """\n{role["body"]}\n{LEARNED}\n"""\n')

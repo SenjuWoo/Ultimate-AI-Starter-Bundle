@@ -23,6 +23,7 @@ import datetime
 import os
 import re
 import secrets
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -73,6 +74,27 @@ class LessonError(ValueError):
 
 def _one_line(text) -> str:
     return " ".join(str(text or "").split())
+
+
+def _block(text) -> str:
+    """Body text as written: a patch or an indented sample must arrive unchanged."""
+    return str(text or "").replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+
+
+def pack_root() -> Path:
+    """The bundle's own root: this checkout, or the pack the install record names.
+
+    An installed copy of the tools sits in the state folder, where no owner session
+    reads. That folder is the answer only on a machine without the pack."""
+    here = Path(__file__).resolve().parent.parent
+    if (here / "BUNDLED-TOOLS" / "CATALOG.json").is_file():
+        return here
+    try:
+        import upstream_watch
+        found = upstream_watch.find_bundle_root()
+    except Exception:  # noqa: BLE001 - an unreadable record means no known pack
+        found = None
+    return Path(found) if found else here
 
 
 def _redact(text: str) -> str:
@@ -268,6 +290,27 @@ def _lesson_files(root: Path) -> list[Path]:
     return [p for p in sorted(folder.glob("*.md")) if p.name.lower() != "readme.md"]
 
 
+def adopt(source: Path, root: Path) -> int:
+    """Move open lessons that landed beside an installed copy of the tools into the
+    bundle's own inbox; the number moved. A name already there is left where it is."""
+    if source.resolve() == root.resolve():
+        return 0
+    moved = 0
+    for path in [p for p in _lesson_files(source) if _is_lesson(p)]:
+        target = root / DIR / path.name
+        if target.exists():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(target))
+        moved += 1
+    readme = source / DIR / "README.md"
+    if readme.is_file() and [p.name for p in readme.parent.iterdir()] == [readme.name] \
+            and readme.read_text(encoding="utf-8", errors="replace").startswith("# Lesson inbox"):
+        readme.unlink()
+        readme.parent.rmdir()
+    return moved
+
+
 def inbox(owner: str, data=None, search_roots=None, bundle_root=None, root=None) -> list[dict]:
     # root: pre-resolved owner root (shared-scan callers); skips re-resolution.
     if root is not None:
@@ -367,10 +410,10 @@ def drop(owner: str, kind: str, title: str, *, target: str = "", says: str = "",
         value = _redact(_one_line(value))
         if value:
             lines.append("- %s: %s" % (key, value))
-    if _one_line(says):
-        lines += ["", "## What the guidance says", "", _redact(_one_line(says))]
-    if _one_line(better):
-        lines += ["", "## What works better", "", _redact(_one_line(better))]
+    for heading, value in (("What the guidance says", says), ("What works better", better),
+                           ("Evidence in full", evidence if "\n" in _block(evidence) else "")):
+        if _one_line(value):
+            lines += ["", "## " + heading, "", _redact(_block(value))]
     path = folder / name
     tmp = path.with_suffix(".tmp")
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

@@ -11,7 +11,7 @@ Use this when the user wants to stress-test a plan or decision, or invokes grill
 
 ## Method
 
-Ask questions **one at a time**, waiting for their feedback on each before continuing. Asking multiple questions at once kills goddamn tension. (One question with context and enough working room for a considered response; short, conversational, in the local style.)
+Ask questions **one at a time**, waiting for their feedback on each before continuing. Several questions at once let the hard one slip by. (One question with context and enough working room for a considered response; short, conversational, in the local style.)
 
 Number questions sequentially across the whole session, starting at 1. A number is never reused or skipped, and input-document questions get session numbers in order. A partly answered round stays open: unanswered questions keep their number and wording and are asked again next to any newly unblocked ones — never renumber or reword them away.
 

@@ -11,13 +11,12 @@ official_marketplace_auto_installed = true
 name = "xAI Official"
 git = "https://github.com/xai-org/plugin-marketplace.git"
 
+# No model is named here, so a new chat opens on Grok's current default.
 [models]
-default = "grok-4.6"
 default_reasoning_effort = "xhigh"
 
 [ui]
 max_thoughts_width = 120
-fork_secondary_model = "grok-4.6"
 yolo = false
 compact_mode = false
 # Keep the provider's default permission prompts on a fresh install.

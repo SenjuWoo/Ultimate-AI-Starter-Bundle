@@ -81,6 +81,13 @@ def main():
         code, out = cli(repo, "check")
         expect("a filled, evidenced record is current", code == 0, out)
 
+        # 2026-12-29: a frame-time table made a good record "invalid" ('Scene' needs a whole score 1-5).
+        other = "| Scene | 1.0.0 | 1.1.0 |\n|---|---|---|\n| Hall | 8.1 ms | 7.9 ms |\n\n"
+        good = record(sha)
+        q.write_text(good.replace("| Dimension", other + "| Dimension") + "\n" + other, encoding="utf-8")
+        code, out = cli(repo, "check")
+        expect("other three-column tables are not scores", code == 0, out)
+
         q.write_text(record(sha, rows=[("Works", 4, "it works"), ("Look", 4, "seen: ok"),
                                        ("Robust", 4, "cmd: ok"), ("Docs", 4, "cmd: ok")]), encoding="utf-8")
         code, out = cli(repo, "check")

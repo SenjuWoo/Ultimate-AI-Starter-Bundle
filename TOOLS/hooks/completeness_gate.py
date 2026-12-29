@@ -19,14 +19,16 @@ Design rules, in priority order:
    thing stays silent otherwise. It is better to miss a stale doc than to block
    a correct push.
 2. **Cheap.** No network, no model call, no repo walk. It reads a handful of
-   files and one `git show --stat`. Token cost is zero when clean, and one short
+   files and a few git objects. Token cost is zero when clean, and one short
    paragraph when it fires.
 3. **Fail open.** Any error, any unknown shape, any non-repo: exit 0 and say
    nothing. A broken gate must never be able to stop work.
 
-The trigger is deliberately narrow: it only engages when the current commit
-*changed a version declaration*. That is the moment a release is happening, and
-it is the only moment these checks are meaningful.
+The trigger is deliberately narrow: it only engages when the *declared version
+itself changed* in what is being pushed, published or committed. Editing a
+package.json that also holds the version is ordinary work. A command that commits
+and then pushes is judged on the working tree, because its commit does not exist
+yet when the hook runs.
 
 Modes
 -----
@@ -149,31 +151,32 @@ def session_start(payload: dict) -> float:
 
 
 def first_report(gate: str, key: str) -> bool:
-    """True the first time this exact finding is seen; False on a repeat."""
+    """True the first time this exact finding is seen in seven days; False on a repeat.
+
+    One empty file per finding. Creating it exclusively is atomic, so parallel
+    sessions cannot lose each other's entries, as they did in one shared JSON file.
+    """
     import hashlib
     import time
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    state = Path(base) / "Ultimate-AI-Starter-Bundle" / "state" / "stop-gate-seen.json"
-    digest = hashlib.sha256((gate + "|" + key).encode("utf-8")).hexdigest()[:24]
-    now = time.time()
+    folder = Path(base) / "Ultimate-AI-Starter-Bundle" / "state" / "stop-gate-seen"
+    stamp = folder / hashlib.sha256((gate + "|" + key).encode("utf-8")).hexdigest()[:24]
+    keep = time.time() - 7 * 86400
     try:
-        seen = json.loads(state.read_text(encoding="utf-8"))
-        if not isinstance(seen, dict):
-            seen = {}
-    except (OSError, ValueError):
-        seen = {}
-    seen = {k: v for k, v in seen.items() if isinstance(v, (int, float)) and now - v < 7 * 86400}
-    if digest in seen:
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in folder.iterdir():
+            try:
+                if old.stat().st_mtime < keep:
+                    old.unlink()
+            except OSError:
+                pass
+        os.close(os.open(stamp, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except FileExistsError:
         return False
-    seen[digest] = now
-    try:
-        state.parent.mkdir(parents=True, exist_ok=True)
-        tmp = state.with_suffix(".tmp")
-        tmp.write_text(json.dumps(seen), encoding="utf-8")
-        os.replace(tmp, state)
     except OSError:
         pass  # fail open: report without remembering
     return True
+
 
 TIMEOUT = 10
 
@@ -204,6 +207,9 @@ _GIT_VALUE_OPT = r"(?:-[cC]|--(?:git-dir|work-tree|namespace|config-env))"
 _GIT_OPTS = (r"(?:\s+(?:" + _GIT_VALUE_OPT + r"\s+" + _WORD
              + r"|(?!" + _GIT_VALUE_OPT + r"\s)-[\w-]+(?:=" + _WORD + r")?))*\s+")
 GIT_PUSH = re.compile(r"\bgit" + _GIT_OPTS + r"push\b")
+GIT_COMMIT = re.compile(r"\bgit" + _GIT_OPTS + r"commit(?![\w.-])")
+# A push that publishes nothing: a rehearsal, or the deletion of a branch or tag.
+_EMPTY_PUSH = re.compile(r"(?:^|\s)(?:--delete|-d|--dry-run|-n)(?=\s|$)")
 PUSH_PATTERNS = (
     GIT_PUSH,
     re.compile(r"\bgh\s+release\s+create\b"),
@@ -227,84 +233,52 @@ def run(args: list[str], cwd: Path) -> str:
     return done.stdout if done.returncode == 0 else ""
 
 
+def text_at(root: Path, rel: str, rev: str | None) -> str | None:
+    """A file's text in a commit, or in the working tree when rev is None; None when it is not there."""
+    if rev is None:
+        try:
+            return (root / rel).read_text(encoding="utf-8-sig", errors="replace")
+        except OSError:
+            return None
+    return run(["git", "show", rev + ":" + rel], root).lstrip("\ufeff") or None
+
+
 def repo_root(start: Path) -> Path | None:
     out = run(["git", "rev-parse", "--show-toplevel"], start).strip()
     return Path(out) if out else None
 
 
-def declared_version(root: Path) -> tuple[str, str] | None:
-    """Return (version, source file) from the first source that declares one."""
+def version_change(root: Path, base: str, head: str | None) -> tuple[str, str, str] | None:
+    """(old, new, source file) when the declared version differs between base and head, else None.
+
+    This is the whole trigger. The first source that declares a version decides, as
+    a reader would; a file that merely holds an unchanged version says nothing.
+    """
     for rel, pattern in VERSION_SOURCES:
-        path = root / rel
-        if not path.is_file():
+        if not (root / rel).is_file():
             continue
-        try:
-            text = path.read_text(encoding="utf-8-sig", errors="replace")
-        except OSError:
+        found = re.search(pattern, text_at(root, rel, head) or "", re.M)
+        if not found:
             continue
-        found = re.search(pattern, text, re.M)
-        if found:
-            return found.group(1), rel
+        before = re.search(pattern, text_at(root, rel, base) or "", re.M)
+        if before and before.group(1) != found.group(1):
+            return before.group(1), found.group(1), rel
+        return None
     return None
 
 
-def head_touched_version(root: Path) -> bool:
-    """True when the current commit edited a file that declares the version.
-
-    This is the whole trigger. Outside a release, the gate never speaks.
-    """
-    changed = run(["git", "show", "--name-only", "--pretty=format:", "HEAD"], root)
-    if not changed:
-        return False
-    names = {line.strip().replace("\\", "/") for line in changed.splitlines() if line.strip()}
-    return any(rel.replace("\\", "/") in names for rel, _ in VERSION_SOURCES)
-
-
-# Consistency-pinned files: a commit touching MANIFEST.json or the contract
-# suite must also pass the consistency checks,
-# even when no version declaration changed (Appendix G forgotten-step closure).
-CONSISTENCY_PINNED = {"MANIFEST.json", "TESTS/test_release_contract.py"}
-
-
-def head_touched_consistency(root: Path) -> bool:
-    """True when the current commit touched MANIFEST.json or a pinned file."""
-    out = run(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"], root)
-    names = {line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()}
-    pinned = CONSISTENCY_PINNED | {rel.replace("\\", "/") for rel, _ in VERSION_SOURCES}
-    return bool(names & pinned)
-
-
-def manifest_problem(root: Path) -> list[str]:
-    """MANIFEST-vs-tree mismatch via the bundle's own checker, when present."""
-    script = root / "TOOLS" / "verify_manifest.py"
-    if not script.is_file():
-        return []
-    try:
-        r = subprocess.run([sys.executable, str(script)], cwd=str(root),
-                           capture_output=True, encoding="utf-8", errors="replace",
-                           timeout=25)  # under the host's 30 s hook limit
-    except Exception:
-        return []
-    if r.returncode != 0:
-        return ["MANIFEST.json does not match this tree: run "
-                "python TOOLS/generate_manifest.py and commit the result."]
-    return []
+def base_revision(root: Path, head: str | None, published: bool) -> str:
+    """The commit the outgoing work is compared with: for a push the upstream branch (every
+    unpushed commit counts, not only the last), for a publish the previous tag, else the parent."""
+    parent = "HEAD" if head is None else "HEAD~1"
+    if published:
+        return run(["git", "describe", "--tags", "--abbrev=0", parent], root).strip() or parent
+    return run(["git", "rev-parse", "--verify", "--quiet", "@{u}"], root).strip() or parent
 
 
 # A version, and not the front of a longer dotted number: "127.0.0" inside the
 # address 127.0.0.1 is not one.
 VERSION_TOKEN = r"(?<![0-9.])([0-9]+\.[0-9]+\.[0-9]+)(?![0-9]|\.[0-9])"
-
-
-def previous_version(root: Path, source: str) -> str | None:
-    """The version the current commit replaced, read from that commit's own diff."""
-    diff = run(["git", "show", "--unified=0", "--pretty=format:", "HEAD", "--", source], root)
-    for line in diff.splitlines():
-        if line.startswith("-") and not line.startswith("---"):
-            found = re.findall(VERSION_TOKEN, line)
-            if found:
-                return found[0]
-    return None
 
 
 def first_existing(root: Path, names: tuple[str, ...]) -> Path | None:
@@ -315,11 +289,7 @@ def first_existing(root: Path, names: tuple[str, ...]) -> Path | None:
     return None
 
 
-def mentions_version(path: Path, version: str) -> bool:
-    try:
-        text = path.read_text(encoding="utf-8-sig", errors="replace")
-    except OSError:
-        return True  # unreadable: do not invent a finding
+def mentions_version(text: str, version: str) -> bool:
     return re.search(r"(?<![0-9.])" + re.escape(version) + r"(?![0-9]|\.[0-9])", text) is not None
 
 
@@ -332,7 +302,9 @@ def uncommitted_code(root: Path) -> list[str]:
     flagging it blocks the commit that completes the release. Only unstaged
     work (Y != ' ') is genuinely being left behind.
     """
-    out = run(["git", "status", "--porcelain"], root)
+    # No optional locks: a status that refreshes the index makes the agent's own
+    # `git add` fail with "index.lock exists" when both run at once.
+    out = run(["git", "--no-optional-locks", "status", "--porcelain"], root)
     dirty = []
     for line in out.splitlines():
         if len(line) < 4:
@@ -350,67 +322,51 @@ def uncommitted_code(root: Path) -> list[str]:
     return dirty
 
 
-def findings(root: Path) -> list[str]:
-    """Return the concrete inconsistencies of an in-progress release."""
-    version_touch = head_touched_version(root)
-    consistency_touch = head_touched_consistency(root)
-    if not version_touch and not consistency_touch:
+def findings(root: Path, base: str = "HEAD~1", head: str | None = "HEAD") -> list[str]:
+    """The concrete inconsistencies of a release between two states; [] when the version did not change.
+
+    head=None judges the working tree: the command commits before it pushes.
+    """
+    changed = version_change(root, base, head)
+    if not changed:
         return []
-    found = declared_version(root)
-    if not found:
-        return manifest_problem(root) if consistency_touch else []
-    version, source = found
+    previous, version, source = changed
     problems: list[str] = []
 
     changelog = first_existing(root, CHANGELOG_NAMES)
-    if changelog is not None and not mentions_version(changelog, version):
+    if changelog is not None and not mentions_version(text_at(root, changelog.name, head) or "", version):
+        written = head is not None and mentions_version(text_at(root, changelog.name, None) or "", version)
         problems.append(
+            f"{changelog.name}'s entry for {version} is written but not committed." if written else
             f"{changelog.name} has no entry for {version} (declared in {source}). "
             f"Add what changed in this release before publishing it."
         )
 
     readme = first_existing(root, README_NAMES)
     if readme is not None:
-        try:
-            text = readme.read_text(encoding="utf-8-sig", errors="replace")
-        except OSError:
-            text = ""
-        # Only complain when the README still carries the version this commit
+        # Only complain when the README still carries the version this release
         # replaced. Any other dotted number in it (a dependency, a game build,
         # an address) says nothing about this release.
-        stated = re.findall(VERSION_TOKEN, text[:4000])
-        previous = previous_version(root, source)
-        if previous and previous != version and previous in stated and version not in stated:
+        stated = re.findall(VERSION_TOKEN, (text_at(root, readme.name, head) or "")[:4000])
+        if previous in stated and version not in stated:
             problems.append(
                 f"{readme.name} still says {previous} while {source} says {version}. "
                 f"Update it or remove the version from it."
             )
 
-    # "Done" is not "good": a release carries an honest quality record for the
-    # version it ships. Only presence and the version are checked here (cheap);
-    # quality_record.py check validates the scores and evidence.
-    tool = Path(os.environ.get("LOCALAPPDATA", "")) / "Ultimate-AI-Starter-Bundle" / "tools" / "quality_record.py"
-    quality = root / "QUALITY.md"
-    assessed = None
-    if quality.is_file():
-        try:
-            m = re.search(r"(?m)^Version:[ \t]*v?([0-9]+\.[0-9]+\.[0-9]+)", quality.read_text(encoding="utf-8-sig", errors="replace"))
-            assessed = m.group(1) if m else ""
-        except OSError:
-            assessed = ""
-    if assessed is None:
-        problems.append(
-            f"no QUALITY.md for {version}: finished is not the same as good. Write an honest, "
-            f"evidenced assessment (python \"{tool}\" init --root .), fill it in, then run check.")
-    elif assessed != version:
-        problems.append(
-            f"QUALITY.md assesses {assessed or 'no version'}, not {version}. Re-assess this release "
-            f"from evidence and run python \"{tool}\" check --root .")
+    # "Done" is not "good": where a project keeps a quality record, the release
+    # carries one for the version it ships. A project without the file (a scrubbed
+    # public export, a repository of another practice) is not asked for one.
+    quality = text_at(root, "QUALITY.md", head)
+    if quality is not None:
+        found = re.search(r"(?m)^Version:[ \t]*v?([0-9]+\.[0-9]+\.[0-9]+)", quality)
+        assessed = found.group(1) if found else ""
+        if assessed != version:
+            problems.append(
+                f"QUALITY.md assesses {assessed or 'no version'}, not {version}. Re-assess this release "
+                f"from evidence and run `uabs quality check`.")
 
-    if consistency_touch:
-        problems.extend(manifest_problem(root))
-
-    dirty = uncommitted_code(root)
+    dirty = uncommitted_code(root) if head is not None else []
     if dirty:
         shown = ", ".join(dirty[:5]) + (f", +{len(dirty) - 5} more" if len(dirty) > 5 else "")
         problems.append(f"uncommitted source changes are not in this release: {shown}")
@@ -562,6 +518,12 @@ def acting_folder(text: str, cwd: Path, wanted: str, tool: str = "") -> Path | N
         return None
 
 
+def empty_push(text: str) -> bool:
+    """True when every push in the command is a rehearsal or a deletion."""
+    pushes = [re.split(r"[;&|\n]", text[m.end():], maxsplit=1)[0] for m in GIT_PUSH.finditer(text)]
+    return bool(pushes) and all(_EMPTY_PUSH.search(rest) for rest in pushes)
+
+
 def attribution_decision(text: str, cwd: Path, tool: str = "") -> dict | None:
     if ATTRIBUTION_CMD.search(text):
         if ATTRIBUTION.search(text):
@@ -571,7 +533,7 @@ def attribution_decision(text: str, cwd: Path, tool: str = "") -> dict | None:
             return _deny("The message file this command passes carries an AI attribution line the operator does "
                          "not want. Remove the Co-Authored-By / 'Generated with' / session-link line from that "
                          "file and run the command again.")
-    if not GIT_PUSH.search(text):
+    if not GIT_PUSH.search(text) or empty_push(text):
         return None
     root = acting_repo(text, cwd, "PUSH", tool)
     if root is None:
@@ -603,12 +565,16 @@ def pre_decision(payload: dict, cwd: Path) -> dict | None:
     attributed = attribution_decision(text, cwd, tool)
     if attributed:
         return attributed
-    if not any(pattern.search(text) for pattern in PUSH_PATTERNS):
+    acts = [found for found in (pattern.search(text) for pattern in PUSH_PATTERNS) if found]
+    published = any(found.re is not GIT_PUSH for found in acts)
+    if not acts or (not published and empty_push(text)):
         return None
     root = acting_repo(text, cwd, "PUBLISH", tool)
     if root is None:
         return None
-    problems = findings(root)
+    committing = GIT_COMMIT.search(text)
+    head = None if committing and committing.start() < max(found.start() for found in acts) else "HEAD"
+    problems = findings(root, base_revision(root, head, published), head)
     if not problems:
         return None
     reason = ("This release is not finished:\n- " + "\n- ".join(problems) +
@@ -692,15 +658,15 @@ def mode_stop(payload: dict, cwd: Path) -> int:
     root = repo_root(cwd)
     if root is None:
         return 0
-    # A release commit older than this session is not this turn's work; checked
-    # first, so a finished release costs no manifest verify on every turn end.
+    # A release commit older than this session is not this turn's work.
     try:
         committed = float(run(["git", "log", "-1", "--format=%ct", "HEAD"], root).strip() or 0)
     except ValueError:
         committed = 0.0
     if committed and committed < session_start(payload):
         return 0
-    problems = findings(root)
+    # Every commit not pushed yet, then the last one alone (it may be pushed already).
+    problems = findings(root, base_revision(root, "HEAD", False)) or findings(root)
     if not problems:
         return 0
     head = run(["git", "rev-parse", "HEAD"], root).strip()
@@ -744,16 +710,27 @@ def selftest() -> int:
         if not any("QUALITY.md assesses 1.0.0" in p for p in problems):
             print("FAIL: a release without a fresh quality assessment not detected"); ok = False
 
-        # Fix both: silent again.
+        # Written but not committed is said as such.
+        (tmp / "CHANGELOG.md").write_text("# Changelog\n\n## 1.1.0\n- x\n\n## 1.0.0\n- first\n", encoding="utf-8")
+        if not any("written but not committed" in p for p in findings(tmp)):
+            print("FAIL: an uncommitted changelog entry not named"); ok = False
+
+        # Fix all three: silent again, looking back over both commits.
         (tmp / "CHANGELOG.md").write_text("# Changelog\n\n## 1.1.0\n- x\n\n## 1.0.0\n- first\n", encoding="utf-8")
         (tmp / "README.md").write_text("# Thing 1.1.0\n", encoding="utf-8")
         (tmp / "QUALITY.md").write_text("Version: 1.1.0\n", encoding="utf-8")
         run(["git", "add", "-A"], tmp)
         run(["git", "commit", "-qm", "docs"], tmp)
-        if findings(tmp):
-            print(f"FAIL: should be silent once consistent: {findings(tmp)}"); ok = False
+        if findings(tmp, "HEAD~2") or findings(tmp):
+            print(f"FAIL: should be silent once consistent: {findings(tmp, 'HEAD~2')}"); ok = False
 
-        # A commit that does not touch the version never triggers the gate.
+        # A commit that does not change the version never triggers the gate, not
+        # even when it edits the file that holds the version.
+        (tmp / "VERSION.txt").write_text("Thing 1.1.0\n\n", encoding="utf-8")
+        (tmp / "QUALITY.md").write_text("Version: 1.0.0\n", encoding="utf-8")
+        run(["git", "commit", "-qam", "touch the version file"], tmp)
+        if findings(tmp):
+            print(f"FAIL: an unchanged version is not a release: {findings(tmp)}"); ok = False
         (tmp / "app.py").write_text("x = 1\n", encoding="utf-8")
         run(["git", "add", "-A"], tmp)
         run(["git", "commit", "-qm", "code"], tmp)
@@ -771,8 +748,8 @@ def selftest() -> int:
         (tmp / "QUALITY.md").unlink()
         run(["git", "add", "-A"], tmp)
         run(["git", "commit", "-qm", "bump 1.2.0"], tmp)
-        if not any("no QUALITY.md for 1.2.0" in p for p in findings(tmp)):
-            print("FAIL: a release with no quality record not detected"); ok = False
+        if findings(tmp):
+            print(f"FAIL: a project without a quality record is not asked for one: {findings(tmp)}"); ok = False
         (tmp / "app.py").write_text("x = 3\n", encoding="utf-8")
         run(["git", "add", "app.py"], tmp)
         if any("uncommitted source" in p for p in findings(tmp)):
@@ -782,6 +759,17 @@ def selftest() -> int:
         (tmp / "app.py").write_text("x = 4\n", encoding="utf-8")
         if not any("uncommitted source" in p for p in findings(tmp)):
             print("FAIL: unstaged code change must still be reported"); ok = False
+
+        # `git commit && git push`: the commit does not exist yet, so the working
+        # tree is judged; a rehearsal and a deletion publish nothing.
+        run(["git", "commit", "-qam", "code"], tmp)
+        (tmp / "VERSION.txt").write_text("Thing 1.3.0\n", encoding="utf-8")
+        for command, loud in (("git commit -am 1.3.0 && git push", True), ("git push", False),
+                              ("git commit -am 1.3.0 && git push --dry-run", False),
+                              ("git push origin --delete old", False)):
+            answer = pre_decision({"tool_name": "Bash", "tool_input": {"command": command}}, tmp)
+            if bool(answer) != loud:
+                print(f"FAIL: {command!r} answered {answer}"); ok = False
 
         # Not a repo at all.
         plain = Path(tempfile.mkdtemp(prefix="gate-plain-"))

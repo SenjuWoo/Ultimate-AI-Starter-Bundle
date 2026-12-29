@@ -58,8 +58,8 @@ ARTIFACTS = {
     "media": re.compile(r"\b(mp4|mov|mkv|wav|flac|mp3|webm|video clip|audio track|"
                         r"(?:trim|transcode|subtitle|edit|mix|export|render) (?:the |a |an )?(?:video|audio))\b", re.I),
 }
-RE_SECURITY = re.compile(r"\b(auth|oauth|login|password|payment|pii|gdpr|owasp|secrets?|privilege|security|vulnerab\w*)\b"
-                         r"|\b(api[- ]?key|access[- ]token|bearer|credentials?|session token)\b"
+RE_SECURITY = re.compile(r"\b(auth|oauth|login|password|payment|pii|gdpr|owasp|secrets|privilege|security|vulnerab\w*)\b"
+                         r"|\b(api[- ]?key|access[- ]token|bearer|credentials?|session token|(?:api|app|client|shared|webhook|signing) secret)\b"
                          r"|\b(harden(?:ing|ed)?|ssrf|xss|csrf|(?:sql |command )?injection|threat model\w*)\b", re.I)
 # Canonical owners of the adapted engineering guides. Each names the reference the
 # owner's router table points at (software-design, reliability-engineering,
@@ -108,7 +108,7 @@ RE_GITHUB = re.compile(r"\b(pull requests?|PRs?|open issues|issues? #?\d+|issue 
                        r"repo inbox|triage (the )?issues)\b", re.I)
 RE_AUTONOMY = re.compile(r"\b(unattended|overnight|walk away|autonomous|while i'?m (away|out)|no questions)\b", re.I)
 RE_VAGUE = re.compile(r"^\s*(make it better|improve (this|it)|clean (this|it) up|somehow|maybe)\b|"
-                      r"\b(i think|not sure|something like|vague|idea)\b", re.I)
+                      r"\b(not sure|something like|vague|idea)\b", re.I)
 RE_MULTI = re.compile(r"\b(then|also|after that|plus|and then)\b", re.I)
 RE_SMALL = re.compile(r"\b(typo|rename|bump|one[- ]line|small|quick|single file)\b", re.I)
 RE_LARGE = re.compile(r"\b(whole|entire|end[- ]to[- ]end|from scratch|architecture|system|refactor)\b", re.I)
@@ -119,6 +119,62 @@ RE_CREATIVE = re.compile(r"\b(story|stories|poem|novel|chapter|dialogue|lore|lyr
                          r"worldbuilding|magic system|character backstory)\b", re.I)
 RE_IMPLEMENTATION = re.compile(r"\b(implement|debug|code|repository|codebase|"
                                r"endpoint|api|compiler|unit test)\b", re.I)
+
+# The skill that owns a named game, engine, app or tool. Skill descriptions are in
+# every model's context, yet a prompt that names the game loaded its owner skill in
+# 1 of 57 measured cases, so the prompt hook says the name. The separators are
+# optional: the same table reads folder names (Marvel-Rivals, GTA6_saves).
+_S = r"[ _-]?"
+DOMAIN_SKILLS = [(re.compile(pattern, re.I), skill) for pattern, skill in (
+    (r"(?<![a-z])(?:fivem|cfx(?:\.re)?|qb-?core|qbox|ox_(?:lib|inventory|target)|fxmanifest|txadmin)(?![a-z])", "fivem-forge"),
+    (rf"(?<![a-z])(?:gta|grand theft auto){_S}(?:vi|6)(?![a-z0-9])", "gta6-save-forge"),
+    (rf"(?<![a-z])(?:(?:gta|grand theft auto){_S}(?:v|5)|script{_S}hook{_S}v\w*|shvdn)(?![a-z0-9])", "gta-forge"),
+    (rf"(?<![a-z])rim{_S}world", "rimworld-forge"),
+    (r"(?<![a-z])(?:roblox|luau\b)", "roblox-game-development"),
+    (r"(?<![a-z])skyrim", "skyrim-tool-router"),
+    (rf"(?<![a-z])fallout{_S}4(?![0-9])", "fallout4-forge"),
+    (rf"(?<![a-z])cyberpunk{_S}(?:2077|mods?|modding|redmod|forge)(?![a-z])", "cyberpunk-forge"),
+    (rf"(?<![a-z])marvel{_S}rivals", "marvelrivals-forge"),
+    (rf"(?<![a-z])monster{_S}hunter", "monsterhunter-forge"),
+    (rf"(?<![a-z])(?:risk{_S}of{_S}rain|ror{_S}2)(?![a-z])", "ror2-forge"),
+    (rf"(?<![a-z])darkest{_S}dungeon", "darkestdungeon-forge"),
+    (r"(?<![a-z])(?:minecraft|neoforge|fabric mod)", "minecraft-forge"),
+    (rf"(?<![a-z])(?:koikatsu|honey{_S}select)(?![a-z])", "illusion-forge"),
+    (rf"(?<![a-z])wallpaper{_S}(?:engine|forge)(?![a-z])", "wallpaper-forge"),
+    (r"(?<![a-z])(?:undervolt\w*|overclock\w*|vbios)(?![a-z])", "gpu-forge"),
+    (r"\b(?:image|picture|photo)\b.{0,40}\b(?:to|into)\b.{0,20}\b(?:3d|three\.?js|glb)\b", "img2threejs"),
+    (r"\b(?:build|write|make|create)\b.{0,30}\bmcp server\b", "build-mcp-server"),
+    (r"\bmcp\b.{0,60}\b(?:not? (?:connect|load|start)\w*|fail\w*|disconnect\w*|broken|timed? ?out)", "mcp-server-diagnostics"),
+    (rf"(?<![a-z])(?:lm{_S}studio|local model|gguf)(?![a-z])", "local-model-ops"),
+    (r"\bobsidian\b.{0,60}\b(?:note|vault|canvas|base|callout|wikilink)", "obsidian-markdown"),
+)]
+# A game, engine or mod without an owner of its own goes to the general skill for it.
+RECIPE_OWNERS = {"game-web": "game-dev-starter", "game-unity": "game-dev-starter", "game-unreal": "game-dev-starter",
+                 "game-godot": "game-dev-starter", "game-roblox": "roblox-game-development",
+                 "modding": "game-modding", "mod-unity": "game-modding", "mod-unreal": "game-modding",
+                 "mod-godot": "game-modding", "mod-skyrim": "skyrim-tool-router"}
+
+
+def domain_skills(text):
+    """Owner skills named by a request or a folder path, in table order."""
+    found = [skill for pattern, skill in DOMAIN_SKILLS if pattern.search(text)]
+    # FiveM is a GTA V server platform: "GTA V FiveM job" belongs to the FiveM owner.
+    if "fivem-forge" in found:
+        found = [skill for skill in found if skill != "gta-forge"]
+    return list(dict.fromkeys(found))
+
+
+def owner_skills(text, root=None, recipes=None):
+    """At most two skills that own the job, or [] (creative writing owns no tool)."""
+    text = request_text(text or "")
+    if creative_request(text):
+        return []
+    named = domain_skills(text)
+    if not named:
+        ids = list(_recipe_ids(text, signals(text), root)) if recipes is None else recipes
+        named = [RECIPE_OWNERS[r] for r in ids if r in RECIPE_OWNERS]
+    return list(dict.fromkeys(named))[:2]
+
 
 # Detail is the counterweight to a vague word: a request that names files, commands,
 # acceptance criteria or a number is actionable even if it says "idea" somewhere.
@@ -351,7 +407,10 @@ def route(text, provider=None, home=None, root=None):
         specialists.insert(0, "systematic-debugging")
     if "reverse-engineering" in recipes:
         specialists.append("reverse-engineering")
-    if (s["game"] and not creative) or any(k not in ("debug", "research", "reverse-engineering") for k in recipes):
+    owners = owner_skills(text, root, recipes)
+    if owners:
+        specialists[:0] = owners
+    elif (s["game"] and not creative) or any(k not in ("debug", "research", "reverse-engineering") for k in recipes):
         specialists.append("capability-routing")
     if s["token_cost"] and not creative:
         specialists.append("token-efficiency")
@@ -412,6 +471,17 @@ def provider_dirs(home=None):
     }
 
 
+def _skills_roots(provider, home):
+    """Every folder this provider reads user skills from, its own first."""
+    roots = [_skills_root(provider, home)]
+    base = Path(home or Path.home())
+    if provider in ("grok", "kimi", "antigravity"):
+        roots.append(base / ".agents" / "skills")
+    elif provider == "codex":
+        roots.append(base / ".codex" / "skills")
+    return roots
+
+
 def _skills_root(provider, home):
     if not provider:
         return BUNDLE_SKILLS
@@ -437,8 +507,10 @@ def available_skills(provider=None, home=None, wants=None):
     names = None if wants is None else {c for want in wants for c in _candidates(want)}
     try:
         root = _skills_root(provider, home)
-        paths = root.iterdir() if names is None else (root / name for name in names)
-        found = {p.name: "provider" if provider else "source" for p in paths if (p / "SKILL.md").is_file()}
+        for folder in _skills_roots(provider, home):
+            if folder.is_dir():
+                paths = folder.iterdir() if names is None else (folder / name for name in names)
+                found.update({p.name: "provider" if provider else "source" for p in paths if (p / "SKILL.md").is_file()})
         if provider == "claude" and (wants is None or any(w not in found for w in wants)):
             found.update(claude_plugin_skills(root.parent, names))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):

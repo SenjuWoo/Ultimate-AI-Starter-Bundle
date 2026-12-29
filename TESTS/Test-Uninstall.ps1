@@ -201,11 +201,11 @@ try {
   # ---- hooks -------------------------------------------------------------------
   $hooksDir = Join-Path $state 'hooks'
   New-Item -ItemType Directory -Force -Path $hooksDir | Out-Null
-  foreach ($n in @('ponytail_auto.py', 'agent_route_hook.py', 'pre_tool_hook.py', 'post_tool_hook.py', 'completeness_gate.py', 'assumption_gate.py')) {
+  foreach ($n in @('ponytail_auto.py', 'agent_route_hook.py', 'pre_tool_hook.py', 'post_tool_hook.py', 'completeness_gate.py')) {
     Copy-Item -LiteralPath (Join-Path $PackRoot ('TOOLS\hooks\' + $n)) -Destination (Join-Path $hooksDir $n)
   }
-  # A retired hook an older release installed (line endings); its entries must go too.
-  Write-Text (Join-Path $hooksDir 'eol_guard.py') "# retired`n"
+  # Retired hooks an older release installed; their entries must go too.
+  foreach ($n in @('eol_guard.py', 'assumption_gate.py')) { Write-Text (Join-Path $hooksDir $n) "# retired`n" }
   $pyQ = '"' + $script:py + '" '
   $userGroup = [ordered]@{ matcher = 'Bash'; hooks = @([ordered]@{ type = 'command'; command = 'mine.exe --check' }) }
   $settings = [ordered]@{
@@ -216,7 +216,8 @@ try {
         [ordered]@{ matcher = 'Bash'; hooks = @([ordered]@{ type = 'command'; command = 'mine.exe --check' }, [ordered]@{ type = 'command'; command = ($pyQ + '"' + (Join-Path $hooksDir 'eol_guard.py') + '" --post'); timeout = 15 }) }
       )
       PostToolUse = @([ordered]@{ matcher = 'Write'; hooks = @([ordered]@{ type = 'command'; command = ($pyQ + '"' + (Join-Path $hooksDir 'post_tool_hook.py') + '" --post'); timeout = 15 }) })
-      Stop = @([ordered]@{ hooks = @([ordered]@{ type = 'command'; command = ($pyQ + '"' + (Join-Path $hooksDir 'completeness_gate.py') + '" --stop'); timeout = 30 }) },
+      # The form a current Claude Code gets: the program and its arguments, no shell.
+      Stop = @([ordered]@{ hooks = @([ordered]@{ type = 'command'; command = [string]$script:py; args = @((Join-Path $hooksDir 'completeness_gate.py'), '--stop'); timeout = 30 }) },
                [ordered]@{ hooks = @([ordered]@{ type = 'command'; command = ($pyQ + '"' + (Join-Path $hooksDir 'assumption_gate.py') + '" --stop'); timeout = 30 }) })
     }
   }

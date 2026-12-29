@@ -12,7 +12,7 @@ is the always-on core wired ahead of it; the files here are the assembled
 per-app result (agent-team block + SOUL + the AIO paragraphs SOUL does not
 already carry). Deep procedures live in the installed skills, loaded on demand,
 so these files stay short: Claude Code's memory docs ask for under 200 lines per
-`CLAUDE.md`, and Codex truncates `AGENTS.md` at 32 KiB by default.
+`CLAUDE.md`, and Codex warns when global plus project text passes 32 KiB.
 
 Install by hand: replace the whole file at the path below with the file from
 this folder, or run START-HERE.bat to have it written and kept current.

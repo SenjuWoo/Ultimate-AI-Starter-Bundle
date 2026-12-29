@@ -259,17 +259,17 @@ hermes -p code       # code navigation profile (Serena)
 hermes -p default    # return to the small core
 ```
 
-Claude, Grok and trusted Codex projects use project-scoped registrations.
-Hermes uses named profiles; Kimi needs explicit global opt-in for optional
-servers. The [profile catalog](../BUNDLED-TOOLS/PROFILES.json) and
+Claude, Grok, and trusted Codex and Kimi projects use project-scoped
+registrations. Hermes uses named profiles. The [profile catalog](../BUNDLED-TOOLS/PROFILES.json) and
 [Hermes policy](../1-TAILORED-PROVIDER-TREES/Hermes/profiles/README.md) describe
 requirements. The agent must explain missing prerequisites and restart/trust
 requirements instead of pretending an installed server is callable.
 
 ### Chat history survives cleaners and the 30-day limit
 
-Claude Code deletes transcripts after 30 days (`cleanupPeriodDays`; the starter
-settings raise it to 365 and never use 0, which disables persistence), and disk
+Terminal Claude Code deletes transcripts after 30 days (`cleanupPeriodDays`; the
+starter settings raise it to 365 and never use 0, which disables persistence). The
+desktop app keeps its own until `desktopSessionCleanupPeriodDays` is set. Disk
 cleaners such as BleachBits wipe provider session folders.
 `TOOLS\Backup-AiHistory.ps1` copies, and never deletes, Claude, Codex, Grok and
 Hermes transcripts to a folder you choose; the installer runs it when one is set.
@@ -631,7 +631,7 @@ and tool loops, and every other Hermes model role follows it. Turn caps are
 unlimited (`agent.max_turns: null`, `delegation.max_iterations: null` — Hermes'
 own default; a finite number amputates long work, and the installer converges
 Hermes setup's 150 and the old pack template's 50 to null). Auxiliaries
-(vision, compression, skills_hub, approval, mcp, curator) use Hermes'
+(vision, compression, approval, mcp, curator) use Hermes'
 `provider: auto` and inherit the main model; delegation uses the built-in
 default backend with empty model/provider, so subagents inherit it too. The
 `deepseek_particle` MoA preset ships disabled — enabling it is a deliberate
@@ -724,8 +724,8 @@ OpenRouter fallback, vision and compression settings are not local-only.
 
 ### rtk: cut command output before it reaches the model
 
-Installed by default with a **bundle-owned narrow hook**; RTK's broad upstream
-hook remains disabled. [RTK](https://github.com/rtk-ai/rtk) (Apache-2.0, single
+Installed by default as a **command**. No hook rewrites what you or an agent
+types. [RTK](https://github.com/rtk-ai/rtk) (Apache-2.0, single
 Rust binary) filters noisy dev commands. Measured here
 **at rtk 1.4.0** (Apache-2.0 OSS edition; 1.3.0 gave the same bytes) against **pinned tag ranges**, so the corpus cannot drift:
 
@@ -811,38 +811,33 @@ partly true of `rtk grep`, which tees 6,482 of 17,588 bytes in per-file chunks
 appends `+28 more in <file> [see remaining: tail -n +26 "<tee path>"]`, so that
 truncation is recoverable rather than lost.
 
-**Know what the filters drop**, because `-g` applies them to commands you did
-not opt into. `rtk ls -la` removes **timestamps and owner** and rounds sizes
+**Know what the filters drop** before you put one in front of a command. `rtk ls -la` removes **timestamps and owner** and rounds sizes
 (`36.6K` for 37,481 B) -- it cannot answer when a file changed or how big it
 exactly is, the two usual reasons to pass `-la`. `rtk grep` abbreviates middle
-path segments to `TOOLS/.../hooks/assumption_gate.py`. `rtk find` strips or
+path segments to `TOOLS/.../hooks/pre_tool_hook.py`. `rtk find` strips or
 regroups directory prefixes. In each case the saving is real and the output has
 stopped being a value you can pipe.
 
-#### Default safe routing
+#### Where it is worth typing
 
-No flag is needed. A normal install adds the binary and the bundle's allowlist
-hook. `-WithRtk` remains a harmless compatibility alias for old scripts. The
-safe hook rewrites only commands whose shape and output were measured:
+`-WithRtk` remains a harmless compatibility alias for old scripts. Agents get
+the same short rule in their installed instructions:
 
-| You type | Bundle runs | Policy |
+| Command | Use | Why |
 |---|---|---|
-| `git status`, `git status --short`, `git status -s` | `rtk git status ...` | automatic; a staged/unstaged/deleted/renamed/Unicode/untracked fixture was line-identical 5/5 |
-| standalone `pytest`, `cargo test`, `go test` | RTK's matching test filter | automatic only for human-facing terminal output |
-| `git diff`, `git show`, `git log` | unchanged | raw; the large measured diff retained only 361 of 5,856 changed lines |
-| `git add`, `git commit`, `git push` | unchanged | mutating Git is never wrapped |
-| `find`, `rg`/`grep`, `cat`, `curl`, `gh` | unchanged | broken, lossy, zero-gain, or exact-body surfaces stay raw |
-| JSON/JUnit/report output, pipes, redirects, compound commands | unchanged | machine-readable and composable output stays raw |
-| `npm test`, `dotnet test`, `python x.py` | *not rewritten* | Outside the bundle's tested allowlist |
+| `git status`, `git status --short`, `git status -s` | `rtk git status ...` | a staged/unstaged/deleted/renamed/Unicode/untracked fixture was line-identical 5/5 |
+| standalone `pytest`, `cargo test`, `go test` | RTK's matching test filter | for a human reading a terminal |
+| `git diff`, `git show`, `git log` | raw | the large measured diff retained only 361 of 5,856 changed lines |
+| `git add`, `git commit`, `git push` | raw | mutating Git is never wrapped |
+| `find`, `rg`/`grep`, `cat`, `curl`, `gh` | raw | broken, lossy, zero-gain, or exact-body surfaces |
+| JSON/JUnit/report output, pipes, redirects, compound commands | raw | machine-readable and composable output |
+| `npm test`, `dotnet test`, `python x.py` | raw | *not rewritten* by RTK's own table either |
 
-Claude, Grok and Hermes receive the executable hook. Codex and Kimi receive the
-same narrow routing rule in their installed instructions. Codex supports native
-hooks, but this bundle does not bypass trust or install its executable gates
-there; stale bundle-owned native handlers are retired on upgrades. Unknown payloads, missing RTK, RTK
-errors, unsupported commands, and an RTK version newer than the measured catalog
-pin all fail open to the original command.
+Releases before 9.13.0 also wired a hook that rewrote the first two rows. Agents
+almost never typed them alone: none of 38,301 recorded shell commands on a daily
+machine qualified, while every command paid for the check. An upgrade removes it.
 
-You can still invoke other filters deliberately:
+Filters you invoke yourself:
 
 ```powershell
 rtk git status
@@ -850,11 +845,10 @@ rtk err <command>
 rtk test <test command>
 ```
 
-Why not use RTK's broad hook or Hermes' `rtk-rewrite` plugin? The current rewrite
-table catches lossy diff/log/show, broken compound `find`, `cat` at 0% gain,
+Why not use RTK's own hook or Hermes' `rtk-rewrite` plugin? Their rewrite table
+catches lossy diff/log/show, broken compound `find`, `cat` at 0% gain,
 truncating search, exact `curl`/`gh` output, and even `git add`/`commit`/`push`.
-This pack recommends neither broad path. The bundle hook delegates to RTK only
-after its own allowlist passes, so `exclude_commands` is not the safety boundary.
+This pack recommends neither.
 Telemetry is opt-in and stays off. `rtk gain` verifies recorded invocations; an
 agent's self-report does not prove that a rewrite actually ran.
 
@@ -1194,14 +1188,20 @@ and its overflow rule, and Ponytail's off-by-default rollout - is documented in
 [ADR-0007](decisions/0007-advisory-discovery.md) and the Ponytail section above.
 The dated 2026-11-08 injection audit was retired in 8.53.1 (kept in git history).
 
-### Upstream drift report
+### Upstream watch
 
-`python TOOLS/check_upstream_drift.py` prints every pinned or recommended
-third-party repository, the revision this bundle records, and the current
-upstream head when `gh` can reach GitHub. `--offline` prints the pins only.
-It never fetches, pulls or writes: an unreachable network is reported as
-`unknown`, not as a failure, and a recommended pack that moved upstream is
-`drifted` until a human re-reviews it.
+`uabs upstream report` compares every pin in `upstreams.json` with its newest
+version: engines, tools and the skill packs the bundle read but does not install.
+It never fetches, pulls or writes.
+
+### A folder of your own releases
+
+`uabs backup init <folder>` maps the archives in a folder to your GitHub
+repositories by the names of their latest release files, and writes that list to
+`backup.json` there. From then on `uabs backup` says what is behind and
+`uabs backup --apply` downloads it, compares size and SHA-256 with what GitHub
+lists, removes the older file of the same name and rewrites `SHA256SUMS.txt`.
+Other files in the folder are named and never touched.
 
 ## Validation and diagnostics
 

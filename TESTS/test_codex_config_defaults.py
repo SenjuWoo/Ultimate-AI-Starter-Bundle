@@ -2,6 +2,7 @@
 """Codex config defaults: repair, fill-if-absent, validation gate and undo."""
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -30,6 +31,10 @@ command = "uabs-toolbox"
 """
 
 
+# A provider Codex compacts for on this PC, so compact_prompt has a use.
+LOCAL = 'model_provider = "lmstudio"\n' + LIVE
+
+
 def accept(_binary, _text):
     return True, ""
 
@@ -44,36 +49,63 @@ class PlanTests(unittest.TestCase):
     def test_fills_only_absent_keys_and_keeps_every_existing_value(self) -> None:
         result = ccd.plan(LIVE, ["codex"], run=accept)
         self.assertIsNone(result["error"])
-        self.assertEqual(result["fill"], ["compact_prompt", "agents.default_subagent_reasoning_effort"])
+        self.assertEqual(result["fill"], ["features.omit_skill_descriptions", "agents.default_subagent_reasoning_effort"])
         doc = tomllib.loads(result["new_text"])
         self.assertEqual(doc["model"], "gpt-x")
         self.assertEqual(doc["model_reasoning_effort"], "xhigh")
-        self.assertEqual(doc["features"], {"memories": True})
+        self.assertEqual(doc["features"], {"memories": True, "omit_skill_descriptions": False})
         self.assertEqual(doc["agents"], {"max_depth": 1, "max_threads": 6,
                                          "default_subagent_reasoning_effort": "medium"})
-        self.assertEqual(doc["compact_prompt"], ccd.COMPACT_PROMPT)
+        self.assertNotIn("compact_prompt", doc, "an OpenAI login never reads it")
         self.assertEqual(doc["mcp_servers"]["toolbox"]["command"], "uabs-toolbox")
 
+    def test_compact_prompt_only_for_a_provider_that_compacts_here(self) -> None:
+        self.assertEqual(tomllib.loads(ccd.plan(LOCAL, ["codex"], run=accept)["new_text"])["compact_prompt"], ccd.COMPACT_PROMPT)
+        azure = 'model_provider = "work"\n[model_providers.work]\nname = "Azure"\nbase_url = "https://x.openai.azure.com/openai"\n'
+        for text in (LIVE, 'model_provider = "openai"\n' + LIVE, azure):
+            self.assertNotIn("compact_prompt", ccd.plan(text, ["codex"], run=accept)["fill"])
+
+    def test_a_codex_key_saved_inside_the_block_survives_fix_and_undo(self) -> None:
+        old = ccd.add_top_level(LIVE, ["compact_prompt = " + ccd.toml_string(ccd.COMPACT_PROMPT)])
+        old = old.replace(ccd.BLOCK_END, 'sandbox_mode = "workspace-write"\n' + ccd.BLOCK_END)
+        fixed = ccd.plan(old, ["codex"], run=accept)
+        self.assertEqual(len(fixed["retired"]), 1)
+        for text in (fixed["new_text"], ccd.strip_managed(old), ccd.strip_managed(old.replace("\n", "\r\n"))):
+            doc = tomllib.loads(text)
+            self.assertEqual(doc["sandbox_mode"], "workspace-write")
+            self.assertNotIn("compact_prompt", doc)
+            self.assertNotIn(ccd.BLOCK_BEGIN, text)
+        mine = old.replace("Write a handoff", "Write MY handoff")
+        self.assertIn("MY handoff", tomllib.loads(ccd.strip_managed(mine))["compact_prompt"])
+
+    def test_a_table_written_inline_is_left_alone(self) -> None:
+        text = 'features = { memories = true }\n'
+        result = ccd.plan(text, ["codex"], run=accept)
+        self.assertIsNone(result["error"])
+        self.assertEqual(tomllib.loads(result["new_text"])["features"], {"memories": True})
+        self.assertTrue(any(item.startswith("features.omit_skill_descriptions") for item in result["skipped"]))
+
     def test_second_run_is_a_no_op(self) -> None:
-        once = ccd.plan(LIVE, ["codex"], run=accept)["new_text"]
-        again = ccd.plan(once, ["codex"], run=accept)
-        self.assertEqual(again["fill"], [])
-        self.assertEqual(again["new_text"], once)
+        for text in (LIVE, LOCAL):
+            once = ccd.plan(text, ["codex"], run=accept)["new_text"]
+            again = ccd.plan(once, ["codex"], run=accept)
+            self.assertEqual((again["fill"], again["retired"]), ([], []))
+            self.assertEqual(again["new_text"], once)
 
     def test_user_values_are_never_replaced(self) -> None:
-        text = 'compact_prompt = "mine"\n[agents]\ndefault_subagent_reasoning_effort = "high"\n'
+        text = 'model_provider = "lmstudio"\ncompact_prompt = "mine"\n[features]\nomit_skill_descriptions = true\n[agents]\ndefault_subagent_reasoning_effort = "high"\n'
         result = ccd.plan(text, ["codex"], run=accept)
         self.assertEqual(result["fill"], [])
         self.assertEqual(result["new_text"], text)
 
     def test_compact_prompt_file_counts_as_set(self) -> None:
-        text = 'experimental_compact_prompt_file = "C:/x/prompt.md"\n'
+        text = 'model_provider = "lmstudio"\nexperimental_compact_prompt_file = "C:/x/prompt.md"\n'
         result = ccd.plan(text, ["codex"], run=reject_agents)
         self.assertNotIn("compact_prompt", result["fill"])
 
     def test_rejected_key_is_skipped_not_written(self) -> None:
         result = ccd.plan(LIVE, ["codex"], run=reject_agents)
-        self.assertEqual(result["fill"], ["compact_prompt"])
+        self.assertEqual(result["fill"], ["features.omit_skill_descriptions"])
         self.assertNotIn("default_subagent_reasoning_effort", result["new_text"])
         self.assertTrue(any("default_subagent_reasoning_effort" in item for item in result["skipped"]))
 
@@ -97,7 +129,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(doc["model"], "m")
 
     def test_top_level_block_lands_before_the_first_table(self) -> None:
-        text = "[features]\nmemories = true\n"
+        text = 'model_provider = "lmstudio"\n[features]\nmemories = true\n'
         doc = tomllib.loads(ccd.plan(text, ["codex"], run=accept)["new_text"])
         self.assertIn("compact_prompt", doc)
         self.assertNotIn("compact_prompt", doc["features"])
@@ -115,13 +147,13 @@ class PlanTests(unittest.TestCase):
 
     def test_final_config_rejected_writes_nothing(self) -> None:
         def run(_binary, text):
-            return (False, "boom") if "compact_prompt" in text and "[features]" in text else (True, "")
+            return (False, "boom") if "omit_skill_descriptions" in text and "model =" in text else (True, "")
         result = ccd.plan(LIVE, ["codex"], run=run)
         self.assertIsNotNone(result["error"])
         self.assertEqual(result["new_text"], LIVE)
 
     def test_undo_removes_exactly_what_was_added(self) -> None:
-        for source in (LIVE, 'model = "m"\n', LIVE.replace("\n", "\r\n")):
+        for source in (LIVE, LOCAL, 'model = "m"\n', LIVE.replace("\n", "\r\n")):
             filled = ccd.plan(source, ["codex"], run=accept)["new_text"]
             self.assertNotEqual(filled, source)
             self.assertEqual(tomllib.loads(ccd.strip_managed(filled)), tomllib.loads(source))
@@ -147,18 +179,34 @@ class CliTests(unittest.TestCase):
     def test_fix_backs_up_then_undo_restores_and_stays_off(self) -> None:
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as state:
             config = Path(home) / "config.toml"
-            config.write_bytes(LIVE.encode("utf-8"))
+            config.write_bytes(LOCAL.encode("utf-8"))
             self.assertEqual(self.run_cli(home, state), 0)
-            self.assertEqual(config.read_bytes(), LIVE.encode("utf-8"), "a report must not write")
+            self.assertEqual(config.read_bytes(), LOCAL.encode("utf-8"), "a report must not write")
             self.assertEqual(self.run_cli(home, state, "--fix"), 0)
             self.assertIn("compact_prompt", config.read_text(encoding="utf-8"))
             self.assertEqual(len(list(Path(home).glob("config.toml.before-codex-defaults-*.bak"))), 1)
             self.assertEqual(self.run_cli(home, state, "--undo"), 0)
-            self.assertEqual(tomllib.loads(config.read_text(encoding="utf-8")), tomllib.loads(LIVE))
+            self.assertEqual(tomllib.loads(config.read_text(encoding="utf-8")), tomllib.loads(LOCAL))
             self.assertEqual(self.run_cli(home, state, "--fix"), 0)
             self.assertNotIn("compact_prompt", config.read_text(encoding="utf-8"), "--undo must stay off")
             self.assertEqual(self.run_cli(home, state, "--fix", "--force"), 0)
             self.assertIn("compact_prompt", config.read_text(encoding="utf-8"))
+
+    def test_each_codex_home_keeps_its_own_record(self) -> None:
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two, tempfile.TemporaryDirectory() as state:
+            for home in (one, two):
+                (Path(home) / "config.toml").write_bytes(LIVE.encode("utf-8"))
+            old = {"schema": 1, "config": str(Path(one) / "config.toml"), "opted_out": True, "added": []}
+            receipt = Path(state) / "Ultimate-AI-Starter-Bundle" / "codex-config-defaults.json"
+            receipt.parent.mkdir()
+            receipt.write_text(json.dumps(old), encoding="utf-8")
+            for home in (one, two):
+                self.assertEqual(self.run_cli(home, state, "--fix"), 0)
+            self.assertEqual((Path(one) / "config.toml").read_bytes(), LIVE.encode("utf-8"), "an older opt-out was forgotten")
+            self.assertIn("omit_skill_descriptions", (Path(two) / "config.toml").read_text(encoding="utf-8"))
+            with mock.patch.dict(os.environ, {"LOCALAPPDATA": state}):
+                self.assertTrue(ccd.read_receipt(old["config"])["opted_out"])
+                self.assertFalse(ccd.read_receipt(str(Path(two) / "config.toml"))["opted_out"])
 
     def test_missing_config_is_not_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as state:

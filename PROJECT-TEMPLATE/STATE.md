@@ -18,8 +18,8 @@ SHA:
 
 Structure lives in `PROJECT-MAP.md`: entry points, files, wiring, commands and
 edit targets. Read it before exploring; keep it current there instead of
-copying it here. `uabs map check --root .` names stale paths and unmapped
-top-level entries.
+copying it here. `uabs map check --root . --strict` names stale paths, unfilled
+rows and files the map does not cover.
 
 - Workspace folder map: `WORKSPACE.md` (when the folder holds several projects)
 - Owner record: `WORKSPACE_OWNERSHIP.md`

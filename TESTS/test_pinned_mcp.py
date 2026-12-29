@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -282,6 +283,61 @@ class ShippedPins(unittest.TestCase):
                 self.assertEqual(server["requires"]["env"], rows[name]["build_when_env"])
                 self.assertEqual(server["auto_install"]["requires_env"], rows[name]["build_when_env"])
 
+
+class Packages(unittest.TestCase):
+    """An npm server started from a local copy of its pinned release."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(temp.cleanup)
+        self.state, self.calls, self.fail = Path(temp.name) / "state folder", [], False
+        self.row = {"id": "docs", "install": "mcp-npx", "version": "1.2.3", "npx_args": ["-y", "@team/docs-mcp@1.2.3"],
+                    "local_entry": "node_modules/@team/docs-mcp/dist/index.js"}
+        for patch in (mock.patch.object(pm, "run", self.run_stub), mock.patch.object(pm, "which", lambda name: name)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_stub(self, command, cwd):
+        self.calls.append(command)
+        if self.fail:
+            raise pm.BuildError("npm failed")
+        out = Path(cwd) / self.row["local_entry"]
+        out.parent.mkdir(parents=True)
+        out.write_text("server", encoding="utf-8")
+
+    def test_the_pinned_release_is_installed_once_without_scripts(self):
+        built = pm.build(self.row, self.state)
+        self.assertEqual(built, self.state / "mcp-servers" / "docs" / "1.2.3" / self.row["local_entry"])
+        self.assertEqual(len(self.calls), 1, "no Git step for a package")
+        self.assertEqual(self.calls[0][-1], "@team/docs-mcp@1.2.3")
+        self.assertIn("--ignore-scripts", self.calls[0])
+        pm.build(self.row, self.state)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_a_failed_install_leaves_nothing_and_a_loose_version_is_refused(self):
+        self.fail = True
+        with self.assertRaises(pm.BuildError):
+            pm.build(self.row, self.state)
+        self.assertEqual(list((self.state / "mcp-servers" / "docs").iterdir()), [])
+        for row in (dict(self.row, version="latest"), dict(self.row, version="1.2.4"), dict(self.row, local_entry="../x.js")):
+            with self.assertRaises(pm.BuildError):
+                pm.build(row, self.state)
+
+    def test_the_version_before_stays_and_only_old_ones_go(self):
+        home = self.state / "mcp-servers" / "docs"
+        for name, days in (("1.0.0", 200), ("1.1.0", 100), ("1.2.0", 90)):
+            (home / name).mkdir(parents=True)
+            when = time.time() - days * pm.DAY
+            os.utime(home / name, (when, when))
+        pm.build(self.row, self.state)
+        self.assertEqual(sorted(path.name for path in home.iterdir()), ["1.2.0", "1.2.3"])
+
+    def test_the_shipped_row_matches_the_launch_the_installer_recognises(self):
+        row = pm.packages()["context7"]
+        rows = json.loads(pm.PROFILES.read_text(encoding="utf-8-sig"))["shipped_launches"]["servers"]
+        known = next(entry["launches"] for entry in rows if "context7" in entry["ids"])
+        launch = "node\nC:/Users/x/AppData/Local/Ultimate-AI-Starter-Bundle/" + pm.relative_entry(row)
+        self.assertTrue(any(re.fullmatch(pattern, launch) for pattern in known), launch)
 
 if __name__ == "__main__":
     unittest.main()

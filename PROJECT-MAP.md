@@ -14,8 +14,7 @@ Read this before exploring. Status and handoff live in `STATE.md`; live tasks an
 decisions in `PLAN.md`; owner and publication rules in `WORKSPACE_OWNERSHIP.md`.
 Keep this map short and current; `uabs map check --root . --strict` verifies its
 paths, required sections and top-level coverage.
-
-Last verified: 2026-12-28 @ 08cfce85
+Last verified: 2026-12-29 @ 21af39a5417c
 
 ## Entry points
 
@@ -31,7 +30,7 @@ Last verified: 2026-12-28 @ 08cfce85
 | `TOOLS/Initialize-Workspace.ps1` | Workspace seeder | Copies `PROJECT-TEMPLATE/` to `<workspace>/_PROJECT-TEMPLATE`; never overwrites existing files |
 | `TOOLS/release_gate.py` | Local release gate | One list of release checks; runs pack gate shards, contract tests, hooks and artifact checks |
 | `TOOLS/build_release.py` | Release builder | Builds deterministic Core and Full-Offline archives, SHA256SUMS and release metadata |
-| `TOOLS/project_map.py` | Project map CLI | `uabs map init/scan/check/stamp`; validates `PROJECT-MAP.md` sections, paths and coverage |
+| `TOOLS/project_map.py` | Project map CLI | `uabs map init/scan/check/stamp`; validates `PROJECT-MAP.md` content, paths, coverage and files added since the stamp |
 | `BUNDLED-TOOLS/uabs-toolbox/uabs_toolbox/server.py` | Toolbox MCP server | Exposes `find`/`describe`/`call`; reads the installed `toolbox-profiles.json` to start parked tool sets on demand |
 
 ## File map
@@ -61,6 +60,7 @@ Last verified: 2026-12-28 @ 08cfce85
 | `PROMPTS/` | Paste-ready prompt packs | General start/finish, architect, worker, resume, upgrade, install; private mirrors live outside this repo |
 | `BUNDLED-TOOLS/CATALOG.json` | Tool/MCP catalog | Versions, hashes, install modes, evaluations; audited by `audit_catalog_versions.py` |
 | `BUNDLED-TOOLS/PROFILES.json` | MCP profile definitions | Base/optional sets (`toolbox`, `context7`, `headroom`, `freefall`, `windows`, engine/game profiles), keywords, `shipped_launches` |
+| `TOOLS/engine_run.py` | Real game-engine runs | `uabs engine`; guides in `_CANONICAL-SKILLS/game-dev-starter/references/` and `_CANONICAL-SKILLS/game-modding/references/`; runs take the `game-engine` lock |
 | `BUNDLED-TOOLS/COMPANIONS.json` | Forge/companion registry | External owner forges (Skyrim, Minecraft, FiveM, RimWorld, Risk of Rain 2, Roblox, Asset-Forge, Reverse THIS!, Comfy-Forge) |
 | `BUNDLED-TOOLS/OFFLINE-MANIFEST.json` | Offline asset index | Wheel/archive hashes used by Full-Offline installs |
 | `BUNDLED-TOOLS/PACKS.json` | Content packs | Pack membership; `owner` packs are supplied by their forge |
@@ -68,12 +68,15 @@ Last verified: 2026-12-28 @ 08cfce85
 | `BUNDLED-TOOLS/universal-modder/`, `BUNDLED-TOOLS/plugins/`, `BUNDLED-TOOLS/claude-agents/`, `BUNDLED-TOOLS/claude-team/`, `BUNDLED-TOOLS/codex-team/`, `BUNDLED-TOOLS/provider-agents/` | Bundled tools, plugins and agent role files | Agent team definitions, ponytail/superpowers/impeccable plugins, universal-modder CLI; per-provider generated agents |
 | `BUNDLED-TOOLS/optional-profiles/`, `BUNDLED-TOOLS/optional-skills/`, `BUNDLED-TOOLS/capability-records/`, `BUNDLED-TOOLS/lm-studio/`, `BUNDLED-TOOLS/packs/` | Profile/skill data and local-model metadata | Optional surfaces the installer copies or registers on demand |
 | `TOOLS/` | Installer, verification and maintenance scripts | See `TOOLS/` rows above; PowerShell install helpers share `TOOLS/UABS-Common.ps1` |
-| `TOOLS/hooks/` | Deterministic hooks | `pre_tool_hook.py` runs completeness/assumption/RTK/Hermes guards; `post_tool_hook.py` reports findings; `completeness_gate.py` and `assumption_gate.py` stop-gate; `hermes_wire.py` writes Hermes hooks; templates in `ultimate-bundle.json` |
+| `TOOLS/hooks/` | Deterministic hooks | `pre_tool_hook.py` runs the release gate, the Hermes gateway guard and the download rule on shell commands; `post_tool_hook.py` repeats a release finding at the commit; `completeness_gate.py` also checks the end of a turn; `task_router_hook.py` names the owner skill of a prompt; `agent_route_hook.py` warns on a wrong subagent tier; `hermes_wire.py` writes Hermes hooks |
 | `TOOLS/Install-Provider-Starter-Settings.ps1` | Provider wiring | Merges starter configs, hooks, PATH and Hermes OpenRouter catalog shim; must keep user settings |
 | `TOOLS/Install-Completeness-Gate.ps1` | Hook installer | Registers hook files in Claude, Grok, Codex, Hermes and Antigravity through each provider's own mechanism |
 | `TOOLS/Test-Installed-State.ps1` | Doctor and proof | Checks installed files, provider skills, MCP launch paths, hooks, PATH and Hermes hooks; prints PASS |
+| `TOOLS/owner_skills.py` | Forge skills in every app | Finds, links or copies each installed forge's own skill; called by `app_paths.py --fix`, the doctor and the installer |
+| `TOOLS/release_backup.py` | `uabs backup` | Keeps a folder with the newest release archive of each repository; its `backup.json` lists them |
+| `TOOLS/hermes_mcp_lazy.py`, `TOOLS/uabs_hermes_mcp_shim.py` | Hermes tool servers on first use | The first proves and installs the second into Hermes' Python; off with `UABS_HERMES_MCP_SHIM=0` |
 | `TOOLS/set_hermes_routing.py` | Hermes model convergence | Makes every auxiliary/delegation/MoA slot follow each profile's main model; starter committed in `1-TAILORED-PROVIDER-TREES/Hermes/` |
-| `TOOLS/Migrate-HermesProfiles.ps1` | Hermes profile migration | Copies starter profiles, aliases, MoA/delegation migration; supports deferred installs while Hermes runs |
+| `TOOLS/Migrate-HermesProfiles.ps1` | Hermes profile migration | Copies starter profiles, aliases, MoA/delegation migration; while Hermes runs it writes only MCP servers and names what waits |
 | `TOOLS/pinned_mcp.py`, `TOOLS/mcp_handshake.py` | MCP builds and probes | Builds commit-pinned servers (freefall/godot-mcp) into isolated venvs and checks handshake/tool counts |
 | `TOOLS/generate_manifest.py`, `TOOLS/verify_manifest.py`, `TOOLS/release_provenance.py` | Integrity pipeline | Manifest, SHA256SUMS, BUILD-RECEIPT, SBOM and attestation inputs |
 | `TESTS/` | Contract and behavior tests | `test_release_contract.py` (docs/pins/contracts), `Test-Pack.ps1` (sharded pack gate), plus Python/PowerShell unit and integration tests; registered in `TOOLS/release_gate.py` |
@@ -87,13 +90,13 @@ Last verified: 2026-12-28 @ 08cfce85
 | From | To | Mechanism | Change together |
 |---|---|---|---|
 | `START-HERE.bat` | `INSTALL-AIO.ps1` | PowerShell `-File ... %*` with `PSModulePath`/`PYTHONPATH`/`PYTHONHOME` cleared; cwd parent of pack | `START-HERE.bat`, installer log/exit handling, `START-HERE.txt`, version check |
-| `INSTALL-AIO.ps1` | Provider homes | `1-TAILORED-PROVIDER-TREES/` + `Install-Provider-Starter-Settings.ps1` + `Merge-UabsHermesEfficiencyDefaults`; instruction blocks written from `INSTRUCTION-FILES/` | Starter tree, provider tests, `Test-Installed-State.ps1` |
+| `INSTALL-AIO.ps1` | Provider homes | `1-TAILORED-PROVIDER-TREES/` + `Install-Provider-Starter-Settings.ps1` + `Merge-UabsHermesCaps`; instruction blocks written from `INSTRUCTION-FILES/` | Starter tree, provider tests, `Test-Installed-State.ps1` |
 | `INSTALL-AIO.ps1` | Skills in every provider | `_CANONICAL-SKILLS/` copied/installed by provider sync helpers; `SKILL-SCOPE.json` and `skill_scope.py` route scope | New skill dir, `SKILL-SCOPE.json`, provider skill sync tests |
 | `INSTALL-AIO.ps1` | PATH and launchers | `TOOLS/app_paths.py` writes `uabs`/`eyeproof` launchers and repairs PATH; `Ensure-Provider-CLIs.ps1` bootstraps apps | `app_paths.py`, `Ensure-Provider-CLIs.ps1`, doctor PATH checks |
 | `INSTALL-AIO.ps1` | MCP profiles/toolbox | `Set-McpProfile.ps1`, `PROFILES.json`, `BUNDLED-TOOLS/uabs-toolbox` wheel in `OFFLINE-MANIFEST.json` | `PROFILES.json`, `CATALOG.json`, toolbox version/wheel, MCP profile tests |
-| `INSTALL-AIO.ps1` | Hooks | `Install-Completeness-Gate.ps1` writes `TOOLS/hooks/ultimate-bundle.json` and Hermes hook config | Hook scripts, `ultimate-bundle.json`, hook tests |
+| `INSTALL-AIO.ps1` | Hooks | `Install-Completeness-Gate.ps1` merges hook entries into Claude `settings.json`, writes `~/.grok/hooks/ultimate-bundle.json`, wires each Hermes profile and Antigravity `hooks.json` | Hook scripts, `$gates`/`$retiredHooks`/`$claudeRules` in the installer, `TESTS/Test-ProviderHookScope.ps1`, `TESTS/Test-Uninstall.ps1` |
 | `TOOLS/build_instruction_files.py` | `INSTRUCTION-FILES/` | Reads `2-PREAMBLES/SOUL.md`, `AIO-INSTRUCTION.md`, variants and provider wrappers; writes six files | Run after editing preamble/AIO; tests `test_instruction_files.py`, `test_release_contract.py` |
-| `TOOLS/Initialize-Workspace.ps1` | `_PROJECT-TEMPLATE/` | Recursive copy of `PROJECT-TEMPLATE/` without overwriting existing files | Template files, `Test-WorkspaceSeeding.ps1`, `test_knowledge_contract.py` |
+| `TOOLS/Initialize-Workspace.ps1` | `<workspace>/_PROJECT-TEMPLATE/` | Recursive copy of `PROJECT-TEMPLATE/` without overwriting existing files | Template files, `Test-WorkspaceSeeding.ps1`, `test_knowledge_contract.py` |
 | `TOOLS/release_gate.py` | CI and local gate | Single `CHECKS` list run by local gate and CI `--ci-contracts` | New test registration, gate tests |
 | `TOOLS/generate_manifest.py` | `MANIFEST.json` | Hashes every tracked file; `build_release.py` packages from it; CI verifies | Run after any product edit; version/manifest gates |
 | `.github/workflows/release.yml` | Release assets | Runs after exact-SHA CI; tags version from `VERSION.txt`; builds twice, signs, publishes | `VERSION.txt`, `CHANGELOG.md`, `VALIDATION.json`, `QUALITY.md` |
@@ -118,7 +121,9 @@ Last verified: 2026-12-28 @ 08cfce85
 
 - Install from this tree: `powershell -NoProfile -ExecutionPolicy Bypass -File INSTALL-AIO.ps1 -Unattended`
 - Doctor: `powershell -NoProfile -ExecutionPolicy Bypass -File TOOLS/Test-Installed-State.ps1`
-- Full gate: `python TOOLS/release_gate.py --jobs 3`
+- Full gate: `python TOOLS/release_gate.py --jobs 3` (`--quick`, `--reuse`, `--json`)
+- Sync proof (source = installed = remote): `python TOOLS/sync_proof.py --remote`
+- CI wait and alerts: `TOOLS/Wait-External.ps1`, `TOOLS/Get-GitHubFlags.ps1` (`uabs wait -Sha <commit>`, `uabs alerts`)
 - Quick checks: `python TOOLS/verify_manifest.py`, `python TOOLS/verify_docs.py`, `python .github/scripts/check_versions.py`
 - Build release: `python TOOLS/build_release.py`
 - Map: `uabs map check --root . --strict`; create/update with `uabs map init --root .`, `uabs map stamp --root .`
@@ -140,6 +145,12 @@ Last verified: 2026-12-28 @ 08cfce85
 
 ## Invariants and generated files
 
+- `shipped_launches` in `BUNDLED-TOOLS/PROFILES.json` says which MCP entries are the
+  bundle's (`Test-UabsBundleLaunch`). A changed start command or argument needs a new
+  expression beside the old one; `TESTS/Test-McpProfiles.ps1` fails when one is missing.
+- Text shipped to other projects names `uabs <tool>`, never `python TOOLS/...`.
+- `docs/TOOL-EVALUATIONS.md` and `docs/decisions/` hold the evidence: read them
+  before reopening a tool decision.
 - `INSTRUCTION-FILES/*.md` and `MANIFEST.json` are generated; edit their sources
   (`2-PREAMBLES/`, `0-NATIVE-REASONING/AIO-INSTRUCTION.md`, tracked files), then
   regenerate.

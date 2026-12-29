@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Say a gate finding at the tool call that caused it (PostToolUse).
+"""Say a release finding right after the commit that caused it (PostToolUse).
 
-The two Stop gates raise their findings at the end of the turn. Said that late,
-they arrive after the agent has closed its checklist. This hook says them right
-after the call that caused them, once each; the Stop gates still block once if
-a finding is left unfixed:
+The Stop gate raises its findings at the end of the turn. Said that late, they
+arrive after the agent has closed its checklist. After a shell command that
+committed, this hook says once what a version bump left inconsistent
+(completeness_gate); the Stop gate still blocks once if it is left unfixed.
 
-- a version bump commit that left the release inconsistent (completeness_gate);
-- a shell-written file naming a path this machine does not have (assumption_gate).
-
-It never blocks and never fails the tool call. Line endings are not its
-business: .gitattributes hands them to git.
+It never blocks and never fails the tool call. Every other command leaves before
+git is started.
 
 Modes
 -----
@@ -27,16 +24,6 @@ import sys
 
 SHELL_TOOLS = frozenset({"Bash", "Shell", "Terminal", "PowerShell", "run_command",
                          "execute_command", "terminal", "run_terminal_command"})
-# A shell command can only write a file if it carries one of these. Anything
-# else leaves before git is started.
-SHELL_WRITE_NEEDLES = (b"sed -i", b"perl -i", b">", b"tee ", b"set-content", b"out-file",
-                       b"add-content", b"writealltext", b"write_text", b"write_bytes",
-                       b"open(", b"writefile", b".write(", b"copy-item", b"move-item",
-                       b"cp ", b"mv ", b"unix2dos", b"dos2unix")
-# `2>&1`, `>/dev/null` and `2>$null` carry a ">" and write no file.
-_NO_FILE = re.compile(rb"[\d*&]?>>?\s*(?:&\d|/dev/null\b|\$null\b|nul\b(?!\.))")
-
-
 def _unpack_payload(payload: dict) -> tuple[str, dict]:
     """Return (tool_name, tool_input) across Claude/Grok/Hermes and Antigravity toolCall payloads."""
     if isinstance(payload.get("toolCall"), dict):
@@ -71,47 +58,34 @@ _GIT_COMMIT = re.compile(
     rb"\s+(?:commit|merge|cherry-pick|revert|am|rebase)(?![\w.-])")
 
 
-def cause_notes(payload: dict) -> list:
-    """End-of-turn gate findings, reported now. Never raises; silence on any error."""
+def commit_note(payload: dict) -> str:
+    """What the commit just made left unfinished, else ''. Never raises."""
     tool, tool_input = _unpack_payload(payload)
     if tool not in SHELL_TOOLS:
-        return []
+        return ""
     text = str(tool_input.get("command") or tool_input.get("cmd") or "")
     command = text.lower().encode("utf-8", "replace")
     # "commit" must be git's own subcommand in the same pipeline stage: a grep
     # for the word after `git show` is not a commit.
-    committed = bool(_GIT_COMMIT.search(command)) and b"--dry-run" not in command
-    writes = _NO_FILE.sub(b"", command)
-    wrote = any(needle in writes for needle in SHELL_WRITE_NEEDLES)
-    if not committed and not wrote:
-        return []
+    if not _GIT_COMMIT.search(command) or b"--dry-run" in command:
+        return ""
     from pathlib import Path
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
         sys.path.insert(0, here)
     reported = payload.get("cwd")
     cwd = Path(reported) if reported and os.path.isdir(reported) else Path(os.getcwd())
-    notes = []
-    if committed:
-        try:
-            import completeness_gate
-            notes.append(completeness_gate.post_commit_notice(payload, cwd, text))
-        except Exception:
-            pass
-    if wrote:
-        try:
-            import assumption_gate
-            notes.append(assumption_gate.post_write_notice(payload, cwd))
-        except Exception:
-            pass
-    return [note for note in notes if note]
-
-
-def answer(notes: list) -> str:
-    if not notes:
+    try:
+        import completeness_gate
+        return completeness_gate.post_commit_notice(payload, cwd, text)
+    except Exception:
         return ""
-    return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                                "additionalContext": "\n".join(notes)}})
+
+
+def answer(note: str) -> str:
+    if not note:
+        return ""
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}})
 
 
 def _read_stdin(timeout: float = 2.0) -> bytes:
@@ -143,13 +117,9 @@ def selftest() -> int:
         subprocess.run(["git", "init", "-q", tmp], check=True, capture_output=True)
         for key, value in (("user.email", "t@t"), ("user.name", "t"), ("commit.gpgsign", "false")):
             subprocess.run(["git", "-C", tmp, "config", key, value], check=True, capture_output=True)
-        assert answer([]) == ""
-        for quiet in (b"ls 2>&1", b"ls 2>/dev/null", b"ls >/dev/null 2>&1", b"dir > $null", b"x > nul"):
-            assert b">" not in _NO_FILE.sub(b"", quiet), quiet
-        for write in (b"ls > out.txt 2>&1", b"echo x >> run.ps1", b"echo x > nul.txt", b"echo x &> all.log"):
-            assert b">" in _NO_FILE.sub(b"", write), write
-        # At-cause notes: a version bump commit that leaves the release
-        # inconsistent is reported by the commit's own tool call, once.
+        assert answer("") == ""
+        # A version bump commit that leaves the release inconsistent is reported
+        # by the commit's own tool call, once.
         saved_local = os.environ.get("LOCALAPPDATA")
         os.environ["LOCALAPPDATA"] = os.path.join(tmp, ".state")
         try:
@@ -160,31 +130,21 @@ def selftest() -> int:
             subprocess.run(["git", "-C", tmp, "add", "-A"], check=True, capture_output=True)
             subprocess.run(["git", "-C", tmp, "commit", "-qm", "release"], check=True, capture_output=True)
             commit = {"tool_name": "Bash", "tool_input": {"command": "git commit -m bump"}, "cwd": tmp}
-            assert cause_notes(commit) == [], "a consistent release must stay silent"
+            assert commit_note(commit) == "", "a consistent release must stay silent"
             with open(os.path.join(tmp, "VERSION.txt"), "wb") as fh:
                 fh.write(b"Thing 1.1.0\n")
             subprocess.run(["git", "-C", tmp, "commit", "-qam", "bump"], check=True, capture_output=True)
-            notes = cause_notes(commit)
-            assert len(notes) == 1 and "CHANGELOG.md" in notes[0] and "end-of-turn" in notes[0], notes
-            assert cause_notes(commit) == [], "the same finding is said once"
+            note = commit_note(commit)
+            assert "CHANGELOG.md" in note and "end-of-turn" in note, note
+            assert "CHANGELOG.md" in json.loads(answer(note))["hookSpecificOutput"]["additionalContext"]
+            assert commit_note(commit) == "", "the same finding is said once"
             # A host may report the folder the command ended in, not the one it started in.
             os.mkdir(os.path.join(tmp, "sub"))
             shutil.rmtree(os.environ["LOCALAPPDATA"])  # what was said before
             moved = {"tool_name": "Bash", "tool_input": {"command": "cd sub && git commit -m bump"}, "cwd": os.path.join(tmp, "sub")}
-            assert len(cause_notes(moved)) == 1, "a commit after `cd sub` was not looked at"
-            assert cause_notes({"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": tmp}) == []
-            assert cause_notes({"tool_name": "Write", "tool_input": {"file_path": os.path.join(tmp, "VERSION.txt")}, "cwd": tmp}) == []
-            # A shell-written config file naming a drive this machine lacks.
-            if os.name == "nt":
-                import string
-                free = next(d for d in reversed(string.ascii_uppercase) if not os.path.exists(d + ":\\"))
-                with open(os.path.join(tmp, "run.ps1"), "wb") as fh:
-                    fh.write(("& '" + free + ":\\Tools\\bin\\thing.exe' --go\r\n").encode())
-                write = {"tool_name": "PowerShell", "tool_input": {"command": "Set-Content run.ps1 ..."}, "cwd": tmp}
-                notes = cause_notes(write)
-                assert len(notes) == 1 and "run.ps1" in notes[0] and "path check" in notes[0], notes
-                merged = json.loads(answer(notes))["hookSpecificOutput"]["additionalContext"]
-                assert "path check" in merged
+            assert commit_note(moved), "a commit after `cd sub` was not looked at"
+            assert commit_note({"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": tmp}) == ""
+            assert commit_note({"tool_name": "Write", "tool_input": {"file_path": os.path.join(tmp, "VERSION.txt")}, "cwd": tmp}) == ""
         finally:
             if saved_local is None:
                 os.environ.pop("LOCALAPPDATA", None)
@@ -217,7 +177,7 @@ def main() -> int:
         return 0
     ag_host = isinstance(payload.get("toolCall"), dict)  # Grok sends hookEventName too
     try:
-        text = answer(cause_notes(payload))
+        text = answer(commit_note(payload))
     except Exception as exc:  # never fail the tool call
         sys.stderr.write("post_tool_hook skipped: %s\n" % exc)
         if ag_host:

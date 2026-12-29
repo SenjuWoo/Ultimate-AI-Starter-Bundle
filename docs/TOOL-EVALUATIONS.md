@@ -1,5 +1,23 @@
 # Tool evaluations
 
+## 2026-12-29 — Pins and MCP start-up (v9.13.0)
+
+| Item | Version / Change | Verdict | Evidence |
+|---|---|---|---|
+| `@upstash/context7-mcp` | `4.9.20` -> `4.9.21`, started from a local copy | **Adopted** | `audit_catalog_versions.py --verify --apply` PASS (2 -> 2 tools, 5,895 bytes); `pinned_mcp.py context7` installs the release once (120 packages, 56 MB, 5 s) and the file answers `initialize` and `tools/list`. Reason: one damaged folder in npm's shared `_npx` cache kept context7 down in every app for 13 hours, and npx adds four processes per chat. npx stays the fallback. |
+| `IvanMurzak/Unity-MCP` | `2.3.0` -> `2.4.0` | **Adopted** | `--verify --apply` PASS (minor, publisher unchanged); `unity-mcp-cli@2.4.0` resolves on npm; the release fixes a query `set` that reported success without a change. Live Unity handshake not run. |
+| `walidboulanouar/freefall` | `v0.3.2` -> `v0.4.0` (`e2644207c196d70f737a4a4260e30a34baefe470`) | **Adopted (opt-in)** | Built through `pinned_mcp.py freefall`; handshake 9 -> 9 tools, schema 4,726 -> 5,179 bytes; the acting tools still default to dry-run without the paired app. The Windows preview MSI was not installed. |
+| `mcp-for-blender` | `2.7.0` -> `2.7.1` | **Declined** | Only an affiliate link and its add-on number changed; same 14 tools and 31,999 bytes. |
+| Hermes start-up | bundle MCP servers start on first use (`uabs_hermes_mcp_shim.py`) | **Added** | Hermes 1.1.2 starts every server of every profile at launch: 197 child processes, 5.3 GB, 69% of it copies of context7, headroom and the toolbox. With the shim and a day-old tool cache: 0 child processes, the same 12 tools, first call 1.5 s. It runs only when `hermes_mcp_lazy.py --prove` passed on exactly these Hermes sources. |
+
+### Superpowers, the toolbox and the skill pages (same day)
+
+| Item | Version / Change | Verdict | Evidence |
+|---|---|---|---|
+| `obra/superpowers` | `7.0.2` -> `7.1.0` (`522986dabe61`) | **Adopted** | Merged three-way over the bundle's copies. It stops a finished branch from deleting never-committed files and checks a worktree's base commit. Upstream's own script and browser tests pass on our copies, except one ownership case that depends on Windows folder ownership. Not taken: the rule that work never happens on `main`; the project's own branch rule decides. |
+| `mcp` (toolbox, `uabs-toolbox` 1.0.9) | `1.30.0` -> `2.4.1` | **Adopted** | 1.0.8 never answered `server/discover`, the first request of newer clients; 1.0.9 answers it and `initialize`. `TESTS/test_toolbox.py` covers both protocol generations, HTTP servers and command options. |
+| Generic reference pages | 92 pages of `game-modding`, `reliability-engineering`, `verification-discipline` and `reasoning-discipline` removed | **Trimmed** | Each page was read. They held advice a current model already follows. Facts, owner rules and commands moved into the four routers and into one table with the source and the known trap per game (`game-modding/references/games.md`). |
+
 ## 2026-12-28 — Hermes lazy OpenRouter hook, unity-mcp 2.3.0 and PROJECT-MAP (v9.12.0)
 
 | Item | Version / Change | Verdict | Evidence |
@@ -25,7 +43,7 @@
 | `walidboulanouar/freefall` (MIT) | `v0.3.1` (`88520b21c6afdb85ad616d3486ca6cf988a40eeb`) | **Adopted (opt-in `freefall` profile + `uabs-toolbox` on-request)** | Built in 17 s on Windows Python 3.14 via `uv venv` + `uv pip install --only-binary :all: --no-binary freefall` (avoids PyPI name collision with unrelated `freefall` 1.0.0b1). MCP handshake PASS: 9 tools, 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 est). `freefall doctor` PASS on Windows. Works with any model string (`openrouter:`, `anthropic:`, `gemini:`, `deepseek:`, `ollama:`, `lmstudio:`, `vllm:`, `openai-compatible:`, or `chatgpt:` via existing signed-in `codex` CLI — no OpenAI Skydive Pro tier). Reachable from Claude, Codex, Grok, Kimi, Hermes and Antigravity via `toolbox` on request or `-Enable freefall -Global`; never auto-detected. Windows limitation: standalone `freefall mcp` runs `freefall_observe`/`freefall_decide` and keeps `freefall_run_task`/`freefall_act` in `dry-run`; live Background mode via MCP requires pairing with the optional unsigned preview `Freefall-windows-x64.msi` (`b77bcde14680b6ed3bdc911cbbb604e88d149e8f4d581507bfbb9a40cf45cddc`) running `freefall-brain.cmd` + `freefall-windows --mode background --private <APP>`. Drive mode is refused in `freefall-windows`. Optional `voice`/`local-stt` extras are not installed by default. |
 | `sequential-thinking` (`@modelcontextprotocol/server-sequential-thinking`, MIT) | `2026.7.4` -> `2.2.2` (now tracked in `CATALOG.json`) | **Adopted (opt-in `reasoning` profile)** | Signed npm integrity verified, no install scripts, MIT. Windows MCP handshake PASS: 1 tool (`sequentialthinking`), 2,801 compact UTF-8 schema bytes (~700 bytes/4 est vs 4,587 bytes on `2026.7.4`, -39%). |
 | `impeccable` / `impeccable:skill` | `3.6.1` / `4.1.3` vs `4.13.21` | **Hold kept** | Upstream HEAD `crates/detect/src/regex_matchers.rs` still defines `SCRIPT_BLOCK_RE` and `STYLE_BLOCK_RE` with `</{s}>`, so malformed close tags still leak. |
-| `ponytail` / `superpowers` / `firecrawl-mcp` / `omni` | `5.3.3`->`5.4.0`, `7.0.2`->`7.1.0`, `3.40.0`->`3.47.0`, `0.7.11`->`0.9.5` | **Holds kept** | `ponytail` 5.4.0 refactors patched files; `superpowers` 7.1.0 changed publisher `obra` -> `arittr`; `firecrawl-mcp` 3.47.0 removed `firecrawl_agent`, `firecrawl_agent_status`, `firecrawl_find_tools`; `omni` is informational only. |
+| `ponytail` / `superpowers` / `firecrawl-mcp` / `omni` | `5.3.3`->`5.4.0`, `7.0.2`->`7.1.0`, `3.40.0`->`3.47.0`, `0.7.11`->`0.9.5` | **Holds kept** | `ponytail` 5.4.0 refactors patched files; `superpowers` 7.1.0 changed publisher `obra` -> `arittr` (corrected 2026-12-29: `arittr` is a maintainer of the same repository; adopted in v9.13.0); `firecrawl-mcp` 3.47.0 removed `firecrawl_agent`, `firecrawl_agent_status`, `firecrawl_find_tools`; `omni` is informational only. |
 | `pillow` (`universal-modder` Dependabot #643) | `13.0.0` (`GHSA-rr9w-vmjp-9cg9`) | **Unchanged (no upstream fix)** | Pillow `13.0.0` remains latest on PyPI; no Python file in the bundle uses `ImageMath`. |
 | `COMPANIONS.json` recommended pins | `addyosmani/agent-skills` `702dac3b`, `mattpocock/skills` `688f28b1`, `awesome-gamedev-agent-skills` `2edd54a2` | **Updated** | Six concrete upstream rules folded into canonical references (`domain-modeling`, `deprecation-and-migration`, `api-and-interface-design`, `performance-optimization`, `security-hardening`, `grilling`). |
 | Bloat pruning | `ponytail/benchmarks/` + `impeccable/scripts/node_modules/` non-runtime files | **Removed 271 files (1.82 MB)** | Deleted 30 unused benchmark files (254.9 KB) and 241 non-runtime `src/`, `l10n/`, `__fixtures__/`, `.d.ts`, `.map`, and `.md` files (1,564.2 KB) while keeping all `package.json`, `LICENSE*`, and runtime JS/JSON files. |
@@ -322,7 +340,7 @@ model calls.
 | `ponytail` | 5.3.3 -> 5.4.0 | **HOLD** (structured `compatibility_hold`) | Upstream 5.4.0 refactors `hooks/band/*` and adds `/ponytail-task-to-pr` plus new hooks; the vendored tree carries UABS security/escaping patches (`hooks/ponytail-instructions.js` ReDoS regex, `hooks/band/register.tsx` regex escaping, `hooks/band/metrics.ts` CSV escaping). The 2026-12-12 review retained 5.3.3; re-audit and merge the upstream delta before adopting. |
 | `codeburn` | 0.9.28 -> 0.9.29 | **ADOPT** | npm integrity present and signed, maintainers unchanged, no install script, MIT, patch jump. |
 | `blender-mcp` (`mcp-for-blender`) | 2.5.2 -> 2.6.4 | **ADOPT** | sha256 digests present, licence/author unchanged, minor jump; handshake PASS 12 -> 13 tools (added `render_cloud`), 25,214 -> 27,991 compact schema bytes. The `engine-blender` profile pin and `install-addon` command moved to 2.6.4 with the catalog. |
-| `superpowers` | 7.0.2 -> 7.1.0 | **HOLD** | Publisher changed `obra` -> `arittr`; also touches files carrying UABS security/compaction deltas (2026-12-12 review). |
+| `superpowers` | 7.0.2 -> 7.1.0 | **HOLD** | Publisher changed `obra` -> `arittr` (corrected 2026-12-29: a maintainer of the same repository; adopted in v9.13.0); also touches files carrying UABS security/compaction deltas (2026-12-12 review). |
 | `firecrawl-mcp` | 3.40.0 -> 3.43.1 | **HOLD** | tools/list 28 -> 28, removed/renamed `firecrawl_find_tools`, added `firecrawl_research_lookup_protein`, schema bytes 96,708 -> 106,347. |
 | `unity-mcp` | 2.1.1 -> 2.2.0 (2026-12-23) | adopted | `audit_catalog_versions.py --verify` PASS (minor jump, publisher unchanged); the CLI and the OpenUPM package resolve. No live Editor handshake. |
 | `unity-mcp` | 1.11.1 -> 2.1.0 | **HOLD** | Major jump needs a manual check; handshake impossible without a Unity project with the plugin installed. |
@@ -1168,7 +1186,7 @@ what each one removes beyond bytes:
 | Filter | Silently gone |
 |---|---|
 | `rtk ls -la` | **timestamps and owner**, and sizes rounded (`36.6K` for 37,481 B) — the two usual reasons to pass `-la` |
-| `rtk grep` | middle path segments (`TOOLS/.../hooks/assumption_gate.py`) |
+| `rtk grep` | middle path segments (`TOOLS/.../hooks/pre_tool_hook.py`) |
 | `rtk find` | directory prefixes, stripped or regrouped |
 
 In each case the saving is real and the output has stopped being a value you can
@@ -1178,7 +1196,16 @@ So the blanket claim was false for the one subcommand where an archive matters
 most — a test runner, where you filter to the failure and may then want the
 full log. `rtk test` prints the path to it. Both documents now say this.
 
-### Broad hook rejected; narrow hook adopted (re-probed 2026-09-02)
+### Narrow hook retired (2026-12-29)
+
+The bundle's own `rtk_safe_hook.py`, adopted below, is gone in 9.13.0. Replaying
+38,301 recorded shell commands from daily use found none it could rewrite: agents
+write `cd x && git status` or add a pipe, and the hook rightly left those alone.
+Every command still paid for the check. RTK stays installed as a command, and the
+short routing rule stays in the instructions. Harness:
+`test_rtk_is_a_command_and_never_a_rewrite_hook`.
+
+### Broad hook rejected; narrow hook adopted (re-probed 2026-09-02, superseded above)
 
 The 2026-08-27 verdict rejected RTK's whole hook. That was too binary. Re-probing
 0.47.0 preserved a small safe subset and also showed that upstream's rewrite
@@ -1209,8 +1236,7 @@ table. Byte savings are not fidelity: the large diff omitted 5,515 changed
 lines, so broad diff routing remains rejected.
 
 Harnesses: `test_rtk_is_documented_as_a_git_tool_not_a_general_filter` keeps the
-measurement caveats; `test_rtk_safe_hook_is_default_narrow_and_self_testing`
-keeps the implementation boundary.
+measurement caveats.
 
 
 ## 2026-08-29 — image-to-3D, UI craft, and capability discovery
@@ -1902,7 +1928,7 @@ Nothing was reverted. No installed hook or tool differed from source, and the in
 
 | Tool | Limit | Source |
 |---|---|---|
-| Codex | 32 KiB (bytes) of instruction content; the rest is cut with a warning | `DEFAULT_PROJECT_DOC_MAX_BYTES = 32 * 1024`, openai/codex `codex-rs/config/src/config_toml.rs` |
+| Codex | 32 KiB (bytes) of **project** instruction content; the rest is cut. The global file is loaded in full, with a warning when both together pass the limit (corrected 2026-12-29: a 47,958-byte global file loaded uncut) | `DEFAULT_PROJECT_DOC_MAX_BYTES = 32 * 1024`, openai/codex `codex-rs/config/src/config_toml.rs`; `core/src/agents_md_manager.rs` at rust-v0.179.0 |
 | Hermes | `max(20,000, window tokens x 4 x 0.06)` characters per context file unless `context_file_max_chars` is set; past it the middle is removed (70% head, 20% tail) | installed `agent/prompt_builder.py` |
 | Claude Code | none; a warning past 40,000 characters per file and 120,000 in total | installed binary 2.1.335 |
 | Grok | none ("loaded in full, with no size cap") | docs.grok.com project rules |
@@ -1915,8 +1941,8 @@ The two Stop gates (release consistency, machine paths) reported at the end of t
 
 ### Not changed, with reasons
 
-- `skillListingBudgetFraction` stays 0.02: about 70 described skills need roughly 1.6% of a 200k window after the name-only overrides; the documented default 0.01 drops descriptions again. The guide said 0.03 and now matches the shipped value.
-- Shared hook plumbing (stdin reader, session scope, first-report ledger) stays duplicated in `completeness_gate.py` and `assumption_gate.py`: each hook must start and leave without importing a sibling, and the dispatcher's parity test already keeps them equal.
+- `skillListingBudgetFraction` stays 0.02: about 70 described skills need roughly 1.6% of a 200k window after the name-only overrides; the documented default 0.01 drops descriptions again. The guide said 0.03 and now matches the shipped value. (2026-12-29: the whole listing, with the app's own and claude.ai skills, measured 15.1k tokens.)
+- Shared hook plumbing was duplicated in the two Stop gates so each could start without importing a sibling. Settled in 9.13.0: the machine-path gate is retired, one Stop gate is left.
 - Superpowers plugin bootstrap versus the canonical `using-superpowers` text: decided 2026-12-24, see the entry at the top.
 
 ## 2026-12-12 — Harness² (`google-research/harness2`): not bundled; runtime rejected, method mostly already ours
@@ -1998,7 +2024,7 @@ numbers:
 
 | Harness² component | Bundle equivalent | Verdict |
 |---|---|---|
-| system prompt | `SOUL.md` + AIO-INSTRUCTION, wired-prefix hash pinned, per-host caps measured (Codex 32 KiB bytes, Hermes window fraction, Claude warn >40k chars) | covered, capped |
+| system prompt | `SOUL.md` + AIO-INSTRUCTION, wired-prefix hash pinned, per-host caps measured (Codex 32 KiB for project files, Hermes window fraction, Claude warn >40k chars) | covered, capped |
 | guardrails | preamble rules + 15 hooks (`completeness_gate`, `evidence_guard`, …) | covered, enforced in the tool loop |
 | memory | `STATE.md` / `MEMORY.md`, `lesson-inbox/`, field reports — evidence + confidence required before fold-in | covered, stricter bar |
 | tool guidance | `capability-profiles`, `tool-discovery`, MCP profiles (parked by default) | covered |

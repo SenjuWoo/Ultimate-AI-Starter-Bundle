@@ -99,9 +99,11 @@ What follows from it:
   same as an Opus main-chat request, so a second Opus saves nothing and
   re-reads the files. A Sonnet chat hands hard or large packages to
   `implementer`.
-- **Cache lifetimes are right as shipped.** A 5-minute cache on main chats
-  would cost 16% more (idle gaps re-write the context); a 1-hour cache on
-  subagents would cost 7% more.
+- **Cache lifetime depends on the role.** A 5-minute cache on main chats would
+  cost 16% more (idle gaps re-write the context). `implementer` waits minutes on
+  builds, so it carries a 1-hour cache (`experimental: cacheTtl: 1h`): replaying
+  80 recorded runs costs 22-38% less input. `verifier` and `researcher` rarely
+  pause and would cost 8-35% more with it, so they keep five minutes.
 - **The compaction window is right at `auto`.** Never compacting costs 131%
   more; 500k costs 7% more; 250k and 200k save 5% and 10% while compacting
   about 2 and 2.5 times as often.
@@ -152,13 +154,14 @@ finished sooner" is a judgment the numbers bound, not a measurement.
 ### The other apps
 
 Each app's own documentation names a different lever. The bundle sets the
-ones that cannot break an account. Its Codex, Grok, Kimi and Hermes starters name
-a default model, and a model you already chose is kept:
+ones that cannot break an account. Its Codex, Kimi and Hermes starters name
+a default model (Grok's leaves the choice to Grok), and a model you already
+chose is kept:
 
 | App | Helper agents | Cost lever its docs give | What the bundle does |
 | --- | --- | --- | --- |
 | Codex | overrides built-in `worker`, `explorer`; custom TOML files in `~/.codex/agents/` | `model`, `model_reasoning_effort`, `model_verbosity` per agent; `[agents] max_depth`, `max_threads` | Pins every agent (`worker`, `verifier`, `researcher`, `explorer` read-only, `runner`) to `gpt-6.3-astra` with `model_verbosity = "low"` (fast and cheap; the older models are not good enough). `uabs codex-models` moves the roles that fit to another 6.3 or newer model once Codex lists one: Sol builds, Terra researches, Luna explores and runs commands; the main session and `verifier` stay on Astra. Plus `[agents]` caps (`max_depth=1`, `max_threads=6`) and `codex-agent-team` routing |
-| Grok | built-in `general-purpose`, `explore`, `plan`; files in `~/.grok/agents/` | `[subagents.models]` routes a type to a lighter model | Adds `runner`, `researcher`, `verifier` (no edit tool, no nested spawns); stops Grok loading Claude's instruction file and agents |
+| Grok | built-in `general-purpose`, `explore`, `plan`; files in `~/.grok/agents/` | `[subagents.models]` routes a type to a lighter model | Adds `runner`, `researcher`, `verifier` (no file-writing tools, no nested spawns); stops Grok loading Claude's instruction file |
 | Antigravity | built-in `self`, `browser`, `research`, `deepagent`, `review-agent`; files in `~/.gemini/config/agents/` | `Model` parameter on `invoke_subagent` (`inherit`, `flash_lite`, `flash`, `pro`) | Adds `scout`, `runner`, `worker`, and `verifier` (omitting `model:` per `migrate-agent-settings` so they inherit unless the caller passes `Model="flash_lite"` for `scout`/`runner` or `Model="flash"` for `worker`/`verifier`/`browser`) |
 | Kimi Code | built-in `coder`, `explore`, `plan` | none in config; the `Agent` tool takes a model per call | Routing text only |
 | Hermes | `delegation` routes; children are capped at a 5-minute cache | `delegation.model`, `max_concurrent_children`, `max_spawn_depth` | Two routes, two children at a time, depth 1, 1-hour cache on the main model, compression at 320k |
@@ -167,8 +170,10 @@ Grok reads Claude Code's files unless told not to. With the pack installed
 for both, `grok inspect` showed Claude's `CLAUDE.md` loaded next to Grok's
 own instruction file (the same contract twice, about 7,900 tokens a session)
 and the seven Claude agents offered with model names Grok cannot route. The
-installer now turns off `rules` and `agents` under `[compat.claude]` as well
-as hooks, MCP servers and skills.
+installer now turns off `rules` under `[compat.claude]` as well as hooks, MCP
+servers and skills. `agents = false` is set too, but Grok 1.0.106 still lists
+the Claude agents; its own `runner`, `researcher` and `verifier` are the ones to
+use there.
 
 ## Claude Code per request (2026-12-02, 30 days, ~18k requests)
 
@@ -188,7 +193,7 @@ responses two to three times and missed advisor calls.
 | Main request context with `autoCompactWindow` 750000 | median 287k, p90 507k; 40% of re-read tokens above 400k | Claude Code's `auto` compacts near 367k (measured after the switch: compactions at ~365k, back to ~120k). The doctor warns on any window above 400k. A per-model value does not retire the top-level key: it still applies to every model without one. |
 | Fresh main session baseline | ~100k tokens | About half is the desktop app's own tool schemas; the bundle's part (skill listing, CLAUDE.md, MCP names, agent listing, hooks) is ~20%. |
 | `implementer` / `worker` first request | ~75k tokens | With no tools list they inherited every app UI tool. They now carry `disallowedTools` for those; verifier and researcher already started at ~25k. |
-| Advisor calls | 101, ~209k uncached input each, two thirds from subagents | Worker can no longer call it; the routing text states the cost. |
+| Advisor calls | 101, ~209k uncached input each, two thirds from subagents | Claude Code attaches the advisor to every subagent whatever `disallowedTools` says, so each role file now tells the agent not to call it. |
 | Images in tool results | 1,449; ~115M tokens of re-reads until the next compaction | `visual-verification` sets an image budget: crop, zoom or one contact sheet; `eyeproof` measures without sending an image. |
 | Domain skill descriptions | Obsidian family added to the name-only listing | Names stay; descriptions leave every request. |
 
@@ -252,10 +257,14 @@ not a bill. Plans and providers price these differently.
   agent of yours is kept; `-SkipProviderAgents` removes the bundle's copies.
 - **Codex defaults an existing config never got.** The starter `config.toml`
   is copied only when none exists, so `TOOLS/codex_config_defaults.py` fills
-  two keys when they are absent: `agents.default_subagent_reasoning_effort =
-  "medium"` (an ad hoc subagent otherwise inherits the main chat's effort) and
-  a `compact_prompt` that keeps the request, constraints, decisions, changed
-  files, proving commands and open steps through a history compaction. It also
+  two keys when they are absent: `features.omit_skill_descriptions = false`
+  (since Codex 0.176 the default lists skills by name only, so the "Use when"
+  text never reaches the model; about 3.9k more cached tokens per session) and
+  `agents.default_subagent_reasoning_effort = "medium"` (an ad hoc subagent
+  otherwise inherits the main chat's effort). A `compact_prompt` is written only
+  for a model provider that compacts on this PC: OpenAI and Azure logins compact
+  on their server and never read it, so there the durable record is `STATE.md`,
+  `PLAN.md` and `AGENTS.md`. The tool also
   removes `personality = "efficient"`, which an older starter template wrote
   and current Codex refuses to load. Each key is written only after every
   Codex binary on the machine loads a config containing it; model, main effort

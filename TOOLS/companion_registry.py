@@ -129,6 +129,9 @@ def merge_local(data, search_roots=None, directories=None):
         folder = _pick([row[0] for row in rows]) or rows[0][0]
         merged["companions"][cid] = next(entry for path, entry in rows if path == folder)
         merged["self_registered"][cid] = folder
+        # Its folder may carry any name (a local-only owner has no repository to be
+        # named after), so discover() is told where the manifest was read.
+        merged["companions"][cid]["self_registered_at"] = folder
     return merged
 
 
@@ -610,6 +613,9 @@ def discover(entry, search_roots, directories=None):
     pointer = pointer_root(entry)
     if pointer and all(_marker_present(pointer, m) for m in markers):
         return pointer, [pointer], "owner-pointer"
+    registered = entry.get("self_registered_at")
+    if registered and all(_marker_present(registered, m) for m in markers):
+        return registered, [registered], "self-registered"
     wanted = owner_names(entry)
     directories = directory_index(search_roots) if directories is None else directories
     candidates = [p for p in directories if _folder_key(os.path.basename(p.rstrip("\\/"))) in wanted
@@ -724,12 +730,20 @@ def main(argv=None):
         print(json.dumps(doc, indent=1))
         return 0
     own = data.get("self_registered") or {}
+    skills = {}
+    try:
+        import owner_skills
+        skills = owner_skills.summary(owner_skills.machine_rows(report)[0])
+    except (ImportError, OSError):
+        pass
     for cid, row in report.items():
         print("%-16s %-10s %s" % (cid, row["state"], row["path"] or row["repo"]))
         if row["source_path"] and row["source_path"] != row["path"]:
             print("%-16s %-10s %s" % ("", "source", row["source_path"]))
         if cid in own:
             print("%-16s %-10s %s" % ("", "manifest", os.path.join(own[cid], MANIFEST)))
+        if cid in skills:
+            print("%-16s %-10s %s" % ("", "skill", skills[cid]))
     for line in data.get("local_skipped") or []:
         print("%-16s %-10s %s" % ("", "skipped", line))
     if rec:

@@ -81,7 +81,7 @@ Every wired file ends up as, in order (no marker lines; the instruction
 ledger records where each managed block starts and ends):
 
 ```text
-<private operator profile + machine map>   (Claude, Codex, Grok, Kimi)
+<private operator profile + machine map>   (Claude, Codex, Grok, Kimi, Hermes)
 <agent-team routing>                       (Claude, Codex)
 <your own content, preserved exactly as written>
 <SOUL.md>

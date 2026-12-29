@@ -11,7 +11,12 @@ A client then starts the local file: no download, no build and no registry on an
 start. `npx github:owner/repo#commit` was measured against this and is not used:
 it builds again on every start, and npm 12 refuses Git packages by default.
 
-    python TOOLS/pinned_mcp.py godot-mcp     build it unless it is there; prints the file
+An "mcp-npx" component with a `local_entry` gets its pinned npm release installed the
+same way, into <state folder>/mcp-servers/<id>/<version>/. Started through npx, one
+damaged folder in npm's shared cache keeps such a server down in every app, and each
+chat runs four extra processes for it. npx stays the fallback without the local copy.
+
+    python TOOLS/pinned_mcp.py godot-mcp     build or install it unless it is there; prints the file
     python TOOLS/pinned_mcp.py --due         the same for each one this PC can use
     python TOOLS/pinned_mcp.py --check       list them; exit 1 when a due one is missing
     python TOOLS/pinned_mcp.py --toolbox     write the toolbox's copy of the server list
@@ -40,8 +45,10 @@ CATALOG = ROOT / "BUNDLED-TOOLS" / "CATALOG.json"
 PROFILES = ROOT / "BUNDLED-TOOLS" / "PROFILES.json"
 TOOLBOX = "toolbox-profiles.json"
 KIND = "mcp-git-build"
+NPM = "mcp-npx"
 STEP_LIMIT = 900
 DAY = 24 * 60 * 60
+KEEP_OLD = 60 * DAY     # an app that was closed or skipped may still start the version before
 
 
 class BuildError(Exception):
@@ -53,15 +60,36 @@ def components(catalog: Path = CATALOG) -> dict[str, dict]:
     return {row["id"]: row for row in rows if row.get("install") == KIND}
 
 
-def relative_entry(row: dict) -> str:
-    """Where the built file is, below the state folder. The commit is part of it."""
-    commit, entry = str(row.get("source_commit") or ""), str(row.get("entry") or "")
+def packages(catalog: Path = CATALOG) -> dict[str, dict]:
+    """The npm servers that are started from a local copy."""
+    rows = json.loads(Path(catalog).read_text(encoding="utf-8-sig"))["components"]
+    return {row["id"]: row for row in rows if row.get("install") == NPM and row.get("local_entry")}
+
+
+def pin(row: dict) -> str:
+    """The folder name of this build: the full commit, or the exact npm version."""
+    if row.get("install") == NPM:
+        version = str(row.get("version") or "")
+        if not re.fullmatch(r"\d+\.\d+\.\d+[\w.+-]*", version):
+            raise BuildError("%s: version must be exact, not %r" % (row.get("id"), version))
+        return version
+    commit = str(row.get("source_commit") or "")
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise BuildError("%s: source_commit must be a full 40 character commit, not %r" % (row.get("id"), commit))
+    return commit
+
+
+def relative_entry(row: dict) -> str:
+    """Where the built file is, below the state folder. The commit or version is part of it."""
+    at, entry = pin(row), entry_of(row)
     parts = entry.split("/")
-    if not parts or any(part in ("", ".", "..") or not re.fullmatch(r"[\w.-]+", part) for part in parts):
-        raise BuildError("%s: entry must be a path inside the repository, not %r" % (row.get("id"), entry))
-    return "/".join(("mcp-servers", row["id"], commit, entry))
+    if not parts or any(part in ("", ".", "..") or not re.fullmatch(r"@?[\w.-]+", part) for part in parts):
+        raise BuildError("%s: entry must be a path inside the build, not %r" % (row.get("id"), entry))
+    return "/".join(("mcp-servers", row["id"], at, entry))
+
+
+def entry_of(row: dict) -> str:
+    return str(row.get("local_entry" if row.get("install") == NPM else "entry") or "")
 
 
 def built(row: dict, state: Path) -> Path | None:
@@ -133,8 +161,14 @@ def build(row: dict, state: Path) -> Path:
 
 
 def _build(row: dict, state: Path, target: Path) -> Path:
-    builder = str(row.get("builder") or "npm")
-    if builder == "uv-venv":
+    package = ""
+    builder = "npm-package" if row.get("install") == NPM else str(row.get("builder") or "npm")
+    if builder == "npm-package":
+        needed = ("node", "npm")
+        package = next((arg for arg in map(str, row.get("npx_args") or []) if arg.endswith("@" + pin(row)) and not arg.startswith("-")), "")
+        if not package:
+            raise BuildError("%s: npx_args name no package at version %s" % (row["id"], pin(row)))
+    elif builder == "uv-venv":
         needed = ("git", "uv")
     elif builder == "npm":
         needed = ("git", "node", "npm")
@@ -145,20 +179,19 @@ def _build(row: dict, state: Path, target: Path) -> Path:
         if not path:
             raise BuildError("%s: %s is not installed" % (row["id"], name))
     home = state / "mcp-servers" / row["id"]
-    final, work = home / row["source_commit"], home / (".build-" + uuid.uuid4().hex[:8])
+    final, work = home / pin(row), home / (".build-" + uuid.uuid4().hex[:8])
     for left in home.glob(".build-*"):      # by a run that was killed
         if time.time() - left.stat().st_mtime > DAY:
             _remove(left)
     work.mkdir(parents=True)
-    git = [tools["git"], "-c", "core.longpaths=true", "-c", "core.autocrlf=false",
+    git = [tools.get("git"), "-c", "core.longpaths=true", "-c", "core.autocrlf=false",
            "-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"]
     quiet = ["--ignore-scripts", "--no-audit", "--no-fund"]
     try:
-        run(git + ["init", "-q"], work)
-        # Git checks what it receives against the commit id: this is that commit or an error.
-        run(git + ["fetch", "-q", "--depth", "1", source_url(row), row["source_commit"]], work)
-        run(git + ["checkout", "-q", "--detach", row["source_commit"]], work)
-        _remove(work / ".git")
+        if package:
+            run([tools["npm"], "install", "--prefix", ".", "--omit=dev", "--no-package-lock"] + quiet + [package], work)
+        else:
+            fetch(git, row, work)
         if builder == "uv-venv":
             base_py = user_env("UABS_PYTHON") or sys.executable
             venv_dir = work / ".venv"
@@ -169,12 +202,12 @@ def _build(row: dict, state: Path, target: Path) -> Path:
             pkg = str(row.get("package_name") or row["id"])
             py_exe = venv_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
             run([tools["uv"], "pip", "install", "--python", str(py_exe), "--only-binary", ":all:", "--no-binary", pkg, str(work)], work)
-        else:
+        elif builder == "npm":
             run([tools["npm"], "ci", "--include=dev"] + quiet, work)
             run([tools["npm"], "run", "build"], work)
             run([tools["npm"], "prune", "--omit=dev"] + quiet, work)
-        if not (work / row["entry"]).is_file():
-            raise BuildError("%s: the build finished without %s" % (row["id"], row["entry"]))
+        if not (work / entry_of(row)).is_file():
+            raise BuildError("%s: the build finished without %s" % (row["id"], entry_of(row)))
         for attempt in range(5):
             try:
                 if final.exists() and not target.is_file():     # damaged: out of the way first
@@ -191,7 +224,20 @@ def _build(row: dict, state: Path, target: Path) -> Path:
                 time.sleep(1)           # a virus scanner still reads the new files
     finally:
         _remove(work)
+    older = sorted((path for path in home.iterdir() if path.is_dir() and path != final and not path.name.startswith(".")),
+                   key=lambda path: path.stat().st_mtime, reverse=True)
+    for path in older[1:]:
+        if time.time() - path.stat().st_mtime > KEEP_OLD:
+            _remove(path)
     return target
+
+
+def fetch(git: list[str], row: dict, work: Path) -> None:
+    run(git + ["init", "-q"], work)
+    # Git checks what it receives against the commit id: this is that commit or an error.
+    run(git + ["fetch", "-q", "--depth", "1", source_url(row), row["source_commit"]], work)
+    run(git + ["checkout", "-q", "--detach", row["source_commit"]], work)
+    _remove(work / ".git")
 
 
 def write_toolbox(state: Path, catalog: Path = CATALOG, profiles: Path = PROFILES) -> list[str]:
@@ -243,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
-    ap = argparse.ArgumentParser(description="Build MCP servers that are pinned to a commit")
+    ap = argparse.ArgumentParser(description="Build or install MCP servers at their pinned commit or version")
     ap.add_argument("id", nargs="?", help="catalog component to build")
     ap.add_argument("--due", action="store_true", help="build each one whose program is installed here")
     ap.add_argument("--check", action="store_true", help="list them and change nothing; exit 1 when a due one is missing")
@@ -263,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("%s%s" % (state / TOOLBOX, " (not built: %s)" % ", ".join(waiting) if waiting else ""))
         return 0
-    rows = components(args.catalog)
+    rows = {**components(args.catalog), **packages(args.catalog)}
     if args.id and args.id not in rows:
         print("%s: not a component this tool builds (%s)" % (args.id, ", ".join(sorted(rows)) or "none"), file=sys.stderr)
         return 1
@@ -277,6 +323,9 @@ def main(argv: list[str] | None = None) -> int:
         needs = row.get("build_when_env")
         if not args.id and needs and not user_env(needs):
             print("%s: not needed, %s is not set" % (name, needs))
+            continue
+        if not args.id and row["install"] == NPM and not (which("node") and which("npm")):
+            print("%s: not installed, Node is missing" % name)
             continue
         try:
             path = built(row, state) if args.check else build(row, state)

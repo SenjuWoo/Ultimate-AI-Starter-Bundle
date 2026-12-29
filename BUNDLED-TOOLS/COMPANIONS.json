@@ -332,7 +332,7 @@
         "cli": "minecraft-forge",
         "mcp": false,
         "skills": [
-          "minecraft-*"
+          "minecraft-forge"
         ],
         "gui": false
       },
@@ -1247,7 +1247,7 @@
     "awesome-gamedev-agent-skills": {
       "title": "awesome-gamedev-agent-skills",
       "repo": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
-      "pin": "2edd54a2af7234030770e862b155057df79988be",
+      "pin": "07bce98d05ba2a91b191a1e5fc543d9ea53dc6d1",
       "license": "Apache-2.0",
       "engines": [
         "godot",
@@ -1269,7 +1269,7 @@
     "mattpocock-skills": {
       "title": "mattpocock/skills",
       "repo": "https://github.com/mattpocock/skills",
-      "pin": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "pin": "558baad362af1352fb24c7998d758ba15ed8d581",
       "license": "MIT",
       "adapted_from": "f72828b1963140a33111a18bb3c4c64ebac305bc",
       "adapted_into": [

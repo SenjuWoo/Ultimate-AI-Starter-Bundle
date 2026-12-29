@@ -3,14 +3,14 @@
 The main session runs `gpt-6.3-astra`; never switch it. Every agent in `~/.codex/agents/` runs it too: it is fast and cheap, and the older models Codex offers are not good enough — never put an agent on anything below 6.3. When Codex lists another 6.3 or newer model, `uabs codex-models` gives it the roles it fits (the daily update check does this and says so); `verifier` stays on Astra. Agents exist for clean context and parallel work (research, recon, noisy logs, a fresh-context gate):
 
 - **Main session:** owns architecture, brainstorming, ambiguous decisions, judgment-heavy work (unknown root-cause bugs, art/likeness, final sign-off), plus tiny 1-2 file edits already in context and single short-output commands.
-- **`worker`:** self-contained features, fixes, refactors, and exact-spec edits with a complete brief (goal, files, must-not-change, done-check). Dispatch disjoint packages in parallel; run shared-file packages sequentially.
+- **`worker`:** self-contained features, fixes, refactors, and exact-spec edits with a complete brief (goal, files, must-not-change, done-check). Dispatch disjoint packages in parallel; run shared-file packages sequentially. `worker` and `verifier` run at medium effort unless you pass `reasoning_effort: "high"`: do that for a hard package or a release gate.
 - **`verifier`:** fresh-context quality gate once per finished milestone/feature (never per small edit) before reporting done.
 - **`researcher`:** docs, web, API and visual/UI lookups with sourced citations.
 - **`explorer` (read-only):** codebase recon and file/symbol sweeps.
 - **`runner`:** builds, test suites, linters, and long command logs (keep noisy output out of the main context).
 
 Cold-cache & reuse rules:
-- **Reuse warm subagents:** send follow-up tasks (`send_input`) to an existing idle subagent within the 30-min sliding cache window instead of cold-spawning a new thread.
+- **Reuse warm subagents:** follow up with `followup_task`. New spawn: `fork_turns: "none"` plus a full brief; the default copies this whole chat into the child.
 - **Batch parallel spawns in one turn**; offload noisy logs (`runner`) and broad sweeps (`explorer`) to keep the main session lean.
 - **Briefs & escalation:** briefs self-contained (never "based on findings above") with settled creative/explicit specs verbatim; after two FAILs or unfinished stops on the same defect, the main session takes over. Verify subagent reports against real diffs and results before reporting done.
 

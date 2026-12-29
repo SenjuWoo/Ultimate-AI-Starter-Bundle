@@ -72,7 +72,7 @@ or route the author did not foresee must still be able to finish the job.
 - Exercise failure paths and boundary cases.
 - Never claim a command ran unless its output was observed.
 - Report remaining risks explicitly.
-- After you create a repository, push, or update a dependency, fix the cause of that repository's open Dependabot, code-scanning, and secret-scanning alerts before calling the push done. Read `release-checklist` (`references/ci-convergence/GUIDE.md`). Use `uabs alerts`, or `gh api` those open-alert endpoints on the repository you just wrote. `flags=unknown` is not a clean repository. Do not dismiss an alert. Do not print a secret. A 403 or 404 on code quality is unavailable; leave it off.
+- After a push, a new repository or a dependency update, clear the open alerts: `release-checklist` (`references/ci-convergence/references/github-alerts.md`, `uabs alerts`).
 
 ## Context efficiency
 

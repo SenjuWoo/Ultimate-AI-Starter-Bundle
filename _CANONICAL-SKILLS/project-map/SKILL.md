@@ -23,8 +23,9 @@ It is **not** a status log and **not** a task list. One home per fact:
 
 Create when `PROJECT-MAP.md` is missing and the project has real structure: more
 than one source file, a build/test setup, hooks/routes/agents, or the user asks
-for a map. Run `uabs map init --root .` (never overwrites) and fill it from the
-files, not from memory.
+for a map. Run `uabs map init --root .` (never overwrites): it lists the files a
+scan found, each marked `unverified`. Replace those marks from the files, not
+from memory.
 
 Update a row whenever its fact stops being true. The triggers:
 
@@ -34,9 +35,9 @@ Update a row whenever its fact stops being true. The triggers:
 - Changing a build/test/run/release command.
 - Finishing a feature, fix or refactor that touched structure or wiring — do
   this before you claim the task is done.
-- `uabs map check --root .` reports a missing section, broken path, unmapped
-  top-level entry or stale verification; or a fresh session sees a row that no
-  longer matches the code.
+- `uabs map check --root . --strict` reports an empty section, broken path,
+  unmapped entry or files added since the stamp; or a fresh session sees a row
+  that no longer matches the code.
 
 For a small wording or value edit inside one file, update the map only if its
 role, contract or wiring changed. Never regenerate the whole map just to change
@@ -44,11 +45,11 @@ one row.
 
 ## Fill it in
 
-1. If no map exists, run `uabs map init --root .` and `uabs map scan --root .`
-   for a quick inventory (it never edits anything).
-2. Read the real entry points, manifests and the files you are mapping. Do not
-   list a file you have not read or whose role you guessed; write "unverified"
-   in Gaps instead.
+1. If no map exists, run `uabs map init --root .`; `uabs map scan --root .`
+   prints a longer inventory with test files and extension counts.
+2. Read the real entry points, manifests and the files you are mapping, then
+   replace each `unverified` with the role you read. An area you did not read
+   gets no guessed role: delete its row and name it in Gaps.
 3. Fill the required sections:
    - **Entry points** — each path that starts the program, route, hook, CLI or
      job, and what it starts.
@@ -70,8 +71,10 @@ uabs map check --root . --strict
 ```
 
 `stamp` only records today's date and the Git SHA; it does not prove the content.
-`check` exits 0 clean, 1 for broken paths or missing required sections (and
-unmapped entries with `--strict`), 2 when no map exists.
+`check` exits 0 clean, 2 when no map exists, and 1 for empty or missing sections,
+`unverified` rows and broken paths. It also compares the stamped commit with HEAD:
+files added or removed since are a warning, and with `--strict` an added file the
+map covers by neither name nor folder is an error, as is an unmapped entry.
 
 ## Keep it small — no context rot
 
@@ -86,7 +89,7 @@ unmapped entries with `--strict`), 2 when no map exists.
 - Delete stale rows instead of appending history; Git keeps the history.
 - Before finishing a change: run `git diff --name-only` (or the project's change
   list), open the map, update every row whose file, caller or command changed,
-  then run `uabs map check --root .` (and `--strict` when the map is maintained).
+  then run `uabs map check --root . --strict`.
 
 ## Research basis
 

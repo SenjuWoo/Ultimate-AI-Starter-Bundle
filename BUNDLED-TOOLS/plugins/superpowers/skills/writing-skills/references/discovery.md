@@ -7,14 +7,14 @@ describe and size a skill so agents find it and read it.
 
 **Frontmatter (YAML):**
 - Two required fields: `name` and `description` (see [agentskills.io/specification](https://agentskills.io/specification) for all supported fields)
-- `name`: letters, numbers and hyphens only
+- `name`: at most 64 characters; lowercase letters, digits and single hyphens, the same as the folder name
 - `description`: third person, says what the skill covers and when to load it; at most 1024 characters in the spec, 600 in this bundle's gate
   - Include the symptoms, situations and words a user would type
   - **NEVER summarize the skill's process or workflow** (see Skill Discovery Optimization below for why)
 
 ```markdown
 ---
-name: Skill-Name-With-Hyphens
+name: skill-name-with-hyphens
 description: [What it covers]. Use when [specific triggering conditions and symptoms]
 ---
 

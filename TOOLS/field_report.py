@@ -103,7 +103,8 @@ def resolve_owner_explained(owner, data=None, search_roots=None, bundle_root=Non
     whose uabs-companion.json carries the same id wins; without one the runtime
     stays the answer and `why` says so."""
     if str(owner).lower() == "bundle":
-        return "bundle", bundle_root or os.path.dirname(HERE), ""
+        import lesson_inbox
+        return "bundle", bundle_root or str(lesson_inbox.pack_root()), ""
     data = data or companion_registry.load()
     owner = owner_id(owner, data)
     roots = companion_registry.roots() if search_roots is None else search_roots

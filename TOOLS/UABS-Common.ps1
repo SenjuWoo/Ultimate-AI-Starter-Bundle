@@ -1762,6 +1762,16 @@ function Get-UabsShippedLaunches($Server) {
   return @()
 }
 
+function Get-UabsLocalPackageLaunch {
+  <# How to start an npm MCP server from the copy TOOLS\pinned_mcp.py installed, or $null when
+     there is none (offline install, no Node): the caller then writes the npx launch. #>
+  param($Component)
+  if (-not $Component -or -not $Component.local_entry -or -not (Get-Command node -ErrorAction SilentlyContinue)) { return $null }
+  $file = [IO.Path]::Combine((Get-UabsStateRoot), 'mcp-servers', [string]$Component.id, [string]$Component.version, ([string]$Component.local_entry -replace '/', '\'))
+  if (-not [IO.File]::Exists($file)) { return $null }
+  return @{ command = 'node'; args = @($file) }
+}
+
 function Test-UabsBundleLaunch {
   <# Did the bundle write the entry with this launch (see Get-UabsEntryLaunch)?
      An entry that names nothing to start is damaged, not someone's choice. #>
@@ -3661,6 +3671,27 @@ function Repair-UabsCodexLegacyHooks {
     } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force } }
   }
   $issues
+}
+
+function Get-UabsHookHandlerText($Handler) {
+  <# One command line for a hook handler in either of Claude Code's forms: the whole
+     line in `command`, or a program in `command` with its arguments in `args`. The
+     ownership checks compare this text, so both forms are recognised alike. #>
+  if ($null -eq $Handler) { return '' }
+  if ($Handler -is [Collections.IDictionary]) { $command = $Handler['command']; $list = $Handler['args'] }
+  else { $command = $Handler.command; $list = $Handler.args }
+  if ($command -isnot [string]) { return '' }
+  $parts = @($list | Where-Object { $_ -is [string] })
+  if (-not $parts.Count) { return $command }
+  return ('"' + $command + '" "' + $parts[0] + '" ' + (@($parts | Select-Object -Skip 1) -join ' ')).TrimEnd()
+}
+
+function Test-UabsClaudeDirectHooks {
+  <# True when the installed Claude Code starts a hook program directly (`args`, 2.1.139)
+     and matches `if` rules for Bash and PowerShell (2.1.147). An unknown version is an
+     old one: the shell form works everywhere. #>
+  $version = Get-UabsProcessVersion -Exe (Resolve-UabsProviderExe -Provider Claude)
+  return [bool]($version -and (Compare-UabsDottedVersion $version '2.1.147') -ge 0)
 }
 
 function Get-UabsCodexPosixOnlyScript {

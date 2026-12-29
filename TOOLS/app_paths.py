@@ -41,14 +41,19 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import companion_registry  # noqa: E402
+import owner_skills  # noqa: E402
 import uabs_launch  # noqa: E402
 
 IS_WIN = os.name == "nt"
 PATHEXT = (".com", ".exe", ".bat", ".cmd")
 
+VC_TOOLS = "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
+
 # Programs an agent starts by name. `exe` may be a pattern when the vendor puts
 # a version in the file name; such an app gets a launcher instead of a PATH
-# entry. `record_only` apps are listed in the machine map but not put on PATH.
+# entry. `record_only` apps are listed in the machine map but not put on PATH;
+# `launcher` apps get a launcher even though the file has the command's name, because
+# their folder holds much that must not land on PATH. `vswhere` is (component, file).
 APPS = (
     {"id": "blender", "command": "blender", "exe": ("blender.exe",), "env": "BLENDER_EXE",
      "uninstall": r"^blender\b",
@@ -82,20 +87,31 @@ APPS = (
      "globs": (r"%ProgramFiles%\7-Zip\7z.exe",), "version": ()},
     {"id": "unity-cli", "command": "unity", "exe": ("unity.exe",),
      "globs": (r"%LOCALAPPDATA%\Unity\bin\unity.exe",), "version": ("--version",)},
-    # Named by its folder, never by a bare command: several versions live side by side.
-    {"id": "unreal", "command": "UnrealEditor-Cmd", "exe": ("UnrealEditor-Cmd.exe",), "record_only": True,
+    # Several engines live side by side: the name starts the newest one, `others` lists the rest.
+    {"id": "unreal", "command": "UnrealEditor-Cmd", "exe": ("UnrealEditor-Cmd.exe",), "launcher": True,
      "epic": "Engine/Binaries/Win64"},
     {"id": "codebase-memory-mcp", "command": "codebase-memory-mcp", "exe": ("codebase-memory-mcp.exe",),
      "env": "CODEBASE_MEMORY_MCP", "env_readonly": True,
      "globs": (r"%LOCALAPPDATA%\Programs\codebase-memory-mcp\codebase-memory-mcp.exe",),
      "version": ("--version",)},
-    {"id": "msbuild", "command": "msbuild", "exe": ("MSBuild.exe",), "record_only": True, "vswhere": True,
+    {"id": "msbuild", "command": "msbuild", "exe": ("MSBuild.exe",), "launcher": True, "slash_options": True,
+     "vswhere": ("Microsoft.Component.MSBuild", r"MSBuild\**\Bin\MSBuild.exe"),
      "version": ("-version", "-nologo")},
+    # `vsdev cl /nologo x.c` runs a command inside the Visual Studio developer environment.
+    {"id": "vsdev", "command": "vsdev", "exe": ("VsDevCmd.bat",), "kind": "vsdev", "skip_path": True, "slash_options": True,
+     "vswhere": (VC_TOOLS, r"Common7\Tools\VsDevCmd.bat"), "version": ()},
+    # Plain `bash` in cmd and PowerShell is Windows' own WSL starter, first on PATH.
+    {"id": "gitbash", "command": "gitbash", "exe": ("bash.exe",), "skip_path": True,
+     "globs": (r"%ProgramFiles%\Git\bin\bash.exe", r"%LOCALAPPDATA%\Programs\Git\bin\bash.exe"),
+     "version": ("--version",)},
     {"id": "gcc", "command": "gcc", "exe": ("gcc.exe",),
      "globs": (r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\BrechtSanders.WinLibs*\*\mingw64\bin\gcc.exe",),
      "version": ("--version",)},
-    {"id": "cl", "command": "cl", "exe": ("cl.exe",), "record_only": True,
-     "globs": (r"%ProgramFiles(x86)%\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx64\x64\cl.exe",),
+    {"id": "cl", "command": "cl", "exe": ("cl.exe",), "record_only": True, "skip_path": True,
+     "note": "needs INCLUDE and LIB: run it as `vsdev cl ...`",
+     "vswhere": (VC_TOOLS, r"VC\Tools\MSVC\**\bin\Hostx64\x64\cl.exe"),
+     "globs": (r"%ProgramFiles%\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx64\x64\cl.exe",
+               r"%ProgramFiles(x86)%\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx64\x64\cl.exe"),
      "version": ()},
     {"id": "go", "command": "go", "exe": ("go.exe",),
      "globs": (r"%LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\toolchains\go*\go\bin\go.exe",
@@ -204,6 +220,15 @@ class RegistryStore:
     def set_env(self, name, value):
         self._write(name, value, self.reg.REG_SZ)
 
+    def variables(self):
+        """The user's own variables."""
+        found = {}
+        with self.reg.OpenKey(self.reg.HKEY_CURRENT_USER, "Environment") as key:
+            for index in range(self.reg.QueryInfoKey(key)[1]):
+                name, value, _ = self.reg.EnumValue(key, index)
+                found[name] = str(value)
+        return found
+
 
 class FileStore:
     """A JSON stand-in for the registry, so tests never touch the real PATH."""
@@ -219,6 +244,9 @@ class FileStore:
 
     def env(self, name):
         return self.vars.get(name, "")
+
+    def variables(self):
+        return dict(self.vars)
 
     def _flush(self):
         with open(self.path, "w", encoding="utf-8") as handle:
@@ -248,6 +276,9 @@ class ProcessStore:
 
     def env(self, name):
         return os.environ.get(name, "")
+
+    def variables(self):
+        return {}
 
     def save_path(self, value):
         raise OSError("PATH is edited in the shell profile on this system")
@@ -340,13 +371,13 @@ def _steam_commons():
     return out
 
 
-def _vswhere_msbuild():
+def _vswhere(component, pattern):
+    """Files of the newest Visual Studio or Build Tools that has `component`."""
     finder = expand(r"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe")
     if not os.path.isfile(finder):
         return []
     try:
-        done = subprocess.run([finder, "-latest", "-products", "*", "-requires", "Microsoft.Component.MSBuild",
-                               "-find", r"MSBuild\**\Bin\MSBuild.exe"],
+        done = subprocess.run([finder, "-latest", "-products", "*", "-requires", component, "-find", pattern],
                               capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return []
@@ -474,7 +505,7 @@ def candidates(app, store, machine):
             add(_best(_matches(os.path.join(root, *app["epic"].split("/")), app["exe"])),
                 "environment" if named else "installed")
         return out
-    for folder in path_dirs(store):
+    for folder in () if app.get("skip_path") else path_dirs(store):
         add(_best(_matches(folder, app["exe"])), "path")
     owner = app.get("owner")
     if owner:
@@ -482,8 +513,7 @@ def candidates(app, store, machine):
         if root:
             add(_best(_matches(os.path.join(root, *owner[1].split("/")), app["exe"])), "owner")
     if app.get("vswhere") and not machine.isolated:
-        for path in _vswhere_msbuild():
-            add(path, "installed")
+        add(_best(_vswhere(*app["vswhere"])), "installed")
     if app.get("uninstall"):
         for name, where in machine.uninstall():
             if re.search(app["uninstall"], name, re.I):
@@ -629,10 +659,15 @@ def bundle_commands(shim_dir):
     return rows
 
 
+def app_entry(app, path):
+    entry = {"path": path, "kind": app.get("kind", "exe"), "owner": app["id"]}
+    return dict(entry, slash_options=True) if app.get("slash_options") else entry
+
+
 def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, statuses=None, bundle=()):
     dirs = path_dirs(store)
     report = {"schema": 1, "shim_dir": shim_dir, "apps": [], "forges": [], "actions": [],
-              "path": {"dead": [], "duplicates": []}}
+              "path": {"dead": [], "duplicates": [], "machine_dead": [], "variables_dead": {}}}
     actions = report["actions"]
     add_dirs, launchers = [], {}
 
@@ -668,9 +703,9 @@ def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, st
             if gap:
                 row["addon_gap"] = gap      # reported, never changed: it is the app's own profile
         if app.get("record_only"):
-            row["status"] = "recorded"
+            row["status"], row["note"] = "recorded", app.get("note")
             continue
-        direct = same(os.path.splitext(os.path.basename(real))[0], app["command"])
+        direct = same(os.path.splitext(os.path.basename(real))[0], app["command"]) and not app.get("launcher")
         hit = resolve(app["command"], dirs)
         row["resolves_to"] = hit
         shim = os.path.join(shim_dir, app["command"] + ".cmd")
@@ -693,9 +728,9 @@ def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, st
             if direct:
                 want_dir(os.path.dirname(real))
             else:
-                launchers[app["command"]] = {"path": real, "kind": "exe", "owner": app["id"]}
+                launchers[app["command"]] = app_entry(app, real)
         elif not direct and same(hit, shim):
-            launchers[app["command"]] = {"path": real, "kind": "exe", "owner": app["id"]}
+            launchers[app["command"]] = app_entry(app, real)
         env_name = app.get("env")
         if env_name and not app.get("env_readonly"):
             current = expand(store.env(env_name).strip('"'))
@@ -743,6 +778,12 @@ def survey(store, machine, shim_dir, versions=True, apps=APPS, registry=None, st
         seen.add(key)
         if _is_dead(folder):
             report["path"]["dead"].append(entry)
+    # Only named, never changed: they belong to Windows or to the program that set them.
+    report["path"]["machine_dead"] = [entry for entry in split_path(store.machine, store.sep) if _is_dead(expand(entry))]
+    for name, value in sorted(store.variables().items()):
+        target = expand(value).strip('"')
+        if name.lower() not in ("path", "onedrive", "onedriveconsumer") and ";" not in target and re.match(r"[A-Za-z]:[\\/]", target) and _is_dead(target):
+            report["path"]["variables_dead"][name] = value
     report["pending"] = len(actions)
     return report
 
@@ -784,7 +825,7 @@ def shims_complete(shim_dir, launchers):
     wanted = {uabs_launch.TABLE: None, "uabs_launch.py": None}
     for name, entry in launchers.items():
         wanted[name + ".cmd"] = cmd_shim(name, entry)
-        wanted[name] = SH_SHIM.format(name=name)
+        wanted[name] = sh_shim(name, entry)
         exe = exe_shim(name)
         if exe:
             wanted[name + ".exe"] = exe
@@ -849,6 +890,17 @@ def exe_shim(name):
     with zipfile.ZipFile(packed, "w") as archive:  # fixed date: the same bytes on every run
         archive.writestr(zipfile.ZipInfo("__main__.py", (2020, 1, 1, 0, 0, 0)), EXE_MAIN % name)
     return head + b"#!/usr/bin/env python\r\n" + packed.getvalue()
+
+
+def sh_shim(name, entry):
+    """The shell script beside `<name>.cmd`, for Git Bash and other POSIX shells.
+
+    Git Bash rewrites an argument like /nologo into C:/Program Files/Git/nologo. A
+    program whose options start with a slash gets its arguments as typed."""
+    text = SH_SHIM.format(name=name)
+    if entry.get("slash_options"):
+        text = text.replace("exec ", "MSYS2_ARG_CONV_EXCL='*'; export MSYS2_ARG_CONV_EXCL\nexec ")
+    return text
 
 
 def _batch_safe(path):
@@ -952,7 +1004,7 @@ def write_launchers(shim_dir, launchers, remove=()):
                       (json.dumps(table, indent=1, sort_keys=True) + "\n").encode("utf-8"))
     for name, entry in launchers.items():
         wrote = _write_if_changed(os.path.join(shim_dir, name + ".cmd"), cmd_shim(name, entry).encode("ascii"))
-        wrote = _write_if_changed(os.path.join(shim_dir, name), SH_SHIM.format(name=name).encode("ascii")) or wrote
+        wrote = _write_if_changed(os.path.join(shim_dir, name), sh_shim(name, entry).encode("ascii")) or wrote
         exe = exe_shim(name)
         if exe:
             try:
@@ -1074,7 +1126,7 @@ def render(report):
     for row in report["apps"]:
         if row["status"] == "missing":
             continue
-        note = {"ok": "answers by name", "recorded": "not put on PATH; use this path",
+        note = {"ok": "answers by name", "recorded": row.get("note") or "not put on PATH; use this path",
                 "not-on-path": "installed, not on PATH", "shadowed": "another file answers first: %s"
                 % ((row.get("shadow") or {}).get("path") or "?")}[row["status"]]
         lines.append("%-20s %-12s %s  (%s)" % (row["command"], row["version"] or "-", row["path"], note))
@@ -1087,10 +1139,36 @@ def render(report):
         lines.append("not installed: " + ", ".join(missing))
     for row in report["forges"]:
         lines.append("%-20s %-12s %s  (%s)" % (row["name"], row["id"], row["path"], row["status"]))
+    waiting = [row for row in report.get("skills") or [] if row["state"] not in ("current", "linked")]
+    if waiting:
+        lines.append("forge skills: " + "; ".join("%s in %s: %s" % (row["skill"], row["host"], owner_skills.WORDS[row["state"]])
+                                                  for row in waiting))
     if report["path"]["dead"]:
         lines.append("user PATH folders that are gone: " + "; ".join(report["path"]["dead"]))
+    if report["path"]["machine_dead"]:
+        lines.append("machine PATH folders that are gone (an administrator can remove them): " + "; ".join(report["path"]["machine_dead"]))
+    for name, value in report["path"]["variables_dead"].items():
+        lines.append('variable %s points to %s, which is gone; clear it: [Environment]::SetEnvironmentVariable("%s", $null, "User")' % (name, value, name))
     lines.append("%d change(s) pending" % report["pending"] if report["pending"] else "nothing to change")
     return "\n".join(lines)
+
+
+def _owner_statuses(machine):
+    """The forge survey, taken once per run: it reads the project folders, which is slow on a hard disk."""
+    try:
+        return companion_registry.status(companion_registry.roots(machine.search_roots))
+    except (OSError, companion_registry.RegistryError):
+        return None
+
+
+def owner_skill_rows(statuses, owner=None):
+    """Each forge's own skill per AI app (owner_skills.py); a problem there never stops the PATH repair."""
+    try:
+        rows, state = owner_skills.machine_rows(statuses)
+    except OSError as exc:
+        print("forge skills not checked: %s" % exc, file=sys.stderr)
+        return [], None
+    return [r for r in rows if owner in (None, r["owner"])], state
 
 
 def main(argv=None):
@@ -1111,9 +1189,12 @@ def main(argv=None):
     shim_dir = args.shim_dir or os.path.join(state_root(), "bin")
     machine = Machine(isolated=args.isolated, search_roots=args.search_root)
     bundle = () if machine.isolated else bundle_commands(shim_dir)
-    report = survey(store, machine, shim_dir, versions=not args.no_version, bundle=bundle)
+    real = not machine.isolated and not args.path_store
+    statuses = _owner_statuses(machine) if real else None
+    report = survey(store, machine, shim_dir, versions=not args.no_version, statuses=statuses, bundle=bundle)
     if args.owner:
         report = scope_to_owner(report, args.owner, shim_dir)
+    skills, skill_state = owner_skill_rows(statuses, args.owner) if statuses else ([], None)
     if args.prune_dead and not args.owner:
         report["pending"] += len(report["path"]["dead"]) + len(report["path"]["duplicates"])
     applied = []
@@ -1123,9 +1204,13 @@ def main(argv=None):
         applied = apply(report, store, shim_dir, backup_dir, prune_dead=args.prune_dead and not args.owner,
                         hermes=hermes)
         store = open_store(args.path_store)
-        report = survey(store, machine, shim_dir, versions=not args.no_version, bundle=bundle)
+        report = survey(store, machine, shim_dir, versions=not args.no_version, statuses=statuses, bundle=bundle)
         if args.owner:
             report = scope_to_owner(report, args.owner, shim_dir)
+    if args.fix and skills:
+        applied += ["forge skill " + line for line in owner_skills.fix(skills, skill_state)]
+    report["skills"] = [{k: r[k] for k in ("owner", "skill", "host", "path", "state")} for r in skills]
+    report["pending"] += sum(r["state"] in owner_skills.PENDING for r in skills)
     report["applied"] = applied
     if args.json:
         print(json.dumps(report, indent=1))

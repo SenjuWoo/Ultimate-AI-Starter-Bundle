@@ -34,12 +34,4 @@ animation or scan a region before sampling: a position read one frame earlier
 returns the wrong colour. Two captures with a pause between them prove an animation
 is live; `eyeproof compare` reports what changed, `eyeproof look` a blank frame.
 
-Windows smoke testing (2026-10-02, CLI 0.1.22)
-proved navigation, title evaluation and session close. No standing MCP schema
-is added; actual end-to-end token savings and broad site coverage are unmeasured.
-
-2026-11-13, CLI 0.1.24: open about:blank, `eval "document.URL"` and named-session close pass on
-Windows with `--browser=msedge`. Without Chrome installed, `open` needs that flag (or `chrome`
-once Chrome is present); Edge ships with Windows, so no browser download is needed.
-
 [Upstream documentation](https://github.com/microsoft/playwright-cli)

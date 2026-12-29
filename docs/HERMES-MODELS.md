@@ -50,7 +50,7 @@ automatic reaches a premium endpoint and no free or utility side model ships.
   templates shipped 50 — the installer's routing pass turns those (and the
   temporary 1000) back to null; any other owner-chosen number is kept.
 - **Auxiliaries: every role inherits the main model.** `vision`,
-  `compression`, `skills_hub`, `approval`, `mcp` and `curator` use Hermes'
+  `compression`, `approval`, `mcp` and `curator` use Hermes'
   `provider: auto` with an empty model, which resolves through the profile's
   main runtime. Changing the main model changes every side task with it. The
   curator's LLM pass only runs on an explicit `--consolidate` (weekly, off by
@@ -94,10 +94,10 @@ guide and `TESTS/test_release_contract.py` together. The sillytavern starter
 (`profiles/sillytavern/`) is a deliberate local-model exception and does not
 follow this routing.
 
-`auxiliary.vision.fallback_chain` is **not a recognized Hermes key**. Older
-configs carried it, and it did nothing; the pack no longer ships it. Use
-`fallback_providers` if you want failover, and only with models that accept the
-same modalities as the main model.
+`auxiliary.vision.fallback_chain` lists models that take over when the vision
+model fails, for that one role only; the sillytavern starter uses it. For
+failover of the main model use `fallback_providers`. Either way, add only models
+that accept the same modalities as the one they replace.
 
 ## No shipped failover chain
 

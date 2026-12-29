@@ -541,7 +541,7 @@ function Write-JsonFile([string]$Path, $Doc, $Original) {
 }
 
 # ------------------------------------------------------------------- hooks ---
-# eol_guard.py is a retired PostToolUse hook: an older install still carries its entries.
+# assumption_gate.py, rtk_safe_hook.py and eol_guard.py are retired: an older install still carries their entries.
 $GateNames = @('completeness_gate.py', 'assumption_gate.py', 'rtk_safe_hook.py', 'hermes_gateway_guard.py', 'pre_tool_hook.py', 'post_tool_hook.py', 'eol_guard.py')
 $HookRoots = @((Join-Path $StateRoot 'hooks'), (Join-Path $LegacyStateRoot 'hooks'), (Join-Path $PackRoot 'TOOLS\hooks'))
 if ($InstallState -and $InstallState.pack_root) { $HookRoots += (Join-Path ([string]$InstallState.pack_root) 'TOOLS\hooks') }
@@ -596,6 +596,8 @@ function Remove-OwnedHookHandlers($Doc, [switch]$CodexLegacy) {
       foreach ($handler in @($group['hooks'])) {
         $ours = $false
         if ($handler -is [System.Collections.IDictionary]) {
+          # `command` plus `args` is how Claude Code starts a program without a shell.
+          if ($handler.ContainsKey('args') -and (Test-OwnedHookCommand (Get-UabsHookHandlerText $handler))) { $ours = $true }
           foreach ($field in @('command', 'commandWindows', 'command_windows')) {
             if (-not $handler.ContainsKey($field) -or $handler[$field] -isnot [string]) { continue }
             if (Test-OwnedHookCommand $handler[$field]) { $ours = $true }
@@ -1090,6 +1092,14 @@ try {
   $hermesStillWired = $false
   if ($Scope -contains 'Hermes') {
     $hHome = Get-ProviderHomePath 'Hermes'
+    # The two start hooks in Hermes' own Python environment (TOOLS\Install-Provider-Starter-Settings.ps1).
+    foreach ($pattern in @('installs\*\environments\*\venv\Lib\site-packages', 'hermes-agent\venv\Lib\site-packages')) {
+      foreach ($shim in @(Get-ChildItem -Path (Join-Path $hHome ($pattern + '\uabs_hermes_*')) -File -ErrorAction SilentlyContinue)) {
+        $shimPath = $shim.FullName
+        if ($shim.Name -notmatch '^uabs_hermes_(openrouter_(catalog|hook)|mcp_shim)\.(py|pth|json)$') { continue }
+        [void](Register-Change -rcKind 'remove-file' -rcPath $shimPath -rcDetail 'Hermes: remove bundle start hook' -rcBackups @($shimPath) -rcAction { Remove-Item -LiteralPath $shimPath -Force })
+      }
+    }
     $yamls = @((Join-Path $hHome 'config.yaml')) + @(Get-HermesProfileDirs | ForEach-Object { Join-Path $_.FullName 'config.yaml' })
     foreach ($y in $yamls) {
       if (-not (Test-Path -LiteralPath $y -PathType Leaf)) { continue }
@@ -1330,7 +1340,7 @@ try {
           $builtConfigs = @(foreach ($id in $builtProfiles) {
             $known = $record.$id.projects
             foreach ($project in @(if ($known) { $known.PSObject.Properties.Name })) {
-              foreach ($prov in 'Claude', 'Grok', 'Codex', 'Antigravity') { (Get-UabsProviderProjectTarget -Provider $prov -ProjectPath $project).Path }
+              foreach ($prov in 'Claude', 'Grok', 'Codex', 'Kimi', 'Antigravity') { (Get-UabsProviderProjectTarget -Provider $prov -ProjectPath $project).Path }
             }
           }) + @((Get-UabsMcpTargets).Values | ForEach-Object { $_.Path }) | Select-Object -Unique
           [void](Register-Change -rcKind 'run-tool' -rcPath ('TOOLS\Set-McpProfile.ps1 -Disable ' + ($builtProfiles -join ',')) -rcDetail 'remove the project entries of MCP servers built into the state folder' -rcBackups $builtConfigs -rcAction {

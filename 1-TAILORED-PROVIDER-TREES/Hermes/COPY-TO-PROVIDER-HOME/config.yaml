@@ -9,6 +9,8 @@
 # provider list. OpenRouter's quantization filter (e.g. excluding fp4) is not a
 # Hermes routing key - set it on the OpenRouter side if needed.
 # MCP servers and hooks are wired per-machine by INSTALL-AIO.ps1.
+# A setting is listed only when it differs from Hermes' own default or must
+# not follow it; everything else stays with Hermes, so its improvements arrive.
 model:
   default: deepseek/deepseek-v4.1-flash-1214
   provider: openrouter
@@ -34,100 +36,48 @@ model:
 # dropped images. Add your own entries here if you want failover; they must
 # accept the same modalities as the main model or the task changes shape.
 # Load the whole assembled SOUL.md even on small/unknown-window models;
-# Hermes otherwise cuts its middle below ~110K tokens (lesson 20261211-171000).
+# Hermes otherwise cuts its middle below ~110K tokens.
 context_file_max_chars: 40000
 fallback_providers: []
-database:
-  journal_mode: wal
-runtime:
-  nofile_soft_limit: 4096
 agent:
   # Unlimited turns: large one-shot jobs must never be amputated mid-task.
   max_turns: null
-  api_max_retries: 2
   empty_response_guard:
-    enabled: true
     cost_threshold_usd: 0.01
+  # Hermes' "auto" turns these on for some model families only.
   tool_use_enforcement: true
-  execution_guidance: true
   intent_ack_continuation: true
-  stall_guards: true
-  task_completion_guidance: true
-  parallel_tool_call_guidance: true
-  environment_probe: true
-  coding_context: auto
-  verify_guidance: true
-  max_verify_nudges: 3
   verify_on_stop: true
-  verbose: false
   reasoning_effort: high
-  personalities: {}
 terminal:
-  backend: local
-  cwd: .
   timeout: 600
-  home_mode: auto
-  container_cpu: 1
-  container_memory: 5120
-  container_disk: 51200
-  container_persistent: true
-  docker_mount_cwd_to_workspace: false
-  lifetime_seconds: 300
 browser:
-  inactivity_timeout: 120
   allow_private_urls: true
-file_read_max_chars: 80000
 mcp:
   auto_reload_on_config_change: false
-tool_output:
-  max_bytes: 30000
-  max_lines: 1500
-  max_line_length: 2000
-tool_loop_guardrails:
-  warnings_enabled: true
-  hard_stop_enabled: true
-  warn_after:
-    exact_failure: 2
-    same_tool_failure: 3
-    idempotent_no_progress: 2
-  hard_stop_after:
-    exact_failure: 5
-    same_tool_failure: 8
-    idempotent_no_progress: 5
 compression:
-  enabled: true
   progress_notices: true
-  threshold: 0.50
+  # Compact by 320k tokens, prune old large tool results from 80k on, and only
+  # when that frees enough to be worth a cache rewrite.
   threshold_tokens: 320000
-  target_ratio: 0.20
-  tail_mode: lean
-  protect_last_n: 20
   min_tail_user_messages: 3
   max_attempts: 4
   proactive_prune_tokens: 80000
   proactive_prune_min_result_chars: 12000
   proactive_prune_min_reclaim_tokens: 32768
-  micro_compact: false
-  protect_first_n: 3
   abort_on_summary_failure: true
-  codex_gpt55_autoraise: true
-  codex_app_server_auto: native
   codex_responses_native: false
   codex_responses_compact_threshold: 200000
-  in_place: true
-  idle_compact_after_seconds: 0
 prompt_caching:
   cache_ttl: 1h
 openrouter:
+  # Response caching (not prompt caching) can serve a stale answer.
   response_cache: false
-  response_cache_ttl: 300
-  min_coding_score: 0.65
 auxiliary:
   # Every auxiliary role follows the profile's main model: Hermes resolves
   # provider: auto with an empty model through the main runtime, so changing the
-  # main model changes every side task with it. No side-model pins ship.
-  # See docs/HERMES-MODELS.md.
-  transient_retries: 1
+  # main model changes every side task with it. Named here so that a later
+  # Hermes default cannot route them elsewhere. See docs/HERMES-MODELS.md.
   vision:
     provider: auto
     model: ''
@@ -135,9 +85,6 @@ auxiliary:
     provider: auto
     model: ''
     timeout: 600
-  skills_hub:
-    provider: auto
-    model: ''
   approval:
     provider: auto
     model: ''
@@ -146,42 +93,20 @@ auxiliary:
     model: ''
   title_generation:
     enabled: false
-    provider: auto
-    model: ''
   curator:
     provider: auto
     model: ''
   background_review:
     enabled: false
 display:
-  compact: false
-  personality: ''
-  busy_input_mode: interrupt
-  bell_on_complete: false
-  show_reasoning: true
-  background_process_notifications: concise
   streaming: true
-  skin: default
-  interim_assistant_messages: true
   tool_progress: all
   cleanup_progress: false
   long_running_notifications: true
   busy_ack_detail: true
-stt:
-  enabled: true
-  language: en
-  local:
-    model: base
-  openai:
-    model: whisper-1
-    language: ''
 memory:
-  memory_enabled: true
-  user_profile_enabled: true
   memory_char_limit: 6000
   user_char_limit: 2000
-  nudge_interval: 10
-  flush_min_turns: 6
 delegation:
   # Subagents follow the main model: Hermes' built-in default backend with an
   # empty model/provider inherits the parent model and credentials. No separate
@@ -193,8 +118,8 @@ delegation:
   # Unlimited child iterations (Hermes default; null = unlimited). A finite
   # cap amputates long delegated work mid-task, so never ship a number here.
   max_iterations: null
+  # A cost choice (Hermes allows 10): each child pays for its own context.
   max_concurrent_children: 2
-  max_spawn_depth: 1
 moa:
   # On-demand MoA: reference models advise once per user turn; the aggregator
   # acts. Ordinary chat stays single-model. Every slot names the main model;
@@ -237,17 +162,11 @@ moa:
   fanout: user_turn
   enabled: false
   default_preset: ''
-  active_preset: ''
-  save_traces: false
-  trace_dir: ''
-  privacy_filter: ''
 skills:
   creation_nudge_interval: 0
   index_desc_limit: 160
 security:
   allow_private_urls: true
-kanban:
-  review_dispatch: true
 code_execution:
   timeout: 600
   max_tool_calls: 100
@@ -256,17 +175,12 @@ telemetry:
     enabled: false
 updates:
   pre_update_backup: true
-  backup_keep: 5
-  non_interactive_local_changes: stash
-_config_version: 44
+_config_version: 61
 provider_routing:
   sort: price
   require_parameters: true
-
 session_reset:
   mode: none
-  idle_minutes: 1440
-  at_hour: 4
 group_sessions_per_user: true
 mcp_servers: {}
 plugins:
@@ -279,41 +193,3 @@ plugins:
   entries:
     ponytail:
       allow_tool_override: false
-
-# -- Security ----------------------------------------------------------
-# Secret redaction is ON by default -- strings that look like API keys,
-# tokens, and passwords are masked in tool output, logs, and chat
-# responses before the model or user ever sees them. Set redact_secrets
-# to false to disable (e.g. when developing the redactor itself).
-# tirith pre-exec scanning is enabled by default when the tirith binary
-# is available. Configure via security.tirith_* keys or env vars
-# (TIRITH_ENABLED, TIRITH_BIN, TIRITH_TIMEOUT, TIRITH_FAIL_OPEN).
-#
-# security:
-#   redact_secrets: true
-#   tirith_enabled: true
-#   tirith_path: "tirith"
-#   tirith_timeout: 5
-#   tirith_fail_open: true
-
-# -- Fallback Model ----------------------------------------------------
-# Automatic provider failover when primary is unavailable.
-# Uncomment and configure to enable. Triggers on rate limits (429),
-# overload (529), service errors (503), or connection failures.
-#
-# Supported providers:
-#   openrouter   (OPENROUTER_API_KEY)  -- routes to any model
-#   openai-codex (OAuth -- hermes auth) -- OpenAI Codex
-#   nous         (OAuth -- hermes auth) -- Nous Portal
-#   zai          (ZAI_API_KEY)         -- Z.AI / GLM
-#   kimi-coding  (KIMI_API_KEY)        -- Kimi / Moonshot
-#   kimi-coding-cn (KIMI_CN_API_KEY)   -- Kimi / Moonshot (China)
-#   minimax      (MINIMAX_API_KEY)     -- MiniMax
-#   minimax-cn   (MINIMAX_CN_API_KEY)  -- MiniMax (China)
-#   bedrock      (AWS IAM / boto3)     -- AWS Bedrock (Converse API)
-#
-# For custom OpenAI-compatible endpoints, add base_url and key_env.
-#
-# fallback_model:
-#   provider: openrouter
-#   model: anthropic/claude-sonnet-4

@@ -11,7 +11,10 @@ skills, the 10-step Replica pack.
 
 - Claude: `skillOverrides` set to `name-only` for family members, except the
   entry points the policy keeps described. The skill stays installed and
-  callable; only its description leaves the listing.
+  callable; only its description leaves the listing. A family with `"host": true`
+  names skills that ship inside Claude itself.
+- Codex: nothing is disabled (a disabled skill cannot be called there); an older
+  release's entries are taken out again.
 - Hermes: each named profile disables the families that are not its own
   (`skills.disabled`, through Hermes' own config API). The default profile is
   the generalist and is not changed.
@@ -22,6 +25,7 @@ receipt are ever removed.
 
     python TOOLS/skill_scope.py              report
     python TOOLS/skill_scope.py --json
+    python TOOLS/skill_scope.py --measure    also ask Claude Code what its whole listing costs (no model turn)
     python TOOLS/skill_scope.py --fix        apply (Hermes waits while its gateway runs)
     python TOOLS/skill_scope.py --fix --hermes-live
     python TOOLS/skill_scope.py --undo       remove what this tool added and stay off
@@ -31,6 +35,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -38,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PACK_ROOT = os.path.dirname(HERE)
 POLICY = os.path.join(PACK_ROOT, "BUNDLED-TOOLS", "SKILL-SCOPE.json")
 PACKS = os.path.join(PACK_ROOT, "BUNDLED-TOOLS", "PACKS.json")
+CANONICAL = os.path.join(PACK_ROOT, "_CANONICAL-SKILLS")
 NAME_ONLY = "name-only"
 
 HERMES_SCRIPT = r'''
@@ -162,9 +168,45 @@ def members(policy, family_id, installed):
     family = policy["families"][family_id]
     protected = re.compile(policy.get("protected") or r"(?!x)x")
     names = set(family.get("names", []))
+    if family.get("host"):   # shipped inside the app: there is no folder to find
+        return {name for name in names if not protected.search(name)}
     prefixes = tuple(family.get("prefixes", []))
     return {name for name in installed
             if (name in names or (prefixes and name.startswith(prefixes))) and not protected.search(name)}
+
+
+def policy_gaps(policy, installed, canonical):
+    """(names a family lists that are gone, installed skills nobody placed).
+
+    An owner that renames its skills leaves both behind: the old names match
+    nothing and the new ones are described in every request.
+    """
+    gone, placed = [], set()
+    for family_id, family in policy["families"].items():
+        found = members(policy, family_id, installed)
+        placed |= found | set(family.get("keep_described", []))
+        names = set(family.get("names", []))
+        if family.get("host") or family.get("optional") or family.get("names_from_pack") or len(found & names) * 2 < len(names):
+            continue   # not installed here, installed one by one, or listed by its owner
+        gone += ["%s (%s)" % (name, family_id) for name in names - set(installed)]
+    protected = re.compile(policy.get("protected") or r"(?!x)x")
+    return sorted(gone), sorted(name for name in set(installed) - placed - set(canonical) if not protected.search(name))
+
+
+def claude_listing():
+    """Claude Code's own figure for its skill listing (`/context all`, no model turn), or None."""
+    exe = shutil.which("claude")
+    if not exe:
+        return None
+    try:
+        run = subprocess.run([exe, "-p", "/context all", "--no-session-persistence", "--output-format", "json"],
+                             stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace",
+                             timeout=60, cwd=os.path.expanduser("~"))
+        text = json.loads(run.stdout)["result"]
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return None
+    row = re.search(r"(?m)^\| Skills \| ([\d.]+k?) \|", text)
+    return row.group(1) if row else None
 
 
 def installed_skills(folder):
@@ -237,11 +279,13 @@ def claude_plan(policy, receipt, home=None):
     for name, value in managed.items():
         if name not in desired and current.get(name) == value:
             remove.append(name)
+    gone, unplaced = policy_gaps(policy, installed, installed_skills(CANONICAL))
     all_chars = sum(description_chars(folder, name) for name in installed)
     hidden = sum(description_chars(folder, name) for name in desired if name not in user)
     return {"provider": "claude", "settings": settings_path, "skills": len(installed),
             "listing_chars": all_chars, "listing_chars_after": all_chars - hidden,
             "add": add, "remove": sorted(remove), "user_overrides": user,
+            "names_not_installed": gone, "in_no_family": unplaced,
             "managed": sorted((set(managed) | set(add)) - set(remove))}
 
 
@@ -471,6 +515,7 @@ def main(argv=None):
     parser.add_argument("--fix", action="store_true")
     parser.add_argument("--undo", action="store_true")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--measure", action="store_true", help="ask Claude Code for the size of its whole skill listing")
     parser.add_argument("--hermes-live", action="store_true", help="change Hermes profiles while its gateway runs")
     parser.add_argument("--provider", default="all",
                         help="claude, codex, hermes, all, or comma-separated list")
@@ -496,6 +541,8 @@ def main(argv=None):
             refused = True
             print("claude: refusing to change settings: %s" % plan["error"], file=sys.stderr)
         if "error" not in plan:
+            if args.measure:
+                plan["whole_listing_tokens"] = claude_listing()
             if args.undo:
                 claude_apply(plan, receipt, undo=True)
                 plan["applied"] = "undone"
@@ -577,9 +624,17 @@ def main(argv=None):
             if "error" in plan:
                 print("claude: %s (%s)" % (plan["error"], plan["settings"]))
                 continue
-            print("claude: %d skills, listing ~%d chars -> ~%d with name-only families; add %d, remove %d%s" % (
+            print("claude: %d skills in the skills folder, ~%d description chars -> ~%d with name-only families; add %d, remove %d%s" % (
                 plan["skills"], plan["listing_chars"], plan["listing_chars_after"], len(plan["add"]),
                 len(plan["remove"]), (", applied" if plan.get("applied") else "")))
+            if "whole_listing_tokens" in plan:
+                print("  whole listing with app, claude.ai and plugin skills, measured by Claude Code: "
+                      + (("%s tokens" % plan["whole_listing_tokens"]) if plan["whole_listing_tokens"] else "no answer"))
+            if plan["names_not_installed"]:
+                print("  named in SKILL-SCOPE.json but gone (renamed by their owner?): " + ", ".join(plan["names_not_installed"]))
+            if plan["in_no_family"]:
+                print("  installed, not from this pack and in no family, so described in every request: "
+                      + ", ".join(plan["in_no_family"]))
             if plan["user_overrides"]:
                 print("  left as you set them: " + ", ".join(plan["user_overrides"]))
         elif plan["provider"] == "codex":

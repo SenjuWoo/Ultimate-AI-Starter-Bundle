@@ -923,7 +923,7 @@ if ((Get-UabsBoxText (Join-Path $box.Home '.grok\config.toml')) -notmatch 'seren
 else { Bad 'Serena reached the machine-wide Grok config' }
 
 # Codex supports trusted-project configs. Never grant trust or leak the server
-# globally. Kimi and Hermes still need their distinct scope handling.
+# globally. Hermes still needs its distinct scope handling.
 $codexProject = Get-UabsBoxText (Join-Path $box.Proj '.codex\config.toml')
 if ($codexProject -match '\[mcp_servers\.serena\]') { Good 'Codex receives a project-scoped server' }
 else { Bad 'Codex project config has no serena entry' }
@@ -935,10 +935,49 @@ if ((Get-UabsBoxText (Join-Path $box.Home '.codex\config.toml')) -notmatch 'sere
 else { Bad 'Serena reached the machine-wide Codex config' }
 if ((Get-UabsBoxText (Join-Path $box.Home '.kimi-code\mcp.json')) -notmatch 'serena') { Good 'Kimi is not written machine-wide by a project enable' }
 else { Bad 'Serena reached the machine-wide Kimi config' }
-if ($out -match 'Kimi\s+not written: kimi-code reads only') { Good 'the providers that cannot be scoped say so' }
+$kimiProject = Get-UabsBoxText (Join-Path $box.Proj '.kimi-code\mcp.json')
+if ($kimiProject -match '"serena"' -and $out -match 'only in a workspace you trust') { Good 'Kimi receives a project-scoped server and the trust note' }
+else { Bad "Kimi project config has no serena entry: $out" }
+if (-not (Get-UabsProviderProjectTarget -Provider 'Hermes' -ProjectPath $box.Proj) -and
+    (Get-UabsProviderNoProjectScope -Provider 'Hermes') -match 'native named profiles') { Good 'the provider that cannot be scoped says so' }
 else { Bad "a provider was skipped without a reason: $out" }
 if ((Get-UabsBoxText (Join-Path $box.Home '.codex\config.toml')) -match 'keepme') { Good 'an unrelated Codex server is untouched' }
 else { Bad 'writing a profile removed an unrelated Codex server' }
+
+# ---- a server the project's own .mcp.json already names is not doubled -------
+$kimiBox = New-UabsTestBox
+Set-Utf8NoBom -Path (Join-Path $kimiBox.Proj '.mcp.json') -Text '{"mcpServers":{"serena":{"command":"mine"}}}'
+$out = Invoke-UabsProfile -Box $kimiBox -Arguments @('-Enable', 'code-intel', '-Path', $kimiBox.Proj) -ProviderList 'Kimi'
+if ($out -match 'reads serena from this project' -and -not (Test-Path -LiteralPath (Join-Path $kimiBox.Proj '.kimi-code'))) { Good 'Kimi keeps the project''s own .mcp.json entry and gets no second copy' }
+else { Bad "Kimi got a duplicate of a .mcp.json server: $out" }
+
+# ---- the desktop app's config: the live folder first, a left one never --------
+$deskRoot = Join-Path $box.Root 'desktop'
+$savedDesk = @{ L = $env:LOCALAPPDATA; A = $env:APPDATA; D = $env:CLAUDE_USER_DATA_DIR }
+try {
+  $env:LOCALAPPDATA = Join-Path $deskRoot 'Local'; $env:APPDATA = Join-Path $deskRoot 'Roaming'
+  Remove-Item Env:CLAUDE_USER_DATA_DIR -ErrorAction SilentlyContinue
+  if ($null -eq (Get-ClaudeDesktopConfigPath) -and -not @(Get-ClaudeDesktopConfigPaths).Count) { Good 'no desktop app means no desktop config' }
+  else { Bad 'a desktop config was invented' }
+  $deskNew = Join-Path $env:LOCALAPPDATA 'Claude-Data\claude_test'
+  $deskOld = Join-Path $env:LOCALAPPDATA 'Packages\Claude_test\LocalCache\Roaming\Claude'
+  $deskPlain = Join-Path $env:APPDATA 'Claude'
+  foreach ($dir in $deskNew, $deskOld, $deskPlain) {
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    Set-Utf8NoBom -Path (Join-Path $dir 'claude_desktop_config.json') -Text '{}'
+  }
+  $deskFound = @(Get-ClaudeDesktopConfigPaths)
+  if ($deskFound.Count -eq 3 -and (Get-ClaudeDesktopConfigPath) -eq (Join-Path $deskNew 'claude_desktop_config.json')) { Good 'the current desktop folder comes before the older two' }
+  else { Bad ('desktop configs in the wrong order: ' + ($deskFound -join ', ')) }
+  Set-Utf8NoBom -Path (Join-Path $deskOld '.user-data-left.1') -Text ''
+  Set-Utf8NoBom -Path (Join-Path $deskPlain '.user-data-left.1') -Text ''
+  $deskFound = @(Get-ClaudeDesktopConfigPaths)
+  if ($deskFound.Count -eq 1 -and $deskFound[0] -eq (Join-Path $deskNew 'claude_desktop_config.json')) { Good 'a folder the desktop app moved away from is not written' }
+  else { Bad ('a left desktop folder is still used: ' + ($deskFound -join ', ')) }
+} finally {
+  $env:LOCALAPPDATA = $savedDesk.L; $env:APPDATA = $savedDesk.A
+  if ($null -ne $savedDesk.D) { $env:CLAUDE_USER_DATA_DIR = $savedDesk.D }
+}
 
 # ---- an unrelated project sees nothing --------------------------------------
 if (-not (Test-UabsBoxProjectServer $box $box.Other 'serena')) { Good 'an unrelated project has no Serena entry' }
@@ -1102,7 +1141,7 @@ try {
   if ($ueGrok -match '(?m)^\[mcp_servers\.unreal-mcp\]' -and $ueGrok -match '(?m)^url = ') { Good 'engine-unreal writes url in the Grok project config' } else { Bad ("Grok project config lacks unreal-mcp: " + $ueGrok) }
   if (-not ((Get-UabsBoxClaude $ueBox).mcpServers.PSObject.Properties.Name -contains 'unreal-mcp')) { Good 'engine-unreal is not registered machine-wide' } else { Bad 'engine-unreal leaked into the machine-wide Claude config' }
   if ((Get-UabsBoxText (Join-Path $ueBox.Home '.codex\config.toml')) -notmatch 'unreal-mcp') { Good 'the machine Codex config stays clean' } else { Bad 'engine-unreal leaked into the machine Codex config' }
-  if ((Get-UabsBoxText (Join-Path $ueBox.Home '.kimi-code\mcp.json')) -notmatch 'unreal-mcp') { Good 'Kimi has no project scope and stays clean' } else { Bad 'engine-unreal leaked into the Kimi home config' }
+  if ((Get-UabsBoxText (Join-Path $ueBox.Home '.kimi-code\mcp.json')) -notmatch 'unreal-mcp') { Good 'the machine Kimi config stays clean' } else { Bad 'engine-unreal leaked into the Kimi home config' }
   $outGlobal = Invoke-UabsProfile -Box $ueBox -Arguments @('-Enable', 'engine-unreal', '-Global') -ProviderList 'Claude'
   if ((Get-UabsBoxClaude $ueBox).mcpServers.PSObject.Properties.Name -notcontains 'unreal-mcp') { Good '-Global refuses the project-bound Unreal endpoint' } else { Bad ("-Global registered engine-unreal machine-wide: " + $outGlobal) }
 } finally {
@@ -1401,7 +1440,7 @@ if (-not (Test-UabsPath -LiteralPath $repairScript -PathType Leaf)) {
   Set-Utf8NoBom -Path (Join-Path $customHermes 'config.yaml') -Text '{}'
   $profileCfg = Join-Path $customHermes 'profiles\code\config.yaml'
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $profileCfg) | Out-Null
-  Set-Utf8NoBom -Path $profileCfg -Text ("mcp_servers:`r`n  node_repl:`r`n    command: " + $deadExe + "`r`n    env:`r`n      NODE_REPL_NODE_MODULE_DIRS: " + $deadBin + "`r`n      NODE_REPL_TRUSTED_CODE_PATHS: C:\Users\fixture\.codex;" + $deadBin + "`r`n")  # assumption-gate: ok (fixture text inside a temp config, never opened)
+  Set-Utf8NoBom -Path $profileCfg -Text ("mcp_servers:`r`n  node_repl:`r`n    command: " + $deadExe + "`r`n    env:`r`n      NODE_REPL_NODE_MODULE_DIRS: " + $deadBin + "`r`n      NODE_REPL_TRUSTED_CODE_PATHS: C:\Users\fixture\.codex;" + $deadBin + "`r`n")
   $oldLocal = $env:LOCALAPPDATA
   $oldUser = $env:USERPROFILE
   $oldHermes = $env:HERMES_HOME
@@ -1423,7 +1462,7 @@ if (-not (Test-UabsPath -LiteralPath $repairScript -PathType Leaf)) {
     Bad ("profile MCP repair failed (exit $repairCode): " + $repaired)
   }
   if ($repaired.Contains('NODE_REPL_NODE_MODULE_DIRS: ' + $liveBin) -and
-      $repaired.Contains('C:\Users\fixture\.codex;' + $liveBin) -and -not $repaired.Contains($deadBin)) {  # assumption-gate: ok (fixture text inside a temp config, never opened)
+      $repaired.Contains('C:\Users\fixture\.codex;' + $liveBin) -and -not $repaired.Contains($deadBin)) {
     Good 'custom-home profile module and trust directories follow the repaired command'
   } else { Bad 'profile directory references were left stale' }
 

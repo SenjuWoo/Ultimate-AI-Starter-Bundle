@@ -73,9 +73,13 @@ python TOOLS/task_state.py handoff --json --root .
 
 ### Provider behavior and failures
 
-Claude and Hermes get an advisory workflow line on supported hook events.
-Its 240-character limit covers the route, with separate inbox and preview
-hints. Other hosts can call the same CLI. Select `claude`, `codex`, `grok`,
+Claude and Hermes get one line on a prompt, and only when a skill owns the
+job: "Skill that owns this request: X. Load it before working if it is not
+loaded yet." Each skill is named once per session, and only when it is
+installed. The first real request of a session can also carry a hint about
+open repository issues and about new upstream versions. The workflow, the
+extra skills and the checks are not injected; ask the CLI for them.
+Other hosts can call the same CLI. Select `claude`, `codex`, `grok`,
 `kimi`, `hermes` or `antigravity`. Without a provider the checkout reports
 source skills. Hermes reads the active `HERMES_HOME` when exported. Claude
 also checks enabled user plugin entries. A skill on disk may be disabled in

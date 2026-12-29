@@ -250,6 +250,9 @@ foreach ($name in @('Test-BundleHookCommand', 'Merge-ProviderHookDocument')) {
   if (-not $node) { throw "missing $name" }
   . ([scriptblock]::Create($node.Extent.Text))
 }
+$common = [System.Management.Automation.Language.Parser]::ParseFile($args[2], [ref]$null, [ref]$null)
+$node = $common.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-UabsHookHandlerText' }, $true)
+. ([scriptblock]::Create($node.Extent.Text))
 function Test-BundleHookCommand([string]$Command) { return ($Command -like '*pre_tool_hook.py*') }
 $block = [ordered]@{
   PreToolUse = @([ordered]@{ matcher = 'Bash'; hooks = @([ordered]@{ type = 'command'; command = '"py" "pre_tool_hook.py" --pre'; timeout = 15 }) })
@@ -269,7 +272,8 @@ if ($after -ceq $before) { 'SAME' } else { 'CHANGED' }
         ]}}
         target = self.home / "doc.json"
         target.write_text(json.dumps(doc), encoding="utf-8")
-        out = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), str(installer), str(target)],
+        out = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), str(installer), str(target),
+                              str(ROOT / "TOOLS" / "UABS-Common.ps1")],
                              capture_output=True, text=True, timeout=120)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         lines = out.stdout.split()

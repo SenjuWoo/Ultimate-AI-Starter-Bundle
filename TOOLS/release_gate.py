@@ -158,7 +158,10 @@ def checks(root=ROOT):
         T("provider routing safety", "test_provider_routing.py"),
         T("companion registry", "test_companion_registry.py"),
         T("apps and forges by name", "test_app_paths.py"),
+        T("forge skills in every app", "test_owner_skills.py"),
         T("one command for the bundle tools", "test_uabs.py"),
+        T("release backup folder", "test_release_backup.py"),
+        T("Hermes tool servers on first use", "test_hermes_mcp_shim.py"),
         T("measured vision", "test_eyeproof.py", slow=True),
         T("3D assets from every side", "test_eyeproof_model.py", slow=True),
         T("Codex model roster", "test_codex_models.py"),
@@ -173,7 +176,6 @@ def checks(root=ROOT):
         T("instruction files", "test_instruction_files.py"),
         T("shared asset hub", "test_asset_hub.py"),
         T("clean install smoke", "test_clean_install_smoke.py"),
-        T("upstream drift report", "test_upstream_drift.py"),
         T("retired skill pack cleanup", "test_retire_skill_packs.py"),
         T("skill routing", "test_skill_routing.py"),
         T("task routing", "test_task_route.py"),
@@ -612,6 +614,7 @@ def run_row(row, root, run_dir):
     tmp = Path(tempfile.mkdtemp(prefix="ug"))
     env = os.environ.copy()
     env["TEMP"] = env["TMP"] = str(tmp)
+    env["UABS_NO_SPAWN"] = "1"  # no check may start a scan of the real machine
     # Steps get their own lock directory: fixture locks (and any nested
     # gate invocation) must not contend with this gate's own lock.
     if "UABS_LOCK_DIR" not in env:

@@ -992,11 +992,6 @@ def report_text(doc, full=False, now=None, path=None):
                      ([f"... {more} more line(s); report --full shows all"] if more else []) + tail)
 
 
-def _display_self():
-    shown = redact(os.path.abspath(__file__))
-    return f'"{shown}"' if " " in shown else shown
-
-
 def _item(row):
     def cut(text, n=20):
         text = str(text or "?")
@@ -1010,16 +1005,14 @@ def format_hint(pending):
         return ""
     pending = sorted(pending, key=lambda r: (ORIGIN_ORDER.get(r.get("origin"), 3),
                                              str(r.get("owner")).lower(), str(r.get("id")).lower()))
-    tails = [f"run: python {_display_self()} report", "run: python upstream_watch.py report"]
-    for tail in tails:
-        for top in (3, 2, 1, 0):
-            items = "; ".join(_item(r) for r in pending[:top])
-            more = f" (+{len(pending) - top} more)" if len(pending) > top else ""
-            listed = (" - " + items + more) if top else ""
-            line = f"Upstream watch: {len(pending)} update(s) pending{listed}. {tail}"
-            line = redact(line)
-            if len(line) < HINT_CHARS:
-                return line
+    for top in (3, 2, 1, 0):
+        items = "; ".join(_item(r) for r in pending[:top])
+        more = f" (+{len(pending) - top} more)" if len(pending) > top else ""
+        listed = (" - " + items + more) if top else ""
+        # `uabs` is on PATH and reads the same in every shell; a %LOCALAPPDATA% path did not.
+        line = redact(f"Upstream watch: {len(pending)} update(s) pending{listed}. Run `uabs upstream report`.")
+        if len(line) < HINT_CHARS:
+            return line
     return ""
 
 
@@ -1048,7 +1041,11 @@ def spawn_detached(argv):
 
 
 def _maybe_spawn(path, now, spawn):
-    """Start one background scan; at most once per SPAWN_THROTTLE. Never creates the bundle's state root."""
+    """Start one background scan; at most once per SPAWN_THROTTLE. Never creates the bundle's state root.
+
+    UABS_NO_SPAWN=1 (set for every test row) keeps a test from scanning the real machine."""
+    if os.environ.get("UABS_NO_SPAWN") == "1" and spawn is None:
+        return False
     if not os.path.isdir(os.path.dirname(os.path.dirname(os.path.abspath(path)))):
         return False
     stamp = path + ".scan-started"
@@ -1204,7 +1201,7 @@ def main(argv=None):
         doc = read_cache()
         if not doc:
             _emit({"error": "no scan yet", "cache": redact(cache_path())}, args.json,
-                  f"Upstream watch: no scan yet; run: python {_display_self()} scan")
+                  "Upstream watch: no scan yet; run `uabs upstream scan`.")
             return 0
         _emit(report_doc(doc, args.full), args.json, report_text(doc, args.full))
         return 0

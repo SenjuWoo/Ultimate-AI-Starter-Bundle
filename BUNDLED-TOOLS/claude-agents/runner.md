@@ -18,6 +18,7 @@ change settings, and never "fix" a failure.
   logs, caches, screenshots and build output: that is expected, run them. If a
   command is destructive or changes anything else (rm, git clean/reset/commit/
   push, source, saves or data, an installer, settings), do not run it: report it.
+- Never call the `advisor` tool: it resends this whole conversation uncached. When stuck, report back; the main session decides.
 - Report per command: exit code, PASS/FAIL, duration if shown, and the counts
   the tool prints (tests passed/failed/skipped, warnings, errors).
 - On failure: quote the first real error and the lines that identify it

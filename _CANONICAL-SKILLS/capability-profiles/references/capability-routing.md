@@ -40,7 +40,7 @@ stack launched to read a static JSON file.
    slow, takes over the operator's input, and misreads small text. Use it only
    when nothing above reaches the app, keep screenshots at full resolution, and
    finish with it quickly. For screen, voice or general desktop work prefer
-   `freefall` (v0.3.2, model-agnostic Skydive alternative for Claude, Codex,
+   `freefall` (v0.4.0, model-agnostic Skydive alternative for Claude, Codex,
    Grok, Kimi, Hermes and Antigravity; reach it through `toolbox` `find` ->
    `freefall.freefall_observe` / `freefall.freefall_decide` / `freefall.freefall_set_mode`
    or enable directly with `uabs mcp -Enable freefall -Global` — supports
@@ -183,10 +183,9 @@ available, so JS-injected content may be missing" is a complete answer.
 ## Hermes web stack: what was measured
 
 - Hermes resolves `web_search` / `web_extract` through a keyless vendor ring; on
-  1.0.8 that is exa, parallel, firecrawl, keenable (`_KEYLESS_RING` in
+  1.1.2 that is exa, parallel, firecrawl, keenable (`_KEYLESS_RING` in
   `plugins/web/keyless_mcp.py`). Search fails over on throttling and on a
-  401/402/403 or 5xx refusal. Measured on 0.20.4 under a 30-request burst: bare
-  Exa rejected 27 with HTTP 429, the ring served 30 of 30.
+  401/402/403 or 5xx refusal, so one throttled vendor does not stop a search.
 - Its extraction renders: against a plain `urllib` fetch TradingView gave **39,437
   chars vs 12,535** in 0.4 s, react.dev 1.3x, at **zero permanent schema cost**.
 - firecrawl-mcp 3.40.0 adds 28 tool schemas, 96,715 bytes (~24,180 schema

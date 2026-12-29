@@ -24,7 +24,7 @@ Never present a mechanism as fact until a probe or log line confirms it.
 | Provider | Config file | Notes |
 |---|---|---|
 | Claude Code | `~/.claude.json` → `mcpServers` | Upstream Grok can import this, but the bundle disables that compatibility cell and wires Grok natively |
-| **Claude Desktop app** | `claude_desktop_config.json` — normal install `%APPDATA%\Claude\`, **Store/MSIX install `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`** | The app does NOT read `~/.claude.json` for its own MCP; code/cowork sessions run a bundled Claude Code that does. Schema: `command`/`args`/`env`, no `type`. Write BOTH files for CLI + app coverage |
+| **Claude Desktop app** | `claude_desktop_config.json` — current builds **`%LOCALAPPDATA%\Claude-Data\claude_*\`**, older ones `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\` or `%APPDATA%\Claude\` (a `.user-data-left.*` marker means the app moved away from that folder) | The app does NOT read `~/.claude.json` for its own MCP; code/cowork sessions run a bundled Claude Code that does. Schema: `command`/`args`/`env`, no `type`. Write BOTH files for CLI + app coverage |
 | Codex | `~/.codex/config.toml` → `[mcp_servers.X]` | `startup_timeout_sec` supported |
 | Kimi | `~/.kimi-code/mcp.json` | JSON, walk for entries |
 | Hermes | `hermes config path` → `config.yaml` `mcp_servers` | safe YAML merge, never hand-edit blindly |

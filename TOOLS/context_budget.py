@@ -55,10 +55,10 @@ SURFACES: tuple[SurfaceSpec, ...] = (
         template_rel="INSTRUCTION-FILES/Codex-AGENTS.md",
         installed_rel="AGENTS.md",
         unit="bytes",
-        hard_cap=32768,
+        hard_cap=None,
         pack_budget=30720,
         tier1_desc_budget=11500,
-        cap_reason="Codex silently truncates AGENTS.md past 32,768 bytes (32 KiB).",
+        cap_reason="Codex loads the global file in full, cuts project AGENTS.md files at 32 KiB, and warns when both together pass 32,768 bytes.",
     ),
     SurfaceSpec(
         name="Antigravity",

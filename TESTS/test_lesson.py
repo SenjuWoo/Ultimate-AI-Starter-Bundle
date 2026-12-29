@@ -255,6 +255,50 @@ class InboxTests(unittest.TestCase):
                            capture_output=True, text=True, timeout=60, env=env)
             self.assertTrue(any("- Agent: Claude Code Opus 5.5" in p.read_text(encoding="utf-8") for p in self.files(d)))
 
+    def test_an_installed_copy_drops_into_the_pack_and_brings_stranded_lessons_along(self):
+        """2026-12-29: 27 lessons for the bundle sat in the state folder, where no owner session reads."""
+        import json
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            state, pack = Path(d) / "state", Path(d) / "pack"
+            for folder in (state / "tools", pack / "BUNDLED-TOOLS", pack / "TOOLS"):
+                folder.mkdir(parents=True)
+            for name in ("lesson.py", "lesson_inbox.py", "field_report.py", "companion_registry.py", "upstream_watch.py"):
+                shutil.copy2(TOOL.parent / name, state / "tools" / name)
+            (pack / "BUNDLED-TOOLS" / "CATALOG.json").write_text("{}", encoding="utf-8")
+            (pack / "TOOLS" / "audit_catalog_versions.py").write_text("", encoding="utf-8")
+
+            def installed(*args):
+                out = subprocess.run([sys.executable, "-I", str(state / "tools" / args[0]), *args[1:]],
+                                     capture_output=True, text=True, timeout=60, check=False)
+                self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+                return out.stdout
+            installed("lesson.py", "drop", "bundle", "--title", "dropped before the pack was known")
+            self.assertEqual(len(self.files(state)), 1)
+            (state / "install-state.json").write_text(json.dumps({"pack_root": str(pack)}), encoding="utf-8")
+            installed("lesson.py", "drop", "bundle", "--title", "a later finding about caches")
+            installed("field_report.py", "bundle", "--title", "one defect in some wrapper")
+            self.assertEqual(len(self.files(state)), 1)
+            self.assertEqual(len(self.files(pack)), 2)
+            self.assertIn("moved 1 lesson(s)", installed("lesson.py", "init", "bundle", "--quiet"))
+            self.assertEqual(len(self.files(pack)), 3)
+            self.assertFalse((state / "lesson-inbox").exists())
+            self.assertEqual(len([line for line in installed("lesson.py", "inbox", "bundle").splitlines()
+                                  if line.strip().endswith(".md")]), 3)
+
+    def test_a_patch_in_a_lesson_arrives_unchanged(self):
+        patch = "--- old/x.py\n+++ new/x.py\n@@ -1,2 +1,3 @@\n def f(n):\n+    if  n > 1:\n         return 1\n \n"
+        with tempfile.TemporaryDirectory() as d:
+            code, out = run(d, "drop", d, "--title", "one fix worth taking", "--better", "\r\n" + patch,
+                            "--says", "one line", "--evidence", "ran it\nexit 0")
+            self.assertEqual(code, 0, out)
+            [path] = self.files(d)
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("## What works better\n\n" + patch.rstrip("\n"), text)
+            self.assertIn("- Evidence: ran it exit 0\n", text)
+            self.assertIn("## Evidence in full\n\nran it\nexit 0\n", text)
+            self.assertEqual(lesson_inbox.parse(path)["title"], "one fix worth taking")
+
     def test_high_confidence_needs_evidence(self):
         with tempfile.TemporaryDirectory() as d:
             code, out = self.drop(d, "--confidence", "high")

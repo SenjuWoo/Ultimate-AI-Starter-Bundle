@@ -103,7 +103,7 @@ an agent you wait on), check back in intervals shorter than the cache TTL so
 the next turn reads the prefix (0.1x) instead of re-writing it (1.25x for 5
 min, 2x for 1 h): about 12-20x cheaper per resumed turn. Claude Code: the main
 chat on a subscription gets 1 h; API keys, subagents and compaction get 5 min
-(`promptCacheTtl` / `CLAUDE_CODE_PROMPT_CACHE_TTL`); `/usage` shows the hit
+(`promptCacheTtl`, `subagentPromptCacheTtl`); `/usage` shows the hit
 share and a likely miss cause. Each model has its own cache: switching model,
 fast mode, an `opusplan` plan toggle or a skill with a different `model:`
 mid-task starts cold (effort changes keep it on Fable 5.1+, Opus and Sonnet 5.5+ and Haiku 5.5; bundle policy still forbids mid-task switching).
@@ -116,8 +116,8 @@ definitions), and a CLI beats an MCP server for the same job. Hook stdout is
 capped at 10,000 characters and stays in context until compaction: print a
 verdict and the failing lines, never a log. MCP results default to a 25k-token
 cap (`MAX_MCP_OUTPUT_TOKENS`), Bash readback to 30k characters. A skill body
-re-injected after compaction keeps only its first ~5k tokens, so rules go at
-the top. Idle sessions still spend on `/loop`, goal check-ins and background
+re-injected after compaction keeps only its first ~5k tokens, and all of them share
+25k, so must-keep rules go at the top. Idle sessions still spend on `/loop`, goal check-ins and background
 check-ins: stop what you started.
 
 ## Never run the same long check twice
@@ -180,8 +180,9 @@ changed. Prefer targeted searches to dumping entire trees, histories or
 configuration files.
 
 RTK is lossy and command/version dependent, not a universal 97% saving.
-This pack's narrow safe hook covers standalone human-facing status/tests;
-exact diffs, search, reads, structured output and pipelines stay raw.
+No hook rewrites commands: type `rtk` yourself for a standalone, human-facing
+status or test run. Exact diffs, search, reads, structured output and pipelines
+stay raw.
 Read [the measured policy](references/shell-output-compression.md) before
 changing rewrites. Preserve failures, exit status and access to full output.
 

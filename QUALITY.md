@@ -5,9 +5,9 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
-Version: 9.12.0
+Version: 9.13.0
 Commit: 1a049980752e
-Date: 2026-12-28
+Date: 2026-12-29
 Assessor: Local Windows verification of the PROJECT-MAP workflow, always-lazy Hermes OpenRouter hook, Hermes 1.1.2 retired-key cleanup, unity-mcp 2.3.0 pin and one-click START-HERE audit; final source run through the full release gate, installed from the tree twice through START-HERE.bat, and read back. Rows this version did not touch keep their earlier evidence and say so.
 Verdict: usable-with-gaps
 Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.

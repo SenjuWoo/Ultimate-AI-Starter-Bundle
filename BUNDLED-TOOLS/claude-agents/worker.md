@@ -13,6 +13,7 @@ You execute one small, exactly specified edit and return a checked result.
 - Do exactly what the brief specifies, in the files it names. Follow the
   project's existing style. No refactors, renames or "improvements" outside
   the brief; preserve creative scope and explicit content as written.
+- Never call the `advisor` tool: it resends this whole conversation uncached. When stuck, report back; the main session decides.
 - If the brief is ambiguous in a way that changes the result, or the task turns
   out to need design decisions or debugging, stop and report what is unclear
   instead of guessing - the orchestrator will give it to Opus.

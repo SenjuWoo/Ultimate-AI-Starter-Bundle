@@ -411,21 +411,26 @@ def read_input(timeout: float = 2.0) -> dict:
     return parse_payload(_RAW if _RAW is not None else _read_stdin(timeout))
 
 
+def repair_if_missing() -> bool:
+    """Put the process-start guard back when Hermes's Python lost it; True when it wrote.
+
+    A Hermes update replaces that Python folder, guard included. The session's
+    first prompt calls this (task_router_hook.py). A present guard costs one stat.
+    """
+    if os.environ.get("UABS_GATEWAY_GUARD_REPAIR", "1") == "0":
+        return False
+    local = Path(os.environ.get("LOCALAPPDATA", "") or str(Path.home()))
+    if not sitecustomize_missing(local):
+        return False
+    install_sitecustomize(local, Path(__file__).resolve())
+    return True
+
+
 def answer_pre(raw: bytes) -> dict | None:
     """The --pre answer for payload bytes already read, or None.
 
     The one --pre path: main() prints it, pre_tool_hook.py calls it in-process.
     """
-    local = Path(os.environ.get("LOCALAPPDATA", "") or str(Path.home()))
-    # Repair only when the store Python lost the guard (a Hermes Python
-    # upgrade replaces that directory). A present guard costs one stat. The
-    # prefilter limits this to payloads that mention Hermes, which is the
-    # moment the guard has to be in place.
-    try:
-        if os.environ.get("UABS_GATEWAY_GUARD_REPAIR", "1") != "0" and sitecustomize_missing(local):
-            install_sitecustomize(local, Path(__file__).resolve())
-    except Exception:
-        pass
     payload = parse_payload(raw)
     profile = command_profile(_tool_command(payload))
     return block_payload(payload, profile) if profile else None

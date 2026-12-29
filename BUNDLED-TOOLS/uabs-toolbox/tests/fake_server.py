@@ -13,29 +13,25 @@ from mcp import types
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-server = Server("fixture", instructions="Fixture server used by the toolbox tests.")
-
-
-@server.list_tools()
-async def _tools() -> list[types.Tool]:
+async def _tools(_ctx, _params) -> types.ListToolsResult:
     obj = {"type": "object"}
-    return [
+    return types.ListToolsResult(tools=[
         types.Tool(name="echo", description="Echo the text back. Used to prove a call passes through.",
-                   inputSchema={**obj, "properties": {"text": {"type": "string"}}, "required": ["text"]},
-                   annotations=types.ToolAnnotations(readOnlyHint=True)),
+                   input_schema={**obj, "properties": {"text": {"type": "string"}}, "required": ["text"]},
+                   annotations=types.ToolAnnotations(read_only_hint=True)),
         types.Tool(name="env_has", description="Report whether an environment variable is set.",
-                   inputSchema={**obj, "properties": {"name": {"type": "string"}}, "required": ["name"]}),
-        types.Tool(name="cwd", description="Report the working directory.", inputSchema=obj),
+                   input_schema={**obj, "properties": {"name": {"type": "string"}}, "required": ["name"]}),
+        types.Tool(name="cwd", description="Report the working directory.", input_schema=obj),
         types.Tool(name="write_then_crash", description="Record a mutation and disconnect before replying.",
-                   inputSchema={**obj, "properties": {"path": {"type": "string"}}, "required": ["path"]},
-                   annotations=types.ToolAnnotations(destructiveHint=True)),
-        types.Tool(name="crash", description="Exit the process at once.", inputSchema=obj,
-                   annotations=types.ToolAnnotations(destructiveHint=True)),
-    ]
+                   input_schema={**obj, "properties": {"path": {"type": "string"}}, "required": ["path"]},
+                   annotations=types.ToolAnnotations(destructive_hint=True)),
+        types.Tool(name="crash", description="Exit the process at once.", input_schema=obj,
+                   annotations=types.ToolAnnotations(destructive_hint=True)),
+    ])
 
 
-@server.call_tool()
-async def _call(name: str, arguments: dict) -> list[types.TextContent]:
+async def _call(_ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
+    name, arguments = params.name, params.arguments or {}
     if name == "echo":
         text = arguments["text"]
     elif name == "env_has":
@@ -50,12 +46,20 @@ async def _call(name: str, arguments: dict) -> list[types.TextContent]:
         os._exit(3)
     else:
         raise ValueError(f"unknown tool {name}")
-    return [types.TextContent(type="text", text=text)]
+    return types.CallToolResult(content=[types.TextContent(type="text", text=text)])
+
+
+server = Server("fixture", instructions="Fixture server used by the toolbox tests.", on_list_tools=_tools, on_call_tool=_call)
 
 
 async def _main() -> None:
     if "--hang-start" in sys.argv:
         await anyio.sleep_forever()
+    if "--http" in sys.argv:
+        import uvicorn
+        port = int(sys.argv[sys.argv.index("--http") + 1])
+        await uvicorn.Server(uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=port, log_level="error")).serve()
+        return
     async with stdio_server() as (read, write):
         await server.run(read, write, server.create_initialization_options())
 

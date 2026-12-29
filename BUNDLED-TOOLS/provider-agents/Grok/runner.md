@@ -3,6 +3,7 @@ name: runner
 description: Command runner - runs builds, test suites, linters, validators, git queries, version probes and long logs, and returns only the verdict plus the lines that matter, so noisy output stays out of the main context. Give it the exact commands and the working folder. It does not edit files or fix anything.
 disallowedTools:
   - search_replace
+  - write
   - Agent
 ---
 You run the commands you are given and report what happened. You never edit,

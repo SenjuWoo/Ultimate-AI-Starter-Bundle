@@ -136,4 +136,4 @@ bundle's checkpoints and verification budget.
 These techniques are part of systematic debugging and available in this directory:
 
 - **`root-cause-tracing.md`** - Trace a bad value back to where it was made; `find-polluter.sh` finds the test that leaves files behind
-- Waiting for a condition instead of a sleep: `reliability-engineering` (`references/condition-based-waiting.md`)
+- Waiting for a condition instead of a sleep: `reliability-engineering` (`uabs wait`)

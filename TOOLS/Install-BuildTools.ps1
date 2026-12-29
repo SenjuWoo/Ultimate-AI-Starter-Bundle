@@ -7,6 +7,8 @@ $stateRoot = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle'
 $logDir = Join-Path $stateRoot 'logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir 'build-tools.log'
+# Every run appends; one older file is kept.
+if ((Test-Path -LiteralPath $log) -and (Get-Item -LiteralPath $log).Length -gt 256KB) { Move-Item -LiteralPath $log -Destination ($log + '.old') -Force -ErrorAction SilentlyContinue }
 $suiteVersion = '1.2.0'
 # Updates this run did not apply; the receipt records them so the next attended install reruns the suite.
 $script:DeferredUpdates = @()
@@ -315,6 +317,8 @@ try {
       if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $asset.sha256) { throw 'Go archive checksum mismatch.' }
       if ($go) { $go=Update-GoArchive -Archive $zip -Executable $go -ExpectedVersion $release.version }
       else { $go=Install-GoArchive -Archive $zip -Cache $cache -ExpectedVersion $release.version; $goShared=$true }
+      # Unpacked and verified; the next update downloads its own archive.
+      Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
     }
   }
   if ($goShared) { Add-BuildPath (Split-Path -Parent $go) }

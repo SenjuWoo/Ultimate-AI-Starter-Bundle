@@ -6,7 +6,7 @@ find lists and starts sets, describe returns schemas, call passes results
 through, environment reaches the child but no secret value reaches any output,
 project-bound sets need and use the project folder, a crashed child comes back,
 parked JSON and TOML entries both load, and a parked copy of a profiled server
-is not listed twice. Needs a Python with mcp==1.30.0 (the toolbox's own pin).
+is not listed twice. Needs a Python with the mcp version the toolbox pins.
 Prints TOOLBOX GATE: PASS.
 """
 
@@ -40,16 +40,7 @@ def text_of(result) -> str:
 
 
 def is_error(result) -> bool:
-    """True when a tool call failed.
-
-    MCP 1.x exposes ``CallToolResult.isError``; the 2.x models rename the
-    Python attribute to ``is_error`` and keep the wire name as an alias. Read
-    both so the gate does not depend on which SDK the test environment has.
-    """
-    value = getattr(result, "is_error", None)
-    if value is None:
-        value = getattr(result, "isError", False)
-    return bool(value)
+    return bool(result.is_error)
 
 
 def write_state(state: Path) -> None:
@@ -101,7 +92,8 @@ async def run_gate(state: Path, project: Path) -> None:
         async with ClientSession(read, write) as session:
             init = await session.initialize()
             check("find" in (init.instructions or ""), "server instructions do not explain find")
-            tools = {t.name: t for t in (await session.list_tools()).tools}
+            listed = await session.list_tools()
+            tools = {t.name: t for t in listed.tools}
             check(set(tools) == {"find", "describe", "call"}, f"unexpected tool surface: {sorted(tools)}")
 
             def _check_schema(node: object, where: str) -> None:
@@ -117,7 +109,7 @@ async def run_gate(state: Path, project: Path) -> None:
                         _check_schema(item, f"{where}[{idx}]")
 
             for tname, tdef in tools.items():
-                _check_schema(tdef.inputSchema, tname)
+                _check_schema(tdef.input_schema, tname)
             available = tools["find"].description.split("Available now:")[-1]
             check("parkedfake" in available and "tomlfake" in available, "find does not name the available sets")
             check("missingfake" not in available and "projfake" not in available,
@@ -190,6 +182,82 @@ async def run_gate(state: Path, project: Path) -> None:
     check(PARKED_MARKER not in joined, "a parked credential value reached toolbox output")
     logs = "".join(p.read_text(encoding="utf-8", errors="replace") for p in (state / "logs").glob("*.log"))
     check(PARKED_MARKER not in logs, "a parked credential value reached a toolbox log")
+
+
+async def modern_gate(state: Path) -> None:
+    """An app on the newer protocol asks server/discover first; the old library answered with an error."""
+    env = dict(os.environ, UABS_TOOLBOX_STATE_DIR=str(state), PYTHONPATH=str(PKG))
+    params = StdioServerParameters(command=sys.executable, args=["-m", "uabs_toolbox"], env=env)
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.discover()
+            listed = await session.list_tools()
+            check({t.name for t in listed.tools} == {"find", "describe", "call"}, "the newer protocol lists other tools")
+            check(listed.ttl_ms == 24 * 60 * 60 * 1000, f"the tool list may be kept for {listed.ttl_ms} ms")
+            echoed = await session.call_tool("call", {"tool": "fake.echo", "arguments": {"text": "new way"}})
+            check(not is_error(echoed) and text_of(echoed) == "new way", f"no result over the newer protocol: {echoed}")
+
+
+async def http_gate() -> None:
+    """A set that is a running program's own HTTP server (Unreal) works like a started one."""
+    import socket
+    import subprocess
+    from uabs_toolbox import server as implementation
+    from uabs_toolbox.catalog import Toolset
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    remote = subprocess.Popen([sys.executable, str(FAKE), "--http", str(port)], stdin=subprocess.DEVNULL)
+    try:
+        with anyio.fail_after(30):
+            while True:
+                try:
+                    socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                    break
+                except OSError:
+                    await anyio.sleep(0.1)
+            async with anyio.create_task_group() as tg:
+                mgr = implementation.Manager(tg, None)
+                child = await mgr.child(Toolset("remote", "Remote", "", {"url": f"http://127.0.0.1:{port}/mcp"}, "fixture"), None)
+                result = await child.session.call_tool("echo", {"text": "over http"})
+                check(len(child.tools) == 5 and text_of(result) == "over http", f"HTTP set failed: {result}")
+                mgr.close()
+    finally:
+        remote.kill()
+        remote.wait()
+
+
+def options_gate(state: Path) -> None:
+    """--help used to start the server and never return."""
+    import subprocess
+    env = dict(os.environ, UABS_TOOLBOX_STATE_DIR=str(state), PYTHONPATH=str(PKG))
+    for option, code, said in (("--help", 0, "usage:"), ("--version", 0, "uabs-toolbox "), ("--list", 0, "fake\tready"), ("--lst", 2, "unknown option --lst")):
+        done = subprocess.run([sys.executable, "-m", "uabs_toolbox", option], env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=60)
+        check(done.returncode == code and said in done.stdout + done.stderr, f"{option}: exit {done.returncode}, {done.stdout + done.stderr}")
+
+
+def first_line_gate() -> None:
+    """Codex cuts a server's instructions after 139 characters: what the toolbox reaches must be named before that."""
+    from uabs_toolbox import server as implementation
+
+    class Ready:
+        def __init__(self, name: str) -> None:
+            self.id = name
+
+        def status(self, _project):
+            return "not installed" if self.id == "unity" else None
+
+    class Everything:
+        toolsets = [Ready(i) for _, ids in implementation.KNOWN_FOR for i in ids if i != "mcp-for-unity"]
+
+    text = implementation.build_server(Everything()).instructions
+    first = text[:139]
+    for name in ("Blender", "Godot", "Roblox", "Skyrim", "GitHub", "browser", "Windows UI", "screen control", "find, describe, call."):
+        check(name in first, f"'{name}' is behind the cut: {first}")
+    check("Unity" not in first, "an app that cannot start here is named")
+    Everything.toolsets = []
+    check(implementation.build_server(Everything()).instructions.startswith("Project tools"), "an empty PC still names tools")
 
 
 async def lifecycle_gate() -> None:
@@ -277,7 +345,11 @@ def main() -> int:
         os.environ["UABS_TOOLBOX_STATE_DIR"] = str(state)
         write_state(state)
         anyio.run(run_gate, state, project)
+        anyio.run(modern_gate, state)
+        options_gate(state)
         anyio.run(lifecycle_gate)
+        anyio.run(http_gate)
+        first_line_gate()
         malformed_state_gate(tmp)
         missing_script_gate(tmp)
         check((state / "logs" / "toolbox-hung.log").is_file(),

@@ -430,7 +430,7 @@ def wire_hermes_script(script, enable: bool = True, config=None, event: str = "p
 
     script = Path(script).resolve()
     marker = script.name
-    command = "%s %s hook --event %s --format hermes" % (_quote(sys.executable), _quote(str(script)), event)
+    command = "%s %s hook --event %s --format hermes" % (_quote(hook_python()), _quote(str(script)), event)
     # Bytes in, bytes out: read_text/write_text would turn an LF config into CRLF
     # on Windows. Work on LF text and restore the file's own newline and BOM.
     original_bytes = cfg.read_bytes()
@@ -570,6 +570,31 @@ def _backup(path: Path, label: str, data: bytes | None = None) -> None:
         path.read_bytes() if data is None else data)
 
 
+def hook_python() -> str:
+    """The interpreter a wired hook starts with: the one the installer names, else this one."""
+    return os.environ.get("UABS_HOOK_PYTHON") or sys.executable
+
+
+def handler_text(hook) -> str:
+    """One command line for a hook entry, whole in `command` or split over `command` and `args`."""
+    command, args = str(hook.get("command", "")), hook.get("args")
+    if not isinstance(args, list) or not args:
+        return command
+    return " ".join([_quote(command), _quote(str(args[0]))] + [str(a) for a in args[1:]])
+
+
+def claude_handler(script: Path, args: list, timeout: int, owned: list) -> dict:
+    """The hook entry for Claude Code: the program with its arguments, or one shell line.
+
+    The installer decides by the Claude Code version. Without its word the form the
+    entry already has stays, and a new entry gets the line every version reads.
+    """
+    choice = os.environ.get("UABS_CLAUDE_DIRECT_HOOKS")
+    if choice == "1" or (choice is None and any("args" in hook for hook in owned)):
+        return {"type": "command", "command": hook_python(), "args": [str(script)] + args, "timeout": timeout}
+    return {"type": "command", "command": " ".join([_quote(hook_python()), _quote(script)] + args), "timeout": timeout}
+
+
 def _owns_command(command, script: Path) -> bool:
     # Match the full script argument and generated command shape. A personal
     # script with the same basename, or a chained command, is not bundle-owned.
@@ -625,8 +650,9 @@ def wire_claude_script(script, enable=True, settings=None) -> list[str]:
     if not isinstance(hooks, dict) or not isinstance(hooks.get("UserPromptSubmit", []), list):
         raise ValueError("Claude hooks have an unsupported shape; left untouched")
     script = Path(script).resolve()
-    wanted = {"type": "command", "command": "%s %s hook --format claude" % (_quote(sys.executable), _quote(script)),
-              "timeout": 15}
+    mine = [h for group in hooks.get("UserPromptSubmit", []) if isinstance(group, dict) for h in group.get("hooks") or []
+            if isinstance(h, dict) and _owns_command(handler_text(h), script)]
+    wanted = claude_handler(script, ["hook", "--format", "claude"], 15, mine)
     # The owned group keeps its place. Removing and re-appending it moved it behind
     # the other prompt hook (Ponytail and the task router share this event), and
     # that one moved back on its own turn: two rewrites and two backups of
@@ -638,7 +664,7 @@ def wire_claude_script(script, enable=True, settings=None) -> list[str]:
     for group in hooks.get("UserPromptSubmit", []):
         if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
             raise ValueError("Claude hook group has an unsupported shape; left untouched")
-        owned = [isinstance(h, dict) and _owns_command(h.get("command", ""), script) for h in group["hooks"]]
+        owned = [isinstance(h, dict) and _owns_command(handler_text(h), script) for h in group["hooks"]]
         if owned and all(owned) and set(group) == {"hooks"}:
             if enable and not placed:
                 groups.append(group if group == own_group else own_group)

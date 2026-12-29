@@ -42,7 +42,7 @@
   BUNDLED-TOOLS/PROFILES.json, reachable through the toolbox and registered
   directly for a project by TOOLS\Set-McpProfile.ps1 only when asked.
 
-  context7 is npx-based. GitHub's official MCP server
+  context7 starts from the bundle's own copy (npx when there is none). GitHub's official MCP server
   ships Windows binaries rather than an npm package, so it is installed from the
   pack's SHA-pinned offline asset and registered by absolute path.
 
@@ -108,7 +108,8 @@ $ghExe = Join-Path $env:LOCALAPPDATA 'Ultimate-AI-Starter-Bundle\github-mcp-serv
 #
 # Falls back to the previous literal if the catalog cannot be read, so a
 # damaged catalog degrades to "one release behind" rather than "unpinned".
-$context7Args = @('-y', '@upstash/context7-mcp@4.4.2')
+$context7Command = 'npx'
+$context7Args = @('-y', '@upstash/context7-mcp@4.9.21')
 try {
   $catalogPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'BUNDLED-TOOLS\CATALOG.json'
   if (Test-Path -LiteralPath $catalogPath -PathType Leaf) {
@@ -120,6 +121,8 @@ try {
         $context7Args = $fromCatalog
       }
     }
+    $localLaunch = Get-UabsLocalPackageLaunch $c7
+    if ($localLaunch) { $context7Command = $localLaunch.command; $context7Args = $localLaunch.args }
   }
 } catch { }
 
@@ -148,7 +151,7 @@ function Show-UabsSequentialThinkingNotice {
 $servers = @(
   @{
     id      = 'context7'
-    command = 'npx'
+    command = $context7Command
     args    = $context7Args
     note    = 'live library/API docs - stops invented signatures'
     key     = 'CONTEXT7_API_KEY'   # optional: higher rate limits

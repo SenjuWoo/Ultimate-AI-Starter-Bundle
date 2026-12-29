@@ -62,7 +62,7 @@ class CodexModels(unittest.TestCase):
 
     def test_the_verifier_never_leaves_the_main_model_by_itself(self):
         every = [model("gpt-6.%d-%s" % (n, f)) for n in (3, 4) for f in ("sol", "terra", "luna")]
-        self.assertEqual(picked(*every)[0]["verifier"], (cm.MAIN, "medium"))
+        self.assertEqual(picked(*every)[0]["verifier"], (cm.MAIN, ""))
 
     def test_effort_fits_the_model(self):
         self.assertEqual(picked(model("gpt-6.3-sol", levels=LEVELS[:2]))[0]["worker"], ("gpt-6.3-sol", "medium"))
@@ -102,7 +102,7 @@ class CodexModels(unittest.TestCase):
                     self.assertTrue(result["notes"])
             self.assertEqual({p.name: p.read_bytes() for p in (home / "agents").iterdir()}, moved)
             self.assertEqual(cm.apply(home, {"models": [sol]}, {"verifier": "gpt-6.3-sol"})["changed"],
-                             ["verifier: gpt-6.3-astra -> gpt-6.3-sol (medium)"], "a listed choice of the owner still applies")
+                             ["verifier: gpt-6.3-astra -> gpt-6.3-sol (effort per spawn)"], "a listed choice of the owner still applies")
 
     def test_files_move_there_and_back_and_the_users_own_is_kept(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -119,10 +119,9 @@ class CodexModels(unittest.TestCase):
             self.assertEqual([line.split(":")[0] for line in changed], ["worker", "researcher", "explorer"])
             for name, data in before.items():
                 now = (home / "agents" / name).read_bytes()
-                differs = [(a, b) for a, b in zip(data.split(b"\n"), now.split(b"\n")) if a != b]
-                self.assertEqual(len(data.split(b"\n")), len(now.split(b"\n")))
-                self.assertLessEqual(len(differs), 2, name)
-                self.assertTrue(all(a.startswith(b"model") for a, _ in differs), name)
+                rest = [[line for line in text.split(b"\n") if not line.startswith((b"model = ", b"model_reasoning_effort = "))] for text in (data, now)]
+                self.assertEqual(rest[0], rest[1], name)
+            self.assertIn(b'model_reasoning_effort = "high"', (home / "agents" / "worker.toml").read_bytes())
             self.assertEqual((home / "agents" / "runner.toml").read_bytes(), before["runner.toml"])
             self.assertEqual(cm.apply(home, siblings, {})["changed"], [])
             cm.apply(home, {"models": TODAY}, {})

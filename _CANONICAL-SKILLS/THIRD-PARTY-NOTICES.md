@@ -152,8 +152,8 @@ not re-litigated every time someone browses it:
   spent on nothing.
 - **`claude-security`** — `disable-model-invocation: true`, and it orchestrates
   Claude Code agent panels, so it is inert on the other four providers. The pack
-  already carries `security-boundaries`, `secret-hygiene` and
-  `supply-chain-verification` (now references of `reliability-engineering`).
+  already carries that ground in `reliability-engineering`
+  (`references/security-hardening.md`, `references/secret-hygiene.md`).
 - **`claude-md-management/claude-md-improver`** — would audit and rewrite the
   same `CLAUDE.md` this pack's own preamble wiring owns. Two writers, one file.
 - **`plugin-dev/*`** (7 skills) — Claude Code plugin format: structure,

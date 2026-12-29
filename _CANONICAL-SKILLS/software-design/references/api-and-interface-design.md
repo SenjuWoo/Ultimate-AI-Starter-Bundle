@@ -2,9 +2,8 @@
 
 Use when designing a new endpoint, schema, module contract, component props or
 any surface another piece of code calls, or when changing one that already has
-consumers. For compatibility testing of a change see `reliability-engineering`
-(`references/api-compatibility.md`, `references/schema-evolution.md`); for
-removing an old surface see `deprecation-and-migration.md`.
+consumers. Test old producer with new consumer and the reverse, an unknown extra
+field and a missing optional one. For removing an old surface see `deprecation-and-migration.md`.
 
 ## Principles
 
