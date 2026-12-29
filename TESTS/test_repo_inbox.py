@@ -284,7 +284,7 @@ class HintTests(unittest.TestCase):
         project = self.repo("p", "git@github.com:octo/widget.git")
         t0 = 1_800_000_000
         first = self.hint("fix the failing test", project / "src", t0)
-        self.assertIn("repo_inbox.py", first)
+        self.assertIn("uabs inbox --json", first)
         self.assertIn("octo/widget", first)
         self.assertIn("repo-inbox", first)
         self.assertEqual(self.hint("next prompt", project, t0 + 3600), "", "second hint inside 24 hours")
