@@ -443,13 +443,15 @@ if (-not $CheckOnly) {
     Copy-Item -LiteralPath (Join-Path $hooksSrc $g.Name) -Destination $dest -Force
     $destList += $dest
   }
-  # A retired hook's installed copy goes; its provider entries go in the merges below.
+  # A retired hook's provider entries go in the merges below. Its file becomes a stand-in that does
+  # nothing: a chat that is open during the install still starts it, and Python answers a missing
+  # script with exit code 2, which hosts read as "block". Clean-StaleState removes it later.
   foreach ($g in $retiredHooks) {
     $old = Join-Path $installRoot $g.Name
-    if (Test-Path -LiteralPath $old -PathType Leaf) {
+    if ((Test-Path -LiteralPath $old -PathType Leaf) -and [IO.File]::ReadAllText($old) -notlike '*UABS-RETIRED-HOOK*') {
       # A host can be running it this instant; the next install retries.
-      try { Remove-Item -LiteralPath $old -Force -ErrorAction Stop; Write-Host "retired hook removed: $old" }
-      catch { Write-Warning ("retired hook not removed yet (" + $_.Exception.Message + "): " + $old) }
+      try { [IO.File]::WriteAllText($old, "# UABS-RETIRED-HOOK: chats opened before the update still start this file.`n"); Write-Host "retired hook emptied: $old" }
+      catch { Write-Warning ("retired hook not emptied yet (" + $_.Exception.Message + "): " + $old) }
     }
   }
   # Run all hook --selftest checks in one Python process instead of 8 separate spawns.

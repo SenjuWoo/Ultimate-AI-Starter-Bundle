@@ -8,19 +8,19 @@
 
 `backup.json` in the folder lists what is followed:
 
-    "owner/repo": ["Product-*.zip"]           release assets, `*` stands for the version
+    "owner/repo": ["Product-*.zip"]           release assets; `*` is a version number and nothing else
     "owner/repo": {"source": "Repo-*-source.zip"}      no archive in the release: GitHub's source archive of its tag
     "local": {"D:/work/tool": "Tool-*-source.zip"}     a repository without a remote: git archive of HEAD
 
-A download is kept only when its size and SHA-256 are the ones GitHub lists. An older file goes
-only after the new one is in place. Files no pattern names are never touched. SHA256SUMS.txt is
+A download is kept only when its size and SHA-256 are the ones GitHub lists. An older file, the same
+name with another version, goes only after the new one is in place and verified. Files no pattern
+names are never touched: `Product-notes.zip` is yours, `Product-1.2.0.zip` is a release. SHA256SUMS.txt is
 rewritten from the real files. Uses the signed-in `gh`. The folder is remembered in
 %USERPROFILE%\\.uabs\\profile\\BACKUP-DIR.txt; pass --folder for another one.
 """
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import hashlib
 import json
 import os
@@ -36,6 +36,8 @@ NAME, SUMS = "backup.json", "SHA256SUMS.txt"
 REMEMBERED = Path(os.path.expanduser("~")) / ".uabs" / "profile" / "BACKUP-DIR.txt"
 RELEASE = "nameWithOwner latestRelease{tagName releaseAssets(first:60){nodes{name size digest}}}"
 VERSION = re.compile(r"\d+(?:\.\d+)+")
+# What `*` stands for: 1.2.0, 1.2.0-rc.1, or the short commit id of an archive of a local repository.
+STAR = r"(?:\d+(?:\.\d+)+(?:[-+.]?(?:alpha|beta|rc|pre|preview|dev)[-.]?\d*)?|[0-9a-f]{7,40})"
 
 
 class BackupError(Exception):
@@ -74,8 +76,14 @@ def assets(release: dict | None) -> list[dict]:
     return ((release or {}).get("releaseAssets") or {}).get("nodes") or []
 
 
-def pattern(name: str) -> str:
-    return VERSION.sub("*", name, count=1)
+def pattern(name: str) -> str | None:
+    """The family of an asset name; None when nothing but a version would name it."""
+    glob = VERSION.sub("*", name, count=1)
+    return glob if re.search(r"[^\W\d_]{2,}", glob.rsplit(".", 1)[0]) else None
+
+
+def matches(name: str, glob: str) -> bool:
+    return re.fullmatch(STAR.join(re.escape(part) for part in glob.split("*")), name, re.IGNORECASE) is not None
 
 
 def sha256(path: Path) -> str:
@@ -92,6 +100,9 @@ def load(folder: Path) -> dict:
         raise BackupError("%s is not valid JSON: %s" % (folder / NAME, exc)) from exc
     doc.setdefault("repos", {})
     doc.setdefault("local", {})
+    for glob in followed(doc):
+        if pattern(str(glob).replace("*", "1.0")) is None or str(glob).count("*") > 1:
+            raise BackupError("%s: the pattern %r would match other files; name the product before the *" % (folder / NAME, glob))
     return doc
 
 
@@ -111,7 +122,7 @@ def files(folder: Path) -> list[str]:
 
 
 def family(folder: Path, glob: str) -> list[str]:
-    return [name for name in files(folder) if fnmatch.fnmatchcase(name.lower(), glob.lower())]
+    return [name for name in files(folder) if matches(name, glob)]
 
 
 def wanted(folder: Path, doc: dict, ask=gh) -> list[dict]:
@@ -130,7 +141,7 @@ def wanted(folder: Path, doc: dict, ask=gh) -> list[dict]:
             rows.append(state(folder, glob, {"repo": repo, "name": name, "source": release["tagName"]}))
             continue
         for glob in rule:
-            hits = [a for a in assets(release) if fnmatch.fnmatchcase(a["name"].lower(), glob.lower())]
+            hits = [a for a in assets(release) if matches(a["name"], glob)]
             if not hits:
                 rows.append({"repo": repo, "state": "unknown", "note": "%s has no asset like %s" % (release["tagName"], glob)})
             for asset in hits:
@@ -143,17 +154,24 @@ def wanted(folder: Path, doc: dict, ask=gh) -> list[dict]:
             rows.append({"repo": place, "state": "unknown", "note": "no Git repository there"})
             continue
         rows.append(state(folder, glob, {"repo": place, "name": glob.replace("*", done.stdout.strip(), 1), "local": place}))
-    named = {row.get("name") for row in rows}
-    for row in rows:      # a second file of the same release is not an older one
-        row["older"] = [name for name in row.get("older", []) if name not in named]
+    # A file that belongs to the current releases is no older one, whichever pattern finds it.
+    taken = {str(row.get("name")).lower() for row in rows}
+    for row in rows:
+        row["older"] = [name for name in row.get("older", []) if name.lower() not in taken]
+        taken |= {name.lower() for name in row["older"]}
+        if row.get("state") == "leftover" and not row["older"]:
+            row["state"] = "current"
     return rows
 
 
 def state(folder: Path, glob: str, row: dict) -> dict:
     here = folder / row["name"]
-    row["older"] = [name for name in family(folder, glob) if name != row["name"]]
+    row["older"] = [name for name in family(folder, glob) if name.lower() != row["name"].lower()]
     if not here.is_file():
         row["state"] = "behind"
+    elif "sha256" in row and not row["sha256"]:
+        row["state"], row["older"] = "unknown", []
+        row["note"] = "GitHub lists no SHA-256 for it, so it cannot be compared"
     elif row.get("sha256") and sha256(here) != row["sha256"]:
         row["state"] = "behind"
         row["note"] = "the file differs from the released one"
@@ -198,8 +216,8 @@ def init(folder: Path, ask=gh) -> dict:
     while True:
         page = json.loads(ask(["api", "graphql", "-f", "query=" + query] + (["-f", "after=" + after] if after else [])))["data"]["viewer"]["repositories"]
         for repo in page["nodes"]:
-            globs = sorted({pattern(a["name"]) for a in assets(repo["latestRelease"])})
-            globs = [g for g in globs if any(fnmatch.fnmatchcase(name.lower(), g.lower()) for name in have)]
+            globs = sorted({g for a in assets(repo["latestRelease"]) if (g := pattern(a["name"]))})
+            globs = [g for g in globs if any(matches(name, g) for name in have)]
             if globs:
                 doc["repos"].setdefault(repo["nameWithOwner"], globs)
         if not page["pageInfo"]["hasNextPage"]:
@@ -239,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
             write(REMEMBERED, str(folder.resolve()) + "\n")
         doc = load(folder)
         if args.add:
-            globs = sorted({pattern(a["name"]) for a in assets(releases([args.add])[args.add]) if a["name"].lower().endswith((".zip", ".7z", ".exe", ".msi"))})
+            globs = sorted({g for a in assets(releases([args.add])[args.add]) if (g := pattern(a["name"])) and a["name"].lower().endswith((".zip", ".7z", ".exe", ".msi"))})
             if not globs:
                 raise BackupError("%s: its latest release has no archive; add {\"source\": \"Name-*-source.zip\"} to %s by hand" % (args.add, folder / NAME))
             doc["repos"][args.add] = globs
@@ -254,6 +272,8 @@ def main(argv: list[str] | None = None) -> int:
                     if row["state"] == "behind":
                         fetch(folder, row)
                         row["state"] = "updated"
+                    if not (folder / row["name"]).is_file():
+                        raise BackupError("%s is not in the folder; nothing older was removed" % row["name"])
                     for name in row["older"]:
                         (folder / name).unlink()
                     if row["older"] and row["state"] == "leftover":
@@ -265,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         listed = {line.split(" *", 1)[1]: line[:64] for line in (folder / SUMS).read_text(encoding="utf-8").splitlines() if " *" in line} \
             if (folder / SUMS).is_file() else {}
         sums_ok = set(listed) == set(files(folder))
-        own = [name for name in files(folder) if not any(fnmatch.fnmatchcase(name.lower(), g.lower()) for g in followed(doc))]
+        own = [name for name in files(folder) if not any(matches(name, g) for g in followed(doc))]
         behind = [row for row in rows if row["state"] not in ("current", "updated")]
         if args.json:
             print(json.dumps({"folder": str(folder), "rows": rows, "sums_current": sums_ok, "not_followed": own}, indent=1))

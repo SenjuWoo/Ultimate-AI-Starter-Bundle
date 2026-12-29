@@ -4,15 +4,15 @@ A clean-up release: every hook, installer step, skill page and pin was checked f
 
 ### Hooks
 
-- **Hooks stop guessing.** The path hook refused correct edits (all 16 of its last objections were wrong) and the command-rewrite hook never fired in 38,301 recorded commands; both are retired, and an upgrade removes them. The one useful rule, no download piped straight into a shell, stays.
-- **The push check judges the release you push.** Ordinary pushes were blocked and a half-finished release could pass; it now reads the pushed range, and a `git commit && git push` in one line is judged on the tree that will be committed.
+- **Hooks stop guessing.** The path hook refused correct edits (all 16 of its last objections were wrong) and the command-rewrite hook never fired in 38,301 recorded commands; both are retired; an upgrade takes them out of every app it sets up. The one useful rule, no download piped straight into a shell, stays.
+- **The push check judges the release you push.** Ordinary pushes were blocked and a half-finished release could pass; it now reads what the push adds, and a `git commit && git push` in one line is judged on the tree that will be committed.
 - The prompt router speaks only when a request names something an installed tool owns, and prints project state once per session.
 - Claude hooks start without a shell and only for the commands they judge: about three quarters of the starts are gone, and they work on a PC without Git Bash. Background Git reads no longer lock the index under your own commands.
 
 ### Apps
 
 - **Hermes starts its tool servers on first use.** It used to start every server of every profile at launch (197 processes and 5.3 GB on one PC). A small patch, used only when it proves itself on the installed Hermes, lists the tools from a cache and starts a server at the first call. `UABS_HERMES_MCP_SHIM=0` turns it off.
-- **Hermes profiles are updated while Hermes runs.** The profile migration was "deferred until the next restart" on every install and nothing ever ran it. MCP servers are now written at once; only settings Hermes holds in memory wait for an install with Hermes closed.
+- **Hermes profiles are updated while Hermes runs.** The profile migration was "deferred until the next restart" on every install and nothing ever ran it. MCP servers are now written at once; settings Hermes holds in memory, and profiles that are still to be made, wait for an install with Hermes closed.
 - **Context7 runs from a local copy** instead of through npx at every start: one damaged npx folder had kept it down in every app for 13 hours. npx stays the fallback.
 - **Claude:** new command-line sessions run at the effort the starter names (the old key was ignored), long builder agents keep a one-hour prompt cache, and the builder can reach the toolbox and Monitor.
 - **Codex:** skill descriptions reach the model again, no skill is switched off completely, uninstall keeps your own settings, and the team text names the current tools.
@@ -22,7 +22,7 @@ A clean-up release: every hook, installer step, skill page and pin was checked f
 ### Skills
 
 - 92 reference pages that only repeated what a current model already does are gone; their facts moved into the four routers and one table with the source and the known trap per game.
-- **Skills of installed forges reach every app.** `uabs paths --fix` links or copies each forge's own skill where it is missing and removes it where an app listed it twice.
+- **Skills of installed forges reach every app.** `uabs paths --fix` copies each forge's own skill where it is missing and removes it where an app listed it twice.
 - `impeccable` no longer tells the model to stop polishing after two rounds, plan skills no longer forbid working on `main`, and the img2threejs instructions work on Windows.
 - Superpowers 7.1.0 is merged: a finished branch can no longer delete files that were never committed.
 

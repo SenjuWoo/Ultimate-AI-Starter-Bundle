@@ -1584,6 +1584,12 @@ try {
   }
   if ($live) {
     $split = Split-UabsLivePlan $script:Plan.ToArray()
+    if ($split.Born.Count) {
+      # A game's tools leave the default profile for one that is still to be made: all of it waits.
+      Write-UabsWarn ("{0}: the profile migration waits for an install with Hermes closed, because it creates {1}." -f $live, ($split.Born -join ', '))
+      Write-UabsLedger -BackupPath '' -Status 'deferred'
+      return
+    }
     if ($split.Later.Count) {
       Write-UabsWarn ("{0}: {1} profile setting(s) wait for an install with Hermes closed ({2}). MCP servers are updated now." -f $live, $split.Later.Count, (@($split.Later | ForEach-Object { $_.Profile } | Select-Object -Unique) -join ', '))
     }
@@ -1591,8 +1597,6 @@ try {
     $script:Plan.Clear()
     foreach ($item in $split.Now) { [void]$script:Plan.Add($item) }
     $script:Prefs = @{}
-    $managedProfiles = @($managedProfiles | Where-Object { $split.Born -notcontains $_ })
-    $existingProfiles = @($existingProfiles | Where-Object { $split.Born -notcontains $_ })
   }
 
   $backup = New-UabsBackup $existingProfiles
@@ -1675,7 +1679,7 @@ try {
         }
       }
     }
-    if ($robloxAvailable -and $managedProfiles -contains 'roblox') {
+    if ($robloxAvailable) {
       $robloxActual = Get-UabsMcpMap 'roblox'
       if ($script:UserServers.ContainsKey('roblox|Roblox_Studio')) { }
       elseif ($robloxActual['Roblox_Studio']['command'] -ne 'cmd.exe' -or @($robloxActual['Roblox_Studio']['args'])[1] -ne $robloxBat) {

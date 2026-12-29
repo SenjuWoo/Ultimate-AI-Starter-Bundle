@@ -135,7 +135,8 @@ try {
     Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like ('*' + $root + '*post_tool_hook.py" --post') }).Count -eq 1) 'The post-tool hook is missing or duplicated after install/upgrade.'
     Assert (@(@($doc.hooks.PostToolUse) | ForEach-Object { $_.hooks } | Where-Object { [string]$_.command -like '*eol_guard.py*' }).Count -eq 0) 'An upgrade kept the retired line-ending guard.'
     foreach ($retired in @('eol_guard.py','assumption_gate.py','rtk_safe_hook.py')) {
-        Assert (-not (Test-Path -LiteralPath (Join-Path $root $retired))) ('An upgrade kept the retired script ' + $retired)
+        $standIn = Join-Path $root $retired
+        Assert ([IO.File]::ReadAllText($standIn) -like '# UABS-RETIRED-HOOK*' -and @([IO.File]::ReadAllLines($standIn)).Count -eq 1) ('An open chat would run or miss the retired script ' + $retired)
         Assert ([IO.File]::ReadAllText($claude) -notlike ('*' + $retired + '*')) ('An upgrade kept an entry of ' + $retired)
     }
     Assert ($doc.hooks.PreToolUse[0].future -eq 'keep' -and $doc.hooks.PreToolUse[0].hooks[0].future -eq 'keep' -and $doc.personal -eq 'keep') 'Custom sibling or group metadata was changed.'

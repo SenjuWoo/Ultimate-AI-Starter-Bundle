@@ -3046,7 +3046,7 @@ def test_pre_tool_gates_share_one_process() -> None:
         "Hermes keeps its per-gate pre_tool_call entries next to the dispatcher")
     assert "PostToolUse = $post" in block and "'PreToolUse','PostToolUse','Stop'" in wiring, (
         "the post-tool hook is no longer wired or no longer recognised on upgrade/uninstall")
-    # A retired hook ships no script, and an install removes its entries and its copy.
+    # A retired hook ships no script; an install removes its entries and empties its copy.
     for retired in ("eol_guard.py", "assumption_gate.py", "rtk_safe_hook.py"):
         assert not (hooks / retired).exists(), retired + " ships again"
         assert "@{ Name = '%s' }" % retired in wiring, "an upgrade no longer removes " + retired

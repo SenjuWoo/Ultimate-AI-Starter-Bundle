@@ -14,6 +14,12 @@ None. Standing constraints: scope wording, personal settings and model choices c
 (Live rows only: pending/active. Completed rows leave at their release's evidence step; CHANGELOG + git history are the archive.)
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
+| T01 | Forges: the rest of the audit of 2026-12-29 (each forge has its rows in its own `PLAN.md`) | pending | - | each forge's gate | major and quick bugs shipped 2026-12-29 |
+| T02 | Shared MCP bridge 2.0.0 (`Reverse-this/kit/forge_mcp.py`) into the twelve forges that ship 1.0.0 | pending | - | `python forge_mcp.py --check` in each | the lesson was closed with this promise |
+| T03 | `PROJECT-MAP.md` for each forge (`uabs map init`, then the strict check) | pending | - | `uabs map check --root <forge> --strict` | 0 of 20 forges have one |
+| T04 | Grok and Kimi: hide the long skill list with their own switch; Kimi gets the process skills once and helper agents | pending | - | `grok inspect --json`; a Kimi chat's context size | audit SK07, SK12 |
+| T05 | Impeccable: compare upstream's shorter guides section by section | pending | - | one real design task with both | audit impeccable-hold-criterion |
+| T06 | Owner decisions: codebase-memory in the offline ZIP (42% of it), old binaries in Git history (about 97% of the repo), the native-plugin route, which tool servers the Hermes `code` profile keeps (476 tools, 62 s to connect) | blocked (owner) | - | - | audit installer-tools-machine |
 
 ## Earlier decisions
 Reasoning behind shipped choices (D6-D25, 9.0.0): `docs/archive/PLAN-decisions-through-9.4.md`; 8.71-8.74: `docs/archive/PLAN-decisions-8.71-8.74.md`. Read them before reopening one.

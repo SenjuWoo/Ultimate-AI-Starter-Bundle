@@ -4246,8 +4246,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 81935,
-  "sha256": "bfd0d237f09729fb56f5769101c2704ed9474d6e887c5b9c3638ca5b0a14c900"
+  "size": 81986,
+  "sha256": "fef8f2a65a01470f57add7fd0fc0bbbf6dfc59dd5de63324b7ab717045851253"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4326,8 +4326,8 @@
  },
  {
   "path": "PLAN.md",
-  "size": 4810,
-  "sha256": "21819700ea63da297ffaf7ea753b6b6d527b1ed445588f33b0c14ccafc809f8c"
+  "size": 6013,
+  "sha256": "7b9884c4ab2d27ad50318a5060ab5e16988af5c0f59308ea45fafc2d00f74b88"
  },
  {
   "path": "PROJECT-MAP.md",
@@ -4421,8 +4421,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 28048,
-  "sha256": "0e5cd818290a00e3f0e44482cf77d95a678ecf2e42c1114d777ceb8d9775badc"
+  "size": 29573,
+  "sha256": "e3d3e386026f897c6b0a2be57b2f84599db1fd2d14b5edbe8ab1b10805253cce"
  },
  {
   "path": "README.md",
@@ -4441,8 +4441,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 7251,
-  "sha256": "a22a506ac016d9ad23ba096c1185939925bbfc9bcbb0c96a059213daa289b218"
+  "size": 6782,
+  "sha256": "980cb0f042899ec70bb2451f990560fed6e1162f8422834faa6105880c978e25"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -4661,8 +4661,8 @@
  },
  {
   "path": "TESTS/Test-ProviderHookScope.ps1",
-  "size": 22260,
-  "sha256": "91241a85b6f8b58b43d5fe5f5915a1584f1e382b08b52cf4a4074a5f2d5d05d7"
+  "size": 22378,
+  "sha256": "89d032a377978b4f4a6fc2af89c7407b74409fbc0be44298053abdcf3766aaa3"
  },
  {
   "path": "TESTS/Test-ProviderSkillSync.ps1",
@@ -5156,13 +5156,13 @@
  },
  {
   "path": "TESTS/test_release_backup.py",
-  "size": 5389,
-  "sha256": "9f8e545b337f8e2f2c901caf0fdf3cf57c62e69f2f16d0d461978f229eede7d5"
+  "size": 7962,
+  "sha256": "2eb9d1e47a13fa6c70336e48b5434022dd0b728fe4295bd092553e3af847c3f4"
  },
  {
   "path": "TESTS/test_release_contract.py",
-  "size": 359439,
-  "sha256": "5c7dbcb4ca280737d09c16f7964076a05639433025e0d7e116d5f2430e496c1c"
+  "size": 359443,
+  "sha256": "02ac24b2f19f6e4f9a6aa2d3cb2c6365c663f692bfd8eae657421f29a495a56d"
  },
  {
   "path": "TESTS/test_release_provenance.py",
@@ -5316,8 +5316,8 @@
  },
  {
   "path": "TOOLS/Clean-StaleState.ps1",
-  "size": 53097,
-  "sha256": "7a68f20976671bbc89b9885db16f877ca81933203cd8646fcef4bfb3eceabcde"
+  "size": 54048,
+  "sha256": "b5db74a6ee05acb42c285332b4864d7d5790afa20e8d8801da99b671e16e871a"
  },
  {
   "path": "TOOLS/Codex-Native.ps1",
@@ -5376,8 +5376,8 @@
  },
  {
   "path": "TOOLS/Install-Completeness-Gate.ps1",
-  "size": 47863,
-  "sha256": "a71eac0a8a00cb2226ec7fe80b28e23a04d94eeef51af69cca08c50c3f6cd7b2"
+  "size": 48189,
+  "sha256": "a943733c4805baccb07982834155a06594d5086b181740a44177849fcaf2f5e5"
  },
  {
   "path": "TOOLS/Install-GitHooks.ps1",
@@ -5416,8 +5416,8 @@
  },
  {
   "path": "TOOLS/Migrate-HermesProfiles.ps1",
-  "size": 93502,
-  "sha256": "8d7fd5b9f44ec140630d76fb0d906f62cf693abd5f3fc5e70ab3fee80695b0bb"
+  "size": 93636,
+  "sha256": "c62f776db5773383ca1005ddc71c74ed81d875c041a602b1959673f8ec82417f"
  },
  {
   "path": "TOOLS/Refresh-Release-Metadata.ps1",
@@ -5846,8 +5846,8 @@
  },
  {
   "path": "TOOLS/release_backup.py",
-  "size": 13707,
-  "sha256": "c4b3ecae0141cffb8b7ddd92665775544df947f7e498f525acf9a42019e22913"
+  "size": 15090,
+  "sha256": "cf3ae389295f8f912a2b46b6772ecbd45510edea7ca6160e5dbfc6fb5d5661ec"
  },
  {
   "path": "TOOLS/release_gate.py",

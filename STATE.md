@@ -7,12 +7,12 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.12.0, tag at `e9458e5d` (`PROJECT-MAP.md` workflow with `uabs map` + `project-map` skill, always-lazy Hermes OpenRouter hook for 1.1.2, retired `compression.micro_compact` no longer refilled, unity-mcp 2.3.0; CI 52258757026, CodeQL 52258757017, Release 52260711265). Assets 9/9, digests match, Latest. Installed here from the same tree through `START-HERE.bat`: INSTALL COMPLETE, doctor PASS, 67 canonical skills, post-install private sync 0 differ, prompt mirrors 0 of 24, project-map in all six provider instruction files and skill dirs, workspace seeding includes `PROJECT-MAP.md`, live Hermes 1.1.2 lazy `.pth` probe True; Hermes was running, so native plugin refresh/profile migration deferred. Alerts: Dependabot 643, GHSA-rr9w-vmjp-9cg9 (Pillow, no fixed release, unreachable here); code and secret scanning 0 |
+| Released | v9.13.0 (clean-up of hooks, installer steps, skill pages and pins; Hermes tool servers on first use; `uabs backup`, `vsdev`, `gitbash`, `uabs lock run`). Run ids, tag and install proof: see the evidence line in `QUALITY.md` |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: none; 9.12.0 is released, installed and backed up
-NEXT ACTION: plain maintenance. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
+CURRENT TASK: release 9.13.0, then the changed forges (list in `PLAN.md`)
+NEXT ACTION: owner decisions and the follow-ups in `PLAN.md`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
 SHA: e9458e5d
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
@@ -34,7 +34,7 @@ release tag.
 
 - Timings are measured, not remembered: `python TOOLS/release_gate.py --json` for the gate, the install log for each installer step, `gh run list` for CI.
 - Run the gate with `--jobs 3` on a desktop in use: the default 8 jobs froze it once (2026-12-18).
-- On a desktop that other work keeps busy, do not run the gate at all: push the commit to a temporary branch, start CI on it by hand (it also runs the companion install that a push skips), run the four steps CI leaves out one by one, and delete the branch after the release.
+- On a desktop that other work keeps busy, do not run the gate at all (2026-12-29: at 100% CPU one test took 43 s instead of 2, and a lesson test timed out): push the commit to a temporary branch, start CI on it by hand (it also runs the companion install that a push skips), run the four steps CI leaves out one by one, and delete the branch after the release.
 - `TESTS/Test-HarnessRealization.ps1` compares the installed instruction files with the public text; on a machine whose post-install hook writes its own wording, its five `preamble installed` lines fail by design. Roblox Studio writes its hooks back at every start; the next install parks them again (`TOOLS/park_hooks.py`).
 - After a change to the push check, `python TESTS/compare_shells.py SEED COUNT sh|ps|cmd` runs
   random commands in the real shells with a stand-in for git and shows every wrong folder.

@@ -509,12 +509,18 @@ foreach ($gone in @(
   $goneFile = Join-Path $uabsRoot $gone.Path
   if (Test-Path -LiteralPath $goneFile -PathType Leaf) { Add-CleanTarget -Kind 'retired-file' -Path $goneFile -Why $gone.Why }
 }
+# Stand-ins for retired hooks (Install-Completeness-Gate.ps1): no chat stays open for two weeks.
+foreach ($hook in @(Get-ChildItem -LiteralPath (Join-Path $uabsRoot 'hooks') -Filter '*.py' -File -ErrorAction SilentlyContinue)) {
+  if ($hook.Length -lt 400 -and $hook.LastWriteTimeUtc -lt [DateTime]::UtcNow.AddDays(-14) -and [IO.File]::ReadAllText($hook.FullName) -like '*UABS-RETIRED-HOOK*') {
+    Add-CleanTarget -Kind 'retired-file' -Path $hook.FullName -Why 'stand-in for a retired hook; chats opened before the update are gone'
+  }
+}
 # Spooky's AutoMod Toolkit was a component until Skyrim-Forge replaced it. The folder is the
-# unpacked release archive; one file written after that, or a variable that still names it, keeps it.
+# unpacked release archive; one file written or copied in after that, or a variable that still names it, keeps it.
 $spooky = Join-Path $uabsRoot 'spookys-automod-toolkit'
 if ((Test-Path -LiteralPath $spooky -PathType Container) -and -not ((Get-Item -LiteralPath $spooky -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
   $unpacked = (Get-Item -LiteralPath $spooky).CreationTimeUtc.AddHours(1)
-  try { $later = @(Get-ChildItem -LiteralPath $spooky -Recurse -Force -File -ErrorAction Stop | Where-Object { $_.LastWriteTimeUtc -gt $unpacked } | Select-Object -First 1).Count } catch { $later = 1 }
+  try { $later = @(Get-ChildItem -LiteralPath $spooky -Recurse -Force -File -ErrorAction Stop | Where-Object { $_.LastWriteTimeUtc -gt $unpacked -or $_.CreationTimeUtc -gt $unpacked } | Select-Object -First 1).Count } catch { $later = 1 }
   $named = [Environment]::GetEnvironmentVariable('SPOOKY_AUTOMOD_ROOT', 'User')
   if ($later -or $named) { [void]$script:Reported.Add('spookys-automod-toolkit is a retired component, but it is in use or was changed after it was unpacked - left alone') }
   else { Add-CleanTarget -Kind 'retired-component' -Path $spooky -Why 'replaced by Skyrim-Forge; untouched since it was unpacked' }
@@ -703,6 +709,7 @@ if ($retiredMarkets.Count) {
     # Never remove a marketplace that still backs an ENABLED plugin.
     $stillUsed = @($enabledNames | Where-Object { $_ -like ('*@' + $name) })
     $stillUsed += @($installedNames | Where-Object { $_ -like ('*@' + $name) })
+    $stillUsed += @(Get-UabsCodexEnabledPluginIds -CodexHome (Get-UabsProviderHome -Provider Codex -Catalog (Get-UabsCatalog)) | Where-Object { $_ -like ('*@' + $name) })
     $stillUsed = @($stillUsed | Select-Object -Unique)
     if ($stillUsed.Count) {
       [void]$script:Reported.Add(
@@ -751,7 +758,8 @@ if ($retiredMarkets.Count) {
       } catch { }
     }
 
-    # The clone and any plugin cache under Claude.
+    # The clone and any plugin cache under Claude, unless the name is registered for another repository.
+    if (@($script:Reported | Where-Object { $_ -like "marketplace '$name' in known_marketplaces.json points at *" }).Count) { continue }
     foreach ($sub in @('plugins\marketplaces', 'plugins\cache')) {
       $dir = Join-Path (Join-Path $claudeHome $sub) $name
       if (Test-Path -LiteralPath $dir -PathType Container) {
