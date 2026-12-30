@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "9.14.0",
-  "pack_version": "9.14.0",
+  "catalog_version": "9.14.1",
+  "pack_version": "9.14.1",
   "updated_utc": "2026-12-28",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Kimi reads .kimi-code/mcp.json in a trusted workspace; Hermes uses native named profiles. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",
@@ -1137,7 +1137,7 @@
       ],
       "toolbox": "on-request",
       "scope": "global",
-      "why": "Model-agnostic open-source alternative to OpenAI Skydive (MIT, v0.4.0): observe the screen, ask typed decision questions, and run command batches with any planner (OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM, OpenAI-compatible, or ChatGPT via an existing signed-in Codex CLI). Kept off by default and never auto-detected because it captures the screen and can dispatch desktop actions when paired with the Windows preview client; the always-on toolbox lists it on request (find then describe or call a freefall.<tool> name) or enable it explicitly with -Enable freefall -Global. Standalone MCP keeps run_task/act in dry-run on Windows; live Background mode requires the optional Windows preview MSI client (freefall-brain.cmd + freefall-windows --mode background --private <APP>).",
+      "why": "Model-agnostic open-source alternative to OpenAI Skydive (MIT, v0.6.0): observe the screen, ask typed decision questions, and run command batches with any planner (OpenRouter, Anthropic, Gemini, DeepSeek, Ollama, LM Studio, vLLM, OpenAI-compatible, or ChatGPT via an existing signed-in Codex CLI). Kept off by default and never auto-detected because it captures the screen and can dispatch desktop actions when paired with the Windows preview client; the always-on toolbox lists it on request (find then describe or call a freefall.<tool> name) or enable it explicitly with -Enable freefall -Global. Standalone MCP keeps run_task/act in dry-run on Windows; live Background mode requires the optional Windows preview MSI client (freefall-brain.cmd + freefall-windows --mode background --private <APP>).",
       "detect": {
         "files": [],
         "globs": []
@@ -1147,7 +1147,7 @@
         {
           "id": "freefall",
           "catalog_component": "freefall",
-          "command": "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\e2644207c196d70f737a4a4260e30a34baefe470\\.venv\\Scripts\\python.exe",
+          "command": "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\fa158a33c32015ba89e0bc81e23e38678ca09824\\.venv\\Scripts\\python.exe",
           "args": [
             "-I",
             "-B",
@@ -1155,7 +1155,7 @@
             "freefall.cli",
             "mcp"
           ],
-          "note": "model-agnostic voice + screen agent MCP (~1,182 schema tokens at bytes/4; standalone Windows MCP is dry-run for acting commands, pair with Freefall-windows-x64.msi for Background mode)",
+          "note": "model-agnostic voice + screen agent MCP (~1,295 schema tokens at bytes/4; standalone Windows MCP is dry-run for acting commands, pair with Freefall-windows-x64.msi for Background mode)",
           "key": null,
           "env_passthrough": [
             "OPENAI_API_KEY",
@@ -1177,12 +1177,12 @@
           "requires": {
             "command": "uv",
             "any_path": [
-              "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\e2644207c196d70f737a4a4260e30a34baefe470\\.venv\\Scripts\\python.exe"
+              "%LOCALAPPDATA%\\Ultimate-AI-Starter-Bundle\\mcp-servers\\freefall\\fa158a33c32015ba89e0bc81e23e38678ca09824\\.venv\\Scripts\\python.exe"
             ]
           },
           "auto_install": {
             "requires_command": "uv",
-            "why": "Builds Freefall v0.4.0 from its pinned commit into an isolated bundle venv with binary-only dependencies and no UAC elevation.",
+            "why": "Builds Freefall v0.6.0 from its pinned commit into an isolated bundle venv with binary-only dependencies and no UAC elevation.",
             "steps": [
               {
                 "command": "python",

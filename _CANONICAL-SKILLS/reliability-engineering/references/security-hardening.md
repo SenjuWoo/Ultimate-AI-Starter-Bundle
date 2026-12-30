@@ -61,8 +61,9 @@ A feature whose trust boundaries cannot be named is not ready to secure.
 - **Validation and uploads.** Schema at the boundary: allowlisted shape,
   lengths, ranges, enums, formats; reject with structured details; downstream
   code uses only the parsed value. Validate redirect targets (open redirect).
-  Uploads: allowlisted MIME types, size cap, content (magic bytes) checked when
-  it matters; the extension proves nothing.
+  Uploads: size cap, type detected from the content (magic bytes) and allowlisted;
+  the extension and the client's `Content-Type` prove nothing. Store and serve
+  as the detected type, with `X-Content-Type-Options: nosniff`.
 - **Server-side fetches (SSRF).** For any user-influenced URL (webhooks,
   import-from-URL, previews): allowlist scheme and host, resolve all DNS records
   and reject any private, loopback, link-local (cloud metadata) or unique-local

@@ -255,6 +255,42 @@ def test_apply_writes_version_and_launch_specs_together():
         assert again == [] and path.read_bytes() == raw
 
 
+def test_apply_moves_the_commit_pin_with_the_release_tag():
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "CATALOG.json"
+        entry = {"id": "built", "version": "0.4.0", "release_tag": "v0.4.0", "source_commit": "a" * 40,
+                 "github": {"owner": "o", "repo": "r"}, "install": "mcp-git-build"}
+        path.write_text(json.dumps({"pack_version": "1.0.0", "components": [entry]}, indent=2), encoding="utf-8")
+        asked = []
+        real, cat.tag_commit = cat.tag_commit, lambda github, tag: asked.append(tag) or "b" * 40
+        try:
+            cat.apply_results([passed("built", "0.4.0", "0.6.0")], path, "2026-12-30")
+        finally:
+            cat.tag_commit = real
+        row = json.loads(path.read_text(encoding="utf-8"))["components"][0]
+        assert (row["release_tag"], row["source_commit"], asked) == ("v0.6.0", "b" * 40, ["v0.6.0"])
+
+
+def test_apply_leaves_a_row_whose_commit_cannot_be_read():
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "CATALOG.json"
+        entry = {"id": "built", "version": "0.4.0", "release_tag": "v0.4.0", "source_commit": "a" * 40,
+                 "github": {"owner": "o", "repo": "r"}, "install": "mcp-git-build"}
+        other = {"id": "plain", "version": "1.0.0"}
+        path.write_text(json.dumps({"pack_version": "1.0.0", "components": [other, entry]}, indent=2), encoding="utf-8")
+        def offline(github, tag):
+            raise urllib.error.URLError("offline")
+        results = [passed("plain", "1.0.0", "1.0.1"), passed("built", "0.4.0", "0.6.0")]
+        real, cat.tag_commit = cat.tag_commit, offline
+        try:
+            changed = cat.apply_results(results, path, "2026-12-30")
+        finally:
+            cat.tag_commit = real
+        rows = json.loads(path.read_text(encoding="utf-8"))["components"]
+        assert [r["version"] for r in rows] == ["1.0.1", "0.4.0"], rows
+        assert len(changed) == 1 and results[1]["unknown"] and results[1]["verdict"] == "HOLD", results[1]
+
+
 def test_apply_refuses_owner_held_and_unknown_rows():
     with tempfile.TemporaryDirectory() as tmp:
         path = write_catalog(Path(tmp))

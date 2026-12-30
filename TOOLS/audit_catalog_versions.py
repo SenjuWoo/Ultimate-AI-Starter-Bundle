@@ -957,6 +957,12 @@ def planned_row(component: dict, result: dict, line: str | None) -> dict:
     return row
 
 
+def tag_commit(github: dict, tag: str, fetch=None) -> str:
+    """The commit a release tag names: a source build pinned by commit moves with its tag."""
+    url = f"https://api.github.com/repos/{github['owner']}/{github['repo']}/commits/{urllib.parse.quote(tag, safe='')}"
+    return str((fetch or get_json)(url, 30)["sha"])
+
+
 def evaluation_line(result: dict, today: str) -> str | None:
     """One dated line saying what was checked; None when nothing should be written."""
     if result.get("unknown") or result.get("verdict") not in ("PASS", "HOLD"):
@@ -988,6 +994,14 @@ def apply_results(results: list[dict], catalog_path: Path, today: str,
         if result["verdict"] == "HOLD" and f"{result['latest']} not adopted" in str(component.get("evaluation") or ""):
             continue  # this release's hold is already recorded
         row = planned_row(component, result, line)
+        if component.get("source_commit") and row.get("release_tag") != component.get("release_tag"):
+            try:
+                row["source_commit"] = tag_commit(row["github"], row["release_tag"])
+            except Exception as exc:  # no commit, no move: the row stays and the run reports it
+                result.update(verdict="HOLD", unknown=True)
+                result.setdefault("checks", []).append(
+                    {"check": "source_commit", "result": "unknown", "detail": f"unknown: {exc}"})
+                continue
         text = rewrite_object(text, component, row, f'"id": "{component_id}"')
         expected_by_id[component_id].clear()
         expected_by_id[component_id].update(row)

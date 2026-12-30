@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.14.0 -->
-# Ultimate AI Starter Bundle v9.14.0
+<!-- Ultimate AI Starter Bundle v9.14.1 -->
+# Ultimate AI Starter Bundle v9.14.1
 
 <div align="center">
 
@@ -244,7 +244,7 @@ Additional canonical payloads without separate tool-catalog entries:
 | `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Installed from its own repository (Windows: clone the release tag; macOS and Linux: `npx img2threejs install`); owned by AssetForge, not shipped in this bundle |
 | AssetForge | [SenjuWoo/AssetForge](https://github.com/SenjuWoo/AssetForge) | Owns 2D/3D asset production, validation and engine export (MIT). Detected by the companion registry; optional providers (Blender, glTF-Transform, comfy-forge) are discovered, never installed by the bundle |
 | `mattpocock/skills`, `addyosmani/agent-skills` | [mattpocock/skills](https://github.com/mattpocock/skills), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Built in: twelve engineering guides adapted as references of `software-design`, `reliability-engineering` and `token-efficiency` (MIT, pinned; [notices](_CANONICAL-SKILLS/THIRD-PARTY-NOTICES.md)). Nothing to install; the install cleanup removes copies the old opt-in installer left |
-| `awesome-gamedev-agent-skills` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Optional engine pack (Apache-2.0, pinned `07bce98`, 2026-12-27). Not vendored and never installed by the bundle: the detector reports it, routing picks the engine, and [the review](docs/RECOMMENDED-GAME-DEV-SKILLS.md) covers install, precedence and removal |
+| `awesome-gamedev-agent-skills` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Optional engine pack (Apache-2.0, pinned `87a50af`, 2026-12-30). Not vendored and never installed by the bundle: the detector reports it, routing picks the engine, and [the review](docs/RECOMMENDED-GAME-DEV-SKILLS.md) covers install, precedence and removal |
 | `skill-creator`, `build-mcp-server`, `build-mcpb`, `build-mcp-app` (folded into `writing-skills` and `build-mcp-server`) | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Selected cross-provider skills, not the entire marketplace |
 | Hermes native Unity bridge | [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp) | Existing Coplay editor backend, isolated in `unity`/`creative`; distinct from the IvanMurzak project route |
 

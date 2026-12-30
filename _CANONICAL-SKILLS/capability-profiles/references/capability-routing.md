@@ -40,7 +40,7 @@ stack launched to read a static JSON file.
    slow, takes over the operator's input, and misreads small text. Use it only
    when nothing above reaches the app, keep screenshots at full resolution, and
    finish with it quickly. For screen, voice or general desktop work prefer
-   `freefall` (v0.4.0, model-agnostic Skydive alternative for Claude, Codex,
+   `freefall` (v0.6.0, model-agnostic Skydive alternative for Claude, Codex,
    Grok, Kimi, Hermes and Antigravity; reach it through `toolbox` `find` ->
    `freefall.freefall_observe` / `freefall.freefall_decide` / `freefall.freefall_set_mode`
    or enable directly with `uabs mcp -Enable freefall -Global` — supports

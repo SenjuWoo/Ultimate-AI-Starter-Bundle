@@ -8,13 +8,14 @@ Reviewed 2026-11-07; re-reviewed 2026-11-13 at the revision below (66 commits: t
 `unity-build-size` and `game-docs`, sharper triggers and runnable checks across the engines; the
 new skill scripts are standard-library checkers with no network, process or delete calls);
 re-reviewed 2026-12-29 (58 commits: corrected Godot facts, random-generator state in JSON saves,
-three.js r188, Roblox teleport data; no script starts a process, uses the network or deletes a file).
+three.js r188, Roblox teleport data; no script starts a process, uses the network or deletes a file);
+moved 2026-12-30 (6 commits that touch only the README, the site scripts, a workflow and images).
 Its Claude plugin now prints one line at session start that points to its router.
 
 | Field | Value |
 |---|---|
 | Upstream | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) |
-| Pinned revision | `07bce98d05ba2a91b191a1e5fc543d9ea53dc6d1` (2026-12-27) |
+| Pinned revision | `87a50afff22be42be0deb8f60c85fac1189794e4` (2026-12-30) |
 | License | Apache-2.0, with attribution and trademark notes in `NOTICE` |
 | Size | 80 `SKILL.md` files (79 skills plus the router), about 4.7 MB |
 | Layout | `skills/<category>/<skill>/SKILL.md`, categories `godot` (16), `unity` (9), `unreal` (6), `web-engines` (6), `other-engines` (12), `genres` (9), `disciplines` (15), `workflows` (5), `ebitengine` (1), plus `router/` |
@@ -59,7 +60,7 @@ that ships updates every week.
 ```sh
 git clone https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git
 cd awesome-gamedev-agent-skills
-git checkout 07bce98d05ba2a91b191a1e5fc543d9ea53dc6d1   # the reviewed revision
+git checkout 87a50afff22be42be0deb8f60c85fac1189794e4   # the reviewed revision
 python scripts/validate-skills.py                        # the project's own gate
 ```
 

@@ -210,7 +210,7 @@ scoped to task evidence. Windows desktop control stays off by default.
 | `engine-godot` | run projects, read scene trees, capture runtime errors | `GODOT_PATH` (set automatically by `uabs paths` from the detected console exe; override to change) |
 | `engine-unity` | live Unity editor control | the Unity package installed in that project |
 | `engine-unreal` | UE 5.9 built-in Unreal MCP (Experimental) + Unreal Assistant panel | `*.uproject` + UE 5.9 `ModelContextProtocol` & `Toolsets/AllToolsets`; `http://127.0.0.1:8000/mcp`, project-scoped only |
-| `freefall` | Model-agnostic voice + screen agent MCP (Freefall v0.4.0, MIT) | Opt-in (`uabs pinned_mcp.py freefall`), never auto-detected; see `references/capability-routing.md` |
+| `freefall` | Model-agnostic voice + screen agent MCP (Freefall v0.6.0, MIT) | Opt-in (`uabs pinned_mcp.py freefall`), never auto-detected; see `references/capability-routing.md` |
 
 `code-intel` was called `code-deep` before 7.9.6. The old id still resolves.
 

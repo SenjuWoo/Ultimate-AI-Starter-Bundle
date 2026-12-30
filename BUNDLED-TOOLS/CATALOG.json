@@ -834,8 +834,8 @@
       "kind": "mcp-uvx",
       "mcp": true,
       "license": "MIT",
-      "version": "10.4.0",
-      "evaluation": "2026-12-27: 10.4.0 adopted after audit_catalog_versions.py --verify (published 2026-12-27, 1.0 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; minor jump; tools/list 48 -> 49 tools; added: manage_sprite; schema bytes 114,040 -> 119,671).",
+      "version": "10.4.1",
+      "evaluation": "2026-12-27: 10.4.0 adopted after audit_catalog_versions.py --verify (published 2026-12-27, 1.0 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; minor jump; tools/list 48 -> 49 tools; added: manage_sprite; schema bytes 114,040 -> 119,671). 2026-12-30: 10.4.1 adopted after audit_catalog_versions.py --verify (published 2026-12-30, 0.8 days old (age reported, not gated); not yanked; sha256 digests present; licence unchanged; author unchanged; patch jump; tools/list 49 -> 49 tools; schema bytes 119,671 -> 132,070).",
       "github": {
         "owner": "CoplayDev",
         "repo": "unity-mcp"
@@ -846,7 +846,7 @@
         "--python",
         "3.14",
         "--from",
-        "mcpforunityserver@10.4.0",
+        "mcpforunityserver@10.4.1",
         "mcp-for-unity",
         "--transport",
         "stdio"
@@ -1108,9 +1108,9 @@
       "opt_in": true,
       "mcp": true,
       "license": "MIT",
-      "version": "0.4.0",
-      "release_tag": "v0.4.0",
-      "source_commit": "e2644207c196d70f737a4a4260e30a34baefe470",
+      "version": "0.6.0",
+      "release_tag": "v0.6.0",
+      "source_commit": "fa158a33c32015ba89e0bc81e23e38678ca09824",
       "github": {
         "owner": "walidboulanouar",
         "repo": "freefall"
@@ -1136,11 +1136,11 @@
         "voice-screen-agent",
         "desktop-automation"
       ],
-      "scope_note": "Opt-in model-agnostic alternative to OpenAI Skydive built once from the pinned v0.4.0 tag commit into an isolated bundle uv venv with binary-only dependencies (no PyPI name collision: PyPI 'freefall' is an unrelated package). Started via python.exe -I -B -m freefall.cli mcp so the venv stays relocatable after atomic move. Works with any model string: openrouter:, anthropic:, gemini:, deepseek:, ollama:, lmstudio:, vllm:, openai-compatible:, or chatgpt: via an already signed-in Codex CLI (no Skydive Pro tier). Available to Claude, Codex, Grok, Kimi, Hermes and Antigravity via the toolbox on explicit request or -Enable freefall -Global; never auto-detected. On Windows, standalone freefall mcp captures the screen via mss, runs freefall_observe and freefall_decide, and keeps freefall_run_task/freefall_act in dry-run; live Background mode via MCP requires pairing with the optional preview Windows MSI Freefall-windows-x64.msi v0.4.0 (SHA-256 39972f71f2ed870af9b9c4f12fdcd9abbec37e97490f968da7843c863069cb99, unsigned) running freefall-brain.cmd + freefall-windows --mode background --private <APP>. Drive mode is refused in freefall-windows; CLI freefall run --live uses Python SendInput. Optional voice/local-stt extras are not installed by default.",
-      "evaluation": "2026-12-26: v0.3.1 (88520b21c6afdb85ad616d3486ca6cf988a40eeb, MIT) installed in 17s into an isolated Windows Python 3.14 venv via uv pip install --only-binary :all: --no-binary freefall. MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (freefall_observe, freefall_run_task, freefall_task_status, freefall_tasks, freefall_act, freefall_point, freefall_decide, freefall_stop, freefall_set_mode), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate). freefall doctor PASS on Windows (2560x1440 screen capture ok, input injection limited without elevation). Re-checked 15 commits on main after v0.3.1; pin stays at the tagged v0.3.1 release. 2026-12-27: 0.3.2 adopted after audit_catalog_versions.py --verify (published 2026-12-26, 1.4 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; patch jump; handshake not possible: no stdio launch command known for this install kind). Built v0.3.2 (23c2f77a6c980ef8a0a006e224c8325723bce5bb, MIT) with pinned_mcp.py into the bundle venv; MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (same names), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate); launch command unchanged (python.exe -I -B -m freefall.cli mcp). 2026-12-29: 0.4.0 adopted after audit_catalog_versions.py --verify (published 2026-12-29, 0.8 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; minor jump; handshake not possible: no stdio launch command known for this install kind)."
+      "scope_note": "Opt-in model-agnostic alternative to OpenAI Skydive built once from the pinned v0.6.0 tag commit into an isolated bundle uv venv with binary-only dependencies (no PyPI name collision: PyPI 'freefall' is an unrelated package). Started via python.exe -I -B -m freefall.cli mcp so the venv stays relocatable after atomic move. Works with any model string: openrouter:, anthropic:, gemini:, deepseek:, ollama:, lmstudio:, vllm:, openai-compatible:, or chatgpt: via an already signed-in Codex CLI (no Skydive Pro tier). Available to Claude, Codex, Grok, Kimi, Hermes and Antigravity via the toolbox on explicit request or -Enable freefall -Global; never auto-detected. On Windows, standalone freefall mcp captures the screen via mss, runs freefall_observe and freefall_decide, and keeps freefall_run_task/freefall_act in dry-run; live Background mode via MCP requires pairing with the optional preview Windows MSI Freefall-windows-x64.msi v0.6.0 (SHA-256 6795e48baee6554bd25886a5c4e91b0bb867da5b51d295b5095bde0b54660b4a, unsigned) running freefall-brain.cmd + freefall-windows --mode background --private <APP>. Drive mode is refused in freefall-windows; CLI freefall run --live uses Python SendInput. Optional voice/local-stt extras are not installed by default.",
+      "evaluation": "2026-12-26: v0.3.1 (88520b21c6afdb85ad616d3486ca6cf988a40eeb, MIT) installed in 17s into an isolated Windows Python 3.14 venv via uv pip install --only-binary :all: --no-binary freefall. MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (freefall_observe, freefall_run_task, freefall_task_status, freefall_tasks, freefall_act, freefall_point, freefall_decide, freefall_stop, freefall_set_mode), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate). freefall doctor PASS on Windows (2560x1440 screen capture ok, input injection limited without elevation). Re-checked 15 commits on main after v0.3.1; pin stays at the tagged v0.3.1 release. 2026-12-27: 0.3.2 adopted after audit_catalog_versions.py --verify (published 2026-12-26, 1.4 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; patch jump; handshake not possible: no stdio launch command known for this install kind). Built v0.3.2 (23c2f77a6c980ef8a0a006e224c8325723bce5bb, MIT) with pinned_mcp.py into the bundle venv; MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (same names), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate); launch command unchanged (python.exe -I -B -m freefall.cli mcp). 2026-12-29: 0.4.0 adopted after audit_catalog_versions.py --verify (published 2026-12-29, 0.8 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; minor jump; handshake not possible: no stdio launch command known for this install kind). 2026-12-30: 0.6.0 adopted after audit_catalog_versions.py --verify (published 2026-12-30, 0.1 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; minor jump; handshake not possible: no stdio launch command known for this install kind)."
     }
   ],
-  "pack_version": "9.14.0",
+  "pack_version": "9.14.1",
   "updated_utc": "2026-12-27",
   "providers": {
     "Grok": {
@@ -1224,7 +1224,7 @@
   "provider_config_schemas": {
     "Hermes": 61
   },
-  "catalog_version": "9.14.0",
+  "catalog_version": "9.14.1",
   "updated": "2026-12-26",
   "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi uses trusted-workspace .kimi-code/mcp.json. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [

@@ -1,3 +1,12 @@
+## 9.14.1 (2026-12-30)
+
+Tool and pin updates that arrived the same day. The pack still ships 67 canonical skills.
+
+- **freefall 0.6.0** (opt-in screen and voice agent): builds from its release commit and lists the same nine tools.
+- **mcp-for-unity 10.4.1.**
+- **Upload checks** in the security hardening guide now take the file type from the content, never from the name or `Content-Type` (from the upstream fix).
+- **Fixed:** the pin updater moved a source-built tool's version and tag but left its commit on the old release.
+
 ## 9.14.0 (2026-12-30)
 
 Grok, Kimi and Antigravity catch up with what Claude and Codex already had. The pack still ships 67 canonical skills.
