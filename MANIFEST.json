@@ -5066,8 +5066,8 @@
  },
  {
   "path": "TESTS/test_machine_lock.py",
-  "size": 6182,
-  "sha256": "e819ebb06626733aeeac4fec2694694ffd55eb47ad9bc4d365a74f2bd9e43f6e"
+  "size": 6679,
+  "sha256": "57d23b1cd614eadcc875a125603c2c702a3a8cb22b3059dc7574bbe8d8e55abd"
  },
  {
   "path": "TESTS/test_machine_map_forges.py",
@@ -10356,7 +10356,7 @@
  },
  {
   "path": "upstreams.json",
-  "size": 8640,
-  "sha256": "7856d9039f97dcd33bf662184c60c40257b4599cfc1d89011cf43e1bcd8b163b"
+  "size": 8650,
+  "sha256": "79a9559342a2874db6ec65e48e4394c490877d612a12693b3aae57bbbcf37208"
  }
 ]

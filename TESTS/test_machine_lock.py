@@ -64,9 +64,18 @@ def main() -> int:
         mark = str(Path(tmp) / "marks.txt")
         # Each command waits until `together` commands have started (at most 30 s), so a slow PC cannot
         # turn "both at once" into "one after the other".
-        code = ("import sys, time; f = open(sys.argv[1], 'a'); f.write('+'); f.flush(); end = time.time() + 30\n"
+        # Two processes appending to one file can write over each other on Windows, so each mark
+        # is written while a guard file is held.
+        code = ("import os, sys, time\n"
+                "def mark(sign):\n"
+                "    while True:\n"
+                "        try: guard = os.open(sys.argv[1] + '.guard', os.O_CREAT | os.O_EXCL); break\n"
+                "        except OSError: time.sleep(0.01)\n"
+                "    with open(sys.argv[1], 'a') as f: f.write(sign)\n"
+                "    os.close(guard); os.remove(sys.argv[1] + '.guard')\n"
+                "mark('+'); end = time.time() + 30\n"
                 "while open(sys.argv[1]).read().count('+') < int(sys.argv[2]) and time.time() < end: time.sleep(0.05)\n"
-                "time.sleep(0.3); f.write('-'); f.close(); sys.exit(7)")
+                "time.sleep(0.3); mark('-'); sys.exit(7)")
         def together(*options, meet=1):
             Path(mark).write_text("", encoding="utf-8")
             jobs = [subprocess.Popen(tool + ["load", *options, "--", sys.executable, "-c", code, mark, str(meet)],
