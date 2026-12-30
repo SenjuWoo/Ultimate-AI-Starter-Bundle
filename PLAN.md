@@ -14,7 +14,7 @@ None. Standing constraints: scope wording, personal settings and model choices c
 (Live rows only: pending/active. Completed rows leave at their release's evidence step; CHANGELOG + git history are the archive.)
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
-| T01 | Forges: the rest of the audit of 2026-12-29 (each forge has its rows in its own `PLAN.md`) | pending | - | each forge's gate | major and quick bugs shipped 2026-12-29 |
+| T01 | Forges: the rest of the audit of 2026-12-29 (each forge has its findings in its own `lesson-inbox/`, file `20261229-180000-audit-open-findings-*.md`) | pending | - | each forge's gate | major and quick bugs shipped 2026-12-29 |
 | T02 | Shared MCP bridge 2.0.0 (`Reverse-this/kit/forge_mcp.py`) into the twelve forges that ship 1.0.0 | pending | - | `python forge_mcp.py --check` in each | the lesson was closed with this promise |
 | T03 | `PROJECT-MAP.md` for each forge (`uabs map init`, then the strict check) | pending | - | `uabs map check --root <forge> --strict` | 0 of 20 forges have one |
 | T04 | Grok and Kimi: hide the long skill list with their own switch; Kimi gets the process skills once and helper agents | pending | - | `grok inspect --json`; a Kimi chat's context size | audit SK07, SK12 |
