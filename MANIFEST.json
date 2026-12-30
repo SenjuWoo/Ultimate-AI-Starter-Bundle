@@ -4261,8 +4261,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 83738,
-  "sha256": "dcaee3a4075a73b6f4464d9fe6a3fe6cbce7dd7a8b485d6feece89839085766f"
+  "size": 83877,
+  "sha256": "ceb1018572845e5f560f706979c961571eb60ff49ee1858d548f9c845488feaa"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -5226,8 +5226,8 @@
  },
  {
   "path": "TESTS/test_skill_scope.py",
-  "size": 31068,
-  "sha256": "981e951a5f91fdb45b583c2a28ad6d6b6504c5c350acfde3b3571ccf6bbdf257"
+  "size": 32002,
+  "sha256": "474adebf22913674a196abaf08bd8981493a60fdb34a03eb5c0adec999737bc7"
  },
  {
   "path": "TESTS/test_skill_trigger_parser.py",
@@ -5901,8 +5901,8 @@
  },
  {
   "path": "TOOLS/skill_scope.py",
-  "size": 46001,
-  "sha256": "306003d1836feb7f8433033306756732b88e162e67a684a2990e741c2dbcd879"
+  "size": 46414,
+  "sha256": "16e9cabe75c601857a901b12a94cf39400f6cc33497c4471146aa1cbd16fd473"
  },
  {
   "path": "TOOLS/sync_plugin_skills.py",

@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 import tomllib
+import subprocess
 import unittest
 from unittest import mock
 
@@ -573,6 +574,22 @@ class ShippedTomlPolicy(unittest.TestCase):
             self.assertEqual(policy[provider]["disabled"], ["roblox"])
             self.assertEqual(ss.scoped_out(policy, provider, keep | {"skyrim-nif", "roblox-ui"}), {"roblox-ui"})
         self.assertEqual(policy["kimi"]["plugin_duplicates"], ["superpowers"])
+
+
+class GrokParsing(unittest.TestCase):
+    def test_a_bom_before_the_skills_header_is_the_same_table(self):
+        self.assertTrue(ss._GROK_TABLE.search("\ufeff[skills]\ndisabled = []\n"))
+
+    def test_without_tomllib_grok_and_kimi_are_skipped_and_nothing_else_fails(self):
+        code = ("import sys,runpy;sys.modules['tomllib']=None;"
+                "sys.argv=['skill_scope.py','--provider','grok'];"
+                "runpy.run_path(%r, run_name='__main__')" % ss.__file__)
+        with tempfile.TemporaryDirectory() as home:
+            os.makedirs(os.path.join(home, ".grok"))
+            env = dict(os.environ, USERPROFILE=home, HOME=home, GROK_HOME=os.path.join(home, ".grok"))
+            run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("needs Python 3.11", run.stderr)
 
 
 if __name__ == "__main__":

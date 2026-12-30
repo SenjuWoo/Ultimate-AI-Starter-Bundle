@@ -43,7 +43,10 @@ import re
 import shutil
 import subprocess
 import sys
-import tomllib
+try:
+    import tomllib
+except ImportError:  # Python 3.10 and older: Claude, Codex and Hermes still work, Grok and Kimi are skipped
+    tomllib = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACK_ROOT = os.path.dirname(HERE)
@@ -452,7 +455,7 @@ def codex_apply(plan, receipt, undo=False):
 _SCOPE_BLOCK = re.compile(
     r"(?s)(?:\A|\r?\n)" + re.escape(CODEX_BEGIN) + r"\r?\n(.*?)" + re.escape(CODEX_END) + r"[ \t]*(?:\r?\n|\Z)"
 )
-_GROK_TABLE = re.compile(r"(?m)^[ \t]*\[[ \t]*skills[ \t]*\][ \t]*(?:#[^\r\n]*)?(?=\r?\n|\Z)")
+_GROK_TABLE = re.compile(r"(?m)^\ufeff?[ \t]*\[[ \t]*skills[ \t]*\][ \t]*(?:#[^\r\n]*)?(?=\r?\n|\Z)")
 _GROK_KEY = re.compile(r"(?m)^[ \t]*disabled[ \t]*=[ \t]*\[")
 _GROK_ADDED = {"key": re.compile(r"\r?\ndisabled = \[\Z"), "table": re.compile(r"(?:\r?\n)?\[skills\]\r?\ndisabled = \[\Z")}
 _TOML_HEADER = re.compile(r"(?m)^[ \t]*\[")
@@ -867,6 +870,10 @@ def main(argv=None):
             continue
         plan = {"provider": provider, "config": os.path.join(home, "config.toml")}
         report["providers"].append(plan)
+        if tomllib is None:
+            plan["skipped"] = "needs Python 3.11 or newer"
+            print("%s: skill list left as it is (%s)" % (provider, plan["skipped"]), file=sys.stderr)
+            continue
         try:
             plan.update(toml_plan(provider, policy, receipt, args.force))
             if args.undo or (args.fix and not opted_out):
@@ -959,6 +966,8 @@ def main(argv=None):
             if plan["user_overrides"]:
                 print("  left as you set them: " + ", ".join(plan["user_overrides"]))
         elif plan["provider"] in ("grok", "kimi"):
+            if "skipped" in plan:
+                continue
             if "error" in plan:
                 print("%s: %s" % (plan["provider"], plan["error"]))
                 continue
