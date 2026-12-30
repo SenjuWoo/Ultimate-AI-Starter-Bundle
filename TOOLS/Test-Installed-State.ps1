@@ -93,11 +93,11 @@ $bgAppPython = $null
 try { $bgAppPython = Get-UabsPythonExecutable } catch { $bgAppPython = $null }
 if ($bgAppPython -and (Test-Path -LiteralPath $bgAppScript -PathType Leaf)) {
   $script:DoctorBg['app-paths'] = @{ Key = ($bgAppPython + '|' + $bgAppScript); Handle = (Start-UabsBackgroundProcess -Exe $bgAppPython -ArgList @($bgAppScript, '--json', '--no-version') -Env @{ PYTHONIOENCODING = 'utf-8' }) }
-  # The two Claude session-log audits read the last week of logs (~1-3 s each);
+  # The two Claude session-log audits read the newest logs of the last week (a heavy user has gigabytes: both have a cap);
   # the MSIX redirect scan walks every packaged app's LocalCache (~1.5 s).
   foreach ($bgAudit in @(
       @{ Name = 'spawn-audit'; Script = (Join-Path $PSScriptRoot 'agent_spawn_audit.py'); Args = @('--json', '--days', '7', '--max', '40') },
-      @{ Name = 'ctx-audit'; Script = (Join-Path $PSScriptRoot 'claude_context_audit.py'); Args = @('--json', '--days', '7') },
+      @{ Name = 'ctx-audit'; Script = (Join-Path $PSScriptRoot 'claude_context_audit.py'); Args = @('--json', '--days', '7', '--budget-mb', '300') },
       @{ Name = 'msix-redirect'; Script = (Join-Path $PSScriptRoot 'msix_redirect.py'); Args = @('--json') },
       @{ Name = 'companion-health'; Script = (Join-Path $PSScriptRoot 'check_companion_health.py'); Args = @('--json', '--timeout', '25') })) {
     if (Test-Path -LiteralPath $bgAudit.Script -PathType Leaf) {
@@ -1960,8 +1960,8 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
   if ($appNamePython -and (Test-Path -LiteralPath $ctxAudit -PathType Leaf)) {
     $prevEapC = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $bgCtx = Receive-UabsDoctorProbe 'ctx-audit' ($appNamePython + '|' + $ctxAudit)
-    if ($bgCtx) { $ctxJson = @($bgCtx.StdoutLines) -join "`n" }
-    else { $ctxJson = @(& $appNamePython $ctxAudit '--json' '--days' '7' 2>$null) -join "`n" }
+    # Information only: a probe that ran out of time on a busy PC is not started a second time.
+    $ctxJson = if ($bgCtx) { @($bgCtx.StdoutLines) -join "`n" } else { '' }
     $ErrorActionPreference = $prevEapC
     try { $ctxReport = $ctxJson | ConvertFrom-Json } catch { $ctxReport = $null }
     if ($ctxReport) {
@@ -1972,7 +1972,7 @@ if ($teamInstalled -and (Test-Path -LiteralPath $agentSrcDir)) {
       if ($ctxMain) {
         $ctxShare = $ctxReport.load_share_pct
         $ctxBase = @($ctxReport.baseline_first_request.PSObject.Properties | ForEach-Object { $_.Name + ' ' + [int]([double]$_.Value.median / 1000) + 'k' }) -join ', '
-        Write-UabsInfo ('Claude usage, last 7 days: median request context ' + [int]([double]$ctxMain.median / 1000) + 'k (' + $ctxMain.over_400k_pct +
+        Write-UabsInfo ('Claude usage, last 7 days (' + $ctxReport.files + ' newest of ' + $ctxReport.files_in_window + ' logs): median request context ' + [int]([double]$ctxMain.median / 1000) + 'k (' + $ctxMain.over_400k_pct +
           '% of re-read tokens above 400k); load: cache reads ' + $ctxShare.cache_read + '%, writes ' + $ctxShare.cache_write + '%, output ' +
           $ctxShare.output + '%, advisor ' + $ctxShare.advisor + '%; first-request baseline ' + $ctxBase + '. Details: python TOOLS\claude_context_audit.py')
       }

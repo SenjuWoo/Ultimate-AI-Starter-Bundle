@@ -34,6 +34,7 @@ A clean-up release: every hook, installer step, skill page and pin was checked f
 - Every `uabs` command except four keeps working after the unpacked ZIP folder is deleted.
 - Findings dropped for the bundle reach its own inbox, with line breaks intact; `uabs quality check` reads only the score table; `uabs map check` no longer passes an empty or outdated map.
 - The installer adds `uv` when it is missing (Serena, Blender, Unity, Windows and Freefall start through it). Two inventory steps nobody read are gone.
+- The installer's final check reads the newest 300 MB of Claude session logs for its usage line, not the whole week, and does not start a reader again that ran out of time: with 6.7 GB of logs on a busy PC it had held an install for 25 minutes.
 - The cleaner covers more leftovers: retired components, unpacked Go archives, old routing and Python snapshots, a retired plugin marketplace.
 - `uabs upstream` watches the three skill packs the bundle read but does not install.
 - **Pins moved:** Context7 4.9.21, Unity-MCP 2.4.0, Freefall 0.4.0 (opt-in), Superpowers 7.1.0. `mcp-for-blender` 2.7.1 declined: it only adds an affiliate link.

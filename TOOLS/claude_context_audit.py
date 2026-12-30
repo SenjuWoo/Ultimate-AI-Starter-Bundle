@@ -21,7 +21,7 @@ calls that the top-level usage leaves out.
 1h write 2, input 1, output 5). It is the same scale for every model; it is not a bill
 and it does not weigh one model against another.
 
-    python claude_context_audit.py [--days 14] [--json] [--root DIR] [--settings FILE]
+    python claude_context_audit.py [--days 14] [--budget-mb 0] [--json] [--root DIR] [--settings FILE]
 Exit code 0; warnings are printed, never fatal.
 """
 from __future__ import annotations
@@ -193,9 +193,29 @@ def compaction_window(settings_path: Path) -> dict:
     return out
 
 
-def audit(root: Path, days: float, settings: Path) -> dict:
+def newest_logs(root: Path, cut: float, budget_mb: float) -> tuple:
+    """(logs to read, how many the window holds): newest first; a budget above 0 stops at that many megabytes."""
+    found = []
+    for f in glob.glob(str(root / "**" / "*.jsonl"), recursive=True):
+        try:
+            st = os.stat(f)
+        except OSError:
+            continue
+        if st.st_mtime > cut:
+            found.append((st.st_mtime, st.st_size, f))
+    found.sort(reverse=True)
+    left = budget_mb * 1048576 if budget_mb > 0 else float("inf")
+    files = []
+    for _, size, f in found:
+        if size <= left:      # one huge log does not use up the budget of the others
+            files.append(f)
+            left -= size
+    return files, len(found)
+
+
+def audit(root: Path, days: float, settings: Path, budget_mb: float = 0) -> dict:
     cut = time.time() - days * 86400
-    files = [f for f in glob.glob(str(root / "**" / "*.jsonl"), recursive=True) if os.path.getmtime(f) > cut]
+    files, in_window = newest_logs(root, cut, budget_mb)
     agg = collections.defaultdict(collections.Counter)
     ctx = collections.defaultdict(list)
     first = collections.defaultdict(list)
@@ -263,7 +283,7 @@ def audit(root: Path, days: float, settings: Path) -> dict:
                        "median": pct(values, 0.5), "p90": pct(values, 0.9), "max": max(values or [0])}
     window = compaction_window(settings)
     report = {
-        "days": days, "files": len(files),
+        "days": days, "files": len(files), "files_in_window": in_window,
         "by_kind_model": {k: dict(v) for k, v in sorted(agg.items())},
         "context": bands,
         "baseline_first_request": {k: {"sessions": len(v), "median": pct(v, 0.5)} for k, v in sorted(first.items())},
@@ -299,7 +319,7 @@ def advice(r: dict) -> list:
 
 
 def render(r: dict) -> str:
-    lines = [f"Claude Code requests, last {r['days']:g} days ({r['files']} logs). load = relative input-token units."]
+    lines = [f"Claude Code requests, last {r['days']:g} days ({r['files']} of {r['files_in_window']} logs). load = relative input-token units."]
     lines.append("  kind:model        requests  cacheRead  cacheWrite(1h)   output")
     for k, a in r["by_kind_model"].items():
         lines.append(f"  {k:16s} {a['requests']:9d} {a['cache_read_input_tokens'] / 1e6:9.1f}M "
@@ -336,9 +356,10 @@ def main(argv=None) -> int:
     base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     ap.add_argument("--root", default=str(base / "projects"))
     ap.add_argument("--settings", default=str(base / "settings.json"))
+    ap.add_argument("--budget-mb", type=float, default=0, help="read the newest logs up to this many megabytes; 0 = all")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    r = audit(Path(a.root), a.days, Path(a.settings))
+    r = audit(Path(a.root), a.days, Path(a.settings), a.budget_mb)
     if a.json:
         print(json.dumps(r, indent=1))
     else:

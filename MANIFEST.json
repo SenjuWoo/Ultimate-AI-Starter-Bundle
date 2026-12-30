@@ -4246,8 +4246,8 @@
  },
  {
   "path": "CHANGELOG.md",
-  "size": 81986,
-  "sha256": "fef8f2a65a01470f57add7fd0fc0bbbf6dfc59dd5de63324b7ab717045851253"
+  "size": 82231,
+  "sha256": "408a8918635e9045516ef4f38a4916ed8c02d3cb01ceca5c74fe9123a7386a6a"
  },
  {
   "path": "CODE_OF_CONDUCT.md",
@@ -4421,8 +4421,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 29573,
-  "sha256": "e3d3e386026f897c6b0a2be57b2f84599db1fd2d14b5edbe8ab1b10805253cce"
+  "size": 30197,
+  "sha256": "a9bb6c34b8323ae6064f8ab2e32b1a87c2107daf31559917f447140621bf7a19"
  },
  {
   "path": "README.md",
@@ -4931,8 +4931,8 @@
  },
  {
   "path": "TESTS/test_claude_context_audit.py",
-  "size": 7644,
-  "sha256": "b242b058285bc9899fa01996a8572ad1cb1412db89610c6f5b09482eb590b5c1"
+  "size": 8632,
+  "sha256": "95409282e358027275afdf7740fd0999237f7e966e15b019d2ee0973398a3307"
  },
  {
   "path": "TESTS/test_clean_install_smoke.py",
@@ -5476,8 +5476,8 @@
  },
  {
   "path": "TOOLS/Test-Installed-State.ps1",
-  "size": 142725,
-  "sha256": "5e2fc1a68546ba0ccae162bb26895a96e823d146050689d43b0e86b816f2cbd5"
+  "size": 142880,
+  "sha256": "a3f75e6df9d385e65823bde80c2c803eb5030bafd0b3be0ae4671a9722d15211"
  },
  {
   "path": "TOOLS/Test-McpHandshake.ps1",
@@ -5576,8 +5576,8 @@
  },
  {
   "path": "TOOLS/claude_context_audit.py",
-  "size": 16443,
-  "sha256": "0382413afae202b3a4fdd92fe8435cec4905a8bcb2b420c85ee6ff1603aed69a"
+  "size": 17366,
+  "sha256": "7e90fdee6cc4a488b4d79fafeefa23f94487cfba9cede12c3f0291db067b751a"
  },
  {
   "path": "TOOLS/claude_cost_model.py",

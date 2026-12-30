@@ -146,6 +146,23 @@ def test_cli_json_and_text() -> None:
                 assert "first-request baseline" in out.stdout and "advisor: 1 calls" in out.stdout
 
 
+def test_budget_reads_the_newest_logs_first() -> None:
+    import os
+    with tempfile.TemporaryDirectory() as t:
+        now = cca.time.time()
+        for age, (name, size) in enumerate((("new", 400_000), ("huge", 3_000_000), ("old", 400_000), ("older", 400_000))):
+            p = Path(t) / "project" / (name + ".jsonl")
+            p.parent.mkdir(exist_ok=True)
+            p.write_bytes(b"\n" * size)
+            os.utime(p, (now - 60 * age - 60, now - 60 * age - 60))
+        names = lambda mb: [Path(f).stem for f in cca.newest_logs(Path(t), now - 3600, mb)[0]]
+        assert names(0) == ["new", "huge", "old", "older"], names(0)
+        assert names(1) == ["new", "old"], names(1)      # the huge one is passed over, the budget still holds
+        assert cca.newest_logs(Path(t), now - 3600, 1)[1] == 4
+    doctor = (ROOT / "TOOLS" / "Test-Installed-State.ps1").read_text(encoding="utf-8-sig")
+    assert "'--budget-mb'" in doctor and "& $appNamePython $ctxAudit" not in doctor
+
+
 def main() -> int:
     fails = 0
     for name, fn in sorted(globals().items()):
