@@ -1,3 +1,23 @@
+## 9.14.0 (2026-12-30)
+
+Grok, Kimi and Antigravity catch up with what Claude and Codex already had.
+
+### Apps
+
+- **Kimi gets the safety hooks.** The push and download check runs before shell commands, and the check for unfinished work runs when a turn ends. The installer writes them to Kimi's `config.toml` only after `kimi doctor config` accepts the new file; uninstall removes exactly these blocks.
+- **Antigravity gets the end-of-turn check** as a Stop hook, beside the existing check before commands.
+- **Kimi gets the helper agents** `runner`, `researcher` and `verifier`, installed and removed like the Grok ones. They cannot write files or start other agents.
+- **Shorter skill lists in Grok and Kimi.** The Roblox specialists are hidden there (their router carries them as files), and Kimi no longer lists the 15 process skills twice. Both use the app's own switch, keep your settings and are undone by uninstall. To hide more families, add them in `BUNDLED-TOOLS/SKILL-SCOPE.json`. Kimi reads these rules from 2.10.1 on; older versions ignore them.
+
+### Instructions
+
+- One garbled sentence that could be read as a limit on thinking now says what it means, and two lines that worked against progress notes and parallel searches are reworded.
+
+### Notes
+
+- UnityPy stays on 1.25.4: 1.26.2 reads Unity 6000.7 files but crashed here on 6000.6 files. The Unity guide says which to use when.
+- Corrected a claim about DeepSeek caching in the Hermes model page, and shortened the Impeccable hold note.
+
 ## 9.13.0 (2026-12-29)
 
 A clean-up release: every hook, installer step, skill page and pin was checked for whether it still helps a current model. What got in the way is gone, what was broken is fixed, and the rest starts faster.

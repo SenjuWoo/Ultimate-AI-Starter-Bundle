@@ -55,23 +55,23 @@
                                              a directory a working install does
                                              not have. Both are fixed here by
                                              asking the tool instead.
-    Kimi    GATE NOT WIRED                   Both halves of the old claim here
-                                             (`no hook or plugin system`) are
-                                             false. v7.7.0 established the
-                                             plugin system and the AIO installer
-                                             now uses it. The shipped binary also
-                                             carries a hook engine - PreToolUse,
-                                             PostToolUse and Stop - fed from
-                                             `config.hooks` plus every enabled
-                                             plugin's own hooks, with a documented
-                                             config schema. The bundle wires
-                                             nothing there: the git hooks of
-                                             attribution_guard.py cover commits
-                                             and pushes made from Kimi. Kimi gets
-                                             the skills and the native plugin.
-                                             ~/.kimi-code/hooks is still not a
-                                             path Kimi reads, so files dropped
-                                             there are still removed.
+    Kimi    ~/.kimi-code/config.toml         `[[hooks]]` blocks with event, matcher,
+                                             command and timeout, per Kimi's own
+                                             customization/hooks.md. Kimi refuses
+                                             the whole file over one more field, so
+                                             hooks\kimi_wire.py asks `kimi doctor
+                                             config` about a temp copy before it
+                                             replaces the file, and touches only
+                                             the bundle's own blocks: PreToolUse
+                                             for Bash and the Stop gate. Stop needs
+                                             Kimi's own answer form (`--kimi`).
+                                             The task router stays off: Kimi 2.5.3
+                                             drops its `additionalContext` reply.
+                                             ~/.kimi-code/hooks is not a path Kimi
+                                             reads, so files dropped there are
+                                             still removed.
+    Antigravity  ~/.gemini/config/hooks.json one named entry per event: uabs-pre-tool
+                                             and uabs-stop.
 
 .PARAMETER CheckOnly
   Report what would change and exit.
@@ -82,7 +82,7 @@
 [CmdletBinding()]
 param(
   [string]$PackRoot,
-  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Hermes', 'Antigravity'),
+  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Hermes', 'Kimi', 'Antigravity'),
   [switch]$CheckOnly,
   [switch]$Uninstall
 )
@@ -111,6 +111,7 @@ if (-not $PackRoot) {
 }
 $hooksSrc  = Join-Path $PackRoot 'TOOLS\hooks'
 $wireSrc   = Join-Path $hooksSrc 'hermes_wire.py'
+$kimiWire  = Join-Path $hooksSrc 'kimi_wire.py'
 
 # Share the verified Python resolver and configuration merge with the AIO.
 $v7Common = Join-Path $PackRoot 'TOOLS\UABS-Common.ps1'
@@ -190,7 +191,7 @@ if ($Providers -contains 'Codex') {
 $python = Get-UabsPythonExecutable
 if (-not $python) {
   Write-Host 'SKIP: no working python found. Install Python 3.9+ and re-run.' -ForegroundColor Yellow
-  if (@($Providers | Where-Object { $_ -in @('Claude','Grok','Hermes','Antigravity') }).Count) { throw 'Required provider gates need a working Python interpreter.' }
+  if (@($Providers | Where-Object { $_ -in @('Claude','Grok','Hermes','Kimi','Antigravity') }).Count) { throw 'Required provider gates need a working Python interpreter.' }
   exit 0
 }
 
@@ -324,6 +325,16 @@ function Get-HermesExe {
   return (Resolve-UabsProviderExe -Provider Hermes)
 }
 
+function Invoke-KimiWire([string]$Config, [string[]]$More) {
+  # Kimi's config.toml also holds settings of the user, of Kimi and of other
+  # bundle tools; kimi_wire.py changes only the blocks that start these scripts.
+  $wireArgs = @($kimiWire, '--config', $Config, '--hooks', $installRoot) + $More
+  foreach ($root in @(Get-UabsLegacyHookRoots | Where-Object { $_ })) { $wireArgs += @('--root', [string]$root) }
+  $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try { $said = @(& $python @wireArgs 2>&1 | ForEach-Object { [string]$_ }); $code = $LASTEXITCODE } finally { $ErrorActionPreference = $eap }
+  return [pscustomobject]@{ Code = $code; Text = ($said -join ' ') }
+}
+
 function New-HookBlock {
   param([string]$Py, [string]$Root, [switch]$CallOperator, [switch]$Direct)
   if ($Direct) {
@@ -382,7 +393,7 @@ if ($Uninstall) {
       try {
         $doc = $before | ConvertFrom-Json
         $changed = $false
-        foreach ($k in @('uabs-pre-tool', 'uabs-post-tool', 'uabs-eol-guard')) {
+        foreach ($k in @('uabs-pre-tool', 'uabs-stop', 'uabs-post-tool', 'uabs-eol-guard')) {
           if ($null -ne $doc.PSObject.Properties[$k]) {
             $doc.PSObject.Properties.Remove($k)
             $changed = $true
@@ -394,6 +405,15 @@ if ($Uninstall) {
         }
         if ($changed) { Write-Host "cleaned selected provider: $agHooks" }
       } catch { }
+    }
+  }
+  if ($Providers -contains 'Kimi') {
+    $kimiConfig = Join-Path (Get-UabsProviderHome -Provider Kimi -Catalog (Get-UabsCatalog)) 'config.toml'
+    if (Test-Path -LiteralPath $kimiConfig -PathType Leaf) {
+      if (-not (Test-Path -LiteralPath $kimiWire -PathType Leaf)) { throw 'TOOLS\hooks\kimi_wire.py is missing from the pack; the Kimi hooks were not removed.' }
+      $wired = Invoke-KimiWire -Config $kimiConfig -More (@('--remove') + @(if ($CheckOnly) { '--check' }))
+      if ($wired.Code -ne 0) { throw ('Kimi hook removal failed: ' + $wired.Text) }
+      Write-Host ('Kimi    ' + $wired.Text)
     }
   }
   $hx = if ($Providers -contains 'Hermes') { Get-HermesExe } else { $null }
@@ -810,6 +830,18 @@ foreach ($p in $Providers) {
       if ($LASTEXITCODE -ne 0) { throw "Hermes hook verification failed with exit $LASTEXITCODE." }
     }
 
+    'Kimi' {
+      $kimiHome = Get-UabsProviderHome -Provider Kimi -Catalog (Get-UabsCatalog)
+      if (-not (Test-Path -LiteralPath $kimiHome -PathType Container)) { Write-Host 'Kimi    not installed'; break }
+      $kimiExe = Resolve-UabsProviderExe -Provider Kimi
+      if (-not $kimiExe) { Write-Host 'Kimi    no hooks wired: the kimi command was not found, and only `kimi doctor config` can check its config.toml'; break }
+      if (-not (Test-Path -LiteralPath $kimiWire -PathType Leaf)) { throw 'Required TOOLS\hooks\kimi_wire.py is missing from the pack.' }
+      $wired = Invoke-KimiWire -Config (Join-Path $kimiHome 'config.toml') -More (@('--python', $python, '--kimi', $kimiExe) + @(if ($CheckOnly) { '--check' }))
+      # A config.toml Kimi itself refuses is the user's to repair; the other apps still get their hooks.
+      if ($wired.Code -eq 0) { Write-Host ('Kimi    ' + $wired.Text) }
+      else { Write-Warning ('Kimi hooks not wired: ' + $wired.Text) }
+    }
+
     'Antigravity' {
       $agHome = Get-UabsProviderHome -Provider Antigravity -Catalog (Get-UabsCatalog)
       if (-not (Test-Path -LiteralPath $agHome -PathType Container)) { Write-Host 'Antigravity not installed'; break }
@@ -826,14 +858,21 @@ foreach ($p in $Providers) {
           hooks   = @([ordered]@{
             type    = 'command'
             command = ('"' + $python + '" "' + (Join-Path $installRoot $dispatcher.Name) + '" --pre')
-            # Antigravity is fail-closed: a hook killed at its timeout blocks the
-            # tool. The dispatcher's own watchdog answers (fail-open) at 12 s, so
-            # the host must allow more than that or the fail-open never lands.
+            # The dispatcher ends itself at 12 s. Before 1.5.25 Antigravity blocked
+            # the tool when it had to kill a hook, so it gets more time than that.
             timeout = 20
           })
         })
       }
       $doc | Add-Member -NotePropertyName 'uabs-pre-tool' -NotePropertyValue $preEntry -Force
+      # Stop is a flat list without a matcher. The gate answers `continue` at most
+      # once per finding, and never while Antigravity reports continuationActive.
+      $stopEntry = [ordered]@{
+        Stop = @($gates | Where-Object { $_.Stop } | ForEach-Object {
+          [ordered]@{ type = 'command'; command = ('"' + $python + '" "' + (Join-Path $installRoot $_.Name) + '" --stop'); timeout = 30 }
+        })
+      }
+      $doc | Add-Member -NotePropertyName 'uabs-stop' -NotePropertyValue $stopEntry -Force
       # Older releases also wired a post-write hook whose reply here was always {},
       # and the retired line-ending hook (eol_guard.py): both keys go.
       foreach ($oldKey in @('uabs-post-tool', 'uabs-eol-guard')) {
@@ -845,12 +884,10 @@ foreach ($p in $Providers) {
       }
       if (Test-Path -LiteralPath $agHooks -PathType Leaf) { Backup-ProviderHookFile $agHooks }
       Set-Utf8NoBom -Path $agHooks -Text $hookText
-      Write-Host 'Antigravity wired ~/.gemini/config/hooks.json (uabs-pre-tool)'
+      Write-Host 'Antigravity wired ~/.gemini/config/hooks.json (uabs-pre-tool, uabs-stop)'
     }
   }
 }
 
-Write-Host ''
-Write-Host 'Kimi    no hook wired: its skills and native plugin are installed, and the git hooks cover commits and pushes.'
 Write-Host ''
 Write-Host 'Restart each app. Verify: hermes hooks doctor. Codex uses skill/native-plugin enforcement without an executable trust prompt.'

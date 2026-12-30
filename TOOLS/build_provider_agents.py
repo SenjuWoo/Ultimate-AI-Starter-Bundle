@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the helper-agent files for Codex, Grok and Antigravity from one set of role texts.
+"""Write the helper-agent files for Codex, Grok, Kimi and Antigravity from one set of role texts.
 
 Claude Code gets its seven tiered agents from BUNDLED-TOOLS/claude-agents. The
 other apps that define agents as files get the roles their own built-ins lack,
@@ -10,6 +10,8 @@ written in each app's documented format:
                                                   (overrides built-in worker & explorer)
   Grok         ~/.grok/agents/<name>.md           name, description, disallowedTools
                                                   (built-ins: general-purpose, explore, plan)
+  Kimi         ~/.kimi-code/agents/<name>.md      name, description, disallowedTools
+                                                  (built-ins: coder, explore, plan)
   Antigravity  ~/.gemini/config/agents/<name>.md  name, description, tools, subagent, mainAgent
                                                   (built-ins: self, browser, research, deepagent, review-agent)
 
@@ -20,7 +22,8 @@ agents it fits; these files stay as they are. The agents exist for research,
 recon, noisy command logs, fresh-context builds and the verifier gate. Grok and Antigravity agents inherit the session model (Antigravity's
 own `migrate-agent-settings` guide drops `model`, and callers pass `Model` per
 `invoke_subagent`); `[subagents.models]` in Grok's config.toml routes one to a
-lighter model for an owner who wants that.
+lighter model for an owner who wants that. Kimi agents inherit it too, unless the
+owner fills `[secondary_model]` in Kimi's config.toml; a `model` in the file is ignored.
 
     python TOOLS/build_provider_agents.py            # write BUNDLED-TOOLS/provider-agents
     python TOOLS/build_provider_agents.py --check    # exit 1 when a file is stale or hand-edited
@@ -190,6 +193,7 @@ report, and the main agent routes fixes.
 PLAN = {
     "Codex": {role: (codex_models.MAIN, effort, "low") for role, effort in codex_models.BASE.items()},
     "Grok": {"runner": None, "researcher": None, "verifier": None},
+    "Kimi": {"runner": None, "researcher": None, "verifier": None},
     "Antigravity": {"scout": None, "runner": None, "verifier": None, "worker": None},
 }
 # Antigravity: tool names from the `migrate-agent-settings` skill the app ships (Read/Glob/Grep ->
@@ -203,6 +207,12 @@ ANTIGRAVITY_TOOLS = {
 }
 # Grok: both file-writing tools and nested spawning are removed; an unknown denylist entry is ignored.
 GROK_DENY = ("search_replace", "write", "Agent")
+# Kimi: the same, by its own case-sensitive tool names. Without the last two an agent
+# could still hand the write to the built-in `coder`.
+KIMI_DENY = ("Write", "Edit", "Agent", "AgentSwarm")
+# Kimi returns only the last message and tells no custom agent so.
+KIMI_HANDOFF = """- Your last message is all the caller receives. Make it the complete result, not a
+  pointer to something you said or found earlier."""
 
 
 def codex(name: str, spec: tuple[str, str, str]) -> str:
@@ -228,6 +238,13 @@ def grok(name: str, _tier) -> str:
             f"{role['body']}\n{LEARNED}\n\n<!-- {STAMP} -->\n")
 
 
+def kimi(name: str, _tier) -> str:
+    role = ROLES[name]
+    deny = "".join(f"  - {t}\n" for t in KIMI_DENY)
+    return (f"---\nname: {name}\ndescription: {role['description']}\ndisallowedTools:\n{deny}---\n"
+            f"{role['body']}\n{LEARNED}\n{KIMI_HANDOFF}\n\n<!-- {STAMP} -->\n")
+
+
 def antigravity(name: str, tier: str | None) -> str:
     role = ROLES[name]
     tools = "".join(f"  - {t}\n" for t in ANTIGRAVITY_TOOLS[name])
@@ -236,7 +253,8 @@ def antigravity(name: str, tier: str | None) -> str:
             f"{model_line}---\n{role['body']}\n{LEARNED}\n\n<!-- {STAMP} -->\n")
 
 
-WRITERS = {"Codex": (codex, ".toml"), "Grok": (grok, ".md"), "Antigravity": (antigravity, ".md")}
+WRITERS = {"Codex": (codex, ".toml"), "Grok": (grok, ".md"), "Kimi": (kimi, ".md"),
+           "Antigravity": (antigravity, ".md")}
 
 
 def files() -> dict:

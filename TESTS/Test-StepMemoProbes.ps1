@@ -13,7 +13,7 @@ $script:fail = 0
 function Assert($ok, $m) { if (-not $ok) { Write-Host "  FAIL $m" -ForegroundColor Red; $script:fail++ } else { Write-Host "  ok   $m" } }
 
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('uabs-memo-probes-' + [guid]::NewGuid().ToString('N'))
-$names = @('USERPROFILE', 'LOCALAPPDATA', 'HERMES_HOME', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'SKYRIM_FORGE_ROOT')
+$names = @('USERPROFILE', 'LOCALAPPDATA', 'HERMES_HOME', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'GROK_HOME', 'KIMI_CODE_HOME', 'SKYRIM_FORGE_ROOT')
 $saved = @{}
 foreach ($n in $names) { $saved[$n] = [Environment]::GetEnvironmentVariable($n, 'Process') }
 try {
@@ -21,7 +21,7 @@ try {
   $local = Join-Path $fixture 'AppData\Local'
   $env:USERPROFILE = $userHome
   $env:LOCALAPPDATA = $local
-  foreach ($n in @('HERMES_HOME', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'SKYRIM_FORGE_ROOT')) { [Environment]::SetEnvironmentVariable($n, $null, 'Process') }
+  foreach ($n in @('HERMES_HOME', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'GROK_HOME', 'KIMI_CODE_HOME', 'SKYRIM_FORGE_ROOT')) { [Environment]::SetEnvironmentVariable($n, $null, 'Process') }
   function Put([string]$Path, [string]$Text) { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null; [IO.File]::WriteAllText($Path, $Text) }
   $hermes = Join-Path $local 'hermes'
   Put (Join-Path $hermes 'config.yaml') "model: {}`n"
@@ -65,6 +65,15 @@ try {
   Test-Probe 'skill-scope' 'a Claude skill is added' { Put (Join-Path $userHome '.claude\skills\beta\SKILL.md') 'b' }
   Test-Probe 'skill-scope' 'the Codex config changes' { Put (Join-Path $userHome '.codex\config.toml') "model = 'y'`n" }
   Test-Probe 'skill-scope' 'a Codex skill is added' { Put (Join-Path $userHome '.agents\skills\gamma\SKILL.md') 'g' }
+  foreach ($app in @(@('Grok', '.grok', 'GROK_HOME'), @('Kimi', '.kimi-code', 'KIMI_CODE_HOME'))) {
+    Test-Probe 'skill-scope' "the $($app[0]) config changes" { Put (Join-Path $userHome ($app[1] + '\config.toml')) "a = 1`n" }
+    Test-Probe 'skill-scope' "a $($app[0]) skill is added" { Put (Join-Path $userHome ($app[1] + '\skills\epsilon\SKILL.md')) 'e' }
+    $moved = Join-Path $fixture ('moved ' + $app[0])
+    [Environment]::SetEnvironmentVariable($app[2], $moved, 'Process')
+    Test-Probe 'skill-scope' "the config in a moved $($app[0]) home changes" { Put (Join-Path $moved 'config.toml') "a = 2`n" }
+    [Environment]::SetEnvironmentVariable($app[2], $null, 'Process')
+  }
+  Test-Probe 'skill-scope' "Kimi's plugin list changes" { Put (Join-Path $userHome '.kimi-code\plugins\installed.json') '{"plugins":[]}' }
   Test-Probe 'skill-scope' 'a Hermes profile config changes' { Put (Join-Path $hermes 'profiles\code\config.yaml') "skills: {disabled: [a]}`n" }
   Test-Probe 'skill-scope' 'a Hermes profile skill is added' { Put (Join-Path $hermes 'profiles\code\skills\delta\SKILL.md') 'd' }
   Test-Probe 'skill-scope' 'its receipt changes' { Put (Join-Path (Get-UabsStateRoot) 'skill-scope.json') '{"schema":1}' }
@@ -72,6 +81,14 @@ try {
 
   # The installer records a memo only after a clean run.
   $aio = [IO.File]::ReadAllText((Join-Path $PackRoot 'INSTALL-AIO.ps1'))
+  # Which shared copies Kimi can do without depends on the plugin installed in the same run.
+  $calls = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true))
+  $pluginAt = @($calls | Where-Object { $_.GetCommandName() -eq 'Install-UabsKimiPlugin' } | ForEach-Object { $_.Extent.StartOffset })
+  $scopeAt = @($calls | Where-Object { $_.GetCommandName() -eq 'Get-UabsStepMemoState' -and $_.Extent.Text -match 'skill-scope' } | ForEach-Object { $_.Extent.StartOffset })
+  $inFunction = @($calls | Where-Object { $_.GetCommandName() -eq 'Install-UabsKimiPlugin' } | Where-Object { $up = $_.Parent; while ($up -and $up -isnot [System.Management.Automation.Language.FunctionDefinitionAst]) { $up = $up.Parent }; $up })
+  Assert ($pluginAt.Count -eq 1 -and $scopeAt.Count -eq 1 -and $scopeAt[0] -gt $pluginAt[0] -and $inFunction.Count -eq 0) 'the skill scope step runs after the Kimi plugin install'
+  $scopeStep = $aio.Substring($scopeAt[0] - 900, 3200)
+  Assert ($scopeStep -match "'Claude', 'Codex', 'Grok', 'Kimi', 'Hermes'" -and $scopeStep -match 'claude:\|codex:\|grok:\|kimi:\|hermes: ') 'the skill scope step covers Grok and Kimi and shows their lines'
   Assert ($aio -match "\`$routingExit -eq 0 -and -not @\(\`$routingLines \| Where-Object \{ \`$_ -match '\^FAIL ' \}\)\.Count\) \{ Save-UabsStepMemoAfterRun -State \`$routingMemo \}") 'routing is memoized only after an exit-0 run without a FAIL line'
   Assert ($aio -match "-not \`$scopeExit -and -not @\(\`$scopeLines \| Where-Object \{ \`$_ -match '\(\?i\)deferred\|refusing\|not read \\\(' \}\)\.Count\) \{ Save-UabsStepMemoAfterRun -State \`$scopeMemo \}") 'skill scope is memoized only after a clean run (not deferred, refused or unread)'
 } finally {

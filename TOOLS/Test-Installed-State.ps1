@@ -1162,10 +1162,10 @@ if ($Providers -contains 'Codex') {
 # Bundle gates wired to an AI app's private Python (Codex ships one under
 # ~\.cache\codex-runtimes) stop working when that app updates or is removed.
 $gateHookFiles = @()
-foreach ($p in @('Claude','Grok','Hermes')) {
+foreach ($p in @('Claude','Grok','Hermes','Kimi')) {
   if ($Providers -notcontains $p) { continue }
   try { $h = Get-UabsProviderHome -Provider $p -Catalog $catalog } catch { continue }
-  $relative = switch ($p) { 'Claude' { 'settings.json' } 'Grok' { 'hooks\ultimate-bundle.json' } 'Hermes' { 'config.yaml' } }
+  $relative = switch ($p) { 'Claude' { 'settings.json' } 'Grok' { 'hooks\ultimate-bundle.json' } 'Hermes' { 'config.yaml' } 'Kimi' { 'config.toml' } }
   $gateHookFiles += Join-Path $h $relative
 }
 foreach ($f in $gateHookFiles) {
@@ -1825,7 +1825,7 @@ $agentIssues = @()
 $tierIssues = @()
 # Helper agents in the other apps: a stamped copy that differs from the pack's
 # is an older one. None installed is a choice (-SkipProviderAgents), not drift.
-foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
+foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity', 'Kimi')) {
   if ($Providers -notcontains $tierProvider) { continue }
   try {
     $tierDir = Join-Path (Get-UabsProviderHome -Provider $tierProvider -Catalog $catalog) 'agents'

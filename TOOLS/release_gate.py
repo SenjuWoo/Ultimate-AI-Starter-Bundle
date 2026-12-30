@@ -206,6 +206,7 @@ def checks(root=ROOT):
         T("gate parity", "test_gate_parity.py", inputs=None),
         T("stop hook recursion guard", "test_stop_hook_guard.py"),
         T("pre-tool dispatch parity", "test_pre_tool_dispatch.py", ("TOOLS/hooks/**",)),
+        T("Kimi hook wiring", "test_kimi_hooks.py", ("TOOLS/hooks/**",)),
         T("field reports", "test_field_report.py"),
         T("recent signal", "test_recent_signal.py"),
         T("machine locks", "test_machine_lock.py"),

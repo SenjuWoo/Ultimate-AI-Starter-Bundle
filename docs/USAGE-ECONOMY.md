@@ -163,7 +163,7 @@ chose is kept:
 | Codex | overrides built-in `worker`, `explorer`; custom TOML files in `~/.codex/agents/` | `model`, `model_reasoning_effort`, `model_verbosity` per agent; `[agents] max_depth`, `max_threads` | Pins every agent (`worker`, `verifier`, `researcher`, `explorer` read-only, `runner`) to `gpt-6.3-astra` with `model_verbosity = "low"` (fast and cheap; the older models are not good enough). `uabs codex-models` moves the roles that fit to another 6.3 or newer model once Codex lists one: Sol builds, Terra researches, Luna explores and runs commands; the main session and `verifier` stay on Astra. Plus `[agents]` caps (`max_depth=1`, `max_threads=6`) and `codex-agent-team` routing |
 | Grok | built-in `general-purpose`, `explore`, `plan`; files in `~/.grok/agents/` | `[subagents.models]` routes a type to a lighter model | Adds `runner`, `researcher`, `verifier` (no file-writing tools, no nested spawns); stops Grok loading Claude's instruction file |
 | Antigravity | built-in `self`, `browser`, `research`, `deepagent`, `review-agent`; files in `~/.gemini/config/agents/` | `Model` parameter on `invoke_subagent` (`inherit`, `flash_lite`, `flash`, `pro`) | Adds `scout`, `runner`, `worker`, and `verifier` (omitting `model:` per `migrate-agent-settings` so they inherit unless the caller passes `Model="flash_lite"` for `scout`/`runner` or `Model="flash"` for `worker`/`verifier`/`browser`) |
-| Kimi Code | built-in `coder`, `explore`, `plan` | none in config; the `Agent` tool takes a model per call | Routing text only |
+| Kimi Code | built-in `coder`, `explore`, `plan`; files in `~/.kimi-code/agents/` | `[secondary_model]` in `config.toml` (or `/secondary-model`) names the models subagents may run on; without it they inherit yours and a `model` on the `Agent` call is rejected | Adds `runner`, `researcher`, `verifier` (no `Write` or `Edit`, no nested spawns); leaves `[secondary_model]` to you |
 | Hermes | `delegation` routes; children are capped at a 5-minute cache | `delegation.model`, `max_concurrent_children`, `max_spawn_depth` | Two routes, two children at a time, depth 1, 1-hour cache on the main model, compression at 320k |
 
 Grok reads Claude Code's files unless told not to. With the pack installed
@@ -250,7 +250,7 @@ not a bill. Plans and providers price these differently.
   The doctor checks the tiers are current and the block appears once and matches the bundle; a
   same-named file is backed up once before it is replaced, and
   `-SkipClaudeAgents` removes the agents and the block.
-- **Helper agents in the other apps.** Codex, Grok and Antigravity get the
+- **Helper agents in the other apps.** Codex, Grok, Kimi and Antigravity get the
   roles their built-in agents lack (command runner, researcher, verifier, and
   a lookup scout where there is none), each in the app's documented format and
   from one set of role texts (`TOOLS/build_provider_agents.py`). A same-named

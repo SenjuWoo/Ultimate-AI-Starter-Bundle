@@ -5769,10 +5769,10 @@ def test_ci_runs_every_pack_gate_section_once_per_push() -> None:
 
 
 def test_provider_helper_agents_use_documented_fields_only() -> None:
-    """Codex, Grok and Antigravity helper agents stay aligned with their host schemas.
+    """Codex, Grok, Kimi and Antigravity helper agents stay aligned with their host schemas.
     Codex ships every agent on gpt-6.3-astra (fast and cheap; the older models
     Codex offers are not good enough) with low verbosity and overrides built-in
-    worker & explorer; codex_models.py moves installed agents to newer siblings; Grok and Antigravity omit model ids so
+    worker & explorer; codex_models.py moves installed agents to newer siblings; the others omit model ids so
     they inherit or accept caller-supplied tiers. A user's same-named agent is kept."""
     gen = subprocess.run([sys.executable, str(ROOT / "TOOLS" / "build_provider_agents.py"), "--check"],
                          capture_output=True, text=True)
@@ -5780,6 +5780,7 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
     folder = ROOT / "BUNDLED-TOOLS" / "provider-agents"
     expected = {"Codex": {"worker.toml", "verifier.toml", "researcher.toml", "explorer.toml", "runner.toml"},
                 "Grok": {"runner.md", "researcher.md", "verifier.md"},
+                "Kimi": {"runner.md", "researcher.md", "verifier.md"},
                 "Antigravity": {"scout.md", "runner.md", "verifier.md", "worker.md"}}
     assert {d.name: {f.name for f in d.iterdir()} for d in folder.iterdir()} == expected
     model_id = re.compile(r"(?i)\b(gpt|grok|gemini|claude|opus|sonnet|haiku|fable|kimi)[-\w.]*\d")
@@ -5827,6 +5828,14 @@ def test_provider_helper_agents_use_documented_fields_only() -> None:
         head = read(path).split("---")[1]
         assert set(re.findall(r"(?m)^(\w+):", head)) == {"name", "description", "disallowedTools"}, path.name
         assert front(path)["name"] not in {"general-purpose", "explore", "plan"}, f"{path.name} replaces a Grok built-in"
+    for path in (folder / "Kimi").glob("*.md"):
+        head = read(path).split("---")[1]
+        assert set(re.findall(r"(?m)^(\w+):", head)) == {"name", "description", "disallowedTools"}, path.name
+        # Kimi matches tool names by case; Agent and AgentSwarm would hand the write to `coder`.
+        assert re.findall(r"(?m)^  - (\S+)$", head) == ["Write", "Edit", "Agent", "AgentSwarm"], path.name
+        assert front(path)["name"] == path.stem and path.stem not in {"coder", "explore", "plan", "agent"}, path.name
+        assert ": " not in front(path)["description"], f"{path.name}: YAML reads a colon in it as a mapping"
+        assert "Your last message is all the caller receives" in read(path), path.name
     aio = read(ROOT / "INSTALL-AIO.ps1")
     step = aio[aio.index("# ---------- Helper agents for the other apps"):]
     step = step[:step.index("\n# ----------", 10)]

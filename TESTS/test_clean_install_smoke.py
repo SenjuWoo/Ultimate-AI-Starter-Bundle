@@ -153,7 +153,7 @@ class CleanInstallSmokeTests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(pre.returncode, 0, pre.stderr)
-            # Antigravity is fail-closed: a PreToolUse reply must name a decision.
+            # An Antigravity before 1.5.30 blocks the tool when a PreToolUse reply names no decision.
             self.assertEqual(json.loads(pre.stdout), {"decision": "allow"})
 
             post = subprocess.run(

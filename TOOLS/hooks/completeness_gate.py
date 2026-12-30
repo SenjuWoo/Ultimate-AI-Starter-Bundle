@@ -33,12 +33,13 @@ yet when the hook runs.
 Modes
 -----
     completeness_gate.py --pre     PreToolUse: deny a push/release
-    completeness_gate.py --stop    Stop: keep the turn going
+    completeness_gate.py --stop    Stop: keep the turn going (`--kimi`: answer in Kimi's form)
     completeness_gate.py --selftest
 
 Wire it with Install-Completeness-Gate.ps1. Claude and Grok read the
-Claude-compatible hook shape. Hermes is merged by hermes_wire.py. Codex and
-Kimi are not wired: their hook trust and schema stay with the operator.
+Claude-compatible hook shape. Hermes is merged by hermes_wire.py, Kimi by
+kimi_wire.py. Antigravity's Stop payload is recognised and translated here.
+Codex is not wired: its hook trust stays with the operator.
 """
 from __future__ import annotations
 
@@ -645,38 +646,93 @@ def post_commit_notice(payload: dict, cwd: Path, command: str = "") -> str:
             ". Fix these now, while the step is open; the end-of-turn gate blocks on the same list.")
 
 
-def mode_stop(payload: dict, cwd: Path) -> int:
+def _antigravity_stop(payload: dict) -> bool:
+    # Only its Stop payload has these; Grok's camelCase one has neither.
+    return "terminationReason" in payload or "continuationActive" in payload
+
+
+def _normalize_antigravity_stop(payload: dict) -> dict:
+    """Antigravity's Stop payload under the names stop_reason() reads.
+
+    NO_TOOL_CALL is a turn the model finished itself; after an error, a cancel
+    or a used-up limit there is no turn to continue.
+    """
+    folders = payload.get("workspacePaths")
+    ended = payload.get("terminationReason") or ""
+    root = payload.get("rootConversationId")
+    return {
+        "cwd": payload.get("cwd") or (folders[0] if isinstance(folders, list) and folders else ""),
+        "transcript_path": payload.get("transcriptPath"),
+        "stop_hook_active": bool(payload.get("continuationActive")),
+        "reason": "end_turn" if ended == "NO_TOOL_CALL" else ended,
+        "agent_id": "subagent" if root and root != payload.get("conversationId") else "main",
+    }
+
+
+def _format_stop(reason: str | None, host: str) -> str:
+    """The answer in the host's own form; '' is silence.
+
+    Antigravity parses strictly and wants a `decision` in every answer: `continue`
+    keeps the turn going, any other value ends it. Kimi ignores a top-level
+    `decision` and blocks a Stop on the fields that deny a tool call.
+    """
+    if host == "antigravity":
+        return json.dumps({"decision": "continue", "reason": reason} if reason else {"decision": "allow"})
+    if not reason:
+        return ""
+    if host == "kimi":
+        return json.dumps({"hookSpecificOutput": {"hookEventName": "Stop", "permissionDecision": "deny",
+                                                  "permissionDecisionReason": reason}})
+    return json.dumps({"decision": "block", "reason": reason})
+
+
+def mode_stop(payload: dict, kimi: bool = False) -> int:
+    host = "kimi" if kimi else "antigravity" if _antigravity_stop(payload) else ""
+    try:
+        if host == "antigravity":
+            payload = _normalize_antigravity_stop(payload)
+        # Both fire Stop for a subagent too. Its end is its caller's business.
+        child = host and payload.get("agent_id") not in (None, "", "main")
+        reason = None if child else stop_reason(payload, payload_cwd(payload))
+    except Exception:
+        reason = None  # fail open, always
+    answer = _format_stop(reason, host)
+    if answer:
+        print(answer)
+    return 0
+
+
+def stop_reason(payload: dict, cwd: Path) -> str | None:
+    """Why the turn must go on, or None to let it end."""
     # Never fight a turn that is already being kept alive by this gate, and
     # never speak on the session-end fire, which has no turn left to continue.
     # Claude Code and Codex send stop_hook_active on the fire our own block
     # caused; reading only the camelCase spelling re-blocked a finished turn
     # until the host's consecutive-block cap.
     if payload.get("stop_hook_active") or payload.get("stopHookActive"):
-        return 0
+        return None
     if payload.get("reason") not in (None, "", "end_turn"):
-        return 0
+        return None
     root = repo_root(cwd)
     if root is None:
-        return 0
+        return None
     # A release commit older than this session is not this turn's work.
     try:
         committed = float(run(["git", "log", "-1", "--format=%ct", "HEAD"], root).strip() or 0)
     except ValueError:
         committed = 0.0
     if committed and committed < session_start(payload):
-        return 0
+        return None
     # Every commit not pushed yet, then the last one alone (it may be pushed already).
     problems = findings(root, base_revision(root, "HEAD", False)) or findings(root)
     if not problems:
-        return 0
+        return None
     head = run(["git", "rev-parse", "HEAD"], root).strip()
     if not first_report("completeness", str(root) + "|" + head + "|" + "|".join(problems)):
-        return 0
-    reason = ("You changed the version but the release is inconsistent:\n- " +
-              "\n- ".join(problems) +
-              "\nFinish those now rather than leaving them for the user to find.")
-    print(json.dumps({"decision": "block", "reason": reason}))
-    return 0
+        return None
+    return ("You changed the version but the release is inconsistent:\n- " +
+            "\n- ".join(problems) +
+            "\nFinish those now rather than leaving them for the user to find.")
 
 
 def selftest() -> int:
@@ -794,13 +850,8 @@ def main() -> int:
         if answer:
             print(json.dumps(answer))
         return 0
-    payload = read_input()
-    cwd = payload_cwd(payload)
-    try:
-        if "--stop" in args:
-            return mode_stop(payload, cwd)
-    except Exception:
-        return 0  # fail open, always
+    if "--stop" in args:
+        return mode_stop(read_input(), "--kimi" in args)
     return 0
 
 

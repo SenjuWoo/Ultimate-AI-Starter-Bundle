@@ -194,6 +194,8 @@ try {
   Write-Text (Join-Path $claude 'agents\planner.md.before-uabs-20260101-000000.bak') "# my planner`n"
   Write-Text (Join-Path $claude 'agents\my-agent.md') "# my agent`n"
   foreach ($a in @(Get-ChildItem -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\provider-agents\Codex') -File)) { Copy-Item -LiteralPath $a.FullName -Destination (Join-Path (New-Item -ItemType Directory -Force -Path (Join-Path $codex 'agents')).FullName $a.Name) }
+  foreach ($a in @(Get-ChildItem -LiteralPath (Join-Path $PackRoot 'BUNDLED-TOOLS\provider-agents\Kimi') -File)) { Copy-Item -LiteralPath $a.FullName -Destination (Join-Path (New-Item -ItemType Directory -Force -Path (Join-Path $kimi 'agents')).FullName $a.Name) }
+  Write-Text (Join-Path $kimi 'agents\mine.md') "---`ndescription: mine`n---`nmine`n"
   Write-Text (Join-Path $codex 'agents\mine.toml') "name = `"mine`"`n"
   Install-UabsBundleStyle -PackRoot $PackRoot
   Write-Text (Join-Path $claude 'output-styles\Mine.md') "---`nname: Mine`n---`nmine`n"
@@ -229,16 +231,29 @@ try {
     Stop = @([ordered]@{ hooks = @([ordered]@{ type = 'command'; command = ('& ' + $pyQ + '"' + (Join-Path $hooksDir 'completeness_gate.py') + '" --stop'); timeout = 30 }) })
   } }
   Write-Text (Join-Path $grok 'hooks\ultimate-bundle.json') (ConvertTo-UabsJsonText $grokHooks)
+  # Kimi: the blocks as kimi_wire.py writes them, next to a hook of the user's.
+  $kimiToml = Join-Path $kimi 'config.toml'
+  $kimiTomlUser = "default_model = `"mine`"`n`n[[hooks]]`nevent = `"Stop`"`ncommand = `"node mine.mjs`"`n"
+  Write-Text $kimiToml ($kimiTomlUser + "`n[[hooks]]`nevent = `"PreToolUse`"`nmatcher = '^Bash$'`ncommand = '" + $pyQ + '"' + (Join-Path $hooksDir 'pre_tool_hook.py') + "`" --pre'`ntimeout = 15`n" +
+    "`n[[hooks]]`nevent = `"Stop`"`ncommand = '" + $pyQ + '"' + (Join-Path $hooksDir 'completeness_gate.py') + "`" --stop --kimi'`ntimeout = 30`n")
   $agHooks = [ordered]@{
     'user-hook' = [ordered]@{ PreToolUse = @([ordered]@{ matcher = 'run_command'; hooks = @([ordered]@{ type = 'command'; command = 'mine.exe' }) }) }
     'uabs-pre-tool' = [ordered]@{ PreToolUse = @([ordered]@{ matcher = 'run_command'; hooks = @([ordered]@{ type = 'command'; command = ($pyQ + '"' + (Join-Path $hooksDir 'pre_tool_hook.py') + '" --pre'); timeout = 20 }) }) }
+    'uabs-stop' = [ordered]@{ Stop = @([ordered]@{ type = 'command'; command = ($pyQ + '"' + (Join-Path $hooksDir 'completeness_gate.py') + '" --stop'); timeout = 30 }) }
     'uabs-post-tool' = [ordered]@{ PostToolUse = @([ordered]@{ matcher = 'write_file'; hooks = @([ordered]@{ type = 'command'; command = ($pyQ + '"' + (Join-Path $hooksDir 'post_tool_hook.py') + '" --post'); timeout = 10 }) }) }
     'uabs-eol-guard' = [ordered]@{ PostToolUse = @([ordered]@{ matcher = 'write_file'; hooks = @([ordered]@{ type = 'command'; command = ($pyQ + '"' + (Join-Path $hooksDir 'eol_guard.py') + '" --post'); timeout = 10 }) }) }
   }
   Write-Text (Join-Path $ag 'hooks.json') (ConvertTo-UabsJsonText $agHooks)
 
   # ---- skill listing scope (real tool) ----------------------------------------
-  [void](Invoke-Py @((Join-Path $PackRoot 'TOOLS\skill_scope.py'), '--fix', '--provider', 'claude,codex'))
+  $grokToml = Join-Path $grok 'config.toml'
+  $grokTomlUser = "[ui]`ntheme = `"mine`"`n"
+  Write-Text $grokToml $grokTomlUser
+  [void](Invoke-Py @((Join-Path $PackRoot 'TOOLS\skill_scope.py'), '--fix', '--provider', 'claude,codex,grok,kimi'))
+  # Grok saves its config without comments: only the receipt still knows whose names these are.
+  Write-Text $grokToml ([regex]::Replace([IO.File]::ReadAllText($grokToml), '(?m)^[ \t]*#[^\n]*\n', ''))
+  Check 'seed: skill scope and hooks share the Grok and Kimi configs' (([IO.File]::ReadAllText($grokToml) -match 'roblox-demo') -and ([IO.File]::ReadAllText($grokToml) -notmatch 'UABS-') -and
+    ([IO.File]::ReadAllText($kimiToml) -match '(?s)completeness_gate.*UABS-SKILL-SCOPE-BEGIN.*roblox-demo')) ([IO.File]::ReadAllText($grokToml) + [IO.File]::ReadAllText($kimiToml))
   $seededSettings = [IO.File]::ReadAllText((Join-Path $claude 'settings.json'))
   Check 'seed: hooks and skill scope wired into settings.json' (($seededSettings -match 'roblox-demo') -and ($seededSettings -match 'UserPromptSubmit') -and ($seededSettings -match 'agent_route_hook'))
 
@@ -389,6 +404,9 @@ try {
   Check 'Codex config.toml is byte-identical to the user original (MCP and skill-scope blocks gone)' ([IO.File]::ReadAllText($codexToml) -ceq $codexUser) ([IO.File]::ReadAllText($codexToml))
   Check 'Grok bundle hook file removed' (-not (Test-Path -LiteralPath (Join-Path $grok 'hooks\ultimate-bundle.json')))
   $agAfter = [IO.File]::ReadAllText((Join-Path $ag 'hooks.json')) | ConvertFrom-Json
+  Check 'stamped Kimi agents removed, the user''s kept' ((@(Get-ChildItem -LiteralPath (Join-Path $kimi 'agents') -File).Name -join ',') -eq 'mine.md')
+  Check 'Grok config.toml is the user''s again, though its scope markers were gone' ([IO.File]::ReadAllText($grokToml) -ceq $grokTomlUser) ([IO.File]::ReadAllText($grokToml))
+  Check 'Kimi config.toml is the user''s again, byte for byte' ([IO.File]::ReadAllText($kimiToml) -ceq $kimiTomlUser) ([IO.File]::ReadAllText($kimiToml))
   Check 'Antigravity hooks.json keeps only the user entry' ((@($agAfter.PSObject.Properties.Name) -join ',') -eq 'user-hook')
 
   $cj = [IO.File]::ReadAllText((Join-Path $H '.claude.json')) | ConvertFrom-Json
@@ -424,9 +442,11 @@ try {
   }
   Check 'backups exist under backups\uninstall-<stamp> and the manifest resolves' ($manifestOk -and ([string]$report.backup_dir -match '\\backups\\uninstall-\d{8}-\d{6}'))
   Check 'CLAUDE.md backup is the exact pre-uninstall file' $claudeBackupOk
+  $savedOriginals = @(if ($report.backup_dir -and (Test-Path -LiteralPath $manifestPath)) { $manifest.items | ForEach-Object { $_.original } })
+  Check 'the Grok and Kimi configs were backed up before the scope was undone' (($savedOriginals -contains $grokToml) -and ($savedOriginals -contains $kimiToml)) ($savedOriginals -join '; ')
 
   $expectActions = @($claudeMd, $codexMd, $hermesSoul, $profileSoul, (Join-Path $claude 'settings.json'), (Join-Path $grok 'hooks\ultimate-bundle.json'),
-    (Join-Path $ag 'hooks.json'), (Join-Path $H '.claude.json'), $codexToml, (Join-Path $kimi 'mcp.json'), (Join-Path $H '.bashrc'), (Join-Path $H '.profile'),
+    (Join-Path $ag 'hooks.json'), (Join-Path $H '.claude.json'), $codexToml, $kimiToml, (Join-Path $kimi 'mcp.json'), (Join-Path $H '.bashrc'), (Join-Path $H '.profile'),
     (Join-Path $claude 'output-styles\Bundle.md'), (Join-Path $claude 'agents\planner.md'), (Join-Path $claude 'skills\agent-team'), (Join-Path $claude 'skills\melty-mashups'))
   $missingActions = @($expectActions | Where-Object { $p = $_; -not @($report.actions | Where-Object { $_.path -eq $p -and $_.status -eq 'done' }).Count })
   $kinds = @($report.actions | ForEach-Object { $_.kind } | Sort-Object -Unique)

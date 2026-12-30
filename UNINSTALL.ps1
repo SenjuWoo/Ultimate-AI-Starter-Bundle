@@ -985,6 +985,7 @@ try {
     @{ Provider = 'Claude'; Stamp = 'uabs-managed: claude-agent-tier' },
     @{ Provider = 'Codex'; Stamp = 'uabs-managed: agent-tier' },
     @{ Provider = 'Grok'; Stamp = 'uabs-managed: agent-tier' },
+    @{ Provider = 'Kimi'; Stamp = 'uabs-managed: agent-tier' },
     @{ Provider = 'Antigravity'; Stamp = 'uabs-managed: agent-tier' }
   )
   foreach ($set in $agentSets) {
@@ -1025,6 +1026,16 @@ try {
   # The Codex block markers: CODEX_BEGIN / CODEX_END in TOOLS\skill_scope.py.
   $codexManaged = ($receipt -and $receipt.codex -and $null -ne $receipt.codex.managed -and @($receipt.codex.managed).Count)
   if ($Scope -contains 'Codex' -and ($codexManaged -or $codexText.Contains('# UABS-SKILL-SCOPE-BEGIN'))) { $scopeTokens += 'codex' }
+  # Grok drops comments when it saves its config, so there the receipt decides; a lost receipt leaves the marker.
+  $scopeConfigs = @()
+  foreach ($prov in @('Grok', 'Kimi')) {
+    if ($Scope -notcontains $prov) { continue }
+    $key = $prov.ToLowerInvariant()
+    $scopeConfig = Join-Path (Get-ProviderHomePath $prov) 'config.toml'
+    $scoped = ($receipt -and $receipt.$key -and $null -ne $receipt.$key.managed -and @($receipt.$key.managed).Count)
+    if (-not $scoped -and (Test-Path -LiteralPath $scopeConfig -PathType Leaf)) { $scoped = [IO.File]::ReadAllText($scopeConfig).Contains('# UABS-SKILL-SCOPE-BEGIN') }
+    if ($scoped) { $scopeTokens += $key; $scopeConfigs += $scopeConfig }
+  }
   $hermesScoped = $false
   if ($Scope -contains 'Hermes' -and $receipt -and $receipt.hermes) {
     foreach ($p in @($receipt.hermes.PSObject.Properties)) { if ($null -ne $p.Value -and @($p.Value).Count) { $hermesScoped = $true } }
@@ -1036,7 +1047,7 @@ try {
     else { Add-Left 'skill-scope' $receiptPath 'Hermes profile skill lists need Hermes to change them' 'With Hermes installed: python TOOLS\skill_scope.py --undo --provider hermes' }
   }
   if ($scopeTokens.Count) {
-    $scopeBackups = @($receiptPath, $codexConfig, (Join-Path (Get-ProviderHomePath 'Claude') 'settings.json'))
+    $scopeBackups = @($receiptPath, $codexConfig, (Join-Path (Get-ProviderHomePath 'Claude') 'settings.json')) + $scopeConfigs
     [void](Register-Change -rcKind 'run-tool' -rcPath 'TOOLS\skill_scope.py --undo' -rcDetail ('undo skill listing scope for ' + ($scopeTokens -join ', ')) -rcBackups $scopeBackups -rcAction {
       Invoke-PackPython @((Join-Path $PackRoot 'TOOLS\skill_scope.py'), '--undo', '--provider', ($scopeTokens -join ','))
     })
@@ -1072,6 +1083,20 @@ try {
   foreach ($prov in @('Codex', 'Kimi', 'Hermes')) {
     if ($Scope -contains $prov) { Clear-HookFile -Provider $prov -Path (Join-Path (Get-ProviderHomePath $prov) 'hooks\ultimate-bundle.json') -BundleFile }
   }
+  if ($Scope -contains 'Kimi') {
+    # `[[hooks]]` blocks (Kimi branch of TOOLS\Install-Completeness-Gate.ps1); the tool that writes them removes them.
+    $kimiConfig = Join-Path (Get-ProviderHomePath 'Kimi') 'config.toml'
+    $kimiTool = Join-Path $PackRoot 'TOOLS\hooks\kimi_wire.py'
+    if (Test-Path -LiteralPath $kimiConfig -PathType Leaf) {
+      $kimiText = [IO.File]::ReadAllText($kimiConfig).Replace('\\', '\').Replace('/', '\')
+      $kimiRoots = @($HookRoots | Where-Object { $kimiText.IndexOf($_ + '\', [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+      if ($kimiRoots.Count -and (Test-Path -LiteralPath $kimiTool -PathType Leaf)) {
+        [void](Register-Change -rcKind 'edit-file' -rcPath $kimiConfig -rcDetail 'Kimi: remove the bundle hook blocks' -rcBackups @($kimiConfig) -rcAction {
+          Invoke-PackPython (@($kimiTool, '--config', $kimiConfig, '--hooks', $kimiRoots[0], '--remove') + @($kimiRoots | ForEach-Object { '--root'; $_ }))
+        })
+      } elseif ($kimiRoots.Count) { Add-Left 'hooks' $kimiConfig 'bundle hook blocks present, but this pack has no kimi_wire.py to remove them' 'Delete the [[hooks]] blocks whose command starts a bundle hook script.' }
+    }
+  }
   if ($Scope -contains 'Antigravity') {
     $agHooks = Join-Path (Get-ProviderHomePath 'Antigravity') 'hooks.json'
     if ((Test-Path -LiteralPath $agHooks -PathType Leaf) -and -not (Test-Reparse $agHooks)) {
@@ -1079,7 +1104,7 @@ try {
         $agJson = Read-JsonFile $agHooks
         $agDoc = $agJson.Doc
         # Bundle-named keys (Antigravity branch and -Uninstall of TOOLS\Install-Completeness-Gate.ps1).
-        $agKeys = @('uabs-pre-tool', 'uabs-post-tool', 'uabs-eol-guard' | Where-Object { $agDoc -is [System.Collections.IDictionary] -and $agDoc.ContainsKey($_) })
+        $agKeys = @('uabs-pre-tool', 'uabs-stop', 'uabs-post-tool', 'uabs-eol-guard' | Where-Object { $agDoc -is [System.Collections.IDictionary] -and $agDoc.ContainsKey($_) })
         if ($agKeys.Count) {
           [void](Register-Change -rcKind 'edit-file' -rcPath $agHooks -rcDetail ('Antigravity: remove bundle hook entries ' + ($agKeys -join ', ')) -rcBackups @($agHooks) -rcAction {
             foreach ($k in $agKeys) { [void]$agDoc.Remove($k) }

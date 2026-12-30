@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest import mock
 
@@ -303,6 +304,275 @@ class Codex(unittest.TestCase):
             self.assertNotIn(ss.CODEX_BEGIN, undone)
             self.assertIn('name = "roblox-ui"', undone)
             self.assertIn('model = "gpt-5"', undone)
+
+
+class TomlBox:
+    """A temporary machine with one of the two TOML hosts; nothing outside it is read or written."""
+
+    HOSTS = {"grok": ("GROK_HOME", ".grok"), "kimi": ("KIMI_CODE_HOME", ".kimi-code")}
+
+    def __init__(self, case, provider, config=None, skills=("roblox-game-development", "roblox-ui", "skyrim-nif",
+                                                            "adult-roblox-thing", "code-review")):
+        temp = tempfile.TemporaryDirectory()
+        case.addCleanup(temp.cleanup)
+        self.provider = provider
+        self.user = temp.name
+        variable, folder = self.HOSTS[provider]
+        self.home = os.path.join(self.user, folder)
+        self.agents = os.path.join(self.user, ".agents", "skills")
+        self.config = os.path.join(self.home, "config.toml")
+        os.makedirs(self.home)
+        for name in skills:
+            skill(self.agents, name)
+        if config is not None:
+            self.write(config)
+        env = {"USERPROFILE": self.user, "HOME": self.user, "LOCALAPPDATA": os.path.join(self.user, "local"),
+               variable: self.home}
+        self.policy = json.loads(json.dumps(dict(
+            POLICY, grok={"disabled": ["roblox"]}, kimi={"disabled": ["roblox"], "plugin_duplicates": ["superpowers"]})))
+        for patcher in (mock.patch.dict(os.environ, env),
+                        mock.patch.object(ss, "load_policy", lambda *a, **k: self.policy)):
+            patcher.start()
+            case.addCleanup(patcher.stop)
+
+    def write(self, text):
+        with open(self.config, "wb") as handle:
+            handle.write(text.encode("utf-8"))
+
+    def raw(self):
+        with open(self.config, "rb") as handle:
+            return handle.read().decode("utf-8")
+
+    def skills_table(self):
+        return tomllib.loads(self.raw()).get("skills", {})
+
+    def rules(self):
+        return self.skills_table().get("config", [])
+
+    def plugin(self, enabled, names=("brainstorming", "writing-plans")):
+        root = os.path.join(self.home, "plugins", "managed", "superpowers")
+        for name in names:
+            skill(os.path.join(root, "skills"), name)
+        with open(os.path.join(self.home, "plugins", "installed.json"), "w", encoding="utf-8") as handle:
+            json.dump({"version": 1, "plugins": [{"id": "superpowers", "root": root, "enabled": enabled}]}, handle)
+
+    def run(self, *args):
+        self.out, self.err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(self.out), contextlib.redirect_stderr(self.err):
+            return ss.main(list(args) + ["--provider", self.provider])
+
+
+HOOKS = '# UABS-HOOKS-BEGIN\n[[hooks]]\nevent = "Stop"\ncommand = "x"\n\n\n\n# UABS-HOOKS-END\n'
+
+
+class Grok(unittest.TestCase):
+    def test_every_config_shape_is_written_merged_rerun_and_undone_to_the_byte(self):
+        shapes = {
+            "no table": '# mine\n[ui]\nyolo = false\n',
+            "no table, no last newline": '[ui]\nyolo = false',
+            "CRLF": '# mine\r\n[ui]\r\nyolo = false\r\n',
+            "table without the key": '[skills]  # mine\npaths = ["~/team"]\n\n\n\n[ui]\nyolo = false\n',
+            "table is the last line": '[ui]\nyolo = false\n[skills]',
+            "one-line list": '[skills]\ndisabled = ["wip"]  # mine\nignore = ["a"]\n[ui]\nyolo = false\n',
+            "empty list": '[skills]\ndisabled = []\n',
+            "list over lines": '[skills]\ndisabled = [\n  # a ] and a "quote\n  "wip", # keep\n  \'odd]name\'\n]\n\n[ui]\nyolo = false\n',
+        }
+        for label, original in shapes.items():
+            with self.subTest(label):
+                box = TomlBox(self, "grok", original)
+                before = tomllib.loads(original)
+                self.assertEqual(box.run("--fix"), 0, box.err.getvalue())
+                after = tomllib.loads(box.raw())
+                user = before.get("skills", {}).get("disabled", [])
+                self.assertEqual(sorted(after["skills"].pop("disabled")), sorted(user + ["roblox-ui"]))
+                before.get("skills", {}).pop("disabled", None)
+                self.assertEqual(after, {"skills": {}, **before}, "every other key is the user's")
+                self.assertIn(ss.CODEX_BEGIN, box.raw())
+                self.assertEqual("\r\n" in box.raw(), "\r\n" in original)
+                written = box.raw()
+                stamp = os.stat(box.config).st_mtime_ns
+                self.assertEqual(box.run("--fix"), 0)
+                self.assertEqual((box.raw(), os.stat(box.config).st_mtime_ns), (written, stamp), "a rerun writes nothing")
+                self.assertEqual(box.run("--undo"), 0)
+                self.assertEqual(box.raw(), original)
+                box.run("--fix")
+                self.assertEqual(box.raw(), original, "--undo is remembered")
+
+    def test_a_missing_config_is_created_and_emptied_again(self):
+        box = TomlBox(self, "grok")
+        box.run("--fix")
+        self.assertEqual(box.skills_table(), {"disabled": ["roblox-ui"]})
+        box.run("--undo")
+        self.assertEqual(box.raw(), "")
+
+    def test_names_survive_grok_dropping_every_comment(self):
+        """Grok 1.0.106 saves its settings without comments: the markers go, only the receipt knows our names."""
+        box = TomlBox(self, "grok", '[skills]\ndisabled = ["wip"]\n\n[ui]\nyolo = false\n')
+        box.run("--fix")
+        saved = '[skills]\ndisabled = [\n    "roblox-ui",\n    "wip",\n]\n\n[ui]\nyolo = true\n'
+        box.write(saved)
+        box.run("--fix")
+        self.assertEqual(box.raw(), saved, "nothing to change, so nothing is written")
+        skill(box.agents, "roblox-new")
+        box.run("--fix")
+        self.assertEqual(sorted(box.skills_table()["disabled"]), ["roblox-new", "roblox-ui", "wip"])
+        box.write('[skills]\ndisabled = [\n    "roblox-new",\n    "roblox-ui",\n    "wip",\n]\n\n[ui]\nyolo = true\n')
+        box.run("--undo")
+        self.assertEqual(tomllib.loads(box.raw()), {"skills": {"disabled": ["wip"]}, "ui": {"yolo": True}})
+
+    def test_undo_takes_its_own_table_along_after_grok_saved_the_file(self):
+        """Grok saves with its own line ends and layout; our [skills] table is still ours."""
+        box = TomlBox(self, "grok", '[ui]\r\nyolo = false\r\n')
+        box.run("--fix")
+        box.write('[ui]\nyolo = false\n\n[skills]\ndisabled = ["roblox-ui"]\n\n[mcp_servers.x]\ncommand = "x"\n')
+        box.run("--undo")
+        self.assertEqual(box.raw(), '[ui]\nyolo = false\n\n[mcp_servers.x]\ncommand = "x"\n')
+
+    def test_a_skill_the_user_switches_on_again_stays_on(self):
+        box = TomlBox(self, "grok", "", skills=("roblox-ui", "roblox-data"))
+        box.run("--fix")
+        box.write('[skills]\ndisabled = [\n    "roblox-data",\n    "wip",\n]\n')   # /skills in Grok
+        for _ in range(2):
+            box.run("--fix")
+            self.assertEqual(sorted(box.skills_table()["disabled"]), ["roblox-data", "wip"])
+        box.run("--fix", "--force")
+        self.assertEqual(sorted(box.skills_table()["disabled"]), ["roblox-data", "roblox-ui", "wip"])
+
+    def test_a_name_added_between_the_markers_stays_the_users(self):
+        box = TomlBox(self, "grok", '[ui]\nyolo = false\n')
+        box.run("--fix")
+        box.write(box.raw().replace('"roblox-ui",\n', '"roblox-ui",\n    "mine",\n'))
+        box.run("--undo")
+        self.assertEqual(tomllib.loads(box.raw()), {"ui": {"yolo": False}, "skills": {"disabled": ["mine"]}})
+
+    def test_a_key_added_to_our_table_is_not_moved_into_another_one(self):
+        box = TomlBox(self, "grok", '[ui]\nyolo = false\n')
+        box.run("--fix")
+        box.write(box.raw() + 'paths = ["~/team"]\n')
+        box.run("--undo")
+        self.assertEqual(tomllib.loads(box.raw()), {"ui": {"yolo": False}, "skills": {"disabled": [], "paths": ["~/team"]}})
+
+    def test_a_config_it_cannot_edit_safely_is_refused(self):
+        for label, original in {"broken": '[skills\ndisabled = [',
+                                "inline table": 'skills = { disabled = ["wip"] }\n',
+                                "not a list": '[skills]\ndisabled = "wip"\n',
+                                "table only in a string": 'a = """\n[skills]\ndisabled = []\n"""\n'}.items():
+            with self.subTest(label):
+                box = TomlBox(self, "grok", original)
+                self.assertEqual(box.run("--fix"), 1)
+                self.assertIn("refusing", box.err.getvalue())
+                self.assertEqual(box.raw(), original)
+                self.assertEqual(os.listdir(box.home), ["config.toml"])
+
+
+class Kimi(unittest.TestCase):
+    def test_every_config_shape_is_written_rerun_and_undone_to_the_byte(self):
+        shapes = {
+            "hooks of another tool": '# mine\ndefault_model = "k3"\n\n\n\n' + HOOKS,
+            "no last newline": 'default_model = "k3"',
+            "CRLF": ('default_model = "k3"\n\n' + HOOKS).replace("\n", "\r\n"),
+            "user rules": '[[skills.config]]\nname = "wip"\nenabled = false\n\n[thinking]\nenabled = true\n',
+            "empty": "",
+        }
+        for label, original in shapes.items():
+            with self.subTest(label):
+                box = TomlBox(self, "kimi", original)
+                self.assertEqual(box.run("--fix"), 0, box.err.getvalue())
+                written = box.raw()
+                self.assertTrue(written.startswith(original), "everything already there keeps its bytes")
+                self.assertEqual(box.rules(), tomllib.loads(original).get("skills", {}).get("config", [])
+                                 + [{"name": "roblox-ui", "enabled": False}])
+                stamp = os.stat(box.config).st_mtime_ns
+                box.run("--fix")
+                self.assertEqual((box.raw(), os.stat(box.config).st_mtime_ns), (written, stamp), "a rerun writes nothing")
+                self.assertEqual(box.run("--undo"), 0)
+                self.assertEqual(box.raw(), original)
+
+    def test_a_block_another_tool_adds_after_ours_keeps_its_bytes_and_place(self):
+        box = TomlBox(self, "kimi", 'default_model = "k3"')
+        box.run("--fix")
+        box.write(box.raw() + HOOKS)
+        skill(box.agents, "roblox-new")
+        box.run("--fix")
+        self.assertTrue(box.raw().endswith(HOOKS))
+        self.assertEqual([r["name"] for r in box.rules()], ["roblox-new", "roblox-ui"])
+        box.run("--undo")
+        self.assertEqual(box.raw(), 'default_model = "k3"\n' + HOOKS)
+
+    def test_a_rule_the_user_wrote_wins(self):
+        box = TomlBox(self, "kimi", '[[skills.config]]\nname = "Roblox-UI"\nenabled = true\n')
+        original = box.raw()
+        box.run("--fix")
+        self.assertEqual(box.raw(), original)
+
+    def test_a_rule_switched_on_inside_the_block_stays_the_users(self):
+        box = TomlBox(self, "kimi", "", skills=("roblox-ui", "roblox-data"))
+        box.run("--fix")
+        box.write(box.raw().replace('name = "roblox-ui"\nenabled = false', 'name = "roblox-ui"\nenabled = true'))
+        skill(box.agents, "roblox-new")
+        box.run("--fix")
+        self.assertEqual([r["name"] for r in box.rules() if not r["enabled"]], ["roblox-data", "roblox-new"])
+        self.assertIn({"name": "roblox-ui", "enabled": True}, box.rules())
+        box.run("--undo")
+        self.assertEqual(box.rules(), [{"name": "roblox-ui", "enabled": True}])
+
+    def test_process_skill_copies_go_only_while_the_plugin_is_on(self):
+        """SK12. Kimi matches a plugin's skill by its bare name too, so only a path reaches the copy alone."""
+        box = TomlBox(self, "kimi", 'default_model = "k3"\n', skills=("brainstorming", "writing-plans", "only-here"))
+        original = box.raw()
+        box.run("--fix")
+        self.assertEqual(box.raw(), original, "no plugin: the copies are the only ones")
+        box.plugin(enabled=False)
+        box.run("--fix")
+        self.assertEqual(box.raw(), original, "plugin off: the copies are the only ones")
+        box.plugin(enabled=True, names=("brainstorming", "writing-plans", "plugin-only"))
+        box.run("--fix")
+        agents = box.agents.replace("\\", "/")
+        self.assertEqual(box.rules(), [{"path": "%s/%s/SKILL.md" % (agents, name), "enabled": False}
+                                       for name in ("brainstorming", "writing-plans")])
+        box.plugin(enabled=False)
+        box.run("--fix")
+        self.assertEqual(box.raw(), original, "plugin switched off later: the copies come back")
+
+    def test_a_copy_stays_when_the_user_has_a_rule_for_that_skill(self):
+        rule = '[[skills.config]]\nname = "superpowers:brainstorming"\nenabled = false\n'
+        box = TomlBox(self, "kimi", rule, skills=("brainstorming",))
+        box.plugin(enabled=True)
+        box.run("--fix")
+        self.assertEqual(box.raw(), rule, "the user switched the plugin's one off; the copy is all that is left")
+
+    def test_a_config_it_cannot_edit_safely_is_refused(self):
+        foreign = '%s\n[[skills.config]]\nname = "roblox-ui"\nenabled = false\n[thinking]\nenabled = true\n%s\n' % (
+            ss.CODEX_BEGIN, ss.CODEX_END)
+        for label, original in {"broken": "a = [",
+                                "inline list": '[skills]\nconfig = [{ name = "wip", enabled = false }]\n',
+                                "foreign table between the markers": foreign}.items():
+            with self.subTest(label):
+                box = TomlBox(self, "kimi", original)
+                self.assertEqual(box.run("--fix"), 1)
+                self.assertIn("refusing", box.err.getvalue())
+                self.assertEqual(box.raw(), original)
+
+    def test_a_kimi_too_old_for_the_switch_is_named(self):
+        box = TomlBox(self, "kimi", "")
+        os.makedirs(os.path.join(box.home, "bin"))
+        with open(os.path.join(box.home, "bin", "kimi.exe"), "w", encoding="utf-8"):
+            pass
+        for version, old in (("2.5.3", True), ("2.10.0", True), ("2.10.1", False), ("3.0.0", False)):
+            with mock.patch.object(ss.subprocess, "run", return_value=mock.Mock(stdout=version + "\n")):
+                box.run()
+            self.assertEqual("ignores" in box.out.getvalue(), old, version)
+
+
+class ShippedTomlPolicy(unittest.TestCase):
+    def test_grok_and_kimi_disable_only_a_family_whose_router_reaches_it_by_file(self):
+        policy = ss.load_policy()
+        keep = {"roblox-game-development", "skyrim-tool-router", "skyrim-memory", "unity-cli", "new-unity-project",
+                "create-ui", "replica-recon", "fictional-adult-modding", "game-modding", "ai-tooling-stack"}
+        for provider in ("grok", "kimi"):
+            self.assertEqual(policy[provider]["disabled"], ["roblox"])
+            self.assertEqual(ss.scoped_out(policy, provider, keep | {"skyrim-nif", "roblox-ui"}), {"roblox-ui"})
+        self.assertEqual(policy["kimi"]["plugin_duplicates"], ["superpowers"])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Domain skill families that only matter for one kind of work. Claude lists them by name only (skillOverrides name-only: still callable, no description in every request). Hermes named profiles disable the families that are not theirs (skills.disabled). Codex shortens its own listing to a fixed budget and cannot call a disabled skill at all, so nothing is disabled there. The default Hermes profile and every other provider are left as they are. TOOLS/skill_scope.py applies this; --undo removes only what it added.",
+  "note": "Domain skill families that only matter for one kind of work. Claude lists them by name only (skillOverrides name-only: still callable, no description in every request). Hermes named profiles disable the families that are not theirs (skills.disabled). Codex shortens its own listing to a fixed budget and cannot call a disabled skill at all, so nothing is disabled there. Grok ([skills] disabled) and Kimi ([[skills.config]]) send their whole list uncut. A disabled skill cannot be called, only its file read, so only the Roblox family is disabled there: its router carries the specialists as its own files. Add skyrim, unity-official or replica here to hide those too. Kimi also drops the ~/.agents/skills copies of skills its enabled Superpowers plugin brings (plugin_duplicates). Antigravity documents no switch per skill. The default Hermes profile and every other provider are left as they are. TOOLS/skill_scope.py applies this; --undo removes only what it added.",
   "protected": "(?i)adult|nsfw|unrestrain|sexlab|ostim|lewd|erotic|sillytavern",
   "families": {
     "roblox": {
@@ -147,6 +147,19 @@
   },
   "codex": {
     "disabled": []
+  },
+  "grok": {
+    "disabled": [
+      "roblox"
+    ]
+  },
+  "kimi": {
+    "disabled": [
+      "roblox"
+    ],
+    "plugin_duplicates": [
+      "superpowers"
+    ]
   },
   "hermes": {
     "families": [

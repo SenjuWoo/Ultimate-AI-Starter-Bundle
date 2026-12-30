@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": "9.13.0",
-  "pack_version": "9.13.0",
+  "catalog_version": "9.14.0",
+  "pack_version": "9.14.0",
   "updated_utc": "2026-12-28",
   "why": "Keep the optional MCP surface scoped to task evidence. Claude and Grok support project scope; Codex reads trusted-project .codex/config.toml (native 0.152.0 verified). Kimi reads .kimi-code/mcp.json in a trusted workspace; Hermes uses native named profiles. Schema bytes are not per-turn bills: native filtering, deferred discovery, caching and actual calls affect usage.",
   "reads": "TOOLS/Set-McpProfile.ps1",

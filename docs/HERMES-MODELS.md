@@ -72,9 +72,9 @@ automatic reaches a premium endpoint and no free or utility side model ships.
 Cache facts this design relies on: every model keeps its **own** prompt cache,
 so two calls do not share cached tokens just because they use the same model,
 and a different prefix starts a cold cache. Switching a profile to a new main
-model therefore re-bills its cached prefix once at full input price; with
-`prompt_caching.cache_ttl: 1h` it stays warm in normal use, so pin once and do
-not flip-flop. The 1214 checkpoint reads its cache at $0.003/M against $0.15/M
+model therefore re-bills its cached prefix once at full input price, so pin once
+and do not flip-flop. DeepSeek caches a repeated prefix on its own;
+`prompt_caching.cache_ttl` only matters on routes that take cache markers. The 1214 checkpoint reads its cache at $0.003/M against $0.15/M
 fresh input (catalog checked 2026-12-14), so warm-cache turns cost a small
 fraction of cold ones. Hermes MoA is built to preserve the
 aggregator's prefix — the planner's advice is appended after the reusable

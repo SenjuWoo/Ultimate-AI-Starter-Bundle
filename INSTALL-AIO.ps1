@@ -582,16 +582,21 @@ function Get-UabsStepMemoProbeText {
     }
     'skill-scope' {
       # skill_scope.py --fix: the policy, the installed skill names per home,
-      # and the three files it may write (Claude settings.json, Codex
-      # config.toml, each named Hermes profile's config.yaml) plus its receipt.
+      # and the files it may write (Claude settings.json, the config.toml of
+      # Codex, Grok and Kimi, each named Hermes profile's config.yaml) plus its
+      # receipt. Kimi's plugin list decides which shared skill copies it needs.
       $claudeHome = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
       $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
+      $grokHome = if ($env:GROK_HOME) { $env:GROK_HOME } else { Join-Path $env:USERPROFILE '.grok' }
+      $kimiHome = if ($env:KIMI_CODE_HOME) { $env:KIMI_CODE_HOME } else { Join-Path $env:USERPROFILE '.kimi-code' }
       $hh = Get-UabsProviderHome -Provider 'Hermes' -Catalog $catalog
       $profileConfigs = @(Get-UabsHermesConfigFiles $hh | Select-Object -Skip 1)
-      $skillDirs = @((Join-Path $claudeHome 'skills'), (Join-Path $env:USERPROFILE '.agents\skills'), (Join-Path $codexHome 'skills')) +
+      $skillDirs = @((Join-Path $claudeHome 'skills'), (Join-Path $env:USERPROFILE '.agents\skills'), (Join-Path $codexHome 'skills'),
+        (Join-Path $grokHome 'skills'), (Join-Path $kimiHome 'skills')) +
         @($profileConfigs | ForEach-Object { Join-Path (Split-Path -Parent $_) 'skills' })
       $forgeRoot = [Environment]::GetEnvironmentVariable('SKYRIM_FORGE_ROOT')
       $hashes = @((Join-Path $claudeHome 'settings.json'), (Join-Path $codexHome 'config.toml'), (Join-Path $stateRoot 'skill-scope.json'),
+        (Join-Path $grokHome 'config.toml'), (Join-Path $kimiHome 'config.toml'), (Join-Path $kimiHome 'plugins\installed.json'),
         (Join-Path $PackRoot 'BUNDLED-TOOLS\SKILL-SCOPE.json'), (Join-Path $PackRoot 'BUNDLED-TOOLS\PACKS.json'),
         (Join-Path $hh 'hermes-agent\pyproject.toml')) + $profileConfigs
       if ($forgeRoot) { $hashes += (Join-Path $forgeRoot 'integrations\skyrim-pack\PACK.json') }
@@ -1528,7 +1533,7 @@ if ($Providers -contains 'Claude' -and -not $ToolsOnly) {
 }
 
 # ---------- Helper agents for the other apps ----------
-# Codex, Grok and Antigravity define agents as files in their own home. Each
+# Codex, Grok, Kimi and Antigravity define agents as files in their own home. Each
 # gets the roles its built-in agents lack (TOOLS\build_provider_agents.py writes
 # them from one set of role texts). No file names a model id; cost is set with
 # reasoning effort (Codex) or the flash tier (Antigravity). Only stamped files
@@ -1537,7 +1542,7 @@ if (-not $ToolsOnly) {
   $tierStamp = 'uabs-managed: agent-tier'
   $tierModelLine = '(?m)^[ \t]*(model|model_reasoning_effort)[ \t]*=[ \t]*(?:"[^"\r\n]*"|''[^''\r\n]*'')[ \t]*\r?\n'
   $codexModels = Join-Path $PackRoot 'TOOLS\codex_models.py'
-  foreach ($tierProvider in @('Codex', 'Grok', 'Antigravity')) {
+  foreach ($tierProvider in @('Codex', 'Grok', 'Kimi', 'Antigravity')) {
     if ($Providers -notcontains $tierProvider) { continue }
     try {
       $tierDir = Join-Path (Get-UabsProviderHome -Provider $tierProvider -Catalog $catalog) 'agents'
@@ -4299,10 +4304,12 @@ if (-not $ToolsOnly) {
   }
 
   # Domain skill families (Roblox specialists, Unity, Replica) stay installed and
-  # callable in Claude (`skillOverrides`), disabled as dormant entries in Codex
-  # (`[[skills.config]]`), and disabled in unmatched Hermes named profiles.
+  # callable in Claude (`skillOverrides`). Grok (`[skills] disabled`), Kimi
+  # (`[[skills.config]]`) and unmatched Hermes named profiles disable them; in
+  # Codex only an older release's entries are taken out. After the plugin
+  # installs: Kimi also drops the shared copies its Superpowers plugin brings.
   # `TOOLS\skill_scope.py --undo` turns it off.
-  $scopeProviders = @($Providers | Where-Object { $_ -in @('Claude', 'Codex', 'Hermes') })
+  $scopeProviders = @($Providers | Where-Object { $_ -in @('Claude', 'Codex', 'Grok', 'Kimi', 'Hermes') })
   if ($SkipHermesConfig) { $scopeProviders = @($scopeProviders | Where-Object { $_ -ne 'Hermes' }) }
   if ($scopeProviders.Count) {
     try {
@@ -4320,7 +4327,7 @@ if (-not $ToolsOnly) {
         $scopeClock = [Diagnostics.Stopwatch]::StartNew()
         try { $scopeLines = @(& $scopePython @scopeArgs 2>&1 | ForEach-Object { [string]$_ }); $scopeExit = $LASTEXITCODE } finally { $ErrorActionPreference = $prevEapScope; Add-UabsCallTime -Exe 'skill_scope.py' -CmdArgs @('--fix') -Clock $scopeClock }
         Add-UabsDetails -Title 'Skill listing scope' -Lines $scopeLines
-        foreach ($line in @($scopeLines | Where-Object { $_ -match '^(claude:|codex:|hermes: )' })) { Write-UabsOk $line.Trim() }
+        foreach ($line in @($scopeLines | Where-Object { $_ -match '^(claude:|codex:|grok:|kimi:|hermes: )' })) { Write-UabsOk $line.Trim() }
         # skill_scope refuses (exit 1) rather than rewrite a settings file it cannot parse.
         if ($scopeExit) { Write-UabsWarn ('skill listing scope left unchanged (exit ' + $scopeExit + '); see the details log') }
         # A deferred Hermes change (gateway running) or a refusal is not converged.

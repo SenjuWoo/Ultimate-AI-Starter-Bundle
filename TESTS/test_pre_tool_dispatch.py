@@ -196,9 +196,8 @@ class DispatchParity(unittest.TestCase):
             self.assert_parity(raw, expect_deny=False)
 
     def test_antigravity_camel_case_protojson(self):
-        # Antigravity is fail-closed: PreToolUse `decision` is required, and a
-        # reply without it (including {}) blocks the tool with an empty reason.
-        # Every no-op therefore answers allow; deny carries a non-empty reason.
+        # Before 1.5.30 a reply without `decision` (including {}) blocked the tool,
+        # so every no-op answers allow; deny carries a non-empty reason.
         code, answer, err = run("pre_tool_hook.py", json.dumps({
             "hookEventName": "PreToolUse",
             "cwd": str(ROOT),
@@ -234,8 +233,8 @@ class DispatchParity(unittest.TestCase):
         self.assertEqual((code, answer), (0, {"decision": "allow"}), err)
 
     def test_antigravity_always_carries_a_decision(self):
-        # Fail-closed contract: every PreToolUse reply Antigravity can receive
-        # must name a decision, or the tool is blocked with no reason.
+        # Every PreToolUse reply names a decision: an Antigravity before 1.5.30
+        # blocks the tool without one.
         for command in ("dir", "ls -la", "git status", PIPE_TO_SHELL, "echo hi"):
             code, answer, err = run("pre_tool_hook.py", json.dumps({
                 "hookEventName": "PreToolUse",
@@ -257,6 +256,47 @@ class DispatchParity(unittest.TestCase):
         }).encode("utf-8"))
         self.assertEqual(code, 0, err)
         self.assertEqual(answer.get("decision"), "allow")
+
+
+class KimiPayload(unittest.TestCase):
+    """Kimi sends Claude's field names; its Bash can name the folder one call runs in."""
+
+    @staticmethod
+    def kimi(command, session=ROOT, **tool_input):
+        return json.dumps({"hook_event_name": "PreToolUse", "session_id": "session_t", "session_title": "t",
+                           "cwd": str(session), "tool_name": "Bash", "tool_call_id": "c",
+                           "tool_input": {"command": command, **tool_input}}).encode("utf-8")
+
+    def test_deny_and_silence(self):
+        code, answer, err = run("pre_tool_hook.py", self.kimi(PIPE_TO_SHELL))
+        self.assertEqual((code, answer["hookSpecificOutput"]["permissionDecision"]), (0, "deny"), err)
+        self.assertEqual(run("pre_tool_hook.py", self.kimi("ls -la"))[:2], (0, None))
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_a_push_is_judged_in_the_folder_of_the_call(self):
+        with tempfile.TemporaryDirectory(prefix="uabs kimi cwd ", ignore_cleanup_errors=True) as tmp:
+            repo = Path(tmp) / "repo"
+            (Path(tmp) / "elsewhere").mkdir()
+            repo.mkdir()
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                "-c", "commit.gpgsign=false", *args], cwd=repo, check=True, capture_output=True)
+
+            git("init", "-q")
+            for version in ("1.0.0", "1.0.1"):
+                (repo / "VERSION").write_text(version + "\n", encoding="utf-8")
+                (repo / "CHANGELOG.md").write_text("## 1.0.0\n", encoding="utf-8")
+                git("add", "-A")
+                git("commit", "-q", "-m", version)
+            push = "git pu" + "sh origin main"
+            spellings = [str(repo), "repo"]
+            if os.name == "nt":
+                spellings.append("/" + repo.drive[0].lower() + repo.as_posix()[2:])
+            for folder in spellings:
+                answer = run("pre_tool_hook.py", self.kimi(push, tmp, cwd=folder))[1]
+                self.assertIn("has no entry for 1.0.1", deny_reason(answer, False) or "", folder)
+            self.assertIsNone(run("pre_tool_hook.py", self.kimi(push, repo, cwd=str(Path(tmp) / "elsewhere")))[1])
 
 
 class GrokPayload(unittest.TestCase):

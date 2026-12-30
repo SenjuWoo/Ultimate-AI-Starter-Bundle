@@ -86,7 +86,7 @@ The plugin holds nothing the canonical set lacks: all 15 skills are the same fil
 |---|---|---|
 | Grok | 15 skills listed twice, about 4.4 KB more per session; its start text never reaches the model (Grok reads only `systemMessage` from that hook) | listed once |
 | Claude | 2,089 bytes of start text at each start, clear and compaction; skills only as `superpowers:<name>`, while the bundle's skills call them by the bare name 88 times | 2,269 bytes less; bare names; the skill-list settings reach them |
-| Kimi | adds a Kimi tool map the copies lack, no duplicates | - |
+| Kimi | adds a Kimi tool map the copies lack; its 15 skills are listed as `superpowers:<name>` beside the same 15 in `~/.agents/skills` (1,633 more description characters per request). `TOOLS/skill_scope.py` disables those copies by path while the plugin is on; Kimi 2.10.1 or newer reads that, 2.5.3 ignores it | listed once, without the tool map |
 
 Ruling: copies in Claude and Grok, the plugin with `-WithSuperpowersPlugin`; Kimi keeps the plugin. This is the
 canonical-only choice of 2026-12-12, which the shipped starters had not followed. It replaces the T124 ruling ("both

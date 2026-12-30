@@ -1,7 +1,7 @@
 # ADR-0009: Domain skill families list by name only outside their work
 
 Status: accepted
-Date: 2026-11-13
+Date: 2026-11-13 (Grok and Kimi added 2026-12-30)
 
 ## Context
 
@@ -39,7 +39,28 @@ router, `skyrim-tool-router` and `skyrim-memory`, `unity-cli`,
   `skillOverrides`;
 - adds the families a Hermes named profile does not own to that profile's
   `skills.disabled` through Hermes' own config API. The default profile is the
-  generalist and is not changed. While the Hermes gateway runs, the change waits.
+  generalist and is not changed. While the Hermes gateway runs, the change waits;
+- writes the Roblox specialists into Grok's `[skills] disabled` and into Kimi's
+  `[[skills.config]]` rules, the router excepted;
+- in Kimi, also disables the `~/.agents/skills` copies of the skills that an
+  enabled Superpowers plugin brings. With the plugin off or absent the copies stay.
+
+Grok and Kimi know only on or off: a disabled skill cannot be called, only its
+file read. That is why Codex, which shortens its own listing to a fixed budget,
+has nothing disabled (9.13.0). Grok and Kimi send the whole listing, so the one
+family whose router carries its specialists as files (Roblox) is disabled there.
+Skyrim, Unity and Replica stay on until their entry points can reach a
+specialist by path, or the owner adds them to the policy file. Setting
+`disabled` to `[]` gives everything back on the next `--fix`.
+
+The Superpowers copies are disabled by path. Kimi matches a plugin's skill by its
+bare name too (`skillDisablePolicy.ts`), so a rule by name would switch off both.
+
+Both apps and other tools write the same `config.toml`. Only the marked block is
+changed, the result is parsed before it is saved, and a file that cannot be edited
+without touching another setting is refused. Grok drops all comments when it saves,
+markers included, so there the receipt decides which names are the bundle's. A skill
+switched on again in Grok's `/skills` stays on; `--fix --force` resets that.
 
 Nothing is deleted or moved, and forge reinstalls cannot undo it. A name matching
 the policy's `protected` pattern (adult and roleplay skills) is never touched.
@@ -62,6 +83,9 @@ needs one by name.
   family outside the skyrim profile.
 - Hermes: 8 profiles changed; `hermes -p skyrim skills list` reports
   `roblox-ui` as `disabled`.
+- Grok 1.0.106 and Kimi: the writers were checked on copies of this machine's
+  configs with `grok inspect --json` and `kimi doctor config`. The installed
+  Kimi 2.5.3 predates the switch (2.10.1) and ignores the rules.
 - `TESTS/test_skill_scope.py`: router kept, protected names untouched, user value
   wins, undo exact and remembered, a skill that leaves a family is given back,
   Hermes profile ownership, profile-scoped `HERMES_HOME` resolved to the root.
@@ -71,12 +95,16 @@ needs one by name.
 - A name-only skill is invisible to description matching; the family router or
   the project context has to name it. Routers and `ai-tooling-stack` already do.
 - A new domain family is one entry in the policy file.
-- Other providers (Codex, Grok, Antigravity) have no equivalent control yet and
-  keep full listings.
+- In Grok and Kimi a router has to send the model to a specialist's file, since the
+  skill itself cannot be called. `skyrim-tool-router` still names its specialists as
+  skills only.
+- Kimi lists the process skills as `superpowers:<name>`; the bare name finds nothing
+  while the copies are disabled. Switching the plugin off needs one more `--fix`.
+- Antigravity documents no switch per skill and keeps its full listing.
 
 ## Revisit when
 
-- A host adds a per-project or per-task skill set the bundle can drive, or
-  Codex/Grok gain a listing control.
+- A host adds a per-project or per-task skill set the bundle can drive, or Grok or
+  Kimi gain a name-only mode.
 - A name-only skill is shown to be missed in real sessions; then keep its
   description.

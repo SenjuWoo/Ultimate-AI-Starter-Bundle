@@ -63,7 +63,7 @@ try {
     # Python is a full executable path captured before the environment is isolated, and the
     # Claude Code version is pinned: the real one on this PC must not decide the form.
     Put (Join-Path $testPack 'TOOLS\UABS-Common.ps1') (". '$common'`nfunction Repair-UabsHookShellPath { param([switch]`$CheckOnly) }`nfunction Get-UabsPythonExecutable { return `$env:UABS_HOOK_TEST_PYTHON }`nfunction Test-UabsClaudeDirectHooks { return `$false }`n")
-    foreach ($name in @('completeness_gate.py','hermes_gateway_guard.py','pre_tool_hook.py','post_tool_hook.py','attribution_guard.py','shell_walk.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
+    foreach ($name in @('completeness_gate.py','hermes_gateway_guard.py','pre_tool_hook.py','post_tool_hook.py','attribution_guard.py','shell_walk.py','kimi_wire.py','ponytail_auto.py','task_router_hook.py','agent_route_hook.py')) {
         $destination = Join-Path $testPack ('TOOLS\hooks\' + $name)
         [void][IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
         [IO.File]::Copy((Join-Path $PackRoot ('TOOLS\hooks\' + $name)), $destination)
@@ -204,6 +204,32 @@ try {
     Run-Gate Kimi -Uninstall
     Assert ([IO.File]::ReadAllText($kimi) -ceq $initial) 'A mixed or personal inert hook was deleted.'
 
+    # Kimi's config.toml: other blocks keep every byte, a repeat writes nothing, and
+    # uninstall gives the first file back. A stand-in plays `kimi doctor config`.
+    # The provider search also reads the machine's own PATH; the real kimi must not decide here.
+    [IO.File]::AppendAllText($directCommon, "`nfunction Get-UabsProviderPathDirectories { return @(`$env:PATH -split ';') }`n", (New-Object Text.UTF8Encoding $false))
+    $kimiConfig = Join-Path $env:KIMI_CODE_HOME 'config.toml'
+    $kimiOwn = "default_model = `"mine`"`r`n`r`n[[hooks]]`r`nevent = `"Stop`"`r`ncommand = 'node mine.mjs'"
+    Put $kimiConfig $kimiOwn
+    Run-Gate Kimi
+    Assert ([IO.File]::ReadAllText($kimiConfig) -ceq $kimiOwn -and $script:lastGateOutput -like '*kimi command was not found*') 'Kimi hooks were wired, or skipped without a word, where no kimi can check the file.'
+    $kimiShim = Join-Path $env:USERPROFILE '.local\bin\kimi.cmd'
+    Put $kimiShim "@if not `"%1 %2`"==`"doctor config`" exit /b 9`r`n@findstr /c:REFUSE %3 >nul && exit /b 1`r`n@exit /b 0`r`n"
+    $env:PATH = (Split-Path -Parent $kimiShim) + ';' + $env:PATH
+    Run-Gate Kimi -CheckOnly
+    Assert ([IO.File]::ReadAllText($kimiConfig) -ceq $kimiOwn -and $script:lastGateOutput -like '*would write*') 'CheckOnly changed the Kimi config or named no change.'
+    Run-Gate Kimi
+    $kimiText = [IO.File]::ReadAllText($kimiConfig)
+    Assert ($kimiText.StartsWith($kimiOwn, [StringComparison]::Ordinal)) 'Kimi install changed settings that are not the bundle''s.'
+    Assert ([regex]::Matches($kimiText, '(?m)^\[\[hooks\]\]').Count -eq 3 -and $kimiText -match 'pre_tool_hook\.py" --pre''' -and $kimiText -match 'completeness_gate\.py" --stop --kimi''' -and $kimiText -notmatch 'task_router') ('Kimi did not get exactly its two hooks: ' + $kimiText)
+    Run-Gate Kimi
+    Assert ([IO.File]::ReadAllText($kimiConfig) -ceq $kimiText -and @(Get-ChildItem -LiteralPath $env:KIMI_CODE_HOME -Filter 'config.toml.*.bak').Count -eq 1) 'A repeat Kimi install rewrote or backed up config.toml.'
+    Run-Gate Kimi -Uninstall
+    Assert ([IO.File]::ReadAllText($kimiConfig) -ceq $kimiOwn) 'Kimi uninstall did not restore config.toml.'
+    Put $kimiConfig "REFUSE = 1`n"
+    Run-Gate Kimi
+    Assert ([IO.File]::ReadAllText($kimiConfig) -ceq "REFUSE = 1`n" -and $script:lastGateOutput -like '*Kimi hooks not wired*') 'A config Kimi refuses was replaced or not reported.'
+
     $grok = Join-Path $env:GROK_HOME 'hooks\ultimate-bundle.json'
     Put $grok $initial
     Run-Gate Grok
@@ -219,7 +245,11 @@ try {
     Run-Gate Antigravity
     Assert ([IO.File]::ReadAllText($antigravity) -like '*pre_tool_hook.py*') 'Antigravity did not receive the bundle hook.'
     Assert ((([IO.File]::ReadAllText($antigravity) | ConvertFrom-Json).'uabs-pre-tool'.PreToolUse[0].matcher) -ceq 'run_command') 'Antigravity starts the hook for file tools no gate looks at.'
+    $agStop = @(([IO.File]::ReadAllText($antigravity) | ConvertFrom-Json).'uabs-stop'.Stop)
+    Assert ($agStop.Count -eq 1 -and $agStop[0].command -like '*completeness_gate.py" --stop' -and -not $agStop[0].PSObject.Properties['hooks']) 'Antigravity did not get the Stop gate as one flat handler.'
     Assert-KeyOrderIsNoChange Antigravity $antigravity
+    Run-Gate Antigravity -Uninstall
+    Assert (@(([IO.File]::ReadAllText($antigravity) | ConvertFrom-Json).PSObject.Properties.Name) -join ',' -ceq 'personal') 'Antigravity uninstall kept a bundle entry or removed a personal one.'
 
     # Hermes must remove hooks through its own dependency runtime, as installation
     # already does. The user base Python may have no PyYAML installed.

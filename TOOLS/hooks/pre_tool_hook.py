@@ -19,8 +19,8 @@ already matched it. Rules:
   in the tool input, so the common call leaves with only os and sys loaded.
 - Any deny the host honours wins. One deny is printed as its gate produced it;
   several are merged into one answer that carries every reason. Silence is no
-  output, except under Antigravity, which is fail-closed on PreToolUse: a reply
-  without a `decision` blocks the tool, so every no-op answers `{"decision":"allow"}`.
+  output, except under Antigravity, where every no-op answers `{"decision":"allow"}`:
+  before 1.5.30 a reply without a `decision` blocked the tool.
 - A gate that crashes or overruns is skipped with one stderr line naming it.
   That is fail-open for that gate only; the other gates' answers still count.
 
@@ -265,13 +265,32 @@ def _normalize_antigravity(raw: bytes, payload: dict):
     return json.dumps(norm).encode("utf-8"), norm
 
 
+def _in_tool_folder(raw: bytes, payload: dict):
+    """The payload with the folder this one call runs in as its `cwd`.
+
+    Kimi's Bash takes a `cwd` of its own; the payload's is the session folder. A
+    push there would otherwise be judged on the wrong repository.
+    """
+    data = payload.get("tool_input")
+    folder = data.get("cwd") if isinstance(data, dict) else None
+    if not isinstance(folder, str) or not folder.strip():
+        return raw, payload
+    if os.name == "nt":  # Git Bash spelling: /c/work
+        folder = re.sub(r"^/([A-Za-z])(?=/|$)", r"\1:/", folder)
+    folder = os.path.join(str(payload.get("cwd") or ""), folder)
+    if not os.path.isdir(folder):
+        return raw, payload
+    payload = dict(payload, cwd=folder)
+    return json.dumps(payload).encode("utf-8"), payload
+
+
 def _format_antigravity(answer) -> dict:
     """Translate combined gate decision back into strict Antigravity protojson.
 
-    `decision` is required: Antigravity is fail-closed on PreToolUse, so a reply
-    without it (including `{}`) blocks the tool with an empty reason. Every
-    no-op therefore answers `allow`, which leaves the call to Antigravity's own
-    permission rules.
+    Every no-op answers `allow`, which leaves the call to Antigravity's own
+    permission rules. Since 1.5.25 a user hook that fails lets the tool run, and
+    since 1.5.30 so does a reply without `decision` (such as `{}`). An older
+    Antigravity blocks the tool on both, so the answer always names one.
     """
     if not isinstance(answer, dict) or not answer:
         return {"decision": "allow"}
@@ -428,6 +447,7 @@ def main() -> int:
     ag_host = _antigravity_host(payload)
     if ag_host:
         raw, payload = _normalize_antigravity(raw, payload)
+    raw, payload = _in_tool_folder(raw, payload)
     answers = [("download_rule", download_rule(payload))]
     names = selected_hooks(raw, payload)
     if names:
