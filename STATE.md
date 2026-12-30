@@ -11,9 +11,9 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: none after 9.14.1
+CURRENT TASK: none; 9.14.2 is released and installed
 NEXT ACTION: owner decisions and the follow-ups in `PLAN.md`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: 8c4f6345 (tag v9.14.1)
+SHA: bc6a2ee8 (tag v9.14.2)
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
 ## Map and commands
