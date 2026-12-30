@@ -6,7 +6,7 @@ every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
 Version: 9.14.0
-Commit: 68486541
+Commit: 3ae5a7f4
 Date: 2026-12-30
 Assessor: owner session on Windows: two Opus builders for the Grok, Kimi and Antigravity changes, targeted tests here because the PC was busy. Rows this version did not touch keep their earlier evidence and say so.
 Verdict: usable-with-gaps
