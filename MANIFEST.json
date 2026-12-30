@@ -4916,8 +4916,8 @@
  },
  {
   "path": "TESTS/test_audit_regressions.py",
-  "size": 65221,
-  "sha256": "399a584e433c5ba29303279b05e4caa1d56f0a15ea62c4fa0881199da496032c"
+  "size": 65235,
+  "sha256": "a885587ca544ea6143651d30f3a43e305a900a892687d2ae5345b486c65849c0"
  },
  {
   "path": "TESTS/test_awkward_paths.py",

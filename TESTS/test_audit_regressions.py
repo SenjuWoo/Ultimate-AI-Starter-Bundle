@@ -362,7 +362,7 @@ class UsageAccounting(unittest.TestCase):
                 cca = load_tool("claude_context_audit_env", ROOT / "TOOLS/claude_context_audit.py")
                 captured = {}
                 real_audit = cca.audit
-                cca.audit = lambda root, days, settings: captured.update(root=root, settings=settings) or real_audit(root, days, settings)
+                cca.audit = lambda root, days, settings, *rest: captured.update(root=root, settings=settings) or real_audit(root, days, settings, *rest)
                 with contextlib.redirect_stdout(io.StringIO()):
                     cca.main(["--json"])
             self.assertEqual(Path(captured["root"]), config / "projects")
