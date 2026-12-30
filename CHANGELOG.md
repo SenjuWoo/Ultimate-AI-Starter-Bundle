@@ -1,3 +1,9 @@
+## 9.14.2 (2026-12-30)
+
+The pack still ships 67 canonical skills.
+
+- **Fixed:** a config file with a very long run of `#` characters could stall the Grok skill-list writer (found by code scanning).
+
 ## 9.14.1 (2026-12-30)
 
 Tool and pin updates that arrived the same day. The pack still ships 67 canonical skills.

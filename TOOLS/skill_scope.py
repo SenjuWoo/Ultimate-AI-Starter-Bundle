@@ -458,6 +458,7 @@ _SCOPE_BLOCK = re.compile(
 _GROK_TABLE = re.compile(r"(?m)^\ufeff?[ \t]*\[[ \t]*skills[ \t]*\][ \t]*(?:#[^\r\n]*)?(?=\r?\n|\Z)")
 _GROK_KEY = re.compile(r"(?m)^[ \t]*disabled[ \t]*=[ \t]*\[")
 _GROK_ADDED = {"key": re.compile(r"\r?\ndisabled = \[\Z"), "table": re.compile(r"(?:\r?\n)?\[skills\]\r?\ndisabled = \[\Z")}
+_GROK_AFTER = r"(?:\s|#[^\n]*(?:\n|\Z))*(?:\[|\Z)"  # blank and comment lines, then a table or the end
 _TOML_HEADER = re.compile(r"(?m)^[ \t]*\[")
 _TOML_TOKEN = re.compile(r'"(?:\\.|[^"\\\r\n])*"|\'[^\'\r\n]*\'|#[^\r\n]*|\]')
 KIMI_RULES_SINCE = (2, 10, 1)
@@ -541,7 +542,7 @@ def grok_text(text, managed, target, added, nl, path):
             tail = re.match(r"\][ \t]*(?:\r?\n|\Z)" if added == "table" else r"\]", text[span[1]:])
             end = span[1] + tail.end() if tail else 0
             # A key saved under our [skills] line must not slide into the table above it.
-            if head and tail and (added == "key" or re.match(r"(?:\s|#[^\n]*)*(?:\[|\Z)", text[end:])):
+            if head and tail and (added == "key" or re.match(_GROK_AFTER, text[end:])):
                 text = _cut(text, head.start(), end)
         return text, ""
     if not span:

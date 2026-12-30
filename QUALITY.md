@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
-Version: 9.14.1
+Version: 9.14.2
 Commit: 7e146758
 Date: 2026-12-30
 Assessor: owner session on Windows: two Opus builders and two independent verifier passes for 9.14.0 and 9.14.1, targeted tests here because the PC was busy. Rows these versions did not touch keep their earlier evidence and say so.
@@ -77,6 +77,7 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 
 ## Post-release checks
 
+- 9.14.1: CI `52841347801` and Release `52844375682` green on `8c4f6345`, tag on the same commit; 9 release files downloaded again, 8 digests equal, 0 private words; installed here from the same commit, doctor PASS. Code scanning then raised alert 254 (slow pattern in `skill_scope.py`), fixed in 9.14.2.
 - 9.14.0: CI `52836119818` and Release `52839020841` green on `394e6a31` (two earlier CI runs on main failed on a release-note wording, a short path in the project map and a lock test that could lose a mark; all fixed before anything was published); tag on `394e6a31`, 9 release files downloaded again, 8 digests equal, 0 private words in 5,826 members.
 - 9.12.0: CI `52258757026`, CodeQL `52258757017` and Release `52260711265` green first attempt; tag on `e9458e5d`, 9/9 release assets with matching digests, Latest. Installed from the tree before publication through `START-HERE.bat -Unattended`: INSTALL COMPLETE v9.12.0, doctor PASS, 67 canonical skills, private sync 0 installed files differ, prompt mirrors 0/24, project-map in all six provider instruction files and skill dirs, workspace seeding creates `PROJECT-MAP.md`, live `uabs map init/scan/check --strict` works, Hermes v1.1.2 `.pth` lazy probe True. Local Core rebuild sha256 `0425242b…` matches the release asset; Full-Offline common files equal Core (its extra files are the offline payloads and fetched companion zips) and its SHA matches the release checksum record. Hermes was running, so native plugin refresh and profile migration deferred. Alerts: code scanning 0, secret scanning 0, Dependabot 1 (`pillow` #643 `GHSA-rr9w-vmjp-9cg9`, no upstream fix, unreachable).
 - 9.11.2: CI `52200335463` and CodeQL `52200335441` green first attempt; Release `52201349374` green first attempt; tag on `079604f9`, 9/9 release assets with matching digests, Latest. Installed here from the tree before publication: INSTALL COMPLETE v9.11.2, doctor PASS, post-install private sync 0 installed files differ, live toolbox `find` listed freefall with its tool names and `describe` returned its schemas. Alerts: code scanning 0, secret scanning 0, Dependabot 1 (`pillow` #643 `GHSA-rr9w-vmjp-9cg9`, no upstream fix, unreachable). Hermes was running, so native plugin refresh and profile migration deferred.

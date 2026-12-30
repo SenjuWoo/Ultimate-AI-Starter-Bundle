@@ -7,13 +7,13 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.14.0 (Kimi hooks and helper agents, Antigravity end-of-turn check, Grok and Kimi skill lists); 9.14.1 (freefall 0.6.0, mcp-for-unity 10.4.1, upload rule) publishes when CI on `main` is green. Run ids, tag and install proof: see the evidence lines in `QUALITY.md` |
+| Released | v9.14.0 (Kimi hooks and helper agents, Antigravity end-of-turn check, Grok and Kimi skill lists), v9.14.1 (freefall 0.6.0, mcp-for-unity 10.4.1, upload rule), 9.14.2 (slow pattern fix). Run ids, tag and install proof: see the evidence lines in `QUALITY.md` |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
 CURRENT TASK: none after 9.14.1
 NEXT ACTION: owner decisions and the follow-ups in `PLAN.md`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: 394e6a31 (tag v9.14.0)
+SHA: 8c4f6345 (tag v9.14.1)
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
 ## Map and commands

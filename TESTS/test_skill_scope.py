@@ -10,6 +10,7 @@ import sys
 import tempfile
 import tomllib
 import subprocess
+import re
 import unittest
 from unittest import mock
 
@@ -577,6 +578,14 @@ class ShippedTomlPolicy(unittest.TestCase):
 
 
 class GrokParsing(unittest.TestCase):
+    def test_the_after_table_pattern_does_not_backtrack_on_many_hashes(self):
+        code = "import re,sys;sys.exit(0 if re.match(sys.argv[1], '#' * 5000 + '\\nx') is None else 1)"
+        run = subprocess.run([sys.executable, "-c", code, ss._GROK_AFTER], timeout=20)
+        self.assertEqual(run.returncode, 0)
+        for tail in ("", "\n# note\n\n[ui]\n", "# last"):
+            self.assertIsNotNone(re.match(ss._GROK_AFTER, tail), tail)
+        self.assertIsNone(re.match(ss._GROK_AFTER, "key = 1\n"))
+
     def test_a_bom_before_the_skills_header_is_the_same_table(self):
         self.assertTrue(ss._GROK_TABLE.search("\ufeff[skills]\ndisabled = []\n"))
 
