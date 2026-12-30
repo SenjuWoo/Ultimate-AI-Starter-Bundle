@@ -1,6 +1,6 @@
 ## 9.14.0 (2026-12-30)
 
-Grok, Kimi and Antigravity catch up with what Claude and Codex already had.
+Grok, Kimi and Antigravity catch up with what Claude and Codex already had. The pack still ships 67 canonical skills.
 
 ### Apps
 
