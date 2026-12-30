@@ -73,8 +73,10 @@ try {
     & $step
     Assert ([IO.File]::ReadAllText($agent) -ceq $hand) 'a model written by hand was reset'
     [IO.File]::WriteAllText($agent, $kept, $utf8)
+    $env:KIMI_CODE_HOME = Join-Path $fixture 'kimi-agents'
     $script:said.Clear(); $Providers = @('Kimi'); & $step
-    Assert (-not $script:said.Count) 'the step ran without Codex'
+    Assert (-not (($script:said -join '|') -match 'Codex')) ('the Codex part ran without Codex: ' + ($script:said -join ' | '))
+    Remove-Item Env:KIMI_CODE_HOME
   }
 
   # ---- What the user switched off -------------------------------------------

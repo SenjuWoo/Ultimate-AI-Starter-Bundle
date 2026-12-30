@@ -4606,8 +4606,8 @@
  },
  {
   "path": "TESTS/Test-InstallerSteps.ps1",
-  "size": 41156,
-  "sha256": "d2b378247c8c544da134e7eea7c321b6d54bc38ff2551c2ece2cb2a53e8fae41"
+  "size": 41312,
+  "sha256": "f930497913f9f939cebf114276a0dea04cde3b28bf834ac0aa0c00133d673862"
  },
  {
   "path": "TESTS/Test-InstructionLedger.ps1",
