@@ -6,7 +6,7 @@ every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
 Version: 9.14.2
-Commit: 3766ed68
+Commit: 6e8e1349
 Date: 2026-12-30
 Assessor: owner session on Windows: two Opus builders and two independent verifier passes for 9.14.0 and 9.14.1, targeted tests here because the PC was busy. Rows these versions did not touch keep their earlier evidence and say so.
 Verdict: usable-with-gaps
