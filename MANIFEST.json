@@ -4421,8 +4421,8 @@
  },
  {
   "path": "QUALITY.md",
-  "size": 30197,
-  "sha256": "a9bb6c34b8323ae6064f8ab2e32b1a87c2107daf31559917f447140621bf7a19"
+  "size": 30451,
+  "sha256": "632edbb8ed2aa0958cea91ab716325fe896deaf1d1c07e2c4f7bad7c7e40e48d"
  },
  {
   "path": "README.md",
@@ -4441,8 +4441,8 @@
  },
  {
   "path": "STATE.md",
-  "size": 6782,
-  "sha256": "980cb0f042899ec70bb2451f990560fed6e1162f8422834faa6105880c978e25"
+  "size": 7010,
+  "sha256": "d6796ba4925e8287b277b6786347da792d00dc2cf02b9e2c61d86a56c3545d35"
  },
  {
   "path": "TESTS/Test-AiHistoryBackup.ps1",
@@ -4541,8 +4541,8 @@
  },
  {
   "path": "TESTS/Test-HeadroomResolver.ps1",
-  "size": 9183,
-  "sha256": "cb4a8898be7fd1373788d25be2c5bd39b963f38196ce7bb55d9cd6e48cd5349e"
+  "size": 10879,
+  "sha256": "2e988151f084197a0ef122a330a58e63a460564368a71df9ea827def9c98f766"
  },
  {
   "path": "TESTS/Test-HeadroomTaskCleanup.ps1",
@@ -5286,8 +5286,8 @@
  },
  {
   "path": "TOOLS/Add-Reasoning-MCPs.ps1",
-  "size": 18208,
-  "sha256": "3ef3b79b9762009850649f991a3db9c8c986134ef051b4f0b5ead8be9395449b"
+  "size": 18423,
+  "sha256": "539b4177f6eed00f33c8a2b418b27c3957a0a78e867d954c0c15084a3850aa46"
  },
  {
   "path": "TOOLS/Backup-AiHistory.ps1",

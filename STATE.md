@@ -36,6 +36,7 @@ release tag.
 - Run the gate with `--jobs 3` on a desktop in use: the default 8 jobs froze it once (2026-12-18).
 - On a desktop that other work keeps busy, do not run the gate at all (2026-12-29: at 100% CPU one test took 43 s instead of 2, and a lesson test timed out): push the commit to a temporary branch, start CI on it by hand (it also runs the companion install that a push skips), run the four steps CI leaves out one by one, and delete the branch after the release.
 - `TESTS/Test-HarnessRealization.ps1` compares the installed instruction files with the public text; on a machine whose post-install hook writes its own wording, its five `preamble installed` lines fail by design. Roblox Studio writes its hooks back at every start; the next install parks them again (`TOOLS/park_hooks.py`).
+- The installer's green lines are not proof for a new chat: start one (`claude -p ... --model haiku`) and ask which MCP servers connected. On 2026-12-29 that found a skipped context7 that the gate, CI and the doctor had passed.
 - After a change to the push check, `python TESTS/compare_shells.py SEED COUNT sh|ps|cmd` runs
   random commands in the real shells with a stand-in for git and shows every wrong folder.
   It found in minutes what several reviews by reading had missed.

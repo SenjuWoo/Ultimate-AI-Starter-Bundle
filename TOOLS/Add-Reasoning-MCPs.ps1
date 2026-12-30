@@ -240,6 +240,8 @@ if (Test-UabsGithubMcpParked) {
 $servers = @($servers | Where-Object {
   if ($_['command'] -eq 'npx') { return $hasNpx }
   if (Test-Path -LiteralPath $_['command'] -PathType Leaf) { return $true }
+  # A bare name (`node`) is looked up on PATH, as the app itself does.
+  if ($_['command'] -notmatch '[\\/]' -and (Get-Command $_['command'] -CommandType Application -ErrorAction SilentlyContinue)) { return $true }
   Write-Host ("SKIP {0}: not installed at {1}" -f $_['id'], $_['command']) -ForegroundColor Yellow
   return $false
 })

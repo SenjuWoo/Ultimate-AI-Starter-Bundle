@@ -113,6 +113,26 @@ try {
   Assert ($out2 -match 'Antigravity\s+nothing to add') 'second run reports nothing to add'
   if ($script:fail) { Write-Host '--- first run output ---'; Write-Host $out1; Write-Host '--- second run output ---'; Write-Host $out2 }
 
+  # 5b. context7 from the local copy starts with the bare command `node`. The registrar took it for a
+  #     file path and skipped it, so an old npx entry stayed and a new PC got no context7 at all.
+  $nodeDir = Join-Path $fixture 'node'
+  New-Item -ItemType Directory -Force -Path $nodeDir | Out-Null
+  [IO.File]::WriteAllText((Join-Path $nodeDir 'node.exe'), 'fake')
+  $c7 = @(([IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json')) | ConvertFrom-Json).components | Where-Object { $_.id -eq 'context7' })[0]
+  $c7File = [IO.Path]::Combine($env:LOCALAPPDATA, 'Ultimate-AI-Starter-Bundle', 'mcp-servers', 'context7', [string]$c7.version, ([string]$c7.local_entry -replace '/', '\'))
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $c7File) | Out-Null
+  [IO.File]::WriteAllText($c7File, '// fake')
+  $env:PATH = (@($nodeDir, $dirB, $systemPath, $psPath)) -join ';'
+  foreach ($start in @('no entry', 'an old npx entry')) {
+    if ($start -eq 'no entry') { Remove-Item -LiteralPath $cfg -Force }
+    else { [IO.File]::WriteAllText($cfg, '{"mcpServers": {"context7": {"command": "npx", "args": ["-y", "@upstash/context7-mcp@4.9.20"]}}}') }
+    $out3 = & $psExe -NoProfile -ExecutionPolicy Bypass -File $register -Providers Antigravity -Refresh -Quiet 2>&1 | Out-String
+    $entry = $null
+    if (Test-Path -LiteralPath $cfg -PathType Leaf) { $entry = ([IO.File]::ReadAllText($cfg) | ConvertFrom-Json).mcpServers.context7 }
+    Assert ($entry -and $entry.command -eq 'node' -and @($entry.args)[0] -eq $c7File) "with $start context7 is registered from the local copy ($($entry.command) $(@($entry.args) -join ' '))"
+    if ($script:fail) { Write-Host $out3 }
+  }
+
   # 6. Grok TOML: the always-on writer stores the path as a TOML basic string
   #    ("C:\\...\\headroom.exe"). Ensure-Headroom-Grok's -SkipIfPresent call must
   #    read that as the same command and leave the file alone; it used to read
