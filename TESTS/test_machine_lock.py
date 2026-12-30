@@ -62,16 +62,19 @@ def main() -> int:
         # `run` holds a slot for one command and gives back its exit code; two slots let two run.
         tool = [sys.executable, str(ROOT / "TOOLS" / "machine_lock.py"), "run"]
         mark = str(Path(tmp) / "marks.txt")
-        code = ("import sys, time; f = open(sys.argv[1], 'a'); f.write('+'); f.flush(); time.sleep(0.8); "
-                "f.write('-'); f.close(); sys.exit(7)")
-        def together(*options):
+        # Each command waits until `together` commands have started (at most 30 s), so a slow PC cannot
+        # turn "both at once" into "one after the other".
+        code = ("import sys, time; f = open(sys.argv[1], 'a'); f.write('+'); f.flush(); end = time.time() + 30\n"
+                "while open(sys.argv[1]).read().count('+') < int(sys.argv[2]) and time.time() < end: time.sleep(0.05)\n"
+                "time.sleep(0.3); f.write('-'); f.close(); sys.exit(7)")
+        def together(*options, meet=1):
             Path(mark).write_text("", encoding="utf-8")
-            jobs = [subprocess.Popen(tool + ["load", *options, "--", sys.executable, "-c", code, mark],
+            jobs = [subprocess.Popen(tool + ["load", *options, "--", sys.executable, "-c", code, mark, str(meet)],
                                      stderr=subprocess.DEVNULL, env=dict(os.environ, UABS_LOCK_DIR=tmp)) for _ in range(2)]
             codes = [job.wait(60) for job in jobs]
             return codes, Path(mark).read_text(encoding="utf-8")
         check(together() == ([7, 7], "+-+-"), "run: one at a time, exit code kept")
-        check(together("--slots", "2")[1] == "++--", "run --slots 2: both at once")
+        check(together("--slots", "2", meet=2)[1] == "++--", "run --slots 2: both at once")
         check(not [r for r in ml.status() if r["resource"].startswith("load")], "run releases its slot")
         ml.acquire("load", "someone else")
         busy = subprocess.run(tool + ["load", "--wait", "0", "--", sys.executable, "-c", ""], capture_output=True,

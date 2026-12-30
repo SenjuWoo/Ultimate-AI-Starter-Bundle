@@ -5046,8 +5046,8 @@
  },
  {
   "path": "TESTS/test_machine_lock.py",
-  "size": 5848,
-  "sha256": "3010eaa1c803ee383c5960bfcff9f190b462e9e19c842392aef41abc9cb6ba47"
+  "size": 6182,
+  "sha256": "e819ebb06626733aeeac4fec2694694ffd55eb47ad9bc4d365a74f2bd9e43f6e"
  },
  {
   "path": "TESTS/test_machine_map_forges.py",
