@@ -7,7 +7,7 @@ Grok, Kimi and Antigravity catch up with what Claude and Codex already had.
 - **Kimi gets the safety hooks.** The push and download check runs before shell commands, and the check for unfinished work runs when a turn ends. The installer writes them to Kimi's `config.toml` only after `kimi doctor config` accepts the new file; uninstall removes exactly these blocks.
 - **Antigravity gets the end-of-turn check** as a Stop hook, beside the existing check before commands.
 - **Kimi gets the helper agents** `runner`, `researcher` and `verifier`, installed and removed like the Grok ones. They get no `Write` or `Edit` tool and cannot start other agents; shell access stays, so read-only is their instruction.
-- **Shorter skill lists in Grok and Kimi.** The Roblox specialists are hidden there (their router carries them as files), and Kimi no longer lists the 15 process skills twice. Both use the app's own switch, keep your settings and are undone by uninstall. To hide more families, add them in the pack copy of `BUNDLED-TOOLS/SKILL-SCOPE.json` before installing (a newer pack brings its own). Kimi reads these rules from 2.10.1 on; older versions ignore them.
+- **Shorter skill lists in Grok and Kimi.** Roblox specialists installed there as separate skills are hidden (their router carries them as files; a default install has only the router, so nothing changes until you add them), and Kimi no longer lists the 15 process skills twice. Both use the app's own switch, keep your settings and are undone by uninstall. To hide more families, add them in the pack copy of `BUNDLED-TOOLS/SKILL-SCOPE.json` before installing (a newer pack brings its own). Kimi reads these rules from 2.10.1 on; older versions ignore them.
 
 ### Instructions
 
