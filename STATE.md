@@ -7,7 +7,7 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.14.2 (Kimi hooks and helper agents, Antigravity end-of-turn check, Grok and Kimi skill lists, freefall 0.6.0, mcp-for-unity 10.4.1, upload rule, slow pattern fix). Run ids, tag and install proof: see the evidence lines in `QUALITY.md` |
+| Released | v9.14.3 (unity-mcp 2.4.1). Run ids, tag and install proof: see the evidence lines in `QUALITY.md` |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.

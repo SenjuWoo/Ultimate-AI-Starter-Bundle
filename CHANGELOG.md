@@ -1,3 +1,9 @@
+## 9.14.3 (2026-12-30)
+
+The pack still ships 67 canonical skills.
+
+- **Updated:** Unity MCP (`unity-mcp-cli` and its plugin) to 2.4.1. A live Unity project was not tried.
+
 ## 9.14.2 (2026-12-30)
 
 The pack still ships 67 canonical skills.

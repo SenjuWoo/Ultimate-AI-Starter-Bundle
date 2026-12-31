@@ -5,6 +5,7 @@
 | Item | Version / Change | Verdict | Evidence |
 |---|---|---|---|
 | `@upstash/context7-mcp` | `4.9.20` -> `4.9.21`, started from a local copy | **Adopted** | `audit_catalog_versions.py --verify --apply` PASS (2 -> 2 tools, 5,895 bytes); `pinned_mcp.py context7` installs the release once (120 packages, 56 MB, 5 s) and the file answers `initialize` and `tools/list`. Reason: one damaged folder in npm's shared `_npx` cache kept context7 down in every app for 13 hours, and npx adds four processes per chat. npx stays the fallback. |
+| `IvanMurzak/Unity-MCP` | `2.4.0` -> `2.4.1` | **Adopted** | `--verify --apply` PASS (patch, publisher unchanged); handshake needs a Unity project, so none ran. 2026-12-30. |
 | `IvanMurzak/Unity-MCP` | `2.3.0` -> `2.4.0` | **Adopted** | `--verify --apply` PASS (minor, publisher unchanged); `unity-mcp-cli@2.4.0` resolves on npm; the release fixes a query `set` that reported success without a change. Live Unity handshake not run. |
 | `walidboulanouar/freefall` | `v0.4.0` -> `v0.6.0` (`fa158a33c32015ba89e0bc81e23e38678ca09824`) | **Adopted (opt-in)** | Built through `pinned_mcp.py freefall`; handshake 9 -> 9 tools with the same names, schema 5,179 bytes. 2026-12-30; a live screen action was not tried. |
 | `walidboulanouar/freefall` | `v0.3.2` -> `v0.4.0` (`e2644207c196d70f737a4a4260e30a34baefe470`) | **Adopted (opt-in)** | Built through `pinned_mcp.py freefall`; handshake 9 -> 9 tools, schema 4,726 -> 5,179 bytes; the acting tools still default to dry-run without the paired app. The Windows preview MSI was not installed. |
