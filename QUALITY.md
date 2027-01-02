@@ -6,7 +6,7 @@ every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
 Version: 9.15.0
-Commit: 9c38d924
+Commit: 4c08d62e1fdf
 Date: 2027-01-02
 Assessor: owner session on Windows: the gate (78 checks), an unattended install from this tree with the doctor, and the Hermes lazy proof against the 2027-01-02 Hermes build. Rows earlier versions did not touch keep their evidence and say so.
 Verdict: usable-with-gaps
