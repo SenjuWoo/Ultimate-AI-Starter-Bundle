@@ -118,7 +118,7 @@ try {
     foreach ($row in @($shipped['profiles'] | ForEach-Object { $_['servers'] })) {
       $server = @{}; foreach ($key in @($row.Keys)) { $server[$key] = $row[$key] }
       if ($row['args_by_provider']) { $server['args_by_provider'] = @{}; foreach ($key in @($row['args_by_provider'].Keys)) { $server['args_by_provider'][$key] = $row['args_by_provider'][$key] } }
-      foreach ($provider in 'Claude', 'Codex', 'Grok', 'Kimi', 'Hermes', 'Antigravity') {
+      foreach ($provider in 'Claude', 'Codex', 'Grok', 'Kimi', 'Hermes', 'Antigravity', 'GrokBot') {
         foreach ($scope in 'project', 'global') {
           if ($server['url']) { $launches += , @($server['id'], [string]$server['url']); continue }
           $argv = Resolve-UabsServerArgs -Server $server -Provider $provider -ProjectPath 'D:\my game (1)' -Scope $scope 3>$null 6>$null

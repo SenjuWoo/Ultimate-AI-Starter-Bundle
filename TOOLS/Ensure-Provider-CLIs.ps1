@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 
 # -File turns Claude,Codex into one string on Windows PowerShell 5.1.
 $Providers = @($Providers | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
-$allowed = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')
+$allowed = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot')
 foreach ($p in $Providers) { if ($allowed -notcontains $p) { throw "Unknown provider: $p" } }
 if (-not $Providers.Count) { $Providers = @(Get-UabsInstalledProviders) }
 if (-not $Providers.Count) {
@@ -113,10 +113,11 @@ foreach ($provider in $Providers) {
   $exe = Resolve-UabsProviderExe -Provider $provider
   $installedNow = $false
   if (-not $exe) {
-    if ($provider -eq 'Antigravity') {
-      # Nothing scriptable to install: Antigravity is a desktop app from
-      # antigravity.google. Report it and keep the other providers moving.
-      Write-UabsWarn 'Antigravity: desktop app not installed (get it from antigravity.google); skipped'
+    if ($provider -in @('Antigravity','GrokBot')) {
+      # Nothing scriptable to install: Antigravity and Grok Bot are desktop apps.
+      # Report them and keep the other providers moving.
+      $appHint = if ($provider -eq 'Antigravity') { 'antigravity.google' } else { 'grok.com/product/bot' }
+      Write-UabsWarn ($provider + ': desktop app not installed (get it from ' + $appHint + '); skipped')
       continue
     }
     if ($CheckOnly) {
@@ -144,7 +145,7 @@ foreach ($provider in $Providers) {
   # making the bootstrap wait on a network update check (as the doctor does).
   $previous = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   try {
-    if ($provider -eq 'Antigravity') {
+    if ($provider -in @('Antigravity','GrokBot')) {
       # Launching the GUI is not a startup probe; presence is the proof.
       $probeExit = 0
     }

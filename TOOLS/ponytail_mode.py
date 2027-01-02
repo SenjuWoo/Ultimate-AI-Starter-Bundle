@@ -87,6 +87,7 @@ def provider_homes(home=None):
         "Claude": claude_home(home),
         "Codex": home / ".agents",
         "Grok": home / ".grok",
+        "GrokBot": home / ".grokbot" / "workspace" / ".agents",
         "Kimi": home / ".kimi-code",
         "Antigravity": antigravity,
         "Hermes": local / "hermes",

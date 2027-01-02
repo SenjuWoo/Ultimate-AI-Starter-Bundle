@@ -22,6 +22,7 @@ this folder, or run START-HERE.bat to have it written and kept current.
 | Claude | `CLAUDE.md` | `%USERPROFILE%\.claude\CLAUDE.md` (`%CLAUDE_CONFIG_DIR%\CLAUDE.md` when CLAUDE_CONFIG_DIR is set) |
 | Codex | `Codex-AGENTS.md` | `%USERPROFILE%\.codex\AGENTS.md` (`%CODEX_HOME%\AGENTS.md` when CODEX_HOME is set) |
 | Grok | `Grok-AGENTS.md` | `%USERPROFILE%\.grok\AGENTS.md` (`%GROK_HOME%\AGENTS.md` when GROK_HOME is set) |
+| GrokBot | `GrokBot-AGENTS.md` | `%USERPROFILE%\.grokbot\workspace\AGENTS.md` (`%GROKBOT_HOME%\workspace\AGENTS.md` when GROKBOT_HOME is set) |
 | Kimi | `Kimi-AGENTS.md` | `%USERPROFILE%\.kimi-code\AGENTS.md` (`%KIMI_CODE_HOME%\AGENTS.md` when KIMI_CODE_HOME is set) |
 | Antigravity | `Antigravity-AGENTS.md` | `%USERPROFILE%\.gemini\config\AGENTS.md` (`%ANTIGRAVITY_HOME%\AGENTS.md` when ANTIGRAVITY_HOME is set) |
 | Hermes | `Hermes-SOUL.md` | `%LOCALAPPDATA%\hermes\SOUL.md` (`%HERMES_HOME%\SOUL.md` when HERMES_HOME is set); also `profiles\<name>\SOUL.md` of each profile that uses the bundle soul |

@@ -105,7 +105,8 @@ foreach ($h in @(
   @('Claude', (Join-Path $env:USERPROFILE '.claude')), @('Codex', (Join-Path $env:USERPROFILE '.codex')),
   @('Codex skills', (Join-Path $env:USERPROFILE '.agents\skills')), @('Grok', (Join-Path $env:USERPROFILE '.grok')),
   @('Hermes', (Join-Path $env:LOCALAPPDATA 'hermes')), @('Kimi', (Join-Path $env:USERPROFILE '.kimi-code')),
-  @('Antigravity (Google Gemini; its command is agy)', (Join-Path $env:USERPROFILE '.gemini\config'))
+  @('Antigravity (Google Gemini; its command is agy)', (Join-Path $env:USERPROFILE '.gemini\config')),
+  @('GrokBot (xAI desktop agent)', (Join-Path $env:USERPROFILE '.grokbot'))
 )) { if (Test-Path -LiteralPath $h[1]) { $homes += ($h[0] + ' ' + (Short $h[1])) } }
 Add 'AI app homes' $homes
 Add 'This bundle' @((Short $PackRoot))

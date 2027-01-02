@@ -32,7 +32,7 @@ import os
 import sys
 
 PROOF = os.path.splitext(os.path.abspath(__file__))[0] + ".json"
-SOURCES = ("connection.py", "handlers.py", "manager.py", "models.py", "schema.py", "transport.py")
+SOURCES = ("connection.py", "handlers.py", "manager.py", "models.py", "runtime.py", "schema.py", "transport.py")
 # Launches the bundle writes, looked up in "command args".
 OURS = ("context7-mcp", "headroom", "uabs-toolbox", "github-mcp-server", "mcp-for-blender", "mcp-for-unity",
         "serena", "codebase-memory-mcp", "housecarl-mcp", "godot-mcp", "@playwright/mcp", "chrome-devtools-mcp")
@@ -137,6 +137,47 @@ def patch_pass(handlers, manager, models):
     return True
 
 
+def patch_reconnect(manager):
+    """Newer Hermes (2027-01-02 sources): a discovery pass must not wake a sleeping bundle server.
+
+    Hermes now reconnects any known server whose session is None before deciding what is new,
+    which includes a stdio server it put to sleep for being idle. Only a tool call should wake
+    that one. The wrapper marks the current pass (so every bundle config here is lazy) and
+    skips the reconnect signal for a recycled server the pass already marked lazy.
+    """
+    select = getattr(manager, "_select_new_servers", None)
+    if select is None or "stale_cached" not in _source(select):
+        return False
+    from tools.mcp import runtime as runtime
+    original_signal = runtime._signal_reconnect
+    if getattr(original_signal, "_uabs_dormant", False):
+        return False
+
+    @functools.wraps(original_signal)
+    def signal(server):
+        servers = _PASS.get()
+        if servers:
+            config = servers.get(getattr(server, "name", None))
+            recycled = getattr(server, "_is_recycled_stdio", None)
+            if isinstance(config, dict) and config.get("lazy") and callable(recycled) and recycled():
+                return True
+        return original_signal(server)
+
+    signal._uabs_dormant = True
+    runtime._signal_reconnect = signal
+
+    @functools.wraps(select)
+    def wrapped(servers):
+        token = _PASS.set(servers)
+        try:
+            return select(servers)
+        finally:
+            _PASS.reset(token)
+
+    manager._select_new_servers = wrapped
+    return True
+
+
 def mark(servers, tokens):
     """The config with `lazy` (and an idle limit) on the bundle's own stdio servers."""
     out = {}
@@ -177,6 +218,7 @@ def install(manager):
 
         patch_expiry(schema)
         patch_pass(handlers, manager, models)
+        patch_reconnect(manager)
         patch_loader(transport, OURS + ((PROBE,) if state == "prove" else ()))
     manager._uabs_mcp_shim = state
     return state

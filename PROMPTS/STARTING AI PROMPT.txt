@@ -1,0 +1,5 @@
+Read AGENTS.md first, then STATE.md and PLAN.md. Then run: python dev.py doctor and python dev.py status
+
+Task: [what to do in this chat]
+Must not change: [files, behaviour or settings that stay as they are]
+Done when: [the observable result that proves the work is finished]

@@ -1,3 +1,23 @@
+## 9.15.0 (2027-01-02)
+
+Grok Bot (xAI's desktop agent) joins as a first-class provider. The pack still ships 67 canonical skills.
+
+### Apps
+
+- **Grok Bot (`GrokBot`) is a first-class provider** beside Grok CLI: the same SOUL + AIO contract goes to its workspace rules file (`~/.grokbot/workspace/AGENTS.md`), the 67 general skills to the portable store it reads (`~/.grokbot/workspace/.agents/skills/<name>/SKILL.md`), and the always-on and extra MCP servers to `~/.grokbot/mcp-connectors.json` in Grok Bot's own `mcpServers` schema (the Add custom connector JSON form; the account MCP Box stays the operator's). Detection is `Grok Bot.exe` under `%LOCALAPPDATA%\Programs\Grok Bot`.
+- Skill extras (`code-review-skill`, `obsidian-skills`) and MCP extras (context7, sequential-thinking, freefall, perplexity, firecrawl and the bundle's own servers) now also land in Grok Bot; uninstall, starter settings, the MCP profile helper, handshake, machine map and the installed-state doctor know the new provider.
+- `INSTRUCTION-FILES/GrokBot-AGENTS.md` installs the contract by hand.
+
+### Fixed
+
+- **Hermes lazy MCP servers on the 2027-01-02 Hermes build:** a discovery pass woke a server the bundle had put to sleep. The shim now skips the new reconnect signal for recycled lazy servers and its source fingerprint covers `runtime.py`; the live `TESTS/test_hermes_mcp_shim.py` proof passes.
+- **Hermes starter config** declares schema version 69 to match the installed Hermes migrations.
+
+### Notes
+
+- Grok Bot's hooks and custom rules are account-side (Settings), so the installer writes no hook there; Forge's optional Skyrim pack stays with the apps Forge installs into. The connector file was matched to the app's own schema (read from the installed `app.asar`); a live connector handshake inside the app was not run.
+- `PROMPTS/STARTING AI PROMPT.txt` is a complete bare template with the Must-not-change line.
+
 ## 9.14.3 (2026-12-30)
 
 The pack still ships 67 canonical skills.

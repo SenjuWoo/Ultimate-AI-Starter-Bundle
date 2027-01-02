@@ -397,14 +397,15 @@ The preamble is now **installed automatically**, not pasted by hand:
 - `2-PREAMBLES/SOUL.md` - the operator's own soul config: the reasoning
   declaration, the no-yes-man rule and the source-recency rule, one line each,
   nothing that only decorates. Shipped
-  verbatim and identity-neutral: it names no provider, so it is safe in all six provider homes.
+  verbatim and identity-neutral: it names no provider, so it is safe in all seven provider homes.
 - `2-PREAMBLES/MANUAL-PASTE.txt` — the standalone web paste, pure ASCII, for web UIs (ChatGPT/Gemini) that have no
   instruction file: paste it into the custom-instructions box (persona and hard limits only; for web agents doing real work, paste `0-NATIVE-REASONING/AIO-INSTRUCTION — Web.md` instead)
 
 `INSTALL-AIO.ps1` appends `SOUL.md` + `AIO-INSTRUCTION.md` to
 Claude Code (`~/.claude/CLAUDE.md`), Codex (`~/.codex/AGENTS.md`), Kimi
-(`~/.kimi-code/AGENTS.md`), Grok (`~/.grok/AGENTS.md`, its global-rules file)
-and Antigravity (`~/.gemini/config/AGENTS.md`, its global-rules file), and
+(`~/.kimi-code/AGENTS.md`), Grok (`~/.grok/AGENTS.md`, its global-rules file),
+Grok Bot (`~/.grokbot/workspace/AGENTS.md`, its workspace rules file) and
+Antigravity (`~/.gemini/config/AGENTS.md`, its global-rules file), and
 merges both into Hermes' home (`SOUL.md`). Idempotent
 and backup-first; `-SkipPreamble` opts out. Full map:
 `2-PREAMBLES/README.md`.
@@ -416,7 +417,7 @@ and backup-first; `-SkipPreamble` opts out. Full map:
 A plain run detects which supported apps or provider CLIs are installed and configures
 those. Through v8.0.4 it assumed all of them and then **downloaded the missing
 ones**, so a machine with only Claude Code finished a "one-click install"
-carrying Codex, Grok, Kimi, Hermes and Antigravity.
+carrying Codex, Grok, Grok Bot, Kimi, Hermes and Antigravity.
 
 ```powershell
 .\INSTALL-AIO.ps1                        # detect and wire what is installed
@@ -431,7 +432,7 @@ adds its CLI only when the bundle needs one and none is available.
 
 When nothing is found, setup stops before runtime/provider installation and
 prints the explicit selection command. For Claude and Codex:
-`START-HERE.bat -Providers Claude,Codex`. All six providers remain an explicit
+`START-HERE.bat -Providers Claude,Codex`. All seven providers remain an explicit
 `-AllProviders` choice. Codex's missing CLI uses OpenAI's documented npm package
 route rather than depending on the standalone script URL.
 
@@ -471,6 +472,32 @@ it inherits the rules, skills and tools every other model on this install gets.
 **The rule this follows:** bundle defaults optimize for a new user's
 reliability; the per-machine result optimizes for the capabilities actually
 present on that machine.
+
+### Grok Bot (xAI desktop agent)
+
+Grok Bot is a first-class provider beside Grok CLI: the same SOUL + AIO contract
+and the same 67 general skills. It is a desktop app with an account-side MCP
+Box, so the bundle works in the app's own workspace rather than in a CLI home.
+Forge's optional Skyrim specialist pack stays with the apps Forge installs into:
+
+| Purpose | Path the installer writes | Notes |
+|---|---|---|
+| Workspace rules | `~/.grokbot/workspace/AGENTS.md` | Grok Bot loads `AGENTS.md` from its workspace; the same file its cloud computer reads when a task runs remotely |
+| Workspace skills | `~/.grokbot/workspace/.agents/skills/<name>/SKILL.md` | The portable `.agents/skills/` store; 67 general skills, one level deep, exactly the layout the app detects |
+| MCP connectors | `~/.grokbot/mcp-connectors.json` | `{"mcpServers": {...}}` in Grok Bot's own schema (`type` stdio/http/sse, `command`, `args`, `env`, `url`, `headers`, `executionTarget`, `enabledTools`); Add custom connector → JSON takes one server at a time, so paste one entry from the file per connector, or keep the file as the record of what the account MCP Box holds |
+| Hooks, rules UI | — (account managed) | Settings → General → Custom rules and cloud skills stay account-side; the installer never edits them |
+
+```powershell
+.\INSTALL-AIO.ps1 -Providers GrokBot   # wire only this app
+```
+
+Detection is the `Grok Bot.exe` under `%LOCALAPPDATA%\Programs\Grok Bot` plus
+its data root `%USERPROFILE%\.grokbot` (`settings.json`, `.grokbot-data-root-v1`);
+a leftover `%APPDATA%\Grok Bot` folder alone does not count. There is no
+scriptable installer for the app, so a machine without it gets a clear skip
+instead of a failed bootstrap. Grok 5 (when the app offers it) needs no special
+configuration: it inherits the rules, skills and connectors every other Grok Bot
+task gets.
 
 ### New game or app? Start with the free stack
 
@@ -885,7 +912,7 @@ personal source edits and settings remain protected. Each release attaches a
 
 Use [Skyrim Forge](https://github.com/SenjuWoo/SkyrimForge) for Skyrim-only tools and its specialist skill pack; use [Reverse THIS!](https://github.com/SenjuWoo/reverse-this) for reverse-engineering tools and REA. All three release independently: the bundle installs each companion's latest release, so a companion release never needs a bundle release. See [who owns what](../README.md#ownership). Disabling bundle integration leaves independently owned specialist content intact.
 
-- **Provider skills** — 67 general skills per AI (Claude, Codex, Grok, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
+- **Provider skills** — 67 general skills per AI (Claude, Codex, Grok, Grok Bot, Kimi, Hermes, Antigravity), generated from one canonical tree; Forge writes its own Skyrim pack when that pack is on.
 - **Native plugins** — Ponytail uses each provider's own plugin system where there is one. Superpowers' 15 skills are plain copies in every app but Kimi, whose plugin adds a Kimi tool map; the plugin holds the same skills and would list them twice (`-WithSuperpowersPlugin` loads it in Claude and Grok, `-WithCodexNativePlugins` in Codex); Claude-only `claude-mem` installs Bun automatically when needed.
 - **MCP servers** — context7 and Headroom are the always-on core (the official GitHub server too, where `gh` is not signed in); servers a tool's own installer registers machine-wide are parked per project. Hermes isolates codebase-memory and Serena in `code`, the official Studio MCP in `roblox`, and houseCARL in `skyrim`; the remaining browser/editor/game profiles stay off outside matching projects, and credentialed servers stay off until their key exists.
 - **houseCARL** MCP + MO2 instance or Vortex shim setup (Skyrim pack)

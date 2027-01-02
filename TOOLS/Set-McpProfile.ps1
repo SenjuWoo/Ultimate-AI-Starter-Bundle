@@ -74,7 +74,7 @@ param(
   [Parameter(ParameterSetName = 'Disable', Mandatory = $true)][string[]]$Disable,
   [string]$Path,
   [switch]$Global,
-  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Kimi', 'Hermes', 'Antigravity'),
+  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Kimi', 'Hermes', 'Antigravity', 'GrokBot'),
   [string]$PackRoot,
   [int]$GrokMcpBudget = 6,
   [switch]$CheckOnly,

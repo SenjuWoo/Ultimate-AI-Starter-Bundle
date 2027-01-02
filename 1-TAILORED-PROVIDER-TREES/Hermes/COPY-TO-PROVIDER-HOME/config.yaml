@@ -175,7 +175,7 @@ telemetry:
     enabled: false
 updates:
   pre_update_backup: true
-_config_version: 61
+_config_version: 69
 provider_routing:
   sort: price
   require_parameters: true

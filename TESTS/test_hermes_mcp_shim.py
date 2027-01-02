@@ -212,7 +212,10 @@ class LiveHermes(unittest.TestCase):
 
     def test_it_needs_both_repairs(self):
         self.assertIn("without a process", self.prove(without="patch_expiry")["why"])
-        self.assertIn("keeps its tools", self.prove(without="patch_pass")["why"])
+        why = self.prove(without="patch_pass")["why"]
+        # Newer Hermes fails the pass repair at the first discovery pass (it drops the
+        # tools of a server that was never started); older Hermes at the sleeping pass.
+        self.assertTrue("keeps its tools" in why or "registers without a process" in why, why)
 
 
 if __name__ == "__main__":

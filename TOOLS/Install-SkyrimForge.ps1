@@ -362,7 +362,8 @@ if (-not $Offline -and -not $NoUpdate) {
 
 # Forge is the only writer of the optional Skyrim skills. The legacy switch
 # now means the bundle owns MCP activation, not the skill payload.
-foreach ($provider in $Providers) {
+# GrokBot has no local skill store Forge knows: its skills live in the Grok Bot workspace.
+foreach ($provider in @($Providers | Where-Object { $_ -ne 'GrokBot' })) {
   Invoke-WindowsPowerShell51 { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'Install-Skyrim-Pack.ps1') -Provider $provider }
   if ($LASTEXITCODE -ne 0) { throw "Forge skill installation failed for $provider." }
   if (-not $BundleOwnsProviderSkills -and $provider -ne 'Antigravity') {

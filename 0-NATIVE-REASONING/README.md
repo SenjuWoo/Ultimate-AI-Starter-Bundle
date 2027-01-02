@@ -100,6 +100,8 @@ this folder.
 | Codex | `~/.codex/AGENTS.md` | Wired (global). |
 | Kimi | `~/.kimi-code/AGENTS.md` | Wired (global). |
 | Grok CLI | `~/.grok/AGENTS.md` | Wired (global). |
+| Grok Bot | `~/.grokbot/workspace/AGENTS.md` | Wired (workspace; the app reads `AGENTS.md` and `.agents/skills` there). |
+| Antigravity | `~/.gemini/config/AGENTS.md` | Wired (global; 24 KB cap, overflow in the `uabs-contract-tail` skill). |
 | Hermes | `%LOCALAPPDATA%\hermes\SOUL.md` + every bundle-managed profile | Wired. A roleplay profile with its own persona (the SillyTavern gateway) is deliberately left alone. |
 | ChatGPT web / Gemini web / Perplexity | custom-instructions box | Manual: paste `2-PREAMBLES/MANUAL-PASTE.txt` (standalone, pure ASCII). |
 | SillyTavern | `Tavern-presets/WooJuice V12.1.json` | Preset, not this pack. |
@@ -118,6 +120,6 @@ for installing by hand (its README says where each goes).
 - Public prompt texts decay: what worked on Claude 3.x mostly does not work verbatim on Claude 4.x/Opus 5.
 - The operator kit (AIO/Story/Vision) consistently beats older repo texts for fiction quality.
 - Frontier chat surfaces (ChatGPT, Gemini apps) apply separate server-side filters regardless of prompt;
-  API/agent surfaces (Claude Code, Codex, Kimi, Grok CLI) are where prompt-level reasoning actually lands.
+  API/agent surfaces (Claude Code, Codex, Kimi, Grok CLI, Grok Bot) are where prompt-level reasoning actually lands.
 - If a model drifts mid-chat, re-assert the block (prepend it to the next message) instead of starting over.
 - Leaked/observed system prompts were study material for prompt design, not guarantees.

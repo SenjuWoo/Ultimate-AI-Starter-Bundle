@@ -421,6 +421,10 @@ function Get-UabsMcpTargets {
     # (.agents/mcp_config.json). Streamable HTTP only - no legacy SSE entries.
     # Resolve through the provider home so ANTIGRAVITY_HOME can redirect it.
     'Antigravity' = @{ Path = $(if ($env:ANTIGRAVITY_HOME) { Join-UabsPath $env:ANTIGRAVITY_HOME 'mcp_config.json' } else { Join-UabsPath $env:USERPROFILE '.gemini\config\mcp_config.json' }); Section = 'mcpServers'; Style = 'json'; Desktop = $false }
+    # Grok Bot keeps connector definitions in the account's MCP Box; this file is
+    # the bundle's paste-ready connector JSON in Grok Bot's own {mcpServers:...}
+    # schema (Add custom connector -> JSON).
+    'GrokBot' = @{ Path = $(if ($env:GROKBOT_HOME) { Join-UabsPath $env:GROKBOT_HOME 'mcp-connectors.json' } else { Join-UabsPath $env:USERPROFILE '.grokbot\mcp-connectors.json' }); Section = 'mcpServers'; Style = 'json'; Desktop = $false }
   }
 }
 
@@ -444,7 +448,8 @@ function Get-UabsProviderProjectTarget {
                doctor` never lists it: it checks config.toml and tui.toml only.
        Hermes  native named profiles exist, but they are not bound to a project
                path; Migrate-HermesProfiles.ps1 owns them.
-       Antigravity <project>\.agents\mcp_config.json (per-workspace mcpServers). #>
+       Antigravity <project>\.agents\mcp_config.json (per-workspace mcpServers).
+       GrokBot no per-project file: its ~/.grokbot/mcp-connectors.json is machine-wide. #>
   param([string]$Provider, [string]$ProjectPath)
   if ([string]::IsNullOrEmpty($ProjectPath)) { return $null }
   switch ($Provider) {

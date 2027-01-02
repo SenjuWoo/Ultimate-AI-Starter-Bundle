@@ -5,7 +5,7 @@
 [CmdletBinding()]
 param(
   [string]$PackRoot,
-  [string[]]$Providers = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity'),
+  [string[]]$Providers = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot'),
   [switch]$SkipSkills,
   [switch]$SkipForge
 )
@@ -298,9 +298,9 @@ if(-not $SkipSkills){
     # CODEX_HOME is under TEMP). Under Stop that becomes a terminating
     # NativeCommandError before the exit code can be checked.
     $prevEap=$ErrorActionPreference; $ErrorActionPreference='Continue'
-    if ($provider -eq 'Antigravity') {
-      # Antigravity.exe is an Electron GUI app; invoking it with --version launches
-      # an interactive window instead of printing a CLI version string.
+    if ($provider -in @('Antigravity','GrokBot')) {
+      # Antigravity.exe and Grok Bot.exe are Electron GUI apps; invoking one with
+      # --version launches the app window instead of printing a CLI version string.
       $versionExit = 0
     } elseif ($provider -eq 'Hermes') {
       $startupProbe = @(& $exe --help 2>&1)
@@ -614,7 +614,7 @@ if (-not $SkipForge -and -not $SkipSkills -and $state -and (@($state.content_pac
   if (-not $ownerRoot) { $ownerRoot=$env:SKYRIM_FORGE_ROOT }
   $owner=if($ownerRoot){Join-Path $ownerRoot 'Install-Skyrim-Pack.ps1'}else{$null}
   if (-not $owner -or -not (Test-Path -LiteralPath $owner)) { Err 'Forge-owned skill checker missing.' }
-  else { foreach ($provider in $Providers) {
+  else { foreach ($provider in @($Providers | Where-Object { $_ -ne 'GrokBot' })) {
     $bgCheck = Receive-UabsDoctorProbe ('forge-check:' + $provider) $owner
     if ($bgCheck) {
       # The same lines the inline run printed: stdout through the host, stderr to stderr.
@@ -797,7 +797,7 @@ if ($capCatalog) {
     # -Provider throws, and a swallowed throw here reports "registered: none"
     # for a machine where everything is registered. Resolve the target first,
     # and let Hermes use its own YAML-shaped check.
-    foreach ($prov in @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')) {
+    foreach ($prov in @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot')) {
       try {
         if ($prov -eq 'Hermes') {
           if (Test-UabsHermesServerDeclared -Id $sid) { $capState.registered_for += $prov }
@@ -888,7 +888,7 @@ if ($capabilityStates.Count) {
 # purpose. Only what the entry launches is matched, never a name alone.
 try {
   . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
-  $guarded = @($Providers | Where-Object { $_ -in @('Claude','Codex','Grok','Kimi','Hermes','Antigravity') })
+  $guarded = @($Providers | Where-Object { $_ -in @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot') })
   $leaks = @(Find-UabsGlobalScopeLeaks -PackRoot $PackRoot -Providers $guarded)
   foreach ($leak in @($leaks | Where-Object { $_.Entry.Style -eq 'yaml' })) {
     Warn ("Hermes: {0} ({1}) is in Hermes' default profile, so every default Hermes chat loads its tools. The next START-HERE.bat run parks it while Hermes is closed; the toolbox then starts it on demand." -f $leak.Id, $leak.Rule.title)
@@ -1000,7 +1000,7 @@ try {
 $toolboxDuplicates = @()
 try {
   . (Join-Path $PackRoot 'TOOLS\UABS-Mcp-Park.ps1')
-  $dupProviders = @($Providers | Where-Object { $_ -in @('Claude','Codex','Grok','Kimi','Antigravity') })
+  $dupProviders = @($Providers | Where-Object { $_ -in @('Claude','Codex','Grok','Kimi','Antigravity','GrokBot') })
   foreach ($dup in @(Find-UabsToolboxDuplicates -PackRoot $PackRoot -Providers $dupProviders)) {
     Warn ("{0}: {1} is registered machine-wide and in the toolbox; its tool list is sent with every chat. Park it: TOOLS\Set-McpProfile.ps1 -Park -Server {1}. Keep it: UABS_KEEP_GLOBAL_MCP={1}" -f $dup.Provider, $dup.Id)
     $toolboxDuplicates += [ordered]@{ provider = $dup.Provider; id = $dup.Id; toolbox_id = $dup.ToolboxId; matched_by = $dup.MatchedBy; config = $dup.Entry.Path }

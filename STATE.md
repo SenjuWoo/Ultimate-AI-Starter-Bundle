@@ -7,11 +7,11 @@
 | Release | `VERSION.txt` and the git tag are the only source; a contract test fails if this row disagrees with `VERSION.txt` |
 | Branch | `main`; verify the exact SHA against the remote before delivery |
 | Next action | Owner decisions and follow-ups in `PLAN.md`; otherwise plain bundle maintenance |
-| Released | v9.14.3 (unity-mcp 2.4.1). Run ids, tag and install proof: see the evidence lines in `QUALITY.md` |
+| Released | v9.15.0 (Grok Bot provider, Hermes lazy MCP on newer Hermes). Run ids, tag and install proof: see the evidence lines in `QUALITY.md` |
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: none; 9.14.2 is released and installed
+CURRENT TASK: 9.15.0 Grok Bot provider ready; release and install evidence in progress
 NEXT ACTION: owner decisions and the follow-ups in `PLAN.md`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
 SHA: bc6a2ee8 (tag v9.14.2)
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.

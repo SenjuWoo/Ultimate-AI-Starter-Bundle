@@ -2252,7 +2252,7 @@ def test_preamble_has_stable_ownership_boundaries() -> None:
         stub = ROOT / "1-TAILORED-PROVIDER-TREES" / app / "COPY-TO-PROVIDER-HOME" / ("CLAUDE.md" if app == "Claude" else "AGENTS.md")
         assert not stub.exists(), "%s: the retired starter template is back" % stub.relative_to(ROOT)
     shipped = sorted((ROOT / "INSTRUCTION-FILES").glob("*.md"))
-    assert len(shipped) == 7, "INSTRUCTION-FILES/ does not hold six app files and its README"
+    assert len(shipped) == 8, "INSTRUCTION-FILES/ does not hold seven app files and its README"
     for path in shipped:
         assert "<!--" not in read(path), "%s ships a marker comment" % path.relative_to(ROOT)
 
@@ -3241,6 +3241,7 @@ def main() -> int:
         test_unreal_builtin_mcp_profile_and_assetforge_routes,
         test_git_owns_line_endings,
         test_project_map_rule_and_lazy_hermes_hook_are_shipped,
+        test_grok_bot_is_a_first_class_provider,
     ]
     failed = []
     skipped = []
@@ -5613,6 +5614,52 @@ def test_antigravity_is_a_first_class_provider() -> None:
     assert "UABS-PREAMBLE-2" in read(ROOT / "TOOLS" / "UABS-Common.ps1")
 
 
+def test_grok_bot_is_a_first_class_provider() -> None:
+    """Grok Bot (xAI desktop agent, the upcoming Grok 5 host) gets the bundle.
+
+    Verified against the installed app 1.17.1 on 2026-01-02: the executable is
+    %LOCALAPPDATA%\\Programs\\Grok Bot\\Grok Bot.exe, its data root is
+    ~/.grokbot (marker .grokbot-data-root-v1), and its harness reads AGENTS.md
+    and the portable .agents/skills store from the workspace it is given. Its
+    connector definitions live in the account's MCP Box, so the bundle writes a
+    paste-ready mcp-connectors.json in Grok Bot's own {mcpServers:...} schema.
+    """
+    catalog = json.loads(read(ROOT / "BUNDLED-TOOLS" / "CATALOG.json"))
+    gb = catalog["providers"].get("GrokBot")
+    assert gb, "GrokBot missing from the provider catalog"
+    assert gb["instructions"] == r"workspace\AGENTS.md"
+    assert gb["skills"] == r"workspace\.agents\skills"
+    assert gb["home_default"].endswith(r".grokbot")
+    assert gb["home_env"] == "GROKBOT_HOME"
+    assert gb["mcp_config"] == "mcp-connectors.json"
+
+    common = read(ROOT / "TOOLS" / "UABS-Common.ps1")
+    assert "'GrokBot' {" in common, "no install detection for the Grok Bot app"
+    assert "Programs\\Grok Bot\\Grok Bot.exe" in common
+    assert "'Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot'" in common
+    assert "providers.$Provider.skills" in common, "provider skills dir must honour the catalog"
+
+    aio = read(ROOT / "INSTALL-AIO.ps1")
+    assert "'GrokBot'" in aio, "the installer never visits GrokBot"
+
+    mcp = read(ROOT / "TOOLS" / "UABS-Mcp-Write.ps1")
+    assert "'GrokBot' = @{ Path" in mcp, "no MCP target for GrokBot"
+    assert r".grokbot\mcp-connectors.json" in mcp
+
+    gate = read(ROOT / "TOOLS" / "Install-Completeness-Gate.ps1")
+    assert "'GrokBot'" in gate, "the completeness gate does not accept GrokBot"
+    doctor = read(ROOT / "TOOLS" / "Test-Installed-State.ps1")
+    assert "'GrokBot'" in doctor, "the doctor does not check GrokBot"
+    assert "$provider -in @('Antigravity','GrokBot')" in doctor, "the doctor probes the Grok Bot GUI with --version"
+    uninstall = read(ROOT / "UNINSTALL.ps1")
+    assert "'GrokBot'" in uninstall, "the uninstaller does not know GrokBot"
+
+    # The complete wired file must stay inside Grok's 32 KiB parity budget.
+    tpl = read(ROOT / "INSTRUCTION-FILES" / "GrokBot-AGENTS.md")
+    assert len(tpl.encode()) <= 32768, "GrokBot-AGENTS.md over the 32 KiB pack budget"
+    assert "PROJECT-MAP.md" in tpl
+
+
 def test_free_game_probe_contract() -> None:
     """The free-tool probe is a script CI would otherwise never collect.
 
@@ -6255,7 +6302,7 @@ def test_project_map_rule_and_lazy_hermes_hook_are_shipped() -> None:
     for needle in ("PROJECT-MAP.md", "uabs map init --root .", "uabs map check --root . --strict",
                    "Update it in the change that moves files", "No status, tasks"):
         assert needle in aio, f"always-on contract lost the project-map rule: {needle!r}"
-    for name in ("CLAUDE.md", "Codex-AGENTS.md", "Grok-AGENTS.md", "Kimi-AGENTS.md",
+    for name in ("CLAUDE.md", "Codex-AGENTS.md", "Grok-AGENTS.md", "GrokBot-AGENTS.md", "Kimi-AGENTS.md",
                  "Hermes-SOUL.md", "Antigravity-AGENTS.md"):
         text = read(ROOT / "INSTRUCTION-FILES" / name)
         assert "PROJECT-MAP.md" in text and "uabs map check --root ." in text, (

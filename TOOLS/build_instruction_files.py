@@ -105,6 +105,7 @@ def apps(root: Path = ROOT) -> list[dict]:
         ("Claude", "CLAUDE.md", "BUNDLED-TOOLS/claude-team/AGENT-TEAM.md"),
         ("Codex", "Codex-AGENTS.md", "BUNDLED-TOOLS/codex-team/AGENT-TEAM.md"),
         ("Grok", "Grok-AGENTS.md", None),
+        ("GrokBot", "GrokBot-AGENTS.md", None),
         ("Kimi", "Kimi-AGENTS.md", None),
         ("Antigravity", "Antigravity-AGENTS.md", None),
         ("Hermes", "Hermes-SOUL.md", None),

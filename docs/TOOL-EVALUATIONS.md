@@ -1,5 +1,12 @@
 # Tool evaluations
 
+## 2027-01-02 — Grok Bot provider, Hermes lazy MCP on newer Hermes (v9.15.0)
+
+| Item | Version / Change | Verdict | Evidence |
+|---|---|---|---|
+| Grok Bot desktop app (`Grok Bot.exe`, installed build 1.17.1) | new provider `GrokBot` | **Added** | Its `resources/app.asar` was read directly (1,426 files, 1,158 text assets): `.grokbot` data root markers, the local connector schema (strict `mcpServers` entries: stdio `type`/`command`/`args`/`env`/`envSecretKeys`/`envFile`/`cwd`/`executionTarget`/`machineId`/`enabledTools`/`startupTimeoutSec`/`skills`; http/sse `url`/`headers`/`headerSecretKeys`/`auth`/`tls`/`placement`/`connectFrom`), and the Cursor-derived `.agents/skills` portable store the renderer and watcher name. Workspace `AGENTS.md` + `.agents/skills` delivery follows that store layout; the live app was not handshaken. |
+| Hermes lazy MCP shim (`uabs_hermes_mcp_shim.py`) | Hermes sources of 2027-01-02 | **Updated** | Hermes gained native lazy configs and `_select_new_servers`, which reconnects a recycled stdio server on a discovery pass; the shim's `patch_reconnect` wrapper skips the reconnect signal for a recycled lazy server. Source fingerprint now covers `runtime.py`. Live `--prove` and `TESTS/test_hermes_mcp_shim.py` PASS on the installed Hermes. |
+
 ## 2026-12-29 — Pins and MCP start-up (v9.13.0)
 
 | Item | Version / Change | Verdict | Evidence |

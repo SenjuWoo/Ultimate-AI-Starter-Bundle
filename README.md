@@ -1,5 +1,5 @@
-<!-- Ultimate AI Starter Bundle v9.14.3 -->
-# Ultimate AI Starter Bundle v9.14.3
+<!-- Ultimate AI Starter Bundle v9.15.0 -->
+# Ultimate AI Starter Bundle v9.15.0
 
 <div align="center">
 
@@ -48,7 +48,7 @@ skips it.
 
 ## Supported apps
 
-Claude Code · Codex · Grok · Kimi · Hermes · Google Antigravity. Each gets the
+Claude Code · Codex · Grok · Grok Bot · Kimi · Hermes · Google Antigravity. Each gets the
 same skills and instructions in its own format; apps you do not have are skipped.
 The instructions go in as plain text without marker comments; the installer
 keeps track of its sections in an instruction ledger in its state folder

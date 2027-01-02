@@ -82,7 +82,7 @@
 [CmdletBinding()]
 param(
   [string]$PackRoot,
-  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Hermes', 'Kimi', 'Antigravity'),
+  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Hermes', 'Kimi', 'Antigravity', 'GrokBot'),
   [switch]$CheckOnly,
   [switch]$Uninstall
 )
@@ -91,7 +91,7 @@ $ErrorActionPreference = 'Stop'
 
 # powershell.exe -File serializes Claude,Codex as one comma-delimited string.
 $Providers = @($Providers | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-$AllowedProviders = @('Claude','Grok','Codex','Hermes','Kimi','Antigravity')
+$AllowedProviders = @('Claude','Grok','Codex','Hermes','Kimi','Antigravity','GrokBot')
 foreach ($ProviderName in $Providers) { if ($AllowedProviders -notcontains $ProviderName) { throw "Unknown provider: $ProviderName" } }
 
 # Windows PowerShell 5.1's `Set-Content -Encoding utf8` writes a UTF-8 BOM, and a
@@ -885,6 +885,10 @@ foreach ($p in $Providers) {
       if (Test-Path -LiteralPath $agHooks -PathType Leaf) { Backup-ProviderHookFile $agHooks }
       Set-Utf8NoBom -Path $agHooks -Text $hookText
       Write-Host 'Antigravity wired ~/.gemini/config/hooks.json (uabs-pre-tool, uabs-stop)'
+    }
+
+    'GrokBot' {
+      Write-Host 'GrokBot no local hook surface (hooks are account-side); skills and the workspace AGENTS.md are wired by the installer'
     }
   }
 }

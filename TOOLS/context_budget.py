@@ -91,6 +91,16 @@ SURFACES: tuple[SurfaceSpec, ...] = (
         cap_reason="Grok loads project rules in full; keep within 32 KiB pack budget to avoid context rot.",
     ),
     SurfaceSpec(
+        name="GrokBot",
+        template_rel="INSTRUCTION-FILES/GrokBot-AGENTS.md",
+        installed_rel="workspace/AGENTS.md",
+        unit="bytes",
+        hard_cap=None,
+        pack_budget=32768,
+        tier1_desc_budget=11500,
+        cap_reason="Grok Bot loads AGENTS.md from its workspace in full; 32 KiB pack budget parity with Grok.",
+    ),
+    SurfaceSpec(
         name="Kimi",
         template_rel="INSTRUCTION-FILES/Kimi-AGENTS.md",
         installed_rel="AGENTS.md",
@@ -169,6 +179,7 @@ def provider_home(name: str, home: Path | None = None, local: Path | None = None
         "Antigravity": h / ".gemini" / "config",
         "Hermes": loc / "hermes",
         "Grok": h / ".grok",
+        "GrokBot": h / ".grokbot",
         "Kimi": h / ".kimi-code",
     }
     return mapping[name]

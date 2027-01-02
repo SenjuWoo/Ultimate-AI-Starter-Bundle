@@ -65,6 +65,7 @@ def _default_provider_skill_dirs() -> dict[str, Path]:
         "Claude": Path(os.environ.get("CLAUDE_CONFIG_DIR") or (home / ".claude")) / "skills",
         "Codex": home / ".agents" / "skills",
         "Grok": Path(os.environ.get("GROK_HOME") or (home / ".grok")) / "skills",
+        "GrokBot": Path(os.environ.get("GROKBOT_HOME") or (home / ".grokbot")) / "workspace" / ".agents" / "skills",
         "Kimi": Path(os.environ.get("KIMI_CODE_HOME") or (home / ".kimi-code")) / "skills",
         "Hermes": hermes_home / "skills",
         "Antigravity": home / ".gemini" / "config" / "skills",
@@ -224,6 +225,7 @@ def collect_registered_forge_mcps(
             hermes_home = hermes_home.parent.parent
         config_sources = [
             ("json", "Claude", home / ".claude.json"),
+            ("json", "GrokBot", Path(os.environ.get("GROKBOT_HOME") or (home / ".grokbot")) / "mcp-connectors.json"),
             ("json", "Kimi", Path(os.environ.get("KIMI_CODE_HOME") or (home / ".kimi-code")) / "mcp.json"),
             ("json", "Antigravity", home / ".gemini" / "config" / "mcp_config.json"),
             ("toml", "Codex", Path(os.environ.get("CODEX_HOME") or (home / ".codex")) / "config.toml"),

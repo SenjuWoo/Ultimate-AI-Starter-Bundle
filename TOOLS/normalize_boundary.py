@@ -125,6 +125,7 @@ def installed_files() -> list[Path]:
         HOME / ".claude/CLAUDE.md",
         HOME / ".codex/AGENTS.md",
         HOME / ".grok/AGENTS.md",
+        HOME / ".grokbot/workspace/AGENTS.md",
         HOME / ".kimi-code/AGENTS.md",
         HOME / ".gemini/config/AGENTS.md",
         HOME / "AppData/Local/hermes/SOUL.md",

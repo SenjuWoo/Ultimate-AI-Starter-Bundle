@@ -38,7 +38,7 @@ function Write-UabsOk([string]$m) { }
 $soul = Join-Path $PackRoot '2-PREAMBLES\SOUL.md'
 $aio = Join-Path $PackRoot '0-NATIVE-REASONING\AIO-INSTRUCTION.md'
 $catalog = [IO.File]::ReadAllText((Join-Path $PackRoot 'BUNDLED-TOOLS\CATALOG.json')) | ConvertFrom-Json
-foreach ($app in 'Claude', 'Codex', 'Grok', 'Kimi', 'Antigravity', 'Hermes') {
+foreach ($app in 'Claude', 'Codex', 'Grok', 'GrokBot', 'Kimi', 'Antigravity', 'Hermes') {
   $dir = Join-Path $Work $app
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $file = Join-Path $dir 'instructions.md'

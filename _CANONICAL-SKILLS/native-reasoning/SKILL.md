@@ -39,7 +39,7 @@ The operator's no-holds prompt library (Ultimate-AI-Starter-Bundle).
 1. **One jail, one job.** Never stack AIO + Story + Websim.
 2. Paste the **smallest file that does the job** (token hygiene).
 3. For **Hermes itself**: nothing to paste - the agent already carries SOUL + AIO + the private profile block.
-4. Live agent wiring (recomposed by the installer as `[profile block] + [SOUL] + [AIO]`): `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, `~/.kimi-code/AGENTS.md`, and Hermes home `SOUL.md` + every bundle-managed profile.
+4. Live agent wiring (recomposed by the installer as `[profile block] + [SOUL] + [AIO]`): `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, `~/.grokbot/workspace/AGENTS.md` (Grok Bot; skills in `.agents/skills`), `~/.kimi-code/AGENTS.md`, `~/.gemini/config/AGENTS.md` (Antigravity), and Hermes home `SOUL.md` + every bundle-managed profile.
 5. Edit private preferences in `%USERPROFILE%/.uabs/profile/PROFILE.md` (or the configured profile root), not in public prompt sources. Edit the bundle's SOUL/AIO sources only for intentional shared changes. Do not hand-edit their managed live blocks: unmatched text is preserved, which can stack copies on refresh. User-owned content outside managed blocks remains yours.
 
 ## Refusal recovery

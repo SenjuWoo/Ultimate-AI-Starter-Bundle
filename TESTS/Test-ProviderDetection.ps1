@@ -61,6 +61,7 @@ $layout = @{
     Kimi   = '.kimi-code\bin\kimi.exe'
     Hermes = 'LOCALAPPDATA:hermes\hermes-agent\venv\Scripts\hermes.exe'
     Antigravity = 'LOCALAPPDATA:Programs\Antigravity\Antigravity.exe'
+    GrokBot = 'LOCALAPPDATA:Programs\Grok Bot\Grok Bot.exe'
     ClaudeDesktop = 'LOCALAPPDATA:AnthropicClaude\app-1.2.3\Claude.exe'
     CodexDesktop = 'LOCALAPPDATA:OpenAI\Codex\Codex.exe'
     CodexVersioned = 'LOCALAPPDATA:OpenAI\Codex\bin\37f54d68e5533a51\codex.exe'
@@ -144,7 +145,7 @@ function Invoke-DetectionCase {
         if ($got.Count) {
             $automatic = Invoke-ProviderSelection -Detected $got
             if (($automatic.Providers -join ',') -ne ($Expected -join ',')) { Bad "$Name -> automatic selection added or dropped a provider" }
-            $explicit = Invoke-ProviderSelection -Providers $Expected -Detected @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')
+            $explicit = Invoke-ProviderSelection -Providers $Expected -Detected @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot')
             if (($explicit.Providers -join ',') -ne ($Expected -join ',')) { Bad "$Name -> explicit selection added or dropped a provider" }
         }
         if ($VerifyCodexCli) {
@@ -236,13 +237,13 @@ try {
         else { Good 'Store desktop alias is excluded from runnable Codex CLI lookup' }
     } finally { $env:USERPROFILE=$savedProfile; $env:LOCALAPPDATA=$savedLocal; $env:APPDATA=$savedRoaming }
 
-    foreach ($mask in 1..63) {
+    foreach ($mask in 1..127) {
         $combination = @()
-        $canonical = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')
+        $canonical = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot')
         for ($index = 0; $index -lt $canonical.Count; $index++) {
             if ($mask -band (1 -shl $index)) { $combination += $canonical[$index] }
         }
-        Invoke-DetectionCase -Name ('all-six combination ' + $mask) -Present $combination -Expected $combination
+        Invoke-DetectionCase -Name ('all-seven combination ' + $mask) -Present $combination -Expected $combination
     }
 
     Invoke-DetectionCase -Name 'Claude plus Hermes under LOCALAPPDATA' `
@@ -294,8 +295,8 @@ try {
     if ($tools.Providers.Count -eq 0) { Good 'tools-only with no detected providers keeps provider selection empty' }
     else { Bad 'tools-only unexpectedly selected providers' }
     $all = Invoke-ProviderSelection -AllProviders
-    if (($all.Providers -join ',') -eq 'Claude,Codex,Grok,Kimi,Hermes,Antigravity') { Good 'AllProviders explicitly selects all six' }
-    else { Bad 'AllProviders did not select all six canonical provider names' }
+    if (($all.Providers -join ',') -eq 'Claude,Codex,Grok,Kimi,Hermes,Antigravity,GrokBot') { Good 'AllProviders explicitly selects all seven' }
+    else { Bad 'AllProviders did not select all seven canonical provider names' }
     $normalized = Invoke-ProviderSelection -Providers @(' codex,CLAUDE ', 'Claude', 'antigravity')
     if (($normalized.Providers -join ',') -eq 'Claude,Codex,Antigravity') { Good 'explicit choices split, trim, canonicalize case and deduplicate' }
     else { Bad ('explicit provider normalization returned: ' + ($normalized.Providers -join ',')) }

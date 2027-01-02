@@ -156,6 +156,7 @@ $providerSkillDirs = [ordered]@{
   Claude = Join-Path $env:USERPROFILE '.claude\skills'
   Codex  = Join-Path $env:USERPROFILE '.agents\skills'
   Grok   = Join-Path $env:USERPROFILE '.grok\skills'
+  GrokBot = Join-Path $env:USERPROFILE '.grokbot\workspace\.agents\skills'
   Kimi   = Join-Path $env:USERPROFILE '.kimi-code\skills'
   Hermes = Join-Path $env:LOCALAPPDATA 'hermes\skills'
 }

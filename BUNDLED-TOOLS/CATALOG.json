@@ -20,7 +20,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "runtimes": [
         "node22"
@@ -76,7 +77,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "required_for": [
         "game-recon",
@@ -106,7 +108,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "required_for": [
         "on-demand-project-tools"
@@ -430,7 +433,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "license": "see-upstream",
       "required_for": [
@@ -457,7 +461,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "license": "MIT",
       "required_for": [
@@ -569,7 +574,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "runtimes": [
         "node22"
@@ -608,7 +614,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "runtimes": [
         "node22"
@@ -657,7 +664,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "required_for": [
         "library-documentation",
@@ -1093,7 +1101,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "scope_note": "Opt-in only via the reasoning profile (-Enable reasoning -Global); never in the always-on core. Moved from 2026.7.4 (4,587 schema bytes) to 2.2.2 (2,801 schema bytes, -39%).",
       "evaluation": "2026-12-26: 2.2.2 adopted (npm integrity sha512-FcVD6RQVKQ0Pn80eb4Ju/5jxFVW4nRoa9OXT5RXht2EurhOlAauHkFi6v14/DPyFSqJWxA9Mv2kRCIOaoz7wOg==, no install scripts, MIT). Windows MCP handshake PASS: protocol 2025-06-18, 1 tool (sequentialthinking), 2,801 compact UTF-8 schema bytes (~700 bytes/4 estimate vs 4,587 bytes on 2026.7.4)."
@@ -1127,7 +1136,8 @@
         "Grok",
         "Kimi",
         "Hermes",
-        "Antigravity"
+        "Antigravity",
+        "GrokBot"
       ],
       "runtimes": [
         "python3"
@@ -1140,8 +1150,8 @@
       "evaluation": "2026-12-26: v0.3.1 (88520b21c6afdb85ad616d3486ca6cf988a40eeb, MIT) installed in 17s into an isolated Windows Python 3.14 venv via uv pip install --only-binary :all: --no-binary freefall. MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (freefall_observe, freefall_run_task, freefall_task_status, freefall_tasks, freefall_act, freefall_point, freefall_decide, freefall_stop, freefall_set_mode), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate). freefall doctor PASS on Windows (2560x1440 screen capture ok, input injection limited without elevation). Re-checked 15 commits on main after v0.3.1; pin stays at the tagged v0.3.1 release. 2026-12-27: 0.3.2 adopted after audit_catalog_versions.py --verify (published 2026-12-26, 1.4 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; patch jump; handshake not possible: no stdio launch command known for this install kind). Built v0.3.2 (23c2f77a6c980ef8a0a006e224c8325723bce5bb, MIT) with pinned_mcp.py into the bundle venv; MCP handshake PASS: protocol 2025-06-18, server_name=freefall, 9 tools (same names), 4,726 compact UTF-8 schema bytes (~1,182 bytes/4 estimate); launch command unchanged (python.exe -I -B -m freefall.cli mcp). 2026-12-29: 0.4.0 adopted after audit_catalog_versions.py --verify (published 2026-12-29, 0.8 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; minor jump; handshake not possible: no stdio launch command known for this install kind). 2026-12-30: 0.6.0 adopted after audit_catalog_versions.py --verify (published 2026-12-30, 0.1 days old (age reported, not gated); published, not a prerelease; publisher github-actions[bot] unchanged; minor jump; handshake not possible: no stdio launch command known for this install kind)."
     }
   ],
-  "pack_version": "9.14.3",
-  "updated_utc": "2026-12-27",
+  "pack_version": "9.15.0",
+  "updated_utc": "2027-01-02",
   "providers": {
     "Grok": {
       "skills": "skills",
@@ -1184,6 +1194,17 @@
       "skills": "skills",
       "mcp_config": "mcp_config.json",
       "app_default": "%LOCALAPPDATA%\\Programs\\antigravity\\Antigravity.exe"
+    },
+    "GrokBot": {
+      "instructions": "workspace\\AGENTS.md",
+      "home_env": "GROKBOT_HOME",
+      "home_default": "%USERPROFILE%\\.grokbot",
+      "skills": "workspace\\.agents\\skills",
+      "mcp_config": "mcp-connectors.json",
+      "app_default": "%LOCALAPPDATA%\\Programs\\Grok Bot\\Grok Bot.exe",
+      "userdata_default": "%APPDATA%\\Grok Bot",
+      "workspace_skill_store": ".agents/skills",
+      "note": "Grok Bot desktop app (xAI). It loads AGENTS.md and .agents/skills from its workspace; connector definitions live in the account MCP Box, so the bundle writes a paste-ready mcp-connectors.json and the installer wires the core MCP servers into it."
     }
   },
   "runtimes": {
@@ -1222,11 +1243,11 @@
   "pack_name": "Ultimate-AI-Starter-Bundle",
   "display_name": "Ultimate AI Starter Bundle",
   "provider_config_schemas": {
-    "Hermes": 61
+    "Hermes": 69
   },
-  "catalog_version": "9.14.3",
-  "updated": "2026-12-26",
-  "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi uses trusted-workspace .kimi-code/mcp.json. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
+  "catalog_version": "9.15.0",
+  "updated": "2027-01-02",
+  "spec_notes": "Profile wiring lives in PROFILES.json. Claude uses projects[\"<abs path>\"].mcpServers in ~/.claude.json; Grok uses project .grok/config.toml; Codex uses trusted-project .codex/config.toml. Kimi uses trusted-workspace .kimi-code/mcp.json. Grok Bot has account-side connectors (MCP Box); the bundle writes the paste-ready ~/.grokbot/mcp-connectors.json in its own {mcpServers:...} schema. Hermes uses native named profiles. The installer never grants project trust. Schema bytes are not prompt or billing measurements: native filtering, deferred discovery, caching and calls affect usage. Test-McpHandshake.ps1 proves a stdio transport exchange, not full provider activation or authentication. See TESTS/test_codex_native_profiles.py for the opt-in native Codex boundary test.",
   "companions": [
     {
       "id": "skyrim-forge",

@@ -724,7 +724,7 @@ try { [void](Initialize-UabsStepMemo -Full:$Full) } catch { $script:UabsStepMemo
 # ---------- Which providers this run touches ----------
 # powershell -File collapses -Providers Grok,Claude into ONE string, so split
 # before validating. ValidateSet cannot do that, which is why it is gone.
-$script:UabsAllProviders = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')
+$script:UabsAllProviders = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot')
 $Providers = @($Providers | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 foreach ($requested in $Providers) {
   if ($script:UabsAllProviders -notcontains $requested) {
@@ -742,7 +742,7 @@ if ($AllProviders) {
   $script:UabsProviderSource = 'auto-detected'
   if (-not $Providers.Count) {
     if (-not $ToolsOnly) {
-      throw 'No supported AI apps detected. Choose the apps you want: START-HERE.bat -Providers Claude,Codex (or -AllProviders for all six). No provider or runtime has been installed.'
+      throw 'No supported AI apps detected. Choose the apps you want: START-HERE.bat -Providers Claude,Codex (or -AllProviders for all seven). No provider or runtime has been installed.'
     }
     $script:UabsProviderSource = 'tools only - no providers detected'
   }
@@ -1330,6 +1330,8 @@ if (-not $ToolsOnly) {
     # clean machine syncing those skills therefore does not create ~/.codex,
     # but the instruction and starter-setting writers need that home.
     New-Item -ItemType Directory -Force -Path $providerHome | Out-Null
+    $destParent = Split-Path -Parent $destSkills
+    if ($destParent -and -not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Force -Path $destParent | Out-Null }
 
     # Codex standardized on ~/.agents/skills but still scans the old
     # $CODEX_HOME/skills root. Snapshot the old ownership ledger before the
@@ -2885,7 +2887,10 @@ if (-not $ToolsOnly) {
     } else {
       $instName = $catalog.providers.$prov.instructions
       if (-not $instName) { $instName = 'AGENTS.md' }
-      $targets += (Join-Path $provHome $instName)
+      $instTarget = Join-Path $provHome $instName
+      $instParent = Split-Path -Parent $instTarget
+      if ($instParent -and -not (Test-Path -LiteralPath $instParent)) { New-Item -ItemType Directory -Force -Path $instParent | Out-Null }
+      $targets += $instTarget
     }
     # A SOUL.md is the provider's persona and Hermes injects the whole file into
     # every request of every profile. The operator's private profile and machine
@@ -3057,6 +3062,8 @@ if (-not $ToolsOnly -and -not $SkipPreamble) {
     $instName = $pmeta.instructions
     if (-not $instName) { $instName = 'AGENTS.md' }
     $target = Join-Path (Get-UabsProviderHome -Provider $prov -Catalog $catalog) $instName
+    $targetParent = Split-Path -Parent $target
+    if ($targetParent -and -not (Test-Path -LiteralPath $targetParent)) { New-Item -ItemType Directory -Force -Path $targetParent | Out-Null }
     if (-not (Test-Path -LiteralPath $soulF) -or -not (Test-Path -LiteralPath $aioF)) {
       Write-UabsWarn ("$prov preamble skipped: 2-PREAMBLES or 0-NATIVE-REASONING/AIO-INSTRUCTION.md missing")
       continue
@@ -3882,6 +3889,16 @@ if (-not $SkillsOnly) {
                 }
               } else {
                 Write-UabsWarn "${id}: Hermes not installed, skipped"
+              }
+            }
+            'GrokBot' {
+              $gbTarget = (Get-UabsMcpTargets)['GrokBot']
+              if ($gbTarget) {
+                $gbDir = Split-Path -Parent $gbTarget.Path
+                if ($gbDir -and -not (Test-Path -LiteralPath $gbDir)) { New-Item -ItemType Directory -Force -Path $gbDir | Out-Null }
+                $spec = @{ id = $id; command = $comp.npx_command; args = $npxArgs; note = $id; key = $keyName }
+                [void](Add-UabsMcpJson -Path $gbTarget.Path -Section $gbTarget.Section -Servers @($spec) -Provider 'GrokBot' -Refresh -KeepUserState)
+                $regs += 'GrokBot'
               }
             }
             default {

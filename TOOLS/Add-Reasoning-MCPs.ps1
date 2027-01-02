@@ -67,7 +67,7 @@
 #>
 [CmdletBinding()]
 param(
-  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Kimi', 'Hermes', 'Antigravity'),
+  [string[]]$Providers = @('Claude', 'Grok', 'Codex', 'Kimi', 'Hermes', 'Antigravity', 'GrokBot'),
   [switch]$CheckOnly,
   [switch]$Refresh,
   [switch]$Quiet

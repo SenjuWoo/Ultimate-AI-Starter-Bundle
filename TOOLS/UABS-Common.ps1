@@ -1065,7 +1065,12 @@ function Get-UabsProviderSkillsDir([string]$Provider, $Catalog) {
   # user-level Agent Skills root is $HOME\.agents\skills. Writing both makes
   # Codex index every bundle skill twice and can erase every description.
   if ($Provider -eq 'Codex') { return (Join-Path $env:USERPROFILE '.agents\skills') }
-  return (Join-Path (Get-UabsProviderHome -Provider $Provider -Catalog $Catalog) 'skills')
+  # The catalog's skills path is relative to the provider home (GrokBot keeps
+  # its portable store inside the workspace: workspace\.agents\skills).
+  $rel = ''
+  if ($Catalog -and $Catalog.providers -and $Catalog.providers.$Provider) { $rel = [string]$Catalog.providers.$Provider.skills }
+  if (-not $rel) { $rel = 'skills' }
+  return (Join-Path (Get-UabsProviderHome -Provider $Provider -Catalog $Catalog) $rel)
 }
 
 function Get-UabsGitHubApiHeaders {
@@ -5062,7 +5067,7 @@ function Get-UabsProviderLocalAppDataDirectories {
 # Desktop app presence is a selection signal, but is not a runnable CLI.
 function Resolve-UabsProviderExe {
   param(
-    [Parameter(Mandatory)][ValidateSet('Claude','Codex','Grok','Kimi','Hermes','Antigravity')][string]$Provider,
+    [Parameter(Mandatory)][ValidateSet('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot')][string]$Provider,
     [string[]]$PathDirectories = @(Get-UabsProviderPathDirectories)
   )
   $candidates = @()
@@ -5103,6 +5108,10 @@ function Resolve-UabsProviderExe {
     'Antigravity' {
       foreach ($localDirectory in $localDirectories) { $locations += ,@($localDirectory,'Programs\Antigravity\Antigravity.exe') }
     }
+    # Grok Bot's supported executable is its desktop app; its data root is ~/.grokbot.
+    'GrokBot' {
+      foreach ($localDirectory in $localDirectories) { $locations += ,@($localDirectory,'Programs\Grok Bot\Grok Bot.exe') }
+    }
   }
   if ($env:APPDATA) { $locations += ,@($env:APPDATA,('npm\' + $Provider.ToLowerInvariant() + '.cmd')) }
   foreach ($location in $locations) {
@@ -5130,11 +5139,11 @@ function Get-UabsProviderAppxPackages {
 
 function Get-UabsInstalledProviders {
   param(
-    [ValidateSet('Claude','Codex','Grok','Kimi','Hermes','Antigravity')][string[]]$Candidates = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity'),
+    [ValidateSet('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot')][string[]]$Candidates = @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot'),
     [string[]]$PathDirectories = @(Get-UabsProviderPathDirectories)
   )
   $packages = $null
-  foreach ($provider in @('Claude','Codex','Grok','Kimi','Hermes','Antigravity')) {
+  foreach ($provider in @('Claude','Codex','Grok','Kimi','Hermes','Antigravity','GrokBot')) {
     if ($Candidates -notcontains $provider) { continue }
     if (Resolve-UabsProviderExe -Provider $provider -PathDirectories $PathDirectories) { $provider; continue }
     if ($provider -notin @('Claude','Codex')) { continue }

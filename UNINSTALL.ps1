@@ -90,7 +90,7 @@ foreach ($required in @($commonScript, $mcpScript, (Join-Path $PackRoot 'BUNDLED
 . $mcpScript
 
 # ---------------------------------------------------------------- arguments ---
-$KnownProviders = @('Claude', 'Codex', 'Grok', 'Kimi', 'Hermes', 'Antigravity')
+$KnownProviders = @('Claude', 'Codex', 'Grok', 'Kimi', 'Hermes', 'Antigravity', 'GrokBot')
 # powershell.exe -File passes "Claude,Codex" as one string.
 $requested = @($Providers | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $AllProviders = ($requested.Count -eq 0)
@@ -312,7 +312,12 @@ function Get-ProviderHomePath([string]$Provider) {
 function Get-ProviderSkillsPath([string]$Provider) {
   # Codex reads $HOME\.agents\skills (Get-UabsProviderSkillsDir, TOOLS\UABS-Common.ps1).
   if ($Provider -eq 'Codex') { return (Join-Path $env:USERPROFILE '.agents\skills') }
-  return (Join-Path (Get-ProviderHomePath $Provider) 'skills')
+  # The catalog's skills path is relative to the provider home (GrokBot:
+  # workspace\.agents\skills).
+  $rel = ''
+  if ($Catalog -and $Catalog.providers -and $Catalog.providers.$Provider) { $rel = [string]$Catalog.providers.$Provider.skills }
+  if (-not $rel) { $rel = 'skills' }
+  return (Join-Path (Get-ProviderHomePath $Provider) $rel)
 }
 
 function Get-HermesProfileDirs {
@@ -1421,7 +1426,7 @@ try {
 
   # ------------------------------------------------------------- left in place
   Write-UabsStep 'Not removed by design'
-  Add-Left 'apps' 'AI apps (Claude, Codex, Grok, Kimi, Hermes, Antigravity)' 'never removed' 'Uninstall them from Windows Settings > Apps.'
+  Add-Left 'apps' 'AI apps (Claude, Codex, Grok, Grok Bot, Kimi, Hermes, Antigravity)' 'never removed' 'Uninstall them from Windows Settings > Apps.'
   Add-Left 'runtimes' 'Node.js, Python, Git, compilers' 'never removed' 'Uninstall them from Windows Settings > Apps or winget.'
   if ($InstallState -and $InstallState.components) {
     foreach ($prop in @($InstallState.components.PSObject.Properties)) {
