@@ -1,7 +1,7 @@
 # Project Map
 
 Ultimate AI Starter Bundle is the one-click Windows installer that gives Claude
-Code, Codex, Grok, Kimi, Hermes and Google Antigravity the same skills, tools,
+Code, Codex, Grok, Grok Bot, Kimi, Hermes and Google Antigravity the same skills, tools,
 instructions, project templates and local knowledge. A user runs `START-HERE.bat`;
 `INSTALL-AIO.ps1` bootstraps provider CLIs, writes harness-neutral instruction
 blocks and provider-specific settings, installs the canonical skills, wires base
@@ -14,7 +14,7 @@ Read this before exploring. Status and handoff live in `STATE.md`; live tasks an
 decisions in `PLAN.md`; owner and publication rules in `WORKSPACE_OWNERSHIP.md`.
 Keep this map short and current; `uabs map check --root . --strict` verifies its
 paths, required sections and top-level coverage.
-Last verified: 2026-12-29 @ 21af39a5417c
+Last verified: 2027-01-02 @ 9c38d924
 
 ## Entry points
 
@@ -70,7 +70,7 @@ Last verified: 2026-12-29 @ 21af39a5417c
 | `TOOLS/` | Installer, verification and maintenance scripts | See `TOOLS/` rows above; PowerShell install helpers share `TOOLS/UABS-Common.ps1` |
 | `TOOLS/hooks/` | Deterministic hooks | `pre_tool_hook.py` runs the release gate, the Hermes gateway guard and the download rule on shell commands; `post_tool_hook.py` repeats a release finding at the commit; `completeness_gate.py` also checks the end of a turn; `task_router_hook.py` names the owner skill of a prompt; `agent_route_hook.py` warns on a wrong subagent tier; `hermes_wire.py` writes Hermes hooks, `kimi_wire.py` Kimi's |
 | `TOOLS/Install-Provider-Starter-Settings.ps1` | Provider wiring | Merges starter configs, hooks, PATH and Hermes OpenRouter catalog shim; must keep user settings |
-| `TOOLS/Install-Completeness-Gate.ps1` | Hook installer | Registers hook files in Claude, Grok, Codex, Hermes, Kimi and Antigravity through each provider's own mechanism |
+| `TOOLS/Install-Completeness-Gate.ps1` | Hook installer | Registers hook files in Claude, Grok, Codex, Hermes, Kimi and Antigravity through each provider's own mechanism (Grok Bot has no local hook surface, so it is only accepted there) |
 | `TOOLS/Test-Installed-State.ps1` | Doctor and proof | Checks installed files, provider skills, MCP launch paths, hooks, PATH and Hermes hooks; prints PASS |
 | `TOOLS/owner_skills.py` | Forge skills in every app | Finds, links or copies each installed forge's own skill; called by `app_paths.py --fix`, the doctor and the installer |
 | `TOOLS/release_backup.py` | `uabs backup` | Keeps a folder with the newest release archive of each repository; its `backup.json` lists them |

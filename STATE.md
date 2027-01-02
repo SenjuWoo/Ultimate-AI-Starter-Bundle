@@ -11,9 +11,9 @@
 | Evidence | `python TOOLS/release_gate.py`, `python TOOLS/task_state.py resume --root .`, `gh run list --commit <sha>` |
 
 GOAL: one installer gives every AI coding app on Windows the same skills, tools, instructions and project knowledge, with small default context, preserving the operator's creative scope, personal settings and model choices.
-CURRENT TASK: 9.15.0 Grok Bot provider ready; release and install evidence in progress
+CURRENT TASK: none; 9.15.0 is released and installed
 NEXT ACTION: owner decisions and the follow-ups in `PLAN.md`. Commit ids recorded before 2026-12-22 changed when private words were removed from the history; old clones must be cloned again.
-SHA: bc6a2ee8 (tag v9.14.2)
+SHA: 9c38d924 (tag v9.15.0)
 INBOX: No open issues or PRs. One Dependabot alert has no fixed version yet: 643, GHSA-rr9w-vmjp-9cg9, Pillow up to 13.0.0 (`ImageMath` division). Not reachable here: no Python file in the pack uses `ImageMath` (`rg ImageMath -g "*.py"` finds nothing). Check it again at the next release.
 
 ## Map and commands
@@ -67,12 +67,14 @@ release tag.
   .ps1 after scripted edits. Native exes need
   `C:/...` paths, never MSYS `/c/...`. `git fetch --tags` before a local gate run. Scripted edits through an agent's shell tool can lose one level of backslashes in heredocs (regex `\b` became a backspace byte in 8.57.0): build backslashes with `chr(92)` or use the editor tool, then re-read the line.
 - Helper agents for Codex, Grok, Antigravity and Kimi are generated: edit the role texts in `TOOLS/build_provider_agents.py`, run it, commit the generated files (`--check` is in the contract suite). A user's own same-named agent file is never replaced; the installer refreshes only files carrying its stamp line.
+- Grok Bot (GrokBot, added 9.15.0): workspace rules `~/.grokbot/workspace/AGENTS.md`, portable skills `~/.grokbot/workspace/.agents/skills`, bundle connectors `~/.grokbot/mcp-connectors.json` in the app's own strict `mcpServers` schema (read from `app.asar`); hooks and custom rules are account-side, and the doctor skips the GUI exe's `--version` probe. Forge's Skyrim pack skips GrokBot. Not checked: a connector imported through the app's Add custom connector UI, a signed-in Grok Bot turn.
 - Grok reads Claude's instruction file and agents unless `[compat.claude]` has `rules = false` and `agents = false`; `grok inspect --json` lists everything it finds whatever the cells say, so read each item's `compatibilityStatus`, not the counts.
 - Open: fresh-chat measurement of routing and agent rules (NOT RUN; no fresh host
   session available to the builder); a real Antigravity turn through the fixed
   hook (v8.68.0 proves it with Antigravity's own payload shape against the
   installed binary, not in a live session) and a helper-agent run inside
-  Antigravity and a signed-in Grok;
+  Antigravity and a signed-in Grok; a signed-in Grok Bot turn with the bundle's
+  connectors imported;
   fresh-machine install/uninstall (no clean VM).
 
 ## History

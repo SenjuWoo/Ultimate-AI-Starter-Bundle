@@ -6,14 +6,15 @@ every release or any change that touches what is scored here. Rows for earlier
 releases are in this file at their Git tag (up to 9.6.0: `git show v9.6.0:QUALITY.md`).
 
 Version: 9.15.0
-Commit: adcc9d7e
-Date: 2026-12-30
-Assessor: owner session on Windows: two Opus builders and two independent verifier passes for 9.14.0 and 9.14.1, targeted tests here because the PC was busy. Rows these versions did not touch keep their earlier evidence and say so.
+Commit: 9c38d924
+Date: 2027-01-02
+Assessor: owner session on Windows: the gate (78 checks), an unattended install from this tree with the doctor, and the Hermes lazy proof against the 2027-01-02 Hermes build. Rows earlier versions did not touch keep their evidence and say so.
 Verdict: usable-with-gaps
 Bar: Every change that touches what a model reads or waits for is justified by current vendor guidance or a measurement on this machine; every external tool is measured against the shipped one on the same task before a verdict; the install is run from the tree and its wiring read back.
 
 | Dimension | Score | Evidence |
 |---|---|---|
+| Grok Bot provider (9.15.0) | 4 | run: gate 78 checks PASS; unattended install from this tree: INSTALL COMPLETE v9.15.0, doctor PASS (0 errors); `~/.grokbot/workspace/AGENTS.md` carries profile + SOUL + AIO (25,268 B) and 61 canonical skills sit in `~/.grokbot/workspace/.agents/skills` (the same 61 Grok gets; Ponytail's six live in its plugin); `~/.grokbot/mcp-connectors.json` holds context7, headroom and toolbox and all three answered in GrokBot's handshake, the same shape the add custom connector form parses. cmd: live Hermes lazy proof PASS after the shim follows the new `_select_new_servers` reconnect signal. Not checked: pasting a connector through Grok Bot's Add custom connector UI, a signed-in Grok Bot turn. |
 | Tool and pin updates (9.14.1) | 3 | run: `audit_catalog_versions.py --verify` PASS for both; freefall 0.6.0 built from commit `fa158a33` and lists 9 tools (5,179 schema bytes); mcp-for-unity 10.4.1 lists 49 tools (schema 119,671 -> 132,070 bytes); cmd: `test_catalog_refresh.py` 14 pass. Not checked: a live freefall screen action, a live Unity Editor. |
 | Install on a real PC (9.14.0) | 4 | run: the whole installer from this tree over 9.13.0 with Windows PowerShell, unattended, low priority, PC at full load: 11 minutes, `INSTALL COMPLETE`, installed-state doctor PASS; the new Kimi hooks, agents and Antigravity Stop hook read back from the live files, `kimi doctor config` accepts the live config. Three on-demand servers of the Hermes `code` profile did not answer within 25 s. |
 | Kimi and Antigravity hooks, Kimi agents (9.14.0) | 3 | cmd: `test_kimi_hooks.py` 10 OK with a real `kimi doctor config` exit 0, `test_stop_hook_guard.py` OK; run: Kimi 2.5.3 in a throw-away home against a local scripted model blocked a piped download and continued once on unfinished work. Not checked: a signed-in Kimi, a live Antigravity session. |
@@ -76,6 +77,8 @@ Bar: Every change that touches what a model reads or waits for is justified by c
 - Run one fresh chat per app on a new project to confirm it creates/updates `PROJECT-MAP.md` unprompted and measure the task-replay benefit.
 
 ## Post-release checks
+
+- 9.15.0: CI `53329603185`, CodeQL `53329603307` and Release `53330977398` green on `9c38d924`; tag `v9.15.0` on `9c38d924`, 9/9 release assets (Core 10,759,267 B, Full-Offline 120,664,714 B), Latest. Installed here from the same tree before publication: INSTALL COMPLETE v9.15.0, doctor PASS, GrokBot always-on tools answer, Hermes lazy proof PASS. Alerts after it: code scanning 0, secret scanning 0, Dependabot 1 (`pillow` #643 `GHSA-rr9w-vmjp-9cg9`, no fixed version).
 
 - 9.14.2: CI `52845677293`, CodeQL `52845677330` and Release `52848542483` green on `bc6a2ee8`; 9 release files downloaded again, 8 digests equal, 0 private words; installed here from the same commit, doctor PASS. Alerts after it: code scanning 0, secret scanning 0, Dependabot 1 (Pillow 643, no fixed version).
 - 9.14.1: CI `52841347801` and Release `52844375682` green on `8c4f6345`, tag on the same commit; 9 release files downloaded again, 8 digests equal, 0 private words; installed here from the same commit, doctor PASS. Code scanning then raised alert 254 (slow pattern in `skill_scope.py`), fixed in 9.14.2.
